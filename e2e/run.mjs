@@ -21886,7 +21886,9 @@ async function storyFlow(browser) {
   check(fromPause?.focus === 'story-launch-vinefall_sanctum' && !fromPause.home, `leaving a Story match from the pause menu does the same (${JSON.stringify(fromPause)})`);
   // The second and the third mission, played on from there: each with its own sides, against whatever bots (a win on any
   // difficulty counts), each win opening the next on the card's way back; after the third the sector is repaired.
-  const mission = async (map, nth, skill) => {
+  // `again`: lost first, then played again from its card and won.
+  const sides = () => sim(page, (m) => m.teams.map((t) => m.slots.filter((q) => q?.faction === t.id).length).join(' v ')).catch(() => null);
+  const mission = async (map, nth, skill, again = false) => {
     if (skill) await page.click(`#story-skill-${skill}`);
     const open = await page.evaluate((id) => {
       const b = document.getElementById(`story-launch-${id}`);
@@ -21901,24 +21903,29 @@ async function storyFlow(browser) {
     await page.waitForFunction((id) => window.__cs?.phase?.() === 'playing' && window.__cs.map === id && window.__story?.map === id && window.__cs.timeLeft() > 0 && !!window.__cs.career()?.me, map, { timeout: T(150000) }).catch(() => {});
     const run = await page.evaluate(() => ({ map: window.__cs?.map, mode: window.__cs?.rules?.().mode, teams: window.__story?.teams, skill: window.__story?.skill }));
     const version = await sim(page, (m) => ({ name: m.map.metadata.name, tier: m.map.metadata.tier ?? 'core' })).catch(() => null);
-    const end = await playOut(9, 3, nth);
+    const started = await sides();
+    if (again) await playOut(3, 9, nth);
+    const end = await playOut(9, 3, again ? nth + 1 : nth, again ? 'again' : undefined);
+    const played = await sides();
     await page.waitForFunction(() => document.getElementById('match-progress')?.hidden === false && document.activeElement?.id === 'am-story', null, { timeout: T(30000) }).catch(() => {});
     await page.keyboard.press('Enter');
-    return { open, run, version, end, back: (await isBack())?.focus ?? null };
+    return { open, run, version, end, sides: [started, played], back: (await isBack())?.focus ?? null };
   };
   const line = (m) => `${m.open.says} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
-  const second = await mission('vinefall_sanctum', 5, 'normal');
+  const second = await mission('vinefall_sanctum', 5, 'normal', true);
   check(
     line(second) === 'Start mission vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
     `the second mission plays with its own sides against Normal bots; its win unlocks its character and leads on to the third (${JSON.stringify(second)})`,
   );
   const JADE = ['core.aztecjaguar', 'core.basaltguardian', 'core.chimp_aztec', 'core.eagleclan', 'core.snakeshaman', 'core.sunpriest'];
-  const third = await mission('step_temple', 6, 'easy');
+  const third = await mission('step_temple', 7, 'easy', true);
   const whole = await kept();
   check(
     line(third) === 'Start mission step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
     `the third mission likewise; its win repairs the sector, unlocks its last characters and leads to the other sectors (${JSON.stringify({ ...third, sectors: whole.story?.sectors })})`,
   );
+  // (They came back as 12 v 12 and 6 v 6: even sides, at most the map's usual players.)
+  check(second.sides.join() === '10 v 12,10 v 12' && third.sides.join() === '14 v 14,14 v 14', `lost and played again from its card, a mission keeps the sides it started with (${JSON.stringify([second.sides, third.sides])})`);
   check(second.open.whole && third.open.whole && third.open.names > 2, `START MISSION is whole in its panel, with the one name a win unlocks over it and with all of a sector's end (${JSON.stringify([second.open, third.open])})`);
   // All of it after a reload, in Story and for hosting.
   const jadeRow = async () => {
@@ -21983,7 +21990,7 @@ async function storyFlow(browser) {
     `each published version has the one card of the map whose place it takes, an Experimental one too (${trial}: ${cards.join(', ')})`,
   );
   const newPage = await jadePage();
-  const onNew = await mission('step_temple', 7);
+  const onNew = await mission('step_temple', 9);
   const newSave = (await kept()).story;
   check(
     newPage.maps.map((m) => `${m.name}: ${m.button}`).join() === 'New Place 1: Replay mission,New Place 2: Replay mission,New Place 3: Start mission' && onNew.version?.name === 'New Place 3' && onNew.version.tier === 'experimental' && /^Start mission step_temple core\.tdm 14 v 14/.test(line(onNew)) && onNew.back === 'story-back' && newSave?.sectors.join() === 'jade_empire' && JADE.every((c) => newSave.characters.includes(c)),

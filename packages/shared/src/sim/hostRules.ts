@@ -83,6 +83,16 @@ export function withPending(rules: MatchRules, pending: HostRulesPatch | null | 
   return out;
 }
 
+/**
+ * Play again: the same match once more, on the same map in the same mode: `live`, the rules it plays by, with the host's
+ * changes saved for the next match (`pending`), and `fill`, its number of players. Never through rulesForTravel, which
+ * takes the map's own for all it doesn't carry over: a Story mission of 10 against 12 came back as 12 against 12, one of
+ * 14 against 14 as 6 against 6 (the map's usual most), a match you set up without its team names, colours or lethality.
+ */
+export function rulesForAgain(live: MatchRules, pending: HostRulesPatch | null | undefined, fill: number): { rules: MatchRules; fill: number } {
+  return { rules: { ...withPending(live, pending) }, fill: Math.max(0, fill) };
+}
+
 /** Classes don't mix with spears or discs only. */
 const classesClash = (r: MatchRules): boolean => !!r.classes && !!r.weapons && r.weapons !== 'normal';
 

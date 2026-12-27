@@ -160,6 +160,6 @@ with START MISSION, lost once, won once; the ends were set, not played out.
 - No page error in any of it.
 - **One fault: PLAY AGAIN on the card after a match forgets the mission's size.** Vinefall is 12v12 instead of 10v12 and
   Step Temple 6v6 instead of 14v14, after a loss and after a win alike (Cradle stays 6v6). START MISSION and REPLAY
-  MISSION are right, and the win counts either way. The cause is known (`changeMap` in the match page); the repair is
-  asked for.
+  MISSION are right, and the win counts either way. Mended the same morning on `wip/fixes-20261226-campaign`: it reaches
+  players with a later build of the site.
 - Not checked: a real graphics card, a phone.

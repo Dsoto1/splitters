@@ -7,12 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Play again on the card after a match plays the same match once more: a Story mission keeps its size (10 against 12 came back as 12 against 12, 14 against 14 as 6 against 6), a Custom Match its uneven teams, team names and colours, lethality, ballistics and the hill's and the flag's times.
 - MapMaker's Problems list names a ladder whose head stands behind a rail or a wall, so that nobody can step onto it from above, and says where to leave an opening.
 - MapMaker: a building that you give another height, or whose ground you raise or lower, takes along what stands in it and hangs on it; before, its furniture stayed behind in the air or under the floor.
 - MapMaker: on a slope, what you move, turn, mirror, duplicate or paste stays together and on the ground: the crate on its table, the light at its lamp post, pickups and player starts. Before, they were left hanging in the air or inside the hill.
 - MapMaker: Repeat. A window or door on a building goes into every bay of its wall, every second one, the opposite side or the storeys above with one press, and what you select can be copied up to 24 times north, east, south or west, side by side.
-- MapMaker: a tile whose own floor lies under its paving, lawn, ice or steps no longer offers paint for that floor (39 kinds of tile): the paint showed nowhere.
-- MapMaker: Make unique on a linked copy's card gives that copy a structure of its own, with its own style and paint, so a change to it leaves the other copies alone.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
