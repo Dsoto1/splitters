@@ -608,6 +608,36 @@ describe('the stage', () => {
     tell(false);
     expect(scene.cover.mock.calls).toEqual([[false], [true], [false]]);
   });
+
+  it('a figure that can not be had is said in its place, with another try; there after all, nothing is said', () => {
+    const its = Object.assign(scene, { again: vi.fn(), missing: false, onMissing: null as (() => void) | null });
+    const tell = (missing: boolean) => (Object.assign(its, { missing }), its.onMissing!());
+    try {
+      open();
+      expect(one('.c-failed').hidden).toBe(true);
+      press(tile(RIO));
+      tell(true);
+      expect(one('.c-failed').hidden).toBe(false);
+      expect(says('.c-failed')).toMatch(/^The 3D figure did not load/);
+      press(one('#char-again'));
+      expect(its.again.mock.calls).toEqual([[RIO]]);
+      tell(false);
+      expect(one('.c-failed').hidden).toBe(true);
+      // Opened while it is missing: said at once. The page gone, nobody is told; and the one before never takes it from the next.
+      its.missing = true;
+      const before = ui!;
+      gone = null;
+      ui = null;
+      open();
+      expect(one('.c-failed').hidden).toBe(false);
+      before.leave();
+      expect(its.onMissing).not.toBeNull();
+      ui!.leave();
+      expect(its.onMissing).toBeNull();
+    } finally {
+      its.missing = false;
+    }
+  });
 });
 
 describe('the list', () => {
