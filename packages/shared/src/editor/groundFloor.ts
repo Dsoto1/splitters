@@ -10,6 +10,7 @@ import { hasBasement, plinthOf, structureDatum } from '../map/structureGround.ts
 import { terrainHeightAt, type TerrainData } from '../map/terrain.ts';
 import { parseBay } from './building.ts';
 import { BAY, STOREY } from './buildingShapes.ts';
+import type { BayRect } from './buildTool.ts';
 
 type Built = SetPieceDefinition & { building: NonNullable<SetPieceDefinition['building']> };
 
@@ -51,4 +52,15 @@ export function standsAt(t: TerrainData | null, p: SetPiecePlacement, def: Built
   const under = t ? groundAt(t, p, def, first.bays).filter((h) => h !== null) : [];
   const up = under.length ? Math.max(0, Math.min(first.z, Math.round((under.reduce((a, b) => a + b, 0) / under.length - y) / STOREY))) : 0;
   return { storey: up === first.z ? up : null, y: y + up * STOREY };
+}
+
+/** Whether a level of the map is earth under all of a rectangle of map bays: what is drawn there on the level above stands on the ground. */
+export function levelInTheEarth(t: TerrainData | null, r: BayRect, level: number): boolean {
+  if (!t) return false;
+  for (let x = Math.min(r.x0, r.x1); x <= Math.max(r.x0, r.x1); x++)
+    for (let y = Math.min(r.y0, r.y1); y <= Math.max(r.y0, r.y1); y++) {
+      const h = terrainHeightAt(t, x * BAY - BAY / 2, y * BAY - BAY / 2);
+      if (h === null || h <= (level + 0.5) * STOREY) return false;
+    }
+  return true;
 }

@@ -76,3 +76,19 @@ stops at the door. Fit ground, a raised lawn or a laid path didn't help; a step 
 ## Not tried
 
 A graphics card, touch, and a gamepad: this machine has none.
+
+## A house on a hill
+
+Afterwards, on the repair's own build beside main's (`87d6aafb5`): a plateau 40 m wide, its top 15 cm under Level 1; a house of
+4 by 3 bays drawn on it with the mouse, a door in its south wall; then the buttons of its card.
+
+| | Before | Now |
+|---|---|---|
+| **Fit ground** | the hill dug away under the house, 3.85 m deep | the ground 15 cm up to its floor |
+| **Settle** | the house 4 m up, off the hill | "it is on the level nearest the ground already" |
+| **Plinth, 1 m** | up a metre with nothing under it; in a Test one is stopped at the door | a base and steps; one walks in |
+
+Ctrl+Z puts each back. A room drawn against the house on its plinth joins it. No page errors. While such a house is drawn, the
+card now says "on the hill: it stands on the ground here" (it spoke of supports that nobody sees).
+
+![Fit ground, Settle, a Plinth and its door: before above, now below](hill.jpg)
