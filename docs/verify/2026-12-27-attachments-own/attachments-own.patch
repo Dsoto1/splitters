@@ -17,10 +17,10 @@ index 000000000..3c7704eff
 +ledger).
 diff --git a/content/attachments-draft.json b/content/attachments-draft.json
 new file mode 100644
-index 000000000..0f609b48a
+index 000000000..5034c1462
 --- /dev/null
 +++ b/content/attachments-draft.json
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,39 @@
 +{
 +  "$comment": "DRAFT (nothing in the game reads this): where the attachments of our own (tools/content/attachments-own.mjs) sit on the trial guns, in each gun's model space (metres, +Z the barrel). `stock`: the middle of the receiver's rear end or stock tube, `cut` the plane behind which the gun's own stock is taken off (none: the gun has no stock of its own; `lean`: the plane tipped back below the seat, along a raked grip), `plate` what closes the opening it leaves. `charm`: the point on the gun's left side the stud goes into. The compact scope stands on the mount the optics table already has for the 2x optic. The sight and grip sheets draw them with `window.__draft` (client tools/draftPieces.ts).",
 +  "stock": {
@@ -34,11 +34,30 @@ index 000000000..0f609b48a
 +    "core.marksman": { "at": [0, 0.042, -0.268], "scale": 1, "cut": -0.262, "lean": 0.35 }
 +  },
 +  "charm": {
-+    "core.smg": { "at": [-0.0152, 0.07, 0.01], "scale": 1.5 },
-+    "core.burst_rifle": { "at": [-0.0153, 0.07, -0.095], "scale": 1.65 },
-+    "core.shotgun": { "at": [-0.0163, 0.045, 0], "scale": 1.65 },
-+    "core.sniper": { "at": [-0.0443, 0.04, -0.06], "scale": 1.65 },
-+    "core.pistol": { "at": [-0.008, 0.035, 0.046], "scale": 1.2 }
++    "core.smg": { "at": [-0.0038, 0.068, 0.17], "scale": 1.1 },
++    "core.burst_rifle": { "at": [-0.0150, 0.068, 0.25], "scale": 1.65 },
++    "core.shotgun": { "at": [-0.0126, 0.064, 0.06], "scale": 1.4 },
++    "core.sniper": { "at": [-0.0330, 0.064, 0.34], "scale": 1.65 },
++    "core.pistol": { "at": [-0.0074, 0.036, 0.06], "scale": 1.2 }
++  },
++  "middle": {
++    "core.knife": 0.028, "core.pistol": 0.037, "core.rifle": 0.041, "core.shotgun": 0.061, "core.sniper": 0.079, "core.launcher": 0.021,
++    "core.smg": 0.025, "core.rockets": 0.067, "core.plasma": 0.041, "core.pulse_pistol": 0.051, "core.hand_cannon": 0.257, "core.gilded_pistol": 0.47,
++    "core.flare_gun": 0.073, "core.machine_pistol": 0.039, "core.burst_rifle": 0.124, "core.laser_rifle": 0.07, "core.marksman": 0.063, "core.sawed_off": 0.071,
++    "core.auto_shotgun": 0.038, "core.flak": 0.046, "core.railgun": 0.128, "core.disc_launcher": 0.041, "core.bubble_blaster": 0.081, "core.goo_gun": 0.41,
++    "core.oil_slicker": 0.092, "core.lmg": 0.026, "core.nailgun": 0.098, "core.swarm": 0.085, "core.guided": 0.06, "core.singularity": 0.054,
++    "core.arc_caster": 0.112, "core.freeze_ray": 0.086, "core.mount_mg": 0.187, "core.mount_rockets": 0.053, "core.tank_cannon": 0.067, "core.speeder_guns": 0.073,
++    "core.sentry_gun": 0.176, "core.sentry_arc": 0.053, "core.medkit": 0.212, "core.grapple": 0.038, "core.spear": 0.094, "core.builder": 0.162,
++    "core.arena_disc": 0.023, "core.blast_rockets": 0.06, "core.medi_beam": 0.212, "core.revolver": 0.053, "core.battle_axe": 0.088, "core.battle_rifle": 0.187,
++    "core.desert_carbine": 0.218, "core.twin_rifle": 0.083, "core.compact_carbine": 0.048, "core.woodland_smg": 0.088, "core.amarillo": 0.092, "core.nova6": 0.065,
++    "core.lever_action": 0.068, "core.runebreaker": 0.044, "core.flintlock_pistol": 0.157, "core.crossbow": 0.041, "core.blaster_x42": 0.06, "core.laser_blaster": 0.035,
++    "core.hornet": 0.057, "core.katana": 0.178, "core.scimitar": 0.321, "core.baseball_bat": 0.052, "core.space_shield": 0.077, "core.heart_taser": 0.375,
++    "core.gladiator_shield": 0.057, "core.riot_shield": 0.043, "core.zulu_shield": 0.071, "core.gladius": 0.278, "core.heat_rpg": 0.06, "core.covert_pistol": 0.032,
++    "core.duty_pistol": 0.043, "core.scorpion_evo": 0.034, "core.micro_uzi": 0.038, "core.p90": 0.026, "core.apc9": 0.054, "core.jungle_carbine": 0.029,
++    "core.m1_garand": 0.051, "core.squad_rifle": 0.07, "core.laser_cutter": 0.027, "core.flechette_launcher": 0.028, "core.hunting_rifle": 0.062, "core.vector_ssg": 0.037,
++    "core.anti_materiel": 0.052, "core.revolving_rifle": 0.038, "core.blunderbuss": 0.151, "core.net_scattergun": 0.07, "core.dragon_pistol": 0.057, "core.siege_culverin": 0.045,
++    "core.scorpio_carbine": 0.114, "core.harpoon_bolter": 0.086, "core.volley_carbine": 0.056, "core.obsidian_rifle": 0.05, "core.bamboo_rockets": 0.068, "core.frost_bore": 0.124,
++    "core.stormvolt": 0.082, "core.lumen": 0.037, "core.repulsion": 0.088, "core.barrier_foam": 0.041, "core.emp": 0.039
 +  }
 +}
 diff --git a/content/attachments-own.lock.json b/content/attachments-own.lock.json
@@ -107,10 +126,10 @@ index 7c5efa686..68663ecbb 100644
      {"file":"models/guns/ak47_modular.high.glb","sha256":"1b391689e76ef4b5","triangles":50000,"bytes":2155800,"source":"meshy-owned-drive-1127/AK-47 Modular Assault Rifle: the Assault Rifle (the owner's own Meshy model, owner's Drive, 2026-11-27)","title":"Tile Trigger originals (made with Meshy): the owner's weapon models of 2026-11-27 (textured GLB downloads from the owner's Drive weapons folder)","creator":"Meshy, owned (made by the owner on their Meshy subscription; owner, 2026-11-27)","url":"https://www.meshy.ai","license":"Owned","modifications":["read from Meshy's textured GLB download (base colour, normal and metal/roughness maps)","simplified with the texture seams closed, the colour map painted afresh onto new flat charts from the full download (tools/content/meshy-mesh.mjs)","metal/roughness map painted into the same charts from the same rays","normal map baked from the full download onto the cut mesh (its own normal map included; tangents added)","turned so the barrel runs along +Z, centred and scaled","the held copy for High graphics: colour map 2048 px, normal map 1024, metal/roughness 512; no lower level of detail","its own metal and roughness kept (glTF metallicRoughnessTexture), not made matte"]},
 diff --git a/packages/client/src/tools/draftPieces.ts b/packages/client/src/tools/draftPieces.ts
 new file mode 100644
-index 000000000..a429b9a80
+index 000000000..342c3f7e4
 --- /dev/null
 +++ b/packages/client/src/tools/draftPieces.ts
-@@ -0,0 +1,276 @@
+@@ -0,0 +1,280 @@
 +import type { Scene } from '@babylonjs/core/scene';
 +import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 +import { TransformNode as Node } from '@babylonjs/core/Meshes/transformNode';
@@ -163,7 +182,7 @@ index 000000000..a429b9a80
 +export async function putDraft(scene: Scene, gun: TransformNode, weapon: string, own: boolean, load: (path: string) => Promise<TransformNode>): Promise<void> {
 +  const d = window.__draft;
 +  if (!d) return;
-+  if (d.tint) tintGun(scene, gun, d.tint);
++  if (d.tint) tintGun(scene, gun, weapon, d.tint);
 +  const put = async (piece: string, at: readonly number[], scale: number | [number, number, number]) => {
 +    const node = await load(`attachments/${piece}.glb`);
 +    const seat = new Node(`draft_${piece}`, scene);
@@ -329,10 +348,13 @@ index 000000000..a429b9a80
 +        : { CUSTOM_VERTEX_DEFINITIONS: 'varying vec3 vCamoP;\nvarying vec3 vCamoN;\n', CUSTOM_VERTEX_MAIN_END: 'vCamoP = position;\nvCamoN = normal;\n' };
 +    }
 +    return wgsl
-+      ? { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vCamoP: vec3f;\nvarying vCamoN: vec3f;\nvar camoPatternSampler: sampler;\nvar camoPattern: texture_2d<f32>;\n', CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(true) }
-+      : { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vec3 vCamoP;\nvarying vec3 vCamoN;\nuniform sampler2D camoPattern;\n', CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(false) };
++      ? { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vCamoP: vec3f;\nvarying vCamoN: vec3f;\nvar camoPatternSampler: sampler;\nvar camoPattern: texture_2d<f32>;\n', CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(true), CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: PAINT }
++      : { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vec3 vCamoP;\nvarying vec3 vCamoN;\nuniform sampler2D camoPattern;\n', CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(false), CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: PAINT };
 +  }
 +}
++
++/** Paint is not metal: a gun whose own surface is bare metal would swallow the colour (the same code in both languages). */
++const PAINT = 'metallicRoughness.r = metallicRoughness.r * 0.15; metallicRoughness.g = max(metallicRoughness.g, 0.5);\n';
 +
 +/** The recolouring, in either shader language: the pattern along the gun's three axes, the tint, the gun's own light and dark. */
 +function camoCode(wgsl: boolean): string {
@@ -358,7 +380,7 @@ index 000000000..a429b9a80
 +
 +const tinted = new WeakMap<Scene, Map<string, PBRMaterial>>();
 +
-+function tintGun(scene: Scene, gun: TransformNode, tint: keyof typeof TINTS): void {
++function tintGun(scene: Scene, gun: TransformNode, weapon: string, tint: keyof typeof TINTS): void {
 +  const t = TINTS[tint];
 +  for (const m of gun.getChildMeshes()) {
 +    if (!(m.material instanceof PBRMaterial)) continue;
@@ -382,7 +404,8 @@ index 000000000..a429b9a80
 +    p.b = Color3.FromHexString(t.b).toLinearSpace();
 +    p.amount = t.pattern;
 +    p.scale = m.absoluteScaling.y;
-+    p.middle = 0.12;
++    // (Each gun's own middling brightness, so a near-black one takes a light tint as well as a tan one.)
++    p.middle = (draft.middle as Record<string, number | undefined>)[weapon] ?? 0.12;
 +    p.tex = patternOf(scene);
 +    m.material = mat;
 +  }

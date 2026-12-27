@@ -1,6 +1,6 @@
 # Attachments of our own, drafts (ATTACH-3, second pass)
 
-The code is [attachments-own.patch](attachments-own.patch) (local commit 005d47595); the model files come from running
+The code is [attachments-own.patch](attachments-own.patch) (local commit 5695bc81f, on main 85e55854a); the model files come from running
 `node tools/content/attachments-own.mjs` and then `node tools/content/build.mjs` after it is applied.
 
 27 December 2026, on main f6401ccbd. Two stocks, one compact scope and six charms, built in code by
@@ -8,6 +8,26 @@ The code is [attachments-own.patch](attachments-own.patch) (local commit 005d475
 the game reads them. **For the owner: [owner-sheet.jpg](owner-sheet.jpg)**, twelve pictures. Every piece on every trial gun:
 [sheet.jpg](sheet.jpg). All pictures and times are drawn in software in this container, by the game's own model loading,
 first-person arms and character hold (the sight and grip sheets).
+
+## In a match: the lantern and the snow tint (fit, step 1)
+
+Strips: [burst rifle on High](motion-high.jpg), [on Low](motion-low-burst_rifle.jpg), [smg on Low](motion-low-smg.jpg).
+Left to right, row by row: standing, walking, sprinting, jumping, firing, reloading, firing while aiming, then the player
+seen from the left (a trial camera; the game's own is behind). The High strip has no third-person sprint: the trial camera
+lost the player there.
+
+- **The lantern did touch, and was moved.** The second pass had measured the hold of the test page. In a match the arms
+  hold the gun differently, and on the burst rifle the lantern went through the left wrist in every frame. The charms' seats on
+  all five trial guns are new, chosen from hands recorded in a match; they hang ahead of the hand or beside the receiver
+  instead of at the trigger guard. Drawn at 1.1 (smg), 1.2 (pistol), 1.4 (shotgun), 1.65 (burst rifle, sniper) times their size.
+- **Tested, on Low, every 33 ms**, lantern against arms and gun: no contact. Middle-sized character, five guns, all the moves
+  above. The largest and smallest characters: pistol, sniper and shotgun, standing, firing and reloading in both
+  views; smg the same but for the third-person reload; burst rifle not run with them (the search for seats had it clear).
+  On High the test did not find the first-person arms, so there only the pictures speak.
+- **The snow tint read wrong on dark guns, and was mended.** The smg and shotgun came out dark grey: the tint worked from one
+  brightness for all guns, and bare metal swallowed the colour. Now each gun has its own measured middle brightness (a table for
+  101 weapons in the drafts file) and paint counts as paint, not metal. All five tints looked at on the smg and the burst rifle
+  on Low; snow on WebGPU too (software adapter, smg, standing).
 
 ## The pieces
 
@@ -35,7 +55,7 @@ The change was seen working: full at 10 m, light at 14 m, same size and outline 
 - **The cut** works on all six guns that need it. rifle, battle_rifle and compact_carbine get the cover plate; marksman is cut
   along its slanted grip. Seen from the side, held, at the hip; and aimed with the heavy stock, sights free on all eight.
 - **Tints**: lacquer is dark and dull now; slate and snow are new. The tint adds no light: with the light at 12% the brightest
-  parts of the gun read 82 of 255 untinted, 66 to 87 in four tints, 94 in snow.
+  parts of the gun read 82 of 255 untinted, 66 to 87 in four tints, 94 in snow. (Burst rifle, measured before the change of step 1; not measured again.)
 - **WebGPU**: the tint is written for both renderers, and looks the same in both here.
 - **Cost, ten tinted rifles in view**, each figure from its own page load, three loads each: untinted 76 to 77 ms a frame,
   with a pattern 81 to 83 ms. A plain tint measured the same as none (before the last small shader change, not measured again).
@@ -80,16 +100,17 @@ woodland_smg left it: its stock lies behind the player's eye.
 ## Flaws I see
 
 - In first person a stock runs out of the picture at the lower right; its frame or panel shows mostly to others.
-- The lantern hangs over the top of the trigger guard on some guns in the side view; it does not touch.
-- On the pistol and the smg the charm hangs before the player's own hand and is partly lost against it.
+- On the smg the lantern is small and hangs close to the muzzle flash. While aiming the burst rifle, its edge shows left of
+  the gun, below the sight.
+- The older sheets show the charms at their old seats.
 - The pattern changes direction in a hard line where a surface turns from side to top; it reads as a paint edge.
 - Snow is the brightest gun in the game; it hides a player on snow and shows them elsewhere.
 - Of the 15 guns that take a 2x optic, 9 fit the scope's height; 6 need a riser of 2 to 15 mm, not built.
 
 ## Not proven
 
-- Nothing was tried in a match: no recoil, reload, sprint, lying down, or stock in a wall. A hand that moves in a reload
-  may still meet a charm. The test of hands and charms covers the first-person hold, not the hold others see.
+- In a match only the lantern was tested on the hands; the other five charms were clear in the search for seats, not run.
+  Lying down, a gun in a wall, two views and a snow or night map were not tried. Stocks and scope: step 2.
 - The cut works on the near gun only. A gun's own far model still has its old stock; the game must cut that too.
 - The light levels hang on the drafts in the test page; the game's own attachments do not use such levels yet.
 - WebGPU was seen on a software adapter only, on one gun.
