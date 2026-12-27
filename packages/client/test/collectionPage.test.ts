@@ -458,9 +458,10 @@ describe('who is shown', () => {
         paintings.at(-1)!.there();
         await vi.advanceTimersByTimeAsync(1000);
         const art = CHARACTER_ART[look]!;
-        expect([paint.backgroundImage, paint['--c-at'], paint['--c-phone']], look).toEqual([`url("/art/characters/${art.backdrop}")`, art.at, art.phone]);
+        // (How large and where in a window, and on a phone on its side and upright.)
+        expect([paint.backgroundImage, ...['--c-w', '--c-r', '--c-cut-top', '--c-low', '--c-phone'].map((v) => paint[v])], look).toEqual([`url("/art/characters/${art.backdrop}")`, ...art.at.map(String), art.side, art.phone]);
         expect(lit()).toEqual([ZIGGY]);
-        seen.push(art.backdrop, `${art.at} ${art.phone}`);
+        seen.push(art.backdrop, `${art.at} ${art.side} ${art.phone}`);
       }
       expect(new Set(seen).size).toBe(22);
     } finally {

@@ -82,6 +82,49 @@ describe('the painted characters', () => {
   });
 });
 
+describe('behind the live figure', () => {
+  // What the page does with the table's numbers, read off its sheet: a unit of the stage on a usual window (`--u`) and on a wide one, where the list has ten columns.
+  const sheet = readFileSync(join(ROOT, 'packages/client/src/frontend/design/collection.css'), 'utf8');
+  const number = (rule) => Number(rule.exec(sheet)[1]);
+  const [, vw, off] = /--p: min\(var\(--s\), (\d+)vw \/ 985\); --c-sink: \d+; --c-off: (\d+); \}/.exec(sheet).map(Number);
+  const WINDOWS = { '1366 x 768': { s: 1366 / 1600, p: 1366 / 1600, off: 0 }, '1920 x 1080': { s: 1920 / 1600, p: Math.min(1920 / 1600, (1920 * vw) / 100 / 985), off } };
+  // The room of a standard body (`.c-stand`), feet to head, and how wide one is in it: head and shoulders.
+  const middle = 985 * (1 - number(/\.c-stand \{ position: absolute; left: ([\d.]+)%/) / 100);
+  const [foot, tall] = [number(/\.c-stand \{[^}]* bottom: ([\d.]+)%/), number(/\.c-stand \{[^}]* height: ([\d.]+)%/)].map((v) => (750 * v) / 100);
+  const top = 750 - foot - tall;
+  const FIGURE = [{ half: 45, from: top, to: top + 60 }, { half: 90, from: top + 60, to: 750 - foot }];
+  // Their face: the middle of their tile, whose square has air round the head. (Starfarer looks out of the upper left of his square: his visor.)
+  const face = (look) => (look === 'core.darkastronaut' ? { x: [0.2, 0.66], y: [0.1, 0.45] } : { x: [0.25, 0.75], y: [0.2, 0.75] });
+
+  /** What is wrong with a painting in a window. `of`: its width, how far its right edge is from the window's, how much of its top is cut, in units of the stage. */
+  const wrong = (look, { s, p, off }, [width, right, cut]) => {
+    const f = lock.files.find((g) => g.file === fileOf(look, 'backdrop'));
+    const tile = cropOf(manifest.looks[look].grid, BOXES.grid, f.width, f.height);
+    const scale = (width * p) / f.width;
+    const fromRight = (x) => (f.width - tile.left - tile.width * x) * scale + (right + off) * p;
+    const down = (y) => (tile.top + tile.height * y) * scale - cut * p;
+    const { x, y } = face(look);
+    const [far, near, high, low] = [fromRight(x[0]), fromRight(x[1]), down(y[0]), down(y[1])];
+    const covered = FIGURE.some((b) => near < (middle + b.half) * s && far > (middle - b.half) * s && low > b.from * s && high < b.to * s);
+    return [...(scale > 1 ? ['larger than its own pixels'] : []), ...(covered ? ['its face behind the figure'] : []), ...(down(0.05) < 0 ? ['its head behind the header'] : [])];
+  };
+  const all = (at, change = {}) => Object.entries(WINDOWS).map(([name, w]) => [name, looks.flatMap((look) => wrong(look, { ...w, ...change }, at(look)).map((what) => `${look}: ${what}`))]);
+
+  it('every painting is drawn no larger than it is, the face clear of the figure and the head clear of the header', () => {
+    expect(all((look) => CHARACTER_ART[look].at)).toEqual(Object.keys(WINDOWS).map((name) => [name, []]));
+  });
+
+  it('as the crops were that a phone on its side still has, they were not', () => {
+    const before = all((look) => {
+      const f = lock.files.find((g) => g.file === fileOf(look, 'backdrop'));
+      const c = cropOf(manifest.looks[look].backdrop, BOXES.backdrop, f.width, f.height);
+      const unit = 985 / c.width; // (The crop filled the stage.)
+      return [f.width * unit, (c.left + c.width - f.width) * unit, c.top * unit];
+    }, { off: 0 });
+    for (const [, found] of before) for (const what of ['larger than its own pixels', 'its face behind the figure', 'its head behind the header']) expect(found.filter((line) => line.endsWith(what)).length, what).toBeGreaterThan(5);
+  });
+});
+
 describe('a crop', () => {
   it("is what CSS shows of a background at `x% y% / width%`", () => {
     expect(cropOf([50, 50, 100], [1, 1], 100, 100)).toEqual({ left: 0, top: 0, width: 100, height: 100 });
