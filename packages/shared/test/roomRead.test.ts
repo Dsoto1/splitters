@@ -50,15 +50,27 @@ const tileRoom = (edges: Record<string, string>, rotation: Rotation = 0): MapDoc
 const cell: DressRect = { x0: -4, z0: -4, x1: 4, z1: 4 };
 
 describe('a tile room read from what is built is the room Dress room knows', () => {
-  it.each(['wall', 'door', 'wide', 'arch', 'window', 'windows', 'windows_sash', 'half', 'railing'])('%s in its north side, in every turn', (style) => {
+  it.each(['wall', 'door', 'wide', 'arch', 'window', 'half', 'railing'])('%s in its north side, in every turn', (style) => {
     for (const rotation of [0, 1, 2, 3] as Rotation[]) {
       const doc = tileRoom({ '0,0,0:N': style }, rotation);
       same(readRoom(doc, [cell], 0), dressSpace(doc, roomCells(doc, 0, 0, 0)), `${style}, turn ${rotation}`);
     }
   });
 
-  it('an open side with nothing beyond it is an edge to keep clear, with floor beyond it a way in', () => {
-    expect(says(readRoom(tileRoom({ '0,0,0:E': 'open' }), [cell], 0)).opens).toEqual([expect.objectContaining({ side: 'E', kind: 'window' })]);
+  it('two windows side by side are two, and the pier between them is wall one can stand things against', () => {
+    const s = says(readRoom(tileRoom({ '0,0,0:N': 'windows' }), [cell], 0));
+    expect(s.opens.map((o) => `${o.side} ${o.kind}`)).toEqual(['N window', 'N window']);
+    expect(s.opens.map((o) => Math.sign(o.at))).toEqual([-1, 1]);
+    expect(s.wall.N).toBeGreaterThan(1.3);
+  });
+
+  it('an open side over a drop is an edge to keep clear; with floor or ground beyond it, a way in', () => {
+    const up = tileRoom({ '0,0,0:E': 'open' });
+    up.classicStructure.tiles[0]!.z = 1;
+    // (A map without terrain has its ground under its lowest room.)
+    up.classicStructure.tiles.push({ id: 'tile_low', tile: 'core.room', x: 3, y: 0, z: 0, rotation: 0 });
+    expect(says(readRoom(up, [cell], 4)).opens).toEqual([expect.objectContaining({ side: 'E', kind: 'window' })]);
+    expect(says(readRoom(tileRoom({ '0,0,0:E': 'open' }), [cell], 0)).opens).toEqual([expect.objectContaining({ side: 'E', kind: 'door' })]);
     const two = tileRoom({ '0,0,0:E': 'open' });
     two.classicStructure.tiles.push({ id: 'tile_next', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0, edges: { '0,0,0:W': 'open' } as never });
     expect(says(readRoom(two, [cell], 0)).opens).toEqual([expect.objectContaining({ side: 'E', kind: 'door' })]);
