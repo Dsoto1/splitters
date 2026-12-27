@@ -1821,14 +1821,15 @@ never merged). The third hand-off holds full-size WebP copies (quality 94) in pl
 Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
 - `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
-  background: position x and y, and width, in %.
+  background: position x and y, and width, in %; `from`, where the face begins. `backdrop` is what a phone on its side shows and `phone` an upright one; in every other window one
+  rule (`STAGE` in the importer) places the painting by the face, from `grid` and `from`: no crop by hand.
 - `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
   (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
   its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one, 20 at the least; what still doesn't fit then
   (seven paintings) may take up to 180 kB at that: look at it beside the painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
   header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the two tables in `frontend/design/`: `homeArt.generated.ts` (whose painting Home stands on, in the menu's first load) and
-  `characterArt.generated.ts` (where each shows on the Characters page, which brings it along): after a change to a `backdrop` or `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+  `characterArt.generated.ts` (where each shows on the Characters page, which brings it along): after a change to `STAGE`, `from`, a `backdrop` or a `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
 - `held` on a look, with why, keeps its painting back: no picture of it is made and the character keeps their portrait. (Five waited like that until their
   second paintings came, without the real marks the first ones had: the owner, 2026-12-27.) To bring a new painting in, put its sha256 and crops on the list,
   take the `held` line out, and run the importer on a folder with the painting.

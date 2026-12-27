@@ -474,6 +474,12 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 - **The page says where it stands.** `.c-stand` is the room of a standard body, feet to head; the scene bends its lens so that the figure stands in it, at any size of the stage.
 - **Body sizes are the game's own** (owner, 26 Dec 2026): the largest (1.18) as tall as drawn, a standard one about 85 % of that, the smallest 78 % of a standard one, all with their
   feet on the ring. One place to change it: `stage.ts`, `stand()`.
+- **The painting goes on behind the list** (owner, 27 Dec 2026, on the page as drawn: a sharp transition beside the list, very little scenery, the painting enlarged; newer
+  than the picture, whose painting ends at the list). In every window but a phone's it is drawn 1600 units wide, as on Home, 82 % of its own pixels at 1366 and at
+  1920 px (before: 77 to 132 %), and fades out slowly into the dark behind the list, on the right behind the figure, and at the foot. One rule for everyone, from where the face lies in the painting (`STAGE`
+  in `tools/content/character-art.mjs`): the face between the list and the figure, never under the list, never behind the figure, the head clear of the header. Where the face lies far right
+  the painting ends behind the figure; Starfarer's alone is larger (98 %), or its helmet would meet the figure. A soft shade lies under the search and the count, a halo round the sections' counts
+  and SET FAVOURITE, to be read over a bright sky. Phones, upright and on their side, keep the crops in the manifest.
 - **The painting is there first**, or after 0.6 s the figure stands on the navy. The list's portraits out of view are fetched after it, or it would wait behind 180 of them.
   Two paintings come at least 0.4 s apart, so that going through many fast is no flicker.
 - **Behind the other 190 looks** stands a dim close-up of the same model, drawn once by the portrait renderer when one has stayed with a look for 0.35 s, and never kept: one at a time.
@@ -484,9 +490,9 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 
 | Size | What changes |
 |---|---|
-| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting is 44 % of the window wide, so that every painted face is clear of the list: they begin at 14 to 27 % of their picture, Pilot Ziggy's goggles first. Who is shown stands under the list in two columns, the words and what there is to do. |
-| 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, its painting 55 %; who is shown stands under the stage, a long name on two lines. |
-| 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height, its painting 58 % of the window. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
+| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting's unit is a 985th of 44 % of the window there, so that every painted face is clear of the list and of the figure, which keeps its size. Who is shown stands under the list in two columns, the words and what there is to do. |
+| 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, the painting's unit a 985th of 55 % of the window; who is shown stands under the stage, a long name on two lines. |
+| 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height. On a phone on its side the painting is 58 % of the window wide and ends at the list. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
 | Under 680 px wide | The phone's page, down to 320. Under 350 px the tabs and the two signs stand closer; where the count still has no room, its word goes ("195"). Under 320 px (tried at 300 and 277) the turn signs keep inside the window instead of under the ring's middle, and the weapon's picture is smaller. |
 | A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
 | Another size while the page is up (F11, a turned phone) | Other rows, the same place in the list: the one shown stays where they were in it if they were in view, else the first portrait that was. |
@@ -826,6 +832,7 @@ On Characters, by choice:
 - **Names, sections and words are the game's own:** SPEAR for the picture's OBSIDIAN SPEAR, ANIMALIA for ANIMALS, and the header's way back says where one came from, HOME or MATCH SETUP.
 - **Every character is listed** (195 SHOWN for the picture's 12), in the game's own order, each section's name over its portraits from the second one on; the picture shows twelve chosen ones.
   Two signs more stand before the count, search and Favourites only, and the count is lighter than drawn, to be read over every painting.
+- **The painting is drawn smaller than in the picture and goes on behind the list** (the owner, 27 Dec 2026; above, "How the live figure stands on a still painting").
 - **An "i" after the name** opens what the old page showed beside it: stats, loadout, how they play as a bot. **Variants** stand under the text, over EQUIP.
 - **A star on a touch screen shows only once it is set**, as in the picture; with a mouse the portrait under the pointer has an empty one.
 - **Small lettering on phones** is 12 px here too: tabs, portraits' names, the count, the foot line, the plate, the card's words. SIGNATURE WEAPON is 17 px wider for it.
