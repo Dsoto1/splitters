@@ -246,6 +246,8 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | `cold` | -36.1 | -102 | kept |
 | `coast` | -36.5 | -61.0 (surf, broadband by nature) | kept |
 
+**Four beds 6 dB quieter (owner, 2026-12-27).** `city`, `industrial`, `nature` and `coast` covered an enemy's steps: with the median of the bed against the loudest of a step on concrete, third by third from 160 Hz, a step stood 3 dB out to 9 m (city), 4.5 m (industrial), 6 m (woods) and 5 m (coast) only. With their gains halved (0.13 → 0.065, 0.14 → 0.07, 1.0 → 0.5, 0.2 → 0.1) it is 17, 8.5, 11 and 9.5 m, in line with the campus bed (8.5 m). 48 maps play one of the four. Steps, speech and guns are as they were, and so are the other beds. Page with both side by side: docs/verify/2026-12-27-quieter-backgrounds/README.md.
+
 **Campus** (`campus`, "Campus (quiet quad, breeze)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does.
 
 **The campus bed replaced (fix batch 2026-12-01).** QUEUE Bugs "St. Jasper's campus bed is crows and odd birds" (owner, 2026-11-30): the 11-30 cut of Winter Forest "morning crow calls" was loud calls, not a quiet quad. Measured instead of listened to (`ffmpeg` to 24 kHz mono, 50 ms frames): the 0.5-2 kHz band's loudest frames (99.5th percentile) over its median show calls as transients. The old cut: 28-38 dB in every 20 s window. Candidates from the bundles' selection (the Drive's `sfx`), each best 20 s window:

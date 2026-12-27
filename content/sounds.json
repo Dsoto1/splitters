@@ -3656,7 +3656,7 @@
     },
     "ambience.city": {
       "label": "Ambience: City (bed)",
-      "gain": 0.13,
+      "gain": 0.065,
       "lazy": true,
       "variants": [
         {
@@ -3754,7 +3754,7 @@
     },
     "ambience.nature": {
       "label": "Ambience: Woods (bed)",
-      "gain": 1.0,
+      "gain": 0.5,
       "lazy": true,
       "variants": [
         {
@@ -3874,7 +3874,7 @@
     },
     "ambience.industrial": {
       "label": "Ambience: Industrial (bed)",
-      "gain": 0.14,
+      "gain": 0.07,
       "lazy": true,
       "variants": [
         {
@@ -3942,7 +3942,7 @@
     },
     "ambience.coast": {
       "label": "Ambience: Coast (bed)",
-      "gain": 0.2,
+      "gain": 0.1,
       "lazy": true,
       "variants": [
         {
