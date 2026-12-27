@@ -527,9 +527,9 @@ class App {
     await this.init();
     if (!isCurrentRoute(token)) return;
     this.mode = 'menu';
-    // Out of MapMaker: a reload from here is the menu's.
+    // Out of MapMaker, and its map let go: a reload from here is the menu's.
+    this.editor?.leave();
     forgetEditorMap();
-    this.editor?.hide();
     this.front!.show(status, story);
   }
 

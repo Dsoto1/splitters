@@ -712,6 +712,7 @@ export class EditorApp {
 
   show(): void {
     this.active = true;
+    this.mapHeld = true;
     unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
@@ -746,6 +747,23 @@ export class EditorApp {
     this.looking = null;
     $('editor').hidden = true;
     if (park) parkEditor($('editor'));
+  }
+
+  /** A map has been shown since the last `leave`: there is something to let go. */
+  private mapHeld = false;
+
+  /**
+   * MapMaker left for the menu. Coming back begins on a blank map or another one (main.ts openEditorNow), so the map goes
+   * now: its meshes, its Undo steps, its navmesh, and a navigation check still running. Kept, a big map stayed in memory
+   * behind every later match. Unsaved work is kept as a draft first, as `startFresh` keeps it.
+   */
+  leave(): void {
+    this.hide();
+    if (!this.mapHeld) return;
+    this.mapHeld = false;
+    this.checks.leave();
+    if (this.saving.autosaveTimer !== undefined) this.saving.flushDraft();
+    this.saving.replaceDocument(starterMap(STARTER_TERRAIN));
   }
 
   // ---------------------------------------------------------------- frame

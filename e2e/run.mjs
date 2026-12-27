@@ -1187,6 +1187,34 @@ async function mapmakerRecoveryFlow(browser) {
   await fileItem(page, 'ed-open');
   const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
   check(lib.some((t) => t.startsWith('Kept map')) && lib.some((t) => t.startsWith('Same id import copy')) && lib.some((t) => t.startsWith('Unsaved draft (Unsaved work,')), `Open… lists the saved map as it was, the copy and the draft (${lib.slice(0, 4).join(' / ')})`);
+  await page.keyboard.press('Escape');
+
+  // Quit to the menu: the map that was open goes (EditorApp.leave), and MapMaker opens on a blank one again. A big map
+  // left like this stayed in memory behind every later match.
+  const big = JSON.parse(readFileSync(new URL('../maps/sandgate.json', import.meta.url), 'utf8'));
+  await page.setInputFiles('#ed-import-file', { name: 'big.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...big, metadata: { ...big.metadata, id: 'map_e2e_big', name: 'Big import' } })) });
+  await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Big import', null, { timeout: T(20000) });
+  const shown = await page.evaluate(() => {
+    const ed = window.__editor;
+    window.__leftMap = new WeakRef(ed.doc);
+    return ed.view.scene.meshes.length;
+  });
+  await page.click('#ed-home');
+  await page.click('#ed-quit-discard', { timeout: T(3000) }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(20000) });
+  const cdp = await context.newCDPSession(page);
+  let left = null;
+  for (let k = 0; k < 20 && left?.map !== false; k++) {
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    await cdp.send('HeapProfiler.collectGarbage');
+    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
+  }
+  check(!left.map && left.meshes < shown / 4 && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory (${shown} meshes shown, now ${JSON.stringify(left)})`);
+  check(await page.evaluate(() => !sessionStorage.getItem('tiletrigger.editorResume')), 'and a reload from the menu opens the menu, not MapMaker');
+  await page.evaluate(() => window.__front.hooks.openEditor());
+  await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(20000) });
+  const back = await doc();
+  check(back.metadata.name === 'Untitled Map' && back.entities.length < 10, `MapMaker opens on a blank map again (${back.metadata.name}, ${back.entities.length} things)`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
