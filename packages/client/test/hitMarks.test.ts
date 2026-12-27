@@ -3,8 +3,8 @@
  * the killing shot's own mark is left out, and every player on a shared screen has the same marks.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GameEvent } from '@tiletrigger/shared';
-import { HitMarks } from '../src/game/hitMarks.ts';
+import { FX_PROTECTED, type GameEvent } from '@tiletrigger/shared';
+import { HitMarks, protectedSlots } from '../src/game/hitMarks.ts';
 import { Hud } from '../src/game/hud.ts';
 
 const [ME, A, B, C] = [0, 3, 4, 5];
@@ -132,5 +132,16 @@ describe('on the crosshair', () => {
     expect([...hit.on]).toEqual(['armor']);
     h.hit();
     expect([...hit.on]).toEqual(['on']);
+  });
+});
+
+describe('spawn protection on a shared screen', () => {
+  it('the first player is protected like anyone else: another player of the screen who shoots them sees the ring', () => {
+    const slots = protectedSlots([{ s: 0, fx: FX_PROTECTED }, { s: 1 }, { s: 2, fx: FX_PROTECTED | 1 }, { s: 3, fx: 1 }]);
+    expect([...slots]).toEqual([0, 2]);
+    const { h, hit } = hud();
+    h.hitEvent({ ...(shot([0]) as Extract<GameEvent, { e: 'shot' }>), s: 1 }, 1, (s) => slots.has(s));
+    h.settleHits(0);
+    expect([...hit.on].sort()).toEqual(['on', 'shield']);
   });
 });

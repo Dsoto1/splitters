@@ -1,4 +1,4 @@
-import type { GameEvent } from '@tiletrigger/shared';
+import { FX_PROTECTED, type GameEvent } from '@tiletrigger/shared';
 import { ArmorBreakWatch } from './armorBreak.ts';
 import { blowKind, hitKind, type HitKind } from './hitKind.ts';
 
@@ -88,3 +88,8 @@ export class HitMarks {
     this.shot = undefined;
   }
 }
+
+/**
+ * Who is under spawn protection in a snapshot, the first player of this screen too: another player of it may shoot them.
+ */
+export const protectedSlots = (players: readonly { s: number; fx?: number }[]): Set<number> => new Set(players.filter((p) => ((p.fx ?? 0) & FX_PROTECTED) !== 0).map((p) => p.s));
