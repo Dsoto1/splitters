@@ -33334,7 +33334,8 @@ async function firstlaunchFlow(browser) {
         out.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
           const card = document.querySelector('#menu .h-card').getBoundingClientRect();
           const all = [...document.querySelectorAll('#menu .h-card :is(.h-tag, .h-map, .h-start)')].map((b) => [b.textContent, b.getBoundingClientRect()]);
-          done(all.length === 3 ? all.filter(([, b]) => !b.width || b.left < card.left || b.right > card.right || b.bottom > card.bottom).map(([t, b]) => [innerWidth, t, Math.round(b.right), Math.round(card.right)]) : [[innerWidth, all.length]]);
+          const cut = [...document.querySelectorAll('#menu .h-card :is(.h-map, .h-start b)')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => [innerWidth, b.textContent, 'cut']);
+          done(all.length === 3 ? cut.concat(all.filter(([, b]) => !b.width || b.left < card.left || b.right > card.right || b.bottom > card.bottom).map(([t, b]) => [innerWidth, t, Math.round(b.right), Math.round(card.right)])) : [[innerWidth, all.length]]);
         })))));
       }
       check(out.length === 0, `the match one press away says what it is inside its card at 600, 700 and 1280 px wide (${JSON.stringify(out)})`);

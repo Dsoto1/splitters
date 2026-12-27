@@ -247,6 +247,8 @@ describe('who plays, the match one press away, what is said once', () => {
     open();
     expect($('#home-again').getAttribute('aria-label')).toBe('Play again: Start Team Deathmatch, Sandgate, 8v8 · vs bots');
     expect(words($('.h-start'))).toBe('Start Team Deathmatch8v8 · vs bots');
+    // (How many letters the map's name has: a long one is set smaller, home.css.)
+    expect($('.h-map').style['--h-letters']).toBe('8');
   });
 
   it('who plays is drawn again as the profile arrives, and nothing else is; what the account wants stands in the level’s place', () => {

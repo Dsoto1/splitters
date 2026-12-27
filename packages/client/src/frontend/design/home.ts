@@ -199,6 +199,8 @@ export function home(o: HomeOptions): HomePage {
     el('span', { class: 'h-start' }, el('b', { textContent: o.direct.start }), el('small', { textContent: o.direct.about }), sign('play')),
   );
   direct.setAttribute('aria-label', `${o.direct.tag}: ${o.direct.start}, ${o.direct.map}, ${o.direct.about}`);
+  // (A long name is set smaller, on its one line: home.css.)
+  direct.querySelector<HTMLElement>('.h-map')!.style.setProperty('--h-letters', String(o.direct.map.length));
   direct.addEventListener('click', () => o.direct.act());
 
   const noteOf = (n: HomeNote): HTMLElement => {

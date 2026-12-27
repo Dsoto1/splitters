@@ -81,7 +81,8 @@
 #menu .tt-design .h-card > .h-shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(4 14 27 / 0) 20%, rgb(4 14 27 / 0.82)); }
 #menu .tt-design .h-tag { position: absolute; left: calc(var(--u) * 21.4); top: calc(var(--u) * 64.7); display: flex; align-items: center; height: calc(var(--u) * 26.7); padding: 0 calc(var(--u) * 11) 0 calc(var(--u) * 9); gap: calc(var(--u) * 9); background: #0b1526; font: 600 max(var(--d-min), calc(var(--u) * 16.2)) / 1 var(--d-mono); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; color: var(--d-cyan); }
 #menu .tt-design .h-tag svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
-#menu .tt-design .h-map { position: absolute; left: calc(var(--u) * 21); right: calc(var(--u) * 16); top: calc(var(--u) * 98); overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: italic 900 calc(var(--u) * 47) / 1 var(--d-cond); text-transform: uppercase; text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 10) rgb(2 8 18 / 0.9); }
+/* (A long name is set smaller, on its one line: `--h-room` is how wide the line is, a letter at most 0.475 of its size; down to half the size, then it is cut.) */
+#menu .tt-design .h-map { --h-big: calc(var(--u) * 47); --h-room: calc(var(--u) * 331); position: absolute; left: calc(var(--u) * 21); right: calc(var(--u) * 16); top: calc(var(--u) * 98); overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: italic 900 clamp(var(--h-big) * 0.5, var(--h-room) / (var(--h-letters, 8) * 0.475), var(--h-big)) / var(--h-big) var(--d-cond); text-transform: uppercase; text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 10) rgb(2 8 18 / 0.9); }
 #menu .tt-design .h-start { position: absolute; left: calc(var(--u) * 22.4); right: calc(var(--u) * 23.3); top: calc(var(--u) * 162.3); }
 #menu .tt-design .h-start b { display: block; margin-right: calc(var(--u) * 34); overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: italic 900 calc(var(--u) * 20.4) / 1 var(--d-cond); text-transform: uppercase; }
 #menu .tt-design .h-start small { display: block; margin: calc(var(--u) * 8.6) calc(var(--u) * 34) 0 0; font: 600 max(var(--d-min), calc(var(--u) * 17.2)) / 1 var(--d-body); white-space: nowrap; color: var(--d-quiet); }
@@ -155,7 +156,7 @@ html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
   #menu .tt-design .h-card > .h-shot { inset: 3px 0 auto; height: 85px; }
   #menu .tt-design .h-tag { left: 13px; top: 27px; height: 22px; padding: 0 9px; gap: 8px; font-size: 12px; }
   #menu .tt-design .h-tag svg { width: 11px; height: 11px; }
-  #menu .tt-design .h-map { left: 13px; top: 50px; font-size: 30px; }
+  #menu .tt-design .h-map { --h-big: 30px; --h-room: calc(100vw - 54px); left: 13px; top: 50px; }
   #menu .tt-design .h-start { left: 13px; right: 15px; top: 92px; }
   #menu .tt-design .h-start b { font-size: 17.5px; }
   #menu .tt-design .h-start small { margin-top: 4px; font-size: 13.5px; }
@@ -219,7 +220,7 @@ html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
   #menu .tt-design .h-card > .h-shot { height: 90px; }
   #menu .tt-design .h-tag { left: 12px; top: 33px; height: 20px; padding: 0 8px; gap: 7px; font-size: max(var(--d-min), 11px); }
   #menu .tt-design .h-tag svg { width: 11px; height: 11px; }
-  #menu .tt-design .h-map { left: 12px; right: 10px; top: 56px; font-size: 28px; }
+  #menu .tt-design .h-map { --h-big: 28px; --h-room: 209px; left: 12px; right: 10px; top: 56px; }
   #menu .tt-design .h-start { left: 12px; right: 13px; top: 99px; }
   #menu .tt-design .h-start b { margin-right: 24px; font-size: 15.5px; }
   #menu .tt-design .h-start small { margin: 4px 24px 0 0; font-size: 12px; }
