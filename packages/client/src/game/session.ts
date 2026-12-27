@@ -188,7 +188,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
-import { badMapExit } from './rejoinPolicy.ts';
+import { badMapExit, welcomeRefusal } from './rejoinPolicy.ts';
 import { loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
@@ -3278,6 +3278,9 @@ export class GameSession {
         // (The start's stage line is done: what the loading screen waits for next says so itself.)
         this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
+        // A host whose page is older than this one: this page leaves before it plays (rejoinPolicy.ts). A match on this page is its own host.
+        const older = this.opts.transport instanceof LocalTransport ? null : welcomeRefusal(msg);
+        if (older) return this.exit(older);
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
