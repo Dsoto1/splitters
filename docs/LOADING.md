@@ -91,6 +91,11 @@ opens on, so Start doesn't wait for them. Pressing Start before that just waits
 for the same downloads with the menu still up (a second press replaces the
 first). `?offline=`, `?join=` and `?autojoin` start the match code loading at once.
 
+Last comes everyone's portrait (`prefetchPortraits`, 2026-12-27), for the pages that show them all: after the match
+code and the files the next match starts with ("One-tap Play" below), three at a time and at low priority, as long as the
+menu is up. A page asks for the ones it shows itself, and they go ahead of the rest; one that didn't come here is asked
+for there.
+
 ## Numbers
 
 0.3.0 against this change, both built the same way, served like the hub
@@ -486,11 +491,53 @@ where `render` puts a frame off.
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the
 page until the first screen is ready: `client/src/boot.ts` counts the steps
-`main.ts` gives it (the engine, fonts, the menu scene, your character's
-portrait, the shipped portraits and the first map pictures, each capped) and
-fades out when they're done, after 12 s at the most, or as soon as a match,
-MapMaker takes over (they have their own). The
-/host page, the team tools and test mode (`?test=1`) skip it.
+`main.ts` gives it (the engine, fonts, the painting Home stands on, your
+character's portrait and the first map pictures, each
+capped) and fades out when they're done, after 12 s at the most, or as soon as
+a match or MapMaker takes over (they have their own). The /host page, the team
+tools and test mode (`?test=1`) skip it.
+
+The 3D scene with your character was one of these steps until Home got its
+painting (2026-12-27): no page that opens first shows it any more, so it goes
+on loading behind them, hidden until its bodies are in or 2.5 s have passed
+(`revealWhenReady`, as before). Collection opened before that has its loading
+bar where the character will stand. What Play needs is fetched after the scene,
+as before. All 259 shipped portraits (2.1 MB) were a step too, though Home shows
+only yours: they come after what Play needs now ("Prefetch" above). Checked in
+the e2e flow `firstlaunch`: with every body and the match code held back the
+loading screen goes all the same, one portrait asked for, and Characters opened
+then shows those in view.
+
+Before Home there are the engine, the fonts (1.5 s at most), the featured map
+(5 s) and the files of the 3D scene and of what draws portraits (8 s,
+`SCENERY_MS`). Those files had no limit until 2026-12-27: where they neither
+came nor failed (a connection gone quiet; over HTTP/2 every request is on the
+same one) Home stayed away for as long as that lasted, with nothing but the
+line that it takes longer ("When a screen doesn't load" below). The menu had
+always been open to this, long before its loading screen changed; it showed in
+4 of 28 measured first visits. In those the server had handed every answer over
+and the page never got them; which side lost them is unexplained, so the limit
+is what helps, not a cure. Now Home comes without them; Characters and the
+Armory say "Loading…" until they are there, and the scene fades in when it
+comes, with nothing on the page moving and nothing started twice. A file that
+fails says so at once, as before. Checked in `firstlaunch`, with both files
+held back past the limit and then let through.
+
+Measured on finished builds (2026-12-27; five first visits each, in turns,
+nothing kept in the browser, the line held to a speed; the middle one of five):
+
+| line | the loading screen goes | Quick Match answers a press |
+| --- | --- | --- |
+| 3 Mbit/s, 100 ms | 14.7 s, now 7.6 s | 15.1 s, now 7.8 s |
+| the same, a phone's window | 14.7 s, now 7.6 s | 15.0 s, now 7.7 s |
+| 10 Mbit/s, 40 ms | 10.4 s, now 2.7 s | 10.7 s, now 3.0 s |
+
+Of the slow line's 7 s the scene's step held 3 and the portraits' 4. The match
+code is whole there after 23.6 s (24.7 s while the portraits were a step), on
+the faster line after 7.1 s (8.9 s). Everyone's portrait is in after 59 s and
+24 s (27 s and 7 s). Characters opened before that names everyone on their
+coloured tile, and has the pictures of those in view, all together, within 6 s
+on the slow line (0.5 s if nothing else is loading yet).
 
 ### When the game doesn't start (LD02, 2026-12-15)
 

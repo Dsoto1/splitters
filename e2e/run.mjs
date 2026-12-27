@@ -33611,6 +33611,100 @@ async function firstlaunchFlow(browser) {
     return { text: n?.textContent ?? null, inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, graphics: localStorage.getItem('tiletrigger.graphics'), scale: localStorage.getItem('tiletrigger.renderScale') };
   });
   {
+    // The start waits for what Home shows, not for the 3D scene with your character behind it: with that one's bodies held back the loading screen goes all the same, long before the 8 s it would give them.
+    // Nor for everyone's portrait: of those only your own has been asked for by then. The others are fetched ahead once Play has what it needs (the match's code, held back too); a page opened before that asks for those it shows.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await context.addInitScript(() => {
+      const at = (window.__start = {});
+      const look = () => {
+        if (!at.game && document.querySelector('.h-nav')) at.game = performance.now();
+        const boot = document.getElementById('boot');
+        if (!at.game || (boot && !boot.classList.contains('done'))) return requestAnimationFrame(look);
+        const art = document.querySelector('.h-art img');
+        Object.assign(at, { gone: performance.now(), painting: !!art?.complete && art.naturalWidth > 0 });
+      };
+      requestAnimationFrame(look);
+    });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    let free = () => undefined;
+    const held = new Promise((r) => (free = r));
+    let bodies = 0;
+    await page.route(/\.glb(\?|$)/, async (route) => {
+      bodies++;
+      await held;
+      await route.continue().catch(() => undefined);
+    });
+    let codeFree = () => undefined;
+    const code = new Promise((r) => (codeFree = r));
+    await page.route(/\/matchCode-[^/]*\.js/, async (route) => {
+      await code;
+      await route.continue().catch(() => undefined);
+    });
+    const faces = new Set();
+    const ahead = new Set();
+    page.on('request', (r) => /\/portraits\//.test(r.url()) && (r.resourceType() === 'fetch' ? ahead : faces).add(r.url()));
+    // (Not a test page: those have no loading screen.)
+    await page.goto(CLIENT);
+    await page.waitForFunction(() => window.__start.gone, null, { timeout: T(60000) });
+    const start = await page.evaluate(() => window.__start);
+    const first = faces.size;
+    free();
+    check(bodies > 0 && start.painting && start.gone - start.game < 7000, `the loading screen goes once Home's painting stands, the 3D scene behind it still loading (${Math.round(start.gone - start.game)} ms after Home was there, ${JSON.stringify({ ...start, bodies })})`);
+    await page.click('#nav-characters');
+    const shown = await page.waitForFunction(() => {
+      const list = document.querySelector('.char-grid:not([aria-busy])')?.getBoundingClientRect();
+      const inView = list && [...document.querySelectorAll('.char-grid .char-tile[data-look]')].filter((t) => ((r) => r.height > 0 && r.top < list.bottom && r.bottom > list.top)(t.getBoundingClientRect()));
+      return inView?.length > 5 && inView.every((t) => t.querySelector('img')?.naturalWidth > 0) && inView.length;
+    }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => 0);
+    const early = ahead.size;
+    codeFree();
+    const everyone = readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').match(/\.webp\?v=/g).length;
+    const all = await until(async () => ahead.size === everyone, T(60000));
+    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and everyone's are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
+    await context.close();
+  }
+  {
+    // Files that neither come nor fail (a connection gone quiet) don't keep Home away for ever: those of the 3D scene and of the portraits get 8 s, and Characters, which shows both, waits for them.
+    // Come later still, they bring the scene and the portraits into the page that is up: nothing on it moves, and nothing starts again.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    let bring = () => undefined;
+    const quiet = new Promise((r) => (bring = r));
+    let held = 0;
+    let asked = 0;
+    await page.route(/\/(menuScene|portraits)-[^/]*\.js/, async (route) => {
+      held++;
+      asked ||= Date.now();
+      await quiet;
+      await route.continue().catch(() => undefined);
+    });
+    await page.goto(CLIENT);
+    const home = await page.waitForFunction(() => document.querySelector('.h-nav') && (document.getElementById('boot')?.classList.contains('done') ?? true), null, { timeout: T(20000) }).then(() => Date.now() - asked, () => 0);
+    const waits = home > 0 && (await page.click('#nav-characters').then(() => page.waitForFunction(() => document.querySelector('.collection .d-note')?.textContent === 'Loading…', null, { timeout: T(5000) })).then(() => true, () => false));
+    check(held >= 2 && home > 0 && home < 8000 + T(4000) && waits, `with the files of the 3D scene and the portraits not answering Home is there all the same after their 8 s (${home} ms, ${held} files held), and Characters waits for them (${waits})`);
+    if (home) {
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.h-nav', { timeout: T(5000) });
+      await page.evaluate(() => {
+        window.__was = window.__front;
+        window.__moved = 0;
+        new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__moved += e.value))).observe({ type: 'layout-shift' });
+      });
+    }
+    bring();
+    const late = home > 0 && (await page.waitForFunction(() => {
+      const { scene, look } = window.__front;
+      return scene?.look === look && scene.scene.transformNodes.some((n) => n.name.startsWith('menuHero_') && n.isEnabled()) && document.querySelector('.h-corner .d-pic img')?.naturalWidth > 0 && !document.getElementById('view').classList.contains('veiled');
+    }, null, { timeout: T(30000) }).then(() => page.evaluate(() => ({ same: window.__front === window.__was, moved: window.__moved, home: !!document.querySelector('.h-nav'), starting: !!document.getElementById('boot') })), () => null));
+    const stands = !!late && (await page.click('#nav-characters').then(() => page.waitForFunction(() => document.querySelector('.char-grid:not([aria-busy]) .char-tile img')?.naturalWidth > 0, null, { timeout: T(20000) })).then(() => true, () => false));
+    check(late && late.same && late.moved === 0 && late.home && !late.starting && stands, `the files come after all: your character stands behind Home, your portrait in its corner, nothing has moved or started again, and Characters opens (${JSON.stringify(late)}, ${stands})`);
+    await context.close();
+  }
+  {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     await fresh(context);
     const page = await context.newPage();

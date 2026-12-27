@@ -22,6 +22,8 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
 - St. Jasper's Military Academy: trees and bushes stand round the obstacle course in loose groups, nothing hangs over it any more, and trodden ways lead to both halves and the red tower.
 - MapMaker: the three-floor Stair End Bay can have a double oak door under a round arch in its lobby, and the Stone Portal a gable on two piers with iron lanterns.
+- The menu is there sooner on a first visit: its loading screen waits for what Home shows, no longer for the 3D scene behind it or everyone's portraits.
+- The menu opens on a connection that goes quiet as it loads: files that only Characters and the Armory show no longer keep it away.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Characters: your character comes as soon as a connection that was away is back; until now the stage could stay empty until you picked another one.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
