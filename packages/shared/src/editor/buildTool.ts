@@ -23,10 +23,10 @@ import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { terrainHeightAt } from '../map/terrain.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { BAY, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
+import { inTheEarth } from './groundFloor.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
@@ -486,26 +486,12 @@ export function mapThingsRaised(doc: MapDocument, risen: readonly { b: PlacedBui
 const withThings = <R extends { command: EditCommand }>(r: R | { error: string }, things: EditCommand | null): R | { error: string } => ('error' in r || !things ? r : { ...r, command: { kind: 'batch', commands: [r.command, things] } });
 
 /**
- * Whether a storey of a building is a room in the earth: the ground as made stands over half its height at every bay.
- * Not in one on a pad of its own (Fit, Cut), nor with a bay in the open, on lower ground or half in a slope.
- */
-export function inTheEarth(doc: MapDocument, b: PlacedBuilding, st: BuildingStorey): boolean {
-  const { placement: p, def } = b;
-  if (!doc.terrain || !st.bays.length || p.ground === 'fit' || p.ground === 'cut') return false;
-  const floor = structureDatum(p) - (def.building.plinth ?? 0) + st.z * STOREY;
-  return st.bays.every((k) => {
-    const [X, Y] = bayOnMap(b, ...parseBay(k));
-    return (terrainHeightAt(doc.terrain!, X * BAY - BAY / 2, Y * BAY - BAY / 2) ?? floor) > floor + STOREY / 2;
-  });
-}
-
-/**
  * Whether a building's ground storey is a cellar: a house drawn from Level −1 up, whose basement is its first storey.
  * (The Structure Designer counts from its Ground, and refuses it itself: structureDesign.ts designRefusal.)
  */
 function drawnFromBelow(doc: MapDocument, b: PlacedBuilding): boolean {
   const st = b.def.building.storeys.find((s) => s.z === 0);
-  return !!st && doc.metadata.id !== DESIGN_MAP && inTheEarth(doc, b, st);
+  return !!st && doc.metadata.id !== DESIGN_MAP && inTheEarth(doc.terrain, b.placement, b.def, st);
 }
 
 /**
@@ -516,7 +502,7 @@ function drawnFromBelow(doc: MapDocument, b: PlacedBuilding): boolean {
  */
 function countFromHill(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary): Result | null {
   const low = b.def.building.storeys.filter((s) => s.bays.length).sort((s, t) => s.z - t.z)[0];
-  if (!low || low.z <= 0 || isStructureCopy(doc, b) || !inTheEarth(doc, b, { ...low, z: low.z - 1 })) return null;
+  if (!low || low.z <= 0 || isStructureCopy(doc, b) || !inTheEarth(doc.terrain, b.placement, b.def, { ...low, z: low.z - 1 })) return null;
   const own = withCopyPaint(doc, b.def, library);
   const building = shiftBuilding(madeAnew(b.def, own.building), 0, 0, -low.z);
   const placement = { ...own.copies.find((p) => p.id === b.placement.id)!, z: b.placement.z + low.z };

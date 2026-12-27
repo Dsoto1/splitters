@@ -2,14 +2,13 @@ import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { boxFootprint, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { expandSetPieces, piecesFor, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import type { MapDocument, MapEntity, MapPath, SetPieceDefinition, SetPiecePlacement } from '../map/schema.ts';
+import type { MapDocument, MapEntity, MapPath } from '../map/schema.ts';
 import { terrainHeightAt, type TerrainData } from '../map/terrain.ts';
 import { pathGeometry, pathUses, trackPointAt } from '../map/track.ts';
 import { bedsOn, carriedOn, FLOAT_TOLERANCE, supportBoxes } from '../map/settle.ts';
-import { hasBasement, structureDatum } from '../map/structureGround.ts';
-import { isBuilding, parseBay } from './building.ts';
-import { bayOnMap, inTheEarth } from './buildTool.ts';
+import { isBuilding } from './building.ts';
 import type { EditCommand } from './commands.ts';
+import { standsAt } from './groundFloor.ts';
 import { moveEntitiesCommand } from './moveThings.ts';
 import { moveCommand, type Selection } from './operations.ts';
 import { BAY, STOREY } from './buildingShapes.ts';
@@ -131,36 +130,9 @@ function builtOn(slab: WorldBox, geo: readonly WorldBox[]): boolean {
 }
 
 /**
- * The height a building stands on the ground with, where that isn't its lowest part (null: it is).
- * - With a cellar: its ground floor. One drawn cellar first, or with a basement dug under it on a hill, counts its
- *   storeys from the cellar: there it is the first storey that isn't a room in the earth (inTheEarth).
- * - Drawn on a hill, on an upper level: it counts from Ground, and its posts go down there inside the hill. The level
- *   nearest the ground under it, then, no higher than its lowest floor.
- */
-function standsOn(doc: MapDocument, p: SetPiecePlacement, def: SetPieceDefinition | undefined): number | null {
-  if (!isBuilding(def)) return null;
-  const b = { placement: p, def };
-  const datum = structureDatum(p) - (def.building.plinth ?? 0);
-  if (hasBasement(def)) return datum;
-  // (One on a pad of its own, Fit or Cut, has the ground brought to its Ground there.)
-  if (p.ground === 'fit' || p.ground === 'cut') return null;
-  const storeys = def.building.storeys.filter((s) => s.bays.length).sort((s, t) => s.z - t.z);
-  const first = storeys.find((s) => !inTheEarth(doc, b, s));
-  if (!first?.z) return null;
-  if (first !== storeys[0]) return datum + first.z * STOREY;
-  const under = first.bays.flatMap((k) => {
-    const [X, Y] = bayOnMap(b, ...parseBay(k));
-    const h = doc.terrain && terrainHeightAt(doc.terrain, X * BAY - BAY / 2, Y * BAY - BAY / 2);
-    return h === null ? [] : [h];
-  });
-  const up = under.length ? Math.min(first.z, Math.round((under.reduce((sum, h) => sum + h, 0) / under.length - datum) / STOREY)) : 0;
-  return up > 0 ? datum + up * STOREY : null;
-}
-
-/**
  * What of a selection stands on the ground: its boxes near its base, and the base (the lowest bottom; a thin slab's
  * top instead where it is a foundation, and for Settle every thin slab's top). `lone`: a slab with nothing built on it
- * goes by its underside (Fit). A building goes by what it stands on the ground with (standsOn): its cellar, and the
+ * goes by its underside (Fit). A building goes by where it stands on the ground (groundFloor.ts): its cellar, and the
  * posts that go down inside the hill under it, are in the ground, not on it. (By the lowest of them, Fit dug the lawn
  * 4 m deep round a house with a cellar and the hill away under one drawn on it, and Settle set both a level up.)
  */
@@ -172,8 +144,8 @@ function groundedBoxes(doc: MapDocument, sel: Selection, catalog: TileCatalog, l
   const mine = (id: string) => ids.has(id) || pieces.some((p) => partOf(p, id));
   const defs = piecesFor(doc, library);
   const stands = (doc.setPieces ?? []).flatMap((p) => {
-    const at = pieces.includes(p.id) ? standsOn(doc, p, defs.get(p.piece)) : null;
-    return at === null ? [] : [{ id: p.id, at }];
+    const def = pieces.includes(p.id) ? defs.get(p.piece) : undefined;
+    return isBuilding(def) ? [{ id: p.id, at: standsAt(doc.terrain, p, def).y }] : [];
   });
   const at = (b: WorldBox) => (stands.length ? stands.find((s) => partOf(s.id, b.sourceId))?.at : undefined) ?? -Infinity;
   // (What lies under that height, but for a post that goes on up past it.)

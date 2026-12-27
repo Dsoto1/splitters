@@ -501,8 +501,11 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
 - **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5; the step up, 2026-12-27).** Two things about
-  a building's door on its ground storey are a warning (`structure.door_sill`, naming the building, how far and the path
-  when one is the cause). Doors between two rooms, and doors onto another piece or tiles, aren't read.
+  a building's door on its ground floor are a warning (`structure.door_sill`, naming the building, how far and the path
+  when one is the cause). Doors between two rooms, and doors onto another piece or tiles, aren't read. Its ground floor
+  is the storey it stands on the ground with by the ground as made (`editor/groundFloor.ts`, which Fit ground, Settle
+  and the Plinth go by too): on a hill the floor drawn there, on an upper level; over a cellar the storey above it,
+  whichever was drawn first; none on posts over open ground.
   1. **Earth over the sill**: the laid ground outside (the structure pads in, then the paths laid; a drawn path's own lift
      is shown in the message but not tested) stands more than 5 cm over the way in (the sill, or the foot of a plinth's
      porch steps). The usual cause (the doorway diagnostic of 2026-12-16): a laid path's ground is its own height, an
