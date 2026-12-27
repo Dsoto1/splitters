@@ -3382,8 +3382,8 @@ export class Match {
       // Spawn protection run out: gone from the view too.
       if (c.shieldUntil && !this.shielded(c)) c.shieldUntil = 0;
       const v = views.get(c.slot);
-      if (v) fillView(v, c, this.concealed(c), this.sheltered(c));
-      else views.set(c.slot, toView(c, this.concealed(c), this.sheltered(c)));
+      if (v) fillView(v, c, this.concealed(c), this.sheltered(c), this.openRide(c));
+      else views.set(c.slot, toView(c, this.concealed(c), this.sheltered(c), this.openRide(c)));
     }
     // Spears and discs lying where they landed, for whoever picks them up.
     const lying: PickupView[] = [];
@@ -7362,6 +7362,16 @@ export class Match {
     return { beyond: next?.dist ?? maxDist, riders: m.seats };
   }
 
+  /**
+   * The hull of the open vehicle `c` rides in: to bots' eyes it hides nobody aboard and nothing from them, as it stops no
+   * round at them (openHull). The box over a Gunship's or an Armored Rover's crew is taller than their eyes: its gunners
+   * saw nobody, and no bot saw them. (The jumpers' plane has nobody to look at inside it.)
+   */
+  private openRide(c: Combatant): MountRt['body'] | undefined {
+    const m = c.mount ? this.mounts[c.mount.index] : undefined;
+    return m && m.alive && m.def.kind === 'vehicle' && !m.def.airplane && !sealedMount(m.def) ? m.body : undefined;
+  }
+
   /** Aboard a sealed vehicle that still stands (MountArmour.sealed, the Tank): out of reach of everything outside. */
   private sheltered(c: Combatant): boolean {
     if (!c.mount) return false;
@@ -10983,13 +10993,14 @@ export class Match {
  * reads polymorphic.
  */
 /** (Every field present from the start, those fillView sets included: one shape for every view, as for the world view.) */
-function toView(c: Combatant, concealed = false, sheltered = false): CombatantView {
-  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
+function toView(c: Combatant, concealed = false, sheltered = false, hull: CombatantView['hull'] = undefined): CombatantView {
+  return { slot: c.slot, hull, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
 }
 
 /** Refill a view made by toView for this tick. */
-function fillView(v: CombatantView, c: Combatant, concealed: boolean, sheltered: boolean): void {
+function fillView(v: CombatantView, c: Combatant, concealed: boolean, sheltered: boolean, hull: CombatantView['hull']): void {
   v.slot = c.slot;
+  v.hull = hull;
   v.pos = c.move.pos;
   v.yaw = c.yaw;
   v.pitch = c.pitch;
