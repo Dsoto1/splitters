@@ -8,6 +8,9 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - 28 more characters have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+- 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+- The menu is there sooner on a first visit: its loading screen waits for what Home shows, no longer for the 3D scene behind it or everyone's portraits.
+- The menu opens on a connection that goes quiet as it loads: files that only Characters and the Armory show no longer keep it away.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
 - A chapel and an indoor pool sound like one: a shot rings on for three seconds under a stone vault, and slaps bright between a pool hall's tiles.

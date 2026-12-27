@@ -15,7 +15,7 @@
 //   for l in aztecjaguar crewpilot flamingo t350 crystalalien; do git show 266e854186:docs/audits/gpt/menu-reference/portraits/core.$l.png > <a folder>/core.$l.png; done
 //   git fetch origin d959f46593ddbe86fdcd32f62c0c6b4079a045a3     Ziggy's eleven
 //   git archive d959f46593 docs/handoffs/ziggy | tar -x --strip-components=3 -C <a folder>
-//   git fetch origin dce263d5744ac3653a9388b98b73411551f600ab     everyone else: full-size WebP copies (quality 94), read as they are; the sha256 is the copy's
+//   git fetch origin 0c160b04086a3229ad09b2ea7608e6234bc5b1a1     everyone else: full-size WebP copies (quality 94), read as they are; the sha256 is the copy's
 //   git archive dce263d574 docs/handoffs/character-portraits | tar -x --strip-components=3 -C <a folder>
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -50,8 +50,8 @@ export function cropOf([x, y, width], [boxW, boxH], paintW, paintH) {
   return { left: ((paintW - w) * x) / 100 + 0, top: ((paintH - h) * y) / 100 + 0, width: w, height: h };
 }
 
-/** The best quality (whole steps) whose picture stays within `maxBytes`: the usual way, else packed as tightly as WebP can, which smooths the edges of its own blocks as it sees fit. Null: it fits in neither. */
-async function encode(picture, maxBytes) {
+/** The best quality (whole steps) whose picture stays within `maxBytes`: the usual way, else packed as tightly as WebP can, which smooths the edges of its own blocks as it sees fit. One that doesn't fit even so gets the least quality there is and the bytes that takes, up to `atMost`. Null: more than that. */
+async function encode(picture, maxBytes, atMost = maxBytes) {
   const best = async (low, high, how) => {
     let found = null;
     // (The best first: most tiles have room for it.)
@@ -64,11 +64,19 @@ async function encode(picture, maxBytes) {
     }
     return found;
   };
-  return (await best(QUALITY.least, QUALITY.most, {})) ?? best(QUALITY.tight, QUALITY.least, { effort: 6, smartDeblock: true });
+  const tight = { effort: 6, smartDeblock: true };
+  const fits = (await best(QUALITY.least, QUALITY.most, {})) ?? (await best(QUALITY.tight, QUALITY.least, tight));
+  if (fits) return fits;
+  maxBytes = atMost;
+  return best(QUALITY.tight, QUALITY.tight, tight);
 }
 
+/** The manifest without the looks `held` back: no picture of theirs is made, shipped or shown, and they keep their portrait. */
+export const shown = (manifest) => ({ ...manifest, looks: Object.fromEntries(Object.entries(manifest.looks).filter(([, art]) => !art.held)) });
+
 /** What is wrong with the manifest, the lock and the crops (nothing: an empty list). */
-export function artProblems(manifest, lock, characters) {
+export function artProblems(all, lock, characters) {
+  const manifest = shown(all);
   const out = [];
   const have = new Map(lock.files.map((f) => [f.file, f]));
   for (const [look, art] of Object.entries(manifest.looks)) {
@@ -94,7 +102,7 @@ export function artProblems(manifest, lock, characters) {
       }
     }
   }
-  for (const f of have.keys()) if (!Object.keys(manifest.looks).some((look) => f === fileOf(look, 'backdrop') || f === fileOf(look, 'tile'))) out.push(`${f}: in content/character-art.lock.json but not in content/character-art.json`);
+  for (const f of have.keys()) if (!Object.keys(manifest.looks).some((look) => f === fileOf(look, 'backdrop') || f === fileOf(look, 'tile'))) out.push(`${f}: in content/character-art.lock.json, but content/character-art.json doesn't have it or holds it back`);
   return out;
 }
 
@@ -107,7 +115,8 @@ function faceEnd(manifest, lock, look) {
 }
 
 /** The page's table. */
-export function renderTable(manifest, lock) {
+export function renderTable(all, lock) {
+  const manifest = shown(all);
   const css = ([x, y, w]) => `${x}% ${y}% / ${w}%`;
   const name = (look, kind) => {
     const f = lock.files.find((g) => g.file === fileOf(look, kind));
@@ -156,7 +165,7 @@ async function make(look, src, art, manifest, folder, out, title) {
   const { width: W, height: H } = await painting.metadata();
   const files = [];
   for (const kind of ['backdrop', 'tile']) {
-    const { width, maxBytes } = manifest.pictures[kind];
+    const { width, maxBytes, atMost } = manifest.pictures[kind];
     let picture = painting.clone();
     if (kind === 'tile') {
       const c = cropOf(art.grid, BOXES.grid, W, H);
@@ -164,8 +173,8 @@ async function make(look, src, art, manifest, folder, out, title) {
       picture = picture.extract({ left: Math.min(W - size, Math.round(c.left)), top: Math.min(H - size, Math.round(c.top)), width: size, height: size });
     }
     if (W > width || kind === 'tile') picture = picture.resize({ width });
-    const best = await encode(picture, maxBytes);
-    if (!best) throw new Error(`${look}: its ${kind} doesn't fit ${maxBytes} bytes at quality ${QUALITY.tight}`);
+    const best = await encode(picture, maxBytes, atMost);
+    if (!best) throw new Error(`${look}: its ${kind} doesn't fit ${atMost ?? maxBytes} bytes at quality ${QUALITY.tight}`);
     const size = await sharp(best.data).metadata();
     writeFileSync(join(out, fileOf(look, kind)), best.data);
     console.log(`${fileOf(look, kind)}: ${size.width} × ${size.height}, ${(best.data.length / 1000).toFixed(1)} kB (quality ${best.quality})`);
@@ -178,7 +187,7 @@ async function make(look, src, art, manifest, folder, out, title) {
 export async function makePictures(manifest, lock, folder, out, nameOf) {
   mkdirSync(join(out, DIR), { recursive: true });
   const files = [];
-  for (const [look, art] of Object.entries(manifest.looks)) {
+  for (const [look, art] of Object.entries(shown(manifest).looks)) {
     const src = paintingIn(folder, look);
     if (src) files.push(...(await make(look, src, art, manifest, folder, out, nameOf(look))));
     else files.push(...lock.files.filter((f) => f.file === fileOf(look, 'backdrop') || f.file === fileOf(look, 'tile')));
@@ -209,7 +218,8 @@ async function main() {
     process.exit(1);
   }
   if (stale) writeFileSync(TABLE, text);
-  console.log(`character art OK: ${Object.keys(manifest.looks).length} painted characters${stale && !check ? "; wrote the page's table" : ''}`);
+  const held = Object.keys(manifest.looks).length - Object.keys(shown(manifest).looks).length;
+  console.log(`character art OK: ${Object.keys(manifest.looks).length - held} painted characters${held ? ` (${held} held back)` : ''}${stale && !check ? "; wrote the page's table" : ''}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
