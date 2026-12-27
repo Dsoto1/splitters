@@ -17,6 +17,7 @@ import { loadWeaponTable } from '../weaponTableLoader.ts';
 import { CreatureLibrary, fitPlayerSkin } from '../content/creatures.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CharacterLibrary } from '../content/characters.ts';
+import { LATE_MS, madeLater } from '../content/retryLoad.ts';
 import { applyToneMapping } from '../game/graphicsSettings.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { CharacterAnimator, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
@@ -262,11 +263,9 @@ export class MenuScene {
     const token = ++this.token;
     this.loading = { token, since: performance.now(), files: this.filesOf(look), fill: 0, opacity: 0, builtFor: 0, doneAt: null };
     const role = npcLookRole(look);
-    // (What they hold comes from the weapon table, which the menu loads apart: weaponTableLoader.ts.)
     if (role && isCreature(role)) {
-      this.creatures ??= new CreatureLibrary(this.scene);
-      this.hero = Promise.all([this.creatures.create(role, `menuHero_${token}`), loadWeaponTable()]).then(([ch]) => {
-        if (token !== this.token) return ch.dispose();
+      const creatures = (this.creatures ??= new CreatureLibrary(this.scene));
+      this.hero = this.build(token, () => creatures.create(role, `menuHero_${token}`)).then((ch) => {
         // As the game draws a player in this skin: about a player's height.
         fitPlayerSkin(ch, PLAYER.height);
         return this.enter(token, look, ch, () => new CreatureAnimator(this.scene, ch, true));
@@ -274,8 +273,7 @@ export class MenuScene {
       this.settle(token);
       return;
     }
-    this.hero = Promise.all([this.characters.create({ look }, `menuHero_${token}`), loadWeaponTable()]).then(([ch]) => {
-      if (token !== this.token) return ch.dispose();
+    this.hero = this.build(token, () => this.characters.create({ look }, `menuHero_${token}`)).then((ch) => {
       const { min, max } = ch.root.getHierarchyBoundingVectors(true);
       // At the look's body size, as a match draws it (small 0.78, large 1.18): Character Select showed every body at
       // the standard height, so a small goblin stood as tall as a large one (owner, 2026-11-03).
@@ -288,6 +286,17 @@ export class MenuScene {
       });
     });
     this.settle(token);
+  }
+
+  /** The body asked for, as long as it is the one wanted; where a file of it didn't come it is made again later, as in a match (retryLoad.ts). */
+  private async build<T extends { dispose(): void }>(token: number, make: () => Promise<T>): Promise<T> {
+    const wanted = () => token === this.token && !this.scene.isDisposed;
+    const ch = await madeLater(make, wanted);
+    if (ch && wanted()) return ch;
+    ch?.dispose();
+    // (Never came: the next page that wants it asks again.)
+    if (token === this.token) this.look = '';
+    throw new Error('the character is no longer asked for, or never came');
   }
 
   /** A body just built: the hero from now on, out of sight until it holds what it holds and is ready to be drawn; the one shown stays meanwhile. */
@@ -320,7 +329,10 @@ export class MenuScene {
     const { body } = this;
     if (!body) return;
     const { anim } = body;
-    const { getWeapon } = await loadWeaponTable();
+    // (What they hold is in the weapon table, which the menu loads apart: weaponTableLoader.ts. It didn't come: empty hands, until it does.)
+    const table = await loadWeaponTable().catch(() => null);
+    if (!table) return void setTimeout(() => asked === this.asked && !this.scene.isDisposed && void this.arm(), LATE_MS[0]);
+    const { getWeapon } = table;
     const own = anim instanceof CharacterAnimator ? thematicLoadout(body.look) : null;
     const w = getWeapon(own?.[own.length - 1] ?? 'core.rifle');
     const shield = offhandShield(w, (own ?? []).map((id) => getWeapon(id)));

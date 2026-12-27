@@ -50,6 +50,10 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    crosses on its way down to the level's floor (`hover.wallPointUnderPointer`: followed in plan from the walls' height,
    so furniture in front and a window's hole don't send it to the ground behind); with no wall on the way it is the
    ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
+   **One on a bay corner is one opening from either half** (27 Dec 2026, `openingEdge`): it is stored on one of its two bay
+   sides, and Erase, Wall, No wall and another opening on the other showed nothing until then, but stayed stored under it.
+   **Erase on an opening puts the wall back, in a wall inside a building too** (27 Dec 2026; until then an inner wall went with
+   it, since a wall inside is a stored choice): a second Erase takes the wall.
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.
@@ -109,9 +113,13 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    first one's own, else the highest of the others' (`mergeCommand`). So does a room, a floor or a preset drawn
    against one (the preset's loose blocks stand on the raised floor), a structure pasted beside another in the
    Structure Designer, and every linked copy when one is edited in place. Paint on the base and the steps stays, the
-   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). Props and lights of the map's own stay at their height, as
-   when you set the Plinth. (Until 2026-12-22 only the first one's plinth stayed, without a word.) Not with a
-   basement: digging one under a plinth, a
+   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). What of the map's own stands in them goes up with their
+   floors, as when you set the Plinth (`mapThingsRaised`); what stands on the ground beside them stays. (Until
+   2026-12-22 only the first one's plinth stayed, without a word.) A house drawn on a hill, on an upper level, counts
+   its storeys from Ground, so there is no ground storey for a base and steps to go under: as it gets a plinth, or is
+   joined to one that has one, it is counted from the level it stands on (`countFromHill`: where the level under its
+   lowest floor lies in the earth), and the posts inside the hill go. (Until 2026-12-27 it went up with nothing under
+   it.) Not with a basement: digging one under a plinth, a
    plinth over one, and whatever would join a building on a plinth with one that has a basement (whichever was drawn
    first; on the map and in the Structure Designer) are refused with the reason: set its Plinth to None first. (Until
    2026-12-22 the two joined: the building then refused every step, or its plinth went without a word. One joined so
