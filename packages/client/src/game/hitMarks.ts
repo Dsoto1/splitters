@@ -1,4 +1,4 @@
-import { FX_PROTECTED, type GameEvent } from '@tiletrigger/shared';
+import { FX_PROTECTED, POWERUP_OVERDRIVE_BIT, type GameEvent } from '@tiletrigger/shared';
 import { ArmorBreakWatch } from './armorBreak.ts';
 import { blowKind, hitKind, type HitKind } from './hitKind.ts';
 
@@ -93,3 +93,10 @@ export class HitMarks {
  * Who is under spawn protection in a snapshot, the first player of this screen too: another player of it may shoot them.
  */
 export const protectedSlots = (players: readonly { s: number; fx?: number }[]): Set<number> => new Set(players.filter((p) => ((p.fx ?? 0) & FX_PROTECTED) !== 0).map((p) => p.s));
+
+/** Who takes nothing from a hit in a snapshot, whose hits show the ring: under spawn protection, or in Overdrive. */
+export const blockedSlots = (players: readonly { s: number; fx?: number; pu?: number }[]): Set<number> => {
+  const out = protectedSlots(players);
+  for (const p of players) if ((p.pu ?? 0) & POWERUP_OVERDRIVE_BIT) out.add(p.s);
+  return out;
+};
