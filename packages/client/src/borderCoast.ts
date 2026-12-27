@@ -120,8 +120,9 @@ ${let3} seaV = normalize(${eye} - ${at});
 ${let1} seaF = (0.02 + 0.98 * pow(1.0 - clamp(seaV.y + ${SEA_WAVES.toFixed(3)}, 0.0, 1.0), 5.0)) * ${own}.y * step(0.0, seaV.y);
 ${let3} seaUp = normalize(${v3}(seaV.x, seaV.y + ${(2 * SEA_WAVES).toFixed(3)}, seaV.z));
 ${let3} seaR = ${read}.rgb * ${own}.x;
-color = ${wgsl ? 'vec4f' : 'vec4'}(mix(color.rgb, seaR, seaF), color.a);
-seaRaw = mix(seaRaw * ${body}.w, seaR, seaF);
+color = ${wgsl ? 'vec4f' : 'vec4'}(mix(color.rgb - finalSpecular, seaR, seaF) + finalSpecular, color.a);
+// (The sun's glitter on top, as the engine lit it.)
+seaRaw = mix(seaRaw * ${body}.w, seaR, seaF) + finalSpecular;
 #endif
 `;
     // The map's own water has its own colour and light and finishes them itself (waterVisuals.ts `aces`, and on High as they
@@ -156,7 +157,7 @@ const SEA_SHINE = 0.85;
  * sides of its waves: they mirror the sky from higher up, and less of it. A dead flat one mirrored the bright strip at the
  * horizon whole, a white sheet right before dark hills. (So it never needs to know the hills: at this lean it looks over them.)
  */
-const SEA_WAVES = 0.16;
+const SEA_WAVES = 0.22;
 /** The sea outside's own colours, far from the land and along it. */
 const SEA_DEEP = Color3.FromHexString('#1f4f6b');
 const SEA_SHALLOW = Color3.FromHexString('#3f8a9c');
