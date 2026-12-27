@@ -90,11 +90,27 @@ export function dealFrom(count: number, key: string, seed: number, n: number): n
 }
 
 /**
- * Deal `n` (0, 1, 2…) of a grenade pickup `id` from `pool` (a weapon set's grenades): every kind once before any
- * again, never the same twice running (weapon pickups roll: rollPickup).
+ * Deal `n` of a list of `count` whose entry `rare` comes up once in every `every` deals (seeded, never twice running)
+ * and whose others share the rest, dealt from a deck of their own: its index. Without a rare one: dealFrom.
  */
-export function dealPickup(seed: number, id: string, n: number, pool: readonly ItemDefinition[]): ItemDefinition {
-  return pool[dealFrom(pool.length, `pickup_${id}`, seed, n)]!;
+export function dealRare(count: number, key: string, seed: number, n: number, rare: number, every: number): number {
+  if (rare < 0 || count < 2) return dealFrom(count, key, seed, n);
+  const round = Math.floor(n / every);
+  const place = seededDeck(every, `${key}_rare`, seed, round).indexOf(0);
+  if (n % every === place) return rare;
+  // (Each round before this one dealt it once.)
+  const k = dealFrom(count - 1, key, seed, n - round - (n % every > place ? 1 : 0));
+  return k < rare ? k : k + 1;
+}
+
+/**
+ * Deal `n` (0, 1, 2…) of a grenade pickup `id` from `pool` (a weapon set's grenades): every kind once before any
+ * again, never the same twice running (weapon pickups roll: rollPickup). `rare`: the kind dealt once in so many (the
+ * set's `rare`: dealRare).
+ */
+export function dealPickup(seed: number, id: string, n: number, pool: readonly ItemDefinition[], rare?: { kind: string; every: number } | undefined): ItemDefinition {
+  const at = rare ? pool.findIndex((i) => i.effect.kind === 'throwable' && i.effect.throwable === rare.kind) : -1;
+  return pool[dealRare(pool.length, `pickup_${id}`, seed, n, at, rare?.every ?? 1)]!;
 }
 
 /**

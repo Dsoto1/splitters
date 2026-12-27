@@ -9457,9 +9457,10 @@ export class Match {
       p.item = rollPickup(this.seed, p.id, p.rolls++, pool, p.item);
       return;
     }
-    let item = dealPickup(this.seed, p.id, p.rolls++, pool);
+    const rare = this.weaponSet?.rare;
+    let item = dealPickup(this.seed, p.id, p.rolls++, pool, rare);
     // (A deck never deals the same twice running; only the first deal can meet what was placed there.)
-    if (item === p.item && pool.length > 1) item = dealPickup(this.seed, p.id, p.rolls++, pool);
+    if (item === p.item && pool.length > 1) item = dealPickup(this.seed, p.id, p.rolls++, pool, rare);
     p.item = item;
   }
 
