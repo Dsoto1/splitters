@@ -160,7 +160,7 @@
     "core.bikergirl": {
       "pack": "astra-paintings",
       "sha256": "0b2d2eb68295a2683425167bc5f94d1328dfee5b3fa2927faa7db6098d0fa10d",
-      "held": "a Rising Sun flag on the jacket",
+      "held": "waits for its new painting (the owner, 27 Dec 2026): a lightning bolt in place of the Rising Sun flag on the jacket; then the new file's sha256 and crops here",
       "from": 68.5,
       "grid": [86.03, 0, 313],
       "backdrop": [100, 0, 200],
@@ -220,7 +220,7 @@
     "core.emeraldrobot": {
       "pack": "astra-paintings",
       "sha256": "41434d13a34c14b7e79c65580bf3e5280668f7992fa7536e68cd0f4184087f4e",
-      "held": "a circle with a cross through it on the forearm, which can be read as a Celtic cross",
+      "held": "waits for its new painting (the owner, 27 Dec 2026): a crown in place of the circle with a cross through it on the forearm, which can be read as a Celtic cross; then the new file's sha256 and crops here",
       "from": 65.5,
       "grid": [84.56, 0, 313],
       "backdrop": [100, 0, 200],
@@ -229,7 +229,7 @@
     "core.fennec": {
       "pack": "astra-paintings",
       "sha256": "bc6eda435144273a3e05e0f0acb00d54436a3275d4d3bf3e4d30ad99336e3347",
-      "held": "the marks of Shell and of the Dakar rally on the suit: two real trademarks",
+      "held": "waits for its new painting (the owner, 27 Dec 2026): fictional racing patches in place of the marks of Shell and of the Dakar rally on the suit; then the new file's sha256 and crops here",
       "from": 52,
       "grid": [67.74, 0, 263],
       "backdrop": [97.34, 13.84, 169],
@@ -452,7 +452,7 @@
     "core.veterancrew": {
       "pack": "astra-paintings",
       "sha256": "6d0d89719fa0eede27e8e28fad6b213464262328d5921e770899f4ee49f6b479",
-      "held": "the same circle with a cross as Emerald's, in brass on a pouch",
+      "held": "a circle with a cross through it, in brass on a pouch: it can be read as a Celtic cross; the owner is asked",
       "from": 60.5,
       "grid": [75.01, 0, 333],
       "backdrop": [95.25, 0, 214],
