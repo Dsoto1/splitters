@@ -55,4 +55,14 @@ One thing stays as it is: on High, from two metres off and in the shade, the low
 
 ## 5. What was checked
 
-CHECKS
+On the pieces and the code alone, without the map:
+
+| Check | Result |
+|---|---|
+| Typecheck, all four packages | exit 0 |
+| Content rebuilt and checked | exit 0 |
+| 137 test files that read kit pieces, the palette, the day cycle, the models or MapMaker's view | 1,880 tests passed, 1 skipped. One was red at first: the lock has to say how each lighter level was made, and the lamps' didn't; it does now |
+| New tests: the glass in the game (dark by day, lit at night, as lit as the others when its file comes late, thawed when frozen, eased and steady), and the share of light in every model file | 8 passed |
+| Light through the lamps' joints in the sun's shadow (`leaks.mjs` of the camp kit) | about 95 cm² at first, 9 (lamp post), 19 (double) and 3 (lantern) after the parts were run into each other; what is left is the thin necks |
+
+Not run here: the whole suite, the browser flows, prepush. GitHub runs everything on a change to the kit.

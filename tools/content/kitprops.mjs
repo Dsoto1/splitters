@@ -236,8 +236,9 @@ export async function build(content, families) {
         }
         return plans;
       };
-      // (A lamp's lighter levels are its own: baked ones have no first texture coordinates, so its glass would go out from afar.)
-      if (farTypes.has(type) && !f.panes) {
+      // (A lamp's lighter levels stay its own: baked ones have no first texture coordinates, so its glass would go out from afar.)
+      if (farTypes.has(type) && f.panes) far = made.slice(1).map(() => ({ key: 'own', how: 'own' }));
+      else if (farTypes.has(type)) {
         const was = kept.get(`${f.id}#${v.name}`) ?? [];
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
