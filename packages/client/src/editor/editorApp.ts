@@ -95,6 +95,7 @@ import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
 import { BuildTool } from './buildTool.ts';
+import { CopyScope } from './copyScope.ts';
 import { EditorView, type PieceOutline } from './editorView.ts';
 import { StructureOutlines } from './structureOutlines.ts';
 import { StructureDesigner } from './structureDesigner.ts';
@@ -197,6 +198,8 @@ export class EditorApp {
   readonly paint: PaintTools;
   /** The Build tool (MapMaker phase 1: Room, Floor, Wall, Opening, Stair, Erase on the 4 m bay grid; buildTool.ts). */
   readonly build: BuildTool;
+  /** Whom a change to a linked copy is for: all copies, or this one (copyScope.ts). */
+  readonly copyScope: CopyScope;
   /** The Terrain tool (terrainTools.ts). */
   readonly terrain: TerrainTools;
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
@@ -405,6 +408,7 @@ export class EditorApp {
     this.edits = new SelectionEdits(this);
     this.paint = new PaintTools(this);
     this.build = new BuildTool(this);
+    this.copyScope = new CopyScope(this);
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
     this.styles = new StyleTools(this);
@@ -771,6 +775,7 @@ export class EditorApp {
     this.notes.frame();
     this.hints.frame();
     this.structOutlines.frame();
+    this.copyScope.frame();
     this.designer.frame();
     this.plan.update();
     this.minimap.frame();
@@ -955,7 +960,7 @@ export class EditorApp {
       scenario: ['Place', 'Click places it (doors, walls and lasers snap to doorways) · right-click removes an object · R turns it 90° (Shift+R 15°) · L opens Logic'],
       npc: ['Place', 'Click drops the NPCs here · right-click removes them · R turns them 90° (Shift+R 15°) · soldiers, faction and orders in the inspector'],
       paint: ['Paint', "Click or drag paints tiles, blocks, bars and set pieces by hand, over their style (never the ground: Shift+B is Ground paint) · on a set piece: across the piece, or this part only · right-click (Shift+drag) resets to the style or theme · Alt+click or I picks a material up"],
-      style: ['Change style', "Click a building or set piece: it takes the style in hand (a building's every linked copy; its walls, openings and roof stay) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
+      style: ['Change style', "Click a building or set piece: it takes the style in hand (its walls, openings and roof stay; a linked copy asks: all copies, or only this one) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in Dress → Props'],
       mount: ['Place', `Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with ${keyFor('use')}`],
@@ -1106,6 +1111,7 @@ export class EditorApp {
     // Made whole wherever the pick came from (groups, moving builds; Alt: `single`); locked things (the outliner's
     // padlock, editor-only) can't be selected, and ids the map doesn't have (a stale pick) are left out.
     const changed = this.adoptSelection(pruneSelection(this.doc, wholeSelection(this.doc, sel, { single, blocked: this.outliner.locked })));
+    this.copyScope.picked(this.selection);
     // Something selected: the dock shows it (Map settings step aside). A hidden or compact dock stays as it is.
     if (this.selCount()) this.mapSettings.close();
     this.updateSelectionVisuals();

@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
+- MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.

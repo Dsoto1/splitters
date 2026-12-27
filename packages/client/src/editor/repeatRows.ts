@@ -9,10 +9,12 @@ import {
   OPENING_REPEATS,
   OPENING_REPEAT_LABELS,
   coreCatalog,
+  onlyThisCopy,
   openingRepeats,
   repeatOpeningCommand,
   repeatThingsCommand,
   type EdgeStyle,
+  type MapDocument,
   type MapEdge,
   type OpeningRepeat,
   type Side,
@@ -27,8 +29,8 @@ const TITLES: Record<OpeningRepeat, string> = {
   above: 'This one, and those like it along this wall, on every storey above that has a wall there',
 };
 
-/** A wall card's Repeat: null where the opening has nowhere to go (plain wall, or every place filled). */
-export function openingRepeatRow(app: EditorApp, edge: MapEdge, level: number, style: string): HTMLElement | null {
+/** A wall card's Repeat, on the building the wall is of (`copy`: its placement): null where the opening has nowhere to go (plain wall, or every place filled). */
+export function openingRepeatRow(app: EditorApp, edge: MapEdge, level: number, style: string, copy: string): HTMLElement | null {
   const ways = openingRepeats(app.doc, edge, level, app.placeLib);
   const name = EDGE_STYLE_LABELS[style as EdgeStyle] ?? style;
   const box = document.createElement('div');
@@ -38,9 +40,9 @@ export function openingRepeatRow(app: EditorApp, edge: MapEdge, level: number, s
     const n = ways[how];
     if (!n) continue;
     const b = button(`${OPENING_REPEAT_LABELS[how]} (${n.made})`, () => {
-      const r = repeatOpeningCommand(app.doc, edge, level, how, app.placeLib);
-      if (!app.run(`Repeat ${name}: ${OPENING_REPEAT_LABELS[how].toLowerCase()}`, 'error' in r ? r : r.command) || 'error' in r) return;
-      app.toast(`${name} in ${plural(r.made, 'more place')}${r.kept ? ` · ${r.kept === 1 ? 'one place keeps what it has' : `${r.kept} places keep what they have`}` : ''}`);
+      const make = (d: MapDocument) => repeatOpeningCommand(d, edge, level, how, app.placeLib);
+      const said = `${name} in ${plural(n.made, 'more place')}${n.kept ? ` · ${n.kept === 1 ? 'one place keeps what it has' : `${n.kept} places keep what they have`}` : ''}`;
+      app.copyScope.change(copy, { label: `Repeat ${name}: ${OPENING_REPEAT_LABELS[how].toLowerCase()}`, all: make, one: (d) => onlyThisCopy(d, copy, make, app.placeLib, { edges: [edge], level }), done: () => app.toast(said) }, { el: b });
     });
     b.id = `ed-wall-repeat-${how}`;
     b.title = `${TITLES[how]}: ${plural(n.made, 'place')}${n.kept ? ` (${n.kept} more ${n.kept === 1 ? 'has' : 'have'} something there, which stays)` : ''}`;

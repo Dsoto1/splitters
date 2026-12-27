@@ -5,7 +5,10 @@ import {
   applyLookCommand,
   changeStyleCommand,
   storeyName,
+  copiesThatDiffer,
   dressBuildingCommand,
+  dressCopyCommand,
+  ownLooks,
   buildMapGeometry,
   checkSetPieceDefinition,
   checkSetPiecePlacement,
@@ -121,6 +124,8 @@ import {
   type SurfaceStyle,
   type WorldBox
 } from '@tiletrigger/shared';
+import { CLEAR_OWN, DIFFERS, DIFFERS_SAYS, linkedLine, ownLooksSay } from './copyCard.ts';
+import { afterUnique, type CopyChange, type CopyControl } from './copyScope.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
 import { PIECE_PART_KINDS, rolesUsed } from './editorParts.ts';
@@ -797,19 +802,38 @@ export class SetPieceTools {
     return row('Style', sel);
   }
 
-  /** Put placements in a look (the inspector's Look, My looks' Apply): one undo step; your look goes into the map with them. */
-  applyLook(ids: readonly string[], pack: string): boolean {
+  /** Put placements in a look (the inspector's Look, My looks' Apply): one undo step; your look goes into the map with them. One linked copy: asked whom it is for (null). */
+  applyLook(ids: readonly string[], pack: string, control?: CopyControl): boolean | null {
     const look = isMyLook(pack) ? this.myLook(pack) : undefined;
-    const r = applyLookCommand(this.app.doc, ids, pack, { look, library: this.app.setPieceLib });
+    const make = (d: MapDocument, only = false) => {
+      const r = applyLookCommand(d, ids, pack, { look, library: this.app.setPieceLib, only });
+      return 'error' in r ? r : { command: r };
+    };
+    const r = make(this.app.doc);
     if ('error' in r) {
       this.app.toast(`Can't change the style: ${r.error}`, true);
       return false;
     }
     const inMap = this.app.doc.lookDefs?.find((l) => l.id === pack);
     const name = pack ? (this.pickLib.packs.get(pack)?.displayName ?? pack) : "the map theme's";
-    if (!this.app.run(ids.length === 1 ? 'Change style' : `Change style of ${ids.length} set pieces`, r)) return false;
-    if (inMap && look && JSON.stringify(inMap) !== JSON.stringify(look)) this.app.toast(`${ids.length === 1 ? 'It wears' : `${ids.length} set pieces wear`} ${name}; this map's copy of it now matches your library's`);
-    return true;
+    const one = ids.length === 1 ? ids[0]! : null;
+    return this.app.copyScope.change(one, {
+      label: one ? 'Change style' : `Change style of ${ids.length} set pieces`,
+      all: make,
+      one: (d) => make(d, true),
+      done: (to) => {
+        if (inMap && look && JSON.stringify(inMap) !== JSON.stringify(look)) this.app.toast(`${one ? 'It wears' : `${ids.length} set pieces wear`} ${name}; this map's copy of it now matches your library's`);
+        if (one && to === 'all') this.offerClearOwn(this.app.placementOf(one)?.piece);
+      },
+    }, control);
+  }
+
+  /** (The owner's 6a) After a change to a structure's style or Materials: how many of its copies keep a look of their own over it, and the way to take that off. */
+  offerClearOwn(piece: string | undefined): void {
+    const kept = piece ? ownLooks(this.app.doc, piece) : null;
+    if (!kept?.clear) return;
+    const { clear } = kept;
+    this.app.notice(ownLooksSay(kept.ids.length), CLEAR_OWN, () => this.app.run(CLEAR_OWN, clear));
   }
 
   /** The panel over the Set pieces tab: the piece being placed, its look, turn and mirror; your own piece's actions. */
@@ -991,25 +1015,22 @@ export class SetPieceTools {
   }
 
   /**
-   * A structure copy's rows (sections 4 to 6): ⛓ Linked · N copies and its revision, the copies (each a click selects
-   * it), its placing and ground (each change one undo step), Bake into the ground, the ground-through-floor issue with
-   * its fixes, Edit in place, Make unique, and phase 4's Only this copy, disabled until then.
+   * A structure copy's rows (sections 4 to 6): its copies (each a click selects it; ● one that differs), its placing and
+   * ground (each change one undo step), Bake into the ground, the ground-through-floor issue with its fixes, Edit in place.
+   * Whom a change goes to, and what this copy has of its own, stand at the top of a linked copy's card (copyCard.ts).
    */
   structureRows(el: HTMLElement, p: SetPiecePlacement, def: SetPieceDefinition & { building: BuildingData }): void {
     const rows = structureCopyRows(this.app.doc, def.id);
-    const linked = document.createElement('div');
-    linked.id = 'ed-struct-linked';
-    linked.className = 'ed-struct-linked';
-    linked.textContent = `⛓ Linked · ${rows.length} cop${rows.length === 1 ? 'y' : 'ies'}${def.building.rev ? ` · rev ${def.building.rev}` : ''}`;
-    linked.title = 'Every copy shares one structure: a change to one (in place, or in the designer) changes them all';
-    el.append(linked);
+    if (rows.length === 1) el.append(linkedLine(1, def));
+    const differ = copiesThatDiffer(this.app.doc, this.app.placeLib);
     const list = document.createElement('ul');
     list.id = 'ed-struct-copies';
     list.className = 'ed-struct-copies';
     for (const r of rows) {
       const li = document.createElement('li');
-      const b = button(copyRowText(r), () => this.app.setSelection({ tiles: [], entities: [], setPieces: [r.id] }));
+      const b = button(`${copyRowText(r)}${differ.has(r.id) ? ` ${DIFFERS}` : ''}`, () => this.app.setSelection({ tiles: [], entities: [], setPieces: [r.id] }));
       b.dataset.copy = r.id;
+      if (differ.has(r.id)) b.title = DIFFERS_SAYS;
       b.classList.toggle('on', r.id === p.id);
       li.append(b);
       list.append(li);
@@ -1059,26 +1080,21 @@ export class SetPieceTools {
       u.title = `Your library has ${def.displayName} rev ${up} (this map: rev ${def.building.rev ?? 0}): every copy here takes it`;
       el.append(u);
     }
-    if (rows.length === 1) return void el.append(small('The only copy: a change to it changes nothing else.'));
-    const apart = document.createElement('div');
-    apart.className = 'buttons';
-    const unique = button('Make unique', () => this.makeUnique(p.id));
-    unique.id = 'ed-struct-unique';
-    unique.title = `A structure of its own for this copy, with what it holds of its own: from then on a change to it changes nothing else. It stays where it is, and the other ${plural(rows.length - 1, 'copy stays', 'copies stay')} linked`;
-    const only = button('Only this copy', () => {});
-    only.id = 'ed-struct-only';
-    only.disabled = true;
-    only.title = 'Phase 4: one copy different from the rest, and still linked';
-    apart.append(unique, only);
-    el.append(apart, small(`Every edit changes all ${rows.length} copies. Make unique cuts this one loose.`));
+    if (rows.length === 1) el.append(small('The only copy: a change to it changes nothing else.'));
   }
 
-  /** "Make unique" on a linked copy's card (structures.ts makeUniqueCommand). Edited in place just now, it goes on being edited: the structure is another one. */
-  makeUnique(id: string): void {
+  /**
+   * "Make unique" on a linked copy's card (structures.ts makeUniqueCommand), or as the answer to whom a change is for: with
+   * that change, one undo step. Edited in place just now, it goes on being edited: the structure is another one.
+   */
+  makeUnique(id: string, change?: CopyChange): boolean {
     const was = this.app.pieceDef(this.app.doc.setPieces?.find((p) => p.id === id)?.piece ?? '')?.displayName;
     const r = makeUniqueCommand(this.app.doc, id, this.app.placeLib, this.myPieces.keys());
-    if (!this.app.run('Make unique', 'error' in r ? r : r.command) || 'error' in r) return;
+    const made = 'error' in r || !change ? r : afterUnique(this.app.doc, r.command, change);
+    if (!this.app.run(change ? `Make unique · ${change.label}` : 'Make unique', 'error' in made ? made : made.command) || 'error' in r) return false;
+    change?.done?.('unique');
     this.app.toast(`This copy is ${r.def.displayName} now; ${plural(r.linked, 'copy of', 'copies of')} ${was} ${r.linked === 1 ? 'is' : 'are'} as before`);
+    return true;
   }
 
   /** Add set pieces from a file (Import): each checked first; one naming tiles, props or materials the game hasn't got is refused. */
@@ -1369,7 +1385,7 @@ export class SetPieceTools {
     const style = p.pack ?? def.building.style;
     const building = this.pickLib.packs.get(style ?? '')?.displayName ?? (style ? style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
     for (const st of storeys) {
-      const sel = this.lookSelect(def, st.style ?? '', (v) => this.storeyStyle(p.id, st.z, v));
+      const sel = this.lookSelect(def, st.style ?? '', (v) => this.storeyStyle(p.id, st.z, v, { el: sel, was: st.style ?? '' }));
       const first = sel.querySelector<HTMLOptionElement>('option[value=""]');
       if (first) first.textContent = `The building's (${building})`;
       sel.id = `ed-sp-storey-style-${st.z}`;
@@ -1381,14 +1397,15 @@ export class SetPieceTools {
   }
 
   /** (MapMaker 3.3) Put one storey of a building in a style ('' back to the building's): one undo step. */
-  storeyStyle(id: string, storey: number, style: string): boolean {
+  storeyStyle(id: string, storey: number, style: string, control?: CopyControl): boolean | null {
     const look = isMyLook(style) ? this.myLook(style) : undefined;
-    const r = changeStyleCommand(this.app.doc, id, style, { scope: 'storey', storey, look, library: this.app.setPieceLib });
+    const make = (d: MapDocument, only = false) => changeStyleCommand(d, id, style, { scope: 'storey', storey, look, library: this.app.setPieceLib, only });
+    const r = make(this.app.doc);
     if ('error' in r) {
       this.app.toast(`Can't change the style: ${r.error}`, true);
       return false;
     }
-    return this.app.run(`Change style (${storeyName(storey)})`, r.command);
+    return this.app.copyScope.change(id, { label: `Change style (${storeyName(storey)})`, all: make, one: (d) => make(d, true) }, control);
   }
 
   /** The inspector for one set piece: what it is, its look, mirror, place and turn, its ports, the overrides, Explode. */
@@ -1415,7 +1432,8 @@ export class SetPieceTools {
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
     const library = this.libraryButton(def.id, 'ed-sp-insp-library');
     if (library) el.append(library);
-    const look = this.lookSelect(def, p.pack ?? def.building?.style ?? '', (v) => this.applyLook([p.id], v));
+    const worn = p.pack ?? def.building?.style ?? '';
+    const look = this.lookSelect(def, worn, (v) => this.applyLook([p.id], v, { el: look, was: worn }));
     look.id = 'ed-sp-insp-look';
     el.append(row('Style', look));
     if (isBuilding(def)) this.storeyStyleRows(el, p, def);
@@ -1467,7 +1485,7 @@ export class SetPieceTools {
     if (roles.length) {
       const head = document.createElement('h3');
       head.textContent = 'Materials';
-      el.append(head, small('Each comes from its style (or the theme); pick another here for this piece only: your paint, over the style.'))
+      el.append(head, small(`Each comes from its style (or the theme); pick another here${isBuilding(def) ? '' : ' for this piece only'}: your paint, over the style.`));
       for (const role of roles) el.append(row(ROLE_LABELS[role], this.roleSelect(p, def, role, update)));
     }
     // Options (format v42): a choice that swaps some of its parts (a dorm bay's room doors, wide or slim).
@@ -1565,11 +1583,17 @@ export class SetPieceTools {
     const storeys = text(b.storeys.filter((s) => s.bays.length).map((s) => `${levelName(s.z)}: ${s.bays.length}${s.stairs?.length ? `, ${s.stairs.length} stair${s.stairs.length === 1 ? '' : 's'}` : ''}`).join(' · '));
     storeys.id = 'ed-bld-storeys';
     el.append(row('Storeys', storeys));
+    // (Its shape: on a linked copy asked about first, all copies or Make unique: copyScope.ts.)
+    const shape = (label: string, make: CopyChange['all'], control: CopyControl, done?: () => void) => this.app.copyScope.change(id, { label, all: make, done }, control);
+    const lib = this.app.placeLib;
     const roof = document.createElement('select');
     roof.id = 'ed-bld-roof';
     for (const k of ROOF_KINDS) roof.append(new Option(ROOF_LABELS[k], k, false, b.roof === k));
     roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a stepped dome';
-    roof.addEventListener('change', () => this.app.run('Building roof', cmdOf(setRoofCommand(this.app.doc, id, roof.value as BuildingData['roof'], this.app.placeLib))));
+    roof.addEventListener('change', () => {
+      const kind = roof.value as BuildingData['roof'];
+      shape('Building roof', (d) => setRoofCommand(d, id, kind, lib), { el: roof, was: b.roof });
+    });
     el.append(row('Roof', roof));
     // (v68) Its plinth: the ground floor raised on a base, porch steps at every way out (docs/MAPMAKER_BUILD_TOOL.md).
     const plinth = document.createElement('select');
@@ -1577,10 +1601,10 @@ export class SetPieceTools {
     plinth.append(new Option('None (floor on the ground)', '', false, !b.plinth));
     for (const h of PLINTH_HEIGHTS) plinth.append(new Option(`${h} m · ${Math.round(h / 0.25)} step${h === 0.25 ? '' : 's'}`, String(h), false, b.plinth === h));
     plinth.title = 'Raises the building on a solid base, with steps from every ground-floor door, arch and open side down to the ground. Not with a basement';
+    // A refusal (a basement, something in the steps' way) leaves the choice as the building is.
     plinth.addEventListener('change', () => {
-      const r = this.app.run('Building plinth', cmdOf(plinthCommand(this.app.doc, id, plinth.value ? Number(plinth.value) : null, this.app.placeLib)));
-      // A refusal (a basement, something in the steps' way) leaves the choice as the building is.
-      if (r === false) plinth.value = b.plinth ? String(b.plinth) : '';
+      const h = plinth.value ? Number(plinth.value) : null;
+      shape('Building plinth', (d) => plinthCommand(d, id, h, lib), { el: plinth, was: b.plinth ? String(b.plinth) : '' });
     });
     el.append(row('Plinth', plinth));
     // (v63) Its posts where walls meet: from its style (the default), a look, or none (docs/STRUCTURE_DESIGNER.md section 18).
@@ -1591,7 +1615,10 @@ export class SetPieceTools {
     for (const look of BUILD_POSTS) posts.append(new Option(POST_LOOK_LABELS[look], look, false, b.posts === look));
     posts.append(new Option('None (only posts put by hand)', 'none', false, b.posts === 'none'));
     posts.title = 'The posts that come by themselves where its walls meet (corners, T and X joins, free ends). The Post part changes one corner';
-    posts.addEventListener('change', () => this.app.run('Building posts', cmdOf(setPostsCommand(this.app.doc, id, posts.value === 'style' ? undefined : (posts.value as PostLook | 'none'), this.app.placeLib))));
+    posts.addEventListener('change', () => {
+      const look = posts.value === 'style' ? undefined : (posts.value as PostLook | 'none');
+      shape('Building posts', (d) => setPostsCommand(d, id, look, lib), { el: posts, was: b.posts ?? 'style' });
+    });
     el.append(row('Posts', posts));
     // (MapMaker 2b) Its stairs' kinds: only those with the same socket and way out (a straight flight and a ramp).
     const placement = this.app.doc.setPieces?.find((q) => q.id === id);
@@ -1606,7 +1633,7 @@ export class SetPieceTools {
           const [fx, fy] = parseBay(s.bay);
           const [mx, my] = toMap(placement, fx, fy);
           const level = placement.z + st.z;
-          const set = (patch: Parameters<typeof stairOptionsCommand>[4]) => this.app.run('Change the stair', cmdOf(stairOptionsCommand(this.app.doc, mx, my, level, patch, this.app.placeLib)));
+          const set = (patch: Parameters<typeof stairOptionsCommand>[4], control: CopyControl) => shape('Change the stair', (d) => stairOptionsCommand(d, mx, my, level, patch, lib), control);
           const card = document.createElement('div');
           card.className = 'ed-bld-stair-card';
           const head = document.createElement('div');
@@ -1630,7 +1657,10 @@ export class SetPieceTools {
             sel.id = `ed-bld-stair-${st.z}-${i}`;
             sel.className = 'ed-bld-stair';
             for (const k of kinds) sel.append(new Option(STAIR_KIND_LABELS[k].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), k, false, s.kind === k));
-            sel.addEventListener('change', () => this.app.run('Stair type', cmdOf(stairKindCommand(this.app.doc, mx, my, level, sel.value as BuildingStair['kind'], this.app.placeLib))));
+            sel.addEventListener('change', () => {
+              const kind = sel.value as BuildingStair['kind'];
+              shape('Stair type', (d) => stairKindCommand(d, mx, my, level, kind, lib), { el: sel, was: s.kind });
+            });
             field('Type', sel, 'Change stair type: kinds with the same socket and way out');
           }
           if (can.look) {
@@ -1638,7 +1668,7 @@ export class SetPieceTools {
             look.dataset.opt = 'look';
             look.append(new Option('Stone', '', false, !s.look));
             for (const k of STAIR_LOOKS) look.append(new Option(STAIR_LOOK_LABELS[k], k, false, s.look === k));
-            look.addEventListener('change', () => set({ look: (look.value || null) as (typeof STAIR_LOOKS)[number] | null }));
+            look.addEventListener('change', () => set({ look: (look.value || null) as (typeof STAIR_LOOKS)[number] | null }, { el: look, was: s.look ?? '' }));
             field('Made of', look, 'What the stair is made of');
           }
           if (can.exit) {
@@ -1647,10 +1677,7 @@ export class SetPieceTools {
             off.dataset.opt = 'exit';
             const now = s.long && s.exit ? s.exit : '';
             for (const [v, t] of [['', 'Straight on'], ['left', 'To the left'], ['right', 'To the right']] as const) off.append(new Option(t, v, false, now === v));
-            off.addEventListener('change', () => {
-              const r = set(off.value ? { long: true, wide: null, exit: off.value as 'left' | 'right' } : { exit: null });
-              if (r === false) off.value = now;
-            });
+            off.addEventListener('change', () => set(off.value ? { long: true, wide: null, exit: off.value as 'left' | 'right' } : { exit: null }, { el: off, was: now }));
             field('Steps off', off, 'Where you step off at the top. To a side, the stair is three bays long: two of flight and a landing in the third (needs that bay, and the one beside it, in the building)');
           }
           const ticks = document.createElement('div');
@@ -1662,11 +1689,8 @@ export class SetPieceTools {
             c.checked = on;
             c.dataset.opt = opt;
             l.title = title;
-            c.addEventListener('change', () => {
-              const r = set(opt === 'turn' ? { turn: c.checked ? 'left' : null } : ({ [opt]: c.checked ? true : null } as Parameters<typeof stairOptionsCommand>[4]));
-              // A refusal (no room for its new socket) leaves the box as the stair is.
-              if (r === false) c.checked = on;
-            });
+            // A refusal (no room for its new socket) leaves the box as the stair is.
+            c.addEventListener('change', () => set(opt === 'turn' ? { turn: c.checked ? 'left' : null } : ({ [opt]: c.checked ? true : null } as Parameters<typeof stairOptionsCommand>[4]), { el: c, was: on }));
             l.append(c, ` ${label}`);
             ticks.append(l);
           };
@@ -1720,9 +1744,8 @@ export class SetPieceTools {
         box.id = `ed-bld-rule-${w.switch}`;
         box.title = w.on ? `Turn ${w.name.toLowerCase()} off for this building` : `Turn ${w.name.toLowerCase()} back on`;
         box.addEventListener('change', () => {
-          const sw = w.switch!;
-          const r = sw === 'corners' ? setPostsCommand(this.app.doc, id, box.checked ? undefined : 'none', this.app.placeLib) : setRuleCommand(this.app.doc, id, sw, box.checked, this.app.placeLib);
-          this.app.run(`${w.name} ${box.checked ? 'on' : 'off'}`, cmdOf(r));
+          const [sw, on] = [w.switch!, box.checked];
+          shape(`${w.name} ${on ? 'on' : 'off'}`, (d) => (sw === 'corners' ? setPostsCommand(d, id, on ? undefined : 'none', lib) : setRuleCommand(d, id, sw, on, lib)), { el: box, was: w.on });
         });
         const lab = document.createElement('label');
         lab.className = 'ed-bld-switch';
@@ -1736,10 +1759,9 @@ export class SetPieceTools {
       panel.append(line);
     }
     const dig = button('Dig basement', () => {
-      const r = digBasementCommand(this.app.doc, id, this.app.placeLib);
+      const r = digBasementCommand(this.app.doc, id, lib);
       if ('error' in r) return this.app.toast(r.error);
-      this.app.run('Dig basement', r.command);
-      this.app.setLevel(r.level);
+      shape('Dig basement', (d) => digBasementCommand(d, id, lib), { el: dig }, () => this.app.setLevel(r.level));
     });
     dig.id = 'ed-bld-dig';
     dig.title = 'A storey under its ground floor, walled round, with a stair up (the ground cut round it); then edit it on the Basement level';
@@ -1772,7 +1794,7 @@ export class SetPieceTools {
       if (typeof v === 'string') return role === 'facade' ? (FACADE_LABELS[v as keyof typeof FACADE_LABELS] ?? v) : role === 'door' ? (DOOR_STYLE_LABELS[v as DoorStyle] ?? v) : role === 'glass' ? (v === 'none' ? 'No glass' : (GLASS_KIND_LABELS[v as GlassKind] ?? v)) : v;
       return "the theme's";
     };
-    // (v69) A building's Materials are the building's own: every copy wears them.
+    // (v69) A building's Materials are the building's own: every copy wears them, but one that has its own there.
     const now = p.overrides?.roles?.[role] ?? def.building?.roles?.[role];
     // Which layer it shows (painting plan, "Saved looks"): your paint, else the look, else the theme.
     sel.dataset.layer = now !== undefined ? 'paint' : fromLook !== undefined ? 'look' : 'theme';
@@ -1799,9 +1821,14 @@ export class SetPieceTools {
     sel.addEventListener('change', () => {
       if (def.building) {
         const value = !sel.value ? null : (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;
-        const r = dressBuildingCommand(this.app.doc, p.id, { roles: { [role]: value } }, this.app.placeLib);
-        if ('error' in r) this.app.toast(r.error, true);
-        else this.app.run(`Building ${ROLE_LABELS[role].toLowerCase()}`, r.command);
+        const lib = this.app.placeLib;
+        const dress = { roles: { [role]: value } };
+        this.app.copyScope.change(p.id, {
+          label: `Building ${ROLE_LABELS[role].toLowerCase()}`,
+          all: (d) => dressBuildingCommand(d, p.id, dress, lib),
+          one: (d) => dressCopyCommand(d, p.id, dress, lib),
+          done: (to) => to === 'all' && this.offerClearOwn(p.piece),
+        }, { el: sel, was: nowKey });
         return;
       }
       const roles: Record<string, unknown> = { ...(p.overrides?.roles ?? {}) };

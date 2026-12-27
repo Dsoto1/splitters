@@ -18,6 +18,7 @@ import { mapLooksCommand } from './mapLooks.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { withoutOwnAt } from './ownChanges.ts';
+import { dressCopyCommand } from './ownCopy.ts';
 
 /**
  * Which copies a click changes. A building's style lives with the building, so every linked copy changes whatever the
@@ -89,9 +90,9 @@ export function changeStyleTargets(doc: MapDocument, placementId: string, scope:
 /**
  * What a click does, for the hover line: "Change style: Barracks (3 copies) → Medieval Village", or with the scope on
  * One storey, "Change style: Barracks, storey 2 (3 copies) → Frontier Dust" (`storey`: the one under the pointer; the
- * map theme's card ('') puts a storey back in the building's style). Null: not a set piece.
+ * map theme's card ('') puts a storey back in the building's style). `only`: one linked copy alone. Null: not a set piece.
  */
-export function changeStyleHover(doc: MapDocument, placementId: string, style: string, scope: StyleScope, library: SetPieceLibrary = builtInSetPieces(), storey?: number): { text: string; same: boolean } | null {
+export function changeStyleHover(doc: MapDocument, placementId: string, style: string, scope: StyleScope, library: SetPieceLibrary = builtInSetPieces(), storey?: number, only = false): { text: string; same: boolean } | null {
   const t = changeStyleTargets(doc, placementId, scope, library);
   if (!t.ids.length) return null;
   const p = (doc.setPieces ?? []).find((x) => x.id === placementId)!;
@@ -99,7 +100,7 @@ export function changeStyleHover(doc: MapDocument, placementId: string, style: s
   const lib = withMapLooks(doc, library);
   const name = def?.displayName ?? p.piece;
   const changed = t.building ? t.copies : t.ids.length;
-  const copies = changed > 1 ? ` (${changed} copies)` : t.building || t.copies === 1 || scope === 'every' ? '' : ' (this copy)';
+  const copies = only && t.building ? ' (only this copy)' : changed > 1 ? ` (${changed} copies)` : t.building || t.copies === 1 || scope === 'every' ? '' : ' (this copy)';
   if (scope === 'storey' && t.building && storey !== undefined) {
     const own = storeyStyleOf(doc, placementId, storey, library);
     if (own === null) return null;
@@ -118,14 +119,15 @@ export function changeStyleHover(doc: MapDocument, placementId: string, style: s
 /**
  * Change style: the copies a click on `placementId` changes (changeStyleTargets) put in `style` ('' the map theme's;
  * `look`: a style of your own, which goes into the map with them). With the scope on One storey (`storey`: which), that
- * storey of the building ('' back to the building's style). Hand paint and Materials stay on top (Clear its paint too
- * is its own step). One undo step; an error when nothing would change.
+ * storey of the building ('' back to the building's style). `only`: one linked copy of a building alone (ownCopy.ts).
+ * Hand paint and Materials stay on top (Clear its paint too is its own step). One undo step; an error when nothing would
+ * change.
  */
 export function changeStyleCommand(
   doc: MapDocument,
   placementId: string,
   style: string,
-  opts: { scope?: StyleScope; storey?: number; look?: SetPieceLookDef; library?: SetPieceLibrary } = {},
+  opts: { scope?: StyleScope; storey?: number; look?: SetPieceLookDef; library?: SetPieceLibrary; only?: boolean } = {},
 ): { command: EditCommand; ids: string[] } | { error: string } {
   const library = opts.library ?? builtInSetPieces();
   const t = changeStyleTargets(doc, placementId, opts.scope ?? 'copy', library);
@@ -136,6 +138,10 @@ export function changeStyleCommand(
     const z = opts.storey ?? 0;
     const own = storeyStyleOf(doc, placementId, z, library);
     if (own === null) return { error: `it has no ${storeyName(z)}` };
+    if (opts.only) {
+      const r = dressCopyCommand(doc, placementId, { storeys: { [z]: style || null } }, library);
+      return 'error' in r ? r : { command: r.command, ids: t.ids };
+    }
     if (own === style && back) return 'error' in back ? back : { command: back, ids: t.ids };
     if (own === style) return { error: style ? `its ${storeyName(z)} wears ${styleName(style, doc, withMapLooks(doc, library))} already` : `its ${storeyName(z)} wears the building's style already` };
     const r = applyStoreyStyleCommand(doc, placementId, z, style, { look: opts.look, library });
@@ -144,17 +150,17 @@ export function changeStyleCommand(
   const worn = t.ids.every((id) => (styleOf(doc, id, library) ?? '') === style);
   if (worn && back) return 'error' in back ? back : { command: back, ids: t.ids };
   if (worn) return { error: `it wears ${styleName(style, doc, withMapLooks(doc, library))} already` };
-  const r = applyLookCommand(doc, t.ids, style, { look: opts.look, library });
+  const r = applyLookCommand(doc, t.ids, style, { look: opts.look, library, only: opts.only && t.building });
   return 'error' in r ? r : { command: r, ids: t.ids };
 }
 
-/** Whether any of these copies carries hand paint or Materials (its own, or its building's): Clear its paint too is offered then. */
-export function hasPaint(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces()): boolean {
+/** Whether any of these copies carries hand paint or Materials (its own, or its building's; `own`: its own only): Clear its paint too is offered then. */
+export function hasPaint(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces(), own = false): boolean {
   const set = new Set(ids);
   const pieces = piecesFor(doc, library);
   return (doc.setPieces ?? []).some((p) => {
     if (!set.has(p.id)) return false;
-    const b = pieces.get(p.piece)?.building;
+    const b = own ? undefined : pieces.get(p.piece)?.building;
     return !!(p.overrides?.roles || p.overrides?.paint || b?.roles || b?.paint);
   });
 }
@@ -162,15 +168,15 @@ export function hasPaint(doc: MapDocument, ids: readonly string[], library: SetP
 /**
  * Clear its paint too: the paint and Materials on these copies go (a building's from the building, so every copy;
  * a copy's own from it, and what looks the same from its linked copies), so they show their style alone. Parts left out
- * stay left out (that is a shape, not paint).
+ * stay left out (that is a shape, not paint). `own`: only what these copies hold of their own.
  * One undo step; an error when there is none.
  */
-export function clearPaintCommand(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
-  if (!hasPaint(doc, ids, library)) return { error: 'it has no paint of its own' };
+export function clearPaintCommand(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces(), own = false): EditCommand | { error: string } {
+  if (!hasPaint(doc, ids, library, own)) return { error: 'it has no paint of its own' };
   const commands: EditCommand[] = [];
   let cur = doc;
   const set = new Set(ids);
-  const buildings = buildingsOn(doc, library).filter((b) => set.has(b.placement.id));
+  const buildings = own ? [] : buildingsOn(doc, library).filter((b) => set.has(b.placement.id));
   const shared = new Set(buildings.map((b) => b.def.id));
   // What the copies hold of their own first (kit pieces; a building's copies: Only this copy, "Keep current look"). A linked
   // building's other copies lose what looks the same as the one cleared; paint one of them has otherwise stays its own.
@@ -200,11 +206,11 @@ export function clearPaintCommand(doc: MapDocument, ids: readonly string[], libr
   for (const b of buildings) {
     if (done.has(b.def.id)) continue;
     done.add(b.def.id);
-    const own = b.def.building;
-    if (!own.roles && !own.paint) continue;
+    const theirs = b.def.building;
+    if (!theirs.roles && !theirs.paint) continue;
     const r = dressBuildingCommand(cur, b.placement.id, {
       roles: Object.fromEntries(SET_PIECE_ROLES.map((k) => [k, null])),
-      ...(own.paint ? { paint: [{ at: Object.keys(own.paint), style: null }] } : {}),
+      ...(theirs.paint ? { paint: [{ at: Object.keys(theirs.paint), style: null }] } : {}),
     }, library);
     if ('error' in r) continue;
     commands.push(r.command);

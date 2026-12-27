@@ -272,9 +272,9 @@ A theme change still only changes level 5, with the same warning and counts.
   result line offers "Clear its paint too".
 - **Hover says what a click does:** "Change style: Barracks (3 copies) → Medieval Village". Alt-click picks up the
   style under the pointer. One undo step.
-- **One copy only** (a copy in another style, a paint job on one copy) stays phase 4's, with its change-all-or-only-this
-  prompt, dot and Reset. What maps hold today on a copy (`pack`, `overrides`) keeps being read as that copy's own and
-  stays on top, so nothing changes picture.
+- **One copy only** (a copy in another style, a paint job on one copy): built in phase 4 (docs/MAPMAKER_BLOCKS.md 1.6): the first
+  change to a linked copy asks whom it is for. What maps hold on a copy (`pack`, `overrides`) is read as that copy's own
+  and stays on top. After a change for all copies the result line says how many keep their own look, with Clear overrides too.
 
 **The parts that follow a style** (look only; the posts, doors and gable ends are in the second picture, set by hand):
 
@@ -421,5 +421,6 @@ v69 is taken when 3.1 starts (its claim goes in HANDOFF on that branch).
   choices; a style only gives them their look.
 - St. Jasper's generator shapes (buttresses, battlements) and the harbour piles: they join Collegiate Gothic and
   Coastal Harbor as ornaments when those maps are rebuilt from parts (the map rework, plan item 5).
-- One-copy styles and paint, Make unique, repeat rules, prop groups and room fit-outs: phase 4.
+- One-copy styles and paint, Make unique, repeat rules (all built since: docs/MAPMAKER_BLOCKS.md), prop groups and room
+  fit-outs: phase 4.
 - New materials, player uploads, anything generated in the game (CLAUDE.md, Content rules).

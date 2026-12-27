@@ -9,11 +9,11 @@
  */
 import { piecesFor, placementPack, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { MAX_HELD_ADDRESSES, MAX_OWN_EDGES, type BuildingData, type MapDocument, type SetPieceDefinition, type SetPiecePlacement } from '../map/schema.ts';
+import { MAX_HELD_ADDRESSES, MAX_OWN_EDGES, type BuildingData, type MapDocument, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole } from '../map/schema.ts';
 import { canonicalJson } from '../map/identity.ts';
 import { OPPOSITE, bayKey, canonicalEdgeKey, definitionWith, derivationOf, edgeAt, edgeChoice, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, nextAlong, parseEdgeKey, prevAlong, type GridEdge } from './building.ts';
 import { edgeKind, pieceAsItStands } from './buildingJoins.ts';
-import { buildingAt, cloneBuilding, dressBuildingCommand, edgeBetween, edgeDrawn, heldByAddress, mirroredWords, ownLookOff, sideToFrame, sideToMap, storeyFor, storeyHere, structureCopies, tidiedBuilding, toMap, writeBuilding, type BuildingDress, type MapEdge, type Result } from './buildTool.ts';
+import { buildingAt, cloneBuilding, cornerToFrame, dressBuildingCommand, edgeBetween, edgeDrawn, eraseCommand, heldByAddress, mirroredWords, ownLookOff, sideToFrame, sideToMap, storeyFor, storeyHere, structureCopies, tidiedBuilding, toMap, writeBuilding, type BuildingDress, type EraseTarget, type MapEdge, type Result } from './buildTool.ts';
 import { SIDE_DIRS } from '../map/catalog.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { edgesApart, holding, isAddress, ownBuilding, ownEdgesLost, pieceWith, placesChanged, putEdge, withoutSame, type OwnEdges } from './ownChanges.ts';
@@ -21,6 +21,9 @@ import { edgesApart, holding, isAddress, ownBuilding, ownEdgesLost, pieceWith, p
 /** Why one copy alone can't take a change (`copies`: how many there are). */
 export const shapeWords = (copies: number): string => `This changes its shape: change all ${copies} copies, or Make unique`;
 export const DOOR_WORDS = 'One copy can’t have a door of its own: Make unique first (an opening without a door, or a wall, it can have)';
+const HAS_IT: { error: string; note: true } = { error: 'This copy has it that way already', note: true };
+/** Whether a refusal says that one copy alone can't have it, but all of them can, and so can a copy made unique (it names that way out). */
+export const needsAll = (refusal: string): boolean => refusal.includes('Make unique');
 
 /** The structure's stand-in while one copy is edited by itself. */
 const ALONE = 'local.only_this_copy';
@@ -133,8 +136,25 @@ export function onlyThisCopy(doc: MapDocument, id: string, edit: (map: MapDocume
   const next = holding(held, { edges });
   const steps: EditCommand[] = next === p ? [] : [{ kind: 'updateSetPieces', before: [p], after: [next] }];
   steps.push(...besideToo(steps.length ? applyCommand(doc, steps[0]!) : doc, next, def, changed, library));
-  if (!steps.length) return { error: 'This copy has it that way already' };
+  // (Nothing to do, no refusal: buildTool.ts isBuildNote.)
+  if (!steps.length) return HAS_IT;
   return { command: steps.length === 1 ? steps[0]! : { kind: 'batch', commands: steps }, placement: id };
+}
+
+/**
+ * Erase for one linked copy alone: a wall or an opening as the Build tool takes it out (onlyThisCopy), a post left out of
+ * this copy by its address. A floor, a ceiling, a stair or a deck is the structure's shape. On the only copy of a structure
+ * it is the plain Erase.
+ */
+export function eraseOnCopy(doc: MapDocument, id: string, target: EraseTarget, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
+  if (target.kind === 'edge') return onlyThisCopy(doc, id, (map) => eraseCommand(map, target, level, library), library, { edges: [target.edge], level });
+  const c = copyOf(doc, id, library);
+  if ('error' in c) return c;
+  if (c.copies < 2) return eraseCommand(doc, target, level, library);
+  if (target.kind !== 'post') return { error: shapeWords(c.copies) };
+  const site = `${level - c.p.z}:post:${bayKey(...cornerToFrame(c.p, target.corner[0], target.corner[1]))}`;
+  const at = derivationOf(pieceWith(c.def, c.p))!.addresses.flat().filter((a) => a === site || a.startsWith(`${site}#`));
+  return at.length ? dressCopyCommand(doc, id, { hide: [{ at, hidden: true }] }, library) : { error: 'This copy has no post here' };
 }
 
 /**
@@ -248,9 +268,14 @@ export function dressCopyCommand(doc: MapDocument, id: string, change: BuildingD
   }
   if (change.roles) {
     const roles: Record<string, unknown> = { ...(next.overrides?.roles ?? {}) };
-    for (const [role, v] of Object.entries(change.roles)) {
-      if (v === null || v === undefined || canonicalJson(v) === canonicalJson(b.roles?.[role as keyof typeof b.roles] ?? null)) delete roles[role];
-      else roles[role] = v;
+    const style = placementPack(next, doc.classicStructure.theme, withMapLooks(doc, library), def)?.roles;
+    for (const [role, v] of Object.entries(change.roles) as [SetPieceRole, unknown][]) {
+      const theirs = b.roles?.[role];
+      // (Back to the style's where all copies have a Material of the structure's: the copy holds what its style gives.)
+      const value = v ?? (theirs === undefined ? null : (style?.[role] ?? def.roles?.[role] ?? null));
+      if (value === null && theirs !== undefined) return { error: `All ${copies} copies have a Material there, and this copy’s style gives none: change it for all of them, or Make unique` };
+      if (value === null || canonicalJson(value) === canonicalJson(theirs ?? null)) delete roles[role];
+      else roles[role] = value;
     }
     const { roles: _r, ...rest } = next.overrides ?? {};
     void _r;

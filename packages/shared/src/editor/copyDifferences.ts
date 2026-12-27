@@ -192,6 +192,10 @@ export function ownLooks(doc: MapDocument, defId: string): { ids: string[]; clea
 
 /** The linked copies of a map that have something of their own: for the mark beside their names. */
 export const copiesThatDiffer = (doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): ReadonlySet<string> => {
+  const own = (doc.setPieces ?? []).filter((p) => p.pack || p.overrides?.roles || p.overrides?.paint || p.overrides?.hide || holdsOwn(p));
+  if (!own.length) return new Set();
   const pieces = piecesFor(doc, library);
-  return new Set((doc.setPieces ?? []).flatMap((p) => (pieces.get(p.piece)?.building && (p.pack || p.overrides?.roles || p.overrides?.paint || p.overrides?.hide || holdsOwn(p)) && structureCopies(doc, p.piece).length > 1 ? [p.id] : [])));
+  const copies = new Map<string, number>();
+  for (const p of doc.setPieces!) copies.set(p.piece, (copies.get(p.piece) ?? 0) + 1);
+  return new Set(own.flatMap((p) => (pieces.get(p.piece)?.building && copies.get(p.piece)! > 1 ? [p.id] : [])));
 };

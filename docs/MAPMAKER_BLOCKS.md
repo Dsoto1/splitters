@@ -31,8 +31,8 @@ Most of it exists already, so the plan is smaller than the old notes.
 |---|---|
 | Copies share one definition. Every building edit is written by one function, for all copies | editor/buildTool.ts:130 |
 | A copy's entry can hold a style (`pack`), Materials, paint, left-out parts and options. The game reads them before the structure's | map/schema.ts:1731, 1746, map/setPieces.ts:362, 371, 434 |
-| MapMaker writes them for kit pieces only. A building's style, Materials and paint go to the structure, so to all copies | editor/changeStyle.ts:72, editor/buildTool.ts:218 |
-| **Only this copy** is on the card, greyed out (its data, rules and steps work: 1.5); **Make unique** works (landing 2: docs/STRUCTURE_DESIGNER.md 6) | client/setPieceTools.ts `structureRows` |
+| MapMaker writes them for kit pieces, and for one linked copy of a building where that is the answer (1.6); else a building's style, Materials and paint go to the structure, so to all copies | editor/changeStyle.ts, editor/ownCopy.ts |
+| **Only this copy** and **Make unique** work (1.5, 1.6; landing 2: docs/STRUCTURE_DESIGNER.md 6) | client/copyScope.ts, client/copyCard.ts |
 | "⛓ Linked · N copies", all copies outlined, "N on this map" on the palette card | client/setPieceTools.ts:915, 581, client/structureOutlines.ts:27 |
 | One click makes one opening; only walls can be dragged along | editor/buildTool.ts:1014, 944 |
 
@@ -167,7 +167,7 @@ the map format is as it was.
 
 Step lists have it as `repeat` (docs/MAPMAKER_BUILD_TOOL.md 10).
 
-### 1.5 Only this copy, as built (landing 3, 27 Dec 2026: data, rules, steps; the panel is landing 4)
+### 1.5 Only this copy, as built (landing 3, 27 Dec 2026: data, rules, steps; the panel: 1.6)
 
 **One place works a copy's own changes in** (editor/ownChanges.ts): the structure's choices with the copy's walls, openings,
 paint and left-out parts make the building "as this copy has it", and everything is made of that: its parts, its trim, the
@@ -201,6 +201,40 @@ parts held by number (older maps) go by address on that copy at the next edit, n
 
 Steps: `"only": true` on `opening`, `wall` and `erase` (a wall or opening); `hide`, `show` and `role` change one copy as before,
 `hide` by address. Tests: onlyThisCopy.test.ts, thingNames.test.ts, keptLooks.test.ts, linkedCopyParts.test.ts.
+
+### 1.6 The panel, as built (landing 4, 27 Dec 2026)
+
+**The question** (client/copyScope.ts). The first change to a linked copy asks, in a strip by the pointer (under the list it was
+picked in): **All 4 copies · Only this copy · Make unique**. Nothing is changed before the answer; Esc, a click beside it or
+another tool calls it off, and the list shows again what is. The answer holds while that copy stays picked: until something
+else is selected, or another copy is changed. Deleting a part, which leaves nothing selected, keeps it.
+- What one copy can't have (its shape, a door, a storey's own style) greys Only this copy, with the reason under it. Where Only
+  this copy was the answer, such a change asks again, and All 4 copies there is for that change alone.
+- Make unique cuts the copy loose and makes the change on it: one undo step.
+- A copy edited in place changes all of them, as it says. The only copy of a structure, a kit piece and the Structure Designer
+  ask nothing, nor does Change style with the scope on Every copy.
+- A paint stroke that runs on to another linked copy leaves it as it is and says so. The press there asks.
+
+**The top of the card** (client/copyCard.ts): "Hall bay · copy 3 of 4", "⛓ Linked · 4 copies · rev 2", **Changes go to** with the
+two buttons (none pressed: the first change asks), **Make unique**; under it what differs, a line each with **Reset**, and
+**Reset copy**. What has no wall any more: "1 change has no wall any more", **Remove**. A wall two linked copies share goes back
+on both sides. Every step is one undo step.
+
+**The dot ●,** steady, marks a copy that differs: on its tag in the view, in the outliner, in the card's list of copies. After a
+change to one copy that copy lights up as all of them do after a change to all (eased, dimmer with Reduce flashing).
+
+**Where it is asked:** the wall's card (what the wall is, Repeat, its door), the Build tool (its card says whom the click is for,
+the ghost is that copy's), a part picked with Alt-click and Delete (a post is left out of that copy), the bay inspector, the
+building's rows (roof, plinth, posts, stairs, rules, basement: all copies or Make unique), Style, Storey styles, Materials,
+Change style and Paint. A selection of several buildings changes all their copies, as before.
+
+**After a change of style for all copies** that some of them cover with their own: "2 copies keep their own look · **Clear
+overrides too**", in Styles and as a notice after a change on the card.
+
+**Save as my style** on a copy in a look of its own puts the saved style on that copy alone; until then it went on all of them.
+
+Tests: copyScope.test.ts, makeUnique.test.ts, paintOwnFinish.test.ts (client), oneCopyLooks.test.ts, copyDifferences.test.ts
+(shared); in the browser editorstructure (a window closed on one copy, then Reset) and editordress (a style on one copy).
 
 ## 2. Prop groups
 
@@ -362,7 +396,7 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 | 1 | A copy read as it stands, by the `paint` step too | S–M | paintTargets: on a copy that touches another, the part clicked is the part painted (13 of 18 miss) | editor: buildingJoins, building, paintTargets, changeStyle, paintLayers, buildTool, setPieceEdit, mapActions | editorstructure |
 | 2 | Make unique (built, 27 Dec 2026) | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
 | 3 | Only this copy: data, rules, steps (**v80**; built, 27 Dec 2026: section 1.5), no doors yet (1.3); before it, fixed names for a structure's own props and lights; Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
-| 4 | Only this copy: the panel | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
+| 4 | Only this copy: the panel (built, 27 Dec 2026: section 1.6) | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
 | 5 | Repeat (built, 27 Dec 2026: section 1.4) | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: repeatRows (new), wallCardPanel, inspector | editorwalls |
 | 6 | Prop groups | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
 | 7 | Dress room in any room | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing; editor: mapActions; client: inspector, bayInspector | editorux |

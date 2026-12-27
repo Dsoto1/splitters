@@ -14,6 +14,10 @@ import {
   buildingAt,
   buildingSize,
   buildingPartAt,
+  copyOnEdge,
+  eraseOnCopy,
+  needsAll,
+  onlyThisCopy,
   partTargetName,
   buildingsToJoin,
   ceilingCommand,
@@ -56,14 +60,21 @@ import {
   type WorldBox,
   STAIR_KIND_LABELS,
 } from '@tiletrigger/shared';
+import type { CopyChange } from './copyScope.ts';
 import type { EditorApp } from './editorApp.ts';
 import type { BuildToolState } from './editorParts.ts';
 
+type Built = { command: EditCommand; placement: string; ownLevel?: true } | { error: string };
 /** What the Build tool would do where the pointer is: its command (or why not), its label, and what it acts on. */
 interface BuildAction {
   key: string;
   label: string;
-  result: { command: EditCommand; placement: string; ownLevel?: true } | { error: string };
+  result: Built;
+  /** The same on any map (on a linked copy cut loose first), and on one linked copy alone, where one can have it otherwise. */
+  make: (doc: MapDocument) => Built;
+  only?: (doc: MapDocument, id: string) => Built;
+  /** The linked copy it changes, with what each answer would make (`result`: the one shown). */
+  copy?: { id: string; all: Built; one?: Built };
   /** The bay or edge it acts on (the red ghost of a refusal or an erase). */
   at: { bay?: readonly [number, number]; edge?: MapEdge; edges?: readonly MapEdge[]; rect?: BayRect; corner?: readonly [number, number] };
   lines: string[];
@@ -106,11 +117,14 @@ export class BuildTool {
 
   constructor(readonly app: EditorApp) {}
 
-  /** The last command worked out, by its key: the pointer moving within a bay doesn't work it out again. */
-  private memo: { key: string; result: BuildAction['result'] } | null = null;
-  private cached(key: string, make: () => BuildAction['result']): BuildAction['result'] {
-    if (this.memo?.key !== key) this.memo = { key, result: make() };
-    return this.memo.result;
+  /** The last commands worked out, by their keys (for all copies, and for one): the pointer moving within a bay doesn't work them out again. */
+  private memos: { key: string; result: Built }[] = [];
+  private cached(key: string, make: () => Built): Built {
+    const was = this.memos.find((m) => m.key === key);
+    if (was) return was.result;
+    const result = make();
+    this.memos = [...this.memos, { key, result }].slice(-2);
+    return result;
   }
 
   private get tool(): BuildToolState | null {
@@ -126,7 +140,9 @@ export class BuildTool {
   /** The pointer moved (or the tool, level or map changed): work out the action and show its ghost. */
   update(): void {
     const t = this.tool;
-    this.action = t ? this.compute(t) : null;
+    // (Asked whom the last click is for: what it builds stays shown until the answer.)
+    if (t && this.action?.copy && this.app.copyScope.open) return;
+    this.action = t ? this.forCopy(this.compute(t)) : null;
     // Over a stairwell: whose stair rises through it (designing a floor, 1d).
     const p = this.action && this.point();
     if (p && this.action) {
@@ -135,6 +151,33 @@ export class BuildTool {
       if (well) this.action.lines.splice(this.action.lines.length - 1, 0, `Stairwell: the stair from ${levelName(well.from)} arrives here (open, no floor)`);
     }
     this.showGhost();
+  }
+
+  /** On a linked copy: whom the click is for, in words, and the change as that copy alone would have it where that is the answer (copyScope.ts). */
+  private forCopy(a: BuildAction | null): BuildAction | null {
+    if (!a || 'error' in a.result) return a;
+    const { doc, copyScope: scope, placeLib: lib, level } = this.app;
+    // (The bay pointed at is of the copy meant, also where a copy of the same structure beside it draws the wall.)
+    const edge = a.at.edges?.[0] ?? a.at.edge;
+    const on = edge && copyOnEdge(doc, edge, level, lib);
+    const same = on && this.app.placementOf(on)?.piece === this.app.placementOf(a.result.placement)?.piece;
+    const id = same ? on : a.result.placement;
+    const n = scope.copies(id);
+    if (!n) return a;
+    const to = scope.to(id);
+    const only = a.only;
+    const copy: BuildAction['copy'] = { id, all: a.result };
+    let line = to === 'all' ? `⛓ For all ${n} copies` : `⛓ ${n} linked copies: the click asks which to change`;
+    let key = a.key;
+    let result: Built = a.result;
+    if (to === 'one') {
+      const one = only && this.cached(`${key}|only|${id}`, () => only(doc, id));
+      if (one && !('error' in one && needsAll(one.error))) {
+        copy.one = one;
+        [key, result, line] = [`${key}|only|${id}`, one, '⛓ For this copy only'];
+      } else line = `⛓ One copy alone can’t have this: the click asks (all ${n}, or Make unique)`;
+    }
+    return { ...a, key, result, copy, lines: [...a.lines.slice(0, -1), line, ...a.lines.slice(-1)] };
   }
 
   private compute(t: BuildToolState): BuildAction | null {
@@ -156,7 +199,8 @@ export class BuildTool {
         const rect: BayRect = { x0: start[0], y0: start[1], x1: bay[0], y1: bay[1] };
         const key = `${t.part}|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${this.app.history.revision}|${this.app.inPlace}`;
         const inPlace = this.app.inPlace ?? undefined;
-        const result = this.cached(key, () => roomCommand(doc, rect, level, t.part as 'room' | 'floor', lib, { inPlace }));
+        const make = (d: MapDocument) => roomCommand(d, rect, level, t.part as 'room' | 'floor', lib, { inPlace });
+        const result = this.cached(key, () => make(doc));
         // What it joins: every building it touches or is drawn over becomes one, one wall on each shared edge.
         const note = isBuildNote(result);
         const joins = 'error' in result && !note ? [] : this.joinsFor(key, rect, level);
@@ -178,17 +222,23 @@ export class BuildTool {
         // A structure's copy it touches stays as it is (question 5a), and so does a mirrored building: it is its own building beside it.
         const next = 'error' in result ? undefined : this.besideFor(key, rect, level)[0]?.b;
         const beside = next ? [`next to ${next.def.displayName} ${next.placement.mirror ? '(mirrored), not joined: turn it back (M) or Open in designer to change it' : '(linked): Edit in place to change it'}`] : [];
-        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [this.sizeAt(rect), `${levelName(level)}${join}`, ...beside, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
+        return { key, label: BUILD_PART_LABELS[t.part], result, make, at: { rect }, lines: [this.sizeAt(rect), `${levelName(level)}${join}`, ...beside, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {
         const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
         const inPlace = this.app.inPlace ?? undefined;
         const key = `wall|${level}|${edges.map((x) => `${x.bay}:${x.side}`).join(';')}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => wallCommand(doc, edges, level, 'wall', lib, { inPlace }));
+        const make = (d: MapDocument) => wallCommand(d, edges, level, 'wall', lib, { inPlace });
+        // (Of a run past the copy's own walls, those on it.)
+        const only = (d: MapDocument, id: string) => {
+          const mine = edges.filter((x) => copyOnEdge(d, x, level, lib) === id);
+          return onlyThisCopy(d, id, (m) => wallCommand(m, mine, level, 'wall', lib), lib, { edges: mine, level });
+        };
+        const result = this.cached(key, () => make(doc));
         // (Free building) the edges on open ground: a wall standing on its own, on the pointer's side of the line.
         const free = 'error' in result ? [] : edges.filter((x) => !this.onBuilding(x, level));
         const alone = free.length ? [this.freeLine(key, free.map((x) => x.bay), level, free.length === edges.length ? 'A wall standing on its own' : `${free.length} of them standing on open ground`)] : [];
-        return { key, label: 'Wall', result, at: { edge, edges }, lines: [`${edges.length} bay edge${edges.length === 1 ? '' : 's'} · ${where}`, ...alone, this.drag ? 'Release to build' : 'Drag along bay edges (in a building or on open ground)'] };
+        return { key, label: 'Wall', result, make, only, at: { edge, edges }, lines: [`${edges.length} bay edge${edges.length === 1 ? '' : 's'} · ${where}`, ...alone, this.drag ? 'Release to build' : 'Drag along bay edges (in a building or on open ground)'] };
       }
       case 'ceiling':
       case 'roof': {
@@ -197,13 +247,14 @@ export class BuildTool {
         const inPlace = this.app.inPlace ?? undefined;
         const key = `${t.part}|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${this.app.history.revision}|${inPlace}`;
         const part = t.part;
-        const result = this.cached(key, () => ceilingCommand(doc, rect, level, part, lib, { inPlace }));
+        const make = (d: MapDocument) => ceilingCommand(d, rect, level, part, lib, { inPlace });
+        const result = this.cached(key, () => make(doc));
         const bays: [number, number][] = [];
         for (let y = Math.min(rect.y0, rect.y1); y <= Math.max(rect.y0, rect.y1); y++) for (let x = Math.min(rect.x0, rect.x1); x <= Math.max(rect.x0, rect.x1); x++) bays.push([x, y]);
         const free = 'error' in result ? [] : bays.filter(([x, y]) => !buildingAt(doc, x, y, level, lib));
         const what = part === 'roof' ? 'A roof' : 'A ceiling';
         const on = free.length ? [this.freeLine(key, free, level, free.length === bays.length ? `${what} standing on its own (no floor or walls)` : `${what}, ${free.length} bay${free.length === 1 ? '' : 's'} of it over open ground`)] : [`${what} over ${levelName(level)}’s bays (its slab at the storey’s top)`];
-        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out', ...(part === 'roof' && !this.drag ? ['A gable, hip or other shape: select the building, then Roof on its card'] : [])] };
+        return { key, label: BUILD_PART_LABELS[part], result, make, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out', ...(part === 'roof' && !this.drag ? ['A gable, hip or other shape: select the building, then Roof on its card'] : [])] };
       }
       case 'opening': {
         // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.
@@ -211,13 +262,15 @@ export class BuildTool {
         const at: MapEdge = corner && e.along < 0 ? { bay: e.side === 'N' || e.side === 'S' ? [e.bay[0] - 1, e.bay[1]] : [e.bay[0], e.bay[1] - 1], side: e.side } : edge;
         const inPlace = this.app.inPlace ?? undefined;
         const key = `opening|${level}|${at.bay}:${at.side}|${corner}|${t.style}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => openingCommand(doc, at, level, t.style, corner, lib, { inPlace }));
+        const make = (d: MapDocument) => openingCommand(d, at, level, t.style, corner, lib, { inPlace });
+        const only = (d: MapDocument, id: string) => onlyThisCopy(d, id, (m) => openingCommand(m, at, level, t.style, corner, lib), lib, { edges: [at], level });
+        const result = this.cached(key, () => make(doc));
         // Inside a room where no wall stands, or on open ground, the opening brings its wall (one step): said in one line.
         const withWall = !('error' in result) && openingBuildsWall(doc, at, level, lib);
         // (Named from the building's own bay: a house's south wall is its bay's south wall, whichever side the pointer is.)
         const own = ownEdge(doc, at, level, lib);
         const alone = withWall && !this.onBuilding(at, level) ? [this.freeLine(key, [at.bay], level, 'Its wall stands on open ground with it')] : withWall ? ['No wall here yet: the click builds the wall with the opening in it'] : [];
-        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[own.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${levelName(level)} · bay ${bayName(this.app.doc, own.bay[0], own.bay[1]) ?? `${own.bay[0]}, ${own.bay[1]} (outside the map)`}`, ...alone, 'Click to build'] };
+        return { key, label: EDGE_STYLE_LABELS[t.style], result, make, only, at: { edge: at }, lines: [`${SIDE_NAMES[own.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${levelName(level)} · bay ${bayName(this.app.doc, own.bay[0], own.bay[1]) ?? `${own.bay[0]}, ${own.bay[1]} (outside the map)`}`, ...alone, 'Click to build'] };
       }
       case 'stair': {
         const inPlace = this.app.inPlace ?? undefined;
@@ -228,7 +281,9 @@ export class BuildTool {
         const rise = ladder ? this.ladderRise() : 1;
         const where = `${levelName(level)} · bay ${bayName(this.app.doc, bay[0], bay[1]) ?? `${bay[0]}, ${bay[1]} (outside the map)`}`;
         const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${left}|${this.app.history.revision}|${inPlace}|${rise}`;
-        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace, options: left ? { turn: 'left' } : undefined, storeys: rise }));
+        const towards = this.stairDir;
+        const make = (d: MapDocument) => stairCommand(d, bay[0], bay[1], level, t.stair, towards, lib, { inPlace, options: left ? { turn: 'left' } : undefined, storeys: rise });
+        const result = this.cached(key, () => make(doc));
         const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean; blocked?: boolean });
         // Its first step against a wall or the building's edge: said before the click, not only in the building's checks.
         const stuck = done?.blocked ? ['⚠ Nothing behind its first step to step on from (a wall, or the building’s edge): turn it (R) or start it a bay further in'] : [];
@@ -237,7 +292,7 @@ export class BuildTool {
         const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + rise)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + rise)}’s floor (its stairwell opened)`];
         // (Free building) on open ground it stands on a small floor of its own.
         const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
-        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + rise)}${rise > 1 ? ` (${rise} storeys, ${rise * 4} m: the floors it passes open over it)` : ''} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, ladder ? (this.drag ? `Release to build · drag up or down: 1 to ${LADDER_MAX_STOREYS} storeys` : `Click to build · press and drag up: through more storeys (to ${LADDER_MAX_STOREYS}) · R turns it`) : `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
+        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, make, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + rise)}${rise > 1 ? ` (${rise} storeys, ${rise * 4} m: the floors it passes open over it)` : ''} · ${where}`, ...(stairOptionKinds(t.stair).turn ? [`Turns ${left ? 'left' : 'right'}`] : []), ...alone, ...above, ...stuck, ladder ? (this.drag ? `Release to build · drag up or down: 1 to ${LADDER_MAX_STOREYS} storeys` : `Click to build · press and drag up: through more storeys (to ${LADDER_MAX_STOREYS}) · R turns it`) : `Click to build · R turns it${stairOptionKinds(t.stair).turn ? ' · M turns it the other hand' : ''} · its look, treads and rails: the building’s card`] };
       }
       case 'deck': {
         // (v75) A deck: the bays' own floor raised to the card's height.
@@ -246,10 +301,11 @@ export class BuildTool {
         const h = t.deck ?? BUILD_DECK_DEFAULT;
         const inPlace = this.app.inPlace ?? undefined;
         const key = `deck|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${h}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => deckCommand(doc, rect, level, h, lib, { inPlace }));
+        const make = (d: MapDocument) => deckCommand(d, rect, level, h, lib, { inPlace });
+        const result = this.cached(key, () => make(doc));
         const here = deckAt(doc, bay[0], bay[1], level, lib);
         const on = here && !here.steps ? [`A deck ${here.height} m up stands here: it takes this height`] : buildingAt(doc, bay[0], bay[1], level, lib) ? ['The floor under it stays'] : 'error' in result ? [] : [this.freeLine(key, [bay], level, 'On open ground: it stands by itself')];
-        return { key, label: `Deck ${h} m`, result, at: { rect }, lines: [this.sizeAt(rect), `${h} m over ${levelName(level)}’s floor · on legs, railed where nobody passes`, ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a deck out'] };
+        return { key, label: `Deck ${h} m`, result, make, at: { rect }, lines: [this.sizeAt(rect), `${h} m over ${levelName(level)}’s floor · on legs, railed where nobody passes`, ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a deck out'] };
       }
       case 'steps': {
         // (v75) Steps: up to the deck ahead (or 1.5 m), from the deck behind (or the floor); R turns them.
@@ -265,9 +321,10 @@ export class BuildTool {
         const from = low < to ? low : 0;
         const inPlace = this.app.inPlace ?? undefined;
         const key = `steps|${level}|${bay}|${dir}|${from}|${to}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => stepsCommand(doc, bay[0], bay[1], level, dir, to, from, lib, { inPlace }));
+        const make = (d: MapDocument) => stepsCommand(d, bay[0], bay[1], level, dir, to, from, lib, { inPlace });
+        const result = this.cached(key, () => make(doc));
         const arrives = to === 4 ? `${levelName(level + 1)}’s floor` : ahead && !ahead.steps && ahead.height === to ? `the deck ${to} m up` : `${to} m up (no deck there yet: draw one with Deck)`;
-        return { key, label: 'Steps', result, at: { bay }, lines: [`Climb ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `the deck ${from} m up` : 'the floor'} to ${arrives} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
+        return { key, label: 'Steps', result, make, at: { bay }, lines: [`Climb ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `the deck ${from} m up` : 'the floor'} to ${arrives} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
       }
       case 'seats': {
         // (v76) Seats: rows climbing 2 m across the bay, on from whatever stands behind them (a deck, or more rows).
@@ -278,19 +335,21 @@ export class BuildTool {
         const seats = t.seats ?? 'full';
         const inPlace = this.app.inPlace ?? undefined;
         const key = `seats|${level}|${bay}|${dir}|${from}|${seats}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => stepsCommand(doc, bay[0], bay[1], level, dir, to, from, lib, { inPlace, seats }));
+        const make = (d: MapDocument) => stepsCommand(d, bay[0], bay[1], level, dir, to, from, lib, { inPlace, seats });
+        const result = this.cached(key, () => make(doc));
         const passage = seats === 'passage_left' || seats === 'passage_right';
         const aisle = seats === 'full' ? 'no aisle' : passage ? `a passage 1.6 m wide on the ${seats === 'passage_left' ? 'left' : 'right'}, a stair beside it` : `an aisle stair on their ${seats}`;
-        return { key, label: 'Seats', result, at: { bay }, lines: [`${passage ? 'A stair' : 'Four rows'} climbing ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `${from} m up` : 'the floor'} to ${to === 4 ? `${levelName(level + 1)}’s floor` : `${to} m up`} · ${aisle} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
+        return { key, label: 'Seats', result, make, at: { bay }, lines: [`${passage ? 'A stair' : 'Four rows'} climbing ${SIDE_NAMES[dir].toLowerCase()} from ${from ? `${from} m up` : 'the floor'} to ${to === 4 ? `${levelName(level + 1)}’s floor` : `${to} m up`} · ${aisle} · ${where}`, 'Click to build · R turns them · Shift+click takes them out'] };
       }
       case 'hole': {
         // (v76) A hole in a floor: the 2 m quarter of the bay under the pointer.
         const [hx, hy] = [Math.floor(p.x / 2), Math.floor(p.z / 2)];
         const key = `hole|${level}|${hx},${hy}|${this.app.history.revision}`;
-        const result = this.cached(key, () => holeCommand(doc, hx, hy, level, lib));
+        const make = (d: MapDocument) => holeCommand(d, hx, hy, level, lib);
+        const result = this.cached(key, () => make(doc));
         const q = floorQuarterAt(hx, hy).quarter;
         const corner = `${q[0] === 'N' ? 'north' : 'south'}-${q[1] === 'E' ? 'east' : 'west'}`;
-        return { key, label: 'Floor hole', result, at: { bay }, lines: [`A 2 × 2 m hole in ${levelName(level)}’s floor: this bay’s ${corner} quarter · ${where}`, 'Click to cut · Shift+click makes the bay’s floor whole again'] };
+        return { key, label: 'Floor hole', result, make, at: { bay }, lines: [`A 2 × 2 m hole in ${levelName(level)}’s floor: this bay’s ${corner} quarter · ${where}`, 'Click to cut · Shift+click makes the bay’s floor whole again'] };
       }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
@@ -298,7 +357,8 @@ export class BuildTool {
         const look = t.post ?? 'square';
         const inPlace = this.app.inPlace ?? undefined;
         const key = `post|${level}|${X},${Y}|${look}|${bay}|${this.app.history.revision}|${inPlace}`;
-        const result = this.cached(key, () => postCommand(doc, X, Y, level, look, lib, { bay, inPlace }));
+        const make = (d: MapDocument) => postCommand(d, X, Y, level, look, lib, { bay, inPlace });
+        const result = this.cached(key, () => make(doc));
         const here = this.postHere(key, X, Y, level);
         const name = POST_LOOK_LABELS[look];
         const what = !here
@@ -306,17 +366,19 @@ export class BuildTool {
           : here.joint
             ? here.look ? `Walls meet here: its post is a ${POST_LOOK_LABELS[here.look].toLowerCase()}${here.auto ? '' : ' (put by hand)'}` : 'Walls meet here: no post now'
             : here.look ? `A ${POST_LOOK_LABELS[here.look].toLowerCase()} stands here in ${here.name}` : `In ${here.name}: a ${name.toLowerCase()} standing on its own`;
-        return { key, label: name, result, at: { corner: [X, Y], bay }, lines: [`Bay corner ${X}, ${Y} · ${levelName(level)}`, ...(what ? [what] : []), 'Click to put it · Shift+click takes a post out'] };
+        return { key, label: name, result, make, at: { corner: [X, Y], bay }, lines: [`Bay corner ${X}, ${Y} · ${levelName(level)}`, ...(what ? [what] : []), 'Click to put it · Shift+click takes a post out'] };
       }
       case 'erase': {
         const target = this.eraseTarget(bay, e, this.eraseAs);
         const key = `erase|${level}|${JSON.stringify(target)}|${this.app.history.revision}`;
-        const result = this.cached(key, () => eraseCommand(doc, target, level, lib));
+        const make = (d: MapDocument) => eraseCommand(d, target, level, lib);
+        const only = (d: MapDocument, id: string) => eraseOnCopy(d, id, target, level, lib);
+        const result = this.cached(key, () => make(doc));
         // (A bay with a stair on it: the click takes out the stair, and is named so.)
         const stair = target.kind === 'bay' && stairOn(doc, target.bay[0], target.bay[1], level, lib);
         const what = stair ? 'Stair' : partTargetName(target);
         const how = stair ? 'Click takes out the stair (its stairwell above is floored again)' : target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : target.kind === 'support' ? 'Click turns supports off for the bays this post carries (a post another bay still needs stays) · the bay’s card turns them on again' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
-        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' || target.kind === 'support' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
+        return { key, label: `Erase: ${what}`, result, make, only, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' || target.kind === 'support' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
     }
   }
@@ -552,12 +614,20 @@ export class BuildTool {
     if (isBuildNote(a.result)) return;
     // (Worked out before the edit: afterwards the map already has what the action adds.)
     const shut = this.shutIn(a);
-    if (this.app.run(a.label, 'error' in a.result ? a.result : a.result.command)) {
-      // A spawn point now stands in what was built (the house walkthrough: nothing said so until Validation did).
-      if (shut.n) this.app.toast(`${shut.names} ${shut.n > 1 ? 'are' : 'is'} now inside something solid: whoever spawns there can’t move. Move ${shut.n > 1 ? 'them' : 'it'}, or undo (Ctrl+Z)`, true);
-      // The new building selected? No: the Build tool stays in hand, the next part goes on.
-      this.app.hover.updateHover();
-    }
+    const { doc } = this.app;
+    const { copy, only } = a;
+    const change: CopyChange = {
+      label: a.label,
+      all: (d) => (d === doc ? (copy?.all ?? a.result) : a.make(d)),
+      ...(copy && only ? { one: (d) => copy.one ?? only(d, copy.id) } : {}),
+      done: () => {
+        // A spawn point now stands in what was built (the house walkthrough: nothing said so until Validation did).
+        if (shut.n) this.app.toast(`${shut.names} ${shut.n > 1 ? 'are' : 'is'} now inside something solid: whoever spawns there can’t move. Move ${shut.n > 1 ? 'them' : 'it'}, or undo (Ctrl+Z)`, true);
+        // The new building selected? No: the Build tool stays in hand, the next part goes on.
+        this.app.hover.updateHover();
+      },
+    };
+    this.app.copyScope.change(copy?.id, change);
   }
 
   /** (v67) M with an L, U or spiral stair in hand: the other hand. False when no such stair is in hand (M mirrors the selection). */

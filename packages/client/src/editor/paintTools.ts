@@ -12,7 +12,11 @@ import {
   groundLayerAt,
   GLASS_EDGES,
   GLASS_KIND_LABELS,
+  copyPaintCommand,
   materialRefusal,
+  needsAll,
+  pieceAsItStands,
+  piecesFor,
   resolveSurface,
   setEdgeCommand,
   setEdgeGlassCommand,
@@ -27,6 +31,7 @@ import {
   type EdgeTarget,
   type GlassKind,
   type GroundLayer,
+  type MapDocument,
   type PaintRefusal,
   type PaintScope,
   type PieceScope,
@@ -99,8 +104,11 @@ export class PaintTools {
     if (refusal) return { name, layers, click: refusal, bad: true };
     const where = t.kind === 'part' ? (this.pieceScope === 'part' ? 'on this surface only' : `across this ${t.def.displayName}`) : t.kind === 'block' ? (this.paintScope === 'surface' ? 'on this block' : 'on these blocks') : SCOPE_WORDS[this.paintScope];
     const shown = layerStyle(layers);
+    const copies = t.kind === 'part' ? this.app.copyScope.copies(t.placement.id) : 0;
+    const to = t.kind === 'part' && copies ? this.app.copyScope.to(t.placement.id) : null;
+    const whom = !copies ? '' : to === 'one' ? ', on this copy only' : to === 'all' ? `, on all ${copies} copies` : ` (${copies} linked copies: it asks which)`;
     // Right-click takes your paint off: the look below shows (the set piece's look, else the theme; resetWords).
-    return { name, layers, click: `Click paints ${brush} ${where}. Alt+click picks up ${shown}. ${resetWords(t, layers, this.pieceScope).click}`, bad: false };
+    return { name, layers, click: `Click paints ${brush} ${where}${whom}. Alt+click picks up ${shown}. ${resetWords(t, layers, this.pieceScope).click}`, bad: false };
   }
 
   /** The ground layer under the pointer (Structure paint over bare ground names it), as "Gravel (Ground theme: Quarry)". */
@@ -151,6 +159,8 @@ export class PaintTools {
       if (first) this.app.toast(refusal, true);
       return;
     }
+    // (A linked copy of a building: all its copies, or this one.)
+    if (target.kind === 'part' && this.app.copyScope.copies(target.placement.id)) return this.paintCopy(target, clear, first);
     const cmd = structurePaintCommand(this.app.doc, target, clear ? null : this.paintStyle, this.paintScope, this.pieceScope);
     if (emptyPaint(cmd)) {
       // A Reset that takes nothing off says why, once a stroke.
@@ -159,6 +169,39 @@ export class PaintTools {
       return;
     }
     this.app.run(paintLabel(target, clear, this.paintScope, this.pieceScope), cmd);
+  }
+
+  /**
+   * Paint (or Reset) on a linked copy of a building: by the answer that holds (copyScope.ts), else the press asks, and the
+   * stroke paints nothing. A stroke that runs on to another linked copy leaves it: a click there asks for that one.
+   */
+  private paintCopy(t: Extract<StructureTarget, { kind: 'part' }>, clear: boolean, first: boolean): void {
+    const { doc, copyScope, placeLib: lib } = this.app;
+    const id = t.placement.id;
+    const style = clear ? null : this.paintStyle;
+    const nothing = { error: (clear && resetWords(t, this.layers(t), this.pieceScope).nothing) || SAME_PAINT };
+    /** What was pointed at, on this map: after Make unique its copy is another structure's, with the same parts. */
+    const on = (d: MapDocument): typeof t => {
+      const placement = d.setPieces!.find((p) => p.id === id)!;
+      return d === doc ? t : { ...t, placement, def: pieceAsItStands(d, piecesFor(d, lib), placement) ?? t.def };
+    };
+    const all = (d: MapDocument) => {
+      const command = structurePaintCommand(d, on(d), style, this.paintScope, this.pieceScope);
+      return emptyPaint(command) ? nothing : { command };
+    };
+    const one = (d: MapDocument) => copyPaintCommand(d, t, style, this.pieceScope, lib);
+    const to = copyScope.to(id);
+    const o = to === 'all' ? null : one(doc);
+    // (Reset of paint that is on all the copies, where the answer was this one: asked again, without that answer.)
+    const again = to === 'one' && !!o && 'error' in o && needsAll(o.error);
+    const a = to === 'one' && !again ? null : all(doc);
+    if ([a, o].every((r) => !r || 'error' in r)) {
+      // (The look it has already: nothing to say. A Reset that takes nothing off says why, once a stroke.)
+      if (first && nothing.error !== SAME_PAINT) this.app.toast(nothing.error);
+      return;
+    }
+    if ((!to || again) && !first) return this.app.toast(`${t.def.displayName} is linked too: click this copy by itself to say whether all of them change`);
+    copyScope.change(id, { label: paintLabel(t, clear, this.paintScope, this.pieceScope), all: (d) => (d === doc && a ? a : all(d)), one: (d) => (d === doc && o ? o : one(d)) });
   }
 
   /** Glass the wall tool puts in windows, twin windows and firing slits (none, breakable or reinforced). */
@@ -233,5 +276,8 @@ export function groundWords(g: GroundLayer): string {
   const theme = groundThemeDef(g.theme).displayName;
   return g.painted ? `${name(g.material)} (painted; Ground theme ${theme}: ${name(g.base)})` : `${name(g.material)} (Ground theme: ${theme})`;
 }
+
+/** A click on a surface that has the look already does nothing and says nothing. */
+const SAME_PAINT = 'It is painted that way already';
 
 const SCOPE_WORDS: Record<PaintScope, string> = { surface: 'on this surface', sameType: 'on every piece of this type', level: 'on this level', all: 'on the whole map' };

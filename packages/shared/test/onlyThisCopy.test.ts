@@ -153,7 +153,7 @@ describe('one copy’s walls and openings', () => {
     const doc = apart();
     const shut = run(doc, onlyThisCopy(doc, 'copyB', EDITS['a window made a wall']!, lib));
     expect(placed(shut, 'copyB').overrides).toEqual({ edges: { 0: { '1,0:S': 'wall' } } });
-    expect(onlyThisCopy(shut, 'copyB', EDITS['a window made a wall']!, lib)).toEqual({ error: 'This copy has it that way already' });
+    expect(onlyThisCopy(shut, 'copyB', EDITS['a window made a wall']!, lib)).toEqual({ error: 'This copy has it that way already', note: true });
     const back = run(shut, onlyThisCopy(shut, 'copyB', (d) => openingCommand(d, B(1, 0, 'S'), 0, 'window', false, lib), lib));
     expect(back.setPieces).toEqual(doc.setPieces);
     // The door too: walled up on one copy, then a door there again. It is the structure's door, name and all.
@@ -268,7 +268,7 @@ describe('a wall two copies share is one wall', () => {
         const arch = run(doc, only((d) => openingCommand(d, wallAt(d, at.edges[0]!, 0, lib)!.edge, 0, 'arch', false, lib)));
         expect(left(arch)[0]).toEqual(['arch']);
         for (const d of [erased, arch]) expect(shows(d, 'copyC')).toEqual(shows(doc, 'copyC'));
-        expect(only((d) => openingCommand(d, wallAt(d, at.edges[0]!, 0, lib)!.edge, 0, wide ? 'windows' : 'window', wide, lib))).toEqual({ error: 'This copy has it that way already' });
+        expect(only((d) => openingCommand(d, wallAt(d, at.edges[0]!, 0, lib)!.edge, 0, wide ? 'windows' : 'window', wide, lib))).toEqual({ error: 'This copy has it that way already', note: true });
       }
     }
   });

@@ -8,6 +8,7 @@ import {
   isMyLook,
   lookUses,
   mapStyleLine,
+  ownLooks,
   setPiecePartOf,
   STYLE_SCOPE_LABELS,
   storeyName,
@@ -16,9 +17,12 @@ import {
   styleName,
   styleOf,
   type EditCommand,
+  type MapDocument,
   type SetPieceRolePack,
   type StyleScope,
 } from '@tiletrigger/shared';
+import { CLEAR_OWN, ownLooksSay } from './copyCard.ts';
+import type { CopyAnswer } from './copyScope.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, small } from './editorDom.ts';
 import { themeStylePacks } from './paletteCatalog.ts';
@@ -40,8 +44,8 @@ export class StyleTools {
   /** The style Change style puts on ('' the map theme's) and, on a kit set piece, how many copies. */
   armed = '';
   scope: StyleScope = 'copy';
-  /** The last change: the copies it dressed, for Clear its paint too. */
-  last: { ids: string[]; text: string } | null = null;
+  /** The last change: the copies it dressed, for Clear its paint too (`own`: one linked copy alone); `piece`: the structure whose copies all changed. */
+  last: { ids: string[]; text: string; own?: boolean; piece?: string } | null = null;
   private root?: HTMLElement;
   private grids?: { themes: HTMLElement; mine: HTMLElement; all: HTMLElement; list: HTMLElement };
   private keys: string[] = [];
@@ -189,7 +193,9 @@ export class StyleTools {
     const panel = this.root!.querySelector<HTMLElement>('#ed-style-panel')!;
     const sel = this.app.selPieces();
     const inHand = this.app.tool.kind === 'style';
-    const key = `${this.armed}|${this.scope}|${sel.join()}|${inHand}|${this.last?.text ?? ''}|${this.last ? hasPaint(this.app.doc, this.last.ids, this.app.setPieceLib) : ''}|${this.cardsKey}`;
+    const kept = this.last?.piece ? ownLooks(this.app.doc, this.last.piece) : null;
+    const painted = !!this.last && hasPaint(this.app.doc, this.last.ids, this.app.setPieceLib, this.last.own);
+    const key = `${this.armed}|${this.scope}|${sel.join()}|${inHand}|${this.last?.text ?? ''}|${painted}|${kept?.ids.join() ?? ''}|${this.cardsKey}`;
     if (!force && key === this.panelKey) return;
     this.panelKey = key;
     panel.replaceChildren();
@@ -199,7 +205,7 @@ export class StyleTools {
     const scope = document.createElement('select');
     scope.id = 'ed-style-scope';
     for (const s of Object.keys(STYLE_SCOPE_LABELS) as StyleScope[]) scope.append(new Option(STYLE_SCOPE_LABELS[s], s, false, s === this.scope));
-    scope.title = "On a set piece: this copy, or every copy of it on this map. A building's style is the building's: every linked copy wears it either way. One storey of a building: the storey you click (the map theme's card puts it back in the building's style)";
+    scope.title = "On a set piece: this copy, or every copy of it on this map. A linked copy of a building asks: all its copies, or only this one (with Every copy chosen it doesn't ask). One storey of a building: the storey you click (the map theme's card puts it back in the building's style)";
     scope.addEventListener('change', () => {
       this.scope = scope.value as StyleScope;
       this.app.hover.updateHover();
@@ -212,14 +218,23 @@ export class StyleTools {
     if (sel.length) {
       const apply = button(`Put the ${sel.length === 1 ? 'selected piece' : `${sel.length} selected`} in ${name}`, () => this.applyTo(sel));
       apply.id = 'ed-style-apply-sel';
-      apply.title = 'Change style on what is selected (every linked copy of a building; one undo step). Paint stays on top';
+      apply.title = 'Change style on what is selected (a linked copy asks: all copies, or only this one; several: every linked copy; one undo step). Paint stays on top';
       panel.append(apply);
     }
     if (this.last) {
       const res = small(this.last.text);
       res.id = 'ed-style-result';
       panel.append(res);
-      if (hasPaint(this.app.doc, this.last.ids, this.app.setPieceLib)) {
+      if (kept?.clear) {
+        const { clear } = kept;
+        const own = button(`${ownLooksSay(kept.ids.length)} · ${CLEAR_OWN}`, () => {
+          if (this.app.run(CLEAR_OWN, clear)) this.render(true);
+        });
+        own.id = 'ed-style-clear-own';
+        own.title = 'Take their own style and Materials off these copies, so they wear the structure’s like the others (one undo step)';
+        panel.append(own);
+      }
+      if (painted) {
         const clear = button('Clear its paint too', () => this.clearPaint());
         clear.id = 'ed-style-clear';
         clear.title = 'Take off the paint and Materials it carries, so it shows the style alone (one undo step; parts left out stay out)';
@@ -255,26 +270,36 @@ export class StyleTools {
 
   /** What a click on `placementId` would do (the status line and the hover card). */
   hoverLine(placementId: string): { text: string; same: boolean } | null {
-    return changeStyleHover(this.app.doc, placementId, this.armed, this.scope, this.lib, this.storeyAt(placementId));
+    const asks = this.asks(placementId);
+    const line = changeStyleHover(this.app.doc, placementId, this.armed, this.scope, this.lib, this.storeyAt(placementId), asks === 'one');
+    return line && !line.same && asks === null ? { ...line, text: `${line.text}. The click asks: all copies, or only this one` } : line;
   }
 
-  /** Change style's click: dress the copies it takes (one undo step). */
-  applyAt(placementId: string): boolean {
+  /** Whom Change style on a linked copy of a building is for: the answer that holds, null where the click asks; undefined: nobody else's, or every copy by the scope. (A storey's style is never one copy's: that asks again.) */
+  private asks(id: string): CopyAnswer | null | undefined {
+    if (this.scope === 'every' || !this.app.copyScope.copies(id)) return undefined;
+    const to = this.app.copyScope.to(id);
+    return this.scope === 'storey' && to === 'one' ? null : to;
+  }
+
+  /** Change style's click: dress the copies it takes (one undo step). Null: asked whom it is for. */
+  applyAt(placementId: string): boolean | null {
     return this.change([placementId], this.storeyAt(placementId));
   }
 
   /** Put the selected set pieces in the style in hand (Apply to the selection). */
-  applyTo(ids: readonly string[]): boolean {
+  applyTo(ids: readonly string[]): boolean | null {
     return this.change(ids);
   }
 
-  private change(ids: readonly string[], storey?: number): boolean {
+  private change(ids: readonly string[], storey?: number): boolean | null {
     const look = isMyLook(this.armed) ? this.app.pieces.myLook(this.armed) : undefined;
     const name = styleName(this.armed, this.app.doc, this.lib);
     // One click: its copies by the scope; a selection: each piece as it is (one undo step either way).
+    const single = (d: MapDocument, only = false) => changeStyleCommand(d, ids[0]!, this.armed, { scope: this.scope, storey, look, library: this.app.setPieceLib, only });
     const r =
       ids.length === 1
-        ? changeStyleCommand(this.app.doc, ids[0]!, this.armed, { scope: this.scope, storey, look, library: this.app.setPieceLib })
+        ? single(this.app.doc)
         : ((): ReturnType<typeof changeStyleCommand> => {
             const all: string[] = [];
             const commands: EditCommand[] = [];
@@ -292,19 +317,28 @@ export class StyleTools {
       this.app.toast(`Can't change the style: ${r.error}`, true);
       return false;
     }
-    const hover = ids.length === 1 ? changeStyleHover(this.app.doc, ids[0]!, this.armed, this.scope, this.lib, storey) : null;
+    const { doc } = this.app;
+    const says = (only: boolean) => (ids.length === 1 ? changeStyleHover(doc, ids[0]!, this.armed, this.scope, this.lib, storey, only)?.text.replace(/^Change style: /, '').replace(/ \(now .*\)$/, '') : undefined) ?? `${ids.length} set pieces → ${name}`;
     const label = storey !== undefined && this.scope === 'storey' && this.app.pieceDef(this.app.placementOf(ids[0]!)?.piece ?? '')?.building ? `Change style (${storeyName(storey)})` : ids.length === 1 ? 'Change style' : `Change style of ${ids.length} set pieces`;
-    if (!this.app.run(label, r.command)) return false;
-    const what = hover?.text.replace(/^Change style: /, '').replace(/ \(now .*\)$/, '') ?? `${ids.length} set pieces → ${name}`;
-    this.last = { ids: r.ids, text: `Changed: ${what}${hasPaint(this.app.doc, r.ids, this.app.setPieceLib) ? '. Its paint stays on top' : ''}` };
-    this.render();
-    return true;
+    const copy = ids.length === 1 && this.asks(ids[0]!) !== undefined ? ids[0]! : null;
+    return this.app.copyScope.change(copy, {
+      label,
+      all: (d) => (d === doc ? r : single(d)),
+      one: (d) => single(d, true),
+      done: (to) => {
+        const own = to === 'one';
+        const piece = ids.length === 1 && to === 'all' ? this.app.placementOf(ids[0]!)?.piece : undefined;
+        const kept = piece ? ownLooks(this.app.doc, piece).ids.length : 0;
+        this.last = { ids: r.ids, text: `Changed: ${says(own)}${hasPaint(this.app.doc, r.ids, this.app.setPieceLib, own) ? '. Its paint stays on top' : ''}`, ...(own ? { own } : {}), ...(kept ? { piece } : {}) };
+        this.render();
+      },
+    });
   }
 
   /** Clear its paint too (after a change): one undo step. */
   clearPaint(): void {
     if (!this.last) return;
-    const r = clearPaintCommand(this.app.doc, this.last.ids, this.app.setPieceLib);
+    const r = clearPaintCommand(this.app.doc, this.last.ids, this.app.setPieceLib, this.last.own);
     if ('error' in r) return this.app.toast(r.error, true);
     if (this.app.run('Clear paint', r)) this.app.toast('Its paint and Materials are off: it shows its style alone');
     this.render(true);

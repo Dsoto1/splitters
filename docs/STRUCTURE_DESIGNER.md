@@ -194,8 +194,8 @@ Both edit the structure itself, so both change **every linked copy**; they diffe
   bigger: storeys, basements, the inside.
 
 Today (phase 1) editing a building whose definition another copy shares gives that copy its own `local.building_N`;
-1.5 replaces that with linked edits. Making one copy different is phase 4 (Make unique, Only this copy), shown in the
-inspector as disabled buttons until then.
+1.5 replaces that with linked edits. Making one copy different is phase 4 (Make unique, Only this copy: built since,
+docs/MAPMAKER_BLOCKS.md 1.5 and 1.6).
 
 ## 6. Linked copies, and how a copy shows it's linked
 
@@ -239,8 +239,8 @@ inspector as disabled buttons until then.
     place the edit goes on, on its own structure. The designer has no such button: its scratch map holds the structure
     itself, not a copy of it.
   - Steps for a list: `{ "op": "unique", "id": "<the copy>" }` (docs/MAPMAKER_BUILD_TOOL.md).
-- **A change to one copy that stays linked** (Only this copy): the data, the rules and the steps are built (map format v80,
-  docs/MAPMAKER_BLOCKS.md 1.5); its buttons are still to come.
+- **A change to one copy that stays linked** (Only this copy): built (map format v80; docs/MAPMAKER_BLOCKS.md 1.5 and 1.6). The
+  first change to a linked copy asks: all copies, only this copy, or Make unique.
 
 ## 7. Map data (format v61)
 
@@ -336,9 +336,8 @@ The phase 1 gates stay and cover the designer and placing (`pnpm perf:mapmaker`,
 
 ## 10. What phase 4 still adds
 
-- **Per-copy changes:** an opening, a style or material, a prop on one copy only, kept with the copy as overrides on its
-  placement (v60's `overrides` gains `edges` and `things`), with the change-all-or-only-this prompt once per edit and a
-  dot plus Reset on what differs.
+- **Per-copy changes:** built (docs/MAPMAKER_BLOCKS.md 1.5 and 1.6): walls and openings, a style, Materials, paint, a part left
+  out. A prop on one copy is a thing on the map, as before.
 - **Make unique**: built, section 6. **Explode** (a copy back into loose parts).
 - **Per-copy styles** (with phase 3's styles), repeat rules (the chapel's matching sides), MapMaker prop groups and
   room fit-outs, the linked-copies badge on the palette card, a structure inside a structure.

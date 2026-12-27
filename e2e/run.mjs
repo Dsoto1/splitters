@@ -5421,6 +5421,45 @@ async function editordressFlow(browser) {
   });
   const cmats = await storeyMats(copy.last);
   check(copy.n === 2 && copy.pieces.every((p) => p === 'local.storey_mix') && cmats[1]?.includes(frontier) && cmats[0]?.includes('core.pbr_castle_stone') && (await page.evaluate((id) => window.__editor.viewDoc.entities.some((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#aa2233'), copy.last)), `the placed copy stands in its styles: Medieval stone below, Frontier Dust above, its painted wall (${JSON.stringify({ copy, cmats })})`);
+  // ---- Change style on the linked copy (docs/MAPMAKER_BLOCKS.md 1.2): it asks, and Only this copy leaves the first one as
+  // it is; a style for all copies leaves the one with its own look, and says so, with Clear overrides too.
+  {
+    const [one, two] = [hid, copy.last];
+    const packs = () => page.evaluate((ids) => ids.map((id) => window.__editor.placementOf(id)?.pack ?? null), [one, two]);
+    const style = () => page.evaluate((id) => window.__editor.pieceDef(window.__editor.placementOf(id).piece).building.style ?? null, one);
+    const dress = async (id, style_) => {
+      await page.evaluate((s) => window.__editor.styles.styleTool(s), style_);
+      const spot = await page.evaluate((x) => window.__editor.placementOf(x), id);
+      const [x, z] = [spot.x * 8 + (spot.bay?.[0] ?? 0) * 4, spot.y * 8 + (spot.bay?.[1] ?? 0) * 4];
+      await look([x, 40, z - 24], [x, 0, z]);
+      const s = await at(x - 2, 0, z - 2);
+      await pointAt([x - 2, 0, z - 2], s);
+      const says = await status();
+      await page.mouse.click(s.x, s.y);
+      await settle();
+      return { says, asks: await page.evaluate(() => !!document.getElementById('ed-copies-ask')) };
+    };
+    const mats1 = JSON.stringify(await storeyMats(one));
+    const first = await dress(two, 'collegiate');
+    check(first.asks && /The click asks/.test(first.says) && (await packs()).join() === ',', `Change style on a linked copy asks whom it is for (${JSON.stringify(first)})`);
+    await shot('one-copy-asked');
+    await tap('#ed-ask-one');
+    await settle();
+    check((await packs()).join() === ',collegiate' && (await style()) === 'medieval' && JSON.stringify(await storeyMats(one)) === mats1, `Only this copy: it wears Collegiate Gothic, the other one what it wore (${JSON.stringify(await packs())})`);
+    await look([15, 26, -34], [15, 2, 4]);
+    await shot('one-copy-styled');
+    const shared = await dress(one, 'frontier');
+    await tap('#ed-ask-all');
+    await settle();
+    const says = await page.evaluate(() => ({ line: document.getElementById('ed-style-result')?.textContent ?? '', own: document.getElementById('ed-style-clear-own')?.textContent ?? '' }));
+    check(shared.asks && (await style()) === 'frontier' && (await packs()).join() === ',collegiate' && says.own === '1 copy keeps its own look · Clear overrides too', `a style for all copies leaves the one with its own, and says so (${JSON.stringify(says)})`);
+    await tap('#ed-style-clear-own');
+    await settle();
+    check((await packs()).join() === ',', `Clear overrides too: both wear the structure's (${JSON.stringify(await packs())})`);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Control+KeyZ');
+    await settle();
+    check((await packs()).join() === ',' && (await style()) === 'medieval' && JSON.stringify(await storeyMats(one)) === mats1, 'undone three times, both are as before');
+  }
   // ---- A style of your own (My styles) put on the upper storey in the designer: Save brings it onto the map; deleting
   // another set piece leaves it on; another map takes it with the structure. (All three lost it until 2026-12-22.)
   await page.evaluate(() => {
@@ -5828,6 +5867,7 @@ async function editorstructureFlow(browser) {
   await look([6, 16, -16], [6, 0, 4]);
   await settle();
   const w = await at(6, cs[0].datum, 0.4);
+  const w0 = { x: 6, z: 0 };
   await page.mouse.move(w.x, w.y);
   await settle();
   const r2 = await rev();
@@ -6246,6 +6286,94 @@ async function editorstructureFlow(browser) {
   await settle();
   cs = await copies();
   check(cs.every((c, i) => i > 2 || c.piece === shared) && !(await def(own)) && (await boxesNow()) === boxes0, `undone twice, all three are linked again (${JSON.stringify(cs.map((c) => c.piece))})`);
+
+  // ---- Only this copy (docs/MAPMAKER_BLOCKS.md 1.2): a window closed on one copy, then Reset. The wall's card, the question
+  // by the pointer, the answer that holds, what differs on the copy's card, the dots, its roof (all copies' or nobody's).
+  const asked = () =>
+    page.evaluate(() => {
+      const el = document.getElementById('ed-copies-ask');
+      const r = el?.getBoundingClientRect();
+      return el && { head: el.querySelector('.ed-copies-ask-head').textContent, offers: [...el.querySelectorAll('button')].filter((b) => !b.disabled).map((b) => b.textContent), why: document.getElementById('ed-ask-why')?.textContent ?? '', inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+    });
+  const copyCard = () =>
+    page.evaluate(() => ({ on: document.querySelector('.ed-copies-pair button.on')?.textContent ?? '', differs: document.getElementById('ed-copy-differs')?.textContent ?? '', rows: [...document.querySelectorAll('#ed-copy-list li')].map((li) => li.querySelector('span').textContent), tags: [...document.querySelectorAll('.ed-struct-tag')].map((t) => t.textContent.includes('●')), listed: [...document.querySelectorAll('#ed-struct-copies [data-copy]')].map((b) => b.textContent.includes('●')) }));
+  const othersNow = async () => JSON.stringify((await page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith('sp_') && !e.id.startsWith(`sp_${id}_`)), first)));
+  const builtAs = async (style) => {
+    const r = await rev();
+    await page.selectOption('#ed-wall-style', style);
+    await settle();
+    return (await rev()) !== r;
+  };
+  await page.keyboard.press('KeyV');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await look([w0.x, cs[0].datum + 5, w0.z - 13], [w0.x, cs[0].datum + 1, w0.z]);
+  await settle();
+  const sill = await at(w0.x, cs[0].datum + 0.45, w0.z);
+  await page.mouse.click(sill.x, sill.y);
+  await settle();
+  const where = await page.evaluate(() => ({ line: document.getElementById('ed-wall-where')?.textContent ?? '', style: document.getElementById('ed-wall-style')?.value ?? '' }));
+  check(/3 linked copies: the first change asks which/.test(where.line) && where.style === 'window', `a click on the window's wall shows its card, and that the first change asks (${JSON.stringify(where)})`);
+  const others0 = await othersNow();
+  const early = await builtAs('wall');
+  let question = await asked();
+  check(!early && question?.offers.join('|') === 'All 3 copies|Only this copy|Make unique' && question.inView, `Wall asks whom it is for, and changes nothing yet (${JSON.stringify(question)})`);
+  await shot('only-asked');
+  await page.click('#ed-ask-one');
+  await settle();
+  let one = await copyCard();
+  check(
+    (await othersNow()) === others0 && JSON.stringify(await def(shared)) === sharedDef && one.on === 'Only this copy' && /This copy differs: 1 wall$/.test(one.differs) && /^South wall.*: Wall \(the others: Window\)$/.test(one.rows.join()),
+    `Only this copy: its window is a wall, the others stay as they are, and its card says so (${JSON.stringify(one)})`,
+  );
+  await frames(page, 4);
+  one = await copyCard();
+  check(one.tags.join() === 'true,false,false' && one.listed.join() === 'true,false,false', `a steady dot on its tag and in the list of copies (${JSON.stringify(one)})`);
+  await shot('only-one');
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('only-one-all');
+  const second = await builtAs('arch');
+  one = await copyCard();
+  check(second && !(await asked()) && (await othersNow()) === others0 && /Archway/.test(one.rows.join()), `the next change doesn't ask (${JSON.stringify(one.rows)})`);
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+  question = await asked();
+  check(question?.offers.join('|') === 'All 3 copies|Make unique' && /^This changes its shape/.test(question.why), `its roof is all copies' or nobody's: Only this copy is greyed, with the reason (${JSON.stringify(question)})`);
+  await shot('only-shape');
+  await page.keyboard.press('Escape');
+  await settle();
+  check(!(await asked()) && (await page.inputValue('#ed-bld-roof')) !== 'gable' && JSON.stringify(await def(shared)) === sharedDef, 'Esc calls it off, and the list shows the roof it has');
+  await page.click('#ed-copy-list li button');
+  await settle();
+  one = await copyCard();
+  check((await boxesNow()) === boxes0 && !one.differs && one.on === 'Only this copy', `Reset: the window is back, and nothing differs (${JSON.stringify(one)})`);
+
+  // ---- The Build tool on another copy: the click asks, and Esc builds nothing.
+  await tool('opening', { style: 'arch' });
+  await look([plain.x, cs[0].datum + 6, plain.z - 14], [plain.x, cs[0].datum + 1, plain.z]);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await settle();
+  const spot2 = await at(plain.x, cs[0].datum, plain.z + 0.4);
+  await page.mouse.move(spot2.x, spot2.y);
+  await settle();
+  const says = await status();
+  const r11 = await rev();
+  await page.mouse.click(spot2.x, spot2.y);
+  await settle();
+  question = await asked();
+  check(/3 linked copies: the click asks which to change/.test(says) && !!question && (await rev()) === r11, `an opening put into a linked copy asks at the click (${says}; ${JSON.stringify(question)})`);
+  await shot('only-build');
+  await page.keyboard.press('Escape');
+  await settle();
+  check(!(await asked()) && (await rev()) === r11 && (await page.evaluate(() => window.__editor.tool.kind)) === 'build', 'Esc calls the question off and leaves the tool in hand');
+  await page.mouse.click(spot2.x, spot2.y);
+  await settle();
+  await page.click('#ed-ask-one');
+  await settle();
+  const held = await page.evaluate((id) => window.__editor.placementOf(id).overrides ?? null, first);
+  check((await othersNow()) === others0 && Object.values(held?.edges?.['0'] ?? {}).join() === 'arch', `answered, the archway is on that copy alone (${JSON.stringify(held)})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await boxesNow()) === boxes0, 'one undo takes it back');
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();

@@ -28,6 +28,7 @@ import {
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   guessRoomType,
+  isBuilding,
   levelName,
   modelBudget,
   moverGroupOf,
@@ -63,6 +64,7 @@ import {
   type SurfaceStyle,
   type TilePlacement,
 } from '@tiletrigger/shared';
+import { copyCard } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
@@ -173,6 +175,11 @@ export class Inspector {
       this.built = { doc, ws: this.app.modeKey, placed: this.placedKey(doc) };
       return;
     }
+    // A linked copy: whom a change to it goes to, and what it has of its own, over everything that changes it (copyCard.ts).
+    const picked = pieces.length === 1 && tiles.length + entities.length === 0 ? this.app.placementOf(pieces[0]!) : undefined;
+    const pickedDef = picked && this.app.pieceDef(picked.piece);
+    const linked = picked && isBuilding(pickedDef) ? copyCard(this.app, picked, pickedDef) : null;
+    if (linked) el.append(linked);
     // One part of a building picked with Alt-click: what it is and its Delete first (partPick.ts).
     const part = this.app.partPick && pieces.includes(this.app.partPick.placement) ? this.app.partPick : null;
     if (part) el.append(partSection(this.app, part));

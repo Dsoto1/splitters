@@ -1536,6 +1536,16 @@ export function edgeDrawn(doc: MapDocument, e: MapEdge, level: number, library: 
   return b === 'opening' || a === 'none' ? two : one;
 }
 
+/**
+ * The copy a change to the wall on this edge is meant for: the one whose bay the edge is named from, where the wall one sees
+ * is its own or that of another copy of the same structure beside it; else the building whose wall one sees.
+ */
+export function copyOnEdge(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): string | null {
+  const [one] = edgeSides(doc, e, level, library);
+  const seen = one && edgeDrawn(doc, e, level, library)!;
+  return !one || !seen ? null : one.b.def.id === seen.b.def.id ? one.b.placement.id : seen.b.placement.id;
+}
+
 /** The places an edit of these sides of a storey is about (heldAfter). */
 const sidesOf = (z: number, keys: Iterable<string>): Places => ({ edges: new Map([[z, new Set(keys)]]), at: new Set() });
 

@@ -1,4 +1,5 @@
 import {
+  DOOR_WORDS,
   buildingDoorTargets,
   BAY,
   BUILD_OPENINGS,
@@ -22,6 +23,7 @@ import {
   levelName,
   mirroredWords,
   newScenarioEntity,
+  onlyThisCopy,
   openerFields,
   openerLogicCommand,
   openingCommand,
@@ -48,6 +50,7 @@ import {
   type MapEntity,
 } from '@tiletrigger/shared';
 import { keyFor } from '../game/keyBindings.ts';
+import type { CopyControl } from './copyScope.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, row, small, text } from './editorDom.ts';
 import { openingRepeatRow } from './repeatRows.ts';
@@ -122,18 +125,27 @@ export function pickMatches(app: EditorApp, pick: WallPick | null): pick is Wall
   return tiles.length === 1 && tiles[0] === pick.tile && !entities.length && !pieces.length;
 }
 
+/**
+ * The copy a change to a wall is for: `mine`, the one picked, also where the wall one sees there is drawn by another copy of
+ * the same structure standing against it; a building of another kind there has its own.
+ */
+export function copyOfWall(app: EditorApp, wall: { placement: string }, mine: string): string {
+  return app.placementOf(wall.placement)?.piece === app.placementOf(mine)?.piece ? mine : wall.placement;
+}
+
 /** The "Opened by" choices: walking up, pressing the Use key, locked (a rule opens it), and each button on the map. */
-function openerSelect(doc: MapDocument, now: DoorOpener, onChange: (o: DoorOpener) => void): HTMLSelectElement {
+function openerSelect(doc: MapDocument, now: DoorOpener, onChange: (o: DoorOpener, from: CopyControl) => void): HTMLSelectElement {
   const sel = document.createElement('select');
   sel.id = 'ed-wall-door-opens';
   sel.append(new Option('Walking up to it', 'near'), new Option(`Pressing ${keyFor('use')}`, 'press'), new Option('Locked (a rule opens it)', 'locked'));
   for (const b of doc.entities) if (b.kind === 'button') sel.append(new Option(`A button: ${entityLabel(doc, b)}`, `button:${b.id}`));
   sel.value = now.kind === 'button' ? `button:${now.button}` : now.kind;
   if (!sel.value) sel.value = 'locked';
+  const from: CopyControl = { el: sel, was: sel.value };
   sel.title = 'What opens it. A button: the card writes the rule (when the button is pressed, the door opens or closes) and locks the door so only that rule opens it';
   sel.addEventListener('change', () => {
     const v = sel.value;
-    onChange(v.startsWith('button:') ? { kind: 'button', button: v.slice(7) } : ({ kind: v } as DoorOpener));
+    onChange(v.startsWith('button:') ? { kind: 'button', button: v.slice(7) } : ({ kind: v } as DoorOpener), from);
   });
   return sel;
 }
@@ -198,7 +210,9 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   const w = wallAt(doc, pick.edge, pick.level, lib);
   if (!w) return mirroredCard(app, box, pick);
   const [mx, mz] = edgeMiddle(w.edge);
-  const copies = w.copies > 1 ? ` · a change goes to all ${w.copies} copies` : '';
+  const copy = copyOfWall(app, w, pick.placement);
+  const says = app.copyScope.says(copy);
+  const copies = says ? ` · ${says}` : '';
   // (Named from the building's own bay: its south wall is the south side of its bay, not the north side of the bay outside.)
   const own = ownEdge(doc, w.edge, pick.level, lib);
   const side = `${{ N: 'north', E: 'east', S: 'south', W: 'west' }[own.side]} side of ${bayName(doc, own.bay[0], own.bay[1]) ?? sideWords(doc, mx, mz, w.edge.side).replace(/^\w+ side of /, '')}`;
@@ -208,10 +222,6 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     const [ax, az, bx, bz] = mapEdgeSegment(w.edge);
     box.append(app.fights.wallRow((ax + bx) / 2, (az + bz) / 2, w.edge.side, pick.level));
   }
-  const run = (label: string, r: { command: EditCommand } | { error: string }) => {
-    if ('error' in r) return app.toast(r.error, true);
-    app.run(label, r.command);
-  };
   // What it is built as: the bay inspector's choices for one side.
   const sel = document.createElement('select');
   sel.id = 'ed-wall-style';
@@ -225,13 +235,15 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   sel.value = w.style;
   sel.addEventListener('change', () => setStyle(sel.value as BuildingEdgeStyle | 'none', sel.selectedOptions[0]?.text ?? sel.value));
   const setStyle = (v: BuildingEdgeStyle | 'none' | 'open', label: string) => {
-    if (v === 'wall' || v === 'none' || (v === 'open' && !w.outline)) return run(`Wall: ${label}`, wallCommand(app.doc, [w.edge], pick.level, v === 'wall' ? 'wall' : 'none', lib));
-    // Too wide for one bay: on the bay corner (two bays), as the Build tool's Opening near a corner.
-    const corner = w.corner || (v !== 'open' && !styleFits(v, BAY / 2));
-    run(`Wall: ${label}`, openingCommand(app.doc, w.edge, pick.level, v, corner, lib));
+    const make = (d: MapDocument) => {
+      if (v === 'wall' || v === 'none' || (v === 'open' && !w.outline)) return wallCommand(d, [w.edge], pick.level, v === 'wall' ? 'wall' : 'none', lib);
+      // Too wide for one bay: on the bay corner (two bays), as the Build tool's Opening near a corner.
+      return openingCommand(d, w.edge, pick.level, v, w.corner || (v !== 'open' && !styleFits(v, BAY / 2)), lib);
+    };
+    app.copyScope.change(copy, { label: `Wall: ${label}`, all: make, one: (d) => onlyThisCopy(d, copy, make, lib, { edges: [w.edge], level: pick.level }) }, { el: sel, was: w.style });
   };
   box.append(row('Built as', sel), quickRow((o) => setStyle(o.style, o.label)));
-  const again = openingRepeatRow(app, w.edge, pick.level, w.style);
+  const again = openingRepeatRow(app, w.edge, pick.level, w.style, copy);
   if (again) box.append(again);
   if (w.style === 'door' || w.style === 'door_arched') {
     const d = w.door ?? {};
@@ -244,23 +256,25 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     for (const s of DOOR_STYLES) kind.append(new Option(DOOR_STYLE_LABELS[s], s));
     kind.value = d.kind ?? '';
     const opener = doorOpener(doc.logic, w.doorId, { auto: !d.press, locked: !!d.locked });
-    const opens = openerSelect(doc, opener, (o) => apply({}, o));
+    const opens = openerSelect(doc, opener, (o, from) => apply(from, {}, o));
     const startOpen = document.createElement('input');
     startOpen.type = 'checkbox';
     startOpen.id = 'ed-wall-door-open';
     startOpen.checked = !!d.startOpen;
-    const apply = (change: Partial<BuildingDoor>, o: DoorOpener = opener) => {
+    const apply = (from: CopyControl, change: Partial<BuildingDoor>, o: DoorOpener = opener) => {
       const f = openerFields(o);
       const next: BuildingDoor = { ...d, ...change, press: !f.auto || undefined, locked: f.locked || undefined };
       delete next.ref;
-      const r = doorCommand(app.doc, w.edge, pick.level, next, lib);
-      if ('error' in r) return app.toast(r.error, true);
-      const after = applyCommand(app.doc, r.command);
-      const logic = r.doorId ? openerLogicCommand(after, r.doorId, o.kind === 'button' ? o.button : null) : null;
-      app.run('Door', logic ? { kind: 'batch', commands: [r.command, logic] } : r.command);
+      const make = (map: MapDocument) => {
+        const r = doorCommand(map, w.edge, pick.level, next, lib);
+        if ('error' in r) return r;
+        const logic = r.doorId ? openerLogicCommand(applyCommand(map, r.command), r.doorId, o.kind === 'button' ? o.button : null) : null;
+        return { command: logic ? ({ kind: 'batch', commands: [r.command, logic] } as EditCommand) : r.command };
+      };
+      app.copyScope.change(copy, { label: 'Door', all: make, one: () => ({ error: DOOR_WORDS }) }, from);
     };
-    kind.addEventListener('change', () => apply({ kind: (kind.value || undefined) as DoorStyle | undefined }));
-    startOpen.addEventListener('change', () => apply({ startOpen: startOpen.checked || undefined }));
+    kind.addEventListener('change', () => apply({ el: kind, was: d.kind ?? '' }, { kind: (kind.value || undefined) as DoorStyle | undefined }));
+    startOpen.addEventListener('change', () => apply({ el: startOpen, was: !!d.startOpen }, { startOpen: startOpen.checked || undefined }));
     box.append(row('Kind', kind), row('Opened by', opens), row('Starts open', startOpen));
     if (w.doorId) {
       const label = buildingDoorTargets(doc, lib).find((t) => t.id === w.doorId)?.label ?? w.doorId;
