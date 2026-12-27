@@ -18649,7 +18649,17 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   });
   // On: one shot, one number over the bot (the pistol's 24 at 4 m), on screen.
   await page.evaluate(() => localStorage.setItem('tiletrigger.damageNumbers', '1'));
-  const hit = await holdUntil(page, 2, (m, _me, t) => m.actor(t.slot).health < 100, target, 3);
+  // The page stands still for a second as the shot goes out: a match says a hit for 8 ticks only, and what the page got
+  // too late comes merged into one snapshot (snapshotMerge.ts), which lost it ("shown [], health lost 19" on a slow page).
+  await page.evaluate(() => requestAnimationFrame(() => {
+    window.__autoInput = { buttons: 2 };
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const from = performance.now();
+      while (performance.now() - from < 1000);
+    }));
+  }));
+  const hit = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 3);
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   // Shown, and placed over the bot by a frame (hidden until then).
   await page.waitForFunction(() => window.__dmg.placed.length > 0, null, { timeout: T(10000) }).catch(() => {});
   const nums = await page.evaluate(() => window.__dmg.added);
