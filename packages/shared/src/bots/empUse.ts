@@ -58,6 +58,8 @@ const RANGE = { vehicle: 45, turret: 60, group: 35 };
 const LEAD_MAX = 12;
 /** Kept between a burst and whatever of its own must not be caught (m). */
 const SPARE = 1;
+/** Free on both sides of the line (m) as far as a burst would reach back: the orb leaves after the bot's next step, a little beside where it aims. */
+const ROOM = 0.3;
 /** The bot itself may walk this fast (m/s) after its own orb. */
 const WALK = 4;
 /** Off for longer than this still (ticks): stopped already. */
@@ -258,6 +260,9 @@ export class EmpUse {
     const at = { x: eye.x + dir.x * to, y: eye.y + dir.y * to, z: eye.z + dir.z * to };
     // (Held longer than it meant to: the burst is as wide as the charge by now.)
     const wide = chargedEmp(def, this.charged).emp!.radius;
+    // (A corner beside the line, near enough to catch the bot itself if the orb clips it.)
+    const aside = { x: Math.cos(yaw) * ROOM, z: -Math.sin(yaw) * ROOM };
+    for (const side of [-1, 1]) if (view.physics.raycastHit({ x: eye.x + aside.x * side, y: eye.y, z: eye.z + aside.z * side }, dir, Math.min(d, wide + SPARE))) return false;
     // (Short of it, behind a wall or a post, it does nothing; led ahead of something moving, the two are apart.)
     return d - to < p.radius * 0.6 && wayClear(view, eye, at, def.projectile!.speed) && clearOf(view, at, to / def.projectile!.speed, hit && hit.dist < d ? 0 : p.short) >= wide + SPARE / 2;
   }
