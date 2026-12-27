@@ -389,4 +389,75 @@ describe('the Publish dialog', () => {
     // (As before: MapMaker goes on from the version it published.)
     expect(doc.metadata.release!.revision).toBe(9);
   });
+
+  // (OLD-COPY-PUBLISH, found on 26 December 2026 while an old map was put back over a new one built in: it counted on from
+  // the copy's own revision, so the game went on with its newer version while the dialog said "Published".)
+  describe('an older copy of an official map, open as itself (its file, or a save from before)', () => {
+    /** The yard as it was two versions before the one built in. */
+    const older = (description = 'The first yard.'): MapDocument => {
+      const m = structuredClone(OLD);
+      m.metadata.description = description;
+      m.metadata.release = { ...OLD.metadata.release!, versionId: 'v_bbbbbbbbbbbbbbbb', revision: 6, contentHash: mapContentHash(m), releasedAt: '2026-11-01T10:00:00.000Z' };
+      return m;
+    };
+    const send = async (doc: MapDocument) => {
+      const d = await open(doc);
+      d.go.click();
+      await until(() => /Published Old Yard\.|No answer/.test(d.text()));
+      return d;
+    };
+
+    it('goes out as the version after the newest, as it was or changed since, and the game takes it', async () => {
+      const doc = older();
+      await send(doc);
+      expect([given(), await inPlay()]).toEqual([[['old_yard', 9, 'The first yard.']], [['old_yard', 9]]]);
+      // MapMaker goes on from the version it published.
+      doc.metadata.description = 'The first yard, mended.';
+      await send(doc);
+      expect(given()).toEqual([['old_yard', 10, 'The first yard, mended.']]);
+      // Another old copy, over what the hub has by now, changed before it goes.
+      const changed = older();
+      changed.metadata.description = 'Another try.';
+      await send(changed);
+      expect([given(), await inPlay()]).toEqual([[['old_yard', 11, 'Another try.']], [['old_yard', 11]]]);
+    });
+
+    it('from just before the version built in, and changed: not under the same number', async () => {
+      const doc = older();
+      doc.metadata.release!.revision = 7;
+      doc.metadata.description = 'Changed at home.';
+      await send(doc);
+      expect([given(), await inPlay()]).toEqual([[['old_yard', 9, 'Changed at home.']], [['old_yard', 9]]]);
+    });
+
+    it('is after the ones taken back since, too', async () => {
+      const d = await publish(mine((m) => void (m.metadata.description = 'New.')));
+      d.button('Go back to the built-in version')!.click();
+      await until(() => d.text().includes('Back to the built-in version.'));
+      await send(older());
+      expect(given()).toEqual([['old_yard', 10, 'The first yard.']]);
+    });
+
+    it('sent again because the answer was lost, it stays the version it is; with no list nothing goes', async () => {
+      const doc = older();
+      const d = await open(doc);
+      trouble = 'no list';
+      d.go.click();
+      await until(() => d.text().includes('No answer from the hub'));
+      expect(given()).toEqual([]);
+      trouble = 'answer lost';
+      d.go.click();
+      await until(() => given().length);
+      await until(() => !d.go.disabled);
+      trouble = null;
+      d.go.click();
+      await until(() => d.text().includes('Published Old Yard.'));
+      expect(given()).toEqual([['old_yard', 9, 'The first yard.']]);
+    });
+
+    it('the version built in, sent as it is, stays that version', async () => {
+      await send(structuredClone(OLD));
+      expect(given()).toEqual([['old_yard', 8, 'A yard.']]);
+    });
+  });
 });

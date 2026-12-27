@@ -155,17 +155,18 @@ import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import type { CollectionPage } from './design/collection.ts';
-import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, playerButton, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
+import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, openWindow, playerButton, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide } from '../couchSeats.ts';
+import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide, type CouchSeat } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
+import { didNotLoad, placeBefore, withLook } from './menuAgain.ts';
 import type { MenuScene } from './menuScene.ts';
 import type { ArmoryPage } from './design/armoryPage.ts';
 import type { Lock } from './design/characterCard.ts';
@@ -180,7 +181,6 @@ import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, againSetup, countedPlay, followedSkill, loadQuickPrefs, matchSize, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSize, quickSkill, quickSkillNote, saveQuickPrefs, sizeLine, steadyNext, type QuickMode, type QuickSize } from './quickPlay.ts';
-import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, resetStory, syncStoryProgress } from '../campaign/storyProgress.ts';
@@ -414,6 +414,21 @@ type NavGroup = 'play' | 'make' | 'collect';
 const COG = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9Z';
 
 type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory' | 'couch';
+/** Each as Back to it says it. */
+const SCREEN_NAMES: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
+/** Where the menu is, and what of it stands only in memory: for the game loaded anew (menuAgain.ts). */
+interface MenuPlace {
+  screen: ScreenId;
+  /** Where the Collection was opened from. */
+  from: ScreenId;
+  own: object;
+  characters: object;
+  armory: object;
+  /** The players on this screen: how many, with which controller and character, on which side. */
+  couch: { seats: number; lineup: CouchSeat[] | null; sides: number[] } | null;
+  /** Change Mode was wanted, over Match Setup. */
+  modes?: boolean;
+}
 /** Profile's career tabs (player profiles, Phase 3). */
 type CareerTab = 'overview' | 'modes' | 'weapons' | 'history';
 
@@ -481,36 +496,24 @@ function storage(key: string, value?: string): string | null {
  * the menu opens (warmControls), so it's there by the time anyone opens Controls; until then a placeholder stands in.
  */
 let controlsMod: typeof import('./controlsPage.ts') | null = null;
-const warmControls = () => import('./controlsPage.ts').then((m) => (controlsMod = m));
+const warmControls = () => withLook(() => import('./controlsPage.ts')).then((m) => (controlsMod = m));
 /**
  * Story's Operations Database (storyScreen.ts) is its own chunk too, out of the menu's first JS (made room for the
  * main menu's groups, 2026-12-03): fetched with the Controls list shortly after the menu opens; until then Story
  * shows its head and fills in place.
  */
 let storyMod: typeof import('./storyScreen.ts') | null = null;
-const warmStory = () => import('./storyScreen.ts').then((m) => (storyMod = m));
+const warmStory = () => withLook(() => import('./storyScreen.ts')).then((m) => (storyMod = m));
 /** Characters (design/collection.ts) likewise: first of the three, as it is the one most likely opened next. */
 let collectionMod: typeof import('./design/collection.ts') | null = null;
-const warmCollection = () => import('./design/collection.ts').then((m) => (collectionMod = m));
+const warmCollection = () => withLook(() => import('./design/collection.ts')).then((m) => (collectionMod = m));
 /** The Armory (design/armoryPage.ts), the Collection's other tab, right after it. */
 let armoryMod: typeof import('./design/armoryPage.ts') | null = null;
-const warmArmory = () => import('./design/armoryPage.ts').then((m) => (armoryMod = m));
+const warmArmory = () => withLook(() => import('./design/armoryPage.ts')).then((m) => (armoryMod = m));
+/** Change Mode (design/modeBrowser.ts), as the pointer or the focus comes to its button. */
+const warmModePage = () => withLook(() => import('./design/modeBrowser.ts'));
 /** The two of them are one place: from either, Back leads to where it was opened from. */
 const inCollection = (s: ScreenId): boolean => s === 'characters' || s === 'armory';
-function storyPage(o: StoryScreenOptions): HTMLElement {
-  if (storyMod) return storyMod.storyScreen(o);
-  const page = el('div', { class: 'screen story' }, o.head, el('p', { class: 'hint', textContent: 'Loading…' }));
-  void warmStory().then((m) => page.isConnected && page.replaceWith(m.storyScreen(o)), () => page.isConnected && page.lastElementChild?.replaceWith(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })));
-  return page;
-}
-function controlsList(): HTMLElement {
-  if (controlsMod) return controlsMod.controlsPage();
-  // (Filled in place, shown or not: Options builds every tab's rows at once and shows one.)
-  const slot = document.createElement('div');
-  slot.style.display = 'contents';
-  void warmControls().then((m) => slot.replaceChildren(m.controlsPage()), () => undefined);
-  return slot;
-}
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -712,6 +715,8 @@ export class FrontEnd {
     this.previewed = null;
     this.scene.setLook(this.look);
     if (story) return this.openStory(story);
+    const before = placeBefore() as MenuPlace | null;
+    if (before && before.screen in SCREEN_NAMES && before.from in SCREEN_NAMES) return this.comeBack(before);
     this.go(this.screen === 'characters' || this.screen === 'armory' ? this.screen : 'home');
   }
 
@@ -857,9 +862,7 @@ export class FrontEnd {
 
   /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened the Collection. */
   private backTarget(): string {
-    const to = inCollection(this.screen) ? this.charFrom : 'home';
-    const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
-    return names[to];
+    return SCREEN_NAMES[inCollection(this.screen) ? this.charFrom : 'home'];
   }
 
   /** The screen's title with Back before it (top left: back where you came from, as Esc does). */
@@ -1093,16 +1096,62 @@ export class FrontEnd {
     if (this.screen === 'play' && button === PAD.start) return this.start();
   }
 
+  /** A page whose file or weapon table is on its way (`line`: Loading…): then the page itself, or in the line's place that it did not come. */
+  private arrives(page: HTMLElement, line: HTMLElement, screen: ScreenId, load: () => Promise<unknown>): HTMLElement {
+    const open = () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen));
+    void load().then(open, () => this.missing(line, 'This screen', load, open));
+    return page;
+  }
+
+  /** In `line`'s place: a part of the menu did not come, and the button that brings it (menuAgain.ts). It has the focus where nothing else has and it is in view (Options' list of keys isn't). */
+  private missing(line: HTMLElement, what: string, load: () => Promise<unknown>, open: () => void, extra: Pick<MenuPlace, 'modes'> = {}): void {
+    const late = didNotLoad({ what, load, open, place: () => ({ ...this.place(), ...extra }) });
+    line.replaceWith(late.line);
+    const free = !document.activeElement || document.activeElement === document.body || document.activeElement.closest('.d-late');
+    if (free && late.button.isConnected && late.button.getBoundingClientRect().bottom <= innerHeight) late.button.focus({ preventScroll: true });
+  }
+
+  /**
+   * What of the menu stands only in memory: the game loaded anew has it again (menuAgain.ts). The match's setup, your look, name, loadouts, stars and
+   * options are saved as they change.
+   */
+  private place(): MenuPlace {
+    if (this.screen === 'play' || this.charFrom === 'play') this.saveSetup();
+    const { storyOpen, optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith } = this;
+    const seats = couchSeats();
+    return {
+      screen: this.screen,
+      from: this.charFrom,
+      own: { storyOpen, optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith },
+      characters: this.charKept,
+      armory: this.armoryKept,
+      couch: seats > 1 ? { seats, lineup: couchLineup()?.slice() ?? null, sides: Array.from({ length: seats }, (_, i) => couchSide(i)) } : null,
+    };
+  }
+
+  /** The menu where it was as the game was loaded anew. */
+  private comeBack({ screen, from, own, characters, armory, couch, modes }: MenuPlace): void {
+    Object.assign(this, own);
+    Object.assign(this.charKept, characters);
+    Object.assign(this.armoryKept, armory);
+    if (couch) {
+      setCouchSeats(couch.seats);
+      setCouchLineup(couch.lineup);
+      couch.sides.forEach((on, i) => i && setCouchSide(i, on));
+    }
+    // (Into the Collection from where it was opened: Back leads there.)
+    if (inCollection(screen)) this.screen = from;
+    if (screen === 'story') return this.openStory(this.storyOpen);
+    this.go(screen);
+    if (modes) this.changeMode();
+  }
+
   private build(screen: ScreenId): HTMLElement {
     // Profile (optics, favourite and career weapons) shows weapons: it waits for the weapon table, which the menu loads
     // apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait). So does Character Select (characters).
     if (screen === 'profile' && !weaponTableNow()) {
-      const page = el('div', { class: 'screen profile' }, el('p', { class: 'hint', textContent: 'Loading…' }));
-      void loadWeaponTable().then(
-        () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
-        () => page.isConnected && page.replaceChildren(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })),
-      );
-      return page;
+      const line = el('p', { class: 'hint', textContent: 'Loading…' });
+      return this.arrives(el('div', { class: 'screen profile' }, this.head('Your <em>Profile</em>'), line), line, screen, loadWeaponTable);
     }
     switch (screen) {
       case 'home':
@@ -1282,8 +1331,13 @@ export class FrontEnd {
 
   private story(): HTMLElement {
     const entry = (k: string) => this.maps.find((m) => m.key === k);
-    return storyPage({
-      head: this.head('Operations <em>Database</em>'),
+    const head = this.head('Operations <em>Database</em>');
+    if (!storyMod) {
+      const line = el('p', { class: 'hint', textContent: 'Loading…' });
+      return this.arrives(el('div', { class: 'screen story' }, head, line), line, 'story', warmStory);
+    }
+    return storyMod.storyScreen({
+      head,
       data: CAMPAIGN,
       progress: myStoryProgress(),
       open: this.storyOpen,
@@ -2029,7 +2083,13 @@ export class FrontEnd {
       });
       this.modePage = own;
     };
-    import('./design/modeBrowser.ts').then(opened, () => this.setStatus('Change Mode did not load: check your connection and try again.'));
+    void warmModePage().then(opened, () => {
+      const host = this.setupView?.root;
+      if (this.root.hidden || this.screen !== 'play' || !host || document.querySelector('dialog[open]')) return;
+      const line = el('p', { class: 'd-note' });
+      const box: HTMLDialogElement = openWindow({ id: 'mode-late', cls: 'd-late', label: 'Change Mode', host }, el('b', { class: 'd-name', textContent: 'Change Mode' }), el('div', { class: 'd-scroll' }, line));
+      this.missing(line, 'Change Mode', warmModePage, () => box.open && (box.close(), this.changeMode()), { modes: true });
+    });
   }
 
   /** Who plays, for a screen's header (design/parts.ts): your picture, name and level. It opens Profile. */
@@ -2867,7 +2927,7 @@ export class FrontEnd {
    */
   private besides({ current, map, sizes, teams }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
     return {
-      modes: { near: () => void import('./design/modeBrowser.ts').then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
+      modes: { near: () => void warmModePage().then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
       couch: this.couchLine(),
       sides: teams && !this.pause ? this.couchSides(sizes, teams.sides) : [],
       about: {
@@ -3388,7 +3448,7 @@ export class FrontEnd {
    */
   private characters(): HTMLElement {
     const frame = this.collectionHead();
-    if (!collectionMod || !weaponTableNow()) return this.collectionWaits('Characters', 'characters', frame, Promise.all([warmCollection(), loadWeaponTable()]));
+    if (!collectionMod || !weaponTableNow()) return this.collectionWaits('Characters', 'characters', frame, () => Promise.all([warmCollection(), loadWeaponTable()]));
     const story = myStoryProgress();
     this.collection = collectionMod.collection({
       ...frame,
@@ -3423,7 +3483,7 @@ export class FrontEnd {
    */
   private weaponry(): HTMLElement {
     const frame = this.collectionHead();
-    if (!armoryMod || !weaponTableNow()) return this.collectionWaits('Armory', 'armory', frame, Promise.all([warmArmory(), loadWeaponTable()]));
+    if (!armoryMod || !weaponTableNow()) return this.collectionWaits('Armory', 'armory', frame, () => Promise.all([warmArmory(), loadWeaponTable()]));
     const shown = this.armoryShow;
     const gunsmith = this.armoryGunsmith;
     this.armoryShow = null;
@@ -3457,14 +3517,10 @@ export class FrontEnd {
   }
 
   /** One of its tabs while its chunk or the weapon table is on its way (or neither came): then the page itself. */
-  private collectionWaits(tab: string, screen: ScreenId, frame: HeaderOptions, ready: Promise<unknown>): HTMLElement {
-    const say = el('p', { class: 'd-note', role: 'status', textContent: 'Loading…' });
-    const page = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker('Collection'), title(tab), say))));
-    void ready.then(
-      () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
-      () => (say.textContent = 'This screen did not load: check your connection and try again.'),
-    );
-    return page;
+  private collectionWaits(tab: string, screen: ScreenId, frame: HeaderOptions, load: () => Promise<unknown>): HTMLElement {
+    const line = el('p', { class: 'd-note', role: 'status', textContent: 'Loading…' });
+    const page = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker('Collection'), title(tab), line))));
+    return this.arrives(page, line, screen, load);
   }
 
   /** The match as it is set up now: what one starts it with is said of characters and of weapons. */
@@ -4417,7 +4473,7 @@ export class FrontEnd {
             ]
           : []),
         el('h3', { class: 'opt-sub', textContent: 'Keyboard and mouse' }),
-        controlsList(),
+        this.controlsList(),
         el('h3', { class: 'opt-sub', textContent: 'Controller' }),
         controller,
       ]],
@@ -4478,6 +4534,17 @@ export class FrontEnd {
       this.head('Game <em>Options</em>'),
       el('div', { class: 'opt-layout panel' }, withStripArrows(nav), body),
     );
+  }
+
+  /** The keys (controlsPage.ts, a file of its own); filled in place, shown or not: Options builds every tab's rows at once and shows one. */
+  private controlsList(): HTMLElement {
+    if (controlsMod) return controlsMod.controlsPage();
+    const line = el('span', {});
+    const slot = el('div', {}, line);
+    slot.style.display = 'contents';
+    const open = () => slot.replaceChildren(controlsMod!.controlsPage());
+    void warmControls().then(open, () => this.missing(line, 'The list of keys', warmControls, open));
+    return slot;
   }
 
   /** The section of Options last open (Q / E step through them). */
