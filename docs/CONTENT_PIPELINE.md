@@ -1761,7 +1761,8 @@ count what it stores (a placement is one entry, at most 1024).
     a wall, blank sky or one material lose). Look at the pictures afterwards. Where the choice is poor, set
     the card camera in MapMaker: Map properties → **Card shot** (eye level by default, seen in the card's
     frame; stored as `metadata.cardCamera`, format v30), export the map, and the tool renders from it as is.
-    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera.)
+    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera; `SHOT_CHOOSE=1` leaves both
+    out, for a map where a prop has come to stand before its own.)
   - **Card picture:** Match Setup's map cards show a small copy of the shot,
     `packages/client/public/maps/cards/<id>.webp` (480 × 270 WebP, about 10 KB; 674 KB for all 70 against 1.9 MB of
     shots), loaded lazily as a card nears the view. `node tools/content/map-cards.mjs` makes the missing or stale ones

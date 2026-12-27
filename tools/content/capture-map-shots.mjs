@@ -25,7 +25,8 @@
 //   pnpm --filter @tiletrigger/client exec vite preview --port 4799
 //   node tools/content/capture-map-shots.mjs http://localhost:4799 [map ids…]
 // CHROMIUM=<path> launches that browser. SHOT_JOBS=2 captures maps in parallel; SHOT_MISSING=1 only the pictures that aren't there; SHOT_CANDIDATES=<dir> also saves every rendered candidate there;
-// SHOT_PICK=2 keeps the one with that number (the log names them) instead of the best.
+// SHOT_PICK=2 keeps the one with that number (the log names them) instead of the best; SHOT_CHOOSE=1 leaves the map's own camera out
+// (a prop has come to stand before it) and makes the automatic choice.
 // For pictures elsewhere (a review page; the shipped ones left alone): SHOT_OUT=<dir> (files <id><SHOT_SUFFIX>.jpg, Story's in <dir>/story),
 // SHOT_QUALITY=80, SHOT_TEST=1 (the deterministic ?test=1 match), SHOT_RENDERED=1 (render only the best ray-scored
 // view: faster on a busy machine). The frame stays the card's (16:9, MapMaker's card frame).
@@ -70,6 +71,8 @@ const FOV = 0.9;
 const RENDERED = Math.max(1, Number(process.env.SHOT_RENDERED) || 3);
 /** The one of them to keep, by its number, or null: the best. */
 const PICK = process.env.SHOT_PICK ? Number(process.env.SHOT_PICK) : null;
+/** SHOT_CHOOSE=1: the automatic choice for a map with a camera of its own too. */
+const CHOOSE = process.env.SHOT_CHOOSE === '1';
 
 /**
  * Runs in the page: score candidate views through the match's physics world
@@ -374,8 +377,8 @@ async function captureOne(id) {
     await size(960, 540);
     // The map's card camera (MapMaker → Map properties → Card shot, metadata.cardCamera) first, then a fixed
     // thumbnail camera, then the automatic choice.
-    const card = map.metadata.cardCamera;
-    const fixed = map.metadata.thumbnailCamera;
+    const card = CHOOSE ? null : map.metadata.cardCamera;
+    const fixed = CHOOSE ? null : map.metadata.thumbnailCamera;
     let views;
     let info = '';
     if (card) {

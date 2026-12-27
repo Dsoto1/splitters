@@ -545,14 +545,15 @@ anew, the card's and this one, in one view, from a build with the changed map in
 ```
 pnpm build
 pnpm --filter @tiletrigger/client exec vite preview --port 4799      # (leave it running)
-node tools/content/capture-map-shots.mjs http://localhost:4799 jungle_steps
+SHOT_CHOOSE=1 node tools/content/capture-map-shots.mjs http://localhost:4799 jungle_steps
 node tools/content/capture-map-shots.mjs http://localhost:4799 vinefall_sanctum
 node tools/content/capture-map-shots.mjs http://localhost:4799 step_temple
 ```
 
-Any other map the same way, by its id. It writes over the files of before (`<id>` alone names them, no version), and they land with the map's change. `SHOT_OUT=<dir>` puts them elsewhere, to look at first. The
-view is the map's own card shot where it has one (MapMaker → Map properties → Card shot), else the best of the three the tool draws; `SHOT_CANDIDATES=<dir>` shows all three, `SHOT_PICK=<n>` keeps one by its
-number. These were taken so, their best ones being two roofs and a room: `SHOT_PICK=2` for `express_lobby` and `glasswork_office` (the street), `SHOT_PICK=1` for `halcyon_station` (the station among the stars).
+Any other map the same way, by its id. It writes over the files of before (`<id>` alone names them, no version), and they land with the map's change. `SHOT_OUT=<dir>` puts them elsewhere, to look at first. The view is
+the map's own card shot where it has one (MapMaker → Map properties → Card shot), else the best of the three the tool draws; `SHOT_CHOOSE=1` has it draw them for a map with a card shot too (before `jungle_steps`' hangs
+a curtain of vines). `SHOT_CANDIDATES=<dir>` shows all three, `SHOT_PICK=<n>` keeps one by its number. These were taken so, their best ones being two roofs and a room: `SHOT_PICK=2` for `express_lobby` and
+`glasswork_office` (the street), `SHOT_PICK=1` for `halcyon_station` (the station among the stars).
 `pnpm content:check` fails while a map of the campaign has none.
 
 ### Story at the sizes the pictures don't show
@@ -751,7 +752,7 @@ work of the page's main thread, the middle of five times.
 |---|---|---|---|
 | Characters | 767.0 → 761.3 kB | script 12.9 kB, sheet 6.9 kB (6.9 of the script and all of the sheet are the Armory's too) | a painting 143 to 150 kB, a painted portrait 17 to 20 kB |
 | The Armory | 761.3 → 763.1 kB | with those, script 14.3 kB, sheet 3.5 kB; the Gunsmith 2.1 and 0.5 kB more | a tile about 5.9 kB, the ones in view alone |
-| Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, 26 to 99 kB |
+| Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, 26 to 102 kB |
 
 ## Tried on the real page
 
