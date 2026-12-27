@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, CHARACTER_PROFILES, CORE_BOT_PROFILES, TICK_RATE, createRng, horizontalDistance, initPhysics, loadMap, rulesForMode, type BotProfile, type Vec3 } from '../src/index.ts';
+import { BOT_DIFFICULTIES, CHARACTER_PROFILES, CORE_BOT_PROFILES, TICK_RATE, createRng, horizontalDistance, initPhysics, loadMap, rulesForMode, type BotProfile, type MapEntity, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { BotDirector, assignRoles, type DirectorMember } from '../src/bots/director.ts';
 import { MapMemory } from '../src/bots/explore.ts';
 import { RegionMap, regionLayout } from '../src/bots/regions.ts';
 import { VantageBoard, computeVantage } from '../src/bots/vantage.ts';
+import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -262,6 +263,55 @@ describe('vantage spots up a ladder', () => {
     expect(arrived).toBeGreaterThanOrEqual(0);
     expect(arrived).toBeLessThan(TICK_RATE * 20);
   }, 60_000);
+});
+
+describe('a post and the car beside it', () => {
+  /** A camper beside a car at a long yard's south end with a post at `spot`, sent up the yard's other end before: whether it got in, and when it reached the post. */
+  const camper = (spot: Vec3, seconds: number, seed = 3) => {
+    const tiles = [];
+    for (let x = 0; x < 6; x++) for (let y = 0; y < 14; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    const map = makeMap(tiles, [[24, 0, 4], [20, 0, 104]]);
+    const car = { id: 'mount_0', kind: 'mount', position: [20, 0, 6], model: 'troop_buggy', yaw: 0, faction: null, respawnSeconds: null } as unknown as MapEntity;
+    const match = new Match({ ...map, entities: [...map.entities, car] }, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, teamSizes: [1, 1] }, seed);
+    const bot = match.addBot('camper', { ...CORE_BOT_PROFILES[3]!, exploration: 0, itemGreed: 0, tags: [] }, BOT_DIFFICULTIES.normal)!;
+    match.step();
+    const director = (match as unknown as { director: BotDirector }).director;
+    director.setRole(bot.slot, 'camper');
+    director.planFor(bot.slot).vantage = new VantageBoard([{ kind: 'camp', pos: spot, yaw: 0, reach: 30, height: 0, score: 2 }]);
+    bot.move = { pos: { x: 22, y: 0, z: 8 }, velY: 0, grounded: true };
+    bot.bot!.onSpawn(0);
+    (bot.bot as unknown as { roamGoal: Vec3 | null }).roamGoal = { x: 20, y: 0, z: 100 };
+    let drove = false;
+    let there = -1;
+    let left = false;
+    for (let t = 0; t < TICK_RATE * seconds; t++) {
+      match.step();
+      drove ||= !!bot.mount;
+      if (there < 0 && bot.bot!.vantage?.arrived) there = t / TICK_RATE;
+      if (there >= 0 && horizontalDistance(bot.move.pos, spot) > 6) left = true;
+    }
+    match.destroy();
+    return { drove, there, left };
+  };
+
+  it.each([1, 2, 3, 4])('a post close by: it walks there and stays, whatever it was after before (seed %i)', (seed) => {
+    // (It took the car to the far end of the map, got out and walked back.)
+    const r = camper({ x: 26, y: 0, z: 40 }, 14, seed);
+    expect(r).toMatchObject({ drove: false, left: false });
+    expect(r.there).toBeGreaterThan(0);
+    expect(r.there).toBeLessThan(10);
+  });
+
+  it('a post right beside the car: it holds it', () => {
+    expect(camper({ x: 23, y: 0, z: 7 }, 14)).toMatchObject({ drove: false, left: false });
+  });
+
+  it('a far post is worth the drive', () => {
+    const runs = [1, 2, 3, 4].map((seed) => camper({ x: 20, y: 0, z: 82 }, 24, seed));
+    for (const r of runs) expect(r.there).toBeGreaterThan(0);
+    // (It weighs the car every half second and walks on meanwhile, so not every one takes it.)
+    expect(runs.some((r) => r.drove)).toBe(true);
+  });
 });
 
 describe('role behaviour in a match', () => {

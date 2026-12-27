@@ -142,6 +142,36 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
   });
 }
 
+/** Two rooms' washstands as one piece (Washstands: Paired): how many pairs each piece has. */
+const PAIRED = { 'setpiece.dorm_bay': 2, 'setpiece.dorm_bay_closed': 1, 'setpiece.dorm_corner_bay': 1, 'setpiece.dorm_entry_bay': 1 } as const;
+
+for (const [piece, pairs] of Object.entries(PAIRED)) {
+  it(`${piece}: its washstands in pairs stand and stop as they did one by one, in every turn and mirrored; one prop less a pair`, () => {
+    // Where each stands and looks: a pair's two are its set's, 2 m before and behind its middle.
+    const stands = (map: MapDocument) =>
+      props(map).flatMap((p) => {
+        const of = p.model === 'kit.room.sink_pair' ? SETS[p.model]!.variants[0]!.set.of : p.model === 'kit.cabinet.sink_mirror' ? [{ at: [0, 0, 0] }] : [];
+        const [c, s] = [Math.cos(p.yaw), Math.sin(p.yaw)];
+        return of.map(({ at: [x, y, z] }) => [p.position[0] + x! * c + z! * s, p.position[1] + y!, p.position[2] - x! * s + z! * c, c, s]);
+      });
+    for (const mirror of [false, true]) {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        const [one, two] = [bay(piece, { washstands: 'each' }, rotation, mirror), bay(piece, { washstands: 'paired' }, rotation, mirror)];
+        const where = `turn ${rotation}${mirror ? ', mirrored' : ''}`;
+        expect([missing(solid(one), solid(two)), missing(solid(two), solid(one))], where).toEqual([[], []]);
+        const [a, b] = [stands(one), stands(two)];
+        expect(b, where).toHaveLength(a.length);
+        for (const p of a) expect(b.some((q) => p.every((v, i) => Math.abs(v - q[i]!) < 0.001)), `${where}: one at ${p.slice(0, 3).join(', ')}`).toBe(true);
+        expect(props(one).length - props(two).length, where).toBe(pairs);
+      }
+    }
+    // A map that hasn't asked keeps them one by one, at their old numbers; the pairs are the piece's last parts.
+    expect(props(bay(piece, {})).some((p) => p.model === 'kit.room.sink_pair')).toBe(false);
+    const last = library.pieces.get(piece)!.parts.map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
+    expect(last.lastIndexOf(false)).toBe(last.length - pairs - 1);
+  });
+}
+
 describe('Two Small Rooms (core.room_pair)', () => {
   const tile = coreCatalog.get('core.room_pair')!;
 
@@ -308,7 +338,7 @@ describe('rounds sent through the old room and the new one, the same ones from e
   for (const [piece, { walls }] of Object.entries(PIECES)) {
     for (const mirror of [false, true]) {
       it(`${piece}${mirror ? ', mirrored' : ''}`, { timeout: 60_000 }, () => {
-        const [old, light] = [matchOf(bay(piece, HEAVY, 0, mirror)), matchOf(bay(piece, { roomDoors: walls ? 'slim_room' : 'slim', furniture: 'set' }, 0, mirror))];
+        const [old, light] = [matchOf(bay(piece, HEAVY, 0, mirror)), matchOf(bay(piece, { roomDoors: walls ? 'slim_room' : 'slim', furniture: 'set', washstands: 'paired' }, 0, mirror))];
         let seed = 7;
         const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         let struck = 0;
