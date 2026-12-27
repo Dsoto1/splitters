@@ -50,6 +50,7 @@ import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
 import { boxLevels } from './surfaceBoxes.ts';
 import { RenderGate } from './renderGate.ts';
+import { installShortPassLists } from './passLists.ts';
 import { isSmallThing } from './editorParts.ts';
 import { VIEW_COVER_IDS, labelFits, type ScreenRect } from './viewLabels.ts';
 
@@ -217,6 +218,8 @@ export class EditorView {
   constructor(engine: AbstractEngine) {
     // A material's dirty mark walks only the meshes it is drawn on (content/freshMaterials.ts), as in a match.
     installMaterialWalk();
+    // A Test's render passes leave nothing on this scene's meshes (passLists.ts).
+    installShortPassLists();
     this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.16, 0.18, 0.21, 1);
     applyWorldGrade(this.scene, { vignette: false });
@@ -537,19 +540,14 @@ export class EditorView {
     const cut = (b: WorldBox) => !showAll && levelOf(b) > level;
     this.outlineAbove(showAll ? [] : all, levelOf, level, levelHeight);
     // The level meshes, only when the boxes (or how they're styled) changed.
-    // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
-    let theme = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}`;
-    for (const t of doc.classicStructure.tiles) {
-      if (!t.surfaces) {
-        theme += ',';
-        continue;
-      }
-      let k = this.surfaceKeys.get(t);
-      if (k === undefined) this.surfaceKeys.set(t, (k = JSON.stringify(t.surfaces)));
-      theme += `,${k}`;
-    }
-    const restyled = theme !== this.builtStyle;
-    this.builtStyle = theme;
+    // (A tile that comes or goes styles nothing but itself: a box is only ever kept with the tile it came from, so a new
+    // tile's faces are new and a gone one's are gone, map/facesUpdate.ts. What counts is a tile that stays and is painted
+    // otherwise. With every tile's paint in the one text, a set piece with a room in it, put in or taken out, had all the
+    // map's faces styled anew: half of its edit on St. Jasper's, MM-EDIT-DRAWN.)
+    if (this.repainted(doc.classicStructure.tiles)) this.paintings++;
+    const style = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}|${this.paintings}`;
+    const restyled = style !== this.builtStyle;
+    this.builtStyle = style;
     // Faces clipped against every level (a wall's top still gives way to the floor above it), then drawn in two sets.
     // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. Jasper's, 2,500 blocks, the whole
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
@@ -715,10 +713,28 @@ export class EditorView {
   /** The tiles the window glass was last built from (setMap). */
   private glassFor: { tiles: readonly TilePlacement[]; cell: number; level: number } | null = null;
 
-  /** What the level meshes were last styled by (theme, painted surfaces, level), and the faces they were built from. */
+  /** What the level meshes were last styled by (theme, level, how often a tile was painted over), and the faces they were built from. */
   private builtStyle = '';
-  private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
   private faceCache: FaceCache | null = null;
+  /** What each tile was painted when the faces were last worked out (as text; '': nothing of its own), by its ID. */
+  private paints = new Map<string, string>();
+  /** How many times a tile that stayed was painted otherwise. */
+  private paintings = 0;
+  private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
+
+  /** Whether a tile that was there last time is painted otherwise now. (Its paint as text once a tile: tiles are never changed in place.) */
+  private repainted(tiles: readonly TilePlacement[]): boolean {
+    const was = this.paints;
+    this.paints = new Map();
+    let over = false;
+    for (const t of tiles) {
+      let k = t.surfaces ? this.surfaceKeys.get(t) : '';
+      if (k === undefined) this.surfaceKeys.set(t, (k = JSON.stringify(t.surfaces)));
+      this.paints.set(t.id, k);
+      over ||= (was.get(t.id) ?? k) !== k;
+    }
+    return over;
+  }
 
   /**
    * Another map comes in for a while (the Structure Designer's scratch map): what is worked out for this one is put
@@ -726,7 +742,7 @@ export class EditorView {
    * again and made most of its props again (St. Jasper's: 2.4 s of work, 0.7 s with it).
    */
   park(): ParkedView {
-    const kept = { faces: this.faceCache, retiredMax: this.retiredMax };
+    const kept = { faces: this.faceCache, paints: this.paints, retiredMax: this.retiredMax };
     this.faceCache = null;
     // (Its markers wait among the retired ones, all of them, beside those an undo may want.)
     this.retiredMax = this.markers.size + RETIRED_MAX;
@@ -735,6 +751,8 @@ export class EditorView {
 
   unpark(kept: ParkedView): void {
     this.faceCache = kept.faces;
+    // (What those faces were painted: a room painted while the map was away is painted over, whatever stood here meanwhile.)
+    this.paints = kept.paints;
     this.retiredMax = kept.retiredMax;
     // (The meshes standing are the other map's: made anew, not patched.)
     this.builtStyle = '';
@@ -1368,7 +1386,28 @@ export class EditorView {
     if (e.kind === 'pickup') return createPickupVisual(this.scene, this.models, e.item, `edpickup_${id}`);
     if (e.kind === 'prop') return createPropNode(this.scene, this.models, e, `edprop_${id}`, false);
     if (e.kind === 'mount') return createMountNode(this.scene, this.models, e.model, `edmount_${id}`, placedMountDef(e.model).kind === 'sentry' ? null : mountTint(e.skin, e.faction ? (teams.find((t) => t.id === e.faction)?.color ?? null) : null));
-    return this.scenario.createNode(e as Parameters<ScenarioVisuals['createNode']>[0], `ed_${id}`);
+    const make = () => this.scenario.createNode(e as Parameters<ScenarioVisuals['createNode']>[0], `ed_${id}`);
+    // (The first lamp makes the lights' container, which every mesh has to hear of.)
+    return e.kind === 'light' && this.scenario.lightContainer ? this.unheard(make) : make();
+  }
+
+  /**
+   * A lamp's visual, made without a word to the meshes there already. The engine writes a new light into every mesh of the
+   * scene and has all their materials asked again, and the clustered container takes it out of each of them at once: some
+   * 25 ms a lamp among St. Jasper's 7,000 meshes, 1.6 s of a change of level with 67 of them. In the container it lights
+   * the map without being in any mesh, so none of that is wanted (docs/perf/2026-12-27-mapmaker-memory.md).
+   */
+  private unheard<T>(make: () => T): T {
+    const { scene } = this;
+    const there = scene.meshes;
+    const made: typeof there = [];
+    scene.meshes = made;
+    try {
+      return make();
+    } finally {
+      scene.meshes = there;
+      for (const m of made) there.push(m);
+    }
   }
 
   /** Put an entity's visual (not a spawn's) where the entity is, facing its way. */
@@ -2295,6 +2334,7 @@ const RETIRED_MAX = 1024;
 /** What `park` put aside. */
 export interface ParkedView {
   faces: FaceCache | null;
+  paints: Map<string, string>;
   retiredMax: number;
 }
 const RETIRED_EACH = 2;

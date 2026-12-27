@@ -386,6 +386,13 @@ its transcoders (`msc_basis_transcoder`, `uastc_*`, `zstddec`, from Babylon.js 9
 Babylon's default is its CDN, and the game loads nothing from other hosts. When `@babylonjs/core` moves to a new
 release, copy that release's files in.
 
+The page fetches the decoder's script itself, once, asks again where it doesn't come, and starts every worker from
+memory (`content/ktx2Workers.ts`, 2026-12-27). Babylon's own workers each fetch it as they start, and each ends after a
+second without work, so they start again all the time. With the connection away at such a moment that texture never
+came, the worker's place was lost for as long as the page lived (after as many as there are workers nobody showed any
+more, in the menu or in a match), and the crash panel opened. Now such a texture fails, its model is asked for again
+(LOADING.md, "Failed loads are tried again"), and a worker that failed at one is ended.
+
 **Memory and download** (`node tools/content/texture-memory.mjs`: maps as uploaded, mip chains included, KTX2 at
 1 byte a texel (BC7/ASTC), JPEG/PNG at 4):
 
@@ -471,11 +478,12 @@ there are.
    one's numbers also changes `packages/shared/test/fixtures/weapons-resolved.json` (rewrite it with
    `UPDATE_WEAPON_FIXTURE=1 pnpm vitest run packages/shared/test/weaponsData.test.ts` and read the diff: only the
    weapon you meant to change may move). A new weapon is added to the fixture the same way.
-10. **Pictures:** its icon comes from the "Capture portraits" workflow (`tools/content/capture-weapon-icons.mjs`);
-   a weapon given a new model needs it too. For a few, against a served build: `node tools/content/capture-weapon-icons.mjs
-   http://localhost:4799 guns/<model>.glb` (CHROMIUM=<path> for another browser build); it also drops icons of models no
-   weapon uses any more. The unit test `packages/client/test/weaponIcons.test.ts` fails while a weapon has none (the
-   Weapon Manager would show "no picture", and the kill feed would build the model mid-match).
+10. **Pictures:** its icon and, for one the Armory lists, its larger picture there come from the "Capture portraits" workflow
+   (`tools/content/capture-weapon-icons.mjs`); a weapon given a new model needs them too. For a few, against a served build:
+   `node tools/content/capture-weapon-icons.mjs http://localhost:4799 guns/<model>.glb` takes both (`--small` or `--large`: only
+   that one; CHROMIUM=<path> for another browser build); it also drops pictures of models no weapon uses any more. The unit test
+   `packages/client/test/weaponIcons.test.ts` fails while a weapon has none (the Weapon Manager would show "no picture", the
+   kill feed would build the model mid-match, and the Armory would show the small one).
 
 A throwable or class is added the same way in its file, with the next code: their codes run 0, 1, 2... without
 gaps (clients read them by position). A class ability is code first (`sim/classes.ts`), then its numbers go in
@@ -1760,13 +1768,18 @@ count what it stores (a placement is one entry, at most 1024).
     a wall, blank sky or one material lose). Look at the pictures afterwards. Where the choice is poor, set
     the card camera in MapMaker: Map properties → **Card shot** (eye level by default, seen in the card's
     frame; stored as `metadata.cardCamera`, format v30), export the map, and the tool renders from it as is.
-    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera.)
+    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera; `SHOT_CHOOSE=1` leaves both
+    out, for a map where a prop has come to stand before its own.)
   - **Card picture:** Match Setup's map cards show a small copy of the shot,
     `packages/client/public/maps/cards/<id>.webp` (480 × 270 WebP, about 10 KB; 674 KB for all 70 against 1.9 MB of
     shots), loaded lazily as a card nears the view. `node tools/content/map-cards.mjs` makes the missing or stale ones
     (`cards.lock.json` records each card's shot) and drops cards of maps no longer shipped; `pnpm content:check`
-    fails when a shipped map has no shot or no up-to-date card. **A new map:** capture its shot (above), then run
-    `map-cards.mjs`.
+    fails when a shipped map has no shot or no up-to-date card. **A new map:** capture its shot (above); the tool makes
+    the card at its end.
+  - **Story's picture:** a map of the Story campaign (`content/campaign.json`) has a larger one of the same view,
+    `packages/client/public/maps/story/<id>.webp` (1280 × 720 WebP, at most 160 KB), which Story's page alone loads,
+    behind the chosen mission. The same command takes it with the shot; `pnpm content:check` wants one for each map of
+    the campaign and nothing else there (`tools/content/story-maps.mjs`; docs/design/MENU_REDESIGN.md, "Story").
 - **Map categories** (map format v51; owner, 2026-11-24, "one tab per map"): MapMaker → Map properties → **Category**,
   one pick of Modern, Historic, Future & Space or Weird (shared `map/categories.ts`), stored as `metadata.category`.
   Match Setup lists the map under that tab only; Custom (your own and community maps) is worked out. v50's
@@ -1787,16 +1800,19 @@ count what it stores (a placement is one entry, at most 1024).
 
 ### Painted characters (the Characters page)
 
-Five characters have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"): Balam, Juno, Rio,
-T-350 and Quartzanox. Astra (GPT) made them for the owner with OpenAI image generation; the owner chose them on
-2026-12-23. The paintings themselves never ship and lie in no folder here, only in the repository's history
-(the branch `wip/gpt-engine-audit`, commit 266e854186).
+Sixteen looks have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
+manifest, with its licence text in `assets-src/<pack>/`): Balam, Juno, Rio, T-350 and Quartzanox (`astra-character-art`; the owner chose them on 2026-12-23),
+and Ziggy with his ten variants (`astra-ziggy`; approved on 2026-12-27). Astra (GPT) made them for the owner with OpenAI image generation. The paintings
+themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186 and d959f46593; a hand-off's branch is never merged).
+Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
-- `content/character-art.json`: each painting's sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
+- `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
   background: position x and y, and width, in %.
-- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most
-  150 kB) and a square tile (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and
-  `content/character-art.lock.json`. Its header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
+- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
+  (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
+  its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one: look at it beside the
+  painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
+  header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
   `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
 - `pnpm content:check` fails for a look that isn't in play, a crop that shows past the painting's edge, a picture made from

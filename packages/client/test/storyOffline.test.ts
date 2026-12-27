@@ -32,6 +32,22 @@ describe('Story wins while the account is out of reach', () => {
     expect(hub.reopened().get('acctA').campaign).toMatchObject({ maps: [FIRST, SECOND], characters: ['core.chimp_aztec', 'core.snakeshaman'] });
   });
 
+  it.each([1, 2, 3])('the first %i of the trilogy won signed in: there after a reload, with their characters, on the account too; after the third the sector is done', async (n) => {
+    const first = ['jungle_steps', 'vinefall_sanctum', 'step_temple'].slice(0, n);
+    const [hub, dev] = [makeHub(), new Device()];
+    const tab = await openTab(hub, dev, 'acctA');
+    await signIn(tab);
+    await settle();
+    for (const map of first) expect(tab.now((m) => m.story.recordStoryWin('jade_empire', map)).completed).toEqual([`jade_empire/${map}`]);
+    await settle();
+    const after = await openTab(hub, dev, 'acctA');
+    const mine = after.now((m) => m.story.myStoryProgress());
+    expect(mine.maps).toEqual(first.map((map) => `jade_empire/${map}`).sort());
+    expect(mine.characters).toEqual(expect.arrayContaining(['core.chimp_aztec', 'core.snakeshaman', 'core.eagleclan'].slice(0, n)));
+    expect(mine.sectors).toEqual(n === 3 ? ['jade_empire'] : []);
+    expect(hub.reopened().get('acctA').campaign).toMatchObject({ maps: mine.maps, sectors: mine.sectors, characters: mine.characters });
+  });
+
   it('won on two devices, one of them offline: each win once, on both devices and the account', async () => {
     const hub = makeHub();
     const phone = new Device();

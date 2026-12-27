@@ -7,16 +7,17 @@
 | Group | Source | Sounds |
 |---|---|---|
 | Weapon fire | **Sonniss recordings** (everyday guns) and the **in-house synthesiser** (`packages/client/src/audio/synth.ts`) | recorded: pistol, rifle, SMG, shotgun, sniper, heavy, revolver, the melee swing, dry fire, reloads and the weapon switch, and (pass 3) plasma, pulse, railgun, arc, vortex, disc, goo, nail, the grenade launcher and rockets; synthesised still: laser, freeze, flame, bubble, flare, swarm and flak ([pass 3](#pass-3-the-picker-filled-and-the-sci-fi-guns-recorded-2026-11-23)) |
-| Recorded (Sonniss) | Sonniss GDC bundles 2015-2020, 2026 | explosions and their debris, vehicle crashes, bullet impacts on stone, wood, metal, soft ground and glass, glass, wall and crate breaks, deaths (body falls), landing, footsteps, doors, rain and wind, splashes, the low-health heartbeat, the alarm cue, and two new ones: `bullet.flyby` (a round passing within 1.6 m of your head) and `pad.launch` (a jump pad throwing someone) |
+| Recorded (Sonniss) | Sonniss GDC bundles 2015-2020, 2026 | explosions and their debris, vehicle crashes, bullet impacts on stone, wood, metal, soft ground and glass, glass, wall and crate breaks, deaths (body falls), landing, footsteps, doors, rain and wind, splashes, the low-health heartbeat, the alarm cue, and `pad.launch` (a jump pad throwing someone) |
 | Explosions | Kenney Sci-Fi Sounds (CC0) and the Sonniss recordings | layered since 2026-11-29: a near crack and body, a far rumble delayed by distance, a room echo indoors and debris after big blasts ([below](#layered-explosions-2026-11-29)); a vehicle blowing up adds `explosion.vehicle` (the same booms pitched down) and a metal crash |
 | Vehicle crashes | Kenney Impact Sounds (CC0) | `vehicle.crash`: heavy metal and plate impacts for rams and run-overs, louder the harder the hit |
 | Weather | synthesised (`rain` and `wind` recipes) | `weather.rain` (a hiss of high noise with a patter of drop ticks) and `weather.wind` (low noise swelling in gusts, a faint whistle): 2.4 s copies faded at both ends, one every 1.2 s while it rains or blows, unpositioned, louder with the weather (`game/weatherAudio.ts`); under a roof the rain is quieter. Our own code (no recordings), so no licence to record |
 | Vehicle engines | **Freesound CC0 recordings, looped** (sound pass 2, [below](#sound-pass-2-loops-bounces-engines-ambience-2026-11-28)) | `vehicle.engine.car`, `.heavy`, `.hover`, `.flyer`: one seamless loop per vehicle while anyone rides, pitched and levelled by speed; yours round you, the nearest two others from where they are (the synthesised `engine` recipe is no longer used) |
 | Active sounds, grenade bounces, ambience beds | **Freesound CC0 recordings** (sound pass 2) | `loop.*` (fire, gas, smoke, gravity pull, flare) while a zone or a burning flare lasts; `bounce.*` by surface; `ambience.*`, a quiet bed per map |
+| Near misses | **Freesound CC0 recordings** (sound pass 3, [below](#near-misses-2026-12-27)) | `bullet.crack`, `bullet.flyby`: a round going by your head; `bullet.snap`, `bullet.thup`, `bullet.ricochet`: one landing beside you |
 | Impacts, bodies, footsteps, landing | Kenney Impact Sounds (CC0) | bullet hits on walls, deaths, concrete footsteps, the low thud under body hits |
-| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md) |
+| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md). Under spawn protection none of them: `impact.energy` ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md) §21) |
 | Reload, weapon raise, knife hits, ammo/weapon pickups | Kenney RPG Audio (CC0) | metal click/latch, belt handling, knife slices, coins |
-| Hit marker | synthesised (`hitmark` recipe) | a short bright tick, four variants |
+| Hits you land | synthesised (`hitmark`, `hithead`, `hitarmor` recipes) | a tick for the body, a chime for the head, a clank for armour, and a hollow ping off a shield (the other two at other speeds); one sound a shot, none under a kill ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md), section 21) |
 | Kill confirm, health pickup | Kenney Interface Sounds (CC0) | |
 | Armor and powerup pickups | Kenney Impact / Sci-Fi Sounds (CC0) | |
 | Prize bubbles found (collectables) | in-house synthesiser (`bubble`, the Acid Blaster's "Bubble: synthesised") | `pickup.prize`, a little higher (rate 1.15), heard near the bubble (owner, 2026-12-01) |
@@ -78,7 +79,6 @@ The owner's Drive `sounds/sfx/` holds a selection from the Sonniss GDC Game Audi
 | `footstep` | Kenney | Tovusound: 015_Foley_Footsteps_Asphalt_Boot_Walk_Fast_Run_Jog_Close | Levan Nadashvili: FS Concrete Soldier Crouch N02; Levan Nadashvili: FS Ground Civilian Walk N03 |
 | `door.open` | Kenney | SoundMorph: Door - Sci-Fi - 04 | doors: door_SpaceShip_hatchway_04; The Sound Keeper: door-industrial open close office 03 |
 | `door.close` | Kenney | 3maze: door_big_close_001 | 344 Audio: Exterior Metal Door Gate Close, Rattle 2; Doors: door_close_003 |
-| `bullet.flyby` | none (new) | PMSFX: PM_BBI_Bullet_Passby_Whizzby_Airy_5 | - |
 | `pad.launch` | none (new) | David Dumais Audio: Magic_Spells_CastShort_Push14 | PMSFX: PM_NANOTECH_ONESHOT_56 Robotic, Robot, Cyber, Tech, Nano, Micro, Movement, Mechanical, Servo, On; sci-fi weapons: Utilities-Mine or System activation-13 |
 | `weather.rain` | synth `rain` | Borg Sound – Rain Indoor Ambiences: Rain EXT_Porch, Soft rain | Ivo Vicic: 01 Rain urban_gentle 1_MS STEREO; Double Trouble Audio: RATH - Rain on Plastic Outside Loop |
 | `weather.wind` | synth `wind` | Hzandbits: Wind,Ext,Breeze,Treeline,Whoosh,Noise,Constant | Hzandbits: Wind,Ext,Alley,Whoosh,Fluctuating slightly,Wire flapping; Olivier Girardot: Desert Soundscape - Wind - Loop |
@@ -312,7 +312,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Cormorant Isle (`ironhold_prison`) | bunker (night/ocean) | coast | by theme, new rule |
 | Ironworks (`ironworks`) | industrial (-/-) | industrial | by theme |
 | Jade Sanctum (`jade_sanctum`) | temple (dusk/forest) | nature | by theme, new rule |
-| Cradle of Idols (`jungle_steps`) | ruins (-/-) | jungle | its own (MapMaker, this batch) |
+| Cradle of Idols (`jungle_steps`) | jungle_temple (sunrise/mountains) | jungle | its own (the owner's map, 2026-12-26) |
 | The Vault (`m3_vault`) | factory (-/-) | industrial | by theme |
 | Outpost Siege (`m4_outpost`) | lab (-/-) | industrial | its own (MapMaker, 2026-12-02: the owner's pick) |
 | Maple Court (`maple_court`) | garden (sunset/hills) | nature | by theme |
@@ -346,7 +346,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Sky Islands (`sky_islands`) | garden (clear/peaks) | nature | by theme |
 | Skyward Yard (`skyward`) | station (-/-) | station | by theme |
 | St. Jasper's Military Academy (`st_johns`) | castle (clear/forest) | campus | its own (Campus, 11-30) |
-| Step Temple (`step_temple`) | ancient_temple (clear/forest) | nature | by theme, new rule |
+| Step Temple (`step_temple`) | ancient_temple (sunset/mountains) | jungle | its own (the owner's map, 2026-12-26) |
 | Sunken Kingdom (`sunken_kingdom`) | egypt (sunset/dunes) | desert | by theme |
 | Sunstone Crag (`sunstone_crag`) | tomb (sunset/dunes) | desert | its own (MapMaker, this batch) |
 | Sushi Belt Sumo (`sushi_belt_sumo`) | neon_megacity (night/city) | city | by theme |
@@ -358,7 +358,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Underdrain (`underdrain`) | city (night/city) | city | by theme |
 | Undergate Transit (`undergate_transit`) | lab (night/none) | station | by theme |
 | Verdant Ziggurat (`verdant_ziggurat`) | jungle_temple (misty/forest) | jungle | by theme |
-| Vinefall Sanctum (`vinefall_sanctum`) | ancient_temple (misty/forest) | jungle | its own (MapMaker, this batch) |
+| Vinefall Sanctum (`vinefall_sanctum`) | ancient_temple (misty/mountains) | jungle | its own (the owner's map, 2026-12-26) |
 | Void Yard (`void_yard`) | station (space/none) | station | by theme |
 | Whiteout Station (`whiteout_station`) | snow_outpost (snowy/peaks) | cold | by theme |
 
@@ -429,6 +429,43 @@ Sorted without listening by `node tools/content/explosion-layers.mjs` (`--write`
 **Changing it**: move an id between the lists in `content/explosion-layers.json` (any sound id works, a Weapon Manager alternate too), and add it to `"pinned"` so a later `--write` keeps it there; `trim` and `skip` are per id. The unit tests (`packages/client/test/explosionLayers.test.ts`, `tools/content/test/explosion-layers.test.mjs`) hold the table to the rule for ids not pinned.
 
 **Hearing it**: in any match, throw a grenade (a small pop: crack and body) and fire the Rocket Launcher or call an airstrike (the big boom, its rumble and debris); stand 60-150 m from a fight to hear the rumble arrive after the flash, and set one off inside a building for the room echo. The e2e flow `offline` sets off a 6 m blast 30 m away and checks its layers.
+
+## Gunfire from afar (2026-12-27)
+
+Sound pass 3 (owner, 2026-11-29, approved again 2026-12-26): somebody else's gun, the farther off it is, is later, duller and another sound altogether (`audio/farShots.ts`, `FarShots`; `SessionAudio.report`).
+
+- **Late by its way.** The report comes as long after the shot as sound takes (343 m/s): with the flash close by, half a second after it from 170 m. A shot waits in a list of 256 kept places (nothing is made per shot) and goes to the mixer up to 50 ms ahead (200 ms at a very low frame rate), so it is on time whatever the frame rate.
+- **Another recording.** Between 45 and 80 m the gun's own close recording gives way to a far one of its family, seven of the bundles' takes the game already had in its picker: light (`fire.smg.1`, `fire.smg.3`, `fire.pistol.2`), rifle (`fire.rifle.7`, `.9`), heavy (`fire.heavy.2`, `.3`); 38 kB in all, 27 kB more than a match loaded before. The heaviest rounds are the lowest. Beams, launchers and suppressed guns keep their own sound. The low-pass that dulls every sound with its distance stays as it was.
+- **What stands round it** (`audio/surroundings.ts`, `Surroundings`): a gun outdoors is in a street (house fronts on at least four of eight sides within 45 m), among hills (rising ground 30 to 160 m off on three of eight, or such scenery round the map) or on open ground. A street throws the shot back in slaps, hills roll it about, over open ground it dies away: two echoes beside the two rooms' (`ECHO_SHAPES`; our own code). Probed by a few rays on a grid of places and kept (14 to 80 µs a probe). By place: Market Town 86 % street, Serene City 93 %, Canyon and Coldwater Gulch all hills, St. Jasper's 87 % open and 13 % street. Under a roof the room's echo stays.
+- **A crowd.** A far burst rings out once, after its last round, not once a round (`chain`); with more than 28 voices sounding, a shot from between 45 and 80 m plays only the louder of its two recordings; a shot that would give way at once to nearer ones is never built. Twenty rifles firing 90 to 223 m off: 34 % of their shots are heard against 20.5 % before, the nearest four over 95 %; a gun with the trigger held takes at most 4 voices.
+- **Handed over early, not in the way early.** A shot goes to the mixer up to 50 ms before it is heard. Only voices that will still ring at that moment count against the limits, and one that gives way to it rings until then (`voiceToSteal`'s `when`): without that, near rifles in a crowd were cut short 70 times a minute instead of 61.
+
+## Near misses (2026-12-27)
+
+Sound pass 3, the owner's words: "sharper cracks for rifles and snipers, softer whizzes for pistols and SMGs, and several variants that grow louder on closer passes … surface-specific snaps and ricochets for nearby hits" (`audio/nearMiss.ts`, `NearMiss`). Before, one recording played for any round within 1.6 m, and only for one that ended beyond you within the same tick, so a rifle's round from farther than about 14 m was silent.
+
+- **Going by.** A round faster than sound (500 m/s and up at the muzzle: rifles, marksman rifles, snipers, machine guns) **cracks** within 3.5 m of your head; a slower one (pistols, SMGs, revolvers, shotguns) **whizzes** within 2.5 m; a beam whizzes higher. Louder the closer (over half as loud at the edge of it, the distance itself takes the rest), at the place it passes and as long after the shot as it flies: from far off you hear the crack first and the gun after it. One a shot (its nearest pellet), at least 35 ms apart, not within 4 m of the gun, never your own and never one that hit you. The heaviest rounds go by lower.
+- **Still in the air.** A round that hasn't landed when its shot is told is followed on along its line, with its drop, as far as you; one ray looks whether the level lets it (only for a round that would go by somebody on this screen).
+- **Landing beside you.** On top of the surface's own impact: within 4 m a **snap** (stone lower, metal, ice and glass higher, wood dull) or, in soft ground, a **thup**; within 6 m now and then a **ricochet** off metal (about every second round), sheet metal, stone and other hard ground, more often the flatter the round came in. At most a snap every 60 ms and a ricochet every 180 ms.
+- **On a shared screen** by any local player's head but the shooter's own, whoever it comes nearest to. Heads are where the eyes are: lying down, a round that would have hit you standing goes over.
+- **Takes** (Freesound, CC0; names in content/licenses/freesound-cc0.txt): 4 cracks, 4 whizzes, 3 snaps, 2 thups, 3 ricochets, 30 kB. The one recording from before (three rounds in a row) is out.
+- **Caption:** "Shots nearby" for all of it, one line for a round's snap and its ricochet.
+
+### The crowd, before and after (2026-12-27)
+
+Two Team Deathmatches of 64 bots were recorded (a minute each, after 20 s) and played again through the engine as it was and as it is, with the bots in turn as the listener (16 of them; for a shared screen 8 pairs and 4 fours). A minute and listener:
+
+| | St. Jasper's (1,267 shots, nearly all rifles) | Market Town (796 shots, spears and lasers, close in) |
+|---|---|---|
+| Near reports heard (under 45 m) | 254 → 258 | 382 → 385 |
+| of them cut before their body was over | 61 → 64 | 26 → 31 |
+| Far reports heard | 652 → 644 | 177 → 175 |
+| Sounds that gave way unheard | 339 → 343 | 384 → 386 |
+| Voices in use, mean and 95 % (limit 40) | 12.0, 27 → 12.4, 28 | 23.7, 39 → 24.1, 39 |
+| Rounds going by or landing beside you | 18 → 50 | 17 → 18 |
+| Their caption (new lines; share of the time it is up) | 11 → 23; 16 % | 8 → 9; 5 % |
+
+Two and four players on one screen on St. Jasper's: near reports 481 → 485 and 626 → 629, cut short 123 → 125 and 183 → 187, voices 16.6 → 17.0 and 20.9 → 21.5. A shot's work on the main thread: the middle one 6 µs before and after, the slowest in a thousand 6.6 → 1.8 ms (it looked at the level at once for every one; now one place at a time). Short-lived memory: the mixer's own went down by 2 MB a minute, looking round for rooms, streets and lines of sight adds about 8 MB (100 kB a second in all).
 
 ## Interiors sound like interiors (2026-12-01)
 
@@ -522,7 +559,7 @@ The owner's ask (2026-11-19, "A"): important sounds shown on screen for hard-of-
 | `fire.` (and `fire.shot`) | Gunfire | Friendly gunfire | not `fire.knife` (melee swings) or a gun's pump or bolt |
 | `throw` | Grenade! | Friendly grenade | someone else's throw |
 | `explosion` | Explosion | | not its debris or the vehicle layer |
-| `bullet.flyby` | Near miss | | |
+| `bullet.` | Shots nearby | | a round going by, or landing beside you; its snap and its ricochet are one line |
 | `footstep` | Footsteps | none | steady (kept up, not counted); within the steps' 30 m |
 | `reload.` | Reloading | none | others' reloads aren't heard yet (snapshots don't carry them) |
 | `vehicle.engine`, `vehicle.crash` | Vehicle, Crash | | the engine steady |

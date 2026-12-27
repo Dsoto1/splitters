@@ -54,6 +54,7 @@ import {
   playerCap,
   presetPatch,
   rulesFromSetup,
+  sameProgress,
   setVariant,
   DEFAULT_FIRETEAM_SIZE,
   fireteamMode,
@@ -155,19 +156,23 @@ import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import type { CollectionPage } from './design/collection.ts';
-import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, playerButton, title, type PlayerOptions } from './design/parts.ts';
+import { CHARACTER_ART } from './design/characterArt.generated.ts';
+import { home, type DirectMatch, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
+import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, openWindow, playerButton, sign, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
 import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
-import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide } from '../couchSeats.ts';
+import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide, type CouchSeat } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, teamPieces, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
+import { didNotLoad, placeBefore, withLook } from './menuAgain.ts';
 import type { MenuScene } from './menuScene.ts';
-import type { ArmoryPage } from './armory.ts';
+import type { ArmoryPage } from './design/armoryPage.ts';
+import type { Lock } from './design/characterCard.ts';
 import { weaponIcon } from './weaponIcons.ts';
 import { autoReloadOn, damageNumbersOn, noticedCueOn, saveAutoReload, saveDamageNumbers, saveNoticedCue, saveSprayReadout, sprayReadoutOn } from '../game/combatReadoutPrefs.ts';
 import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STYLES, markerSetting, saveMarkers, crosshairSetting, hitmarkerSetting, saveCrosshair, saveHitmarker, type HitmarkerStyle } from '../game/crosshair.ts';
@@ -177,9 +182,9 @@ import { PAD, glyphs, hintMode, lastPadIndex, menuPadOk, menuPadOwner, onPadPres
 import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
-import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
+import { MODE_SHORT, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, againSetup, countedPlay, followedSkill, loadQuickPrefs, matchSize, pickQuickMap, playedQuick, mapDefaultSetup, quickSetup, quickSize, quickSkill, quickSkillNote, saveQuickPrefs, sizeLine, steadyNext, type QuickMode, type QuickSize } from './quickPlay.ts';
-import type { StoryScreenOptions } from './storyScreen.ts';
+import type { AtlasKept, AtlasPage, MissionMap, Skill } from './design/atlas.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, resetStory, syncStoryProgress } from '../campaign/storyProgress.ts';
@@ -238,7 +243,11 @@ function mapCard(m: ArcadeMap, on: boolean, note?: string, fav?: { on: boolean; 
   return { card, draw: pic.draw };
 }
 
-/** Maps the Featured sort puts first and badges (the home screen shows the first). */
+/** Whose painting stands on Home while yours has none: Balam's. */
+const HOME_LOOK = 'core.aztecjaguar';
+/** Quick Match's choices, by what they play. */
+const QUICK_IDS: Readonly<Record<QuickMode | 'again', string>> = { again: 'qp-again', 'core.tdm': 'qp-tdm', 'core.deathmatch': 'qp-dm', 'core.ctf': 'qp-ctf' };
+/** Maps the Featured sort puts first and badges (Home shows the first while there is nothing to play again). */
 const FEATURED_MAPS: readonly string[] = ['sandgate', 'canyon', 'st_johns'];
 
 /** How the map list is shown (kept in this browser). */
@@ -353,8 +362,10 @@ export const PICK_GROUP = 'Community Pick';
  * take maps with no group).
  */
 export const EXPERIMENTAL_GROUP = 'Experimental';
-/** One of our own maps (it has a built-in card picture), core or experimental. */
+/** One of our own maps (it has a built-in card picture; a Story map has its place and its lock), core or experimental. */
 const isBuiltInEntry = (m: ArcadeMap): boolean => !m.group || m.group === EXPERIMENTAL_GROUP;
+/** Our own map with this key, whatever its tier: never a player's own or a community map that carries the same one. */
+export const ownEntry = (maps: readonly ArcadeMap[], key: string): ArcadeMap | undefined => maps.find((m) => m.key === key && isBuiltInEntry(m));
 
 export interface ArcadeMap {
   key: string;
@@ -404,13 +415,25 @@ export interface FrontEndHooks {
   placeCanvas?(host: HTMLElement | null): void;
 }
 
-/** The main menu's groups (FrontEnd.navItems). */
-type NavGroup = 'play' | 'make' | 'collect';
-
-/** Options' cog, a small line icon (24 × 24, the text colour). Our own drawing. */
-const COG = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9Z';
-
 type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory' | 'couch';
+/** Each as Back to it says it. */
+const SCREEN_NAMES: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
+/** Where the menu is, and what of it stands only in memory: for the game loaded anew (menuAgain.ts). */
+interface MenuPlace {
+  screen: ScreenId;
+  /** Where the Collection was opened from. */
+  from: ScreenId;
+  own: object;
+  characters: object;
+  armory: object;
+  /** Where one was on Story's page. */
+  story: object;
+  /** The players on this screen: how many, with which controller and character, on which side. */
+  couch: { seats: number; lineup: CouchSeat[] | null; sides: number[] } | null;
+  /** Change Mode was wanted, over Match Setup; or the Bots window. */
+  modes?: boolean;
+  bots?: boolean;
+}
 /** Profile's career tabs (player profiles, Phase 3). */
 type CareerTab = 'overview' | 'modes' | 'weapons' | 'history';
 
@@ -478,31 +501,29 @@ function storage(key: string, value?: string): string | null {
  * the menu opens (warmControls), so it's there by the time anyone opens Controls; until then a placeholder stands in.
  */
 let controlsMod: typeof import('./controlsPage.ts') | null = null;
-const warmControls = () => import('./controlsPage.ts').then((m) => (controlsMod = m));
+const warmControls = () => withLook(() => import('./controlsPage.ts')).then((m) => (controlsMod = m));
 /**
- * Story's Operations Database (storyScreen.ts) is its own chunk too, out of the menu's first JS (made room for the
- * main menu's groups, 2026-12-03): fetched with the Controls list shortly after the menu opens; until then Story
- * shows its head and fills in place.
+ * Story's page (storyScreen.ts: the Rift Atlas and LIST VIEW) is its own chunk too, out of the menu's first JS: fetched shortly after the menu opens;
+ * until then Story shows its head and fills in place.
  */
 let storyMod: typeof import('./storyScreen.ts') | null = null;
-const warmStory = () => import('./storyScreen.ts').then((m) => (storyMod = m));
+const warmStory = () => withLook(() => import('./storyScreen.ts')).then((m) => (storyMod = m));
 /** Characters (design/collection.ts) likewise: first of the three, as it is the one most likely opened next. */
 let collectionMod: typeof import('./design/collection.ts') | null = null;
-const warmCollection = () => import('./design/collection.ts').then((m) => (collectionMod = m));
-function storyPage(o: StoryScreenOptions): HTMLElement {
-  if (storyMod) return storyMod.storyScreen(o);
-  const page = el('div', { class: 'screen story' }, o.head, el('p', { class: 'hint', textContent: 'Loading…' }));
-  void warmStory().then((m) => page.isConnected && page.replaceWith(m.storyScreen(o)), () => page.isConnected && page.lastElementChild?.replaceWith(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })));
-  return page;
-}
-function controlsList(): HTMLElement {
-  if (controlsMod) return controlsMod.controlsPage();
-  // (Filled in place, shown or not: Options builds every tab's rows at once and shows one.)
-  const slot = document.createElement('div');
-  slot.style.display = 'contents';
-  void warmControls().then((m) => slot.replaceChildren(m.controlsPage()), () => undefined);
-  return slot;
-}
+const warmCollection = () => withLook(() => import('./design/collection.ts')).then((m) => (collectionMod = m));
+/** The Armory (design/armoryPage.ts), the Collection's other tab, right after it. */
+let armoryMod: typeof import('./design/armoryPage.ts') | null = null;
+const warmArmory = () => withLook(() => import('./design/armoryPage.ts')).then((m) => (armoryMod = m));
+/** Change Mode (design/modeBrowser.ts), as the pointer or the focus comes to its button. */
+const warmModePage = () => withLook(() => import('./design/modeBrowser.ts'));
+/** Story's rows in Match Setup's map list (setupSectors.ts), the combat rules' rows (combatRows.ts), the Bots window (botManager.ts; in Match Setup with the design's look on it): each as it is wanted. */
+let sectorsMod: typeof import('./setupSectors.ts') | null = null;
+const warmSectors = () => withLook(() => import('./setupSectors.ts')).then((m) => (sectorsMod = m));
+let combatMod: typeof import('./combatRows.ts') | null = null;
+const warmCombat = () => withLook(() => import('./combatRows.ts')).then((m) => (combatMod = m));
+const fetchBots = (designed: boolean) => withLook(() => Promise.all([import('./botManager.ts'), designed ? import('./design/botsWindow.css') : null]));
+/** The two of them are one place: from either, Back leads to where it was opened from. */
+const inCollection = (s: ScreenId): boolean => s === 'characters' || s === 'armory';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -529,8 +550,10 @@ const hintButton = (id: string, keys: HTMLElement[], label: string, title: strin
  */
 export class FrontEnd {
   private screen: ScreenId = 'home';
-  /** The main menu's highlighted item: Play to start with (one tap into a match: playNow). */
-  private navIndex = 0;
+  /** The main menu's entry that is lit, kept while the page is. */
+  private readonly homeKept = { at: 0 };
+  /** The main menu while it is up (design/home.ts). */
+  private homePage: HomePage | null = null;
   private readonly body = el('div', { class: 'screens' });
   private readonly status = el('p', { id: 'menu-status' });
   private readonly footerHints = el('div', { class: 'hintbar' });
@@ -563,23 +586,23 @@ export class FrontEnd {
     const was = `${this.verified}|${this.name}`;
     this.verified = !!username;
     if (username) this.name = username;
-    // The Profile entry (top right of the main menu) shows the account's state.
-    this.body.querySelector('.profile-entry')?.replaceWith(this.profileEntry());
+    // Who plays, at the main menu's upper right: their name, and what their account still wants.
+    this.homePage?.again();
     document.getElementById('screen-player')?.replaceWith(playerButton(this.player()));
-    if (`${this.verified}|${this.name}` !== was && !this.root.hidden && ['home', 'online', 'options', 'profile'].includes(this.screen)) this.go(this.screen);
+    if (`${this.verified}|${this.name}` !== was && !this.root.hidden && ['online', 'options', 'profile'].includes(this.screen)) this.go(this.screen);
   }
   server: string;
   look: string;
-  /** Where Character Select was opened from: Back and Choose return there. */
+  /** Where the Collection (Character Select, the Armory) was opened from: Back and Choose return there. */
   private charFrom: ScreenId = 'home';
   /** The character shown on Character Select (clicked, not yet chosen): `look` changes only when it's confirmed. */
   private previewed: string | null = null;
   /** Character Select's search (this visit) and its Favourites only: the page writes them. */
   private readonly charKept = { query: '', favsOnly: false };
-  /** The Armory while it's up (armory.ts, its own chunk: it takes its keys and buttons first). */
-  private armory: ArmoryPage | null = null;
-  /** Character Select while it's up (design/collection.ts, its own chunk: it takes its keys and buttons first too). */
-  private collection: CollectionPage | null = null;
+  /** The Armory's search, its Favourites only and the weapon shown last (this visit): the page writes them too. */
+  private readonly armoryKept = { query: '', favsOnly: false, shown: '' };
+  /** The page of the design that is up, but Match Setup's (design/: Home, Story, Characters, the Armory): it takes its keys and buttons first. */
+  private collection: CollectionPage | ArmoryPage | AtlasPage | HomePage | null = null;
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   /** The footer's fullscreen hint label shown now, and whether the page listener for it is on. */
   private fsLabel: HTMLElement | null = null;
@@ -628,35 +651,8 @@ export class FrontEnd {
     // first matches, then normal (followSkill), until the player picks a skill.
     this.skillFollows = raw === null || storage(SKILL_FOLLOWS_KEY) === '1';
     this.followSkill();
-    // The bottom bar: the news and the privacy page (main menu only; Profile links it too), then the
-    // screen's key hints in groups (hints()). Sign-in and your profile are the Profile entry, top right.
-    // The news reads in full (front-end polish 2): one line in the bar, the whole of it on a click or tap (a card above
-    // the bar; again, Esc or a click elsewhere closes it).
-    const newsText = 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.';
-    const news = el('button', { type: 'button', class: 'news', id: 'news', title: newsText }, el('b', { textContent: 'News' }), el('span', { class: 'news-text', textContent: newsText }));
-    news.setAttribute('aria-expanded', 'false');
-    let closeNews: (() => void) | null = null;
-    news.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (closeNews) return closeNews();
-      const card = el('div', { class: 'news-card panel', id: 'news-card', role: 'status' }, el('b', { textContent: 'News' }), el('p', { textContent: newsText }));
-      this.footer.append(card);
-      news.setAttribute('aria-expanded', 'true');
-      const away = (ev: Event) => {
-        if (ev instanceof KeyboardEvent ? ev.key !== 'Escape' : ev.target instanceof Node && (card.contains(ev.target) || news.contains(ev.target))) return;
-        closeNews?.();
-      };
-      closeNews = () => {
-        card.remove();
-        news.setAttribute('aria-expanded', 'false');
-        window.removeEventListener('pointerdown', away, true);
-        window.removeEventListener('keydown', away, true);
-        closeNews = null;
-      };
-      window.addEventListener('pointerdown', away, true);
-      window.addEventListener('keydown', away, true);
-    });
-    this.footer.append(news, el('a', { class: 'footer-privacy', href: '/privacy/', target: '_blank', rel: 'noopener', textContent: 'Privacy', title: 'How the game uses your data (opens a new tab)' }), this.footerHints);
+    // The bottom bar of the pages the design hasn't reached yet: the screen's key hints in groups (hints()).
+    this.footer.append(this.footerHints);
     this.status.addEventListener('click', () => this.setStatus(''));
     root.replaceChildren(this.body, this.status, this.footer);
     window.addEventListener('keydown', this.keyHandler);
@@ -673,7 +669,7 @@ export class FrontEnd {
     });
     // Render every character's portrait in the background while the menu is up, so Character Select opens ready.
     setTimeout(() => void this.warmPortraits(), 1500);
-    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmCollection).then(warmControls).then(warmStory).catch(() => undefined), 500);
+    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmCollection).then(warmArmory).then(warmControls).then(warmStory).catch(() => undefined), 500);
   }
 
   /** Every built-in look with a portrait (tools/content/capture-portraits.mjs renders these for the site). */
@@ -704,6 +700,8 @@ export class FrontEnd {
     this.previewed = null;
     this.scene.setLook(this.look);
     if (story) return this.openStory(story);
+    const before = placeBefore() as MenuPlace | null;
+    if (before && before.screen in SCREEN_NAMES && before.from in SCREEN_NAMES) return this.comeBack(before);
     this.go(this.screen === 'characters' || this.screen === 'armory' ? this.screen : 'home');
   }
 
@@ -754,30 +752,14 @@ export class FrontEnd {
 
   /** Profile's Loadout… (P3): the Armory opens in its Gunsmith, on the weapon it shows. Taken once. */
   private armoryGunsmith = false;
-  private takeArmoryGunsmith(): boolean {
-    const g = this.armoryGunsmith;
-    this.armoryGunsmith = false;
-    return g;
-  }
-
-  private takeArmoryShow(): string | undefined {
-    const id = this.armoryShow ?? undefined;
-    this.armoryShow = null;
-    return id;
-  }
-
   private go(screen: ScreenId): void {
     clearInterval(this.browserTimer);
-    this.armory?.leave();
-    this.armory = null;
     if (this.screen === 'characters' && screen !== 'characters') this.scene.resetSpin();
     // The character shown stays while you switch Character Select's tabs; leaving (or coming back) shows your own.
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
-    // Back (and Choose) on Character Select return to the screen that opened it; its search starts empty.
-    if (screen === 'characters' && this.screen !== 'characters') {
-      this.charFrom = this.screen;
-      this.charKept.query = '';
-    }
+    // Back (and Choose) in the Collection return to the screen that opened it; Character Select's search starts empty.
+    if (inCollection(screen) && !inCollection(this.screen)) this.charFrom = this.screen;
+    if (screen === 'characters' && this.screen !== 'characters') this.charKept.query = '';
     // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
     // draws into its own root).
     if (screen !== 'play') {
@@ -793,9 +775,9 @@ export class FrontEnd {
     this.footer.dataset.screen = screen;
     this.scene.setLook(this.previewed ?? this.look);
     this.scene.setShot(screen === 'home' ? 'home' : 'side');
-    this.scene.cover(screen === 'play');
+    this.scene.cover(screen === 'home' || screen === 'play' || screen === 'story');
     this.collection?.leave();
-    this.collection = null;
+    this.collection = this.homePage = null;
     this.scene.setLoadBar(null);
     // The listeners the old screen put on the page (document, window) go with it (M01b).
     this.screenGone.abort();
@@ -803,8 +785,8 @@ export class FrontEnd {
     this.modePage = null;
     this.body.replaceChildren(this.build(screen));
     this.footerHints.replaceChildren(...this.hints(screen));
-    if (screen === 'home' && this.quickOpen) this.pickerFocus()?.focus({ preventScroll: true });
-    else if (screen === 'home') (this.body.querySelector('.nav button.on') as HTMLButtonElement | null)?.focus({ preventScroll: true });
+    // (Made with the screen just now.)
+    (this.homePage as HomePage | null)?.focus();
   }
 
   /**
@@ -813,8 +795,8 @@ export class FrontEnd {
    * (inputMode.ts); each hint that stands for an action is a button doing it.
    */
   private hints(screen: ScreenId): HTMLElement[] {
-    // (Match Setup and Characters have a footer of their own: design/matchSetup.ts, design/collection.ts.)
-    if (screen === 'play' || screen === 'characters') return [];
+    // (Home, Match Setup, Characters, the Armory and Story have a footer of their own: design/home.ts, matchSetup.ts, collectionFrame.ts, atlas.ts.)
+    if (screen === 'home' || screen === 'play' || screen === 'story' || inCollection(screen)) return [];
     const back = () => hintButton('hint-back', glyphs('Esc', 'B', 'b'), 'Back', `Back to ${this.backTarget()} (Esc, controller B)`, () => this.back());
     // (The tab keys and Filter maps' key read the bindings: Options → Controls → Menus.)
     const prev = keyFor('menuPrev');
@@ -828,20 +810,8 @@ export class FrontEnd {
     let moves: HTMLElement[] = [back()];
     let acts: HTMLElement[] = [];
     switch (screen) {
-      case 'home':
-        moves = [hint(glyphs('↑↓', '✛'), 'Navigate'), hintButton('hint-cycle', [...glyphs(prev, 'LB'), ...glyphs(next, 'RB')], 'Next group', `Jump to the menu's next group: Play, Make, Collect: Play, Make, Collect (${prev} / ${next}, controller LB / RB)`, () => this.stepNavGroup(1))];
-        acts = [
-          hintButton('hint-profile', glyphs('P', 'Y', 'y'), 'Profile', 'Your profile: character, name and sign-in (P, controller Y)', () => this.go('profile')),
-          hintButton('hint-options', glyphs('O', '☰'), 'Options', 'Options (O, controller Menu)', () => this.go('options')),
-          main('Select', 'Open the highlighted item (Enter, controller A)', () => this.navItems[this.navIndex]!.act()),
-        ];
-        break;
       case 'couch':
         acts = [hintButton('hint-ok', glyphs('↵', '☰'), 'Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
-        break;
-      case 'armory':
-        moves.push(cycle('Category'));
-        acts = [main('Try it', 'Try the weapon shown in the Practice range (Enter, controller A on the one shown)', () => this.armory?.tryIt())];
         break;
       case 'profile':
         acts = [hintButton('hint-change', glyphs('C', 'Y', 'y'), 'Change character', 'Open Character Select (C, controller Y)', () => this.go('characters'))];
@@ -867,11 +837,9 @@ export class FrontEnd {
     return groups;
   }
 
-  /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened Character Select. */
+  /** Where Back goes from this screen (for its tooltip): the main menu, or the screen that opened the Collection. */
   private backTarget(): string {
-    const to = this.screen === 'characters' ? this.charFrom : 'home';
-    const names: Record<ScreenId, string> = { home: 'the main menu', story: 'Story', profile: 'your profile', online: 'Online', options: 'Options', play: 'Custom match', characters: 'the main menu', armory: 'the main menu', couch: 'the main menu' };
-    return names[to];
+    return SCREEN_NAMES[inCollection(this.screen) ? this.charFrom : 'home'];
   }
 
   /** The screen's title with Back before it (top left: back where you came from, as Esc does). */
@@ -882,18 +850,14 @@ export class FrontEnd {
     return el('div', { class: 'screen-head' }, back, el('h2', { innerHTML: title }), ...extra);
   }
 
-  /** Back one level: every screen is one step from the main menu, and Character Select from where it was opened. */
+  /** Back one level: every screen is one step from the main menu, and the Collection from where it was opened. */
   private back(): void {
-    if (this.screen === 'characters') this.go(this.charFrom === 'characters' ? 'home' : this.charFrom);
-    // Story: a sector's detail goes back to the database first.
-    else if (this.screen === 'story' && this.storyOpen) {
-      this.storyOpen = null;
-      this.go('story');
-    } else if (this.screen === 'couch' && this.couchFrom === 'play') this.go('play');
+    if (inCollection(this.screen)) this.go(this.charFrom);
+    else if (this.screen === 'couch' && this.couchFrom === 'play') this.go('play');
     else if (this.screen !== 'home') this.go('home');
   }
 
-  /** Q / E (LB / RB): the next or previous mode, Character Select section or Options section. */
+  /** Q / E (LB / RB): the next or previous mode, section of characters or weapons, or Options section. */
   private cycle(dir: 1 | -1): void {
     if (this.screen === 'play') {
       const m = this.currentMap();
@@ -903,10 +867,7 @@ export class FrontEnd {
       const tabs = FrontEnd.OPTION_TABS;
       this.optionsTab = tabs[(tabs.indexOf(this.optionsTab) + (dir > 0 ? 1 : tabs.length - 1)) % tabs.length]!;
       this.go('options');
-    } else if (this.screen === 'home') {
-      if (!this.quickOpen) this.stepNavGroup(dir);
     } else {
-      this.armory?.cycle(dir);
       this.collection?.step(dir);
     }
   }
@@ -968,7 +929,7 @@ export class FrontEnd {
 
   /** Where the ring starts: the card of the map picked (in view), else the first card. */
   private padHome(): HTMLElement | null {
-    return this.body.querySelector<HTMLElement>('#map-cards .map-card.on') ?? this.body.querySelector<HTMLElement>('#map-cards .map-card');
+    return this.body.querySelector<HTMLElement>('#map-cards .map-card.on') ?? this.padZone('cards')[0] ?? null;
   }
 
   /** Focus `el` with the ring (only a controller's focus shows it) and bring it into view in its scrolling box. */
@@ -982,7 +943,7 @@ export class FrontEnd {
 
   /** What a controller can reach in one of Match Setup's zones (shown, enabled, not in a closed part). */
   private padZone(zone: 'cards' | 'bars' | 'panel'): HTMLElement[] {
-    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '.d-panel :is(button, input, select, summary)';
+    const sel = zone === 'cards' ? '#map-cards :is(.map-card, #load-again)' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '.d-panel :is(button, input, select, summary)';
     return [...this.body.querySelectorAll<HTMLElement>(sel)].filter((e) => {
       if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || !e.getClientRects().length) return false;
       const ck = (e as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
@@ -994,10 +955,10 @@ export class FrontEnd {
   private padMove(dir: Dir): void {
     const f = document.activeElement as HTMLElement | null;
     const zoneOf = (e: HTMLElement | null): 'cards' | 'bars' | 'panel' | null =>
-      !e ? null : e.closest('#map-cards .map-card') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
+      !e ? null : e.closest('#map-cards :is(.map-card, #load-again)') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
     const zone = zoneOf(f);
     if (!zone || !f) return this.padFocus(this.padHome());
-    const from = zone === 'cards' ? f.closest<HTMLElement>('.map-card')! : f;
+    const from = zone === 'cards' ? (f.closest<HTMLElement>('.map-card') ?? f) : f;
     // A stepper takes left and right: one less or one more.
     const step = zone === 'panel' && (dir === 'left' || dir === 'right') ? f.closest<HTMLElement>('.stepper') : null;
     if (step) {
@@ -1064,12 +1025,12 @@ export class FrontEnd {
     if (!menuPadOk(pad, this.menuPadOwner()) || this.modePage?.pad(button)) return;
     // The couch screen: Player 1's Menu goes on.
     if (this.screen === 'couch' && !document.querySelector('dialog[open]') && button === PAD.start) return this.couchUp?.go();
-    if (this.root.hidden || (!document.querySelector('dialog[open]') && (this.armory?.pad(button) || this.collection?.pad(button)))) return;
+    if (this.root.hidden || (!document.querySelector('dialog[open]') && this.collection?.pad(button))) return;
     // A window over the menu (the Bots window): B closes what's on top, A presses, the d-pad moves inside it.
     // Match Setup has its own (padPlay): a grid and a panel moved over in two dimensions.
     if (this.screen === 'play' && !document.getElementById('bm-pick-wrap') && !document.getElementById('bot-manager') && !document.querySelector('dialog[open]') && this.padPlay(button)) return;
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
-    const top = dialog ?? document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager') ?? document.getElementById('quick-play');
+    const top = dialog ?? document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager');
     const scope: HTMLElement = top ?? this.root;
     const move = (dir: 1 | -1) => {
       const items = [...scope.querySelectorAll<HTMLElement>('button, input, select, summary, [tabindex="0"]')].filter((e) => !(e as HTMLButtonElement).disabled && e.offsetParent !== null);
@@ -1087,35 +1048,100 @@ export class FrontEnd {
     if (button === PAD.a) {
       const f = document.activeElement as HTMLElement | null;
       if (f && f !== document.body && scope.contains(f)) return f.click();
-      if (!top && this.screen === 'home') return this.navItems[this.navIndex]!.act();
       return;
     }
     if (button === PAD.up || button === PAD.down) {
-      const dir = button === PAD.down ? 1 : -1;
-      if (!top && this.screen === 'home') return this.setNav(this.navIndex + dir);
-      return move(dir);
+      return move(button === PAD.down ? 1 : -1);
     }
     if (button === PAD.left || button === PAD.right) {
       return move(button === PAD.right ? 1 : -1);
     }
     if (top) return;
     if (button === PAD.lb || button === PAD.rb) return this.cycle(button === PAD.rb ? 1 : -1);
-    if (this.screen === 'home' && button === PAD.y) return this.go('profile');
-    if (this.screen === 'home' && button === PAD.start) return this.go('options');
     if (this.screen === 'profile' && button === PAD.y) return this.go('characters');
     if (this.screen === 'play' && button === PAD.start) return this.start();
+  }
+
+  /** A page whose file or weapon table is on its way (`line`: Loading…): then the page itself, or in the line's place that it did not come. */
+  private arrives(page: HTMLElement, line: HTMLElement, screen: ScreenId, load: () => Promise<unknown>): HTMLElement {
+    const open = () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen));
+    void load().then(open, () => this.missing(line, 'This screen', load, open));
+    return page;
+  }
+
+  /** A part of a page, a file of its own, into `box`: a line until it is there, and that it did not come where it doesn't. `id`: see `missing`. */
+  private comes(box: HTMLElement, wait: string, what: string, load: () => Promise<unknown>, open: () => void, id?: string): void {
+    const line = el('p', { class: 'hint d-note d-none', textContent: wait });
+    box.replaceChildren(line);
+    void load().then(open, () => this.missing(line, what, load, open, {}, id));
+  }
+
+  /** A window over Match Setup, a file of its own, that did not come: a small one says so in its place. `open` shows the window once it is there. */
+  private missingWindow(title: string, what: string, load: () => Promise<unknown>, open: () => void, extra: Pick<MenuPlace, 'modes' | 'bots'>): void {
+    const host = this.setupView?.root;
+    if (this.root.hidden || this.screen !== 'play' || !host || document.querySelector('dialog[open]')) return;
+    const line = el('p', { class: 'd-note' });
+    const box: HTMLDialogElement = openWindow({ id: 'mode-late', cls: 'd-late', label: title, host }, el('b', { class: 'd-name', textContent: title }), el('div', { class: 'd-scroll' }, line));
+    this.missing(line, what, load, () => box.open && (box.close(), open()), extra);
+  }
+
+  /**
+   * In `line`'s place: a part of the menu did not come, and the button that brings it (menuAgain.ts). It has the focus where nothing else has and it is in view
+   * (Options' list of keys isn't); never with an `id` of its own: a part in the middle of a page that is drawn anew with every change.
+   */
+  private missing(line: HTMLElement, what: string, load: () => Promise<unknown>, open: () => void, extra: Pick<MenuPlace, 'modes' | 'bots'> = {}, id?: string): void {
+    const late = didNotLoad({ what, load, open, place: this.pause ? null : () => ({ ...this.place(), ...extra }), id });
+    line.replaceWith(late.line);
+    if (id) return;
+    const free = !document.activeElement || document.activeElement === document.body || document.activeElement.closest('.d-late');
+    if (free && late.button.isConnected && late.button.getBoundingClientRect().bottom <= innerHeight) late.button.focus({ preventScroll: true });
+  }
+
+  /**
+   * What of the menu stands only in memory: the game loaded anew has it again (menuAgain.ts). The match's setup, your look, name, loadouts, stars and
+   * options are saved as they change.
+   */
+  private place(): MenuPlace {
+    if (this.screen === 'play' || this.charFrom === 'play') this.saveSetup();
+    const { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith } = this;
+    const seats = couchSeats();
+    return {
+      screen: this.screen,
+      from: this.charFrom,
+      own: { optionsTab, setupTab, mapTab, mapCat, mapQuery, evenTeams, hostOnline, watching, armoryShow, armoryGunsmith },
+      characters: this.charKept,
+      armory: this.armoryKept,
+      story: this.storyKept,
+      couch: seats > 1 ? { seats, lineup: couchLineup()?.slice() ?? null, sides: Array.from({ length: seats }, (_, i) => couchSide(i)) } : null,
+    };
+  }
+
+  /** The menu where it was as the game was loaded anew. */
+  private comeBack({ screen, from, own, characters, armory, story, couch, modes, bots }: MenuPlace): void {
+    Object.assign(this, own);
+    Object.assign(this.charKept, characters);
+    Object.assign(this.armoryKept, armory);
+    Object.assign(this.storyKept, story);
+    if (couch) {
+      setCouchSeats(couch.seats);
+      setCouchLineup(couch.lineup);
+      couch.sides.forEach((on, i) => i && setCouchSide(i, on));
+    }
+    // (Into the Collection from where it was opened: Back leads there.)
+    if (inCollection(screen)) this.screen = from;
+    if (screen === 'story') return this.openStory();
+    this.go(screen);
+    if (modes) this.changeMode();
+    // (The Bots window is about the map's teams: once the map is there.)
+    if (bots) void this.currentMap().load().then(() => this.screen === 'play' && document.getElementById('arcade-botset')?.click(), () => undefined);
   }
 
   private build(screen: ScreenId): HTMLElement {
     // Profile (optics, favourite and career weapons) shows weapons: it waits for the weapon table, which the menu loads
     // apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait). So does Character Select (characters).
     if (screen === 'profile' && !weaponTableNow()) {
-      const page = el('div', { class: 'screen profile' }, el('p', { class: 'hint', textContent: 'Loading…' }));
-      void loadWeaponTable().then(
-        () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
-        () => page.isConnected && page.replaceChildren(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })),
-      );
-      return page;
+      const line = el('p', { class: 'hint', textContent: 'Loading…' });
+      return this.arrives(el('div', { class: 'screen profile' }, this.head('Your <em>Profile</em>'), line), line, screen, loadWeaponTable);
     }
     switch (screen) {
       case 'home':
@@ -1134,132 +1160,114 @@ export class FrontEnd {
         return this.options();
       case 'profile':
         return this.profile();
-      case 'armory': {
-        // Test my loadout (owner, 2026-11-24; on Profile until 2026-11-28): the Training Range alone with your class and optics; Back there comes here again.
-        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', }, 'Try my loadout', el('span', { class: 'armory-test-tail', textContent: ' in the range' }));
-        test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
-        const page = el('div', { class: 'screen characters armory' }, this.head('<span class="title-lead">Weapon </span><em>Armory</em>', test));
-        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow(), gunsmith: this.takeArmoryGunsmith() })));
-        return page;
-      }
+      case 'armory':
+        return this.weaponry();
     }
   }
 
   // ---------------------------------------------------------------- home
 
   /**
-   * The main menu in three groups (owner, 2026-12-01: "Play make collect", after the motto): **Play** (the ways to
-   * play, each with a line saying what it is: Play, the quick picker with Again first; Story; Custom match, the old
-   * Local; Online; the largest; docs/EXPERIENCE_REVIEW.md 7.2, P1), **Make** (MapMaker; Bots once a Bot Manager
-   * page exists) and **Collect** (Characters, Armory). Options and Profile are icon buttons in the top corner
-   * (profileEntry), so they never fall off a short window. Up / down walk every entry in this order, across the
-   * groups; Q / E (LB / RB) jump to the next group's first entry.
+   * The main menu's entries (docs/design/MENU_REDESIGN.md, "Home"): the ways to play first, then Story, the Collection (Characters; the Armory is its
+   * second tab) and MapMaker. Up and down walk all of them, Q and E (LB and RB) go from one group to the other.
    */
-  private static readonly NAV_GROUPS: readonly (readonly [NavGroup, string])[] = [['play', 'Play'], ['make', 'Make'], ['collect', 'Collect']];
-  private readonly navItems: { id: string; label: string; line?: string; act: () => void; group: NavGroup; shown?: () => boolean }[] = [
-    // Play: the quick picker (Again, TDM, DM, CTF, Pick map and rules…); Quick Play merged into it (P1). Again's match is
-    // preloaded while the menu sits idle (preloadPlay), so it starts at once.
-    { id: 'nav-go', label: 'Play', line: 'A quick match against bots', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
-    { id: 'nav-story', label: 'Story', line: 'The campaign, map by map', act: () => (setCouchSeats(1), this.openStory()), group: 'play' },
-    // (Was Local; its screen's rework is P2.)
-    { id: 'nav-play', label: 'Custom match', line: 'Your map, mode, bots and rules', act: () => (setCouchSeats(1), this.go('play')), group: 'play' },
-    // Split screen (owner, 2026-12-12: its own entry, not hidden in Match setup's Players tab): Custom match with two
-    // players on this screen, opened on who plays with what. (Two on a screen online goes in Online, with step 4.)
-    // (Not on a phone or tablet without a controller: splitScreenHere.)
-    { id: 'nav-split', label: 'Split screen', line: 'Two players on this screen', act: () => this.openSplit(), group: 'play', shown: splitScreenHere },
-    { id: 'nav-online', label: 'Online', line: 'Join a game or play with friends', act: () => this.go('online'), group: 'play' },
-    { id: 'nav-mapmaker', label: 'MapMaker', act: () => this.hooks.openEditor(), group: 'make' },
-    { id: 'nav-characters', label: 'Characters', act: () => this.go('characters'), group: 'collect' },
-    { id: 'nav-armory', label: 'Armory', act: () => this.go('armory'), group: 'collect' },
+  private readonly homeEntries: readonly HomeEntry[] = [
+    // Its choices (Play again, three modes, a map and rules of your own) open in the list's place. The first one's match is preloaded while the
+    // menu sits idle (preloadPlay), so it starts at once.
+    { id: 'nav-go', label: 'Quick Match', sign: 'play', tip: 'A match against bots, set up for you', act: () => (setCouchSeats(1), this.openQuickPlay()), group: 'play' },
+    { id: 'nav-play', label: 'Custom Match', sign: 'sliders', tip: 'Your map, mode, bots and rules', act: () => (setCouchSeats(1), this.go('play')), group: 'play' },
+    // (Two players on this screen: not on a phone or tablet without a controller, splitScreenHere.)
+    { id: 'nav-split', label: 'Split Screen', sign: 'halves', tip: 'Two players on this screen', act: () => this.openSplit(), group: 'play', shown: splitScreenHere },
+    { id: 'nav-online', label: 'Online', sign: 'globe', tip: 'Join a game or play with friends', act: () => this.go('online'), group: 'play' },
+    { id: 'nav-story', label: 'Story', sign: 'compass', tip: 'The campaign, map by map', act: () => (setCouchSeats(1), this.openStory()), group: 'more' },
+    { id: 'nav-characters', label: 'Collection', sign: 'star', tip: 'Your characters, and the Armory with every weapon', act: () => this.go('characters'), group: 'more' },
+    { id: 'nav-mapmaker', label: 'MapMaker', sign: 'grid', tip: 'Make maps of your own', act: () => this.hooks.openEditor(), group: 'more' },
   ];
 
-  /** Q / E (LB / RB) on the main menu: the highlight to the first entry of the next (or previous) group. */
-  private stepNavGroup(dir: 1 | -1): void {
-    const groups = FrontEnd.NAV_GROUPS.map(([g]) => g).filter((g) => this.navItems.some((n) => n.group === g));
-    const at = groups.indexOf(this.navItems[this.navIndex]!.group);
-    const to = groups[(at + dir + groups.length) % groups.length]!;
-    this.setNav(this.navItems.findIndex((n) => n.group === to));
+  /** The painting Home stands on: the one of the character you play as, where they have one, else Balam's. */
+  homeArt(): { src: string; name: string } {
+    const face = CHARACTER_ART[this.look] ? this.look : HOME_LOOK;
+    return { src: `${import.meta.env.BASE_URL}art/characters/${CHARACTER_ART[face]!.backdrop}`, name: this.lookName(face) };
   }
 
   private home(): HTMLElement {
-    const nav = el('nav', { class: 'nav', ariaLabel: 'Main menu' });
-    const lists = new Map<NavGroup, HTMLElement>();
-    for (const [g, title] of FrontEnd.NAV_GROUPS) {
-      if (!this.navItems.some((n) => n.group === g)) continue;
-      const list = el('div', { class: 'nav-items' });
-      lists.set(g, list);
-      const head = el('h2', { class: 'nav-head', id: `nav-head-${g}`, textContent: title });
-      const box = el('section', { class: `nav-group nav-${g}` }, head, list);
-      box.setAttribute('aria-labelledby', head.id);
-      nav.append(box);
-    }
-    this.navItems.forEach((item, i) => {
-      const b = el('button', { id: item.id }, el('span', { class: 'nav-label', textContent: item.label }));
-      if (item.line) b.append(el('small', { class: 'nav-line', textContent: item.line }));
-      b.classList.toggle('on', i === this.navIndex);
-      b.hidden = !this.navShown(i);
-      if (item.group !== 'play') b.classList.add('minor');
-      b.addEventListener('mouseenter', () => this.setNav(i));
-      b.addEventListener('click', item.act);
-      lists.get(item.group)!.append(b);
+    const page = home({
+      entries: this.homeEntries,
+      kept: this.homeKept,
+      art: this.homeArt(),
+      player: () => this.player(),
+      account: () => {
+        const { text, cls } = this.accountState();
+        return { text: text.replace(/^✓ /, ''), place: cls === 'guest' ? 'Playing locally' : 'Signed in', wants: cls === 'pick' };
+      },
+      options: () => this.go('options'),
+      signIn: () => (!currentAccount() && signInAvailable() ? () => void signIn() : null),
+      direct: this.directMatch(),
+      quick: {
+        open: this.quickOpen,
+        choices: () => this.quickChoices(),
+        // (A new player's first matches: the line says they are against Easy bots, quickPlay.ts quickSkillNote.)
+        note: () => ['A match against bots, on a map picked for you.', quickSkillNote(loadQuickPrefs())].filter(Boolean).join(' '),
+        first: () => (this.againPick() ? QUICK_IDS.again : QUICK_IDS[loadQuickPrefs().mode ?? 'core.tdm']),
+        tutorial: () => this.hooks.playTutorial(),
+        practice: () => this.hooks.playPractice(),
+        turn: (open) => (open ? this.openQuickPlay() : this.closeQuickPlay()),
+      },
+      version: __APP_VERSION__,
+      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.',
+      privacy: '/privacy/',
+      note: this.homeNote(),
     });
-    const featured = this.maps.find((m) => m.key === FEATURED_MAPS[0]) ?? this.maps[0]!;
-    const featuredPic = mapThumbs(featured, isBuiltInEntry(featured));
-    featuredPic.pic.classList.add('featured-pic');
-    featuredPic.plan.classList.add('card-plan');
-    // The featured card (front-end polish 2): the blurb, the modes apart from it as tags (DM, TDM and CTF first), and a
-    // visible Play (straight into a match against bots on it, like the picker's) beside Rules… (Custom match on it).
-    const quick = QUICK_MODES.find((q) => featured.modes.includes(q));
-    const modeOrder = [...featured.modes].sort((a, b) => (QUICK_MODES.includes(a as QuickMode) ? QUICK_MODES.indexOf(a as QuickMode) : 9) - (QUICK_MODES.includes(b as QuickMode) ? QUICK_MODES.indexOf(b as QuickMode) : 9));
-    const shownModes = modeOrder.slice(0, 3);
-    const modeTags = el('span', { class: 'card-modes featured-modes' }, ...shownModes.map((x) => el('i', { textContent: MODE_SHORT[x], title: MODE_LABEL[x] })), ...(modeOrder.length > shownModes.length ? [el('i', { class: 'more', textContent: `+${modeOrder.length - shownModes.length}`, title: modeOrder.slice(3).map((x) => MODE_LABEL[x]).join(', ') })] : []));
-    const playFeatured = el('button', { type: 'button', class: 'primary featured-play', id: 'featured-play', textContent: 'Play', title: quick ? `${MODE_LABEL[quick]} on ${featured.metadata.name}, against bots` : `Custom match on ${featured.metadata.name}` });
-    playFeatured.addEventListener('click', () => {
-      if (quick) return void this.startQuick(quick, featured.key);
-      this.pickMap(featured.key);
-      this.go('play');
-    });
-    const rulesFeatured = el('button', { type: 'button', class: 'featured-rules', id: 'featured-rules', textContent: 'Rules…', title: `Custom match on ${featured.metadata.name}: choose the mode, bots and rules` });
-    rulesFeatured.addEventListener('click', () => {
-      this.pickMap(featured.key);
-      this.go('play');
-    });
-    const card = el(
-      'section',
-      { class: 'featured panel', ariaLabel: `Featured map: ${featured.metadata.name}` },
-      featuredPic.pic,
-      el(
-        'div',
-        { class: 'meta' },
-        el('div', { class: 'meta-text' }, el('div', { class: 'kicker', textContent: 'Featured map' }), el('h3', { textContent: featured.metadata.name }), el('p', { class: 'featured-blurb', textContent: featured.blurb }), modeTags),
-        featuredPic.plan,
-      ),
-      el('div', { class: 'featured-acts' }, playFeatured, rulesFeatured, ...this.editMapButton(featured.key, 'featured-edit', 'Edit a copy')),
-    );
-    requestAnimationFrame(featuredPic.draw);
-    const offer = this.firstRun();
-    return el(
-      'div',
-      { class: `screen home${offer ? ' first-visit' : ''}${this.quickOpen ? ' picking' : ''}` },
-      el('h1', { class: 'logo' }, el('span', { class: 'tile', textContent: 'Tile ' }), el('span', { class: 'trigger', textContent: 'Trigger' })),
-      el('p', { class: 'logo-sub', textContent: 'Make. Play. Die. Repeat.' }),
-      el('p', { class: 'logo-version', textContent: `v${__APP_VERSION__}` }),
-      nav,
-      this.profileEntry(),
-      card,
-      ...this.setupNote(offer),
-      ...(this.quickOpen ? [this.quickPanel()] : []),
-    );
+    this.collection = this.homePage = page;
+    return page.root;
   }
 
-  // ---------------------------------------------------------------- Story: the Operations Database
+  /** The match one press away: what was played last, as it was (a valid replay), else the featured map in its first quick mode. Said as it will be: mode, map, size, against whom. */
+  private directMatch(): DirectMatch {
+    const again = this.againPick();
+    const map = this.maps.find((m) => m.key === (again?.key ?? FEATURED_MAPS[0])) ?? this.maps[0]!;
+    const mode = again?.mode ?? QUICK_MODES.find((q) => map.modes.includes(q)) ?? null;
+    const thumbs = mapThumbs(map, isBuiltInEntry(map));
+    thumbs.pic.classList.add('h-shot');
+    const name = map.metadata.name;
+    const size = again ? this.againSize(again.mode, again.key) : mode && this.quickSizeOf(mode, map.key);
+    const about = mode ? [this.sizeShort(size), this.against(again)].filter(Boolean).join(' · ') : 'Your mode, bots and rules';
+    return {
+      id: again ? 'home-again' : 'featured-play',
+      tag: again ? 'Play again' : 'Featured map',
+      sign: again ? 'again' : 'star',
+      map: name,
+      picture: thumbs.pic,
+      start: mode ? `Start ${MODE_LABEL[mode]}` : 'Set up a match',
+      about,
+      tip: mode ? `${MODE_LABEL[mode]} on ${name}${again ? ' again' : ''}, ${about}` : `Custom match on ${name}`,
+      act: () => {
+        if (mode) return void this.startQuick(mode, map.key, !!again);
+        this.pickMap(map.key);
+        this.go('play');
+      },
+    };
+  }
 
-  /** The sector (or discovered convergence) open in the database, or null: the list. */
-  private storyOpen: string | null = null;
+  /** A match's size in a word: "8v8", or how many play where everyone is for themselves. */
+  private sizeShort(s: QuickSize | null | undefined): string {
+    return !s ? '' : s.teams && s.teams.length > 1 ? s.teams.join('v') : `${s.players} players`;
+  }
+
+  /** Whom that match is against: bots, and how good they are where that isn't the usual; a setup of your own may have none. */
+  private against(again: { mode: QuickMode; key: string } | null): string {
+    const prefs = loadQuickPrefs();
+    const custom = again ? againSetup(prefs, again.mode, again.key) : null;
+    if (custom && custom.bots === 0) return 'no bots';
+    const skill = custom?.skill ?? quickSkill(prefs);
+    return skill === 'normal' ? 'vs bots' : `vs ${skill} bots`;
+  }
+
+  // ---------------------------------------------------------------- Story: the Rift Atlas
 
   /** Why this map can't be hosted yet (a Story map not won), or null; a player's own and community maps never are. */
   private hostLock(m: ArcadeMap): string | null {
-    return m.group ? null : (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key));
+    return isBuiltInEntry(m) ? (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key)) : null;
   }
 
   /** A map's name by its key (a prize bubble's hint names its map). */
@@ -1277,21 +1285,23 @@ export class FrontEnd {
     return u ? unlockHint(u, this.mapName, myUnlockProgress()) : null;
   }
 
-  /** Story's list of sectors; `owner`: that sector's page, its next mission's button in focus (back from a match). */
+  /** Story, where one was last; `owner`: on that sector's page, its next mission's button in focus (back from a match). */
   private openStory(owner: string | null = null): void {
-    this.storyOpen = owner;
+    // (Where one was on its page stays for the visit; after a match it opens on what comes next there.)
+    if (owner) Object.assign(this.storyKept, { place: owner, mission: null, list: false });
     this.go('story');
     const focus = () => {
-      const id = owner && this.storyOpen === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
+      const id = owner && this.storyKept.place === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
       if (id) this.body.querySelector<HTMLButtonElement>(`#${CSS.escape(id)}`)?.focus({ preventScroll: false });
     };
-    // (Its page's code may still be on its way: storyPage draws it in a moment later.)
+    // (Its page's code may still be on its way: story() draws it in a moment later.)
     if (owner) void warmStory().then(focus, () => undefined);
-    // Signed in: the account's progress joins this device's, then the database redraws.
+    // Signed in: the account's progress joins this device's; where that changes anything, the page is drawn again.
+    const had = myStoryProgress();
     void syncStoryProgress().then(() => {
-      if (this.root.hidden || this.screen !== 'story') return;
-      // (The button in focus keeps it.)
-      const at = owner && this.body.contains(document.activeElement) ? document.activeElement!.id : '';
+      if (this.root.hidden || this.screen !== 'story' || sameProgress(had, myStoryProgress())) return;
+      // (What is in focus keeps it.)
+      const at = this.body.contains(document.activeElement) ? document.activeElement!.id : '';
       this.go('story');
       const same = at ? document.getElementById(at) : null;
       if (same) same.focus({ preventScroll: true });
@@ -1299,33 +1309,45 @@ export class FrontEnd {
     });
   }
 
+  /** Where one was on Story's page, what one picked there, for as long as the menu is open. */
+  private readonly storyKept: AtlasKept = { place: null, mission: null, list: false, skill: null };
+
+  /** Story (design/atlas.ts lays it out): the Rift Atlas and LIST VIEW. Here: the maps, the player's progress, how a mission starts. */
   private story(): HTMLElement {
-    const entry = (k: string) => this.maps.find((m) => m.key === k);
-    return storyPage({
-      head: this.head('Operations <em>Database</em>'),
+    if (!storyMod) return this.pageWaits('Story', 'Rift Atlas', 'story', { home: () => this.go('home'), back: { label: 'Home', tip: 'Back to the main menu (Esc)', go: () => this.back() }, player: this.player() }, warmStory);
+    const quick = loadQuickPrefs();
+    this.collection = storyMod.atlas({
+      home: () => this.go('home'),
+      player: this.player(),
       data: CAMPAIGN,
       progress: myStoryProgress(),
-      open: this.storyOpen,
-      mapName: (k) => entry(k)?.metadata.name ?? k,
-      mapPicture: (k) => {
-        const e = entry(k);
-        if (!e) return null;
-        const t = mapThumbs(e, isBuiltInEntry(e));
-        requestAnimationFrame(t.draw);
-        return t.pic;
-      },
-      lookName: (id) => this.lookName(id),
-      select: (id) => {
-        this.storyOpen = id;
-        this.go('story');
-      },
-      launch: (owner, map) => void this.launchStory(owner, map),
+      kept: this.storyKept,
+      map: (key) => this.missionMap(key),
+      someone: (id) => ({ name: this.lookName(id), picture: this.portraits.get(id) }),
+      most: deviceMaxPlayers(),
+      skill: { now: quickSkill(quick), why: quickSkillNote(quick) },
+      launch: (owner, map, skill) => this.launchStory(owner, map, skill),
     });
+    return this.collection.root;
   }
 
-  /** A Story stage: a bot match on its map (Easy bots for a new player's first matches, then normal) (its mode and size from the campaign data, else Quick Play's), started like Match Setup's Start. */
-  private async launchStory(owner: string, key: string): Promise<void> {
-    const entry = this.maps.find((m) => m.key === key);
+  /** A map as its mission shows it, before it has loaded. */
+  private missionMap(key: string): MissionMap | null {
+    const m = ownEntry(this.maps, key);
+    if (!m) return null;
+    return {
+      name: m.metadata.name,
+      modes: m.modes,
+      picture: pictureSource(m, isBuiltInEntry(m)),
+      wide: isBuiltInEntry(m) ? storyMod?.storyPicture(m) : null,
+      hour: storyMod?.startHour(m),
+      recommended: (mode) => (m.map ? mapPlayerCaps(m.map, mode).recommended : m.recommended?.[mode]) ?? m.metadata.recommendedPlayers.max,
+    };
+  }
+
+  /** A Story stage: a bot match on its map (its mode and size from the campaign data, else Quick Play's) against bots as good as its page says, started like Match Setup's Start. */
+  private async launchStory(owner: string, key: string, skill: Skill): Promise<void> {
+    const entry = ownEntry(this.maps, key);
     if (!entry) return this.setStatus('That map is not here.');
     const sector = CAMPAIGN.sectors.find((x) => x.id === owner);
     const stage = sector?.maps.find((x) => x.map === key) ?? {};
@@ -1340,11 +1362,9 @@ export class FrontEnd {
     // The map's own mode and size (campaign/storyMatch.ts), scaled to this device.
     const setup = storyStageSetup(stage, sector?.expedition.crew ?? 10, map, entry.key, entry.modes, deviceMaxPlayers());
     const { rules, fill } = rulesFromSetup(setup, map, playerCap(setup.mode, map, deviceMaxPlayers()).max);
-    // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13), and a
-    // Story stage counts as one of them (quickPlay.ts, `countedPlay`).
-    const prefs = loadQuickPrefs();
-    const skill = quickSkill(prefs);
-    saveQuickPrefs(countedPlay(prefs));
+    // A new player's first matches are against Easy bots wherever they start (decision 17a, owner 2026-12-13; until they
+    // pick a difficulty on Story's page), and a Story stage counts as one of them (quickPlay.ts, `countedPlay`).
+    saveQuickPrefs(countedPlay(loadQuickPrefs()));
     (window as unknown as { __story: unknown }).__story = { owner, map: entry.key, mode: setup.mode, fill, teams: rules.teamSizes ?? null, skill };
     this.hooks.playLocal(map, rules, fill, skill, false, null, false, { owner, map: entry.key });
   }
@@ -1374,50 +1394,24 @@ export class FrontEnd {
   }
 
   /**
-   * A first launch's line (firstLaunch.ts): what was set up for this device and Change in Options; on a first visit
-   * also Tutorial · 2 min and Not now (the tutorial offered once, P1); ✕ closes it when there's no offer to answer.
-   * Steady: no flash, no blink.
+   * What the main menu says once: what was set up for this device on a first launch (firstLaunch.ts), with Change in Options; on a first visit also
+   * the tutorial, offered once (P1). Steady: no flash, no blink.
    */
-  private setupNote(offer: boolean): HTMLElement[] {
+  private homeNote(): HomeNote | null {
     const s = firstLaunchNote();
-    if (!s && !offer) return [];
-    const gone = () => {
+    const offer = this.firstRun();
+    if (!s && !offer) return null;
+    const answered = () => {
       dismissFirstLaunchNote();
       this.firstRunOn = false;
-      document.getElementById('setup-note')?.remove();
-      document.querySelector('.screen.home')?.classList.remove('first-visit');
     };
-    const parts: (HTMLElement | string)[] = [el('span', { class: 'setup-note-text', textContent: s ? setupLine(s) : 'New here? A short tutorial on the Training Range: moving, shooting, grenades and a buggy.', title: s ? setupLine(s) : '' })];
-    if (s) {
-      const opts = el('button', { type: 'button', class: 'setup-note-opts', id: 'setup-note-options', textContent: 'Change in Options' });
-      opts.addEventListener('click', () => {
-        dismissFirstLaunchNote();
-        this.go('options');
-      });
-      parts.push(opts);
-    }
-    if (offer) {
-      const start = el('button', { type: 'button', class: 'primary', id: 'first-run-start', textContent: 'Tutorial · 2 min', title: 'A two-minute tutorial on the Training Range: moving, shooting, grenades and a buggy. Skip it any time; Options → General has it later' });
-      const later = el('button', { type: 'button', id: 'first-run-dismiss', textContent: 'Not now', title: 'Options → General has the tutorial any time' });
-      start.addEventListener('click', () => {
-        this.firstRunOn = false;
-        dismissFirstLaunchNote();
-        this.hooks.playTutorial();
-      });
-      later.addEventListener('click', gone);
-      parts.push(el('span', { class: 'first-run', id: 'first-run', role: 'group', ariaLabel: 'New here?' }, start, later));
-    } else {
-      const close = el('button', { type: 'button', class: 'setup-note-close', id: 'setup-note-close', textContent: '✕', title: 'Close' });
-      close.setAttribute('aria-label', 'Close');
-      close.addEventListener('click', gone);
-      parts.push(close);
-    }
-    return [el('div', { class: `setup-note${offer ? ' with-offer' : ''}`, id: 'setup-note', role: 'region', ariaLabel: s ? 'Set up for this device' : 'New here?' }, ...parts)];
-  }
-
-  /** Whether the main menu's entry `i` shows (Split screen only where splitScreenHere). */
-  private navShown(i: number): boolean {
-    return this.navItems[i]?.shown?.() ?? true;
+    return {
+      label: s ? 'Set up for this device' : 'New here?',
+      text: s ? setupLine(s) : 'New here? A short tutorial on the Training Range: moving, shooting, grenades and a buggy.',
+      options: s ? () => (dismissFirstLaunchNote(), this.go('options')) : undefined,
+      offer: offer ? { start: () => (answered(), this.hooks.playTutorial()), later: answered } : undefined,
+      close: answered,
+    };
   }
 
   /**
@@ -1430,11 +1424,7 @@ export class FrontEnd {
     const on = splitScreenHere();
     if (!on && couchSeats() > 1) setCouchSeats(1);
     if (this.screen === 'home') {
-      this.navItems.forEach((item, i) => {
-        const b = document.getElementById(item.id);
-        if (b) b.hidden = !this.navShown(i);
-      });
-      if (!this.navShown(this.navIndex)) this.setNav(this.navIndex + 1);
+      this.homePage?.again();
     } else if (this.screen === 'play' && !this.pause && this.setupPanel?.isConnected) {
       this.refreshSetup();
     }
@@ -1482,7 +1472,7 @@ export class FrontEnd {
       sections: this.charSections().map((x) => ({ id: x.id, label: x.label, looks: x.looks.map((l) => l.id) })),
       // Each guest's per-gun sights: the Armory's guns that take more than one (the optics table loads with them).
       guns: async () => {
-        const [{ opticChoices }, { armorySections }] = await Promise.all([import('../game/optics.ts'), import('./armoryData.ts')]);
+        const [{ opticChoices }, { armorySections }] = await withLook(() => Promise.all([import('../game/optics.ts'), import('./armoryData.ts')]));
         return armorySections()
           .flatMap((x) => x.weapons)
           .map((w) => ({ id: w.id, name: w.displayName, choices: opticChoices(w) }))
@@ -1548,81 +1538,46 @@ export class FrontEnd {
 
   private openQuickPlay(): void {
     this.quickOpen = true;
-    this.go('home');
+    if (this.homePage) this.homePage.quick(true);
+    else this.go('home');
   }
 
   private closeQuickPlay(): void {
     this.quickOpen = false;
     // Back from the Play picker the couch screen opened: one player on this screen again.
     if (couchSeats() > 1) setCouchSeats(1);
-    this.go('home');
+    if (this.homePage) this.homePage.quick(false);
+    else this.go('home');
   }
 
   /**
-   * The Play picker (P1; Quick Play merged in): **Again** (the mode and map played last) first, then Team Deathmatch,
-   * Deathmatch and Capture the Flag (each naming the map it will play, steady from one visit to the next: quickPlay.ts
-   * steadyNext), then **Pick map and rules…** (Custom match). The tutorial and the Practice range stay as small links.
+   * Quick Match's choices (P1): **Play again** (the mode and map played last, as they were) first, then Team Deathmatch, Deathmatch and Capture the
+   * Flag, each naming the map it will play (steady from one visit to the next: quickPlay.ts steadyNext) and its size, then **Pick map and rules**
+   * (Custom match).
    */
-  private quickPanel(): HTMLElement {
-    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves', 'core.ctf': 'Take their flag, guard yours' };
-    const ids: Record<QuickMode, string> = { 'core.tdm': 'qp-tdm', 'core.deathmatch': 'qp-dm', 'core.ctf': 'qp-ctf' };
+  private quickChoices(): QuickChoice[] {
     const name = (k: string) => this.maps.find((m) => m.key === k)?.metadata.name ?? k;
-    const modes = el('div', { class: 'qp-modes' });
-    // Each choice says the size of the match it starts (T02): Again's as it was played, a mode's as Play sets it up.
-    const size = (s: QuickSize | null) => (s ? [sizeLine(s)] : []);
+    const line = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
     const again = this.againPick();
-    if (again) {
-      const b = el('button', { type: 'button', class: 'qp-mode qp-again', id: 'qp-again', title: `${MODE_LABEL[again.mode]} on ${name(again.key)} again, against bots` }, el('span', { class: 'qp-pick-icon', textContent: '↻' }), el('b', { textContent: 'Again' }), el('small', { textContent: [MODE_LABEL[again.mode], name(again.key), ...size(this.againSize(again.mode, again.key))].join(' · ') }));
-      b.dataset.again = again.mode;
-      b.dataset.map = again.key;
-      b.addEventListener('click', () => void this.startQuick(again.mode, again.key, true));
-      modes.append(b);
-    }
-    for (const mode of QUICK_MODES) {
-      const key = this.nextFor(mode);
-      const b = el('button', { type: 'button', class: 'qp-mode', id: ids[mode] }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }), ...(key ? [el('small', { class: 'qp-map', textContent: `on ${name(key)}` }), ...size(this.quickSizeOf(mode, key)).map((t) => el('small', { class: 'qp-size', textContent: t }))] : []));
-      b.dataset.mode = mode;
-      if (key) b.dataset.map = key;
-      b.disabled = !key;
-      b.addEventListener('click', () => key && void this.startQuick(mode, key));
-      modes.append(b);
-    }
-    // Pick map and rules…: Custom match (on a phone, the full-screen map picker; docs/MOBILE_AUDIT.md, proposal 2).
-    const pick = el('button', { type: 'button', class: 'qp-mode qp-pick', id: 'qp-pick' }, el('span', { class: 'qp-pick-icon', textContent: '▦' }), el('b', { textContent: 'Pick map and rules…' }), el('small', { textContent: 'Custom match: any map, mode, bots and rules' }));
-    pick.addEventListener('click', () => {
-      this.quickOpen = false;
-      this.go('play');
-    });
-    modes.append(pick);
-    const close = el('button', { type: 'button', class: 'qp-close', title: 'Close (Esc)', textContent: '✕' });
-    close.dataset.cancel = '';
-    close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', () => this.closeQuickPlay());
-    const tutorial = el('button', { type: 'button', class: 'qp-link', id: 'qp-tutorial', textContent: 'Tutorial · 2 min' });
-    tutorial.addEventListener('click', () => this.hooks.playTutorial());
-    // The Practice range (a training map: on no map list): every weapon on its racks, targets at marked distances, alone.
-    const practice = el('button', { type: 'button', class: 'qp-link', id: 'qp-practice', title: 'Every weapon on the racks, targets at marked distances, the scopes, slide and peek: alone, no bots, no score', textContent: 'Practice range' });
-    practice.addEventListener('click', () => this.hooks.playPractice());
-    const panel = el(
-      'div',
-      { class: 'quick-play panel', id: 'quick-play', role: 'dialog', ariaLabel: 'Play' },
-      el('div', { class: 'qp-head' }, el('h3', { textContent: 'Play' }), close),
-      // (A new player's first matches: the line says they are against Easy bots, quickPlay.ts quickSkillNote.)
-      el('p', { class: 'qp-sub', id: 'qp-sub', textContent: ['A match against bots, on a map picked for you.', quickSkillNote(loadQuickPrefs())].filter(Boolean).join(' ') }),
-      modes,
-      el('div', { class: 'qp-foot' }, tutorial, practice),
-    );
-    // Arrows move between the choices.
-    panel.addEventListener('keydown', (e) => {
-      if (!e.key.startsWith('Arrow')) return;
-      const items = [...panel.querySelectorAll<HTMLButtonElement>('.qp-mode:not(:disabled), .qp-link')];
-      const at = items.indexOf(document.activeElement as HTMLButtonElement);
-      const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
-      items[(at + step + items.length) % items.length]?.focus();
-      e.preventDefault();
-      e.stopPropagation();
-    });
-    return panel;
+    return [
+      ...(again
+        ? [{ id: QUICK_IDS.again, label: 'Play again', about: line(MODE_LABEL[again.mode], name(again.key), this.sizeShort(this.againSize(again.mode, again.key))), sign: sign('again'), data: { again: again.mode, map: again.key }, act: () => void this.startQuick(again.mode, again.key, true) }]
+        : []),
+      ...QUICK_MODES.map((mode) => {
+        const key = this.nextFor(mode);
+        return { id: QUICK_IDS[mode], label: MODE_LABEL[mode], about: key ? line(name(key), this.sizeShort(this.quickSizeOf(mode, key))) : 'No map for it here', sign: modeIcon(mode), data: { mode, ...(key ? { map: key } : {}) }, act: key ? () => void this.startQuick(mode, key) : null };
+      }),
+      {
+        id: 'qp-pick',
+        label: 'Pick map and rules',
+        about: 'Any map, mode, bots and rules',
+        sign: sign('sliders'),
+        act: () => {
+          this.quickOpen = false;
+          this.go('play');
+        },
+      },
+    ];
   }
 
   /** The size Play sets a mode up at on a map (quickPlay.ts quickSize): from the map once loaded, else from the index. */
@@ -1636,11 +1591,6 @@ export class FrontEnd {
   private againSize(mode: QuickMode, key: string): QuickSize | null {
     const prefs = loadQuickPrefs();
     return (prefs.mode === mode && prefs.last === key ? prefs.size : undefined) ?? (againSetup(prefs, mode, key) ? null : this.quickSizeOf(mode, key));
-  }
-
-  /** The picker's first choice, focused as it opens: Again, else the mode played last, else Team Deathmatch. */
-  private pickerFocus(): HTMLButtonElement | null {
-    return this.body.querySelector<HTMLButtonElement>('#qp-again') ?? this.body.querySelector<HTMLButtonElement>(`#quick-play [data-mode="${loadQuickPrefs().mode ?? 'core.tdm'}"]:not(:disabled)`) ?? this.body.querySelector<HTMLButtonElement>('#quick-play .qp-mode:not(:disabled)');
   }
 
   /**
@@ -1747,51 +1697,10 @@ export class FrontEnd {
     return this.playReady;
   }
 
-  private setNav(i: number): void {
-    const n = this.navItems.length;
-    // A hidden entry (Split screen on a phone without a controller) is passed over, in the direction moved.
-    const step = i < this.navIndex ? -1 : 1;
-    let k = ((i % n) + n) % n;
-    for (let t = 0; t < n && !this.navShown(k); t++) k = (k + step + n) % n;
-    this.navIndex = k;
-    this.body.querySelectorAll('.nav button').forEach((b, j) => b.classList.toggle('on', j === this.navIndex));
-    // (Quick Play's choice open over the menu keeps the keyboard.)
-    if (!this.quickOpen) (this.body.querySelectorAll('.nav button')[this.navIndex] as HTMLButtonElement | undefined)?.focus({ preventScroll: true });
-  }
-
   /** Your account's state in a word or two, for the Profile entry: Guest, ✓ Signed in, or Pick a username. */
   private accountState(): { text: string; cls: 'guest' | 'in' | 'pick' } {
     if (!currentAccount()) return { text: 'Guest', cls: 'guest' };
     return cachedProfile()?.username ? { text: '✓ Signed in', cls: 'in' } : { text: 'Pick a username', cls: 'pick' };
-  }
-
-  /**
-   * The main menu's top corner (owner, 2026-11-30: Options and Profile as icon buttons, always in view on every window
-   * size): Profile (your character's portrait, a dot for the account's state: Guest, signed in, or a username to
-   * pick) and Options (a cog). Signed out, where sign-in is offered, Sign in sits beside them. Each button's
-   * tooltip is its name for screen readers.
-   */
-  private profileEntry(): HTMLElement {
-    const img = el('img', { alt: '' });
-    void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
-    const state = this.accountState();
-    // Your name and the account's state beside the portrait (front-end polish 2): Guest, Signed in or Pick a username.
-    const who = el('span', { class: 'badge-who' }, el('b', { class: 'badge-name', textContent: this.displayName }), el('small', { class: `badge-state ${state.cls}`, textContent: state.text.replace(/^✓ /, '') }));
-    const badge = el('button', { type: 'button', class: 'player-badge corner-btn panel with-name', id: 'profile-badge', title: `Profile: ${this.displayName} (${state.text}). P, controller Y` }, el('span', { class: 'badge-pic' }, img, el('i', { class: `acct-dot ${state.cls}` })), who);
-    badge.setAttribute('aria-label', badge.title);
-    badge.addEventListener('click', () => this.go('profile'));
-    const options = el('button', { type: 'button', class: 'corner-btn panel', id: 'nav-options', title: 'Options. O, controller ☰' }, lineIcon(COG));
-    options.setAttribute('aria-label', options.title);
-    options.addEventListener('click', () => this.go('options'));
-    const box = el('div', { class: 'profile-entry menu-corner' });
-    if (!currentAccount() && signInAvailable()) {
-      const signin = el('button', { type: 'button', class: 'cta', id: 'sign-in', textContent: 'Sign in' });
-      signin.dataset.tip = 'Optional: a ToshiroPlay account (Google) gets you a username. Playing never needs one.';
-      signin.addEventListener('click', () => void signIn());
-      box.append(signin);
-    }
-    box.append(badge, options);
-    return box;
   }
 
   lookName(id: string): string {
@@ -2048,7 +1957,7 @@ export class FrontEnd {
       });
       this.modePage = own;
     };
-    import('./design/modeBrowser.ts').then(opened, () => this.setStatus('Change Mode did not load: check your connection and try again.'));
+    void warmModePage().then(opened, () => this.missingWindow('Change Mode', 'Change Mode', warmModePage, () => this.changeMode(), { modes: true }));
   }
 
   /** Who plays, for a screen's header (design/parts.ts): your picture, name and level. It opens Profile. */
@@ -2173,7 +2082,6 @@ export class FrontEnd {
 
     // ---- the maps listed: a tile each (design/parts.ts), picked with a press
     const filters = () => this.browse.modes.length + (this.mapCat ? 1 : 0) + (this.mapTab === 'all' ? 0 : 1) + (this.browse.kind === 'custom' ? 0 : 1);
-    let storyRows: typeof import('./setupSectors.ts') | null = null;
     const drawCards = () => {
       const current = this.currentMap();
       const lazy = lazyPlans(cards);
@@ -2212,7 +2120,7 @@ export class FrontEnd {
           badge,
           note: !m.group && FEATURED_MAPS.includes(m.key) ? 'Featured' : undefined,
           // A Story map not won, or one still to unlock (net/unlocks.ts): how it opens, on the tile itself.
-          lock: lock ? { why: lock, how: (m.group ? null : this.lockHint('map', m.key)) ?? 'Win it in Story' } : null,
+          lock: lock ? { why: lock, how: (isBuiltInEntry(m) ? this.lockHint('map', m.key) : null) ?? 'Win it in Story' } : null,
           favourite: { on: favs.has(m.key), flip: () => flipFavourite(m.key) },
           pick: (t) => pick(m, t),
         });
@@ -2228,25 +2136,19 @@ export class FrontEnd {
           this.browse.kind === 'story' &&
           mod.drawStoryRows(cards, {
             card: (key, note) => {
-              const m = listed.find((x) => x.key === key && !x.group);
+              const m = ownEntry(listed, key);
               return m ? tileFor(m, note?.startsWith('Locked') ? undefined : note) : null;
             },
             pickConvergence: (c) => {
-              const first = listed.find((x) => x.key === c.maps[0] && !x.group);
+              const first = ownEntry(listed, c.maps[0]!);
               if (!first) return;
               pick(first, null);
               drawCards();
             },
             name: (key) => listed.find((x) => x.key === key)?.metadata.name ?? key,
           });
-        if (storyRows) fill(storyRows);
-        else {
-          cards.replaceChildren(el('p', { class: 'd-note d-none', textContent: 'Loading the sectors…' }));
-          void import('./setupSectors.ts').then((mod) => {
-            storyRows = mod;
-            if (cards.isConnected && this.browse.kind === 'story') drawCards();
-          });
-        }
+        if (sectorsMod) fill(sectorsMod);
+        else this.comes(cards, 'Loading the sectors…', 'The list of sectors', warmSectors, () => cards.isConnected && this.browse.kind === 'story' && drawCards());
         return;
       }
       const built = listed.filter((m) => inSetupKind(kindOf(m), kind)).map((m, i) => ({ m, i }));
@@ -2617,7 +2519,7 @@ export class FrontEnd {
     const combatSet = COMBAT_RULE_KEYS.filter((k) => s[k] !== undefined).length;
     const combatChanged = combatSet ? [{ id: 'combat', value: `Combat rules (${combatSet})` }] : [];
     const combatBox = el('div', { id: 'setup-combat-rows' });
-    const combatReady = import('./combatRows.ts').then((m) => combatBox.replaceChildren(...m.combatRows(s, map, (k, v) => this.change((x) => (v === undefined ? delete (x as CombatRules)[k] : ((x as CombatRules)[k] = v as never))))));
+    const combatReady = this.combatRows(combatBox, s, map);
     const extras: { id: string; label: string; tip: string; changed: boolean; value: string; control: HTMLElement; disabled?: string | null }[] = [
       { id: 'ff', label: 'Friendly fire', tip: 'Team modes and co-op: whether your shots and blasts hurt teammates. A team kill earns nothing.', changed: !!s.friendlyFire, value: `Friendly fire ${s.friendlyFire === 'half' ? 'half' : 'full'}`, control: ui.choice([['off', 'Off'], ['half', 'Half'], ['on', 'Full']], s.friendlyFire ?? 'off', (v) => this.change((x) => (x.friendlyFire = v === 'off' ? undefined : (v as 'half' | 'on')))), disabled: team || coop ? null : `No teammates in ${MODE_LABEL[s.mode]}.` },
       { id: 'respawn', label: 'Respawn delay', tip: `Seconds before you are back in. Rounds modes (Elimination, Bomb, Hostage) and Zombies wait for the next round or wave instead. Default here: ${respawnDefault} s.`, changed: s.respawn !== undefined, value: `Respawn ${s.respawn} s`, control: ui.stepper({ value: s.respawn ?? respawnDefault, min: 0, max: 30, id: 'arcade-respawn', fmt: (v) => `${v} s`, onChange: (v) => this.change((x) => (x.respawn = v === respawnDefault ? undefined : v)) }) },
@@ -2886,7 +2788,7 @@ export class FrontEnd {
    */
   private besides({ current, map, sizes, teams }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
     return {
-      modes: { near: () => void import('./design/modeBrowser.ts').then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
+      modes: { near: () => void warmModePage().then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
       couch: this.couchLine(),
       sides: teams && !this.pause ? this.couchSides(sizes, teams.sides) : [],
       about: {
@@ -3050,19 +2952,32 @@ export class FrontEnd {
     ];
   }
 
+  /** The combat rules' rows into their fold. Done once they stand in it, at the first asking or a later one (menuAgain.ts). */
+  private combatRows(box: HTMLElement, s: ArcadeSetup, map: MapDocument): Promise<void> {
+    const fill = () => box.replaceChildren(...combatMod!.combatRows(s, map, (k, v) => this.change((x) => (v === undefined ? delete (x as CombatRules)[k] : ((x as CombatRules)[k] = v as never)))));
+    if (combatMod) return Promise.resolve(fill());
+    return new Promise((there) => this.comes(box, 'Loading the combat rules…', 'The combat rules', warmCombat, () => there(fill()), 'combat-again'));
+  }
+
   /** Your own bots (a bot set) in parts: what they are, Random (back to random ones), and Edit bots… (the Bots window). */
   private botSetRow(map: MapDocument, sizes: readonly number[], players: number) {
     const s = this.setup;
     const edit = el('button', { type: 'button', id: 'arcade-botset', textContent: s.botSet ? 'Edit bots…' : 'Name your bots…', title: 'Your own bots: names, looks, skill, style, team and squad' });
     // The Bots window loads on first open (botManager.ts; the menu's first download is on a budget).
     let opening = false;
+    const gone = el('p', { class: 'hint', role: 'alert', textContent: 'The Bots window did not load: check your connection and press the button again.' });
     edit.addEventListener('click', async () => {
       if (document.getElementById('bot-manager') || opening) return;
       // (Over the pause menu the window needs the mouse: a lock held, or asked for and granted late, is let go.)
       if (this.pause) releasePointer();
       opening = true;
+      gone.remove();
       // (In Match Setup with the design's look on it; over the pause menu it keeps its own.)
-      const [{ botManager }] = await Promise.all([import('./botManager.ts'), this.pause ? null : import('./design/botsWindow.css')]).finally(() => (opening = false));
+      const load = () => fetchBots(!this.pause);
+      const came = await load().catch(() => null).finally(() => (opening = false));
+      // (Over a match its own button asks again: a line says so.)
+      if (!came) return this.pause ? edit.closest('.row')?.after(gone) : this.missingWindow('Your bots', 'The Bots window', load, () => document.getElementById('arcade-botset')?.click(), { bots: true });
+      const [{ botManager }] = came;
       if (document.getElementById('bot-manager')) return;
       const sides = sizes.length ? mapTeams(map, sizes.length) : [];
       const win = botManager({
@@ -3406,17 +3321,8 @@ export class FrontEnd {
    * their painting, and who they are. Here: who is listed, whose look you have, what is still locked and what a pick does.
    */
   private characters(): HTMLElement {
-    const from: Partial<Record<ScreenId, string>> = { play: 'Match setup', profile: 'Profile', online: 'Online' };
-    const frame = { home: () => this.go('home'), back: { label: from[this.charFrom] ?? 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() }, player: this.player() };
-    if (!collectionMod || !weaponTableNow()) {
-      const say = el('p', { class: 'd-note', textContent: 'Loading…' });
-      const page = el('div', { class: 'screen collection tt-design' }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker('Collection'), title('Characters'), say))));
-      void Promise.all([warmCollection(), loadWeaponTable()]).then(
-        () => page.isConnected && this.screen === 'characters' && page.replaceWith(this.characters()),
-        () => (say.textContent = 'This screen did not load: check your connection and try again.'),
-      );
-      return page;
-    }
+    const frame = this.collectionHead();
+    if (!collectionMod || !weaponTableNow()) return this.pageWaits('Collection', 'Characters', 'characters', frame, () => Promise.all([warmCollection(), loadWeaponTable()]));
     const story = myStoryProgress();
     this.collection = collectionMod.collection({
       ...frame,
@@ -3430,13 +3336,10 @@ export class FrontEnd {
       kept: this.charKept,
       name: (id) => this.lookName(id),
       // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
-      lock: (id) => {
-        const how = this.lockHint('character', id);
-        return how ? { how, why: this.unlockLock('character', id)! } : null;
-      },
+      lock: (id) => this.lockOn('character', id),
       // (A variant is its own unlock, shared campaign/unlocks.ts, off for now behind CHARACTER_LOCKS_ON: all are open.)
       open: (id) => characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), story)),
-      match: { setup: this.setup, map: this.currentMap().map ?? null },
+      match: this.matchNow(),
       looked: (id) => (this.previewed = id),
       equip: (id) => this.select(id),
       armory: (weapon) => {
@@ -3448,13 +3351,70 @@ export class FrontEnd {
     return this.collection.root;
   }
 
+  /**
+   * The Armory (design/armoryPage.ts lays it out): every weapon there is, the one shown live in its ring, its Gunsmith. Here: which one was asked for,
+   * whose look you have, what is still locked, and the way into the range.
+   */
+  private weaponry(): HTMLElement {
+    const frame = this.collectionHead();
+    if (!armoryMod || !weaponTableNow()) return this.pageWaits('Collection', 'Armory', 'armory', frame, () => Promise.all([warmArmory(), loadWeaponTable()]));
+    const shown = this.armoryShow;
+    const gunsmith = this.armoryGunsmith;
+    this.armoryShow = null;
+    this.armoryGunsmith = false;
+    this.collection = armoryMod.armoryPage({
+      ...frame,
+      scene: this.scene,
+      audio: this.audio,
+      place: (host) => this.hooks.placeCanvas?.(host),
+      yours: this.look,
+      crew: [{ id: this.look, name: this.lookName(this.look) }, ...this.roster().filter((l) => l.id !== this.look)],
+      shown,
+      gunsmith,
+      kept: this.armoryKept,
+      lock: (id) => this.lockOn('weapon', id),
+      match: this.matchNow(),
+      play: (id) => this.hooks.playPractice(id),
+      // Try my loadout (owner, 2026-11-24): the Training Range alone with your class and optics; Back there comes here again.
+      loadout: () => this.hooks.playRange(),
+      say: (text) => this.setStatus(text),
+      characters: () => this.go('characters'),
+      gone: this.screenGone.signal,
+    });
+    return this.collection.root;
+  }
+
+  /** The Collection's header: the way back to where it was opened from, who plays. */
+  private collectionHead(): HeaderOptions {
+    const from: Partial<Record<ScreenId, string>> = { play: 'Match setup', profile: 'Profile', online: 'Online' };
+    return { home: () => this.go('home'), back: { label: from[this.charFrom] ?? 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() }, player: this.player() };
+  }
+
+  /** A page of the design while its chunk (or the weapon table) is on its way, or didn't come: then the page itself. */
+  private pageWaits(over: string, name: string, screen: ScreenId, frame: HeaderOptions, load: () => Promise<unknown>): HTMLElement {
+    const line = el('p', { class: 'd-note', role: 'status', textContent: 'Loading…' });
+    const page = el('div', { class: `screen ${screen === 'story' ? 'story' : 'collection'} tt-design` }, el('div', { class: 'd-page' }, header(frame), el('main', { class: 'd-cols d-inner' }, el('div', { class: 'd-left' }, kicker(over), title(name), line))));
+    return this.arrives(page, line, screen, load);
+  }
+
+  /** The match as it is set up now: what one starts it with is said of characters and of weapons. */
+  private matchNow() {
+    return { setup: this.setup, map: this.currentMap().map ?? null };
+  }
+
+  /** What still locks this for you: how it opens in a few words, and in a sentence. */
+  private lockOn(kind: UnlockKind, id: string): Lock | null {
+    const how = this.lockHint(kind, id);
+    return how ? { how, why: this.unlockLock(kind, id)! } : null;
+  }
+
   /** Choose: they're yours, and you're back where Character Select was opened from (Profile shows them). */
   private select(id: string): void {
     // Character locks (shared campaign/unlocks.ts): off for now behind CHARACTER_LOCKS_ON, so this never refuses yet.
     if (!characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), myStoryProgress()))) return this.setStatus(`${this.lookName(id)} is locked: unlock them in Story or by playing.`);
     if (id !== this.look && this.unlockLock('character', id)) return this.setStatus(this.unlockLock('character', id)!);
     this.useLook(id);
-    this.go(this.charFrom === 'characters' ? 'home' : this.charFrom);
+    this.go(this.charFrom);
   }
 
   // ---------------------------------------------------------------- online & options
@@ -3548,8 +3508,9 @@ export class FrontEnd {
     const addBtn = el('button', { class: 'tab', textContent: 'Add' });
     const run = async () => {
       status.textContent = 'Looking…';
-      const { scanLan } = await import('../game/lan.ts');
-      const { games, blocked } = await scanLan();
+      const lan = await import('../game/lan.ts').catch(() => null);
+      if (!lan) return void (status.textContent = 'The search did not load: check your connection and press Scan again.');
+      const { games, blocked } = await lan.scanLan();
       status.textContent = `${games.length} found`;
       list.replaceChildren(
         ...(games.length
@@ -3568,8 +3529,7 @@ export class FrontEnd {
       void import('../game/lan.ts').then(({ saveLanHosts, savedLanHosts }) => {
         saveLanHosts([...savedLanHosts(), v]);
         add.value = '';
-        void run();
-      });
+      }, () => undefined).then(run);
     });
     scan.addEventListener('click', () => void run());
     // Looking on this computer (localhost) makes browsers ask "access other apps and services on this
@@ -3745,7 +3705,7 @@ export class FrontEnd {
     const weapons = el('button', { type: 'button', id: 'profile-armory', title: 'Open the Armory: every weapon, its sights, and Try my loadout in the range', textContent: 'Weapons' });
     weapons.addEventListener('click', () => this.go('armory'));
     const testRow = el('div', { class: 'prof-test' }, weapons, el('small', { class: 'hint', textContent: 'Every weapon in the Armory: try one in the range, or your whole loadout.' }));
-    const loadout = el('section', { class: 'prof-sec', id: 'profile-loadout' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
+    const loadout = el('section', { class: 'prof-sec' }, kicker('Favourite loadout'), el('label', {}, 'Class', favPick), favNote, testRow);
     // Sights and attachments live in the Armory (the player's menus P3, 2026-12-10): Loadout… opens its Gunsmith. A
     // section of its own: under the emblem on a wide screen, after the loadout everywhere else (style.css: `order`).
     const toSmith = el('button', { type: 'button', id: 'profile-loadout', title: 'The Armory\'s Gunsmith: the sights and attachments on each gun', textContent: 'Loadout…' });
@@ -4387,7 +4347,7 @@ export class FrontEnd {
             ]
           : []),
         el('h3', { class: 'opt-sub', textContent: 'Keyboard and mouse' }),
-        controlsList(),
+        this.controlsList(),
         el('h3', { class: 'opt-sub', textContent: 'Controller' }),
         controller,
       ]],
@@ -4450,6 +4410,17 @@ export class FrontEnd {
     );
   }
 
+  /** The keys (controlsPage.ts, a file of its own); filled in place, shown or not: Options builds every tab's rows at once and shows one. */
+  private controlsList(): HTMLElement {
+    if (controlsMod) return controlsMod.controlsPage();
+    const line = el('span', {});
+    const slot = el('div', {}, line);
+    slot.style.display = 'contents';
+    const open = () => slot.replaceChildren(controlsMod!.controlsPage());
+    void warmControls().then(open, () => this.missing(line, 'The list of keys', warmControls, open));
+    return slot;
+  }
+
   /** The section of Options last open (Q / E step through them). */
   private optionsTab = 'general';
   private static readonly OPTION_TABS = ['general', 'display', 'controls', 'hud', 'accessibility', 'online'];
@@ -4459,7 +4430,7 @@ export class FrontEnd {
   private onKey(e: KeyboardEvent): void {
     if (this.root.hidden || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return;
     // A window open over the menu (Filter maps) takes the keys: Escape closes it, not the screen under it.
-    if (document.querySelector('dialog[open]') || this.armory?.key(e) || this.collection?.key(e)) return;
+    if (document.querySelector('dialog[open]') || this.collection?.key(e)) return;
     if (e.key === 'Escape') {
       // One level per press, and never a press the browser used (leaving fullscreen, a held Esc repeating).
       if (browserTookEscape(e)) return;
@@ -4483,22 +4454,6 @@ export class FrontEnd {
       if (e.repeat || (t && t !== document.body && t.closest('button, select, textarea, summary, a[href], [contenteditable="true"], [role="button"]'))) return;
       e.preventDefault();
       this.couchUp?.go();
-    } else if (this.screen === 'home' && this.quickOpen) {
-      // Quick Play's choice is open: its own buttons take the keys.
-    } else if (this.screen === 'home' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-      e.preventDefault();
-      this.setNav(this.navIndex + (e.key === 'ArrowDown' ? 1 : -1));
-    } else if (this.screen === 'home' && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement && !e.target.closest('.nav'))) {
-      // (Enter on another button, the Profile entry or the featured map, presses that one.)
-      e.preventDefault();
-      this.navItems[this.navIndex]!.act();
-    } else if (this.screen === 'home' && e.key === 'p') {
-      this.go('profile');
-    } else if (this.screen === 'home' && e.key === 'o' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      this.go('options');
-    } else if (this.screen === 'home' && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      // Q / E: the next group's first entry (Play, Make, Collect).
-      this.stepNavGroup(isMenuKey('menuNext', e.code) ? 1 : -1);
     } else if (this.screen === 'profile' && e.key === 'c' && !(e.target instanceof HTMLSelectElement)) {
       this.go('characters');
     } else if (this.screen === 'play' && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement || (e.target as HTMLElement | null)?.tagName === 'SUMMARY')) {
@@ -4509,7 +4464,7 @@ export class FrontEnd {
       // F: the Filter maps window (never while typing: a text box's keys returned above; nor with a window open).
       e.preventDefault();
       this.openMapFilter();
-    } else if ((this.screen === 'play' || this.screen === 'options' || this.screen === 'characters') && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && !(this.screen !== 'characters' && e.target instanceof HTMLSelectElement) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if ((this.screen === 'play' || this.screen === 'options' || this.screen === 'story' || inCollection(this.screen)) && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && (inCollection(this.screen) || !(e.target instanceof HTMLSelectElement)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // The menus' tab keys (Q / E by default; Options → Controls → Menus).
       this.cycle(isMenuKey('menuNext', e.code) ? 1 : -1);
     }

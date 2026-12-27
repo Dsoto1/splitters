@@ -10,7 +10,8 @@
  * caret, provided the rebuilt field still shows the value the typing started from (if the map changed that very value,
  * the new one wins; the edit then commits as usual, against the rebuilt panel's (current) thing); and into the field
  * you had just gone to. A value saved with Enter lets the focus go, so the map's keys (Delete, Ctrl+Z) work on the map
- * again. `keepPresses` does the same for a press on a button or a list.
+ * again. `keepPresses` does the same for a press on a button or a list, and keeps a slider's panel until it is let go.
+ * An open list keeps its panel until it is shut.
  */
 
 /** What each field showed when the panel was built. */
@@ -50,8 +51,37 @@ function twinOf(el: HTMLElement): () => HTMLElement | null {
   };
 }
 
+/** The slider held down or the list that is open, as it was, and the panels to be built again once it is let go or shut. */
+let held: { el: HTMLInputElement | HTMLSelectElement; from: string; twin: () => HTMLElement | null } | null = null;
+const waiting = new Map<HTMLElement, () => void>();
+
+/** Is it a list, and open? (No in a browser that can't tell.) */
+function isOpenList(el: Element | null | undefined): el is HTMLSelectElement {
+  try {
+    return el instanceof HTMLSelectElement && el.isConnected && el.matches(':open');
+  } catch {
+    return false;
+  }
+}
+
+/** A list is open as its panel is to be built again: held until it is shut. */
+function holdOpen(list: HTMLSelectElement): void {
+  held = { el: list, from: list.value, twin: twinOf(list) };
+  // (What is picked is saved by the list standing there afterwards: letGo.)
+  list.addEventListener('change', (e) => e.stopImmediatePropagation(), true);
+  const look = () => {
+    if (held?.el !== list) return;
+    if (isOpenList(list)) requestAnimationFrame(look);
+    else letGo();
+  };
+  requestAnimationFrame(look);
+}
+
 export function rebuildKeepingEdit(panel: HTMLElement, build: () => void): void {
   const active = document.activeElement;
+  if (!held && isOpenList(active) && panel.contains(active)) holdOpen(active);
+  // (A slider taken out of the page no longer follows the hand that holds it, and a list shuts.)
+  if (held && panel.contains(held.el)) return void waiting.set(panel, build);
   // Asked for by a field that saves its value as it is left: the focus is still on its way to the next one. A frame later, then.
   const left = window.event?.type === 'change' ? window.event.target : null;
   if (isTyped(left) && left !== active && panel.contains(left)) return void requestAnimationFrame(() => rebuildKeepingEdit(panel, build));
@@ -85,17 +115,45 @@ export function rebuildKeepingEdit(panel: HTMLElement, build: () => void): void 
   else if (carry.start !== null) f.setSelectionRange(carry.start, carry.end);
 }
 
+/** The held slider is let go, or the open list shut: the panels that waited are built, and the one now standing in its place is set to where it was left. */
+function letGo(): void {
+  const s = held;
+  if (isOpenList(s?.el)) return;
+  held = null;
+  if (!s || !waiting.size) return;
+  // (What it would save itself goes by the map as it was when its panel was built.)
+  s.el.addEventListener('change', (e) => e.stopImmediatePropagation(), true);
+  requestAnimationFrame(() => {
+    const builds = [...waiting];
+    waiting.clear();
+    for (const [panel, build] of builds) rebuildKeepingEdit(panel, build);
+    const now = s.twin();
+    if (s.el.value === s.from || !(now instanceof HTMLInputElement || now instanceof HTMLSelectElement) || now.disabled || now.value === s.el.value) return;
+    // (A long list is filled when it is reached for: fillWhenOpened.)
+    if (now instanceof HTMLSelectElement) now.dispatchEvent(new Event('focus'));
+    const was = now.value;
+    now.value = s.el.value;
+    if (now instanceof HTMLSelectElement && now.selectedIndex < 0) return void (now.value = was);
+    for (const type of ['input', 'change']) now.dispatchEvent(new Event(type, { bubbles: true }));
+  });
+}
+
 /**
  * A press on a button or a list right after typing counts although its panel is built again before it is let go. The
  * press takes the focus, the typed value is saved, and a frame later another button stands there: held for a tenth of a
  * second, as a hand does, the first click did nothing (a browser sends no click for a button that is gone), and a list
- * closed as it opened. Let go where it was pressed, its twin in the new panel gets the click.
+ * closed as it opened. Let go where it was pressed, its twin in the new panel gets the click. A slider is held on to: its
+ * panel waits.
  */
 export function keepPresses(): void {
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, letGo);
   let press: { el: HTMLElement; twin: () => HTMLElement | null; at: DOMRect } | null = null;
   window.addEventListener(
     'pointerdown',
     (e) => {
+      letGo();
+      const slider = e.button === 0 && e.target instanceof HTMLInputElement && e.target.type === 'range' && e.target.closest('#editor') ? e.target : null;
+      if (slider) held = { el: slider, from: slider.value, twin: twinOf(slider) };
       press = null;
       const el = e.button === 0 && e.target instanceof Element ? e.target.closest<HTMLElement>('#editor :is(button, select, summary, label, input, [role=treeitem])') : null;
       if (el && !isTyped(el) && !nothingTyped()) press = { el, twin: twinOf(el), at: el.getBoundingClientRect() };

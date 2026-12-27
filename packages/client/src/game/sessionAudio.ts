@@ -1,4 +1,4 @@
-import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, weaponByCode } from '@tiletrigger/shared';
+import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, STANCES, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, SHIELD_ZONE, weaponByCode } from '@tiletrigger/shared';
 import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
@@ -8,19 +8,38 @@ import type { LocalPlayer } from './prediction.ts';
 import { WindAudio, type Winder } from './windAudio.ts';
 import type { RemotePose } from './interpolation.ts';
 import { activeSoundIds } from './loopAudio.ts';
-import { shieldWearSound } from './shieldWear.ts';
+import { shieldStrikeSound, shieldWearSound } from './shieldWear.ts';
 import { ExplosionVoice } from '../audio/explosionLayers.ts';
+import { FAR_TAKE_IDS, FarShots, farGunFor } from '../audio/farShots.ts';
+import { NearMiss, type Head } from '../audio/nearMiss.ts';
+import type { Outside } from '../audio/surroundings.ts';
 import { smallSplash, splashSpecOf } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { perfOn } from './perfSwitches.ts';
 import { ArmorBreakWatch } from './armorBreak.ts';
-import { showArmorBreak } from './crosshair.ts';
+import { HitCues } from './hitCues.ts';
+import { blowKind, hitKind, tookByShield, type HitKind } from './hitKind.ts';
 import type { RoomSize } from '../audio/roomEcho.ts';
 
 /** Metres walked per footstep. */
 const STRIDE = 2.3;
 /** Kills this close together (seconds) count towards a multi-kill (the announcer's chain uses the same window). */
 const MULTI_KILL_WINDOW = 4;
+/**
+ * Your hit, by sound (GUNPLAY_SPEC §21): a crisp tick for flesh, a chime for the head, a muted clank for armour, and off a
+ * shield a hollow ping: the clank lighter, and the chime far down and left ringing. `note`: the ring keeps its one pitch
+ * through a burst (three takes of it over each other beat against one another: a buzz).
+ */
+const HIT_SOUNDS: Readonly<Record<HitKind, readonly { id: SoundId; rate?: number; gain?: number; note?: true }[]>> = {
+  body: [{ id: 'ui.hit' }],
+  head: [{ id: 'ui.hit.head' }],
+  armor: [{ id: 'ui.hit.armor' }],
+  shield: [{ id: 'ui.hit.armor', rate: 1.35, gain: 0.5 }, { id: 'ui.hit.head', rate: 0.42, gain: 0.36, note: true }],
+};
+
+/** What somebody's spawn protection says when it takes a hit, heard where it landed: a field's short crackle, no flesh (3 to 4 dB under a hit on a body). */
+const PROTECTION_SOUND = { id: 'impact.energy', gain: 1 } as const satisfies { id: SoundId; gain: number };
+
 /** A kill this soon (ms) after its killer's blast with the same weapon was that blast's. */
 const BLAST_KILL_MS = 300;
 /** A Stormvolt bolt leaping on to the next one (an `arc` event's `b`): the electric fuse's snap, the gun's hit sound too. */
@@ -65,7 +84,7 @@ const weaponDef = (id: string) => CORE_WEAPONS[id];
 /** Shotgun pellets that each make an impact sound (the rest would only add mush). */
 const MAX_IMPACTS_PER_SHOT = 2;
 
-/** Every sound a weapon plays: its shot, its second trigger's, its reload, its pump or bolt, its own blast and hit; and a throwable's blast. */
+/** Every sound a weapon plays: its shot, near and from afar, its second trigger's, its reload, its pump or bolt, its own blast and hit; and a throwable's blast. */
 export function weaponSoundIds(): Set<string> {
   const out = new Set<string>();
   for (const def of Object.values(CORE_WEAPONS)) {
@@ -83,6 +102,8 @@ export function weaponSoundIds(): Set<string> {
   for (const id of Object.values(FOAM_SOUNDS)) out.add(id);
   for (const id of Object.values(REWIND_SOUNDS)) out.add(id);
   for (const id of Object.values(EMP_SOUNDS)) out.add(id);
+  // A firearm heard from afar (audio/farShots.ts).
+  for (const id of FAR_TAKE_IDS) out.add(id);
   out.add(BOLT_LEAP_SOUND);
   // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
   for (const id of activeSoundIds()) out.add(id);
@@ -131,27 +152,6 @@ const tuple = (p: readonly number[]): Vec3 => ({ x: p[0]!, y: p[1]!, z: p[2]! })
 /** How often an arc sentry's locked arc is heard (ms): its hits come ten a second. */
 const ARC_SOUND_MS = 300;
 
-/** A round passing within this of your head (metres) whizzes by. */
-const FLYBY_NEAR = 1.6;
-/** ...and only once it is this far from the gun (the report covers a round that close). */
-const FLYBY_FROM_GUN = 4;
-
-/**
- * Where a round from `from` to `to` passes closest to `ear`, when that is near enough to whizz by (FLYBY_NEAR) and far
- * enough from the gun (FLYBY_FROM_GUN) and short of where it struck; else null.
- */
-export function flybyPoint(from: Vec3, to: Vec3, ear: Vec3): Vec3 | null {
-  const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
-  const len2 = dx * dx + dy * dy + dz * dz;
-  if (len2 < 1e-6) return null;
-  const t = ((ear.x - from.x) * dx + (ear.y - from.y) * dy + (ear.z - from.z) * dz) / len2;
-  if (t <= 0 || t >= 1) return null;
-  const p = { x: from.x + dx * t, y: from.y + dy * t, z: from.z + dz * t };
-  if (Math.hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z) > FLYBY_NEAR) return null;
-  if (Math.sqrt(len2) * t < FLYBY_FROM_GUN) return null;
-  return p;
-}
-
 /**
  * One local player's own sounds' memory (steps and landings, reload and weapon cues, dry fire, kills in a row): the
  * first player's, and on a shared screen each further player's (SessionAudio.seat). There is one pair of speakers
@@ -167,8 +167,10 @@ class OwnSounds {
   prevHeld = 0;
   dryFireAt = 0;
   recentKills: number[] = [];
-  /** A further player's: which of their rounds broke someone's armour (the first player's is SessionAudio's own). */
+  /** Which of their rounds broke someone's armour (armorBreak.ts: the match's events don't say whose round did). */
   readonly armorBreaks = new ArmorBreakWatch();
+  /** Their hits and kills in the message being read, heard when it is read to its end (SessionAudio.settle). */
+  readonly hits = new HitCues();
   /** A further player's announcer for their own kills (the first player's is SessionAudio's `announcer`). */
   announcer: Announcer | null = null;
 
@@ -297,6 +299,20 @@ export class SessionAudio {
    */
   roomAt: (at: Vec3) => RoomSize | null = () => null;
 
+  /** What a gun outdoors at `at` echoes off: a street's house fronts, hills, or nothing (audio/surroundings.ts, from the view's level). */
+  outsideAt: (at: Vec3) => Outside = () => 'open';
+
+  /** Whether the level leaves the straight line between two places free (a round still in the air on its way past somebody). */
+  clearLine: (from: Vec3, to: Vec3) => boolean = () => true;
+
+  /** How flat a round from `from` struck the level at `to`: 0 straight on, 1 along the surface (a ricochet's odds). */
+  grazeAt: (from: Vec3, to: Vec3) => number = () => 0.5;
+
+  /** Everyone else's gunfire: as late, as dull and as far off as they are (audio/farShots.ts). */
+  private readonly far: FarShots;
+  /** Rounds going by a head on this screen, or landing close to it (audio/nearMiss.ts), and those heads (kept, filled in for each shot). */
+  private readonly near: NearMiss;
+  private readonly heads: Head[] = [];
   /** Layered explosions (audio/explosionLayers.ts): picks each blast's recordings. */
   private readonly boom = new ExplosionVoice();
   /** Small splashes heard per shooter, a stream's merged. */
@@ -314,6 +330,8 @@ export class SessionAudio {
     // (On a shared screen the first player's own sounds say where they were made too, so the other players' captions
     // tell them; with one player they are the listener's, as ever.)
     this.mine = new OwnSounds(localSlot, () => (this.seats.length ? this.myHead() : undefined));
+    this.far = new FarShots(audio, (at) => this.roomAt(at), (at) => this.outsideAt(at));
+    this.near = new NearMiss(audio, (from, to) => this.clearLine(from, to), (from, to) => this.grazeAt(from, to));
     this.wind = new WindAudio({ play: (id, o) => audio.play(id as SoundId, o), loop: (id, o) => (typeof audio.loop === 'function' ? audio.loop(id, o) : null) });
     this.announcer = new Announcer(this.voiceOut, localSlot);
     // Its lines load once the game's sounds are in, when the page is idle (never on the match's way in).
@@ -350,8 +368,9 @@ export class SessionAudio {
     }
   }
 
-  /** Every frame: the announcer says what's waiting once the last line is done. */
+  /** Every frame: the gunfire heard by now, and the announcer says what's waiting once the last line is done. */
   tick(now: number): void {
+    this.far.tick(now);
     // Wind-ups and charges (windAudio.ts): every local player's and everyone else's this frame.
     this.wind.update(this.winders);
     this.winders = [];
@@ -364,10 +383,16 @@ export class SessionAudio {
     this.audio.play(ours ? 'cue.chime' : 'cue.buzzer', { gain: 0.6 });
   }
 
-  /** A new match (or rejoining): every announcer on the screen forgets the last one's counts. */
+  /** A new match (or rejoining): every announcer on the screen forgets the last one's counts, and its gunfire is over. */
   resetAnnouncers(): void {
+    this.far.clear();
+    this.near.clearAll();
     this.announcer.reset();
-    for (const s of this.seats) s.announcer?.reset();
+    this.mine.hits.clear();
+    for (const s of this.seats) {
+      s.announcer?.reset();
+      s.hits.clear();
+    }
   }
 
   /** An arc sentry starting its wind-up on someone: the warning (break its line of sight). */
@@ -376,6 +401,9 @@ export class SessionAudio {
   }
 
   setMap(doc: MapDocument): void {
+    this.far.clear();
+    this.near.clearAll();
+    this.audio.prepareOutside?.();
     this.entities = doc.entities;
     this.doc = doc;
     // Electric fences hum: the border's, and placed ones that are always on.
@@ -649,29 +677,45 @@ export class SessionAudio {
     }
   }
 
-  /** Server events. `poses` gives remote positions for events that carry none. */
-  /** Whether a player is under spawn protection now (set by the session): your hits on them ping off the shield. */
-  shielded?: (slot: number) => boolean;
+  /** Whether a player is under spawn protection now, you too (set by the session): what strikes them strikes a shield. */
+  shielded: (slot: number) => boolean = () => false;
 
-  /** Your hit, by sound (GUNPLAY_SPEC §21): a bright ding for the head, a dull clank for armor, a ping off a shield, the tick for flesh. */
-  private hitSound(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean, who = this.mine): void {
-    if (!hits.some((h) => h !== null && h !== undefined)) return;
-    // A spawn-protected target's shield took it: a high, thin ping (the armour clank pitched up and softer).
-    if (this.shielded && hits.every((h) => h === null || h === undefined || this.shielded!(h))) {
-      this.audio.play('ui.hit.armor', { rate: 1.7, gain: 0.7, ...who.from() });
-      return;
-    }
-    const head = zones?.some((z, i) => z === 1 && hits[i] !== null && hits[i] !== undefined) ?? false;
-    this.audio.play(head ? 'ui.hit.head' : armor ? 'ui.hit.armor' : 'ui.hit', who.from());
+  /** The armour a round of `who`'s broke in this event, noted for `settle`. */
+  private noteBreak(who: OwnSounds, ev: GameEvent, slot: number, simMs: number): void {
+    if (who.armorBreaks.event(ev, slot, simMs)) for (const s of who.armorBreaks.just) who.hits.armorBroke(s);
   }
 
-  /** Which of your rounds broke someone's armour (armorBreak.ts: the match's events don't say whose round did). */
-  private readonly armorBreaks = new ArmorBreakWatch();
+  /** A round of `who`'s landed: noted by its kind (hitKind.ts, the marker's own rule), heard when the message is read (settle). */
+  private landed(who: OwnSounds, hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean, shot: number | undefined): void {
+    const kind = hitKind(hits, zones, armor, this.shielded);
+    if (kind) who.hits.hit(kind, hits, shot);
+  }
+
   /**
-   * Your round broke someone's armour, shown: the crosshair's armour-break marker (crosshair.ts showArmorBreak). Here
-   * beside its sound because this is where the pairing is made; the session may point it elsewhere (a seat's own HUD).
+   * A message of the match is read to its end (the session calls this after its last `event`): the hits in it of each
+   * player on this screen, each player's as one sound, and none for the shot that killed (hitCues.ts).
    */
-  onArmorBreak: () => void = showArmorBreak;
+  settle(now: number): void {
+    this.tellHits(this.mine, now);
+    for (const s of this.seats) this.tellHits(s, now);
+  }
+
+  private tellHits(who: OwnSounds, now: number): void {
+    const cue = who.hits.take(now);
+    if (!cue) return;
+    if (cue.kind) for (const { note, ...s } of HIT_SOUNDS[cue.kind]) this.audio.play(s.id, { ...s, run: note ? 0 : cue.run, ...who.from() });
+    if (cue.broke) this.armorBroke(who);
+  }
+
+  /**
+   * A round or a blow stopped on `victim`'s shield, heard where it landed (`at`), or, on a local player's own, as theirs:
+   * the face of the one they hold up, or their spawn protection.
+   */
+  private strikeShield(victim: number, at: Vec3 | undefined, own: OwnSounds | null, poses: () => readonly RemotePose[], face: boolean): void {
+    const p = poses().find((q) => q.slot === victim);
+    const s = face ? shieldStrikeSound(p && (p.shield ?? weaponByCode(p.weapon))) : PROTECTION_SOUND;
+    this.audio.play(s.id, own ? { gain: s.gain * 0.8, ...own.from() } : { at, gain: s.gain });
+  }
 
   /**
    * Your round broke someone's armour (GUNPLAY_SPEC §21), by sound: the armour clank an octave down and louder with a
@@ -681,15 +725,16 @@ export class SessionAudio {
   private armorBroke(who = this.mine): void {
     this.audio.play('ui.hit.armor', { rate: 0.55, gain: 1.2, ...who.from() });
     this.audio.play('glass.crack', { rate: 1.25, gain: 0.6, ...who.from() });
-    // (The crosshair's marker is the first player's; a further player's round tells by sound.)
-    if (who === this.mine) this.onArmorBreak();
   }
 
-  /** `simMs`: the match's time of the message (ms), a stream's small splashes are merged by it (splashMerge.ts); else `now`. */
+  /**
+   * An event of the match. `poses` gives remote positions for events that carry none. `simMs`: the match's time of the
+   * message (ms), a stream's small splashes are merged by it (splashMerge.ts); else `now`. `settle` follows a message's last.
+   */
   event(ev: GameEvent, poses: () => readonly RemotePose[], now: number, simMs = now): void {
     const me = this.localSlot();
-    if (this.armorBreaks.event(ev, me, simMs)) this.armorBroke();
-    for (const s of this.seats) if (s.armorBreaks.event(ev, s.slot(), simMs)) this.armorBroke(s);
+    this.noteBreak(this.mine, ev, me, simMs);
+    for (const s of this.seats) this.noteBreak(s, ev, s.slot(), simMs);
     // Whose it is on this screen: yours, on a shared screen another local player's (theirs sounds as yours does:
     // centred, not out in the world), or null for anyone else's.
     const local = (slot: number | null | undefined): OwnSounds | null => this.localOf(slot, me);
@@ -701,29 +746,30 @@ export class SessionAudio {
       case 'shot': {
         const shooter = local(ev.s);
         const mine = !!shooter;
-        // Own shots already played from prediction. A second trigger that launches something sounds like a launcher.
-        const altLaunch = ev.alt && getWeapon(ev.w).alt?.kind === 'projectile' && getWeapon(ev.w).alt?.ammo === 'own';
-        // A melee weapon's own barrel (the Battle Axe's blunderbuss) has its own report.
-        const own = ev.alt ? getWeapon(ev.w).view.altShot : undefined;
-        if (!mine && own) this.audio.play(own.sound as SoundId, { at: tuple(ev.from), rate: own.rate ?? 1, gain: 1.15, by: ev.s, caption: 'fire.shot' });
-        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot', ...(ev.alt ? {} : shotVoice(attachmentModsFor(getWeapon(ev.w), ev.s))), ...(ev.alt ? {} : chargeVoice(ev.c)) });
-        const cycle = getWeapon(ev.w).view.cycle;
-        if (!mine && cycle) this.audio.play(cycle.sound as SoundId, { at: tuple(ev.from), delay: cycle.at, by: ev.s, caption: 'fire.cycle' });
-        // A round that passes close by your head (not yours, not one that hit you) whizzes past: one per shot.
+        // (Own shots already played from prediction.)
+        if (!mine) this.report(ev, now);
+        const def = getWeapon(ev.w);
+        // A round that goes close by your head (not yours, not one that hit you) cracks or whizzes past: one per shot.
         // (A shared screen: by any local player's head but the shooter's own.)
-        const by = this.whizz(ev, me, poseOf);
-        if (by) this.audio.play('bullet.flyby', { at: by });
+        const heads = this.headsNow(poses(), me);
+        this.near.shot(ev, def, this.heads, heads, now);
         let impacts = 0;
         // The weapon's own hit sound (none unless picked), on top of the surface's.
         const ownHit = impactSoundOf(ev.w);
         // Bodies: one meaty hit per victim (a shotgun blast is one big hit, not nine little ones), heavier for big damage.
-        const def = getWeapon(ev.w);
         const perVictim = new Map<number, { at: Tuple3; pellets: number; head: boolean }>();
+        // (Those a shield stopped strike it: one sound a shield, too, the face of one they hold up before their protection.)
+        const onShield = new Map<number, { at: Tuple3; face: boolean }>();
         ev.to.forEach((to, i) => {
           // Rounds still in the air sound where they land (their impact event).
           if (ev.fl?.includes(i)) return;
           const hit = ev.hit[i];
           if (hit !== null && hit !== undefined) {
+            const face = ev.z?.[i] === SHIELD_ZONE;
+            if (face || this.shielded(hit)) {
+              if (face || !onShield.has(hit)) onShield.set(hit, { at: to, face });
+              return;
+            }
             const v = perVictim.get(hit);
             perVictim.set(hit, { at: v?.at ?? to, pellets: (v?.pellets ?? 0) + 1, head: (v?.head ?? false) || ev.z?.[i] === 1 });
             return;
@@ -731,7 +777,10 @@ export class SessionAudio {
           if (impacts >= MAX_IMPACTS_PER_SHOT) return;
           impacts++;
           const sound = this.worldImpact(tuple(ev.from), tuple(to));
-          if (sound) this.audio.play(sound, { at: tuple(to) });
+          if (sound) {
+            this.audio.play(sound, { at: tuple(to) });
+            this.near.landed(sound, ev.s, ev.from, to, def, this.heads, heads, now, !!ev.alt);
+          }
           if (ownHit) this.audio.play(ownHit, { at: tuple(to) });
         });
         for (const [victim, v] of perVictim) {
@@ -741,14 +790,16 @@ export class SessionAudio {
           this.audio.play(heavy ? 'impact.heavy' : 'impact.body', { at, gain: struck ? 0.6 : 1, ...struck?.from() });
           this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
         }
-        if (shooter) this.hitSound(ev.hit, ev.z, !!ev.ar, shooter);
+        for (const [victim, s] of onShield) this.strikeShield(victim, tuple(s.at), local(victim), poses, s.face);
+        if (shooter) this.landed(shooter, ev.hit, ev.z, !!ev.ar, ev.q);
         break;
       }
       case 'impact': {
         // A bullet that was in flight landed (no shot sound: that played when it was fired).
         if (ev.gone) break;
         const def = getWeapon(ev.w);
-        if (ev.hit !== null) {
+        if (ev.hit !== null && tookByShield(ev.hit, ev.z, this.shielded)) this.strikeShield(ev.hit, tuple(ev.to), local(ev.hit), poses, ev.z === SHIELD_ZONE);
+        else if (ev.hit !== null) {
           const head = ev.z === 1;
           const struck = local(ev.hit);
           const at = struck ? undefined : tuple(ev.to);
@@ -756,12 +807,15 @@ export class SessionAudio {
           this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
         } else {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
-          if (sound) this.audio.play(sound, { at: tuple(ev.to) });
+          if (sound) {
+            this.audio.play(sound, { at: tuple(ev.to) });
+            this.near.landed(sound, ev.s, ev.from, ev.to, def, this.heads, this.headsNow(poses(), me), now);
+          }
           const ownHit = impactSoundOf(ev.w);
           if (ownHit) this.audio.play(ownHit, { at: tuple(ev.to) });
         }
         const shooter = local(ev.s);
-        if (shooter) this.hitSound([ev.hit], ev.z !== undefined ? [ev.z] : undefined, !!ev.ar, shooter);
+        if (shooter) this.landed(shooter, [ev.hit], ev.z !== undefined ? [ev.z] : undefined, !!ev.ar, ev.q);
         break;
       }
       case 'float': {
@@ -803,7 +857,8 @@ export class SessionAudio {
         // glancing bounce); either way the weapon's own Impact sound (the Weapon Manager's Impact slot) over it.
         const struck = local(ev.hit);
         const at = struck ? undefined : tuple(ev.to);
-        if (ev.hit !== null) this.audio.play('impact.body', { at, gain: struck ? 0.5 : 0.8, ...struck?.from() });
+        if (ev.hit !== null && this.shielded(ev.hit)) this.strikeShield(ev.hit, at, struck, poses, false);
+        else if (ev.hit !== null) this.audio.play('impact.body', { at, gain: struck ? 0.5 : 0.8, ...struck?.from() });
         else if (!ev.b) {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
           if (sound) this.audio.play(sound, { at: tuple(ev.to), gain: 0.8 });
@@ -815,27 +870,32 @@ export class SessionAudio {
       case 'melee': {
         const striker = local(ev.s);
         if (ev.u) {
-          // Punch or kick: a swish, and a meaty thump when it lands (yours swished when you pressed the key; a
-          // further local player's swishes here, on the match's word).
+          // Punch or kick: a swish, and a meaty thump when it lands, on a shield its plate or hide (yours swished when
+          // you pressed the key; a further local player's swishes here, on the match's word).
           const at = poseOf(ev.s);
           const struck = local(ev.hit);
           const hitAt = ev.hit !== null && !struck ? poseOf(ev.hit) : undefined;
           if (striker && striker !== this.mine) this.localStrike(striker);
           else if (!striker && at) this.audio.play('fire.knife', { at, gain: 0.6 });
           if (ev.hit !== null) {
-            this.audio.play('impact.body', hitAt ? { at: hitAt, gain: 0.9 } : { gain: 0.6, ...struck?.from() });
+            if (ev.bl || this.shielded(ev.hit)) this.strikeShield(ev.hit, hitAt, struck, poses, !!ev.bl);
+            else this.audio.play('impact.body', hitAt ? { at: hitAt, gain: 0.9 } : { gain: 0.6, ...struck?.from() });
             this.audio.play('impact.thud', hitAt ? { at: hitAt } : { ...struck?.from() });
-            if (striker) this.audio.play('ui.hit', striker.from());
+            striker?.hits.hit(blowKind(ev.hit, !!ev.bl, this.shielded), [ev.hit]);
           }
           break;
         }
         if (!striker) {
           const at = poseOf(ev.s);
           if (at) this.audio.play('fire.knife', { at });
-          if (at && ev.hit !== null) this.audio.play('knife.hit', { at });
+          if (at && ev.hit !== null) {
+            if (ev.bl || this.shielded(ev.hit)) this.strikeShield(ev.hit, at, local(ev.hit), poses, !!ev.bl);
+            else this.audio.play('knife.hit', { at });
+          }
         } else if (ev.hit !== null) {
-          this.audio.play('knife.hit', striker.from());
-          this.audio.play('ui.hit', striker.from());
+          if (ev.bl || this.shielded(ev.hit)) this.strikeShield(ev.hit, undefined, striker, poses, !!ev.bl);
+          else this.audio.play('knife.hit', striker.from());
+          striker.hits.hit(blowKind(ev.hit, !!ev.bl, this.shielded), [ev.hit]);
         }
         break;
       }
@@ -843,8 +903,7 @@ export class SessionAudio {
         const struck = local(ev.t);
         const at = struck ? undefined : poseOf(ev.t);
         this.audio.play('impact.thud', at ? { at } : { ...struck?.from() });
-        const by = local(ev.s);
-        if (by) this.audio.play('ui.hit', by.from());
+        local(ev.s)?.hits.hit('body', [ev.t]);
         break;
       }
       case 'explode': {
@@ -911,6 +970,7 @@ export class SessionAudio {
         // A team kill: the death sounds only, no kill confirmation.
         const killer = local(ev.killer);
         if (killer && killer !== fallen && !ev.tk) {
+          killer.hits.kill(ev.victim);
           const t = now / 1000;
           killer.recentKills = [...killer.recentKills.filter((k) => t - k < MULTI_KILL_WINDOW), t];
           // Crunchy kill confirmation (GUNPLAY_SPEC §22): short, and each kill in a row climbs a step, so a multi-kill is a rhythm.
@@ -1016,7 +1076,7 @@ export class SessionAudio {
         // A Practice Target rings where it stands; your own hit also sounds the hit marker (a head hit its own), so a
         // hit at 200 m, far past the ring's reach, still tells.
         this.audio.play('impact.metal', { at: this.entityAt(ev.i, 1.2), gain: 0.9 });
-        if (local(ev.s)) this.audio.play(ev.z === 1 ? 'ui.hit.head' : 'ui.hit', local(ev.s)!.from());
+        local(ev.s)?.hits.hit(ev.z === 1 ? 'head' : 'body', []);
         break;
       }
       case 'crack': {
@@ -1094,23 +1154,54 @@ export class SessionAudio {
     }
   }
 
-  /**
-   * Where a shot's round whizzes by a head on this screen (flybyPoint): yours, or on a shared screen any local
-   * player's, but never the shooter's own, nor a round that hit them. The first found: one whizz a shot.
-   */
-  private whizz(ev: Extract<GameEvent, { e: 'shot' }>, me: number, poseOf: (slot: number) => Vec3 | undefined): Vec3 | null {
-    const heads = this.seats.length ? [me, ...this.seats.map((s) => s.slot())] : [me];
-    for (const slot of heads) {
-      if (slot === ev.s || (slot < 0 && slot !== me)) continue;
-      const ear = poseOf(slot);
-      if (!ear) continue;
-      for (let i = 0; i < ev.to.length; i++) {
-        if (ev.hit[i] === slot) continue;
-        const by = flybyPoint(tuple(ev.from), tuple(ev.to[i]!), ear);
-        if (by) return by;
-      }
+  /** Someone else's gun going off (`now`, ms), and its pump or bolt after it: as they are heard from where they are (audio/farShots.ts). */
+  private report(ev: Extract<GameEvent, { e: 'shot' }>, now: number): void {
+    const def = getWeapon(ev.w);
+    const r = this.far.next;
+    r.x = ev.from[0];
+    r.y = ev.from[1];
+    r.z = ev.from[2];
+    r.by = ev.s;
+    r.caption = 'fire.shot';
+    r.after = 0;
+    // A melee weapon's own barrel (the Battle Axe's blunderbuss) has its own report; a second trigger that launches
+    // something sounds like a launcher.
+    const own = ev.alt ? def.view.altShot : undefined;
+    r.id = own ? own.sound : ev.alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(ev.w);
+    const mods = ev.alt ? null : attachmentModsFor(def, ev.s);
+    const charge = ev.alt ? null : chargeVoice(ev.c);
+    r.gain = own ? 1.15 : (charge?.gain ?? mods?.loud ?? 1);
+    r.rate = own ? (own.rate ?? 1) : (charge?.rate ?? 1);
+    r.muffle = !!mods?.muffled;
+    r.reach = mods?.heard ?? 1;
+    r.far = farGunFor(def, r.id);
+    this.far.shot(now);
+    const cycle = def.view.cycle;
+    if (!cycle) return;
+    r.id = cycle.sound;
+    r.caption = 'fire.cycle';
+    r.after = cycle.at;
+    r.gain = r.rate = r.reach = 1;
+    r.muffle = false;
+    r.far = null;
+    this.far.shot(now);
+  }
+
+  /** The heads on this screen, alive, into `heads`: yours, and on a shared one every local player's; how many. */
+  private headsNow(poses: readonly RemotePose[], me: number): number {
+    let n = 0;
+    for (let i = 0; i < poses.length; i++) {
+      const p = poses[i]!;
+      if (!p.alive || !this.localOf(p.slot, me)) continue;
+      const h = (this.heads[n] ??= { slot: 0, x: 0, y: 0, z: 0, feet: 0 });
+      n++;
+      h.slot = p.slot;
+      h.x = p.x;
+      h.y = p.y + STANCES[p.stance === 1 || p.stance === 2 ? p.stance : 0].eye;
+      h.z = p.z;
+      h.feet = p.y;
     }
-    return null;
+    return n;
   }
 
   /**

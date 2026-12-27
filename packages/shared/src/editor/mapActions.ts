@@ -32,6 +32,7 @@ import { newLake } from '../map/lakes.ts';
 import { riverLine, riverUphill } from '../map/rivers.ts';
 import { resolveBackdrop } from '../map/backdrop.ts';
 import { formatTime, timeOfDayApplies } from '../map/timeOfDay.ts';
+import { racePath } from '../map/racePath.ts';
 import { pathGeometry, trackPointAt } from '../map/track.ts';
 import { PATH_STYLES, SetPieceRoleValues, type MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
@@ -48,14 +49,15 @@ import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
-import { groundCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
+import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
 import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
-import { newPath, PATH_GRAB_M, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
+import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
+import { OPENING_REPEATS, repeatOpeningCommand, repeatThingsCommand, type OpeningRepeat, type RepeatCount, type RepeatedThings } from './repeat.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
 import { isLegacyTile } from './tileVariants.ts';
@@ -243,7 +245,10 @@ export class MapActions {
 
   /** The inspector's X / Y / Level (a tile or set piece: cells) or X / Height / Z (a thing: metres), one field at a time; null leaves one. */
   setPosition(id: string, to: readonly (number | null | undefined)[], label = 'Move'): void {
-    for (const axis of [0, 1, 2] as const) {
+    // (In the fields' order; the height of a pickup, a player start and the like last. Moved sideways it stands on what is
+    // there, and a height given holds: 30 cm over a floor. A prop is bedded where it lands, whatever its height was.)
+    const e = this.doc.entities.find((q) => q.id === id);
+    for (const axis of e && e.kind !== 'prop' ? ([0, 2, 1] as const) : ([0, 1, 2] as const)) {
       const v = to[axis];
       if (v === null || v === undefined) continue;
       const why = this.try(label, transformCommand(this.doc, this.sel(id), { set: { id, axis, value: v } } as Transform, this.catalog, this.placeLib));
@@ -261,6 +266,15 @@ export class MapActions {
     if (this.doc.classicStructure.tiles.some((t) => t.id === id)) return { tiles: [id], entities: [] };
     if ((this.doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: [id] };
     return { tiles: [], entities: [id] };
+  }
+
+  /** Several things picked together: tiles, set pieces and things by their ids. Refuses an id the map hasn't got. */
+  private selOf(ids: readonly string[], what: string): Selection {
+    const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
+    const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
+    const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
+    if (missing.length) throw new Error(`nothing to ${what}: ${missing.join(', ')}`);
+    return { tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) };
   }
 
   /** The Set pieces tab's piece, clicked on cell (x, y) of the level being edited (turned by R, the tool's look). */
@@ -681,19 +695,19 @@ export class MapActions {
   }
 
   /**
-   * A new road, street or walk through `points` ([x, z], in order), as the Paths tool's clicks draw one: the first two make
-   * the path, each one after adds a point at its end, on the ground as shown by then (the path so far laid into it). Like a
-   * point moved or added here, each goes exactly where it is told (as with Alt held). Returns its id. Refused, it leaves the
-   * map as it was.
+   * A new road, street or walk (or another `kind` the Paths pane offers) through `points` ([x, z], in order), as the Paths
+   * tool's clicks draw one: the first two make the path, each one after adds a point at its end, on the ground as shown by
+   * then (the path so far laid into it). Like a point moved or added here, each goes exactly where it is told (as with Alt
+   * held). Returns its id. Refused, it leaves the map as it was.
    */
-  drawPath(points: readonly (readonly [number, number])[], look: { style?: MapPath['style']; width?: number } = {}): string {
+  drawPath(points: readonly (readonly [number, number])[], look: { style?: MapPath['style']; width?: number } = {}, kind: PathKind = 'road'): string {
     if (points.length < 2) throw new Error('a path needs 2 points or more');
     points.forEach(([x, z], i) => {
       const by = points.slice(0, i).findIndex((q) => Math.hypot(q[0] - x, q[1] - z) <= PATH_GRAB_M);
       if (by >= 0) throw new Error(`the path has a point at ${r2(x)}, ${r2(z)} already (its point ${by}): a click there takes hold of that one`);
     });
     const floor = this.level * this.doc.classicStructure.levelHeight;
-    const drawn = newPath('road', points.map(([x, z]) => [x, floor, z]), look);
+    const drawn = newPath(kind, points.map(([x, z]) => [x, floor, z]), look);
     const id = drawn.id;
     this.run('Draw path', setPathsCommand(this.doc, [...(this.doc.paths ?? []), { ...drawn, points: points.slice(0, 2).map(([x, z]) => this.pathSpot(x, z, floor)) }]));
     for (const [x, z] of points.slice(2)) this.setPath('Add path point', id, withPathPointAdded(this.path(id), this.path(id).points.length, this.pathSpot(x, z, floor)));
@@ -942,11 +956,7 @@ export class MapActions {
       }
       case 'delete': {
         const ids = targets();
-        const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
-        const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
-        const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
-        if (missing.length) throw new Error(`nothing to delete: ${missing.join(', ')}`);
-        this.delete({ tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) });
+        this.delete(this.selOf(ids, 'delete'));
         return `deleted ${ids.length}`;
       }
       case 'set': {
@@ -1028,16 +1038,21 @@ export class MapActions {
         return `placed ${id}`;
       }
       case 'path': {
-        const style = need(s.style, 'style') as MapPath['style'];
-        if (!PATH_STYLES.includes(style)) throw new Error(`no path style ${String(style)} (${PATH_STYLES.join(', ')})`);
+        // `kind`: the pane's "New path is a". With one the style may be left out (that kind's own; a route has none to see).
+        const kind = (s.kind ?? 'road') as PathKind;
+        if (!Object.hasOwn(NEW_PATHS, kind)) throw new Error(`no kind of path ${String(kind)} (${Object.keys(NEW_PATHS).join(', ')})`);
+        const track = kind === 'race' ? racePath(this.doc) : null;
+        if (track) throw new Error(`the map has its track already (${track.id}): the Paths tool opens that one`);
+        const style = (s.kind === undefined ? need(s.style, 'style') : s.style) as MapPath['style'] | undefined;
+        if (style !== undefined && !PATH_STYLES.includes(style)) throw new Error(`no path style ${String(style)} (${PATH_STYLES.join(', ')})`);
         const width = s.width === undefined ? undefined : Number(s.width);
         if (width !== undefined && !(width >= 0.5 && width <= 30)) throw new Error('a path is 0.5 to 30 m wide');
-        const p = this.path(this.drawPath(need(s.points, 'points') as [number, number][], { style, width }));
+        const p = this.path(this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind));
         const end = (i: number): string => {
           const to = pathEndJoin(this.doc.paths!, p, i);
           return to ? `joined to ${to.on.id}` : 'open';
         };
-        return `${p.id}: ${p.style}, ${p.width} m wide, ${r2(pathGeometry(p).length)} m long, its start ${end(0)}, its end ${end(p.points.length - 1)}`;
+        return `${p.id}: ${kind === 'road' ? p.style : kind}, ${p.width} m wide, ${r2(pathGeometry(p).length)} m long, its start ${end(0)}, its end ${end(p.points.length - 1)}`;
       }
       case 'pathstyle': {
         const paths = this.doc.paths ?? [];
@@ -1189,6 +1204,32 @@ export class MapActions {
         if (!['fit', 'cut', 'none'].includes(g)) throw new Error(`ground has no "${String(g)}" (fit, cut, none)`);
         this.run('Ground', groundCommand(this.doc, id, g, this.placeLib));
         return `${id}: ground ${g}`;
+      }
+      case 'unique': {
+        // One linked copy cut loose: a structure of its own, for the steps after it that are for this copy only.
+        const id = this.buildingOf(target(), 'unique');
+        const r = makeUniqueCommand(this.doc, id, this.placeLib);
+        if ('error' in r) throw new Error(refusalWords('Make unique', r.error));
+        this.run('Make unique', r.command);
+        return `${id}: ${r.def.displayName} (${r.def.id})`;
+      }
+      case 'repeat': {
+        // A wall's opening made again (`edge`, `how`: every, second, opposite, above), or things copied one way (`side`, `times`).
+        if (s.edge !== undefined) {
+          const [x, y, side] = s.edge as [number, number, MapEdge['side']];
+          const how = need(s.how, 'how') as OpeningRepeat;
+          if (!OPENING_REPEATS.includes(how)) throw new Error(`repeat has no "${String(how)}" (${OPENING_REPEATS.join(', ')})`);
+          const r = repeatOpeningCommand(this.doc, { bay: [x, y], side }, Number(s.level ?? this.level), how, this.placeLib);
+          this.run('Repeat', r);
+          const { made, kept } = r as RepeatCount;
+          return `${made} more${kept ? `, ${kept} kept` : ''}`;
+        }
+        const side = need(s.side, 'side') as MapEdge['side'];
+        if (!['N', 'E', 'S', 'W'].includes(side)) throw new Error(`repeat goes N, E, S or W, not "${String(side)}"`);
+        const r = repeatThingsCommand(this.doc, this.selOf(targets(), 'repeat'), side, Number(need(s.times, 'times')), this.placeLib, this.catalog);
+        this.run('Repeat', r);
+        const { made, stopped } = r as RepeatedThings;
+        return `${made} more to the ${{ N: 'north', E: 'east', S: 'south', W: 'west' }[side]}${stopped ? `, then no room: ${stopped}` : ''}`;
       }
       default:
         throw new Error(`unknown step op "${s.op}"`);

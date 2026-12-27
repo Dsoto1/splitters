@@ -12,8 +12,6 @@ import {
   BUILT_MOUNT_BASE,
   CLASS_DEFS,
   CLASS_IDS,
-  DISC_POWERS,
-  DISC_POWER_LABELS,
   classesInPlay,
   QUICK_MESSAGES,
   RECAP_SECONDS,
@@ -45,6 +43,7 @@ import {
   TINY_SIZE,
   FX_JACKPOT,
   FX_PROTECTED,
+  SHIELD_ZONE,
   STATUS_FROZEN,
   HARPOON_PULL_MAX_SECONDS,
   type MatchAward,
@@ -89,14 +88,12 @@ import {
   isCreature,
   zombieLook,
   ZOMBIE_LOOKS,
-  STREAK_REWARDS,
   matchPhysics,
   combatRulesOf,
   matchTeams,
   type Vec3,
   type WeaponDefinition,
   sideShield,
-  SHIELD_ZONE,
   npcLookRole,
   type CreatureModel,
   OBJECTIVE_STATES,
@@ -149,6 +146,7 @@ import {
   mapTerrainMesh,
   environmentShapes,
   mountDamageState,
+  rulesForAgain,
   rulesForTravel,
   rulesFromSetup,
   type MatchSetup,
@@ -210,6 +208,8 @@ import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { PAD, hintMode, lastPadIndex, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
+import { protectedSlots } from './hitMarks.ts';
+import { cuts, drawnZone } from './hitLook.ts';
 import { Seat } from './seat.ts';
 import { type PadChoice, defaultPads, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
 import { PadOwners } from './padOwners.ts';
@@ -316,11 +316,15 @@ import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
+import { statusLines } from './statusLines.ts';
+import { streakLabel } from './streakLabel.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
+import { grazeOf, lineClear } from '../audio/nearMiss.ts';
+import { Surroundings } from '../audio/surroundings.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
@@ -355,8 +359,6 @@ const moveKeys = (): string => {
 
 /** Somebody who sat down in the match and isn't alive after this waits for a round: their view is as good as it gets. */
 const SAT_MS = 700;
-/** Kills this close together escalate the kill marker (and its sound). */
-const MULTI_KILL_MS = 4000;
 /** How near (m) your middle comes to a prize bubble's to find it. */
 const PRIZE_REACH = 1.1;
 /** The view's roll at a full lean (rad, about 4°; Camera shake scales it: lean view in session.ts leanView). */
@@ -588,6 +590,8 @@ export class GameSession {
   /** Tests: hear the room from here instead of from the camera (the e2e flow walks the ear in and out of a room). */
   roomEar: Vec3 | null = null;
   private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
+  /** What a gun outdoors echoes off, by place (audio/surroundings.ts). */
+  private readonly surroundings = new Surroundings((from, dir, max) => this.view.raycastLevel(from, dir, max));
   /** The day cycle's start hour (null: no cycle) and whether its bed is the night's now (null: no cycle). */
   private dayStart: number | null = null;
   private ambienceDark: boolean | null = null;
@@ -629,8 +633,6 @@ export class GameSession {
   /** Last known health fraction of every player and NPC, for the target bar. */
   private readonly hp = new Map<number, number>();
   private rules: MatchRules | null = null;
-  /** Your recent kills (ms), for the multi-kill rhythm of the kill marker. */
-  private killTimes: number[] = [];
   /** Out of play: the kill cam, following someone and the free camera (spectatorCam.ts). */
   private readonly specCam = new SpectatorCam();
   /** Your trigger and sprint before each input goes out (triggerLatch.ts). */
@@ -675,7 +677,6 @@ export class GameSession {
     return targetLabel(name, builtInLook(this.looks.get(target))?.name, !!this.rules && rouletteOn(this.rules));
   }
 
-  /** Hit confirmation on the crosshair for your shot: head, armor or body, told apart by shape (and by sound, in SessionAudio). */
   /** Whose side a sound's maker is on, from the player in `me` (Sound captions: a teammate's caption as friendly). */
   private relationOf(me: () => number): Relation {
     return (slot) => {
@@ -700,19 +701,15 @@ export class GameSession {
     rumble(hitRumble(k.rumble), this.input.padActive, this.input.padChoice);
   }
 
-  /** (`hud`: whose shot it was. Split screen: a further player's own HUD, by the same rule.) */
-  private hitFeedback(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean, hud: Hud = this.hud): void {
+  /** Who your shot hit, by name and health (`hud`: whose shot it was; split screen: a further player's own). Its marker: hud.hitEvent. */
+  private hitFeedback(hits: readonly (number | null)[], hud: Hud = this.hud): void {
     const target = hits.find((h): h is number => h !== null && h !== undefined);
     if (target === undefined) return;
-    const head = zones?.some((z, i) => z === 1 && hits[i] !== null && hits[i] !== undefined) ?? false;
-    // Under spawn protection (its shield takes the round, no damage): a ring, by shape and sound (GUNPLAY_SPEC §21).
-    // A round on a shield's face (zone 4: docs/GUNPLAY_SPEC.md "Shields that block") shows it too: it mostly didn't hurt.
-    const shield = hits.every((h, i) => h === null || h === undefined || this.shieldedSlots.has(h) || zones?.[i] === SHIELD_ZONE);
-    hud.hit(shield ? 'shield' : head ? 'head' : armor ? 'armor' : 'body');
     hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : hud.teamIndex(target));
   }
   /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them show the shield marker. */
   private shieldedSlots = new Set<number>();
+  private readonly guarded = (slot: number): boolean => this.shieldedSlots.has(slot);
   /** Held weapon, life and seat last frame: a change lets a toggled aim go. */
   private aimState = '';
   private outcome: 'victory' | 'defeat' | null = null;
@@ -1194,7 +1191,7 @@ export class GameSession {
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
     this.view.onRewindTick = (at, first) => this.sfx.rewindTick(at, first);
-    this.sfx.shielded = (slot) => this.shieldedSlots.has(slot);
+    this.sfx.shielded = (slot) => (slot === this.slot ? (this.localStatus & FX_PROTECTED) !== 0 : this.guarded(slot));
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
     this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
     if (testMode()) this.captions.log = [];
@@ -1686,6 +1683,11 @@ export class GameSession {
     // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
     // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
     this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
+    this.sfx.outsideAt = (at) => this.surroundings.at(at, performance.now());
+    // Near misses (audio/nearMiss.ts): whether the level lets a round come as far as somebody's head, and how flat one struck.
+    const level = (from: Vec3, dir: Vec3, max: number) => this.view.raycastLevel(from, dir, max);
+    this.sfx.clearLine = (from, to) => lineClear(level, from, to);
+    this.sfx.grazeAt = (from, to) => grazeOf(level, from, to);
     this.opts.audio.roomEcho = (_id, at) => {
       if (!at) return this.listenerRoom.size;
       // (Near the ear that hears it: on a shared screen, the nearest local player's.)
@@ -2847,8 +2849,8 @@ export class GameSession {
     }
     const live = t.liveRules() ?? this.rules;
     if (!live) return;
-    // A new match there: the rules the host saved for the next match go along.
-    const next = rulesForTravel(withPending(live, s.pending), map, s.fill, mode, s.teamSize);
+    // A new match there: the rules the host saved for the next match go along. (`again`: this one once more, just as it was.)
+    const next = again ? rulesForAgain(live, s.pending, s.fill) : rulesForTravel(withPending(live, s.pending), map, s.fill, mode, s.teamSize);
     t.notice(travelNotice(map.metadata.name, next.rules.mode));
     this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) }, again };
     window.setTimeout(() => this.exit('travel'), 1200);
@@ -3376,6 +3378,7 @@ export class GameSession {
         this.ambienceDark = this.dayStart !== null ? cricketsAt(this.dayStart) : null;
         this.ambience = new AmbienceBed(this.opts.audio, this.dayStart !== null ? { ...loaded.map, timeOfDay: this.dayStart } : loaded.map);
         this.rooms.clear();
+        this.surroundings.clear(resolveBackdrop(loaded.map).scenery);
         this.listenerRoom.reset();
         for (const r of this.seatRooms) r.reset();
         if (typeof this.opts.audio.want === 'function') {
@@ -3661,7 +3664,7 @@ export class GameSession {
         if (this.local) this.local.zones = this.zones;
         this.localStatus = msg.players.find((p) => p.s === this.slot)?.fx ?? 0;
         this.localShieldLeft = msg.players.find((p) => p.s === this.slot)?.sw;
-        this.shieldedSlots = new Set(msg.players.filter((p) => p.s !== this.slot && ((p.fx ?? 0) & FX_PROTECTED) !== 0).map((p) => p.s));
+        this.shieldedSlots = protectedSlots(msg.players);
         if (this.classesOn) {
           // Players held back from this snapshot (far away in a big match) keep the class they had.
           const kept = msg.hold ? [...this.classOf].filter(([slot]) => msg.hold!.includes(slot)) : [];
@@ -3739,6 +3742,9 @@ export class GameSession {
         const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
           if (ev.e === 'spawn') this.riderPlacement.forget(ev.s);
+          // (Back in play: the box about your death goes here too. Down and back between two pictures, the page behind another
+          // tab, the loop below never saw you out of play, and the box stayed up for the whole new life.)
+          if (ev.e === 'spawn' && ev.s === this.slot) this.hideRecap();
           // Random characters: this life's look (the roster has the one they had when it was sent).
           if (ev.e === 'spawn' && this.rouletteHud) {
             // Roulette: this life's roll (a tiny body is drawn and predicted smaller), and the cards it is dealt next,
@@ -3776,7 +3782,11 @@ export class GameSession {
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
           if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
-          for (const o of this.others) o.event(ev);
+          this.hud.hitEvent(ev, this.slot, this.guarded);
+          for (const o of this.others) {
+            o.event(ev);
+            o.seat.hud.hitEvent(ev, o.slot, this.guarded);
+          }
           if (ev.e === 'hurt') this.hurtMoment(ev);
           if (ev.e === 'shot') {
             const def = CORE_WEAPONS[ev.w];
@@ -3831,6 +3841,8 @@ export class GameSession {
               }, to, true);
               const victim = ev.hit[i] ?? null;
               const zone = ev.z?.[i] ?? 0;
+              // (Asked now, not as it lands: hitLook.ts.)
+              const look = drawnZone(victim, zone, this.guarded);
               if (victim === this.slot) {
                 this.hurtFrom = { x: eye.x, z: eye.z, at: performance.now() };
                 this.lastHitBy = { slot: ev.s, from: eye, at: performance.now() };
@@ -3846,10 +3858,10 @@ export class GameSession {
               if (own) {
                 // Land the hit when your round gets there (it left the muzzle about one round trip ago).
                 const dist = Math.hypot(to.x - eye.x, to.y - eye.y, to.z - eye.z);
-                if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength, def }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
+                if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone: look, strength, def }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
                 return;
               }
-              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}), ...(ev.c !== undefined ? { charge: ev.c } : {}) }), [eye, to], true);
+              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone: look, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}), ...(ev.c !== undefined ? { charge: ev.c } : {}) }), [eye, to], true);
             });
             // Rounds that went through a surface or glanced off it leave their mark there too. Yours: the match's word
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
@@ -3857,7 +3869,7 @@ export class GameSession {
             const fresh = own ? own.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, performance.now()) : null;
             for (const to of fresh ?? marks) this.eventFx.add(() => this.view.landRound({ eye, to, victim: null, zone: 0, strength, def }), to, false);
             if (mine) {
-              this.hitFeedback(ev.hit, ev.z, !!ev.ar);
+              this.hitFeedback(ev.hit);
             } else {
               // Only the gun that fired kicks and flashes: they may have swapped since, or have fired a mounted launcher (view.holds).
               const shows = !def || this.view.holds(ev.s, def);
@@ -3877,6 +3889,7 @@ export class GameSession {
             const to = { x: ev.to[0], y: ev.to[1], z: ev.to[2] };
             const strength = Math.min(2.5, Math.max(0.6, (def?.damage ?? 20) / 25));
             const zone = ev.z ?? 0;
+            const look = drawnZone(ev.hit, zone, this.guarded);
             if (ev.hit === this.slot) {
               this.hurtFrom = { x: from.x, z: from.z, at: performance.now() };
               this.kickMe(def, from);
@@ -3893,23 +3906,21 @@ export class GameSession {
             const hit = ev.hit;
             if (fresh) {
               for (const p of fresh) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength, def }), p, false);
-              if (hit !== null) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength, def }), to, false);
+              if (hit !== null) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone: look, strength, def }), to, false);
             } else {
               for (const p of marks) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength, def }), p, false);
               // Your own misses already landed where your predicted round hit the level.
-              if (!ev.gone && (hit !== null || !own)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength, def }), to, false);
+              if (!ev.gone && (hit !== null || !own)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone: look, strength, def }), to, false);
             }
-            if (mine) this.hitFeedback([ev.hit], [zone], !!ev.ar);
+            if (mine) this.hitFeedback([ev.hit]);
           } else if (ev.e === 'land') {
             // A projectile with no blast landed (the Blaster X-42's bolt, a nail, an arrow): its impact.
             const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
             if (ev.hit === this.slot) this.hurtFrom = { x: from.x, z: from.z, at: performance.now() };
             const to = { x: ev.to[0], y: ev.to[1], z: ev.to[2] };
-            const land = { look: PROJECTILE_VISUALS[ev.v], from, to, victim: ev.hit, bounce: !!ev.b };
+            const land = { look: PROJECTILE_VISUALS[ev.v], from, to, victim: ev.hit, bounce: !!ev.b, shield: drawnZone(ev.hit, 0, this.guarded) === SHIELD_ZONE };
             this.eventFx.add(() => this.view.projectileLand(land), to, false);
           } else if (ev.e === 'melee') {
-            // (On a shield's face: the shield marker, as for a round.)
-            if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
             this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
             const from = this.view.chestOf(ev.s) ?? (ev.s === this.slot ? this.view.cameraPosition() : null);
@@ -3918,7 +3929,7 @@ export class GameSession {
               const len = Math.hypot(d.x, d.z) || 1;
               const dir = { x: d.x / len, y: 0.1, z: d.z / len };
               // Fists draw no blood, just the hit flash.
-              const bleeds = !ev.u && !ev.bl;
+              const bleeds = cuts(ev, this.guarded);
               const victim = ev.hit!;
               this.eventFx.add(() => {
                 if (bleeds) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(victim));
@@ -3927,8 +3938,6 @@ export class GameSession {
               this.view.pushPlayer(ev.hit!, { x: dir.x * 4, y: 1.5, z: dir.z * 4 });
               this.view.flinchPlayer(ev.hit!, dir, ev.u === 1 ? 1 : 0, ev.u === 1 ? 1 : 1.8);
             }
-          } else if (ev.e === 'knock') {
-            if (ev.s === this.slot) this.hud.hit();
           } else if (ev.e === 'reel') {
             // A harpoon's line (the Harpoon Bolter's pull, shared sim/reel.ts), drawn as the Grapple Hook's rope: from
             // the shooter's muzzle to the one reeled in, following both, gone when the reel ends.
@@ -4043,13 +4052,6 @@ export class GameSession {
             // Your assist: a quiet note (hud.assistNote), nothing more mid-match.
             if (ev.as?.includes(this.slot) && ev.killer !== this.slot && !ev.tk && msg.phase === 'playing') this.hud.assistNote();
             if (ev.victim === this.slot && ev.killer !== null && ev.killer !== this.slot && this.local && msg.phase === 'playing') this.startKillCam(ev.killer, ev.weapon);
-            // A team kill confirms nothing: no kill marker, no multi-kill.
-            if (ev.killer === this.slot && ev.victim !== this.slot && !ev.tk) {
-              // Kill confirmation (GUNPLAY_SPEC §22): a sharper marker that escalates with kills in a row.
-              const t = performance.now();
-              this.killTimes = [...this.killTimes.filter((k) => t - k < MULTI_KILL_MS), t];
-              this.hud.killConfirm(this.killTimes.length);
-            }
             const at = this.view.chestOf(ev.victim);
             const bled = this.view.bloodKind(ev.victim);
             const hs = !!ev.hs;
@@ -4074,6 +4076,7 @@ export class GameSession {
             this.outcome = ev.outcome ?? null;
             this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
             this.winWhy = endReason(ev, this.allied);
+            let hold = false;
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
             if (summary && !this.spectator) {
@@ -4088,13 +4091,14 @@ export class GameSession {
               // scoreboard and its awards up a little longer first.
               // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
               // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
-              const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
+              hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
               if (p && this.progressScreen) this.progress = { p, result: summary.result, turn: new CardTurn(performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0), voting ? performance.now() : null) };
               if (hold) {
                 this.cardHold = true;
                 (this.opts.transport as LocalTransport).holdBetween();
               }
             }
+            if (!hold && !voting && this.opts.transport instanceof LocalTransport) this.opts.transport.heardEnd();
             // Hosting online: vouch for the signed-in friends in the match (player profiles, Phase 4).
             this.vouchForFriends(ev);
           } else if (ev.e === 'round_start') {
@@ -4187,6 +4191,10 @@ export class GameSession {
             if (ev.s === this.slot) this.hud.showMessage('Your shield broke', 2);
           }
         }
+        // Your hits in this message, heard now that all of it is known (a kill says its own: hitCues.ts).
+        this.sfx.settle(performance.now());
+        // (And seen, each player's on their own crosshair: hitMarks.ts.)
+        for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.settleHits(performance.now());
         break;
       }
       case 'host':
@@ -4754,7 +4762,7 @@ export class GameSession {
       knowsShoulder: () => this.knowsShoulder,
       muted: (slot) => this.mutedSlot(slot),
       health: (slot) => this.hp.get(slot),
-      hitFeedback: (hud, hits, zones, armor) => this.hitFeedback(hits, zones, armor, hud),
+      hitFeedback: (hud, hits) => this.hitFeedback(hits, hud),
       sizeOf: (slot) => this.sizeOf(slot),
       captions: (box: HTMLElement, who: CaptionEar) => {
         const c = new SoundCaptions(this.opts.audio, this.relationOf(() => who.self()), () => box, undefined, who);
@@ -5178,25 +5186,6 @@ export class GameSession {
     });
   }
 
-  /** Your class and its ability (G), and a power disc you hold, for the HUD. */
-  private classStatusLines(): { text: string; color: string }[] {
-    const out: { text: string; color: string }[] = [];
-    const disc = this.myDisc;
-    if (disc) out.push({ text: `${DISC_POWER_LABELS[DISC_POWERS[disc[0]!] ?? 'fast'].toUpperCase()} ×${disc[1]}`, color: '#5ff2ff' });
-    const cl = this.myClass;
-    if (!cl) return out;
-    const def = CLASS_DEFS[CLASS_IDS[cl[0]!] ?? 'rocketeer'];
-    const pct = cl[2]!;
-    const active = cl[3] === 1;
-    let ability = '';
-    if (def.ability === 'sentry') ability = this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY (${hintKey('throw')})` : `SENTRY ${pct}%`;
-    else if (def.ability === 'overcharge') ability = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY (${hintKey('throw')})` : `OVERCHARGE ${pct}%`;
-    else if (def.ability === 'cloak') ability = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}% (${hintKey('throw')})`;
-    const next = cl[1] !== cl[0] ? ` → ${CLASS_DEFS[CLASS_IDS[cl[1]!] ?? 'rocketeer'].name.toUpperCase()} NEXT` : '';
-    out.push({ text: `${def.name.toUpperCase()}${ability ? ` · ${ability}` : ''}${next}`, color: active ? '#ffd24a' : '#cfe8ff' });
-    return out;
-  }
-
   private npcLook(id: number): { color: string; scale: number; size: number; label: string; creature?: CreatureModel; zombie?: boolean; look?: string } | undefined {
     const info = this.npcInfo.get(id);
     if (!info || !this.map) return undefined;
@@ -5256,6 +5245,7 @@ export class GameSession {
       const left = sc.timerLeft(t, now);
       return `${map.logic.timers[t[0]]?.name ?? 'Timer'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }));
+    this.hud.shareMapLines();
 
     // Use prompt: get out, get in, or the button or door in front of the player (usePrompt.ts: one rule for every
     // player on the screen).
@@ -5375,13 +5365,6 @@ export class GameSession {
     this.view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
     this.hud.setSpectating(`Watching ${this.hud.name(watch.slot)}`, hint(false));
     return pose;
-  }
-
-  /** "STREAK 4 · Supply Pulse at 5", while streaks are on and you have one. */
-  private streakLabel(): string {
-    if (!this.streak || this.rules?.killstreaks === false) return '';
-    const next = STREAK_REWARDS.find((r) => r.kills > this.streak);
-    return `STREAK ${this.streak}${next ? ` · ${next.name} at ${next.kills}` : ''}`;
   }
 
   /**
@@ -6266,8 +6249,8 @@ export class GameSession {
       this.input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
-      this.hud.setStatusLines(this.classStatusLines());
-      this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
+      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: hintKey }));
+      this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, this.rules), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
       this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));
       this.input.respawnAsked = false;

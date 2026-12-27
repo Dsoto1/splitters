@@ -515,7 +515,9 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
 - `path` draws a new road, street or walk: `style` (`asphalt`, `concrete`, `cobble`, `flagstone`, `gravel`, `dirt`, `sand`,
   `planks` or `brick`), `width` in metres (3 if not said) and `points` ([x, z], two or more, in order), as the Paths tool's
   clicks draw it: the first two make the path, each one after adds a point at its end, on the ground as shown by then. The
-  answer gives its id, its length and which paths its ends are joined to (`open`: none). Refused: a point within a metre of
+  answer gives its id, its length and which paths its ends are joined to (`open`: none). `kind` is the pane's "New path is a":
+  `road` (if not said), `race` (the track, one a map), `route` (a guide line for bots at the wheel and NPCs, never drawn) or
+  `river`; with a kind `style` may be left out (its own). Refused: a point within a metre of
   an earlier one of its own (a click there takes hold of that one). Later steps find it by its style and place (`find`).
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
@@ -549,6 +551,15 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   it follows from then on) or `"free"` (at `y` metres, or where it stands); `ground` is `"fit"`, `"cut"` or `"none"`. A
   shipped piece without a tile (a porch, a bandstand, a corner tower) takes `"free"`, the Height (m) on its card; one with
   rooms or stairs has neither: its tiles would stay behind.
+
+- `unique`: Make unique on a linked copy, named by `id` or `find` (where several copies of one piece stand, `at` says which):
+  it gets a structure of its own, and the steps after it for that copy change it alone (docs/STRUCTURE_DESIGNER.md 6). The only
+  copy of a structure, and a map with 64 set pieces of its own, are refused.
+- `repeat` (docs/MAPMAKER_BLOCKS.md 1.2): a wall's opening again, or things so many times one way. With `edge` ([x, y, side],
+  and `level`) and `how`: `every` or `second` (each free bay of its wall, or every second one counted from it), `opposite`
+  (straight across, those like it along the wall too) or `above` (the storeys above). With `id`, `find`, `ids` or `findAll`,
+  `side` (N, E, S, W) and `times` (1 to 24): that many copies, each touching the one before it. It says how many went in, and
+  what stopped it when the room ran out.
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

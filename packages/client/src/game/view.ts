@@ -2273,6 +2273,8 @@ export class GameView {
       seat.cockpitInteriorRef?.update(null, null, null);
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
+      // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
+      for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
       seat.camera.dispose();
       seat.gone = true;
@@ -3446,8 +3448,8 @@ export class GameView {
     }
   }
 
-  /** Ray test against the level's static shapes (null before the map is built). */
-  raycastLevel(from: Vec3, dir: Vec3, maxDist: number): { dist: number; normal: Vec3 } | null {
+  /** Ray test against the level's static shapes (null before the map is built): `box`, a level box; `surface`, a tree or a rock; neither, the ground. */
+  raycastLevel(from: Vec3, dir: Vec3, maxDist: number): { dist: number; normal: Vec3; box?: unknown; surface?: unknown } | null {
     return this.physics?.raycast(from, dir, maxDist) ?? null;
   }
 
@@ -3569,7 +3571,7 @@ export class GameView {
   landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; def?: WeaponDefinition }): HoleRef | null {
     const look = o.def?.view.impact;
     if (look) {
-      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim });
+      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim, ...(o.zone === SHIELD_ZONE ? { shield: true } : {}) });
       return null;
     }
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
@@ -3594,13 +3596,7 @@ export class GameView {
       }
     }
     if (o.victim !== null && o.zone === SHIELD_ZONE) {
-      // On a shield's face (docs/GUNPLAY_SPEC.md "Shields that block"): its material's strike, no blood (a cowhide
-      // shield's as wood's, the rest metal's). Calm under Reduce flashing as any surface's.
-      const calm = reduceFlashing();
-      const code = this.avatars.get(o.victim)?.shieldCode;
-      const style = impactStyle(code && weaponByCode(code)?.id === 'core.zulu_shield' ? 'wood' : 'metal');
-      this.impacts.wallImpact(o.to, { x: -dir.x, y: -dir.y, z: -dir.z }, Math.min(1.2, 0.6 + o.strength * 0.3), { ...style, hole: false, calm });
-      if (!calm || style.sparks === 0) this.accent(style.accent, o.to, { x: -dir.x, y: -dir.y, z: -dir.z });
+      this.shieldStrike(o.victim, o.to, dir, o.strength);
       return null;
     }
     if (o.victim !== null) {
@@ -3649,12 +3645,25 @@ export class GameView {
   }
 
   /**
+   * A hit on a shield's face (docs/GUNPLAY_SPEC.md "Shields that block"), or on spawn protection (hitLook.ts): its
+   * material's strike, no blood (a cowhide shield's as wood's, the rest metal's). Calm under Reduce flashing as any surface's.
+   */
+  private shieldStrike(victim: number, at: Vec3, dir: Vec3, strength: number): void {
+    const calm = reduceFlashing();
+    const code = this.avatars.get(victim)?.shieldCode;
+    const style = impactStyle(code && weaponByCode(code)?.id === 'core.zulu_shield' ? 'wood' : 'metal');
+    const back = { x: -dir.x, y: -dir.y, z: -dir.z };
+    this.impacts.wallImpact(at, back, Math.min(1.2, 0.6 + strength * 0.3), { ...style, hole: false, calm });
+    if (!calm || style.sparks === 0) this.accent(style.accent, at, back);
+  }
+
+  /**
    * A projectile with no blast of its own landed (protocol `land`; projectileLand.ts has each look's style): the Blaster
    * X-42's energy splash and scorch, a nail's or arrow's mark as a round of its weight, a slime's splat; on a body its
-   * blood and hit puff. Calm under Reduce flashing (an unlit, dimmer, slower puff, fewer sparks). Returns what it drew
+   * blood (`shield`: a strike instead) and hit puff. Calm under Reduce flashing (an unlit, dimmer, slower puff, fewer sparks). Returns what it drew
    * (tests and the flicker check): 'surface', 'body' or null.
    */
-  projectileLand(o: { look: ProjectileVisual | undefined; from: Vec3; to: Vec3; victim: number | null; bounce?: boolean }): 'surface' | 'body' | null {
+  projectileLand(o: { look: ProjectileVisual | undefined; from: Vec3; to: Vec3; victim: number | null; bounce?: boolean; shield?: boolean }): 'surface' | 'body' | null {
     const style = landStyle(o.look, reduceFlashing());
     if (!style) return null;
     this.landsDrawn++;
@@ -3662,7 +3671,10 @@ export class GameView {
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
     if (o.victim !== null) {
-      if (style.body.blood > 0) this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
+      if (style.body.blood > 0) {
+        if (o.shield) this.shieldStrike(o.victim, o.to, dir, style.body.blood);
+        else this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
+      }
       const g = style.body.glow;
       if (g) this.impacts.puff(o.to, g.hex, g.size, g.life, g.rise, g.glow);
       return 'body';

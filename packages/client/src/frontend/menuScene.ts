@@ -99,7 +99,7 @@ export class MenuScene {
   /** The shot's own turn (HERO_YAW, HERO_YAW_SELECT or, at once, HERO_YAW_STAGE), eased toward `baseGoal` with the camera. */
   private baseYaw = HERO_YAW;
   private baseGoal = HERO_YAW;
-  /** The Armory (armory.ts) shows a weapon on the plinth: the heroes (the one shown and any fading out) are hidden meanwhile. */
+  /** The Armory (design/weaponStage.ts) has a weapon on the stage: the heroes (the one shown and any fading out) are hidden meanwhile. */
   hideHero = false;
   private readonly stage: TransformNode;
   /** The floor and the plinth: the scene's own shots have them, the character page's stage (a picture of the page's) doesn't. */
@@ -444,14 +444,14 @@ export class MenuScene {
    * Where the hero stands on screen: beside the home menu, or pushed right of a wide panel; or ('stage') where `stand` says, alone on a
    * see-through canvas: the character page's painting, ring and shadow stand behind it.
    */
-  setShot(shot: 'home' | 'side' | 'armory' | 'stage', stand: (() => Stand | null) | null = null): void {
+  setShot(shot: 'home' | 'side' | 'stage', stand: (() => Stand | null) | null = null): void {
     this.setStage(shot === 'stage' ? stand : null);
     if (shot === 'stage') {
       this.baseYaw = this.baseGoal = HERO_YAW_STAGE;
       return;
     }
-    // Looking down -Z, screen right is world -X: a positive target x puts the hero right of centre (the Armory: closer, at a weapon's height).
-    this.goal = shot === 'home' ? { x: 0.2, tx: 0.55, y: 1.3, ty: 1.02, z: 3.3 } : shot === 'side' ? { x: 1.5, tx: 1.85, y: 1.15, ty: 0.95, z: 4.4 } : { x: 0.7, tx: 0.95, y: 1.3, ty: 1.12, z: 2.4 };
+    // Looking down -Z, screen right is world -X: a positive target x puts the hero right of centre.
+    this.goal = shot === 'home' ? { x: 0.2, tx: 0.55, y: 1.3, ty: 1.02, z: 3.3 } : { x: 1.5, tx: 1.85, y: 1.15, ty: 0.95, z: 4.4 };
     this.baseGoal = shot === 'home' ? HERO_YAW : HERO_YAW_SELECT;
   }
 

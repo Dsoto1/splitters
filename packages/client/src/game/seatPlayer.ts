@@ -1,5 +1,5 @@
 import { takeLifeFacing } from './lifeFacing.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, raisableShield, sideShield, weaponByCode } from '@tiletrigger/shared';
+import { BUILT_MOUNT_BASE, BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, JET, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, raisableShield, sideShield, weaponByCode } from '@tiletrigger/shared';
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
@@ -10,6 +10,8 @@ import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { ownLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
+import { statusLines } from './statusLines.ts';
+import { streakLabel } from './streakLabel.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
 import { mapBlips } from './empOut.ts';
@@ -102,7 +104,7 @@ export interface SeatHost {
   muted(slot: number): boolean;
   health(slot: number): number | undefined;
   /** A hit of this seat's own shot, on their HUD (the first player's rule: head, armor, a shield's ring; the target's name and health). */
-  hitFeedback(hud: Hud, hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean): void;
+  hitFeedback(hud: Hud, hits: readonly (number | null)[]): void;
   /** A player's size as the match plays it (their character's, Roulette's tiny roll): their eye and body follow it. */
   sizeOf(slot: number): number;
   /** Their own Sound captions, in their view's HUD, measured from them (soundCaptions.ts). */
@@ -168,11 +170,15 @@ export class SeatPlayer {
   private shieldLeft: number | undefined;
   /** This seat's class as the host has it (current, next, ability…), Classes only. */
   private myClass: readonly number[] | null = null;
+  /** Disc Arena: their power disc and its throws left (PrivateState.dp). */
+  private myDisc: readonly number[] | null = null;
   /** Their own low-health warning, damage numbers, UAV and jam seconds, and the mode's HUD (objectives, markers). */
   private readonly lowHealth = new LowHealthWarning();
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
+  /** Their kill streak. */
+  private streak = 0;
   /** Seconds until their respawn key works again (PrivateState `rw`), 0: it does; the line says so once it is pressed. */
   respawnIn = 0;
   private readonly respawnWait = new RespawnWait();
@@ -385,6 +391,7 @@ export class SeatPlayer {
     // Classes: the class screen comes up as they sit down, and each time they die.
     const input = this.seat.input;
     this.myClass = null;
+    this.myDisc = null;
     if (input) {
       input.classCount = slot >= 0 && this.host.classesOn() ? CLASS_IDS.length : 0;
       input.classMenu = input.classCount > 0;
@@ -475,8 +482,10 @@ export class SeatPlayer {
     }
     this.shieldLeft = me.sw;
     this.myClass = s.me?.cl ?? null;
+    this.myDisc = s.me?.dp ?? null;
     this.uav = s.me?.uv ?? 0;
     this.jam = s.me?.jm ?? 0;
+    this.streak = s.me?.ks ?? 0;
     this.respawnIn = s.me?.rw ?? 0;
     this.damageNumbers.take(s.me?.dd, performance.now());
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
@@ -624,8 +633,8 @@ export class SeatPlayer {
       const hits = ev.hit;
       const def = CORE_WEAPONS[ev.w];
       if (ev.s === me) {
-        // Their hit, on their crosshair (the first player's rule: session.ts hitFeedback).
-        this.host.hitFeedback(hud, hits, ev.z, !!ev.ar);
+        // Whom they hit (the marker on their crosshair: hud.hitEvent, told by the session).
+        this.host.hitFeedback(hud, hits);
         // Their grapple launcher shows its claw gone until it can fire again (view.spent), as the first player's.
         if (def?.grapple && def.view.spent) this.onView((view) => view.spendViewmodel(def, (def.fireIntervalTicks / TICK_RATE) * 1000));
       } else if (hits.includes(me)) {
@@ -637,7 +646,7 @@ export class SeatPlayer {
     } else if (ev.e === 'impact') {
       // A round that was still flying landed: their hit (before, only a hit within the round's first moment showed
       // on their crosshair: past about 15 m there was no marker), or the round that hit them.
-      if (ev.s === me) this.host.hitFeedback(hud, [ev.hit], [ev.z ?? 0], !!ev.ar);
+      if (ev.s === me) this.host.hitFeedback(hud, [ev.hit]);
       else if (ev.hit === me) {
         this.hurtFrom = { x: ev.from[0], z: ev.from[2], at: performance.now() };
         this.kickMe(CORE_WEAPONS[ev.w], this.hurtFrom);
@@ -1044,6 +1053,9 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
+    // (The first player's lines, session.ts: what runs out for them, their streak, their power disc and their class.)
+    hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!host.mounts()?.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: padKey }));
+    hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, host.rules()), local.power);
     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
     input.respawnAsked = false;
     hud.setStatus(phase, host.timeLeft(), local.alive || this.spectator, host.winner(), null, host.winWhy?.() ?? null, local.health > 0);

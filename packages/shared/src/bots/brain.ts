@@ -2,7 +2,7 @@ import type { LookHitbox } from '../sim/hitbox.ts';
 import { HIGH_GROUND } from './height.ts';
 import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
-import { crossable } from '../nav/crossable.ts';
+import { bodyCrosses, crossable } from '../nav/crossable.ts';
 import type { Disc } from '../nav/clearWay.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
@@ -10,8 +10,8 @@ import { parkourAlong, parkourInput, stillOver, type ParkourKind, type ParkourLi
 import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, type PlayerInput } from '../sim/movement.ts';
-import { SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
+import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, ladderAt, type PlayerInput } from '../sim/movement.ts';
+import { MANTLE, SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
 import type { Ladder } from '../sim/movement.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
@@ -342,6 +342,8 @@ export interface BotWorldView {
   hulls?: readonly MountView[] | undefined;
   /** Whether a body standing at `p` would be out of its depth (water, lava); left out on a map without liquids. */
   deepAt?: ((p: Vec3) => boolean) | undefined;
+  /** Whether feet at `p` would stand in lava; left out on a map without any. */
+  burnsAt?: ((p: Vec3) => boolean) | undefined;
   /** Routes and roads a bot driving a vehicle follows when one runs its way (guides.ts). */
   guides?: readonly Guide[];
   /** The seat the bot is in, if any. */
@@ -508,6 +510,20 @@ const RUN_TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2] as const;
 const FALL_HURTS = 5;
 /** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
 const HOLE_AHEAD = [0.6, 1.1] as const;
+/** How far down (m) from half a metre over the feet lava's floor is looked for (BotBrain.offLiquid). */
+const LAVA_LOOK = 20;
+/** Seconds under water after which a bot swims up for air: drowning starts at BREATH_SECONDS, and from a deep bed the way up takes a few. */
+const UP_FOR_AIR = 8;
+/**
+ * A bot in a fight that comes this near its depth (m) makes out of the water, for a place with next to none (ASHORE_DRY),
+ * until it stands in no more than ASHORE_DEPTH of it; and from there it takes no step back in. (At the very edge of its
+ * depth it went in and out several times a second.)
+ */
+const DEPTH_SPARE = 0.15;
+const ASHORE_DEPTH = 0.5;
+const ASHORE_DRY = 0.25;
+/** Within this share of its gun's good range (botRange) a foe over the water is fought from the bank. */
+const OVER_WATER = 1.3;
 /** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
 const HOLE_MARGIN = 0.3;
 const PATH_REFRESH_TICKS = TICK_RATE / 2;
@@ -622,14 +638,25 @@ const RIDE_DUCK_UP = TICK_RATE * 0.4;
 const NO_FIT_SECONDS = 20;
 /** A route search between ends this far apart (m) is a long one: the tick has only a few of those (fix 8; NavWorld.takeLongSearch). */
 const LONG_SEARCH = 150;
+/** The ledges a bot off the navmesh climbs onto it by (m over its feet): higher than a step, and within the mantle's reach with a little to spare. */
+const CLIMB_FROM = 0.6;
+const CLIMB_ONTO = MANTLE.reachGround - 0.1;
 /** A vehicle fit check not done in this long (s; the tick's budget kept going to others) is dropped (fix 8). */
 const FIT_CHECK_SECONDS = 3;
 /** At the wheel, the route ahead is checked for fit (routeFits) this far (m) on each new route. */
 const FIT_AHEAD = 80;
+/** Round this many places too narrow for a vehicle a driver looks for a way (roundNarrow), each kept off by the vehicle's half width and this much more (m). */
+const NARROW_TRIES = 3;
+const NARROW_CLEAR = 1;
+/** A drive worth it is at most this many times the straight line long. */
+const DRIVE_DETOUR = 1.5;
 /** At the wheel, a refreshed route's check (mountedFit) is dropped, and the route planned again, once the vehicle is this far (m) from where it was planned. */
 const MOUNTED_FIT_DRIFT = 12;
 /** A bot gets out of a vehicle (not burning or about to blow) on or over water (MountView.overWater) only once it has wanted out this long (s). */
 const EXIT_GROUND_WAIT = 8;
+/** Round something in the way on water (roundOnWater): this far (m) on an open heading, for this long at most (s). */
+const WATER_ROUND = 14;
+const WATER_ROUND_SECONDS = 5;
 /** A pickup a bot got stuck going for is left alone this long (s). */
 const PICKUP_GIVE_UP_SECONDS = 90;
 /** High ground (fix 6): a taste for it from which a bot claims its perch and holds it on arrival, and how long (s, before its aggression). */
@@ -685,6 +712,12 @@ const LANE_FROM = 50;
  */
 const ROUTE_FROM = 25;
 const STAGE_RADIUS = 6;
+/**
+ * How far (m) from the platform's middle the bots' map may have put an end of a lift's ride: the link's reach
+ * (movers.ts liftLinks: 2.5 m each way) and a cell more. 2.6 missed the landings of Neon Spire's three lifts, which lie
+ * 2.60 m off: their bots stepped on, walked off the other side and stood under the landing.
+ */
+const LIFT_ENDS = 3;
 /** Seconds a bot waits at a lift for the platform before it looks for another way (liftWait). */
 const LIFT_PATIENCE = 6;
 const VEHICLE_MEMORY = 12;
@@ -719,6 +752,10 @@ const SLAB_HOLD = 120;
 const SLAB_DRIFT = 0.35;
 /** A ladder's ledge (NavWorld.ledges) counts as reached this near its middle (m). */
 const LEDGE_RADIUS = 0.2;
+/** How far ahead (m) a rail before a ladder's head is looked for (railAtHead): a body stands 0.4 m off what holds it up. */
+const RAIL_AHEAD = 0.9;
+/** Where over that rail it comes down (m before the ladder's rungs): clear of the rail, and within what they catch (sim/movement.ts ladderAt: 0.75). */
+const RUNGS_CATCH = 0.55;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
 /** In front of a ladder's rungs (at least this far out from them, m) and within their width and this much (movement.ts ladderAt takes hold up to 0.2 beside them): from there the way in is the way up. */
@@ -798,6 +835,22 @@ function beforeRungs(l: Ladder, p: Vec3): boolean {
   const fx = Math.sin(l.yaw);
   const fz = Math.cos(l.yaw);
   return dx * fx + dz * fz > RUNGS_OUT && Math.abs(dx * fz - dz * fx) < l.width / 2 + RUNGS_SIDE;
+}
+
+/** Just enough of the forward or back key to climb with (movement.ts: over 0.3; the pace is the same), so that the other key can hold the middle. */
+const RUNG_KEY = 0.35;
+/**
+ * The keys (forward, right) that take a body up a ladder's rungs (`up`: looking towards them) or down them, looking `yaw`, and keep it in their
+ * middle: the sideways part of both keys moves it along them (movement.ts), and out of their width it falls.
+ */
+function rungKeys(l: Ladder, p: Vec3, yaw: number, up: boolean): [number, number] {
+  const sin = Math.sin(yaw - l.yaw);
+  const cos = Math.cos(yaw - l.yaw);
+  const beside = (p.x - l.pos.x) * Math.cos(l.yaw) - (p.z - l.pos.z) * Math.sin(l.yaw);
+  // (Looking away from the rungs, walking on climbs down as backing off does.)
+  const forward = up || cos > 0.25 ? RUNG_KEY : -RUNG_KEY;
+  // (Looking along the wall, neither key sideways: the look's own turning brings it back.)
+  return [forward, Math.abs(cos) < 0.1 ? 0 : clamp((clamp(-2 * beside, -0.5, 0.5) - forward * sin) / cos, -1, 1)];
 }
 
 /** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.6 at the spot. */
@@ -1106,8 +1159,8 @@ export class BotBrain {
   private bailedOut = false;
   /** Where its order goal was at the last think (does it move?). */
   private readonly lastOrder: Vec3 = { x: 1e9, y: 0, z: 1e9 };
-  /** Getting off a cut-off patch of navmesh (planEscape): the place across, the goal it is for, until when it tries. */
-  private escape: { across: Vec3; goal: Vec3; until: number } | null = null;
+  /** Getting off a cut-off patch of navmesh (planEscape), or up a ledge onto it (`up`): the place across, the goal it is for, until when it tries. */
+  private escape: { across: Vec3; goal: Vec3; until: number; up?: boolean } | null = null;
   /** Places across it tried and couldn't get to, left alone for a while. */
   private readonly failedCrossings: { at: Vec3; until: number }[] = [];
   /**
@@ -1150,6 +1203,8 @@ export class BotBrain {
   padReplans = 0;
   /** The hop across (planEscape) is up a ledge higher than a jump clears: the legs tuck up in the air till it lands. */
   private tuckHop = false;
+  /** The ladder it hops onto over the rail at its head (railAtHead), until its rungs have it or it stands again. */
+  private headHop: Ladder | null = null;
   /** The way it takes to a far objective (orderTarget): the goal it was picked for and the waypoint (null: straight). */
   private lane: { goal: Vec3; via: Vec3 | null; c?: Corridor; side?: number } | null = null;
   /** Side-lane trips that took a corridor of the side's trip by its vias (orderTarget; bot-report). */
@@ -1374,6 +1429,12 @@ export class BotBrain {
   /** Ticks this bot spent ducking under a low roof (measuring: how rare the fallback is). */
   duckTicks = 0;
   private jumpNext = false;
+  /** The tick its head went under water, or -1 (upForAir). */
+  private underSince = -1;
+  /** Out of its depth on foot last tick (outOfDepth). */
+  private afloat = false;
+  /** The dry place it makes for while it fights out of its depth (wayAshore; null: none), and until when. */
+  private ashore: { to: Vec3 | null; until: number } | null = null;
   private lastPos: Vec3 | null = null;
   /** The tick of the previous think (big matches skip some ticks for bots with nobody to fight). */
   private lastThinkTick = 0;
@@ -1444,6 +1505,8 @@ export class BotBrain {
    * of its own when it is the same route (GPT audit S04: thinkMounted's entry), else checked over ticks while it holds.
    */
   private boardedFit: { index: number; at: Vec3; goal: Vec3; route: Vec3[]; gone: number; tick: number } | null = null;
+  /** The places found too narrow for the vehicle it means to drive, or drives (FitCheck.shut): its ways keep off them (driveWay). */
+  private narrow: { index: number; discs: { pos: Vec3; r: number }[] } | null = null;
   /**
    * At the wheel, a new route's fit still being checked (GPT audit S04: over ticks on the tick's fit allowance, as
    * boarding's fitCheck, instead of thousands of rays and boxes in one tick). At a refresh it keeps to the route it has
@@ -1815,6 +1878,7 @@ export class BotBrain {
     this.fitCheck = null;
     this.boardedFit = null;
     this.mountedFit = null;
+    this.narrow = null;
     this.memory.clear();
     this.aim.reset();
     this.lastPos = null;
@@ -1898,6 +1962,7 @@ export class BotBrain {
     this.lastGround = null;
     this.lastAir = null;
     this.tuckHop = false;
+    this.headHop = null;
     this.jumpNext = false;
     this.duckUntil = -Infinity;
     this.slideUntil = -1;
@@ -3287,11 +3352,26 @@ export class BotBrain {
       wantFire = true;
     };
 
+    const ashore = this.outOfDepth(view) && this.state === 'engage' ? this.wayAshore(view, target) : null;
+    // Into deep water on purpose: to its objective, or to a foe its gun doesn't reach from the bank.
+    let wades = this.afloat;
     switch (this.state) {
       case 'engage':
       case 'cover':
       case 'retreat': {
         const t = target;
+        // Out of its depth: out of the water first, shooting as it goes, rather than fighting on the spot in it.
+        if (ashore) {
+          moveYaw = this.followPathTo(view, ashore, false);
+          if (moveYaw !== null) {
+            // (At a ladder it faces that: aiming at them it stood at its foot and never climbed.)
+            if (t && !this.onLadderLeg()) aimAtTarget(t);
+            else this.turnToward(moveYaw, 0);
+            lookDone = true;
+            break;
+          }
+          this.ashore = { to: null, until: tick + TICK_RATE * 5 };
+        }
         if (!t) {
           const threat = this.lastKnown?.pos ?? this.threatFrom;
           if (this.state === 'retreat' && !this.cover && this.retreatGoal) {
@@ -3384,10 +3464,20 @@ export class BotBrain {
           }
           break;
         }
-        // In the open.
+        // In the open. On the way to an objective (owner: CTF attackers "hang out"): carry on toward it, shooting as it goes,
+        // rather than stopping to trade shots at range. Up close it's a fight like any other. A flag carrier runs whatever
+        // the range. A hill's keeper, a berserker too: onto it whatever the range, then it fights from it.
+        // (Only one way is asked for: to the enemy when it goes nowhere else. Asked for both, the two took turns: a route
+        // planned every other tick, 9 to 14 a second, and the bot zigzagged between the enemy and its goal.)
+        const g = this.bound === 'cover' ? undefined : view.orderGoal;
+        const there = !g || (horizontalDistance(me.pos, g.pos) <= g.radius + 0.5 && Math.abs(me.pos.y - g.pos.y) <= 2);
+        const keeps = !!g?.stand && def?.kind !== 'melee';
+        const go = g && !there && (keeps || (g.push && !this.berserker && (dist > 9 || g.run))) ? this.followPathTo(view, this.orderTarget(view, g), false) : null;
+        const toFoe = go === null && !(keeps && there);
+        if (go !== null || !this.reachesOver(view, dist)) wades = true;
         if (this.berserker) {
           // Straight at them; sprint the long way in.
-          if (dist > 7) moveYaw = this.followPathTo(view, t.pos, true);
+          if (dist > 7 && toFoe) moveYaw = this.followPathTo(view, t.pos, true);
           if (dist > 18) sprint = true;
           strafe = dist < 10;
         } else {
@@ -3407,9 +3497,13 @@ export class BotBrain {
           if (press && dist > Math.min(preferred, PRESS_RANGE) + 1) this.spacing = 'close';
           this.strafing = this.strafing ? dist < 15.5 : dist < 13;
           if (this.spacing === 'close') {
-            moveYaw = this.followPathTo(view, t.pos, true);
+            if (toFoe) moveYaw = this.followPathTo(view, t.pos, true);
             moveScale = press ? 1 : 0.75;
-            if (press && moveYaw !== null) doing = 'closeIn';
+            // (Not out of its depth for one its gun reaches from where it stands: it fights them from the bank.)
+            if (moveYaw !== null && !wades && this.deepAhead(view, moveYaw)) {
+              moveYaw = null;
+              strafe = true;
+            } else if (press && moveYaw !== null) doing = 'closeIn';
           } else if (this.spacing === 'back') backOff = true;
           else if (this.strafing) strafe = true;
           // Holding at range: crouch to steady the aim; snipers lie down.
@@ -3426,44 +3520,21 @@ export class BotBrain {
             const look = this.post!.board.lookFrom(this.post!.spot, me.size ?? 1);
             if (look && look.stance < stance) stance = look.stance;
           }
-          // On the way to an objective (owner: CTF attackers "hang out"): carry on toward it, shooting as it goes,
-          // rather than stopping to trade shots at range. Up close it's a fight like any other.
-          // A flag carrier runs whatever the range, sprinting past anyone not right on it.
-          const g = view.orderGoal;
-          if (g?.push && this.bound !== 'cover' && (dist > 9 || g.run) && (horizontalDistance(me.pos, g.pos) > g.radius + 0.5 || Math.abs(me.pos.y - g.pos.y) > 2)) {
-            const go = this.followPathTo(view, this.orderTarget(view, g), false);
-            if (go !== null) {
-              moveYaw = go;
-              moveScale = 0.85;
-              backOff = false;
-              strafe = false;
-              stance = 0;
-              // (A carrier sprints past anyone not close; close ones it shoots on the move.)
-              if (g.run && dist > 12) sprint = true;
-            }
-          }
         }
-        // Standing on it (a hill keeper), a berserker too (it charged in past 7 m and strafed under 10 off the hill: the
-        // keeper's fight had left it out): onto it whatever the range, then fight from it.
-        const keep = view.orderGoal;
-        if (keep?.stand && this.bound !== 'cover' && def?.kind !== 'melee') {
-          if (horizontalDistance(me.pos, keep.pos) > keep.radius + 0.5 || Math.abs(me.pos.y - keep.pos.y) > 2) {
-            const go = this.followPathTo(view, this.orderTarget(view, keep), false);
-            if (go !== null) {
-              moveYaw = go;
-              moveScale = 0.85;
-              backOff = false;
-              strafe = false;
-              sprint = false;
-              stance = 0;
-            }
-          } else if (this.spacing !== 'hold' || moveYaw !== null || sprint) {
-            // (A berserker's sprint in from past 18 m too: on the hill it stands and shoots.)
-            moveYaw = null;
-            backOff = false;
-            strafe = true;
-            sprint = false;
-          }
+        if (go !== null) {
+          moveYaw = go;
+          moveScale = 0.85;
+          backOff = false;
+          strafe = false;
+          stance = 0;
+          // (A carrier sprints past anyone not close; close ones it shoots on the move.)
+          sprint = !keeps && !!g!.run && dist > 12;
+        } else if (keeps && there && (this.berserker || this.spacing !== 'hold')) {
+          // On its hill it stands and shoots: no closing in or backing off past its edge, no berserker's sprint in.
+          backOff = false;
+          strafe = true;
+          sprint = false;
+          stance = 0;
         }
         if (!sprint) aimAtTarget(t);
         break;
@@ -3844,6 +3915,15 @@ export class BotBrain {
         if (doing === 'noPath') doing = 'goal';
       }
     }
+    const up = this.upForAir(view);
+    if (up) {
+      this.jumpNext = true;
+      if (up.off !== null) {
+        moveYaw = up.off;
+        moveScale = 1;
+        backOff = strafe = false;
+      }
+    }
     // Just out of the plane, well above where it is going: the canopy straight away (jump, held as a player pulls the
     // cord), so it has the whole way down to steer in. The automatic opener waited until 28 m over whatever was
     // below: over a mesa's edge, that was below its top.
@@ -4117,6 +4197,26 @@ export class BotBrain {
         doing = 'hazard';
       }
     }
+    // Any other step of a fight on foot that would take it into lava (its route's corner cut, closing in), or out of its
+    // depth off the bank it fights from: the nearest way that doesn't, or it holds still this tick. (Not on a route
+    // outside a fight: those run 0.8 m off an edge, nearer than this looks, and turned away from it bots pushed against
+    // Sky Islands' parked aircraft.)
+    if ((view.burnsAt || (view.deepAt && !wades)) && this.state === 'engage' && (forward !== 0 || right !== 0) && !this.escape && !this.link && !this.padFlight && me.grounded !== false) {
+      const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
+      const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
+      const way = Math.atan2(wx, wz);
+      const to = this.offLiquid(view, way, !wades);
+      if (to !== way) {
+        const speed = to === null ? 0 : hypot(wx, wz);
+        this.moveX = Math.sin(to ?? 0) * speed;
+        this.moveZ = Math.cos(to ?? 0) * speed;
+        forward = Math.sin(this.yaw) * this.moveX + Math.cos(this.yaw) * this.moveZ;
+        right = Math.cos(this.yaw) * this.moveX - Math.sin(this.yaw) * this.moveZ;
+        sprint = false;
+        if (strafe) this.strafeDir = -this.strafeDir;
+        doing = 'hazard';
+      }
+    }
     // On a parkour link of its route: run it as the build played it (facing its way, full ahead, jump at the takeoff).
     const pk = this.link && (moveYaw !== null || this.link.jumped >= 0 || this.link.left >= 0) ? this.parkourMove(view) : null;
     if (pk) {
@@ -4295,10 +4395,14 @@ export class BotBrain {
         this.tuckHop = this.escape.across.y - me.pos.y > 1;
       }
     }
-    // Over the rail before a ladder's ledge, or back from it (NavWorld.ledges): a hop as soon as the rail holds it up.
-    if (view.nav.ledges.length && moveYaw !== null && this.meantToMove && me.grounded && !this.escape && this.speed < 1.5 && tick - this.hopAt > 18 && this.overRail(view)) {
-      this.jumpNext = true;
-      this.hopAt = tick;
+    // Over the rail before a ladder's ledge, or back from it (NavWorld.ledges), or at the head of one it goes down by (railAtHead): a hop as soon as the rail holds it up.
+    if (this.headHop && (me.climbing || (me.grounded && tick - this.hopAt > 3))) this.headHop = null;
+    if (moveYaw !== null && this.meantToMove && me.grounded && !this.escape && this.speed < 1.5 && tick - this.hopAt > 18) {
+      this.headHop = this.railAtHead(view, moveYaw);
+      if (this.headHop || (view.nav.ledges.length && this.overRail(view))) {
+        this.jumpNext = true;
+        this.hopAt = tick;
+      }
     }
     if (me.grounded) {
       if (tick - this.hopAt > 2) this.tuckHop = false;
@@ -4313,9 +4417,27 @@ export class BotBrain {
       this.jumpNext = false;
     }
     const slab = this.underSlab(view);
+    const rungs = me.climbing && me.grounded === false && !pk && view.ladders ? ladderAt(view.ladders, me.pos, true) : null;
     // (No keys into the wall while it pushes off: they outweigh the push.)
     if (slab === 'hold') [forward, right] = [Math.cos(angleDelta(this.yaw, this.slabYaw)), Math.sin(angleDelta(this.yaw, this.slabYaw))];
     else if (slab) [forward, right] = [slab === 'down' ? -1 : 0, 0];
+    // On a ladder's rungs it goes on along its route wherever it looks: up when its next corner (none yet: its goal) is nearer the top's height than
+    // the foot's (unless it looks well away from the rungs: nobody climbs up like that), down otherwise. (With that corner straight under it, or its
+    // enemy beside it, its keys came out sideways or not at all, and it hung there; with no route yet it walked off them towards its goal.)
+    else if (rungs && (this.path[this.pathIndex] || target || moveYaw !== null)) {
+      const c = this.path[this.pathIndex] ?? (moveYaw === null ? null : this.goal);
+      const up = !!c && c.y > rungs.pos.y + rungs.height / 2 && Math.cos(this.yaw - rungs.yaw) < 0.15 && this.pitch > -0.55;
+      [forward, right] = rungKeys(rungs, me.pos, this.yaw, up);
+    } else if (this.headHop) {
+      // Over the rail at a ladder's head: it makes for just before the rungs and comes down there, where they catch it. (Off the ground
+      // with the key held back, a plain jump: a mantle's push over the rail carries a body 3 m out, past them.)
+      const l = this.headHop;
+      const dx = l.pos.x + Math.sin(l.yaw) * RUNGS_CATCH - me.pos.x;
+      const dz = l.pos.z + Math.cos(l.yaw) * RUNGS_CATCH - me.pos.z;
+      const turn = angleDelta(this.yaw, Math.atan2(dx, dz));
+      const key = tick - this.hopAt < 3 ? MANTLE.forward - 0.05 : Math.min(1, hypot(dx, dz) * 4);
+      [forward, right] = [Math.cos(turn) * key, Math.sin(turn) * key];
+    }
     if (slab === 'push') buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).
     if (pk) buttons = (buttons & ~(BUTTON_JUMP | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_SPRINT | BUTTON_FIRE | BUTTON_ZOOM | BUTTON_ALT)) | pk.buttons;
@@ -4333,7 +4455,7 @@ export class BotBrain {
       }
     }
     // (Holding a target out of sight: it steers too, its look on where they were, no fire: a crowd's bots hold often.)
-    this.steerable = aimedTarget && (wantFire || !!this.unseen) && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !me.holding;
+    this.steerable = aimedTarget && (wantFire || !!this.unseen) && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !this.headHop && !me.holding;
     const planting = this.plantStep(view, tick);
     if (planting) {
       // Bringing the shield up to set it down: nothing else on the trigger meanwhile.
@@ -6030,9 +6152,13 @@ export class BotBrain {
       }
       return;
     }
-    // Worth a drive only for a long trip: the current goal if it is far, else the push to the far side.
-    let goal = this.roamGoal ?? view.orderGoal?.pos ?? null;
-    if (!view.orderGoal && (!goal || horizontalDistance(me.pos, goal) < VEHICLE_TRIP)) {
+    // Worth a drive only for a long trip: the current goal if it is far, else the push to the far side. With a vantage
+    // spot to go to or to hold, only a far spot. (It left the spot it held for a car beside it, or drove off to the goal
+    // it had before and walked back.)
+    const spot = this.vantage?.pos;
+    if (spot && horizontalDistance(me.pos, spot) < VEHICLE_TRIP) return;
+    let goal = spot ?? this.roamGoal ?? view.orderGoal?.pos ?? null;
+    if (!spot && !view.orderGoal && (!goal || horizontalDistance(me.pos, goal) < VEHICLE_TRIP)) {
       // A gun close by comes first.
       if (bestLoadedDesirability(view.inventory) <= SIDEARM && this.pickupGoal(view, 'weapon', GUN_DETOUR)) return;
       goal = farthest(view.spawnPoints, me.pos) ?? goal;
@@ -6045,13 +6171,14 @@ export class BotBrain {
       const miss = this.driveMiss;
       if (miss && miss.index === v.index && view.tick < miss.until && distance(miss.goal, goal) < 8) return;
       const route = view.nav.findPath(v.pos, goal);
-      if ((!route || pathLength(route) > horizontalDistance(v.pos, goal) * 1.5) && !v.floats) {
+      if ((!route || pathLength(route) > horizontalDistance(v.pos, goal) * DRIVE_DETOUR) && !v.floats) {
         this.driveMiss = { index: v.index, goal: { ...goal }, until: view.tick + TICK_RATE * NO_FIT_SECONDS };
         return;
       }
       // Only where it fits: the route is for people, and a vehicle wedges in their passages (or plugs a door). Checked
       // over as many ticks as it takes (fix 8: the tick's share of physics calls; carryOnFit), not all at once.
       if (route) {
+        this.narrow = null;
         this.fitCheck = { check: new FitCheck(view.physics, v, route), index: v.index, at: { ...v.pos }, goal: { ...goal }, route, gone: view.nav.goneVersion, until: view.tick + TICK_RATE * FIT_CHECK_SECONDS };
         this.carryOnFit(view);
         return;
@@ -6071,8 +6198,9 @@ export class BotBrain {
 
   /**
    * A vehicle fit check under way (fix 8): on with it as far as the tick's allowance goes. It fits: off to drive it. It
-   * doesn't: that vehicle is left alone NO_FIT_SECONDS, as before. Dropped when it no longer makes sense (a fight, a
-   * plan of its own, the vehicle gone or moved, taken too long).
+   * doesn't: the next way that keeps off the narrow place is checked (roundNarrow), and with none that vehicle is left
+   * alone NO_FIT_SECONDS. Dropped when it no longer makes sense (a fight, a plan of its own, the vehicle gone or moved,
+   * taken too long).
    */
   private carryOnFit(view: BotWorldView): void {
     const f = this.fitCheck;
@@ -6091,12 +6219,38 @@ export class BotBrain {
     if (fits === undefined) return;
     this.fitCheck = null;
     if (!fits) {
+      const round = this.roundNarrow(view, m, f.goal, f.check.shut.at);
+      if (round) {
+        this.fitCheck = { ...f, check: new FitCheck(view.physics, m, round), route: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
+        return;
+      }
       // (Not a give-up: another goal may give it a route that fits. Looked at again in NO_FIT_SECONDS.)
       this.avoidMounts.set(f.index, tick + TICK_RATE * NO_FIT_SECONDS);
       return;
     }
     this.boardedFit = { index: f.index, at: f.at, goal: f.goal, route: f.route, gone: f.gone, tick };
     this.boardToDrive(tick, f.index, f.goal);
+  }
+
+  /** The way to drive `m` to `goal`: the shortest, but off the places found too narrow for it (narrow; `between`: NavWorld.findPathClear). */
+  private driveWay(view: BotWorldView, m: MountView, goal: Vec3, between: boolean): Vec3[] | null {
+    const discs = this.narrow?.index === m.index ? this.narrow.discs : [];
+    return discs.length ? view.nav.findPathClear(m.pos, goal, discs, 0, 0, false, false, between) : view.nav.findPath(m.pos, goal);
+  }
+
+  /**
+   * The way to `goal` is too narrow for `m` at `at`: the next one, which keeps off that place, or null (there is none,
+   * it is too long a way round, or it has looked for NARROW_TRIES of them). The navmesh's shortest way is a person's:
+   * at St. Jasper's a buggy's driver got out before a gap 3 m wide, the road round it open.
+   */
+  private roundNarrow(view: BotWorldView, m: MountView, goal: Vec3, at: Vec3 | undefined): Vec3[] | null {
+    if (this.narrow?.index !== m.index) this.narrow = { index: m.index, discs: [] };
+    const { discs } = this.narrow;
+    if (!at || discs.length >= NARROW_TRIES) return null;
+    discs.push({ pos: at, r: (m.routeHalfWidth ?? 0) + NARROW_CLEAR });
+    view.nav.spendLongSearch();
+    const way = this.driveWay(view, m, goal, true);
+    return way && way.length > 1 && pathLength(way) <= horizontalDistance(m.pos, goal) * DRIVE_DETOUR ? way : null;
   }
 
   /**
@@ -6162,7 +6316,10 @@ export class BotBrain {
     const fits = this.runMountedFit(view, f.check, left, f.entry ? 'mountFitEntry' : 'mountFitRefresh');
     if (fits === undefined) return;
     this.mountedFit = null;
-    this.settleRoute(f.next, fits, f.resupply, tick);
+    // (No way of its own to keep to: round the narrow place, before it gets out.)
+    const round = !fits && f.entry && !f.resupply ? this.roundNarrow(view, m, f.goal, f.check.shut.at) : null;
+    if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
+    else this.settleRoute(f.next, fits, f.resupply, tick);
   }
 
   /** In a turret or vehicle. */
@@ -6178,6 +6335,7 @@ export class BotBrain {
       this.boardFails.delete(seat.mount);
       this.giveUps.delete(seat.mount);
       this.drive = freshDrive();
+      this.waterRound = { tries: 0, to: null, until: 0 };
       this.useLatch = true;
       this.path = [];
       this.goal = null;
@@ -6216,12 +6374,15 @@ export class BotBrain {
         this.goal = { ...goal };
         // (A new search supersedes a check under way: GPT audit S04.)
         this.mountedFit = null;
-        let next = view.nav.findPath(m.pos, goal) ?? [];
+        // (On its way round a narrow place: another is looked for by the quick search only, and with none from here it keeps to the one it has.)
+        const round = this.narrow?.index === m.index && this.path.length > 1;
+        const found = this.driveWay(view, m, goal, !round);
+        let next = found ?? [];
         // On water the navmesh has no route (or only the long way round the shore): straight across, then up the bank.
         if (m.floats && (next.length < 2 || pathLength(next) > left * 1.5)) next = [];
         this.lastPathTick = tick;
         // A route through somewhere it doesn't fit (a door, a passage between pillars, stairs under a beam): it keeps
-        // the route it has (that one fitted: where it set off for), or with none, gets out here and goes on foot,
+        // the route it has (that one fitted: where it set off for), or with none, and none round that place, gets out here and goes on foot,
         // rather than steering in and wedging or plugging it. (Getting out wherever a new route didn't fit left
         // vehicles parked at the foot of the narrow bit, in everyone's way.)
         // (An ammo box is a solid crate, sim/resupply.ts: the vehicle refills pulled up beside it, so the route only has to
@@ -6229,7 +6390,9 @@ export class BotBrain {
         const fitPath = resupply && next.length >= 2 ? trimRouteEnd(next, Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) + 1.2) : next;
         const boarded = this.boardedFit;
         this.boardedFit = null;
-        if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
+        if (!found && round && !m.floats) {
+          // (None from here: on along the one it has.)
+        } else if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
         else if (this.path.length < 2 && boarded && this.boardedRouteHolds(boarded, view, m, goal, next, tick)) {
           // Just in, on the route boarding checked to its end (the same vehicle, hardly moved, the same goal and route,
           // the ground unchanged): known to fit, not checked again (GPT audit S04).
@@ -6239,7 +6402,7 @@ export class BotBrain {
           // Checked over ticks on the tick's fit allowance (GPT audit S04), not thousands of rays and boxes in this one.
           // A refresh keeps to the route it has meanwhile and takes the new one once it fits; with none to keep to (just
           // in, or none found last time) it holds where it is till the check ends (an unchecked route is never driven),
-          // then takes the route, or, not fitting, gets out (routeTooNarrow).
+          // then takes the route, or, not fitting, one round the narrow place, or gets out (routeTooNarrow).
           const entry = this.path.length < 2;
           this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD), mount: m.index, next, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS, entry };
         }
@@ -6249,7 +6412,7 @@ export class BotBrain {
       while (this.pathIndex < this.path.length - 1 && horizontalDistance(m.pos, this.path[this.pathIndex]!) < 6) this.pathIndex++;
       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
       const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
-      const aimPt = guided?.aim ?? this.path[this.pathIndex] ?? goal;
+      const aimPt = guided?.aim ?? this.roundOnWater(view, m, this.path[this.pathIndex] ?? goal, tick) ?? this.path[this.pathIndex] ?? goal;
       // Holding for the first route's check (mountedFit.entry): still, and not counted as stuck or as getting nowhere.
       const holding = !!this.mountedFit?.entry;
       if (holding) {
@@ -6392,6 +6555,44 @@ export class BotBrain {
   }
 
   private nextMountTick = 0;
+  /** At the wheel on water: the back-outs answered so far, and the point steered for to get round what was in the way. */
+  private waterRound: { tries: number; to: Vec3 | null; until: number } = { tries: 0, to: null, until: 0 };
+
+  /**
+   * On water there is no road round a dock on the way: straight for the goal, back out, and straight into it again, then
+   * out into the water. So after a back-out the open way nearest the one it was going comes first, for WATER_ROUND m
+   * (`to`: its route's next point, or the goal; rays at the hull's middle and sides), then on as before. Null: nothing in
+   * the way so far, or that point is reached.
+   */
+  private roundOnWater(view: BotWorldView, m: MountView, to: Vec3, tick: number): Vec3 | null {
+    const w = this.waterRound;
+    if (!m.floats) return null;
+    if (this.drive.unstick > w.tries && tick >= this.drive.reverseUntil) {
+      w.tries = this.drive.unstick;
+      w.to = null;
+      const ahead = Math.atan2(to.x - m.pos.x, to.z - m.pos.z);
+      const [hx, hy, hz] = m.half ?? [0.6, 0.6, 1.2];
+      const wide = hx + 0.3;
+      // (From outside its own hull; at its foot and near its top: a dock's deck stands on posts, with water under it.)
+      const skip = Math.hypot(hx, hz) + 0.2;
+      const open = (yaw: number) => {
+        const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+        return [-wide, 0, wide].every((s) =>
+          [0.4, hy * 2 - 0.1].every((up) => !view.physics.raycastHit({ x: m.pos.x + dir.x * skip + dir.z * s, y: m.pos.y + up, z: m.pos.z + dir.z * skip - dir.x * s }, dir, WATER_ROUND - skip)),
+        );
+      };
+      for (let off = 30; off <= 150 && !w.to; off += 15)
+        for (const yaw of [ahead + (off * Math.PI) / 180, ahead - (off * Math.PI) / 180])
+          if (open(yaw)) {
+            w.to = { x: m.pos.x + Math.sin(yaw) * WATER_ROUND, y: m.pos.y, z: m.pos.z + Math.cos(yaw) * WATER_ROUND };
+            w.until = tick + TICK_RATE * WATER_ROUND_SECONDS;
+            break;
+          }
+    }
+    if (w.to && (tick > w.until || horizontalDistance(m.pos, w.to) < 4)) w.to = null;
+    return w.to;
+  }
+
   /**
    * A drive looked at and turned down (no route from the vehicle, or a long detour): the same vehicle for about the
    * same goal isn't searched for again until `until`. (Before, a far goal up on a roof or an upper floor, fix 6, had
@@ -7408,6 +7609,23 @@ export class BotBrain {
     return view.nav.ledgeAt(c) !== null || (!!p && view.nav.ledgeAt(p) !== null);
   }
 
+  /**
+   * The ladder whose head it stands at to go down by, held up by something hop-high between it and the rungs (the glass
+   * balustrade before ten of Express Lobby's twelve, the rims of Norman Shores' pillboxes), or null. (It ran against that
+   * for a second each time, until it counted as stuck, and the hop then as often took it back onto the deck as onto the
+   * rungs, or past them: a fall of 8 m, 36 health on a map where falls hurt.)
+   */
+  private railAtHead(view: BotWorldView, yaw: number): Ladder | null {
+    const top = this.path[this.pathIndex - 1];
+    const foot = this.path[this.pathIndex];
+    const me = view.self.pos;
+    if (!view.ladders?.length || !top || !foot || !this.onSteepLeg() || foot.y > top.y || Math.abs(me.y - top.y) > 0.6 || horizontalDistance(me, top) > 2) return null;
+    const l = view.ladders.find((k) => Math.abs(k.pos.y - foot.y) < 0.8 && Math.abs(k.pos.y + k.height - top.y) < 0.8 && horizontalDistance(k.pos, foot) < 2 && horizontalDistance(k.pos, top) < 2);
+    const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    const free = (up: number) => view.physics.raycastHit({ x: me.x, y: me.y + up, z: me.z }, dir, RAIL_AHEAD) === null;
+    return l && !free(0.5) && free(1.3) ? l : null;
+  }
+
   /** The leg to the corner it heads for is too steep to walk (a ladder, up or down). */
   private onSteepLeg(): boolean {
     const i = this.pathIndex;
@@ -7423,6 +7641,13 @@ export class BotBrain {
     if (!c) return false;
     const steep = (a: Vec3 | undefined, b: Vec3 | undefined) => !!a && !!b && Math.abs(b.y - a.y) > 1.5 && Math.abs(b.y - a.y) > horizontalDistance(a, b) * 1.5;
     return steep(i > 0 ? this.path[i - 1] : undefined, c) || steep(c, this.path[i + 1]);
+  }
+
+  /** On its way up a bank out of deep water too steep for the navmesh (nav/bedExits.ts): the route's leg from under water to dry ground. */
+  private onBankLeg(view: BotWorldView): boolean {
+    const a = this.pathIndex > 0 ? this.path[this.pathIndex - 1] : undefined;
+    const b = this.path[this.pathIndex];
+    return !!view.deepAt && !!a && !!b && b.y - a.y > 1 && b.y - a.y > horizontalDistance(a, b) * 0.5 && view.deepAt(a) && !view.deepAt(b);
   }
 
   // ------------------------------------------------------------------ navigation
@@ -7522,7 +7747,7 @@ export class BotBrain {
     // Made it across off a cut-off patch: ask for the route again straight away. (Once it stands there: in mid-hop over a
     // sill it planned from the patch behind it again, and turned back, time after time.)
     const esc = this.escape;
-    if (esc && me.grounded !== false && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < 1.5) {
+    if (esc && me.grounded !== false && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < (esc.up ? CLIMB_FROM : 1.5)) {
       this.escape = null;
       this.noPath = null;
       this.pathFails = 0;
@@ -7552,6 +7777,12 @@ export class BotBrain {
       replan = false;
       this.ladderHolds++;
     }
+    // Up a lake's steep bank likewise: planned halfway up, off the navmesh, a route began at the bank's foot, and the bot
+    // went down and up again with every new goal.
+    if (replan && !exhausted && !navChanged && this.onBankLeg(view)) replan = false;
+    // On a lift's platform on its way likewise: planned from there, a route began at the landing over or under the bot, and
+    // it hopped off for it between the two (Neon Spire, as the hill moved on: two of seven aboard fell 12 m).
+    if (replan && !navChanged && this.midRide(view)) replan = false;
     // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
     // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
     if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH && !this.shutInFor(view, goal)) {
@@ -7586,10 +7817,21 @@ export class BotBrain {
       // start, and stood). Not off a lift's platform on its way: its ground comes to it.
       const off = !backedOff && me.grounded !== false && !me.climbing && !this.onLift(view);
       const walk = this.walkClear(view);
-      const onto = off ? view.nav.wayOnto(me.pos, walk) : null;
-      // Off it with something in the straight way to every place on it (a trench behind a ladder's backing plate, Iron
-      // Maw's pit slope: the bot stood there for the rest of the match): round in two legs.
-      const round = off && !onto && !view.nav.stands(me.pos, walk) ? this.wayRound(view) : null;
+      let onto: Vec3 | null = null;
+      let round: Vec3[] | null = null;
+      if (off && !view.nav.stands(me.pos, walk)) {
+        const fresh = (a: Vec3, b: Vec3) => !this.crossingFailed(b, view.tick) && walk(a, b);
+        const body = (a: Vec3, b: Vec3) => bodyCrosses(view.physics, a, b, me.size);
+        // (Up a ledge too, where the mantle reaches it: act() jumps at its wall, as off a cut-off patch.)
+        const climb = CLIMB_ONTO * (me.size ?? 1);
+        onto = view.nav.wayOnto(me.pos, fresh, body, climb);
+        // Off it with something in the straight way to every place on it (a trench behind a ladder's backing plate, Iron
+        // Maw's pit slope: the bot stood there for the rest of the match): round in two legs.
+        if (!onto) round = this.wayRound(view, fresh, body, climb);
+        // (No way with room for the whole of it: where a line gets through, then.)
+        if (!onto && !round) onto = view.nav.wayOnto(me.pos, walk);
+        if (!onto && !round) round = this.wayRound(view, walk);
+      }
       // A goal no route reaches from here (a flag on a ledge or a roof, a pickup on a crate, a carrier in the air): as
       // near it as a route does get instead, no search for the goal itself. Known per component of routes and goal for
       // the match (NavWorld.standIn: a lookup, the second time).
@@ -7637,12 +7879,16 @@ export class BotBrain {
       if (found?.length && me.climbing && Math.abs(found[0]!.y - me.pos.y) > 1.2) found = [{ ...me.pos }, ...found];
       // In mid-hop past the navmesh's edge: a route starts at its first corner, not under the bot. There first, or a bot
       // that hopped onto a stair from beside it runs along the stair and falls off its side again.
-      if (found?.length && me.grounded === false && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
+      // (On a lift's platform likewise, level with a landing: onto the landing first, not across the gap beside it.)
+      if (found?.length && (me.grounded === false || this.onLift(view)) && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
+      const onLeg = onto ?? round?.[1];
+      const ledge = onLeg && onLeg.y > this.path.at(-2)!.y + CLIMB_FROM ? onLeg : null;
       // No route to the goal: cut off on a patch of navmesh players walk off (a step or a hop from the goal's part)?
       // Then off it first. Else as near the goal as a route gets (the stand-in), rather than standing.
       // (Not while falling or under a canopy: no route starts in the air, and it lands soon enough.)
-      if (found && !this.standIn) this.escape = null;
+      if (ledge) this.crossTo(ledge, goal, view.tick, true);
+      else if (found && !this.standIn) this.escape = null;
       else if (!onto && !round && horizontalDistance(me.pos, goal) > 1.5 && (me.grounded !== false || me.climbing)) {
         this.planEscape(view, goal);
         if (this.escape) this.standIn = null;
@@ -7971,14 +8217,106 @@ export class BotBrain {
     return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half * 1.5 && Math.abs(me.y - l.top.y) < 0.3);
   }
 
+  /** On a lift's platform and level with neither of its ends: nothing to walk to from there until it is. */
+  private midRide(view: BotWorldView): boolean {
+    const me = view.self.pos;
+    return !!view.lifts?.some((l) => horizontalDistance(me, l.top) < l.half + 0.2 && Math.abs(me.y - l.top.y) < 0.3 && Math.abs(me.y - l.start.y) > 0.5 && Math.abs(me.y - l.end.y) > 0.5);
+  }
+
+  /**
+   * Out of its depth, on foot. As it gets in, a route it had along dry ground is dropped, to be planned again from here:
+   * off a jetty it swam on the spot under the next corner over its head.
+   */
+  private outOfDepth(view: BotWorldView): boolean {
+    const me = view.self;
+    const was = this.afloat;
+    // (On the rungs of a ladder out of it, still: it finishes the climb before it fights on. And up its bank, till it stands well out.)
+    this.afloat = !me.riding && (me.climbing ? !!this.ashore?.to : !!view.deepAt?.({ ...me.pos, y: me.pos.y + (this.ashore?.to ? ASHORE_DEPTH - 1 : -DEPTH_SPARE) }));
+    if (!this.afloat) this.ashore = null;
+    else if (!was && this.path.length && !this.path.slice(Math.max(0, this.pathIndex - 1), this.pathIndex + 1).some((p) => view.deepAt!(p))) {
+      this.path = [];
+      this.goal = null;
+      this.lastPathTick = -Infinity;
+    }
+    return this.afloat;
+  }
+
+  /** Whether its gun is good over `dist` m of water: not a melee weapon, nor one much too short. (A berserker goes in after them whatever it holds.) */
+  private reachesOver(view: BotWorldView, dist: number): boolean {
+    const def = this.heldDef(view);
+    return !!def && def.kind !== 'melee' && !this.berserker && dist <= def.botRange[1] * OVER_WATER;
+  }
+
+  /** Water out of its depth, or as good as, a step ahead along `yaw` (what it would stand on there, under what it stands on now). */
+  private deepAhead(view: BotWorldView, yaw: number): boolean {
+    const deep = view.deepAt;
+    const me = view.self.pos;
+    if (!deep) return false;
+    return HOLE_AHEAD.some((d) => {
+      const at = { x: me.x + Math.sin(yaw) * d, y: me.y + 0.5, z: me.z + Math.cos(yaw) * d };
+      // (Any water there, from its feet to 4 m down? The ray only beside some.)
+      if (![1, 2, 3, 4, 5].some((k) => deep({ ...at, y: me.y - k }))) return false;
+      const down = view.physics.raycastWorld(at, { x: 0, y: -1, z: 0 }, LAVA_LOOK);
+      return deep({ ...at, y: at.y - (down ?? LAVA_LOOK) - DEPTH_SPARE });
+    });
+  }
+
+  /** Where a bot fighting out of its depth makes for: its order's goal, a foe on dry ground its gun doesn't reach from here, else the nearest dry place; null when that goal lies in the water itself, or no route leads out. */
+  private wayAshore(view: BotWorldView, foe: CombatantView | undefined): Vec3 | null {
+    const goal = view.orderGoal?.pos;
+    if (goal && view.deepAt!(goal)) return null;
+    if (this.ashore && (view.tick < this.ashore.until || view.self.climbing)) return this.ashore.to;
+    const me = view.self.pos;
+    let to = goal && view.nav.reachable(me, goal) ? { ...goal } : null;
+    // (Over to a foe it goes all the way, not back to the bank behind it once its gun would reach.)
+    const over = !goal && !!foe && !this.reachesOver(view, horizontalDistance(me, foe.pos)) && !view.deepAt!(foe.pos) && view.nav.reachable(me, foe.pos);
+    if (over) to = { ...foe.pos };
+    if (!to) {
+      const near = view.nav.mainPlaces().filter((p) => horizontalDistance(p, me) < 60 && !view.deepAt!(p));
+      near.sort((a, b) => horizontalDistance(a, me) - horizontalDistance(b, me));
+      to = near.find((p) => !view.deepAt!({ ...p, y: p.y + ASHORE_DRY - 1 }) && view.nav.reachable(me, p)) ?? near.find((p) => view.nav.reachable(me, p)) ?? null;
+    }
+    this.ashore = { to, until: view.tick + TICK_RATE * (over ? 20 : 5) };
+    return to;
+  }
+
+  /**
+   * Long under water: up for air, as a player holds jump, on its way still, until its head is out. (It drowned on the bed:
+   * nothing told it to swim up.) Where there is air: under a jetty or a hull it goes on along the bed until it is out from
+   * under, and beside one it keeps a body's width `off` its edge while it rises. It hung there pressed against the boards.
+   */
+  private upForAir(view: BotWorldView): { off: number | null } | null {
+    const me = view.self;
+    const k = me.size ?? 1;
+    if (!view.deepAt?.({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight * k - 1, z: me.pos.z }) || me.climbing || this.link) {
+      this.underSince = -1;
+      return null;
+    }
+    if (this.underSince < 0) this.underSince = view.tick;
+    if (view.tick - this.underSince <= UP_FOR_AIR * TICK_RATE) return null;
+    const at = { x: me.pos.x, y: me.pos.y + 1, z: me.pos.z };
+    const roofed = (p: Vec3) => {
+      const roof = view.physics.raycastWorld(p, { x: 0, y: 1, z: 0 }, 12);
+      return roof !== null && view.deepAt!({ x: p.x, y: p.y + roof - (PLAYER.height - PLAYER.eyeHeight) * k - 1.1, z: p.z });
+    };
+    if (roofed(at)) return null;
+    let [x, z] = [0, 0];
+    for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) {
+      const p = { x: at.x + dx, y: at.y, z: at.z + dz };
+      if (!view.physics.lineOfSight(at, p) || !roofed(p)) continue;
+      x -= dx;
+      z -= dz;
+    }
+    return { off: x || z ? Math.atan2(x, z) : null };
+  }
+
   /**
    * Off the navmesh with no straight way onto it: a spot on the ground a few metres off (any side, level, up or down a
    * walkable slope) that it walks straight to and from which a way on is clear; that spot and the place on the navmesh,
    * shortest first. Null when there is none. A dozen or two rays, only then.
    */
-  private wayRound(view: BotWorldView): Vec3[] | null {
+  private wayRound(view: BotWorldView, clear: (a: Vec3, b: Vec3) => boolean, body?: (a: Vec3, b: Vec3) => boolean, climb = 0): Vec3[] | null {
     const me = view.self.pos;
-    const clear = this.walkClear(view);
     // The ground at a place with room for a body over it, felt for from 4 m over the feet. Under a ceiling lower than that
     // (a storey is 4 m) such a ray begins inside the floor above: from 2 m, then.
     const ground = (x: number, z: number): number | null => {
@@ -7999,9 +8337,9 @@ export class BotBrain {
         if (y === null) continue;
         const via = { x, y, z };
         // No steeper than legs climb (about 40°), and nothing in the way.
-        if (via.y - me.y > r * 0.85 || !clear(me, via)) continue;
+        if (via.y - me.y > r * 0.85 || !clear(me, via) || (body && !body(me, via))) continue;
         const on = view.nav.nearestPoly(via, { x: 0.5, y: 1, z: 0.5 });
-        const onto = on ? null : view.nav.wayOnto(via, clear);
+        const onto = on ? null : view.nav.wayOnto(via, clear, body, climb);
         if (!on && !onto) continue;
         const d = r + (onto ? horizontalDistance(via, onto) : 0);
         if (!best || d < best.d) best = { via, onto, d };
@@ -8112,6 +8450,24 @@ export class BotBrain {
     return { yaw: c.yaw, buttons: c.buttons, forward: c.forward, wait: false };
   }
 
+  /** Whether a crossing to `at` wasn't made within its 8 s lately (one under way that long is given up now): left alone for 30 s. */
+  private crossingFailed(at: Vec3, tick: number): boolean {
+    const failed = this.failedCrossings;
+    for (let i = failed.length - 1; i >= 0; i--) if (failed[i]!.until <= tick) failed.splice(i, 1);
+    const esc = this.escape;
+    if (esc && tick > esc.until) {
+      failed.push({ at: esc.across, until: tick + TICK_RATE * 30 });
+      if (failed.length > 6) failed.shift();
+      this.escape = null;
+    }
+    return failed.some((f) => horizontalDistance(f.at, at) < 1);
+  }
+
+  /** Sets out across to `across` (act() hops where the way holds it up), or goes on with that crossing. */
+  private crossTo(across: Vec3, goal: Vec3, tick: number, up = false): void {
+    if (!this.escape || horizontalDistance(this.escape.across, across) > 0.5) this.escape = { across: { ...across }, goal: { ...goal }, until: tick + TICK_RATE * 8, up };
+  }
+
   /**
    * No route from here to `goal`. Standing on a patch of navmesh cut off from it that players walk off
    * (NavWorld.escapes: Capitol Mall's reflecting pool, slab edges, low roofs), the bot heads for the edge of the
@@ -8122,23 +8478,14 @@ export class BotBrain {
    */
   private planEscape(view: BotWorldView, goal: Vec3): void {
     const me = view.self.pos;
-    const tick = view.tick;
-    const failed = this.failedCrossings;
-    for (let i = failed.length - 1; i >= 0; i--) if (failed[i]!.until <= tick) failed.splice(i, 1);
-    let esc = this.escape;
-    if (esc && tick > esc.until) {
-      failed.push({ at: esc.across, until: tick + TICK_RATE * 30 });
-      if (failed.length > 6) failed.shift();
-      esc = this.escape = null;
-    }
     // Straight across, nothing in the way at knee or head height, nor on the way down.
     const clear = (a: Vec3, b: Vec3) => crossable((c, d) => view.physics.lineOfSight(c, d), a, b, [0.5, 1.6]);
-    const pick = view.nav.escapes(me, goal, clear).find((o) => !failed.some((f) => horizontalDistance(f.at, o.across) < 1));
+    const pick = view.nav.escapes(me, goal, clear).find((o) => !this.crossingFailed(o.across, view.tick));
     if (!pick) {
       this.escape = null;
       return;
     }
-    if (!esc || horizontalDistance(esc.across, pick.across) > 0.5) this.escape = { across: { ...pick.across }, goal: { ...goal }, until: tick + TICK_RATE * 8 };
+    this.crossTo(pick.across, goal, view.tick);
     const lead = pick.edge && horizontalDistance(me, pick.edge) > 0.6 ? view.nav.findPath(me, pick.edge) : null;
     this.path = lead ? [...lead, { ...pick.across }] : [{ ...me }, { ...pick.across }];
   }
@@ -8289,7 +8636,7 @@ export class BotBrain {
   private liftWait(view: BotWorldView, corner: Vec3, prev: Vec3 | null): boolean {
     const me = view.self.pos;
     // The navmesh snaps link ends to the floor beside the shaft, up to a couple of metres off.
-    const near = (a: Vec3, b: Vec3) => horizontalDistance(a, b) < 2.6 && Math.abs(a.y - b.y) < 0.8;
+    const near = (a: Vec3, b: Vec3) => horizontalDistance(a, b) < LIFT_ENDS && Math.abs(a.y - b.y) < 0.8;
     for (const l of view.lifts!) {
       if (prev && near(prev, l.start) && near(corner, l.end)) {
         // Riding (or about to): until the platform has brought us level with the far end.
@@ -8894,7 +9241,7 @@ export class BotBrain {
 
   /**
    * Nothing under the way along `yaw` at one of `at` (m) but a fall out of the world, or, with fall damage on, one that
-   * hurts. A lower floor it would land on unhurt is no edge. A ray down each.
+   * hurts, or a floor under lava. A lower floor it would land on unhurt is no edge. A ray down each.
    */
   private edgeAhead(view: BotWorldView, yaw: number, at: readonly number[]): boolean {
     const fall = view.fall;
@@ -8904,9 +9251,30 @@ export class BotBrain {
     if (drop <= 0) return false;
     for (const d of at) {
       const from = { x: me.x + Math.sin(yaw) * d, y: me.y + 0.5, z: me.z + Math.cos(yaw) * d };
-      if (view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, drop + 0.5) === null) return true;
+      const down = view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, drop + 0.5);
+      if (down === null || view.burnsAt?.({ x: from.x, y: from.y - down.dist, z: from.z })) return true;
     }
     return false;
+  }
+
+  /**
+   * A step along `yaw` off sound ground onto a floor under lava, or (`dry`) into water out of its depth: the way nearest
+   * to it that keeps off it (its own when that does), or null for none. For one burning already any way is right: the
+   * shortest out.
+   */
+  private offLiquid(view: BotWorldView, yaw: number, dry: boolean): number | null {
+    const burns = view.burnsAt;
+    const me = view.self.pos;
+    if (burns?.(me)) return yaw;
+    const ahead = (a: number) =>
+      (dry && this.deepAhead(view, a)) ||
+      (!!burns && HOLE_AHEAD.some((d) => {
+        const from = { x: me.x + Math.sin(a) * d, y: me.y + 0.5, z: me.z + Math.cos(a) * d };
+        const down = view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, LAVA_LOOK);
+        return down !== null && burns({ x: from.x, y: from.y - down.dist, z: from.z });
+      }));
+    for (const turn of RUN_TURNS) if (!ahead(yaw + turn)) return yaw + turn;
+    return null;
   }
 
   /** The way to run for one that runs clear along `yaw` (a dodge): that way, or the nearest to it that doesn't lead off an edge; null: none. */

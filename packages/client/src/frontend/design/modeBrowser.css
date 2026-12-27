@@ -7,7 +7,7 @@
 /* ---- a page over the page: that one keeps its place and its scroll, and shows nothing */
 #menu .tt-design:has(> .mode-browser[open]) { overflow: hidden; }
 #menu .tt-design:has(> .mode-browser[open]) > :not(.mode-browser) { visibility: hidden; }
-#menu .tt-design > .mode-browser { position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; color: inherit; background: var(--d-navy); }
+#menu .tt-design > .mode-browser { position: fixed; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior-y: contain; color: inherit; background: var(--d-navy); }
 
 #menu .tt-design .d-modes { min-height: 0; display: grid; grid-template-columns: minmax(0, 891fr) minmax(0, 564fr); column-gap: calc(var(--u) * 37); padding: 0 calc(var(--u) * 55) 0 calc(var(--u) * 53); }
 #menu .tt-design .d-modes .d-left { padding-bottom: calc(var(--u) * 23); }

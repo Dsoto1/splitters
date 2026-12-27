@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
 const FIX = join(__dirname, 'fixtures/steps');
@@ -341,6 +342,47 @@ describe('MapActions', () => {
       expect(height()).toBe(own);
     });
 
+    it('`unique` cuts one linked copy loose: the steps after it change that one alone; the only copy has nothing to be cut from', () => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [21, 21, 22, 22] });
+      const only = JSON.stringify(m.doc);
+      expect(() => m.step({ op: 'unique', find })).toThrow(/^Can't make unique: it is the only copy of /);
+      expect(JSON.stringify(m.doc)).toBe(only);
+      const p = m.doc.setPieces!.find((q) => q.piece === find.piece)!;
+      const two = new MapActions({ ...m.doc, setPieces: [...m.doc.setPieces!, { ...p, id: 'secondcopy', x: p.x + 6 }] });
+      const name = two.doc.setPieceDefs!.find((d) => d.id === find.piece)!.displayName;
+      expect(two.step({ op: 'unique', id: 'secondcopy' })).toBe(`secondcopy: ${name} 2 (${two.doc.setPieces!.find((q) => q.id === 'secondcopy')!.piece})`);
+      const was = two.doc.setPieceDefs!.find((d) => d.id === find.piece);
+      two.step({ op: 'dress', id: 'secondcopy', dress: { style: 'gothic' } });
+      expect(two.doc.setPieceDefs!.find((d) => d.id === find.piece)).toBe(was);
+      expect(two.doc.setPieceDefs!.find((d) => d.displayName === `${name} 2`)!.building!.style).toBe('gothic');
+      expect(() => two.step({ op: 'unique', find: { model: 'prop.none', near: [0, 0] } })).toThrow();
+    });
+
+    it('`repeat` makes a wall’s opening again along it, and copies what is named one way: as many as fit, and what is in the way', () => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [22, 21, 27, 22] });
+      m.step({ op: 'opening', edge: [22, 21, 'S'], style: 'window' });
+      m.step({ op: 'opening', edge: [24, 21, 'S'], style: 'door' });
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toBe('4 more, 1 kept');
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'opposite' })).toBe('5 more');
+      expect(Object.values(m.doc.setPieceDefs![0]!.building!.storeys[0]!.edges!).filter((e) => e === 'window')).toHaveLength(10);
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toThrow("Can't repeat: no bay of this wall is free for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'above' })).toThrow("Can't repeat: no storey above has plain wall for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'below' })).toThrow('repeat has no "below" (every, second, opposite, above)');
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'] })).toThrow('needs `how`');
+
+      const house = m.doc.setPieces![0]!;
+      expect(m.step({ op: 'repeat', id: house.id, side: 'E', times: 2 })).toBe('2 more to the east');
+      expect(m.doc.setPieces!.map((p) => [p.piece, p.x - house.x])).toEqual([0, 3, 6].map((x) => [house.piece, x]));
+      m.step({ op: 'delete', id: m.doc.setPieces![1]!.id });
+      expect(m.step({ op: 'repeat', find: { piece: house.piece, at: [house.x, house.y] }, side: 'E', times: 5 })).toMatch(/^1 more to the east, then no room: its footprint overlaps /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E', times: 1 })).toThrow(/^Can't repeat: there is no room for one more: /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'up', times: 1 })).toThrow('repeat goes N, E, S or W, not "up"');
+      expect(() => m.step({ op: 'repeat', id: 'nobody', side: 'E', times: 1 })).toThrow('nothing to repeat: nobody');
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E' })).toThrow('needs `times`');
+    });
+
     it('`seat` gives a piece without a tile a height too, and says why it can\'t snap one or lift one with rooms', () => {
       const m = onGround();
       const put = (piece: string, x: number) => {
@@ -559,6 +601,26 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.step({ op: 'pathlength', find: { path: 'cobble', near: [-30, 10] }, length: 12 })).toContain(p.id);
       m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]] });
       expect(m.doc.paths!.at(-1)).toMatchObject({ width: 3, style: 'dirt', points: [[-50, 0, 0], [-50, 0, 9]] });
+    });
+
+    it("draws each kind the Paths pane offers (`kind`): a route is the vehicles' guide line, not drawn and not laid; without one it is a road", () => {
+      const m = withPath();
+      const said = m.step({ op: 'path', kind: 'route', points: [[-30, 10], [-20, 14], [-5, 10]] });
+      const route = m.doc.paths!.at(-1)!;
+      expect(route).toEqual({ id: expect.stringMatching(/^route_\w{10}$/), points: [[-30, 0, 10], [-20, 0, 14], [-5, 0, 10]], closed: false, uses: ['route'], width: 3, style: 'dirt', lay: false });
+      expect(said).toBe(`${route.id}: route, 3 m wide, ${Math.round(pathGeometry(route).length * 100) / 100} m long, its start open, its end open`);
+      expect(vehicleGuides(m.doc.paths).map((g) => g.half)).toEqual([0]); // (path_a and path_b are walks of 3 m: too narrow for a car to follow)
+      m.step({ op: 'path', kind: 'race', points: [[0, 60], [60, 60], [60, 100]] });
+      const track = m.doc.paths!.at(-1)!;
+      expect(track).toMatchObject({ uses: ['road', 'race'], closed: true, width: 12, style: 'asphalt', lay: true });
+      m.step({ op: 'path', kind: 'river', width: 4, points: [[-60, -60], [-60, -90]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['river'], width: 4, style: 'gravel' });
+      const doc = m.doc;
+      expect(() => m.step({ op: 'path', kind: 'race', points: [[0, 0], [9, 0]] })).toThrow(`the map has its track already (${track.id}): the Paths tool opens that one`);
+      expect(() => m.step({ op: 'path', kind: 'canal', points: [[0, 0], [9, 0]] })).toThrow('no kind of path canal (road, race, route, river)');
+      expect(m.doc).toBe(doc);
+      m.step({ op: 'path', kind: 'road', points: [[-50, 0], [-50, 9]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 3, lay: true });
     });
 
     it('draws a path to another one: its end stays where it is told, and the answer names the one it is joined to', () => {

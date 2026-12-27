@@ -54,6 +54,7 @@
     "maxBytesByKind": {
       "container": 320000,
       "set": 200000,
+      "stainedglass": 280000,
       "tenniscourt": 320000
     },
     "triangles": {
@@ -406,6 +407,16 @@
         360,
         280,
         20
+      ],
+      "flagpole": [
+        900,
+        380,
+        90
+      ],
+      "gatewaysign": [
+        700,
+        470,
+        30
       ],
       "marker": [
         60,
