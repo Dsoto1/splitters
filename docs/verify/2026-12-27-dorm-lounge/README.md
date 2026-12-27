@@ -30,10 +30,12 @@
 
 **The end stair bays** (all nine on the campus, both of Harlan Pryce among them) are built with another stair, which turns round a middle wall. The same search for thin lines on their three floors, eight places each: only the railings' bars, and once the slit beside an open door's hinge.
 
-**Where it sits:** in the shared stair tile (`core.stairs_side`), as that tile is meant: it needs the landing. On this map only the Barracks Centre uses it, once. So I would leave the tile alone and close the recess here:
+**Where it sits:** in the shared stair tile (`core.stairs_side`), as that tile is meant: it needs the landing. On this map only the Barracks Centre uses it, once. So the tile stays as it is, and the recess is closed here (lane A's lead, 16:48 UTC; placed only after the owner's yes):
 
-- one wall flush with the stair's side, 1.12 m wide, in the stair's own stone or in plaster (the picture shows plaster): one solid block, as step 94;
+- one wall flush with the stair's side, 1.12 m wide, in the stair's own terrazzo: one solid block. The stair then simply reaches the wall, and no seam shows;
 - in the same step the bed outside 10 cm shorter at that end (`block_5ogyvj8jx5`).
+
+The step is ready: [draft-lounge-recess.json](../../map-briefs/st_johns/draft-lounge-recess.json), SEED=255. It takes the next free number when it is placed. Tried on a copy: these two things change, nothing else.
 
 ## 2. The way into the lounge
 
@@ -53,7 +55,7 @@
 - **What it costs:** who sits or crouches in the lounge is seen from more of the corridor, and the hall loses one of its frames; every other doorway on this floor has one.
 - **Unchanged:** the broad arch beside it, the doors into the rooms, the turn upstairs, the starts.
 
-**My view:** the frame isn't the fault in the owner's picture, the bare corner is. I would close the recess and leave the opening, or widen it with a frame that matches the others. The owner's call.
+**Decided** (lane A's lead, 16:48 UTC): the opening stays as it is, 2 m with its frame, like every other doorway on that floor.
 
 ## Not tried
 
