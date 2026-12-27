@@ -964,8 +964,8 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | What | Where | What came out |
 |---|---|---|
 | Who is shown, for every look and variant, with everyone unlocked and with every lock shut | 28 sizes from 320 × 568 to 3440 × 1440, a phone on its side, tablets both ways | No name, plate, text, variant or button leaves its place or touches another, the turn signs or the header. Every name stands on one line of its portrait. |
-| The painted faces beside ten portraits a row | 1920 × 1080, 1920 × 950; all five | The list ends 10 px (Rio's beak) to 82 px left of them. |
-| Lettering and signs over the pictures: the five paintings, a white one, a close-up drawn here | 22 sizes | At least 4.5 : 1, two pixels round every letter as it is drawn. |
+| The painted faces beside the list, with the painting behind it (27 Dec) | 11 sizes, 800 × 450 to 3440 × 1440; five looks, among them those whose face comes nearest | The list ends 3 px or more left of each at 1920 × 1080, 84 px or more at 1600 × 900. (All 226: `charSelectGrid.test.ts`.) |
+| Lettering and signs over the pictures: the five paintings, a white one, a close-up drawn here | 25 sizes, on 27 Dec again with the painting behind the list | At least 4.5 : 1 (the least 4.99), two pixels round every letter as it is drawn. The search, the counts and SET FAVOURITE lie on a soft shade for it. |
 | Going through many fast: 30 by the arrow keys in 9 s, 20 by mouse, 22 changes of variant | 1600 × 900, every frame looked at | Never anybody else equipped, never a painting behind somebody without one; in the end the right figure and the right picture, the focus where it was. |
 | Nine looks without a painting, Home, the same nine again | 1600 × 900 | On the page 390 MB on the graphics card both times, at Home 304 both times; every close-up drawn again the same. |
 | A phone turned four times, a match begun on its side, back, upright | 390 × 844, 844 × 390, 768 × 1024 | No context lost; the figure in its place each time, the list where it was. |
