@@ -166,15 +166,27 @@ function stretches(at: readonly { of: Of }[], step: number): { of: Of; from: num
   return runs();
 }
 
-/** The same rectangles with every side of the floor drawn out, or in, to the face of the wall there. */
-function fitted(rects: readonly DressRect[], boxes: readonly WorldBox[], y: number): DressRect[] {
-  const sides = sidesOf(rects).map((s) => ({ s, face: faceOf(along(s, boxes, y)) }));
+/**
+ * The same rectangles with every side of the floor drawn out, or in, to the face of the wall there. A side is judged between
+ * the sides next to it (`within`: the floor once those are in place): the end of a wall round the corner is not its own.
+ */
+function fitted(rects: readonly DressRect[], boxes: readonly WorldBox[], y: number, within?: readonly DressRect[]): DressRect[] {
+  const span = (alongX: boolean): [number, number] => {
+    const r = within?.length ? within : rects;
+    return alongX ? [Math.min(...r.map((q) => q.x0)), Math.max(...r.map((q) => q.x1))] : [Math.min(...r.map((q) => q.z0)), Math.max(...r.map((q) => q.z1))];
+  };
+  const sides = sidesOf(rects).map((s) => {
+    const [lo, hi] = span(s.alongX);
+    const [a0, a1] = [Math.max(s.a0, lo), Math.min(s.a1, hi)];
+    return { s, face: a1 - a0 > STEP ? faceOf(along({ ...s, a0, a1 }, boxes, y)) : 0 };
+  });
   const move = (r: DressRect, alongX: boolean, at: number, up: number) => {
     const [a0, a1] = alongX ? [r.x0, r.x1] : [r.z0, r.z1];
     const mine = sides.filter(({ s }) => s.alongX === alongX && Math.abs(s.line - at) < 1e-3 && (alongX ? s.nz : s.nx) === up && s.a0 < a1 - 1e-3 && s.a1 > a0 + 1e-3);
     return mine.length ? at + up * Math.max(...mine.map((m) => m.face)) : at;
   };
-  return rects.map((r) => ({ x0: move(r, false, r.x0, 1), z0: move(r, true, r.z0, 1), x1: move(r, false, r.x1, -1), z1: move(r, true, r.z1, -1) })).filter((r) => r.x1 - r.x0 > 0.5 && r.z1 - r.z0 > 0.5);
+  const out = rects.map((r) => ({ x0: move(r, false, r.x0, 1), z0: move(r, true, r.z0, 1), x1: move(r, false, r.x1, -1), z1: move(r, true, r.z1, -1) })).filter((r) => r.x1 - r.x0 > 0.5 && r.z1 - r.z0 > 0.5);
+  return within ? out : fitted(rects, boxes, y, out);
 }
 
 /**

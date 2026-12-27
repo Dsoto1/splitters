@@ -116,7 +116,9 @@ describe('a rectangle drawn on a floor', () => {
     // (The rest of the room is floor beside it, not a way in to keep clear.)
     const part = ok(drawnRoom(view, rect(76.2, 76.3, 80, 83.8), 0));
     expect(spaceOf(house, part).openings.map((o) => o.kind)).toEqual(['door']);
-    const r = ok(dressBuiltRoomCommand(house, part, 'storage', {}));
+    // (Its south side is a doorway but for the corner post, which stands 10 cm proud of the wall.)
+    expect(spaceOf(house, part).rects).toEqual([{ x0: 76.5, z0: 76.6, x1: 80, z1: 83.5 }]);
+    const r = ok(dressBuiltRoomCommand(house, part, 'office', {}));
     expect(r.count).toBeGreaterThan(2);
     for (const e of applyCommand(house, r.command).entities) expect(e.position[0]).toBeLessThan(80.1);
   });
