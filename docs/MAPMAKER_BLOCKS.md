@@ -485,7 +485,10 @@ still comes first, and no format number is reserved. Still open there: the order
   less than a Save with one copy (248 ms).
 - A Save with ten copies, five of them different: **432 ms**, with none different 449 (main 424; the limit is 600). A map where
   100 copies all differ: one copy's change 156 ms, a Save of all of them 1.1 s (0.8 s when they are alike; no limit is set).
-- A group's ghost (16 ms a move), one room fitted, and Fit all again on 148 rooms.
+- A group's ghost. **Measured** (27 Dec 2026, St. Jasper's, page on Low, median of 90 moves): 4.6 ms a move with four things in hand,
+  4.5 with two; a single prop 4.1 (9.1 before landing 6, which works a place out once a move, not twice), and 5.4 with "Stand
+  against walls". The aim was 16.
+- One room fitted, and Fit all again on 148 rooms.
 - Whether Dress room's 0.2 m grid takes today's cadet rooms with a 1.9 m lane: on paper there is 1.93 m.
 - Bots' routes through a hall bay made by a fit-out, against the kit's Dorm Bay.
 
