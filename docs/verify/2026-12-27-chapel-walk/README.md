@@ -27,7 +27,7 @@
 - From the green's west end DeVarne's tower stays in full view down the brick walk. From the walk by the avenue both towers stay in view; over its whole length the moved oak hides a quarter of one or more from 2 places of 46.
 - The beds end at the doorway, two laurels stand beside it, and the way in is as wide as before.
 
-**Left out, because of the 64 paths:** soil rounds under these six trees and a trodden way across the green. Painted ground would do it without a path, but on Low it shows hard squares of 2.5 m. If you want it, old paths could be joined first; I haven't looked for which.
+**Left out, because of the 64 paths:** soil rounds under these six trees and a trodden way across the green. Painted ground would do it without a path, but on Low it shows hard squares of 2.5 m. Three pairs of old paths can be joined for it: [the lists and pictures](../2026-12-27-joined-paths/README.md), not placed yet.
 
 ## What it costs
 
