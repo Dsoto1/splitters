@@ -1,0 +1,58 @@
+# Street lamps of our own, with glass that shines at night
+
+27 December 2026, lane A, St. Jasper's helper session. CAMPUS-LAMPS in docs/QUEUE.md; the campus's requests 8 (the street lantern in black) and 26 (the glass glows from dusk to dawn), docs/map-briefs/st_johns/MAPMAKER_REQUESTS.md. Order: lane A's lead, 04:35 UTC. Built in-house; nothing bought, downloaded or generated. No old id points at the new pieces yet.
+
+**In short:** three street lamps, each in black and in green, stand exactly where the old packs' lamps stood: same size, same collision, the same cover up to 2.4 m. By day their glass is plain and pale. At dusk it comes on over six seconds, with the city's windows and the outdoor lights, and stays steady until dawn. No map changes in this branch.
+
+## 1. The pieces
+
+| Ours | In place of | Size (w × h × d, m) | Collides as | Looks | Triangles near / middle / far | The old piece, at any distance |
+|---|---|---|---|---|---|---:|
+| Cast-Iron Lamp Post, `kit.lamp.post` | Lamp Post | 0.495 × 3 × 1.101 | the post alone, as before | black, green | 332 / 220 / 86 | 352 |
+| Cast-Iron Double Lamp Post, `kit.lamp.post_double` | Double Lamp Post | 0.495 × 3 × 1.721 | the post alone, as before | black, green | 480 / 304 / 116 | 572 |
+| Street Lantern, `kit.lamp.lantern_post` | Lantern Post | 0.362 × 2.6 × 0.375 | its whole box, as before | green, black | 306 / 216 / 72 | 158 |
+
+The "street lantern" of request 8 is the Lantern Post: 14 of them stand on St. Jasper's, and it is the pale one the request names. So there are three pieces, not four.
+
+`node --experimental-transform-types --no-warnings docs/coordination/2026-12-27-campus-lamps/after.mts` counts all maps: 27 hold 209 of the old lamps. If they were ever switched, 21 maps would draw fewer triangles and 6 more, at most 2,228 more (`capitol_mall`, 26 lantern posts).
+
+## 2. The same cover
+
+`tools/content/compare-pieces.mts --pairs docs/coordination/2026-12-27-campus-lamps/pairs.json --table`, by the game's own rules:
+
+| old piece | ours | boxes | ground it takes | people | bots' ground | sight | shots | worst side | gaps | material | submachine gun | rifle | precision rifle | over a limit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| lightpost | `kit.lamp.post` | 1 → 1 | 1.54 | same | same | same | −11.9 +6.2 | 18.9 | 0.01 | energy → **armor** | 0.8 → 0.75 | 0.8 → 0.73 | 0.8 → 0.69 | shots, gap, material |
+| lightpost double | `kit.lamp.post_double` | 1 → 1 | 1.52 | same | same | same | −8.4 +5.9 | 12.5 | 0.01 | energy → **armor** | 0.82 → 0.8 | 0.82 → 0.78 | 0.82 → 0.71 | gap, material |
+| lantern post | `kit.lamp.lantern_post` | 1 → 1 | 1.21 | same | same | same | −13.6 +14.4 | 15.6 | 0 | concrete | 0.49 → 0.49 | 0.24 → 0.25 | 0 → 0.02 | shots |
+
+The reasons beside the flags:
+
+- **Shots and gap.** What flies past does so above 2.4 m, where the old post had a thick arm and ours has a swan neck. Below that ours is as wide or a little wider.
+- **Material.** The old lamp posts stopped every round only because the word "light" in their name put them in the class of force fields: no hole, no sound. Ours are iron: a round leaves a hole, sparks and rings, and one that grazes may glance off. The class for heavy plate comes nearest to "nothing goes through".
+- **The lantern** keeps its class, concrete, so a round does what it does today.
+
+## 3. The glass
+
+How it works is in docs/LOOK.md ("Lamps' glass") and docs/CONTENT_PIPELINE.md ("Glass that shines at night"). What matters for a map:
+
+- **It lights nothing round it.** That stays the job of a light entity in the lantern. St. Jasper's lamps have none today (the held list `draft-lamps.json`), so there the glass shines and the ground stays dark until those lights are placed. They would bring the map to 253 of its 256 lights.
+- **Where the time stands still** it is lit under a night, dusk or space sky and dark under any other.
+- **Reduce flashing.** Nothing blinks: a test plays an hour round dusk and finds no step larger than its share of the six seconds, and no change after. It is the same moment as the outdoor lamps, which the flicker check already has (`dusk`, flow `flashing11`).
+- **It costs one material for all lamps**, whatever their paint, also when a lamp's file comes later than the others.
+
+## 4. The pictures
+
+- [The three lamps](2026-12-27-campus-lamps/sheet-lamps.jpg), old against new at noon, dusk and night, on High.
+- [On St. Jasper's](2026-12-27-campus-lamps/sheet-campus.jpg): the 20 old lamps and ours on the same spots, on a trial copy of the map, at noon, dusk and night, on High.
+- [Farther off, and on Low](2026-12-27-campus-lamps/sheet-far-low.jpg): 20, 35 and 60 m at night on High; near by at all three hours on Low; the parade walk on Low.
+
+All of them were opened and looked at. They come from the game itself, drawn in software; not tried: a phone, a real graphics card.
+
+What the pictures changed: the posts were too slim (cover), the first green looked black, the light too white at night, and the swan neck lost its shadow at noon because it was too thin.
+
+One thing stays as it is: on High, from two metres off and in the shade, the lower part of a shaft can show a jagged dark edge. It is the sky's reflection on round painted metal (gone with the reflection off, not with the grain off), and the banner lamp has it too.
+
+## 5. What was checked
+
+CHECKS
