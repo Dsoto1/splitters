@@ -13113,6 +13113,25 @@ async function iphoneFlow(browser) {
   await doubleTap(200, 200);
   await page.evaluate(() => new Promise((r) => setTimeout(r, 400))); // wait-ok: a double-tap zoom animates over a few hundred ms
   check((await scale()) === 1, `a double tap on the menu doesn't zoom (scale ${await scale()})`);
+  // Held upright in the app on its Home Screen: the clock lies over the window's top, the home bar over its foot. Every page begins under the one, the new ones end over the other, and nothing passes behind the clock.
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const upright = [];
+  for (const [screen, there] of [['home', '.h-nav'], ['characters', '.char-grid'], ['armory', '#armory-info'], ['story', '.t-panel'], ['play', '#arcade-start'], ['play', '#mode-browser .d-tiles'], ['options', '.options h2'], ['profile', '.profile h2'], ['online', '.online h2']]) {
+    await page.evaluate(([screen, there]) => (there.startsWith('#mode-browser') ? document.getElementById('change-mode').click() : window.__front.go(screen)), [screen, there]);
+    await page.waitForSelector(`#menu ${there}`, { state: 'attached', timeout: T(20000) });
+    upright.push(await page.evaluate((there) => {
+      const at = document.querySelector('#mode-browser[open]') ?? document.querySelector('#menu .screens > .screen');
+      const lines = (q) => [...at.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      const top = Math.min(...lines(':is(.d-head, .screen-head) :is(button, img, b, small, h2)').map((r) => Math.round(r.top)));
+      at.scrollTop = at.scrollHeight;
+      // (A link in the footer is a finger's 44 px high in a line of 42.)
+      return at.matches('.tt-design, #mode-browser') ? { there, top, foot: Math.max(...lines('.d-footer :is(span, a, button)').map((r) => Math.round(r.bottom))) - 1, clear: document.elementFromPoint(195, 24) === at } : { there, top };
+    }, there));
+  }
+  check(upright.every((u) => u.top >= 47 && u.top < 200 && (!u.foot || (u.foot > 700 && u.foot <= 844 - 34 && u.clear))) && upright.filter((u) => u.foot).length === 6, `in the app held upright every page of the menu stands between the clock and the home bar (${JSON.stringify(upright)})`);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 47, right: 47, bottom: 21 } });
+  await page.setViewportSize(IPHONE_SIDEWAYS);
 
   // A solo match: its controls, buttons and screens.
   await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=1&sim=main&leaveprompt=1`);

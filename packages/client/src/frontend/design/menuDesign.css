@@ -16,7 +16,7 @@
 /* ---- the ground every part stands on (the Bots window's too, which lies beside the page: botsWindow.css) */
 #menu .tt-design, #menu:has(.tt-design) .bot-manager {
   --u: clamp(0.64px, min(100vw / 1600, 100vh / 900), 1.6px);
-  --d-navy: #0b0f1a; --d-text: #e6f0ff; --d-quiet: #bec9dd; --d-cyan: #00d1ff; --d-amber: #ffb347;
+  --d-navy: #0b0f1a; --d-head: var(--d-navy); --d-text: #e6f0ff; --d-quiet: #bec9dd; --d-cyan: #00d1ff; --d-amber: #ffb347;
   --d-min: 0px; --d-hit: 0px; /* a touch screen's floors, for letters and for what a finger presses */
   --d-low: calc(var(--u) * 1.6); /* how much lower than its middle the pictures set a small label in its box (nothing on the compact pages) */
   --d-line: 0.64; /* The design's lines are one unit thick. No screen draws less than a pixel, so on a page drawn smaller a line shows that share of its colour, */
@@ -29,6 +29,9 @@
 /* The screen itself (over style.css `#menu .screen.play`, which lays out the old page). */
 #menu .screen.tt-design { display: block !important; padding: 0 !important; }
 #menu .screens > .screen.tt-design { inset: 0; }
+/* The app on the Home Screen of an iPhone or iPad has the window to its edges, the clock over its top and the home bar over its foot (index.html, black-translucent): the page and its windows stand
+   under the one, the header's colour behind it, and the footer goes on under the other. (On its side a phone has no clock there and no footer: the pages keep clear of the bar themselves.) */
+#menu .screens > .screen.tt-design { border-top: env(safe-area-inset-top) solid var(--d-head); }
 #menu:has(> .screens > .tt-design) > .menu-footer { display: none; }
 /* The menu's own line over it (style.css, #menu-status) is no wider than the left column wherever two stand (that one ends at 46 hundredths of the window): never on where the match runs or Start match. */
 @media (min-width: 680px) { #menu:has(> .screens > .tt-design) > #menu-status { max-width: min(460px, 45vw - 44px); } }
@@ -45,7 +48,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .off { cursor: default; }
 /* ---- the page */
 #menu .tt-design .d-page {
-  position: absolute; inset: 0; display: grid; grid-template: calc(var(--u) * 84 + 1px) minmax(0, 1fr) calc(var(--u) * 65) / minmax(0, 1fr); overflow: hidden;
+  position: absolute; inset: 0; display: grid; grid-template: calc(var(--u) * 84 + 1px) minmax(0, 1fr) calc(var(--u) * 65 + env(safe-area-inset-bottom)) / minmax(0, 1fr); overflow: hidden;
   background: radial-gradient(ellipse at 46% -40%, #26354f 0, var(--d-navy) 78%);
 }
 #menu .tt-design .d-page::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(230, 240, 255, 0.08) var(--u), transparent calc(var(--u) * 1.4)) 0 0 / calc(var(--u) * 6) calc(var(--u) * 6); -webkit-mask: linear-gradient(120deg, #000, transparent 46%); mask: linear-gradient(120deg, #000, transparent 46%); }
@@ -53,7 +56,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-inner { width: calc(var(--u) * 1600); max-width: 100%; margin: 0 auto; }
 
 /* ---- header: the mark, back, who plays */
-#menu .tt-design .d-head { background: var(--d-navy); border-bottom: 1px solid rgb(27 35 51 / var(--d-line)); }
+#menu .tt-design .d-head { background: var(--d-head); border-bottom: 1px solid rgb(27 35 51 / var(--d-line)); }
 #menu .tt-design .d-head .d-inner { height: calc(var(--u) * 84); display: flex; align-items: center; padding: 0 calc(var(--u) * 52); }
 #menu .tt-design .d-mark { flex: none; width: calc(var(--u) * 53); height: calc(var(--u) * 53); margin-top: calc(var(--u) * 2); }
 #menu .tt-design .d-mark img { display: block; width: 100%; height: 100%; border-radius: calc(var(--u) * 9); }
@@ -264,7 +267,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-start svg { translate: calc(var(--d-low) * -0.46) calc(var(--d-low) * 0.64); margin: calc(var(--u) * -1.9) 0 0 calc(var(--u) * 18); width: calc(var(--u) * 22); height: calc(var(--u) * 19); stroke-width: 2.2; }
 
 /* ---- footer: where the match runs, the keys */
-#menu .tt-design .d-footer { margin-top: calc(var(--d-low) * 0.6); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
+#menu .tt-design .d-footer { margin-top: calc(var(--d-low) * 0.6); padding-bottom: env(safe-area-inset-bottom); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
 #menu .tt-design .d-footer .d-inner { height: calc(var(--u) * 62); display: flex; align-items: center; padding: 0 calc(var(--u) * 52); }
 #menu .tt-design .d-footer .d-place { margin-top: calc(var(--d-low) * 1.49); display: flex; align-items: center; gap: calc(var(--u) * 23.2); font: 600 max(var(--d-min), calc(var(--u) * 17.35)) / 1 var(--d-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-cyan); }
 #menu .tt-design .d-place svg { translate: 0 calc(var(--d-low) * 0.34); margin: calc(var(--d-low) * 0.54) 0 0 calc(var(--d-low) * 0.6); width: calc(var(--u) * 13.8); height: calc(var(--u) * 13.8); stroke-width: 1.45; }
@@ -406,7 +409,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-warn::after { content: ''; position: absolute; inset: min(0px, (100% - var(--d-hit)) / 2) 0; }
 
 /* ---- windows over the page: Filter maps, and the map's sheet on its picture */
-#menu .tt-design .d-window { --d-cut: calc(var(--u) * 16); box-sizing: border-box; padding: calc(var(--u) * 24) 0 0; border: 0; border-radius: 0; color: var(--d-text); background: linear-gradient(180deg, var(--d-cyan) calc(var(--u) * 2), transparent calc(var(--u) * 2)), linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); overflow: hidden; }
+#menu .tt-design .d-window { --d-cut: calc(var(--u) * 16); inset-block: env(safe-area-inset-top) env(safe-area-inset-bottom); max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); box-sizing: border-box; padding: calc(var(--u) * 24) 0 0; border: 0; border-radius: 0; color: var(--d-text); background: linear-gradient(180deg, var(--d-cyan) calc(var(--u) * 2), transparent calc(var(--u) * 2)), linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); overflow: hidden; }
 #menu .tt-design .d-window[open] { display: flex; flex-direction: column; }
 #menu .tt-design .d-window::backdrop { background: rgba(6, 9, 16, 0.72); }
 #menu .tt-design .d-window > .d-name { flex: none; padding: 0 calc(var(--u) * 28); }
@@ -419,7 +422,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-window .d-note { margin-top: calc(var(--u) * 10); }
 #menu .tt-design .d-window .d-sec + .d-note { margin-top: 0; }
 #menu .tt-design .d-late { width: min(calc(var(--u) * 640), 100vw - 24px); max-width: none; height: max-content; margin: auto; }
-#menu .tt-design .d-filters-window { width: min(calc(var(--u) * 1120), 100vw - 24px); max-width: none; max-height: calc(100vh - 24px); margin: auto; }
+#menu .tt-design .d-filters-window { width: min(calc(var(--u) * 1120), 100vw - 24px); max-width: none; margin: auto; }
 #menu .tt-design .d-filters-window .d-checks { grid-template-columns: repeat(auto-fill, minmax(max(150px, calc(var(--u) * 230)), 1fr)); }
 #menu .tt-design .d-pick { display: grid; gap: calc(var(--u) * 8); }
 #menu .tt-design .d-window-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 16); margin: 0 calc(var(--u) * 28); padding: calc(var(--u) * 14) 0 calc(var(--u) * 22); border-top: 1px solid rgb(46 55 72 / var(--d-line)); }
@@ -516,9 +519,9 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 
 /* ---- The compact layout: under 680 px wide the page is one column that scrolls as a whole, in plain pixels. No lettering under 12 px. */
 @media (max-width: 679.98px) {
-  #menu .tt-design { --u: 0.64px; --d-low: 0px; --d-line: 1; --d-hair: 0px; --d-min: 12px; overflow: hidden auto; scroll-padding-bottom: 72px; }
+  #menu .tt-design { --u: 0.64px; --d-low: 0px; --d-line: 1; --d-hair: 0px; --d-min: 12px; overflow: hidden auto; scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   #menu .tt-design .d-page::before { background: radial-gradient(circle at 50% 50%, rgba(230, 240, 255, 0.08) 1px, transparent 1px) 0 0 / 6px 6px; }
-  #menu .tt-design .d-page { grid-template: 45px auto 42px / minmax(0, 1fr); position: relative; min-height: 100%; }
+  #menu .tt-design .d-page { grid-template: 45px auto calc(42px + env(safe-area-inset-bottom)) / minmax(0, 1fr); position: relative; min-height: 100%; }
   #menu .tt-design .d-inner { width: 100%; }
   #menu .tt-design .d-head .d-inner { height: 44px; padding: 0 14.2px 0 14px; }
   #menu .tt-design .d-cols { display: block; padding: 0 12px 20px; }
@@ -852,7 +855,8 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
 
 /* ---- A phone, held upright or on its side: its header, the chosen tile and the signs, as the phone's pictures have them. */
 @media (max-width: 679.98px), (min-width: 680px) and (max-height: 559.98px) {
-  #menu .tt-design .d-head { background: #07111d; border-bottom-color: #1e2a3a; }
+  #menu .tt-design { --d-head: #07111d; }
+  #menu .tt-design .d-head { border-bottom-color: #1e2a3a; }
   #menu .tt-design .d-mark { width: 32px; height: 32px; margin-top: 0; }
   #menu .tt-design .d-sep { height: 44px; margin: 0 14px 0 12px; }
   #menu .tt-design .d-back { padding-top: 3px; gap: 10.2px; font-size: 15.2px; letter-spacing: 0.057em; }
