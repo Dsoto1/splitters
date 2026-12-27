@@ -201,6 +201,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   // design: The dressed stone of St. Jasper's halls (the collegiate pack's trim; the Collegiate facades' plinths, courses, sills and hoods): Dressed Stone, lifted in shade as much as Collegiate Rubble, so that the two keep their difference there.
   { id: 'core.collegiate_trim', displayName: 'Collegiate Trim', category: 'Stone', pattern: 'noise', base: '#cfc8ba', accent: '#b9b2a4', scale: 2, shine: 0.05, surface: 'stone', shadeLift: 0.24 },
   { id: 'core.mown_lawn', displayName: 'Mown Lawn', category: 'Ground', pattern: 'plain', base: '#617833', accent: '#617833', scale: 3, shine: 0.08, texture: 'Grass005', surface: 'grass' },
+  // design: An old floor of staggered limestone slabs, stained and rubbed (St. Jasper's chapel). Its photo is no brighter than the floor should look, so it is right under any light: a floor under open windows gets more than full light, where a tint does nothing.
+  { id: 'core.worn_flagstones', displayName: 'Worn Flagstones', category: 'Tile', pattern: 'plain', base: '#a0927f', accent: '#a0927f', scale: 4, shine: 0.1, texture: 'Tiles143', surface: 'stone' },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */

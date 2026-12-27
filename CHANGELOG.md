@@ -11,6 +11,11 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
 - MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day. The Lamp Post with Banner and the Fieldstone Gate Pier with Lamp shine the same way.
 - MapMaker: 23 new pieces of our own for camps, cellars and ruins, each in two to four looks: urns, a vase, a cask, a camp fire, tents and canvas shelters, a banner and an awning, a hand cart, a rowing boat, a chest, a coffin, candles, coins, a skull, logs and stumps, a lantern, a potted plant and a stone fountain.
+- St. Jasper's Military Academy: the stone of the halls and the chapel is a warm buff in the shade too, with pale stones round its doors and windows. Shaded sides were nearly black before.
+- St. Jasper's Military Academy: the lawns are mown and sunlit, on the campus and on the land around it.
+- St. Jasper's Military Academy: the chapel has a floor of worn flagstones, and its pews, roof boards and trusses are warm brown wood you can make out.
+- St. Jasper's Military Academy: the red rappelling tower is a faded barn red.
+- MapMaker: Mown Lawn is a new ground, the base of the new Ground theme Lawn, and the land past the border goes on in it.
 - MapMaker: Paint can change one finish for another wherever the map shows it (Apply to, Every surface with this finish), with one click and one undo.
 - St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
 - St. Jasper's Military Academy: trees and bushes stand round the obstacle course in loose groups, nothing hangs over it any more, and trodden ways lead to both halves and the red tower.

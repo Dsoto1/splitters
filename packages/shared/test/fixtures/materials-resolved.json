@@ -4612,6 +4612,35 @@
    "found": true,
    "ballistic": "soil",
    "terrain": "grass"
+  },
+  {
+   "material": {
+    "id": "core.worn_flagstones",
+    "displayName": "Worn Flagstones",
+    "category": "Tile",
+    "pattern": "plain",
+    "base": "#a0927f",
+    "accent": "#a0927f",
+    "scale": 4,
+    "shine": 0.1,
+    "texture": "Tiles143",
+    "surface": "stone"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "stone"
   }
  ],
  "palette": [
@@ -4778,7 +4807,8 @@
   "core.lapis_fan",
   "core.worn_red_boards",
   "core.collegiate_trim",
-  "core.mown_lawn"
+  "core.mown_lawn",
+  "core.worn_flagstones"
  ],
  "themes": [
   {
