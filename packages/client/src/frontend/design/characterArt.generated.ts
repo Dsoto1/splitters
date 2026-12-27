@@ -3,8 +3,7 @@
 /**
  * A painted character: its square for the grid's tile, the painting for the stage behind the live figure, and what the
  * stage shows of it (a CSS background's position and size; `phone`: on an upright phone). `low`: it reaches down to where the
- * words beside the figure begin, so they begin lower. `home`: their face is at the painting's left, where Home has its
- * list, so Home shows the painting mirrored.
+ * words beside the figure begin, so they begin lower.
  */
 export interface CharacterArt {
   tile: string;
@@ -12,15 +11,14 @@ export interface CharacterArt {
   at: string;
   phone: string;
   low?: boolean;
-  home?: 'mirrored';
 }
 
 /** By look, the files under public/art/characters/, with a hash of each (so a new picture is fetched, not a cached old one). */
 export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
-  'core.abe': { tile: 'core.abe.tile.webp?v=2e12d437cc', backdrop: 'core.abe.webp?v=e1c8d3a5a5', at: '32.49% 18.82% / 258%', phone: '36.31% 8.99% / 245%', home: 'mirrored' },
+  'core.abe': { tile: 'core.abe.tile.webp?v=99b5ccf25e', backdrop: 'core.abe.webp?v=b901f631af', at: '85.21% 19.2% / 258%', phone: '89.68% 10.48% / 245%' },
   'core.apexscrapper': { tile: 'core.apexscrapper.tile.webp?v=085dea94a7', backdrop: 'core.apexscrapper.webp?v=467f9311c4', at: '73% 0% / 180%', phone: '77% 0% / 190%' },
   'core.aztecjaguar': { tile: 'core.aztecjaguar.tile.webp?v=039842a603', backdrop: 'core.aztecjaguar.webp?v=0c6a1155b5', at: '75.5% 26% / 242%', phone: '77% 20% / 230%' },
-  'core.badgeragent': { tile: 'core.badgeragent.tile.webp?v=3267aaf054', backdrop: 'core.badgeragent.webp?v=40aee51aeb', at: '54.95% 100% / 152%', phone: '64.22% 98.63% / 156%', home: 'mirrored' },
+  'core.badgeragent': { tile: 'core.badgeragent.tile.webp?v=fc8f50e65e', backdrop: 'core.badgeragent.webp?v=ef756abc19', at: '98.77% 100% / 152%', phone: '100% 100% / 156%' },
   'core.cheetah': { tile: 'core.cheetah.tile.webp?v=a470abf69d', backdrop: 'core.cheetah.webp?v=cc67217d8d', at: '96.47% 38.35% / 219%', phone: '100% 27.53% / 205%' },
   'core.chimp': { tile: 'core.chimp.tile.webp?v=37b7061b57', backdrop: 'core.chimp.webp?v=fb1ede2250', at: '89.51% 27.59% / 210%', phone: '92.39% 0.27% / 215%' },
   'core.chimp_aztec': { tile: 'core.chimp_aztec.tile.webp?v=f58a5e9e41', backdrop: 'core.chimp_aztec.webp?v=d13e64262d', at: '100% 100% / 163%', phone: '100% 49.22% / 175%' },
@@ -34,10 +32,10 @@ export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
   'core.chimp_vietnam': { tile: 'core.chimp_vietnam.tile.webp?v=a4ed1ccae5', backdrop: 'core.chimp_vietnam.webp?v=c03c135bc0', at: '95.65% 34.99% / 191%', phone: '99.92% 0.82% / 193%' },
   'core.chimpanzee': { tile: 'core.chimpanzee.tile.webp?v=57f7107397', backdrop: 'core.chimpanzee.webp?v=cf48356ce6', at: '90.38% 26.02% / 198%', phone: '94.1% 0% / 201%' },
   'core.coachtortoise_future': { tile: 'core.coachtortoise_future.tile.webp?v=ee9f9307e6', backdrop: 'core.coachtortoise_future.webp?v=6f71bb5c29', at: '86.39% 64.69% / 237%', phone: '91.5% 59.95% / 228%' },
-  'core.crewpilot': { tile: 'core.crewpilot.tile.webp?v=1778679546', backdrop: 'core.crewpilot.webp?v=b6fc0254c0', at: '89.44% 8.63% / 215%', phone: '89.44% 8.63% / 215%' },
-  'core.crystalalien': { tile: 'core.crystalalien.tile.webp?v=27d7cefca3', backdrop: 'core.crystalalien.webp?v=406975aaa9', at: '86.02% 30.27% / 188%', phone: '86.02% 30.27% / 188%' },
-  'core.darkastronaut': { tile: 'core.darkastronaut.tile.webp?v=563e95f44a', backdrop: 'core.darkastronaut.webp?v=05fff859e5', at: '0% 2.45% / 247%', phone: '0.7% 0% / 247%', home: 'mirrored' },
-  'core.flamingo': { tile: 'core.flamingo.tile.webp?v=047b0ceaf8', backdrop: 'core.flamingo.webp?v=11fb13d08e', at: '94.42% 2.91% / 194%', phone: '94.42% 2.91% / 194%', low: true },
+  'core.crewpilot': { tile: 'core.crewpilot.tile.webp?v=8e5cea51a1', backdrop: 'core.crewpilot.webp?v=ed5d375602', at: '89.44% 8.63% / 215%', phone: '95.46% 0% / 208%' },
+  'core.crystalalien': { tile: 'core.crystalalien.tile.webp?v=e0ae32c7f4', backdrop: 'core.crystalalien.webp?v=87137c8765', at: '86.02% 30.27% / 188%', phone: '90.65% 0% / 208%' },
+  'core.darkastronaut': { tile: 'core.darkastronaut.tile.webp?v=1a0450511a', backdrop: 'core.darkastronaut.webp?v=208c3ece79', at: '100% 6.04% / 261%', phone: '100% 3.86% / 279%' },
+  'core.flamingo': { tile: 'core.flamingo.tile.webp?v=3077bb3e2b', backdrop: 'core.flamingo.webp?v=061e38bf82', at: '94.42% 2.91% / 194%', phone: '94.42% 2.91% / 194%', low: true },
   'core.goblinwarlord': { tile: 'core.goblinwarlord.tile.webp?v=2beda666ca', backdrop: 'core.goblinwarlord.webp?v=3d374ae95c', at: '100% 20.24% / 211%', phone: '100% 10.31% / 215%' },
   'core.grizzelda': { tile: 'core.grizzelda.tile.webp?v=1221544ea5', backdrop: 'core.grizzelda.webp?v=56972e0aac', at: '82% 92% / 168%', phone: '87.92% 65.84% / 178%' },
   'core.karen': { tile: 'core.karen.tile.webp?v=1b29f3ac29', backdrop: 'core.karen.webp?v=7388846c9a', at: '90.36% 38.69% / 228%', phone: '91.75% 26.62% / 239%' },
@@ -52,13 +50,13 @@ export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
   'core.skeleton_civilwar': { tile: 'core.skeleton_civilwar.tile.webp?v=1971d6c608', backdrop: 'core.skeleton_civilwar.webp?v=66b7a5713b', at: '100% 18.2% / 189%', phone: '100% 0% / 191%' },
   'core.skeletonbiker': { tile: 'core.skeletonbiker.tile.webp?v=4374b6bde0', backdrop: 'core.skeletonbiker.webp?v=4fda4d1897', at: '100% 28.94% / 199%', phone: '100% 0% / 194%' },
   'core.snikkit': { tile: 'core.snikkit.tile.webp?v=a6151fab7d', backdrop: 'core.snikkit.webp?v=4f100322eb', at: '99.79% 46.62% / 210%', phone: '100% 30.71% / 213%' },
-  'core.t350': { tile: 'core.t350.tile.webp?v=e8a11ee46f', backdrop: 'core.t350.webp?v=ee69ab8f8f', at: '90.35% 17.54% / 198%', phone: '90.35% 17.54% / 198%' },
+  'core.t350': { tile: 'core.t350.tile.webp?v=5c84c971af', backdrop: 'core.t350.webp?v=6ad43ececd', at: '90.35% 17.54% / 198%', phone: '90.22% 0% / 222%' },
   'core.t350_disco': { tile: 'core.t350_disco.tile.webp?v=b5f9e25ff1', backdrop: 'core.t350_disco.webp?v=094363e5f8', at: '82.99% 13.39% / 239%', phone: '86.47% 0% / 238%' },
   'core.t350_lifeguard': { tile: 'core.t350_lifeguard.tile.webp?v=17575b92bf', backdrop: 'core.t350_lifeguard.webp?v=846745ea5e', at: '100% 17.54% / 187%', phone: '100% 0% / 185%' },
   'core.t350_suit': { tile: 'core.t350_suit.tile.webp?v=9dc47da3ea', backdrop: 'core.t350_suit.webp?v=7f3ade9f19', at: '85.82% 23.22% / 238%', phone: '88.8% 12.77% / 240%' },
   'core.t350_tourist': { tile: 'core.t350_tourist.tile.webp?v=dd4274359f', backdrop: 'core.t350_tourist.webp?v=da8debcc79', at: '84.33% 14.43% / 229%', phone: '86.61% 2.45% / 236%' },
   'core.t350_tutu': { tile: 'core.t350_tutu.tile.webp?v=30cc685571', backdrop: 'core.t350_tutu.webp?v=fcc73c2085', at: '84.16% 17.29% / 234%', phone: '86.88% 9.57% / 238%' },
-  'core.unclesam': { tile: 'core.unclesam.tile.webp?v=c94687a21e', backdrop: 'core.unclesam.webp?v=e3e0e96b98', at: '19.79% 37.26% / 194%', phone: '25.81% 21.42% / 192%', home: 'mirrored' },
+  'core.unclesam': { tile: 'core.unclesam.tile.webp?v=9da921bef2', backdrop: 'core.unclesam.webp?v=5067cabe83', at: '100% 37.54% / 194%', phone: '100% 25.29% / 192%' },
   'core.zombiesoldier1': { tile: 'core.zombiesoldier1.tile.webp?v=27fe2199e9', backdrop: 'core.zombiesoldier1.webp?v=611965462b', at: '85.99% 21.23% / 248%', phone: '89.42% 12.11% / 246%' },
   'core.zombiesoldier2': { tile: 'core.zombiesoldier2.tile.webp?v=c364d45b3c', backdrop: 'core.zombiesoldier2.webp?v=fe60a8bc87', at: '100% 15.11% / 224%', phone: '100% 4.76% / 232%' },
 };

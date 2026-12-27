@@ -1,5 +1,5 @@
 {
-  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `home`: \"mirrored\": the face is at the painting's left, where Home has its list, so Home shows it the other way round (nothing may be written on such a painting). `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `mirror`: the painting has its figure at the left, and every picture made of it is the other way round, because Home's list stands there (nothing may be written on it); its crops are those of the turned picture. `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
   "packs": {
     "astra-character-art": {
       "id": "astra-character-art",
@@ -42,29 +42,32 @@
       "phone": [77, 20, 230]
     },
     "core.crewpilot": {
-      "pack": "astra-character-art",
-      "sha256": "46448da8538f0433af775e8c83b01b890eb5a7870e9e14b8d0c640082bdd55b9",
+      "pack": "astra-paintings",
+      "sha256": "4efb79f3a41149c245126a82bce9dfd99d990f673ff4fd53b53443d9a288437f",
       "grid": [71.13, 0, 314],
-      "backdrop": [89.44, 8.63, 215]
+      "backdrop": [89.44, 8.63, 215],
+      "phone": [95.46, 0.0, 208]
     },
     "core.crystalalien": {
-      "pack": "astra-character-art",
-      "sha256": "50724228250b6afb7df375f26d43bd8a91a986a29d298b7e7bfa0ad5de9f279c",
+      "pack": "astra-paintings",
+      "sha256": "6f47ac51b8981a2685c4a0da1127329d3072edbacb77c202ba38e4eb210e0707",
       "grid": [63.62, 15.82, 308],
-      "backdrop": [86.02, 30.27, 188]
+      "backdrop": [86.02, 30.27, 188],
+      "phone": [90.65, 0.0, 208]
     },
     "core.flamingo": {
-      "pack": "astra-character-art",
-      "sha256": "07e5d3c6078b3d853945b57a4f710fc5cb40b5b9329b6225e7d039c8a589b7e6",
+      "pack": "astra-paintings",
+      "sha256": "39dcec95e597292ab1171f6a735569f6bc4069af13857da90971994a88949ec1",
       "grid": [70.88, 0, 308],
       "backdrop": [94.42, 2.91, 194],
       "low": true
     },
     "core.t350": {
-      "pack": "astra-character-art",
-      "sha256": "1e8b38c14d47f02fe924240c27b7a3c41e191983c98945e332a37c207d7346b9",
+      "pack": "astra-paintings",
+      "sha256": "3419a13d2b27b47cfaccf5357f08dcf16595f81aae82d641861fd453bcb8a217",
       "grid": [68.2, 9.18, 331],
-      "backdrop": [90.35, 17.54, 198]
+      "backdrop": [90.35, 17.54, 198],
+      "phone": [90.22, 0.0, 222]
     },
     "core.chimp": {
       "pack": "astra-ziggy",
@@ -146,10 +149,10 @@
     "core.abe": {
       "pack": "astra-paintings",
       "sha256": "97977f47ff58dea5bfab317cf1c04e81d066c5586dad63b64fafce49d9bc0092",
-      "grid": [28.22, 11.2, 386],
-      "backdrop": [32.49, 18.82, 258],
-      "phone": [36.31, 8.99, 245],
-      "home": "mirrored"
+      "mirror": true,
+      "grid": [71.78, 11.2, 386],
+      "backdrop": [85.21, 19.2, 258],
+      "phone": [89.68, 10.48, 245]
     },
     "core.apexscrapper": {
       "pack": "astra-paintings",
@@ -161,10 +164,10 @@
     "core.badgeragent": {
       "pack": "astra-paintings",
       "sha256": "e5e519c64a0c2515005db1e2597407a256d2d5f0f011f00cc54cd84384769594",
-      "grid": [35.41, 43.31, 205],
-      "backdrop": [54.95, 100, 152],
-      "phone": [64.22, 98.63, 156],
-      "home": "mirrored"
+      "mirror": true,
+      "grid": [64.59, 43.31, 205],
+      "backdrop": [98.77, 100.0, 152],
+      "phone": [100.0, 100.0, 156]
     },
     "core.cheetah": {
       "pack": "astra-paintings",
@@ -183,10 +186,10 @@
     "core.darkastronaut": {
       "pack": "astra-paintings",
       "sha256": "996d78fa81b3d44fb0894d971f09d16a230e302fdc308ed8abc0324e792fb4f8",
-      "grid": [0, 0, 376],
-      "backdrop": [0, 2.45, 247],
-      "phone": [0.7, 0, 247],
-      "home": "mirrored"
+      "mirror": true,
+      "grid": [100, 0, 376],
+      "backdrop": [100.0, 6.04, 261],
+      "phone": [100.0, 3.86, 279]
     },
     "core.goblinwarlord": {
       "pack": "astra-paintings",
@@ -324,10 +327,10 @@
     "core.unclesam": {
       "pack": "astra-paintings",
       "sha256": "e4cba3188a27b5f15245582953ec34a52fb046ff5f65afd6e1513af5b8bac130",
-      "grid": [17.02, 19.63, 296],
-      "backdrop": [19.79, 37.26, 194],
-      "phone": [25.81, 21.42, 192],
-      "home": "mirrored"
+      "mirror": true,
+      "grid": [82.98, 19.63, 296],
+      "backdrop": [100.0, 37.54, 194],
+      "phone": [100.0, 25.29, 192]
     },
     "core.zombiesoldier1": {
       "pack": "astra-paintings",
