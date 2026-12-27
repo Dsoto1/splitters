@@ -174,6 +174,13 @@ landings lie 2.60 m off, a hair past what `liftWait` looked for, so its bots ste
 three-minute King of the Hill matches, 61 since. Between its two ends a bot keeps the route it has (`midRide`) when its goal moves on: planned from there, a new
 one began at the landing over or under it, and it stepped off in mid-air. `botPerches.test.ts`, "a lift whose landing lies off its platform".
 
+**A lift that is somewhere else (2026-12-27).** A bot at a landing whose platform is away stands back until it is there, 6 s at most (`LIFT_PATIENCE`), then it
+looks for another way for 20 s. Nothing held it any more once it had passed the landing's own corner, though: its next corner was the ride's far end, and it walked on
+into the open shaft. And one whose way only led *past* a lift waited for it as well. `liftWait` now asks for the route's next corner off the landing and acts only
+where that is the ride's far end. King of the Hill on Express Lobby (six lifts, the hills up on the mezzanines, the one map with fall damage), four three-minute
+matches: falls of over 3 m into a shaft 95 → 14, health lost in them 844 → 426, kills 398 → 413, the hills' seconds 361 → 370; waiting takes as long as before (24 and
+26 % of the time alive). Twice the patience was tried and left out: 7 falls, but the hills' seconds down to 336. `botPerches.test.ts`, "a lift that is somewhere else".
+
 **A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
 the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
 nothing at 1.3 m) and steers in the air for 0.55 m before the rungs, where they take hold of a body by themselves. The first three ticks it holds the forward key

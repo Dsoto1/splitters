@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Bots no longer walk on into the open shaft of a lift whose platform is away, and only those whose way takes the ride wait for one.
 - MapMaker: a list tapped right after typing a value stays open, and what is picked in it is saved beside the value; before, it shut at once.
 - MapMaker's Problems list names a door of a building that nobody can walk in at because the step up to it is too high, first of all over a cellar, whose walls draw the lawn down along the house, and puts a step before it with one press. A door on a bank that one does walk in at is no longer named.
 - MapMaker: Fit ground and Settle onto the ground go by the ground floor of a house with a cellar too. Before, Fit ground dug the lawn 4 m deep all round it, and Settle set the house a level up, on top of its cellar.
