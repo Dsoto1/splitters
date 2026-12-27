@@ -62,8 +62,9 @@ describe('how a gun\'s rounds go by', () => {
 
   it('has several takes of each, close by only', () => {
     for (const [id, least] of [['bullet.crack', 4], ['bullet.flyby', 4], ['bullet.snap', 3], ['bullet.ricochet', 3], ['bullet.thup', 2]] as const) {
-      expect(SOUNDS[id].variants.length, id).toBeGreaterThanOrEqual(least);
-      expect(['near', 'mid'], id).toContain(SOUNDS[id].range);
+      const s = SOUNDS[id]!;
+      expect(Array.isArray(s.variants) ? s.variants.length : 0, id).toBeGreaterThanOrEqual(least);
+      expect(['near', 'mid'], id).toContain(s.range);
     }
   });
 });
