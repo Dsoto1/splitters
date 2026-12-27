@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_54gdjebyuzvhygzs",
-      "revision": 176,
-      "contentHash": "sha256:75a0ef2706a7c74fbda8afcd53c277952dbe2cfd6bcd21f329c5725b629c514e",
+      "versionId": "v_bl2walunwq3fnk7c",
+      "revision": 177,
+      "contentHash": "sha256:1ab06fc238ecaaea00576a4ff5f656c36e2818180a780efb2c21566c42c72463",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T21:07:08.941Z"
+      "releasedAt": "2026-12-27T21:07:16.658Z"
     },
     "category": "modern"
   },
@@ -13014,8 +13014,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_x35wjscuo8",
@@ -13088,8 +13088,8 @@
       "yaw": -1.571,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 2
+      "variant": 2,
+      "tint": null
     },
     {
       "id": "prop_mdvdhgtjvl",
@@ -13132,8 +13132,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 3
+      "variant": 3,
+      "tint": null
     },
     {
       "id": "prop_fixt4jq7wy",
@@ -26368,8 +26368,8 @@
       "yaw": 3.142,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 2
+      "variant": 2,
+      "tint": null
     },
     {
       "id": "prop_rx8erecbd7",
@@ -32294,78 +32294,78 @@
     },
     {
       "id": "prop_vjtkxr0pnb",
-      "kind": "prop",
       "position": [
         -16,
         3.01,
         -67.813
       ],
+      "kind": "prop",
       "model": "kit.sign.crest_wall",
       "yaw": 0,
       "scale": 1.5,
       "solid": true,
-      "tint": null,
-      "variant": 2
+      "variant": 2,
+      "tint": null
     },
     {
       "id": "prop_uquzdevpx8",
-      "kind": "prop",
       "position": [
         32.262,
         1,
         -44.1
       ],
+      "kind": "prop",
       "model": "kit.sign.crest_wall",
       "yaw": -1.571,
       "scale": 1.2,
       "solid": true,
-      "tint": null,
-      "variant": 3
+      "variant": 3,
+      "tint": null
     },
     {
       "id": "prop_q5sqgdqrfy",
-      "kind": "prop",
       "position": [
         -105.03,
         1.23,
         -59.838
       ],
+      "kind": "prop",
       "model": "kit.sign.crest_wall",
       "yaw": 0,
       "scale": 0.65,
       "solid": true,
-      "tint": null,
-      "variant": 4
+      "variant": 4,
+      "tint": null
     },
     {
       "id": "prop_l1z96keluy",
-      "kind": "prop",
       "position": [
         43.813,
         3.22,
         16
       ],
+      "kind": "prop",
       "model": "kit.sign.crest_wall",
       "yaw": -1.571,
       "scale": 1.5,
       "solid": true,
-      "tint": null,
-      "variant": 5
+      "variant": 5,
+      "tint": null
     },
     {
       "id": "prop_cy1g7rrt8m",
-      "kind": "prop",
       "position": [
         15.5,
         1,
         -72.062
       ],
+      "kind": "prop",
       "model": "kit.sign.crest_wall",
       "yaw": 0,
       "scale": 1.2,
       "solid": true,
-      "tint": null,
-      "variant": 6
+      "variant": 6,
+      "tint": null
     }
   ],
   "factions": [],
@@ -54064,6 +54064,74 @@
           }
         ]
       }
+    }
+  ],
+  "botHints": [
+    {
+      "id": "hint_uqzunbsfoe",
+      "kind": "sniper",
+      "position": [
+        34,
+        4,
+        -45.5
+      ],
+      "yaw": -0.611,
+      "radius": 1.5
+    },
+    {
+      "id": "hint_t275bg7txm",
+      "kind": "sniper",
+      "position": [
+        37,
+        12,
+        -41
+      ],
+      "yaw": -0.96,
+      "radius": 1.5
+    },
+    {
+      "id": "hint_r7i81ppylj",
+      "kind": "sniper",
+      "position": [
+        45.4,
+        4,
+        9.2
+      ],
+      "yaw": -2.356,
+      "radius": 1.5
+    },
+    {
+      "id": "hint_hchbbdmr3c",
+      "kind": "sniper",
+      "position": [
+        25,
+        12,
+        -77
+      ],
+      "yaw": -0.087,
+      "radius": 1.5
+    },
+    {
+      "id": "hint_771y81tdkp",
+      "kind": "sniper",
+      "position": [
+        -37.4,
+        5,
+        -47
+      ],
+      "yaw": 1.134,
+      "radius": 1.5
+    },
+    {
+      "id": "hint_0gk6n9ob03",
+      "kind": "sniper",
+      "position": [
+        -23,
+        8,
+        -69.5
+      ],
+      "yaw": -0.262,
+      "radius": 1.5
     }
   ]
 }

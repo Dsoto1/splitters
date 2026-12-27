@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - St. Jasper's Military Academy: a straight brick walk leads from the avenue to the chapel's steps, with a pale edge, stone benches, planted beds and an oak on either side.
 - St. Jasper's Military Academy: class photographs, an honor roll and a season's trophy case in its halls, a cap and a stencilled footlocker in the cadets' rooms, and a name plate by the door of five halls.
+- St. Jasper's Military Academy: bots watch the campus from six look-outs on its upper floors and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: on the third floor a wide open passage leads from DeVarne Hall's stair landing to Wexcombe Hall, where a single door stood.
 - St. Jasper's Military Academy: a trodden way crosses the green from the avenue to DeVarne Hall.
 - St. Jasper's Military Academy: a stone lookout stands on DeVarne Hall's roof before the Gate Tower, with steps on three sides and low battlements for cover.
