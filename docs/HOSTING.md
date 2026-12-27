@@ -358,7 +358,9 @@ sudo tiletrigger-update --build-here     # no CI build: build on the box (slow, 
 **When an update brings a new map format** (`MAP_FORMAT_VERSION` in packages/shared/src/map/mapKeys.ts; 80 is the first with
 this rule): games opened before the update need their host to reload once. Until then a page loaded after the update isn't
 let into them, nor into a player's own Host Service that hasn't been updated. It says why and what to do, before play, and
-the games list marks them (docs/ADMISSION_COMPATIBILITY.md, section 7). Other updates split nobody.
+the games list marks them (docs/ADMISSION_COMPATIBILITY.md, section 7). Other updates split nobody. After a rollback to a
+build of the format before, a map published in the new one is played from the version built into the site (a build
+from before format 80 doesn't load such a map: take its published version down, and the built-in one is used again).
 
 Without a published build the updater stops with a message instead of
 building (wait for CI, pick a published build, or pass `--build-here`
