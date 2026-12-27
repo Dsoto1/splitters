@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: matches played after a visit to MapMaker were choppy until the page was reloaded: MapMaker's own page stayed behind the match and the browser went through it again and again.
+- Fixed: a match played after a visit to MapMaker no longer keeps MapMaker's own page behind it, which made each change on the match's screen dearer.
 - Bots aboard a Gunship, Armored Rover, Troop Truck, Hauler or Gun Jeep see the players round them and fire, and bots on the ground see who drives one: the vehicle's own hull used to hide each from the other.
 - A bot no longer crouches in wait for a player it is looking at.
 - Under water you see and hear your air: a meter only while you are down, the world muffled, bubbles and a throat that strains more as it runs low, a gasp when you come up late. Air comes back over a few seconds, not in one gulp.
