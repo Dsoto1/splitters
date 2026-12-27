@@ -103,11 +103,14 @@ const shows = (b: HTMLElement): boolean => !b.hidden && b.getClientRects().lengt
 /** "8v8 · vs bots": the dot a part of its own, with the drawing's room around it (home.css). */
 const dotted = (text: string): (string | HTMLElement)[] => text.split(' · ').flatMap((t, i) => (i ? [el('i', { textContent: ' · ' }), t] : [t]));
 
-/** The painting, one element for as long as the page is open: Home drawn again shows it at once, never the empty ground first. */
-let painting: HTMLImageElement | null = null;
+/** The painting, one element for as long as the page is open: Home drawn again shows it at once, never the empty ground first. (One that didn't come is asked for again then.) */
+let painting: { src: string; img: HTMLImageElement } | null = null;
 const paint = (src: string): HTMLImageElement => {
-  if (painting?.getAttribute('src') !== src) painting = el('img', { alt: '', src, decoding: 'async', fetchPriority: 'high' });
-  return painting!;
+  if (painting?.src === src) return painting.img;
+  const img = el('img', { alt: '', src, decoding: 'async', fetchPriority: 'high' });
+  painting = { src, img };
+  img.addEventListener('error', () => painting?.img === img && (painting = null), { once: true });
+  return img;
 };
 
 export function home(o: HomeOptions): HomePage {
@@ -205,6 +208,9 @@ export function home(o: HomeOptions): HomePage {
   direct.querySelector<HTMLElement>('.h-map')!.style.setProperty('--h-letters', String(o.direct.map.length));
   const star = el('p', { class: 'h-star' }, el('small', { textContent: 'Featured' }), el('b', { textContent: o.art.name }));
   star.style.setProperty('--h-letters', String(o.art.name.length));
+  const art = paint(o.art.src);
+  // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
+  art.addEventListener('error', () => (star.remove(), art.remove()), { once: true });
   direct.addEventListener('click', () => o.direct.act());
 
   const noteOf = (n: HomeNote): HTMLElement => {
@@ -240,7 +246,7 @@ export function home(o: HomeOptions): HomePage {
     el(
       'div',
       { class: 'd-page h-page' },
-      el('div', { class: 'h-art', ariaHidden: 'true' }, paint(o.art.src)),
+      el('div', { class: 'h-art', ariaHidden: 'true' }, art),
       el('header', { class: 'd-head h-head' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-mark' }, el('img', { src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: '' })), corner())),
       el(
         'main',

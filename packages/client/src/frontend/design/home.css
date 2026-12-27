@@ -20,9 +20,9 @@
 #menu .tt-design .h-corner .d-icon { margin: 0; color: var(--d-text); }
 #menu .tt-design .h-corner .d-icon svg { width: calc(var(--u) * 27); height: calc(var(--u) * 27); }
 #menu .tt-design .h-corner .d-who { margin-left: 0; }
-/* (A painting may be bright behind the player's name and level: a dark halo of their own.) */
-#menu .tt-design .h-corner .d-who > :last-child { position: relative; isolation: isolate; }
-#menu .tt-design .h-corner .d-who > :last-child::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -24) calc(var(--u) * -48) calc(var(--u) * -26); background: radial-gradient(closest-side, rgb(3 13 24 / 0.55) 62%, transparent); pointer-events: none; }
+/* (A painting may be bright behind who plays: a soft shade under their picture, name and level.) */
+#menu .tt-design .h-corner .d-who { position: relative; isolation: isolate; }
+#menu .tt-design .h-corner .d-who::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -22) calc(var(--u) * -26); border-radius: calc(var(--u) * 30); background: rgb(3 13 24 / 0.6); filter: blur(calc(var(--u) * 16)); pointer-events: none; }
 #menu .tt-design .h-corner .h-wants { color: var(--d-amber); }
 
 /* ---- the name, the motto, the list */
@@ -130,7 +130,7 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
       linear-gradient(90deg, rgb(3 17 30 / 0.97) 19px, rgb(3 17 30 / 0.93) 58px, rgb(3 17 30 / 0.83) 97px, rgb(3 17 30 / 0.6) 136px, rgb(3 17 30 / 0.3) 175px, rgb(3 17 30 / 0.2) 292px, transparent 331px);
   }
   #menu .tt-design .h-head { background: #07111d; border-bottom-color: #1e2a3a; }
-  #menu .tt-design .h-corner .d-who > :last-child::before { content: none; }
+  #menu .tt-design .h-corner .d-who::before { content: none; }
   #menu .tt-design .h-corner { gap: 12px; }
   #menu .tt-design .h-corner .d-icon { width: 44px; height: 44px; margin: 0 -6px; }
   #menu .tt-design .h-corner .d-icon svg { width: 19px; height: 19px; }
@@ -199,7 +199,7 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
       linear-gradient(90deg, rgb(3 17 30 / 0.96) 0, rgb(3 17 30 / 0.92) 250px, rgb(3 17 30 / 0.62) 370px, rgb(3 17 30 / 0.22) 480px, transparent 580px);
   }
   #menu .tt-design .h-head { background: #07111d; border-bottom-color: #1e2a3a; }
-  #menu .tt-design .h-corner .d-who > :last-child::before { content: none; }
+  #menu .tt-design .h-corner .d-who::before { content: none; }
   #menu .tt-design .h-corner { gap: 12px; }
   #menu .tt-design .h-corner .d-icon { width: 44px; height: 44px; margin: 0 -6px; }
   #menu .tt-design .h-corner .d-icon svg { width: 19px; height: 19px; }
