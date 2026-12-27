@@ -485,8 +485,8 @@ page until the first screen is ready: `client/src/boot.ts` counts the steps
 `main.ts` gives it (the engine, fonts, the painting Home stands on, your
 character's portrait, the shipped portraits and the first map pictures, each
 capped) and fades out when they're done, after 12 s at the most, or as soon as
-a match, MapMaker takes over (they have their own). The
-/host page, the team tools and test mode (`?test=1`) skip it.
+a match or MapMaker takes over (they have their own). The /host page, the team
+tools and test mode (`?test=1`) skip it.
 
 The 3D scene with your character was one of these steps until Home got its
 painting (2026-12-27): no page that opens first shows it any more, so it goes
@@ -495,6 +495,19 @@ on loading behind them, hidden until its bodies are in or 2.5 s have passed
 bar where the character will stand. What Play needs is fetched after the scene,
 as before. Checked in the e2e flow `firstlaunch`: with every body held back the
 loading screen goes all the same.
+
+Measured on finished builds (2026-12-27; five first visits each, in turns,
+nothing kept in the browser, the line held to a speed; the middle one of five):
+
+| line | the loading screen goes | Quick Match answers a press |
+| --- | --- | --- |
+| 3 Mbit/s, 100 ms | 14.7 s, now 11.6 s | 15.1 s, now 12.0 s |
+| the same, a phone's window | 14.7 s, now 10.8 s | 15.0 s, now 11.0 s |
+| 10 Mbit/s, 40 ms | 10.4 s, now 10.0 s | 10.7 s, now 10.4 s |
+
+On the slow line 3.0 MB have come by then instead of 4.0 MB. What keeps the
+loading screen there now is the step with all 259 shipped portraits (2.1 MB,
+8 s at the most).
 
 ### When the game doesn't start (LD02, 2026-12-15)
 
