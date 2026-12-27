@@ -234,12 +234,26 @@
     },
     "core.bikergirl": {
       "file": "core.bikergirl.webp",
-      "sha256": "0b2d2eb68295a2683425167bc5f94d1328dfee5b3fa2927faa7db6098d0fa10d",
-      "bytes": 621000,
+      "sha256": "e1a2929cbb60e8ade905018311485b5b293dc0f345b00d9e7319f2063764b593",
+      "bytes": 620512,
       "width": 1672,
       "height": 941,
       "change": "new",
-      "needsFraming": true
+      "grid": [
+        86.03,
+        0,
+        313
+      ],
+      "backdrop": [
+        100,
+        0,
+        200
+      ],
+      "phone": [
+        100,
+        0,
+        208
+      ]
     },
     "core.blobfish": {
       "file": "core.blobfish.webp",
@@ -505,12 +519,26 @@
     },
     "core.crewmedic": {
       "file": "core.crewmedic.webp",
-      "sha256": "95372d1cd69609c1822149862aff8229c0aba2374ca7591a4a96a1fc27b19330",
-      "bytes": 450314,
+      "sha256": "9597dbc9c1eea5a471f25002084bc2352a6b890098e58d051723aeb9848ddcb8",
+      "bytes": 450304,
       "width": 1672,
       "height": 941,
       "change": "new",
-      "needsFraming": true
+      "grid": [
+        76.47,
+        0,
+        313
+      ],
+      "backdrop": [
+        99.89,
+        0,
+        200
+      ],
+      "phone": [
+        100,
+        0,
+        208
+      ]
     },
     "core.crewphase": {
       "file": "core.crewphase.webp",
@@ -735,12 +763,26 @@
     },
     "core.emeraldrobot": {
       "file": "core.emeraldrobot.webp",
-      "sha256": "41434d13a34c14b7e79c65580bf3e5280668f7992fa7536e68cd0f4184087f4e",
-      "bytes": 623280,
+      "sha256": "4370863e18497aa9b57eeeb5cef143038d6d811615ad0a369af42497163ddfce",
+      "bytes": 622678,
       "width": 1672,
       "height": 941,
       "change": "new",
-      "needsFraming": true
+      "grid": [
+        84.56,
+        0,
+        313
+      ],
+      "backdrop": [
+        100,
+        0,
+        200
+      ],
+      "phone": [
+        100,
+        0,
+        208
+      ]
     },
     "core.emir": {
       "file": "core.emir.webp",
@@ -771,12 +813,26 @@
     },
     "core.fennec": {
       "file": "core.fennec.webp",
-      "sha256": "bc6eda435144273a3e05e0f0acb00d54436a3275d4d3bf3e4d30ad99336e3347",
-      "bytes": 538264,
+      "sha256": "9e91f9758d8b64b51c09331ca15f1960740812cb626db27bc7119b9edd007eae",
+      "bytes": 538482,
       "width": 1672,
       "height": 941,
       "change": "new",
-      "needsFraming": true
+      "grid": [
+        67.74,
+        0,
+        263
+      ],
+      "backdrop": [
+        97.34,
+        13.84,
+        169
+      ],
+      "phone": [
+        99.39,
+        0,
+        176
+      ]
     },
     "core.firstmate": {
       "file": "core.firstmate.webp",
@@ -1223,12 +1279,26 @@
     },
     "core.medicautomaton": {
       "file": "core.medicautomaton.webp",
-      "sha256": "ddce6ecdc49501279c08b61b5c5e4a146b6427f5dfb4ecd89abe0738ed6a8be9",
-      "bytes": 614668,
+      "sha256": "6bbbaa03673429555883542933e57638510d929afabb4eeb23c021e9e0676000",
+      "bytes": 614440,
       "width": 1672,
       "height": 941,
       "change": "new",
-      "needsFraming": true
+      "grid": [
+        68.17,
+        0,
+        294
+      ],
+      "backdrop": [
+        91.31,
+        0,
+        189
+      ],
+      "phone": [
+        93.17,
+        0,
+        196
+      ]
     },
     "core.mei": {
       "file": "core.mei.webp",
