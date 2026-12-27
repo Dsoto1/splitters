@@ -19,6 +19,7 @@ import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFir
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
+import { EmpUse, quitsDeadGun } from './empUse.ts';
 import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
 import { assessSpot, findCover, stillCovered, type CoverSpot } from './cover.ts';
 import type { SightCache } from './sight.ts';
@@ -1377,6 +1378,8 @@ export class BotBrain {
   private fallback: { kind: 'hold' | 'regroup'; until: number; pos: Vec3; yaw: number } | null = null;
   /** Its own stream for after a kill (the other streams' choices stay as they were by seed). */
   private readonly lossRng: () => number;
+  /** Its use of the EMP Pulse Disruptor (empUse.ts). */
+  readonly emp: EmpUse;
   /** A noise worth checking out. */
   private heard: { pos: Vec3; tick: number } | null = null;
   /**
@@ -1694,6 +1697,7 @@ export class BotBrain {
     this.newsRng = createRng((seed * 433494437 + slot * 2654435761 + 503) >>> 0);
     this.newsBias = this.newsRng();
     this.runDraw = createRng((seed * 86028121 + slot * 15331 + 601) >>> 0)();
+    this.emp = new EmpUse((seed * 122949823 + slot * 50331653 + 701) >>> 0);
     this.holdTicks = Math.round(TICK_RATE * (HOLD_SECONDS[0] + (HOLD_SECONDS[1] - HOLD_SECONDS[0]) * createRng((seed * 49979687 + slot * 27644437 + 701) >>> 0)()));
     // (Its own draw, so every other stream stays as it was.)
     this.jobs = new JobClock(createRng((seed * 160481183 + slot * 40503 + 709) >>> 0)());
@@ -2126,6 +2130,7 @@ export class BotBrain {
     // (The aim model only takes in a target it sees: nothing of where an unseen one has gone.)
     this.aim.track(ctx, sighted ? { slot: sighted.slot, pos: this.aimPos(view.seat?.weapon ?? ctx.weapon, sighted), stance: sighted.stance } : null);
     if (simProfile.on) simProfile.add('botAim', performance.now() - ta);
+    this.thinkEmp(view, ctx, sighted);
 
     // Out of a plane (or a flyer) in the air: the canopy opens straight away (act()), not at the automatic opener's
     // height over whatever is below.
@@ -2277,6 +2282,13 @@ export class BotBrain {
       }
     }
     return best;
+  }
+
+  private thinkEmp(view: BotWorldView, ctx: AimContext, target: CombatantView | null | undefined): void {
+    const w = view.seat ? undefined : view.inventory.find((x) => x.def.projectile?.emp);
+    if (!w || ctx.weapon !== w.def) this.emp.putAway();
+    if (w) this.emp.consider(view, ctx.eye, w.def, w.mag > 0, target ?? undefined, this.targetMount, (slot) => this.visibleSince.has(slot), !!ctx.pressed, { tactical: this.tactical, reaction: this.reactionTicks() });
+    else this.emp.plan = null;
   }
 
   private aimContext(view: SteerView): AimContext {
@@ -4271,7 +4283,8 @@ export class BotBrain {
       wantFire = false;
       if (tick % TICK_RATE === 0) this.heldShots++;
       this.aim.trigger(ctx, { yaw: this.yaw + 9, pitch: 0, dist: 1, halfAngle: 0 }, this.yaw, this.pitch, false);
-    } else if (wantFire && sol && !sprint) pull = this.aim.trigger(ctx, sol, this.yaw, this.pitch, reacted, this.shotCheck(view, ctx, sol, target));
+    } else if (def?.projectile?.emp) pull = false; // (Its own finger on that trigger, below: letting go fires it.)
+    else if (wantFire && sol && !sprint) pull = this.aim.trigger(ctx, sol, this.yaw, this.pitch, reacted, this.shotCheck(view, ctx, sol, target));
     else this.aim.trigger(ctx, { yaw: this.yaw + 9, pitch: 0, dist: 1, halfAngle: 0 }, this.yaw, this.pitch, false);
     if (simProfile.on) simProfile.add('botAim', performance.now() - ta);
     if (pull) buttons |= BUTTON_FIRE;
@@ -4476,6 +4489,11 @@ export class BotBrain {
     }
     // (Holding a target out of sight: it steers too, its look on where they were, no fire: a crowd's bots hold often.)
     this.steerable = aimedTarget && (wantFire || !!this.unseen) && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !this.headHop && !me.holding;
+    if (def?.projectile?.emp) {
+      this.steerable = false;
+      const at = sol as AimSolution | null;
+      if (this.emp.trigger(view, ctx.eye, def, wantFire && at && !sprint ? at : null, this.yaw, this.pitch, reacted)) buttons |= BUTTON_FIRE;
+    }
     const planting = this.plantStep(view, tick);
     if (planting) {
       // Bringing the shield up to set it down: nothing else on the trigger meanwhile.
@@ -6107,7 +6125,7 @@ export class BotBrain {
 
   /** Explosives at an enemy in a vehicle go at the hull (low), not at the head poking out of it. */
   private aimStance(def: WeaponDefinition | undefined, t: CombatantView): Stance | undefined {
-    return def && this.targetMount && t.slot === this.targetSlot && antiVehicle(def) ? 2 : t.stance;
+    return def && this.targetMount && t.slot === this.targetSlot && (antiVehicle(def) || (def.projectile?.emp && this.targetMount.kind === 'vehicle')) ? 2 : t.stance;
   }
 
   private hullAim: Vec3 = { x: 0, y: 0, z: 0 };
@@ -6119,7 +6137,7 @@ export class BotBrain {
    */
   private aimPos(def: WeaponDefinition | undefined, t: CombatantView): Vec3 {
     const m = this.targetMount;
-    if (!def || !m || m.kind !== 'vehicle' || t.slot !== this.targetSlot || !antiVehicle(def)) return t.pos;
+    if (!def || !m || m.kind !== 'vehicle' || t.slot !== this.targetSlot || !(antiVehicle(def) || def.projectile?.emp)) return t.pos;
     const h = this.hullAim;
     h.x = m.pos.x;
     h.y = m.pos.y + (m.half?.[1] ?? 0.8) - STANCES[2].height * 0.6 * (t.size ?? 1);
@@ -6635,9 +6653,13 @@ export class BotBrain {
     if (fireAt) {
       const sol = this.aim.solve(gunCtx, { slot: fireAt.slot, pos: this.aimPos(gunCtx.weapon, fireAt), stance: this.aimStance(gunCtx.weapon, fireAt) });
       this.turnToward(sol.yaw, sol.pitch);
-      const cool = !seat.overheated && seat.heat < 0.85;
+      const cool = !seat.overheated && seat.heat < 0.85 && !(seat.weapon && m?.offFor);
       if (cool && this.aim.trigger(gunCtx, sol, this.yaw, this.pitch, this.reacted(view, fireAt))) buttons |= BUTTON_FIRE;
     }
+    if (m?.offFor) {
+      this.deadSince = Math.min(this.deadSince, tick);
+      if (quitsDeadGun(m, seat, target, tick - this.deadSince, this.reactionTicks())) leave = true;
+    } else this.deadSince = Infinity;
     if (leave && !slowing && tick - this.mountedSince > TICK_RATE && !this.useLatch) buttons |= BUTTON_USE;
     this.useLatch = (buttons & BUTTON_USE) !== 0;
     if (leave) this.nextMountTick = tick + TICK_RATE * 10;
@@ -6650,6 +6672,8 @@ export class BotBrain {
   }
 
   private nextMountTick = 0;
+  /** What it sits in has been without power (an EMP) since then. */
+  private deadSince = Infinity;
   /** At the wheel on water: the back-outs answered so far, and the point steered for to get round what was in the way. */
   private waterRound: { tries: number; to: Vec3 | null; until: number } = { tries: 0, to: null, until: 0 };
 
@@ -6752,7 +6776,7 @@ export class BotBrain {
   }
 
   /** The last weapon choice and what it was made from (chooseWeapon: weighed again only when one of these changes). */
-  private gunPick = { tick: -Infinity, held: -1, mag: -1, guns: -1, target: -2, vehicle: false, best: 0 };
+  private gunPick = { tick: -Infinity, held: -1, mag: -1, guns: -1, target: -2, vehicle: false, emp: false, best: 0 };
   /** Weapon choices weighed in full, and ones answered from the last (measuring). */
   gunWeighs = 0;
   gunKept = 0;
@@ -6769,7 +6793,7 @@ export class BotBrain {
     const mag = this.heldWeapon(view)?.mag ?? -1;
     const slot = target ? target.slot : -1;
     const vehicle = target ? this.targetMount?.kind === 'vehicle' : this.armourAbout(tick);
-    if (BOT_SWITCHES.gunCache && g.held === view.held && g.mag === mag && g.guns === view.inventory.length && g.target === slot && g.vehicle === vehicle && tick - g.tick < GUN_WEIGH_TICKS) {
+    if (BOT_SWITCHES.gunCache && g.held === view.held && g.mag === mag && g.guns === view.inventory.length && g.target === slot && g.vehicle === vehicle && g.emp === !!this.emp.plan && tick - g.tick < GUN_WEIGH_TICKS) {
       this.gunKept++;
       return g.best;
     }
@@ -6779,6 +6803,7 @@ export class BotBrain {
     g.guns = view.inventory.length;
     g.target = slot;
     g.vehicle = vehicle;
+    g.emp = !!this.emp.plan;
     this.gunWeighs++;
     return (g.best = this.weighWeapons(view, target, vehicle));
   }
@@ -6792,6 +6817,11 @@ export class BotBrain {
     for (const w of view.inventory) {
       // A blast of force that would put them over an edge or into a hazard: worth drawing.
       const shove = !!w.def.cone && !!target && dist <= w.def.cone.range * SHOVE_REACH && (w.mag > 0 || w.def.magazine === 0) && this.shoveKills(view, this.aimContext(view).eye, target, w.def);
+      // (The EMP kills nobody: in hand only while there is something to fire it at.)
+      if (w.def.projectile?.emp) {
+        if (this.emp.plan) return weaponCode(w.def);
+        if (view.inventory.length > 1) continue;
+      }
       const score = weaponScore(w, { dist, target, held: weaponCode(w.def) === view.held, loadedElsewhere: others - (w.def.magazine === 0 || w.mag > 0 ? 1 : 0) > 0, profile: this.profile, vehicle, shove });
       if (score > bestScore) {
         bestScore = score;
