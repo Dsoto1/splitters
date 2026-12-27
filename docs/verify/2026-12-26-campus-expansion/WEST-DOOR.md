@@ -53,10 +53,22 @@ Planting and door together, on one map file.
 
 One more start is seen from more places by walls and trunks alone: `spawn_2900`, from 4,038 instead of 3,944; with bushes from 3,823 instead of 3,924. With bushes hiding, no start on the map is seen from more places than before.
 
+**In real matches it is as safe as before.** Main's map and this one played the same 36 matches: King of the Hill, Capture the Flag and Team Deathmatch, 12 against 12 bots, 5 minutes, seeds 1 to 6, once with the default rules and once with nobody respawning beside a teammate, so that more lives begin on the starts. Counted are the lives begun there after the opening:
+
+| | `spawn_2898`, before | now | The side's 11 other starts, before | now |
+|---|---:|---:|---:|---:|
+| Lives | 71 | 106 | 1,491 | 1,471 |
+| Hit within 3 s | 0 | 1 | 23 | 25 |
+| Hit within 5 s | 1 | 3 | 60 | 60 |
+| Hit within 10 s | 2 (3 %) | 6 (6 %) | 169 (11 %) | 177 (12 %) |
+| Dead within 10 s | 0 | 0 | 60 (4 %) | 55 (4 %) |
+
+The first hits came from the east (3), the north-east (2) and the north (1), before from the east (2): **none from the south-west, where the wing stood.** 2 of 71 and 6 of 106 are too few to call a difference, and the start stays about half as dangerous as the others of its side. The game picks it more often now. No wall is needed there. (`start-lives.mts` in [the scripts' folder](../../map-briefs/st_johns/scripts/README.md).)
+
 ## Looked at
 
 Seven places before and after, noon: [High](west-door-high.jpg), and one on [Low](two-wishes-low.jpg). How it came about: [three tops for the portal](draft-entrance-tops.jpg).
 
 ## Not tried
 
-A phone, a real graphics card, the browser tests, matches with bots.
+A phone, a real graphics card, the browser tests, people at the start by the hall's front (bots don't watch a start and wait).
