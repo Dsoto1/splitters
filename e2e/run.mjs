@@ -37646,6 +37646,13 @@ async function partyFlow(browser) {
   check(joined, `a friend joins by the invite link${notJoined ? ` (${notJoined})` : ''}`);
   if (joined) {
     await simWait(host, (m) => m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(10000));
+    // (Nobody touches the friend's page from here on, and 90 s of play without a touch set a player away: the board then
+    // marks "Friend (away)", 107 s and more in CI run 52029872134. The host keeps that count, so its match is told. A jump
+    // on the friend's page was no way: that page still warms up for a minute and more on a slow runner, and the jump
+    // wasn't seen within 30 s, both tries of run 52149370068.)
+    await sim(host, (m) => {
+      for (const a of m.activity.values()) a.tick = m.tick + 600 * 60;
+    });
     const sides = () => sim(host, (m) => Object.fromEntries(m.combatants().filter((c) => c.kind === 'human').map((c) => [c.name, { team: c.faction, party: c.party ?? null }])));
     const s1 = await sides();
     check(s1.Friend && s1.Hosty && s1.Friend.team === s1.Hosty.team && s1.Friend.party === s1.Hosty.party && !!s1.Hosty.party, `the friend lands on the host's side, in the host's party (${JSON.stringify(s1)})`);
@@ -37654,9 +37661,6 @@ async function partyFlow(browser) {
     const theirs = await friend.evaluate(() => document.getElementById('pause-invite-link')?.value ?? '');
     check(theirs.includes(link.match(/join=[A-Z0-9]{6}/)[0]) && theirs.includes(link.match(/party=[A-Za-z0-9]+/)[0]), `the friend's pause menu offers the same invite (${theirs})`);
     // The match ends: both vote for the same map; the party travels there together.
-    // (Nobody has touched the friend's page since it came in. Where 90 s of play have gone by, as on a slow runner, the
-    // match has set them away, and the board marks "Friend (away)": 107 s and more in CI run 52029872134, first try.)
-    await hereAgain(friend, [host]);
     await sim(host, (m) => {
       m.endMatch();
       m.holdIntermission(m.tick + 60 * 300);
