@@ -238,7 +238,8 @@ overrides too**", in Styles and as a notice after a change on the card.
 
 Tests: copyScope.test.ts, viewLabels.test.ts, makeUnique.test.ts, paintOwnFinish.test.ts (client), oneCopyLooks.test.ts,
 copyDifferences.test.ts (shared); in the browser editorstructure (a window closed on one copy, then Reset) and editordress (a
-style on one copy).
+style on one copy). By hand, with pictures, and two versions of the game against each other:
+docs/verify/2026-12-27-only-this-copy/README.md.
 
 ## 2. Prop groups
 
