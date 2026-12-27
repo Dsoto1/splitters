@@ -140,6 +140,15 @@
     --c-foot: linear-gradient(180deg, #000 calc(var(--p) * (285 + var(--c-sink))), rgb(0 0 0 / 0.72) calc(var(--p) * (381 + var(--c-sink))), rgb(0 0 0 / 0.555) calc(var(--p) * (442 + var(--c-sink))), rgb(0 0 0 / 0.29) calc(var(--p) * (506 + var(--c-sink))), rgb(0 0 0 / 0.085) calc(var(--p) * (556 + var(--c-sink))), rgb(0 0 0 / 0.03) calc(var(--p) * (630 + var(--c-sink))), transparent calc(var(--p) * (712 + var(--c-sink))));
     -webkit-mask: var(--c-right), var(--c-foot); -webkit-mask-composite: source-in; mask: var(--c-right), var(--c-foot); mask-composite: intersect;
   }
+  /* (What stands at the list's right end lies on the painting's brighter part: a soft shade under the search and the count, a deeper halo round them, the sections' counts and the favourite.) */
+  #menu .collection.tt-design .c-main { --c-deep: var(--c-halo), 0 0 calc(var(--u) * 9) rgb(4 12 24 / 0.9), 0 0 max(3px, var(--u) * 5) rgb(4 12 24 / 0.95), 0 0 2px rgb(4 12 24 / 0.8); }
+  #menu .collection.tt-design .c-tabs::after {
+    content: ''; position: absolute; z-index: -1; top: 50%; right: max(var(--u) * -100, -100px); translate: 0 -50%; width: max(var(--u) * 440, 340px); height: max(var(--u) * 180, 130px); pointer-events: none;
+    background: radial-gradient(closest-side, rgb(4 12 24 / 0.52), rgb(4 12 24 / 0.49) 25%, rgb(4 12 24 / 0.38) 45%, rgb(4 12 24 / 0.22) 63%, rgb(4 12 24 / 0.08) 82%, transparent);
+  }
+  #menu .collection.tt-design :is(.c-count, .char-sec-head b, .c-fav) { text-shadow: var(--c-deep); }
+  #menu .collection.tt-design :is(.c-tabs .d-find, .c-fav) svg { filter: drop-shadow(0 0 1px rgb(4 12 24 / 0.9)) drop-shadow(0 0 max(2px, var(--u) * 3) rgb(4 12 24 / 0.95)) drop-shadow(0 0 calc(var(--u) * 9) rgb(4 12 24 / 0.9)); }
+}
 }
 #menu .tt-design .c-still { opacity: 0.4; }
 #menu .tt-design .c-still > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
