@@ -482,11 +482,19 @@ where `render` puts a frame off.
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the
 page until the first screen is ready: `client/src/boot.ts` counts the steps
-`main.ts` gives it (the engine, fonts, the menu scene, your character's
-portrait, the shipped portraits and the first map pictures, each capped) and
-fades out when they're done, after 12 s at the most, or as soon as a match,
-MapMaker takes over (they have their own). The
+`main.ts` gives it (the engine, fonts, the painting Home stands on, your
+character's portrait, the shipped portraits and the first map pictures, each
+capped) and fades out when they're done, after 12 s at the most, or as soon as
+a match, MapMaker takes over (they have their own). The
 /host page, the team tools and test mode (`?test=1`) skip it.
+
+The 3D scene with your character was one of these steps until Home got its
+painting (2026-12-27): no page that opens first shows it any more, so it goes
+on loading behind them, hidden until its bodies are in or 2.5 s have passed
+(`revealWhenReady`, as before). Collection opened before that has its loading
+bar where the character will stand. What Play needs is fetched after the scene,
+as before. Checked in the e2e flow `firstlaunch`: with every body held back the
+loading screen goes all the same.
 
 ### When the game doesn't start (LD02, 2026-12-15)
 

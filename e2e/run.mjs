@@ -33330,6 +33330,39 @@ async function firstlaunchFlow(browser) {
     return { text: n?.textContent ?? null, inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, graphics: localStorage.getItem('tiletrigger.graphics'), scale: localStorage.getItem('tiletrigger.renderScale') };
   });
   {
+    // The start waits for what Home shows, not for the 3D scene with your character behind it: with that one's bodies held back the loading screen goes all the same, long before the 8 s it would give them.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await context.addInitScript(() => {
+      const at = (window.__start = {});
+      const look = () => {
+        if (!at.game && document.querySelector('.h-nav')) at.game = performance.now();
+        const boot = document.getElementById('boot');
+        if (!at.game || (boot && !boot.classList.contains('done'))) return requestAnimationFrame(look);
+        const art = document.querySelector('.h-art img');
+        Object.assign(at, { gone: performance.now(), painting: !!art?.complete && art.naturalWidth > 0 });
+      };
+      requestAnimationFrame(look);
+    });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    let free = () => undefined;
+    const held = new Promise((r) => (free = r));
+    let bodies = 0;
+    await page.route(/\.glb(\?|$)/, async (route) => {
+      bodies++;
+      await held;
+      await route.continue().catch(() => undefined);
+    });
+    // (Not a test page: those have no loading screen.)
+    await page.goto(CLIENT);
+    await page.waitForFunction(() => window.__start.gone, null, { timeout: T(60000) });
+    const start = await page.evaluate(() => window.__start);
+    free();
+    check(bodies > 0 && start.painting && start.gone - start.game < 7000, `the loading screen goes once Home's painting stands, the 3D scene behind it still loading (${Math.round(start.gone - start.game)} ms after Home was there, ${JSON.stringify({ ...start, bodies })})`);
+    await context.close();
+  }
+  {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     await fresh(context);
     const page = await context.newPage();

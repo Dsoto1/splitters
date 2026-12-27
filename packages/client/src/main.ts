@@ -502,15 +502,16 @@ class App {
     if (!this.ready) {
       const shown = this.init().then(() => capped(this.menuScene!.ready(), 2500));
       revealWhenReady(shown);
-      // The start-up loading screen stays until the menu, your character and the pictures it shows first are in.
+      // The start-up loading screen stays until Home, your character and the pictures it shows first are in. (Home
+      // stands on a painting: the scene with your character goes on loading behind it, for the pages that show it.)
       const steps = [
         bootStep('the game', this.init()),
         bootStep('fonts', document.fonts ? document.fonts.ready.then(() => undefined) : Promise.resolve()),
-        bootStep('the menu', this.init().then(() => capped(this.menuScene!.ready(), 8000))),
+        bootStep('the menu', this.init().then(() => capped(preloadImage(this.front!.homeArt().src), 8000))),
         bootStep('your character', this.init().then(() => capped(this.portraits!.get(this.front!.look).then(preloadImage), 8000))),
         bootStep('characters', capped(Promise.all(Object.values(SHIPPED_PORTRAITS).map((f) => preloadImage(`${import.meta.env.BASE_URL}portraits/${f}`))), 8000)),
-        // The home screen's featured map shows its full picture; Match Setup's first cards their small ones.
-        bootStep('maps', capped(Promise.all([...['sandgate', 'canyon', 'st_johns'].map((id) => preloadImage(shippedPicture(id))), ...MAP_INDEX.filter((e) => !isUnlistedMap(e.key)).slice(0, 12).map((e) => preloadImage(shippedCardPicture(e.key)))]), 6000)),
+        // Home's match one press away shows its full picture; Match Setup's first cards their small ones.
+        bootStep('maps', capped(Promise.all([preloadImage(shippedPicture('sandgate')), ...MAP_INDEX.filter((e) => !isUnlistedMap(e.key)).slice(0, 12).map((e) => preloadImage(shippedCardPicture(e.key)))]), 6000)),
       ];
       void Promise.allSettled(steps).then(() => requestAnimationFrame(() => finishBoot()));
       // Once the menu is up and the page idle, fetch what Play needs (the match code and the map it opens on).
