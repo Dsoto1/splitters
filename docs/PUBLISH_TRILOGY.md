@@ -7,13 +7,13 @@ out at once, without waiting for a build. Your publish counts up from the map th
 
 | | The file | Its place in the list | In the game | Before you publish the file yourself |
 | --- | --- | --- | --- | --- |
-| 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | built in as revision 10 | Name "Cradle of Idols", Category "Historic" |
+| 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | built in as revision 11 | Name "Cradle of Idols", Category "Historic" |
 | 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | built in as revision 5 | Name "Vinefall Sanctum" |
 | 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | built in as revision 7 | Name "Step Temple". Only from the older `StepTemple.json`: the three changes below first |
 
 The maps in the game differ from your files in the props of the old packs (your rule of 22 December: nothing new from
 them): 18 vessels on Vinefall and 2 on Cradle are in-house ones, in the same places and nowhere larger, and Cradle's 3
-coin piles, for which there is no in-house piece, are gone.
+coin piles, for which there is no in-house piece, are gone. On Cradle one bot is exchanged, as you approved.
 
 For the owner, with the site open. Only the owner can do this. One map at a time. Each takes the place of the official map
 of today; Story, wins, unlocks and favourites stay with the place. The screen writes most buttons in capitals. The

@@ -43,11 +43,11 @@
     },
     "release": {
       "mapId": "m_avupmkddw4sadpi2",
-      "versionId": "v_kudny7zto6gqsd7v",
-      "revision": 10,
-      "contentHash": "sha256:c0ff17ca3f8925fcfc760d6c37ebfc3573ba16f7c09d777c9092f9a4b660b5e7",
+      "versionId": "v_5vhj73pe2tf7qkoa",
+      "revision": 11,
+      "contentHash": "sha256:21cb27ab81873ae9f4f7cbf467ddef03fec957246efdb1651ee5faa9ff22bf64",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T00:21:56.086Z"
+      "releasedAt": "2026-12-27T08:28:59.688Z"
     },
     "category": "historic"
   },
@@ -6329,8 +6329,8 @@
         "team": 0
       },
       {
-        "name": "Rollo Splitworth",
-        "look": "core.hyena",
+        "name": "Corvin Blackquill",
+        "look": "core.ravennoir",
         "team": 1
       },
       {
