@@ -6,7 +6,7 @@
 
 - **14 Street Lanterns** for the Lantern Posts: the north street, the parade walk, the walks round the lawns.
 - **6 Cast-Iron Lamp Posts** for the Lamp Posts: the east road and the north-east gate.
-- **From the old packs there now stand** two cannons on the map, and four banners inside the refectory's bay. Everything else of the 21 old kinds is gone.
+- **From the old packs there now stand** two cannons on the map, and four banners inside the refectory's bays. Everything else of the 21 old kinds is gone.
 
 ## Measured
 
