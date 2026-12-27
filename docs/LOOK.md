@@ -400,6 +400,13 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   `underCover`; indoor ones stay on), eased over 6 s. The ambience bed turns to the night's crickets after 20:30 and back
   before 05:30 (`cricketsAt`, as map/ambience.ts reads a fixed time): the session makes the hour's bed, the old one
   fading out as the new fades in.
+- **Lamps' glass** (CAMPUS-LAMPS, 2026-12-27; `content/lampPanes.ts`). The glass of our own street lamps (`kit.lamp.post`,
+  `post_double`, `lantern_post`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
+  by day it is plain pale glass. Where the time stands still it is lit under a night, dusk or space sky, as the
+  backdrop's windows are, in MapMaker too. It is a glow of the material alone: it lights nothing round it (that is the
+  light entity a map maker stands in the lantern), it adds no lamp, and it stays on a phone on Low, where the map's lamps
+  are dropped. How a piece gets such glass: docs/CONTENT_PIPELINE.md, "Glass that shines at night". It comes on with the
+  outdoor lamps, so it is no new kind of bright moment (the flicker check's `dusk`). Unit test: client/test/lampPanes.test.ts.
 - **Night sight.** A character that sees in the dark (`seesInDark` in its manifest, the Character Manager's "Sees in the
   dark": By its type, Yes, No; by type robots, aliens and cats; Vex Scrapjaw is set Yes) sees the night lifted as it
   comes: the world grade's exposure up to x1.8 (x2.1 with Reduce flashing off) and a cool green-blue cast, following the

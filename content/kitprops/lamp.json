@@ -201,7 +201,7 @@
       ],
       "surface": "armor",
       "detail": "painted_metal",
-      "panes": "#ffd7a1",
+      "panes": "#ffbf78",
       "generator": {
         "kind": "lamppost",
         "at": -0.3005,
@@ -220,19 +220,29 @@
             0.2
           ],
           [
-            0.182,
+            0.186,
             0.62
           ],
           [
-            0.132,
-            0.82
+            0.128,
+            0.84
+          ]
+        ],
+        "ring": [
+          [
+            0.1,
+            0.8
           ],
           [
-            0.162,
-            0.9
+            0.166,
+            0.88
           ],
           [
-            0.104,
+            0.166,
+            0.92
+          ],
+          [
+            0.1,
             1.04
           ]
         ],
@@ -308,9 +318,9 @@
           "name": "black",
           "seed": 52101,
           "look": {
-            "iron": "#1d1f21",
-            "worn": "#3a3b3a",
-            "glass": "#d8cfb8"
+            "iron": "#232528",
+            "worn": "#45474a",
+            "glass": "#dcd3bb"
           }
         },
         {
@@ -318,9 +328,9 @@
           "name": "green",
           "seed": 52102,
           "look": {
-            "iron": "#1f3a30",
-            "worn": "#3f5a4c",
-            "glass": "#d8cfb8"
+            "iron": "#27553f",
+            "worn": "#4a7862",
+            "glass": "#dcd3bb"
           }
         }
       ]
@@ -340,7 +350,7 @@
       ],
       "surface": "armor",
       "detail": "painted_metal",
-      "panes": "#ffd7a1",
+      "panes": "#ffbf78",
       "generator": {
         "kind": "lamppost",
         "at": 0,
@@ -360,19 +370,29 @@
             0.2
           ],
           [
-            0.182,
+            0.186,
             0.62
           ],
           [
-            0.132,
-            0.82
+            0.128,
+            0.84
+          ]
+        ],
+        "ring": [
+          [
+            0.1,
+            0.8
           ],
           [
-            0.162,
-            0.9
+            0.166,
+            0.88
           ],
           [
-            0.104,
+            0.166,
+            0.92
+          ],
+          [
+            0.1,
             1.04
           ]
         ],
@@ -448,9 +468,9 @@
           "name": "black",
           "seed": 52111,
           "look": {
-            "iron": "#1d1f21",
-            "worn": "#3a3b3a",
-            "glass": "#d8cfb8"
+            "iron": "#232528",
+            "worn": "#45474a",
+            "glass": "#dcd3bb"
           }
         },
         {
@@ -458,9 +478,9 @@
           "name": "green",
           "seed": 52112,
           "look": {
-            "iron": "#1f3a30",
-            "worn": "#3f5a4c",
-            "glass": "#d8cfb8"
+            "iron": "#27553f",
+            "worn": "#4a7862",
+            "glass": "#dcd3bb"
           }
         }
       ]
@@ -480,7 +500,7 @@
       ],
       "surface": "concrete",
       "detail": "painted_metal",
-      "panes": "#ffd7a1",
+      "panes": "#ffbf78",
       "generator": {
         "kind": "lanternpost",
         "plinth": [
@@ -491,20 +511,34 @@
         ],
         "pedestal": [
           [
-            0.15,
+            0.156,
             0.11
           ],
           [
-            0.136,
+            0.14,
             0.47
           ],
           [
-            0.092,
-            0.57
+            0.086,
+            0.6
+          ]
+        ],
+        "ring": [
+          [
+            0.07,
+            0.55
           ],
           [
-            0.08,
-            0.66
+            0.1,
+            0.6
+          ],
+          [
+            0.1,
+            0.625
+          ],
+          [
+            0.07,
+            0.68
           ]
         ],
         "shaft": [
@@ -573,9 +607,9 @@
           "name": "green",
           "seed": 52121,
           "look": {
-            "iron": "#1f3a30",
-            "worn": "#3f5a4c",
-            "glass": "#d8cfb8"
+            "iron": "#27553f",
+            "worn": "#4a7862",
+            "glass": "#dcd3bb"
           }
         },
         {
@@ -583,9 +617,9 @@
           "name": "black",
           "seed": 52122,
           "look": {
-            "iron": "#1d1f21",
-            "worn": "#3a3b3a",
-            "glass": "#d8cfb8"
+            "iron": "#232528",
+            "worn": "#45474a",
+            "glass": "#dcd3bb"
           }
         }
       ]

@@ -21,7 +21,7 @@ import { fill, tube } from './vessel.mjs';
 function paintedIron(seed, look) {
   const n = noise3(seed + 3);
   const [iron, worn] = [hex(look.iron), hex(look.worn)];
-  return (p, k = 1) => scale3(mix3(iron, worn, clamp01(0.12 + 0.55 * n(p[0] * 6, p[1] * 4.3, p[2] * 6))), k * groundShade(p[1], 0.45, 0.72));
+  return (p, k = 1) => scale3(mix3(iron, worn, clamp01(0.12 + 0.55 * n(p[0] * 6, p[1] * 4.3, p[2] * 6))), k * groundShade(p[1], 0.35, 0.84));
 }
 
 /** A turned part (`lathe`) standing at `z`; every second side a shade darker (`flutes`: the shaft's grooves). */
@@ -30,6 +30,19 @@ function turned(m, z, profile, seg, colour, flutes = false) {
   lathe(t, profile, seg, (p) => colour([p[0], p[1], p[2] + z], flutes && Math.round((Math.atan2(p[2], p[0]) / (2 * Math.PI)) * seg + seg) % 2 ? 0.62 : 1));
   for (let i = 2; i < t.P.length; i += 3) t.P[i] += z;
   m.append(t);
+}
+
+/** A part of `seg` flat sides standing at `z`, crisp at every edge: `profile` as `turned`'s. */
+function sided(m, z, profile, seg, colour) {
+  const at = ([r, y], s) => { const a = ((s + 0.5) / seg) * Math.PI * 2; return [Math.cos(a) * r, y, z + Math.sin(a) * r]; };
+  for (let i = 0; i + 1 < profile.length; i++) {
+    const [lo, hi] = [profile[i], profile[i + 1]];
+    for (let s = 0; s < seg; s++) {
+      const a = ((s + 1) / seg) * Math.PI * 2;
+      const [out, up] = [hi[1] - lo[1], lo[0] - hi[0]];
+      quadN(m, at(lo, s), at(lo, s + 1), at(hi, s + 1), at(hi, s), [Math.cos(a) * out, up, Math.sin(a) * out], (p) => colour(p));
+    }
+  }
 }
 
 /** A four-sided part round (0, z): `rows` [[half its width, height], …] from its foot up, each strip facing outward (a ledge up or down). */
@@ -98,7 +111,8 @@ function lantern(m, z, h, w, iron, glass, level) {
 
 /**
  * The post at `z`: a square plinth (`plinth`: half its width, how high its side stands, where its slope ends and half its width
- * there), a turned pedestal, a tapering shaft (fluted near by) and a turned crown, each a list of [radius, height]. From afar
+ * there), an eight-sided pedestal and the ring on it, a tapering shaft (fluted near by) and a turned crown, each a list of
+ * [radius, height], every one starting inside the one under it. From afar
  * the same outline, four-sided, up to `under` where a lantern stands on it.
  */
 function post(m, z, g, iron, level, under = 0) {
@@ -110,14 +124,15 @@ function post(m, z, g, iron, level, under = 0) {
     return squared(m, z, [[half, 0], [half, side], flat(ped[0]), flat(ped[1]), flat(shaft[0]), flat(shaft[shaft.length - 1]), ...(under ? [[shaft[shaft.length - 1][0], under]] : [flat(crown[1]), [0.01, crown[crown.length - 1][1]]])], iron);
   }
   squared(m, z, [[half, 0], [half, side], [top, slope], [g.pedestal[0][0] * 0.6, slope]], iron);
-  turned(m, z, g.pedestal, level === 0 ? 8 : 6, iron);
+  if (level === 0) for (const part of [g.pedestal, g.ring]) sided(m, z, part, 8, iron);
+  else turned(m, z, [...g.pedestal, ...g.ring.slice(1)], 6, iron);
   turned(m, z, g.shaft, level === 0 ? 12 : 6, iron, level === 0);
   turned(m, z, g.crown, level === 0 ? 7 : 5, iron);
 }
 
 /**
  * The lamp post with hanging lanterns. Settings `g`: `at` where the post stands (z), `lanterns` where they hang (z, one or two),
- * `plinth`, `pedestal`, `shaft`, `crown` (`post`), `lamp` [the five heights of the lantern], `wide` [its three half widths],
+ * `plinth`, `pedestal`, `ring`, `shaft`, `crown` (`post`), `lamp` [the five heights of the lantern], `wide` [its three half widths],
  * `boxes`. `look`: `iron`, `worn`, `glass` (the panes by day).
  */
 export function lampPostMesh(seed, size, g, look, level) {
@@ -131,13 +146,13 @@ export function lampPostMesh(seed, size, g, look, level) {
     const far = Math.abs(z - g.at);
     const tip = g.lamp[4];
     // The swan neck: out of the crown, up and over, down to the lantern's ring.
-    const neck = [[0.05, tall - 0.36], [far * 0.3, tall - 0.15], [far * 0.6, tall - 0.045], [far * 0.9, tall - 0.06], [far, tip - 0.012]];
+    const neck = [[0.05, tall - 0.36], [far * 0.3, tall - 0.15], [far * 0.6, tall - 0.045], [far * 0.9, tall - 0.06], [far, tip - 0.04]];
     const on = (list) => list.map(([d, y]) => [0, y, g.at + s * d]);
     if (level === 0) {
-      tube(m, on(neck), [0.03, 0.026, 0.022, 0.02, 0.015], 5, (p) => iron(p));
+      tube(m, on(neck), [0.042, 0.038, 0.034, 0.03, 0.022], 5, (p) => iron(p));
       // A bracket under it, bent the other way.
-      tube(m, on([[0.05, tall - 0.66], [far * 0.26, tall - 0.42], [far * 0.44, tall - 0.12]]), [0.018, 0.015, 0.011], 3, (p) => iron(p, 0.9));
-    } else tube(m, on(level === 1 ? [neck[0], neck[2], neck[4]] : [[0, tall - 0.12], neck[4]]), level === 1 ? 0.024 : 0.028, 3, (p) => iron(p));
+      tube(m, on([[0.05, tall - 0.66], [far * 0.26, tall - 0.42], [far * 0.44, tall - 0.12]]), [0.02, 0.017, 0.013], 3, (p) => iron(p, 0.9));
+    } else tube(m, on(level === 1 ? [neck[0], neck[2], neck[4]] : [[0, tall - 0.12], neck[4]]), level === 1 ? 0.034 : 0.036, 3, (p) => iron(p));
     lantern(m, z, g.lamp, g.wide, iron, glass, level);
   }
   return Object.assign(fill(m, size), { boxes: g.boxes });

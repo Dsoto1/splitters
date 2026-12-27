@@ -1094,6 +1094,17 @@ weathered family shares one material and one texture.
 - **Calibration:** `rustAt` and `coverage` repeat the client's sum in JavaScript; a generator scales its rust masks
   until `coverage` (area-weighted over the outside) is the share it wants.
 
+#### Glass that shines at night
+
+A street lamp's glass is part of its one mesh and one material, so its lighter levels and its merged squares work as any
+kit piece's do (CAMPUS-LAMPS, 2026-12-27; `tools/content/kit/lamps.mjs`). A family that has such glass names the light's
+colour, `"panes": "#ffbf78"`; its generator gives every corner of the glass its share of that light as the first texture
+coordinate (glTF TEXCOORD_0, x: 0 iron, 1 the glass's brightest place; `m.vertex(p, n, [share, 0.5], colour)`), and the
+build writes the colour into the material's extras. The game reads the two as a glow turned up at dusk and down at dawn
+(docs/LOOK.md, "Lamps' glass"). All lamps of one light share one material, whatever their paint: one draw more in a
+square that has lamps. Their lighter levels are the generator's own, not baked from the first (a baked level has no first
+coordinates, and its glass would go out from afar), and such a family can't be weathered too.
+
 #### The containers (in place of the Meshy set, 2026-12-13)
 
 Owner, 2026-12-13: the Meshy shipping containers looked blurry up close (hero tier, but one 1024 px map over 6–12 m of
