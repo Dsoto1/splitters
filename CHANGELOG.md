@@ -9,7 +9,9 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - MapMaker: a list tapped right after typing a value stays open, and what is picked in it is saved beside the value; before, it shut at once.
-- MapMaker's Problems list names a door of a building that nobody can walk in at because the step up to it is too high, first of all over a cellar, whose walls draw the lawn down along the house, and puts a step before it with one press. A door on a bank that one does walk in at is no longer named.
+- MapMaker: a map with many lamps goes to another level quicker (St. Jasper's, one level up for the first time: 2.7 seconds instead of 4.5 on the machine it was measured on).
+- MapMaker: where a part can't be built, the card at the pointer gives the reason and no longer says "Release to build" or "Click to build" above it.
+- MapMaker's Problems list names a door of a building that nobody can walk in at because the step up to it is too high (over a cellar, whose walls draw the lawn down along the house, or upstairs against a hill), and puts a step before it with one press. A door on a bank that one does walk in at is no longer named.
 - MapMaker: Fit ground and Settle onto the ground go by the ground floor of a house with a cellar too. Before, Fit ground dug the lawn 4 m deep all round it, and Settle set the house a level up, on top of its cellar.
 - MapMaker: a ladder, flag, light, hostage, launch pad, portal, vehicle or squad shows one Facing field; it showed two.
 - MapMaker: behind the Name field of a thing stands its own number ("Ladder 3"); it said "Ladder 0" on every one.
