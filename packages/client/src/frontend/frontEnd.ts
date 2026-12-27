@@ -1989,15 +1989,9 @@ export class FrontEnd {
     void warmModePage().then(opened, () => this.missingWindow('Change Mode', 'Change Mode', warmModePage, () => this.changeMode(), { modes: true }));
   }
 
-  /** Your portrait, and until it is there the square of your painting, where your character has one. */
-  private myPicture(): Pick<PlayerOptions, 'picture' | 'meanwhile'> {
-    const art = CHARACTER_ART[this.look];
-    return { picture: this.portrait(this.look), meanwhile: art && `${import.meta.env.BASE_URL}art/characters/${art.tile}` };
-  }
-
   /** Who plays, for a screen's header (design/parts.ts): your picture, name and level. It opens Profile. */
   private player(): PlayerOptions {
-    return { name: this.displayName, level: levelOf(careerXp(myCareer().career)).level, ...this.myPicture(), open: () => this.go('profile') };
+    return { name: this.displayName, level: levelOf(careerXp(myCareer().career)).level, picture: this.portrait(this.look), open: () => this.go('profile') };
   }
 
   /**
@@ -2017,7 +2011,7 @@ export class FrontEnd {
       home: () => this.go('home'),
       back: { label: 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() },
       player: this.player(),
-      character: { name: this.lookName(this.look), ...this.myPicture(), open: () => this.go('characters') },
+      character: { name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
       tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),
