@@ -36,7 +36,7 @@ Medium: up to 7 % where the sea fills 40 % of the picture, otherwise within abou
 
 Calmer or equal but for one: Norman Shores High, once round a second, 2 → 4. The picture is 2 to 10 % brighter on average (19 to 21 % at Iron Coast Medium's water). The measure takes the game's own picture; Reduce flashing was not set, and the sea does nothing different with it.
 
-**Low:** the outside sea has the same points and colours as on main on all four maps and the reflection is off; the pictures differ only because the waves stand at another moment. The same pictures with the waves held still are running.
+**Low: equal to the pixel.** 16 of 16 pictures ([four maps, four views](low.jpg)) have the same bytes old and new, with the waves and ripples held still and pickups and people hidden in both. (Left running, the map's own ripples differ between two loads of the page; a first round held only the shader's waves and showed exactly that.) On Low the hills and the far shore show no reflection, as on main.
 
 **Not run:** WebGPU, the regular flicker flows, any check run. 59 tests pass, types clean (on 85c7b20aa).
 
