@@ -31,6 +31,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker's Problems list reads the front door of a house on a hill as well: one that lies under the earth, or too high to walk in at.
 - MapMaker: a house built on a hill gets its base and its steps with a Plinth; before, it went up with nothing under it and nobody could walk in.
 - MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house. While it is drawn, the card says that it stands on the ground there.
+- Juno, Rio, T-350 and Quartzanox have new paintings, each in a place of their own: a hangar, a neon street, a foundry and a crystal cave, in place of the same moon for all four.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Characters: your character comes as soon as a connection that was away is back; until now the stage could stay empty until you picked another one.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
