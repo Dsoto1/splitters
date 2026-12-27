@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_vfccqowq3bp3wrbu",
-      "revision": 173,
-      "contentHash": "sha256:e5b64be94c2df874b0e261d8a259fff6ab6bf340662cf35df86f45d97f6a08f6",
+      "versionId": "v_gomqkobe4cuq6uxz",
+      "revision": 174,
+      "contentHash": "sha256:2badfd5cf7d6746b36b16b2e2d064b3d67ef79cbdad2879d86d139c29c5be60f",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T20:24:23.494Z"
+      "releasedAt": "2026-12-27T20:24:27.324Z"
     },
     "category": "modern"
   },
@@ -35622,6 +35622,53 @@
       "width": 2.4,
       "style": "brick",
       "lay": true
+    },
+    {
+      "id": "path_gqlpha3abj",
+      "points": [
+        [
+          -22.2,
+          0.13,
+          -15.6
+        ],
+        [
+          -14.5,
+          0.07,
+          -20.6
+        ],
+        [
+          -6.5,
+          -0.07,
+          -26.8
+        ],
+        [
+          2.2,
+          -0.26,
+          -31.4
+        ],
+        [
+          11.2,
+          -0.29,
+          -34.6
+        ],
+        [
+          19.4,
+          -0.34,
+          -39.4
+        ],
+        [
+          24.6,
+          0.15,
+          -43.2
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 1.1,
+      "style": "dirt",
+      "lay": false
     }
   ],
   "backdrop": {
