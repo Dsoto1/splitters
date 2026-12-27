@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_h3a7ha2nhc2qnc5k",
-      "revision": 170,
-      "contentHash": "sha256:b3f4ee6ea903c2e337c21650b89064d6c507ce7d33083ef92ccc00a20763a43d",
+      "versionId": "v_xehcihbodtodnh4t",
+      "revision": 171,
+      "contentHash": "sha256:7df3b3eb4807770ae732b57b34716ed0851fba2485179719872509172d0572f5",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T17:38:01.767Z"
+      "releasedAt": "2026-12-27T18:37:28.838Z"
     },
     "category": "modern"
   },
@@ -32202,20 +32202,86 @@
     },
     {
       "id": "block_m8lflw6nkn",
-      "kind": "block",
       "position": [
         -100.62,
         0,
         -70.6
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         1.12,
         3.5,
         0.2
       ],
+      "yaw": 0,
       "material": "core.pbr_terrazzo",
       "tint": "#b0b3b2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_gu5leceo76",
+      "kind": "block",
+      "position": [
+        35.7,
+        12,
+        -48
+      ],
+      "yaw": 0,
+      "size": [
+        0.6,
+        3.03,
+        6.2
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_97t1fh7hwo",
+      "kind": "block",
+      "position": [
+        35.95,
+        12,
+        -44.6
+      ],
+      "yaw": 0,
+      "size": [
+        0.9,
+        3.03,
+        0.62
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#fffaed",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_svzzzdnn5t",
+      "kind": "block",
+      "position": [
+        35.95,
+        12,
+        -51.4
+      ],
+      "yaw": 0,
+      "size": [
+        0.9,
+        3.03,
+        0.62
+      ],
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#fffaed",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -38092,6 +38158,15 @@
           "foot": "red"
         }
       }
+    },
+    {
+      "id": "setpiece_6n9q0hm3l2",
+      "piece": "setpiece.roof_lookout",
+      "x": 5,
+      "y": -6,
+      "z": 3,
+      "rotation": 3,
+      "mirror": false
     }
   ],
   "setPieceDefs": [

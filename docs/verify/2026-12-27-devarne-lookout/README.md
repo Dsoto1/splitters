@@ -9,7 +9,7 @@
 - **Stepped platform, crest and low battlements** are as they were.
 - **Fire goes both ways.** Whoever stands up there can be hit from practically everywhere they see, from the north, the front and the south.
 
-**Nothing is on the map yet.** The pictures and numbers come from a copy.
+**Placed on 27 December 2026 as step 97,** after the lead's go. The sheet was made on the copy; the placed piece has the same shape, its sloped copings a shade greyer on the lead's wish ([on Low](placed-low.jpg)).
 
 ![Today and on the copy](sheet-lookout.jpg)
 
@@ -51,16 +51,17 @@ Script: [duel.mts](../../map-briefs/st_johns/scripts/duel.mts).
 | Three body sizes between eleven places: from the stair head, from the front, from the south, onto the platform and into the arch, walking and running (660 walks) | all arrive |
 | Bodies let loose at random round the lookout for 20 s, 60 of each size | none shut in |
 | Bots' ways on the whole map (1,888) | the same, to 1 cm |
-| All 41 starts, places nobody can leave | free, none (counted together with the walk and the green) |
+| All 41 starts, places nobody can leave | free, none (on the placed map) |
+| Starts in sight from the spot | twelve before, all 81 m away or more; two more now, `spawn_2908` (84 m) and `spawn_2909` (111 m). The rest of this roof sees both already, from nearer (70 m and 97 m) |
 | The roof, its parapet, the rooms under it | nothing moved or taken away; the piece's own test watches it |
 
 ## What it costs
 
 | | Today | With the lookout | Limit |
 |---|---|---|---|
-| Solid blocks | 2,964 | 2,967 | 3,000 |
+| Solid blocks | 2,973 | 2,976 | 3,000 |
 | Tiles | 258 | 259 | |
-| Props, kinds, lights, paths | 1,481, 120, 225, 58 | the same | |
+| Props, kinds, lights, paths | 1,485, 120, 225, 63 | the same | |
 
 Draws, nobody else on the map, one build with either map laid in, eight ways round: on the roof (in front, beside the stair head, on the platform, at the south end, 32 views) and at the four starts nearest to it (32 views).
 
@@ -82,5 +83,5 @@ Draws, nobody else on the map, one build with either map laid in, eight ways rou
 
 ## Files
 
-- [draft-devarne-lookout.json](../../map-briefs/st_johns/draft-devarne-lookout.json), SEED=256: the piece, the block behind it, the two blocks at its ends.
-- [roof-lookout-2.patch](../../map-briefs/st_johns/patches/roof-lookout-2.patch): the piece with these changes, for candidate c). Still to do when it joins: its row in the tiles' table, its palette picture, one on the coverage map, the looks.
+- [steps-97-devarne-lookout.json](../../map-briefs/st_johns/steps-97-devarne-lookout.json), SEED=256: the piece, the block behind it, the two blocks at its ends.
+- The piece: `content/setpieces/campus_roof.json` (`setpiece.roof_lookout`), its tile in `packTiles2.ts`, one on the coverage map ([steps-97-coverage.json](../../map-briefs/st_johns/steps-97-coverage.json), SEED=260).
