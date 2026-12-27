@@ -3693,8 +3693,20 @@ async function editorTypedAcrossChecks(page, { doc, settle }) {
   check((await count()) === before + 1 && (await thing('spawn_type_4'))?.[0] === 3, `Duplicate, held a tenth of a second right after typing, makes one copy (${before} → ${await count()})`);
   await type('#ed-insp-x', '5');
   await page.locator('#ed-inspector select').first().click({ delay: 100 });
-  check(await page.waitForFunction(() => document.activeElement?.matches('#ed-inspector select:open'), null, { timeout: T(3000) }).then(() => true, () => false), 'a list pressed right after typing opens and stays open');
+  const open = () => page.waitForFunction(() => document.activeElement?.matches('#ed-inspector select:open'), null, { timeout: T(3000) }).then(() => true, () => false);
+  check(await open(), 'a list pressed right after typing opens and stays open');
   await page.keyboard.press('Escape');
+  // (Let go before the panel is built again, it shut with the old panel; a slow page did the same to the longer press.)
+  await type('#ed-insp-x', '6');
+  await page.locator('#ed-inspector select').first().click();
+  const tapped = [await open()];
+  await settle();
+  tapped.push(await open());
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await settle();
+  const picked = (await doc()).entities.find((e) => e.id === 'spawn_type_4');
+  check(tapped.join() === 'true,true' && picked?.position[0] === 6 && !!picked.faction, `a list only tapped right after typing stays open too, and what is picked in it is saved beside the value (${tapped}; ${picked?.position[0]}, ${picked?.faction})`);
 
   // The panels built by code of their own: two fields each, one after the other.
   await clickTool(page, '[data-tool="envbrush"]');
