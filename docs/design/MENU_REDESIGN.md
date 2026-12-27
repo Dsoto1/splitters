@@ -339,7 +339,7 @@ differ, this section holds; everything else on the page is as those draw it. Pic
 
 | What | On the page |
 |---|---|
-| 1. The player's lists and the search, over the maps | All, Favourites and Recent on CHOOSE MAP's line (`#map-list-all`, `#map-list-favs`, `#map-list-recent`), each with how many maps it would list now, after the filter and the search; then the search, an open field (`#map-search`); then the sign of the Filter window. Mine, Community, the collections, the order, and grid or list stay in that window. While Story's sectors are listed none of the three is lit and there is no search; each of them leads back to the maps. |
+| 1. The player's lists and the search, over the maps | All, Favourites and Recent on CHOOSE MAP's line (`#map-list-all`, `#map-list-favs`, `#map-list-recent`), each with how many maps it would list now, after the filter and the search; then the search, an open field (`#map-search`); then the sign of the Filter window. Mine, Community, the collections, the order, and grid or list stay in that window. The sign is lit, and says how many, for what that window alone holds. While Story's sectors are listed none of the three is lit and there is no search; each of them leads back to the maps. |
 | 2. The modes the map plays | A row under the mode's name (`#setup-modes`, `#setup-mode-…`), one press each, in Change Mode's order on every map. ALL MODES on the mode's own line (`#change-mode`; CHANGE MODE before) opens that page with all thirteen, what each is about and why one can't be played. One still to unlock has a padlock for its sign, says how it opens when it is pressed, and changes nothing. A map with a single mode has no row. A finger's tap picks a mode and shows no card about it, which would lie over the others (`data-tip-touch="none"`, `frontend/tooltip.ts`); the mouse, the keyboard and a controller get the card. |
 | 3. Even teams | A box on the line of Your team (`#arcade-even`), under it at the right where the two don't fit side by side. On a phone held upright two chips on a line of their own, as drawn. |
 | 4. What Start Match starts | Under 8V8 / SANDGATE who plays, how good the bots are, the score and the time: "You + 15 bots · Normal · First to 120 · 15 min"; as a spectator "You watch 16 bots"; a mission says its length. A phone held upright leaves the skill out. |
@@ -882,7 +882,7 @@ work of the page's main thread, the middle of five times.
 | Elements on the page | 1,660 | 1,065 |
 | The menu's first download, packed | 743.5 kB | 759.1 kB (limit 810) |
 
-26 Dec 2026, the pages since then, from finished builds; everything packed (gzip), pictures as they are:
+26 and 27 Dec 2026, the pages since then, from finished builds; everything packed (gzip), pictures as they are:
 
 | Landing | The menu's first download | The page's own files, loaded with it alone | Its pictures |
 |---|---|---|---|
@@ -890,6 +890,7 @@ work of the page's main thread, the middle of five times.
 | The Armory | 761.3 → 763.1 kB | with those, script 14.3 kB, sheet 3.5 kB; the Gunsmith 2.1 and 0.5 kB more | a tile about 5.9 kB, the ones in view alone |
 | Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, 26 to 102 kB |
 | Home | 766.0 → 769.5 kB: it is the page the menu opens with | in the first download | the painting of the one you play as, 143 to 150 kB |
+| Match Setup's four changes, and the room for the clock and the home bar on every page | 770.5 → 771.8 kB | in the first download | none of its own |
 
 ## Tried on the real page
 
