@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
@@ -218,6 +218,23 @@ describe('MapActions', () => {
     expect(() => m.step({ op: 'plants', level: 9, points: [[0, 0]] })).toThrow('no plant cover 9');
     expect(() => m.step({ op: 'plants', points: [[0, 0]] })).toThrow('the step needs `level`');
     expect(() => m.step({ op: 'raise' })).toThrow('the step needs `points`');
+  });
+
+  it('changes the Ground theme as Map settings does: the unpainted ground follows, or keeps its look as paint', () => {
+    const m = onGround();
+    m.step({ op: 'groundpaint', ground: 'core.pbr_forest', points: [[0, 0]], radius: 4 });
+    const grounds = () => m.doc.terrain!.materials.map((_, i) => cellGround(m.doc.terrain!, i));
+    const before = grounds();
+    expect(m.step({ op: 'groundtheme', value: 'ground.lawn' })).toBe('Ground theme ground.lawn');
+    expect(grounds()).toEqual(before.map((g) => (g === 'core.pbr_grass' ? 'core.mown_lawn' : g)));
+    const lawn = grounds();
+    m.step({ op: 'groundtheme', value: 'ground.desert', keep: true });
+    expect([m.doc.terrain!.groundTheme, grounds()]).toEqual(['ground.desert', lawn]);
+    expect(m.history.slice(-2)).toEqual(['Change Ground theme', 'Change Ground theme']);
+    expect(() => m.step({ op: 'groundtheme', value: 'ground.golf' })).toThrow('no Ground theme "ground.golf" (ground.meadow, ');
+    const bare = new MapActions(blank());
+    bare.doc.terrain = null;
+    expect(() => bare.step({ op: 'groundtheme', value: 'ground.lawn' })).toThrow('the map has no terrain');
   });
 
   it('finds a set piece by its piece and anchor cell, a thing by its model near a point', () => {
@@ -580,6 +597,21 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.doc).toBe(doc);
       m.step({ op: 'path', kind: 'road', points: [[-50, 0], [-50, 9]] });
       expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 3, lay: true });
+    });
+
+    it('draws a path without laying it into the ground (`lay: false`, the pane\'s box unticked): the ground stays as it is', () => {
+      const m = new MapActions({ ...withPath().doc, terrain: newTerrain(128, 2) });
+      m.step({ op: 'raise', points: [[-30, 20]], radius: 8, hold: 1500 });
+      const before = m.shownGround()!;
+      const points = [[-42, 20], [-30, 20], [-18, 20]];
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points, lay: false });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 1.5, lay: false });
+      expect(m.history).toEqual(['Terrain raise', 'Draw path', 'Add path point', 'Lay path on top']);
+      expect(m.shownGround()!.heights).toEqual(before.heights);
+      // Laid, the same path takes the top off the mound it crosses.
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points: points.map(([x, z]) => [x!, z! + 0.1]) });
+      expect(terrainHeightAt(m.shownGround()!, -30, 20)!).toBeLessThan(terrainHeightAt(before, -30, 20)! - 0.05);
+      expect(() => m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]], lay: 'no' })).toThrow("a path's lay is true or false, not no");
     });
 
     it('draws a path to another one: its end stays where it is told, and the answer names the one it is joined to', () => {

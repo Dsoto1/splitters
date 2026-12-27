@@ -37,6 +37,8 @@
     {"file":"textures/Facade006_normal.jpg","asset":"Facade006","map":"normal","source":"https://ambientcg.com/get?file=Facade006_1K-JPG.zip","bytes":18445,"sha256":"f69f75e5d7a63ee2"},
     {"file":"textures/Grass001_color.jpg","asset":"Grass001","map":"color","source":"https://ambientcg.com/get?file=Grass001_1K-JPG.zip","bytes":48825,"sha256":"cf77d8f10ce5724c"},
     {"file":"textures/Grass001_normal.jpg","asset":"Grass001","map":"normal","source":"https://ambientcg.com/get?file=Grass001_1K-JPG.zip","bytes":67205,"sha256":"651cb8970065996d"},
+    {"file":"textures/Grass005_color.jpg","asset":"Grass005","map":"color","source":"https://ambientcg.com/get?file=Grass005_1K-JPG.zip","bytes":52659,"sha256":"b7aa9975460aca1f"},
+    {"file":"textures/Grass005_normal.jpg","asset":"Grass005","map":"normal","source":"https://ambientcg.com/get?file=Grass005_1K-JPG.zip","bytes":40140,"sha256":"dae37d67dd8288ef"},
     {"file":"textures/Gravel023_color.jpg","asset":"Gravel023","map":"color","source":"https://ambientcg.com/get?file=Gravel023_1K-JPG.zip","bytes":51383,"sha256":"aa5e45033c0956eb"},
     {"file":"textures/Gravel023_normal.jpg","asset":"Gravel023","map":"normal","source":"https://ambientcg.com/get?file=Gravel023_1K-JPG.zip","bytes":107025,"sha256":"d1f3a603899a8bec"},
     {"file":"textures/Ground037_color.jpg","asset":"Ground037","map":"color","source":"https://ambientcg.com/get?file=Ground037_1K-JPG.zip","bytes":74374,"sha256":"1ea4da9fad9fa214"},

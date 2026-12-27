@@ -43,7 +43,8 @@ A list applied after another needs its own `SEED` (each list's is in CAPACITY.md
 | `contact.py` | many pictures on one page for your own eyes, each with its name | `python3 contact.py out.jpg 3 640 *.png` | 1 s |
 
 `page-*.js` are the pieces of page code `studio.mjs` uses (one frame a call, its own camera, the hour, levels of detail by the
-picture camera). An `hour` before noon works since 25 December, 15:36 UTC; before that it was drawn as 12:00. Pictures for the owner: High and Low, the same eye, target, angle and hour (15) on both maps.
+picture camera). An `hour` before noon works since 25 December, 15:36 UTC; before that it was drawn as 12:00. The camera
+keeps the game's own far plane (4,000 m) since 27 December, 03:45 UTC; before that, shadows on High were right only up to about 70 m from it. Pictures for the owner: High and Low, the same eye, target, angle and hour (15) on both maps.
 
 ## 2. Players and bots on foot
 
@@ -66,6 +67,7 @@ picture camera). An `hour` before noon works since 25 December, 15:36 UTC; befor
 | `ledges.mts` | can anybody climb up by a buttress, a sill or a turret: 180 aimed tries at every place | `PLACES=places.json SEEN=1 … ledges.mts <tree> <map> <size> [names …]` (form: `places-chapel-ledges.json`) | 10 to 20 s a place |
 | `roomspots.mts` | of a room's open spots half a metre apart, how many a bot walks to from the corridor, and which of the rest it doesn't see either | `… roomspots.mts <tree> <map> rooms.json` (`[{"name", "x": [from, to], "z": [from, to], "y", "from": [x, y, z]}]`) | 12 s |
 | `squeeze.mts` | can a body get through an opening it shouldn't (a barred window, a gap in a fence): eleven ways of moving, from both sides; run it once where the opening is open, to see that it would notice | `DAMAGED=1 … squeeze.mts <tree> <map> <size> x y z <x\|z> <half its width> [seconds]` (`DAMAGED=1`: everything that can break is gone) | 40 s |
+| `start-lives.mts` | how dangerous is a start in real matches: for every life that begins on one of the map's own starts, when and from where the first enemy hit and the death came | `start-lives.mts <tree> <map> <mode> <seed> <seconds> [points]`, one JSON line a life; `points`: nobody respawns beside a teammate, so more lives begin on the starts; play the same seeds on both maps | a 300 s match with 24 bots 70 to 80 s |
 
 `places-chapel-front.json`, `places-chapel-rear.json`, `places-chapel-outside.json`, `places-chapel-corners.json`, `places-pryce.json` (Harlan Pryce, 55 places) and `places-washrooms-….json` show the form of a places file. A body: small 0.62 m wide, standard 0.80,
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in

@@ -4198,7 +4198,11 @@
     "texture": "Bricks075A",
     "surface": "stone",
     "wrap": true,
-    "shadeLift": 0.12
+    "shadeLift": 0.24,
+    "dressing": {
+     "material": "core.collegiate_trim",
+     "tint": "#e0dbcc"
+    }
    },
    "keys": [
     "id",
@@ -4212,7 +4216,8 @@
     "texture",
     "surface",
     "wrap",
-    "shadeLift"
+    "shadeLift",
+    "dressing"
    ],
    "found": true,
    "ballistic": "stone",
@@ -4529,7 +4534,7 @@
     "displayName": "Worn Red Boards",
     "category": "Wood",
     "pattern": "worn_boards",
-    "base": "#9a3024",
+    "base": "#96483a",
     "accent": "#94795e",
     "scale": 8,
     "shine": 0.05,
@@ -4549,6 +4554,64 @@
    "found": true,
    "ballistic": "thin_wood",
    "terrain": "dirt"
+  },
+  {
+   "material": {
+    "id": "core.collegiate_trim",
+    "displayName": "Collegiate Trim",
+    "category": "Stone",
+    "pattern": "noise",
+    "base": "#cfc8ba",
+    "accent": "#b9b2a4",
+    "scale": 2,
+    "shine": 0.05,
+    "surface": "stone",
+    "shadeLift": 0.24
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "surface",
+    "shadeLift"
+   ],
+   "found": true,
+   "ballistic": "stone",
+   "terrain": "sand"
+  },
+  {
+   "material": {
+    "id": "core.mown_lawn",
+    "displayName": "Mown Lawn",
+    "category": "Ground",
+    "pattern": "plain",
+    "base": "#617833",
+    "accent": "#617833",
+    "scale": 3,
+    "shine": 0.08,
+    "texture": "Grass005",
+    "surface": "grass"
+   },
+   "keys": [
+    "id",
+    "displayName",
+    "category",
+    "pattern",
+    "base",
+    "accent",
+    "scale",
+    "shine",
+    "texture",
+    "surface"
+   ],
+   "found": true,
+   "ballistic": "soil",
+   "terrain": "grass"
   }
  ],
  "palette": [
@@ -4713,7 +4776,9 @@
   "core.river_silt",
   "core.jade_band",
   "core.lapis_fan",
-  "core.worn_red_boards"
+  "core.worn_red_boards",
+  "core.collegiate_trim",
+  "core.mown_lawn"
  ],
  "themes": [
   {

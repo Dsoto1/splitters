@@ -1,0 +1,1442 @@
+{
+ "$comment": "St. Jasper's step 87 (SEED=245): a proper west entrance for Harlan Pryce in place of the low wing. The owner asked for it (27 December 2026, about 01:30 UTC).",
+ "steps": [
+  {
+   "op": "note",
+   "text": "The low wing goes with everything that belonged to it; the hall's west wall is whole again behind it"
+  },
+  {
+   "op": "delete",
+   "what": "the wing, its two doors, its ceiling of planks and its lamp, and the three pieces of stone that covered the hall's buttresses beside it",
+   "ids": [
+    "bld_r4pyyfgjon",
+    "prop_uevup421lw",
+    "prop_jc09kf0mtu",
+    "block_4f43nac4rs",
+    "light_js0dxbqw9p",
+    "block_8nnqimgap0",
+    "block_iywu1l1pe2",
+    "block_fozmvwzyda"
+   ]
+  },
+  {
+   "op": "note",
+   "text": "In its place a second front door: a round arch in the stair hall's wall with two oak leaves and a fanlight, a stone portal with a gable before it, and the school's crest on the wall that shows through it"
+  },
+  {
+   "op": "options",
+   "id": "setpiece_4tw978dgz3",
+   "options": {
+    "endDoor": "arched"
+   }
+  },
+  {
+   "op": "piece",
+   "what": "the portal, its back to the wall",
+   "piece": "setpiece.stone_portal",
+   "x": -18,
+   "y": -9,
+   "z": 0,
+   "rot": 1
+  },
+  {
+   "op": "options",
+   "find": {
+    "piece": "setpiece.stone_portal",
+    "at": [
+     -18,
+     -9,
+     0
+    ]
+   },
+   "options": {
+    "step": "none",
+    "top": "gable",
+    "foot": "red"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the crest, facing the door",
+   "pick": "prop:kit.sign.crest_wall",
+   "x": -132.55,
+   "z": -72,
+   "pos": [
+    -132.545,
+    0.95,
+    -72
+   ],
+   "facing": 270,
+   "fields": {
+    "Scale": 1.3
+   }
+  },
+  {
+   "op": "note",
+   "text": "The level ground before it, 14 cm lower for a step at the door: a forecourt of cobbles, the cobbled walk from the hall's front led into it"
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -150.6,
+    -75.6
+   ],
+   "to": [
+    -141.9,
+    -69.4
+   ],
+   "y": -0.17,
+   "blend": 0,
+   "snap": false
+  },
+  {
+   "op": "place",
+   "what": "one broad low step at the door, its top level with the floor inside, in the dressed limestone of the houses' doorsteps",
+   "pick": "scenario:block:solid",
+   "x": -141.05,
+   "z": -72,
+   "pos": [
+    -141.05,
+    -0.4,
+    -72
+   ],
+   "fields": {
+    "Width": 2.1,
+    "Thickness": 0.4,
+    "Depth": 5.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "path",
+   "what": "the forecourt",
+   "style": "cobble",
+   "width": 6,
+   "lay": false,
+   "points": [
+    [
+     -141.9,
+     -72
+    ],
+    [
+     -146,
+     -72
+    ],
+    [
+     -150,
+     -72
+    ]
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "the walk that ended on the grass beside the wing now comes into the forecourt",
+   "id": "osm_992045163_16",
+   "point": "last",
+   "to": [
+    -146.9,
+    -69.0
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "and the walk that ended on it ends at its near edge again",
+   "id": "path_5qmyw79azn",
+   "point": "last",
+   "to": [
+    -143.4,
+    -63.9
+   ]
+  },
+  {
+   "op": "note",
+   "text": "Down the bank: a stone landing, six steps between low walls, and the cobbles on to Fallow Street and the volleyball court"
+  },
+  {
+   "op": "place",
+   "what": "the landing at the head of the steps",
+   "pick": "scenario:block:solid",
+   "x": -151.4,
+   "z": -72,
+   "pos": [
+    -151.4,
+    -0.51,
+    -72
+   ],
+   "fields": {
+    "Width": 2.8,
+    "Thickness": 0.4,
+    "Depth": 4.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the steps, from the top",
+   "pick": "scenario:block:solid",
+   "x": -153.005,
+   "z": -72,
+   "pos": [
+    -153.005,
+    -0.64,
+    -72
+   ],
+   "fields": {
+    "Width": 0.51,
+    "Thickness": 0.35,
+    "Depth": 3.6
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -153.465,
+   "z": -72,
+   "pos": [
+    -153.465,
+    -0.82,
+    -72
+   ],
+   "fields": {
+    "Width": 0.51,
+    "Thickness": 0.35,
+    "Depth": 3.6
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -153.925,
+   "z": -72,
+   "pos": [
+    -153.925,
+    -1.0,
+    -72
+   ],
+   "fields": {
+    "Width": 0.51,
+    "Thickness": 0.35,
+    "Depth": 3.6
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -154.385,
+   "z": -72,
+   "pos": [
+    -154.385,
+    -1.18,
+    -72
+   ],
+   "fields": {
+    "Width": 0.51,
+    "Thickness": 0.35,
+    "Depth": 3.6
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -154.845,
+   "z": -72,
+   "pos": [
+    -154.845,
+    -1.36,
+    -72
+   ],
+   "fields": {
+    "Width": 0.51,
+    "Thickness": 0.35,
+    "Depth": 3.6
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -155.305,
+   "z": -72,
+   "pos": [
+    -155.305,
+    -1.54,
+    -72
+   ],
+   "fields": {
+    "Width": 0.51,
+    "Thickness": 0.35,
+    "Depth": 3.6
+   },
+   "rowSelects": {
+    "Material": "core.pbr_limestone"
+   }
+  },
+  {
+   "op": "place",
+   "what": "the low wall on the south side",
+   "pick": "scenario:block:solid",
+   "x": -154.18,
+   "z": -74.0,
+   "pos": [
+    -154.18,
+    -1.18,
+    -74.0
+   ],
+   "fields": {
+    "Width": 2.856,
+    "Thickness": 0.95,
+    "Depth": 0.36,
+    "Roll": 21.371
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -154.18,
+     -74.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "what": "its coping",
+   "pick": "scenario:block:solid",
+   "x": -154.18,
+   "z": -74.0,
+   "pos": [
+    -154.18,
+    -0.23,
+    -74.0
+   ],
+   "fields": {
+    "Width": 2.716,
+    "Thickness": 0.1,
+    "Depth": 0.48,
+    "Roll": 21.371
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -154.18,
+     -74.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "what": "its pier at the top",
+   "pick": "scenario:block:solid",
+   "x": -152.58,
+   "z": -74.0,
+   "pos": [
+    -152.58,
+    -0.73,
+    -74.0
+   ],
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 1.12,
+    "Depth": 0.56
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -152.58,
+     -74.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -152.58,
+   "z": -74.0,
+   "pos": [
+    -152.58,
+    0.39,
+    -74.0
+   ],
+   "fields": {
+    "Width": 0.7,
+    "Thickness": 0.12,
+    "Depth": 0.7
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -152.58,
+     -74.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "what": "its pier at the foot",
+   "pick": "scenario:block:solid",
+   "x": -155.74,
+   "z": -74.0,
+   "pos": [
+    -155.74,
+    -1.75,
+    -74.0
+   ],
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 1.12,
+    "Depth": 0.56
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -155.74,
+     -74.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -155.74,
+   "z": -74.0,
+   "pos": [
+    -155.74,
+    -0.63,
+    -74.0
+   ],
+   "fields": {
+    "Width": 0.7,
+    "Thickness": 0.12,
+    "Depth": 0.7
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -155.74,
+     -74.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "what": "the low wall on the north side",
+   "pick": "scenario:block:solid",
+   "x": -154.18,
+   "z": -70.0,
+   "pos": [
+    -154.18,
+    -1.18,
+    -70.0
+   ],
+   "fields": {
+    "Width": 2.856,
+    "Thickness": 0.95,
+    "Depth": 0.36,
+    "Roll": 21.371
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -154.18,
+     -70.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "what": "its coping",
+   "pick": "scenario:block:solid",
+   "x": -154.18,
+   "z": -70.0,
+   "pos": [
+    -154.18,
+    -0.23,
+    -70.0
+   ],
+   "fields": {
+    "Width": 2.716,
+    "Thickness": 0.1,
+    "Depth": 0.48,
+    "Roll": 21.371
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -154.18,
+     -70.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "what": "its pier at the top",
+   "pick": "scenario:block:solid",
+   "x": -152.58,
+   "z": -70.0,
+   "pos": [
+    -152.58,
+    -0.73,
+    -70.0
+   ],
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 1.12,
+    "Depth": 0.56
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -152.58,
+     -70.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -152.58,
+   "z": -70.0,
+   "pos": [
+    -152.58,
+    0.39,
+    -70.0
+   ],
+   "fields": {
+    "Width": 0.7,
+    "Thickness": 0.12,
+    "Depth": 0.7
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -152.58,
+     -70.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "what": "its pier at the foot",
+   "pick": "scenario:block:solid",
+   "x": -155.74,
+   "z": -70.0,
+   "pos": [
+    -155.74,
+    -1.75,
+    -70.0
+   ],
+   "fields": {
+    "Width": 0.56,
+    "Thickness": 1.12,
+    "Depth": 0.56
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -155.74,
+     -70.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -155.74,
+   "z": -70.0,
+   "pos": [
+    -155.74,
+    -0.63,
+    -70.0
+   ],
+   "fields": {
+    "Width": 0.7,
+    "Thickness": 0.12,
+    "Depth": 0.7
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -155.74,
+     -70.0
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "path",
+   "what": "from the foot of the steps to the street",
+   "style": "cobble",
+   "width": 3,
+   "lay": false,
+   "points": [
+    [
+     -155.54,
+     -72
+    ],
+    [
+     -159.2,
+     -71.4
+    ],
+    [
+     -165,
+     -69.3
+    ],
+    [
+     -172.5,
+     -67.1
+    ],
+    [
+     -182,
+     -65.8
+    ],
+    [
+     -193.4,
+     -65.3
+    ]
+   ]
+  },
+  {
+   "op": "path",
+   "what": "and to the volleyball court",
+   "style": "cobble",
+   "width": 2.4,
+   "lay": false,
+   "points": [
+    [
+     -166.2,
+     -68.9
+    ],
+    [
+     -167.4,
+     -72.45
+    ]
+   ]
+  },
+  {
+   "op": "note",
+   "text": "Low planting at both sides, as at the hall's middle door: beds with bushes and white flowers, two lamp posts at the head of the steps"
+  },
+  {
+   "op": "place",
+   "what": "the bed on the north side",
+   "pick": "scenario:block:solid",
+   "x": -142.65,
+   "z": -68.2,
+   "pos": [
+    -142.65,
+    -0.35,
+    -68.2
+   ],
+   "fields": {
+    "Width": 3.5,
+    "Thickness": 0.33,
+    "Depth": 1.7
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -142.65,
+     -68.2
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#5a4030"
+  },
+  {
+   "op": "place",
+   "what": "the bed on the south side",
+   "pick": "scenario:block:solid",
+   "x": -145.2,
+   "z": -75.85,
+   "pos": [
+    -145.2,
+    -0.35,
+    -75.85
+   ],
+   "fields": {
+    "Width": 8.6,
+    "Thickness": 0.33,
+    "Depth": 1.8
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -145.2,
+     -75.85
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#5a4030"
+  },
+  {
+   "op": "place",
+   "what": "and under the window",
+   "pick": "scenario:block:solid",
+   "x": -141.0,
+   "z": -78.55,
+   "pos": [
+    -141.0,
+    -0.24,
+    -78.55
+   ],
+   "fields": {
+    "Width": 1.8,
+    "Thickness": 0.3,
+    "Depth": 3.6
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -141.0,
+     -78.55
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#5a4030"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -143.7,
+   "z": -67.9,
+   "facing": 30,
+   "fields": {
+    "Scale": 0.54
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -142.5,
+   "z": -67.8,
+   "facing": 140,
+   "fields": {
+    "Scale": 0.48
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -141.4,
+   "z": -67.95,
+   "facing": 250,
+   "fields": {
+    "Scale": 0.54
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -148.8,
+   "z": -76.1,
+   "facing": 10,
+   "fields": {
+    "Scale": 0.56
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -147.0,
+   "z": -76.0,
+   "facing": 200,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -145.0,
+   "z": -76.15,
+   "facing": 95,
+   "fields": {
+    "Scale": 0.58
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -143.0,
+   "z": -76.1,
+   "facing": 310,
+   "fields": {
+    "Scale": 0.52
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -141.0,
+   "z": -78.2,
+   "facing": 60,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -140.9,
+   "z": -79.8,
+   "facing": 170,
+   "fields": {
+    "Scale": 0.56
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.012,
+   "z": -68.824,
+   "facing": 255,
+   "fields": {
+    "Scale": 1.52
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -143.729,
+   "z": -68.598,
+   "facing": 330,
+   "fields": {
+    "Scale": 1.45
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -143.403,
+   "z": -68.616,
+   "facing": 165,
+   "fields": {
+    "Scale": 1.26
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -143.163,
+   "z": -68.746,
+   "facing": 225,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -142.793,
+   "z": -68.543,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -142.553,
+   "z": -68.523,
+   "facing": 30,
+   "fields": {
+    "Scale": 1.47
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -142.246,
+   "z": -68.621,
+   "facing": 345,
+   "fields": {
+    "Scale": 1.37
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -141.9,
+   "z": -68.575,
+   "facing": 300,
+   "fields": {
+    "Scale": 1.34
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -141.596,
+   "z": -68.637,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.38
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -141.369,
+   "z": -68.822,
+   "facing": 225,
+   "fields": {
+    "Scale": 1.43
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -148.761,
+   "z": -75.319,
+   "facing": 135,
+   "fields": {
+    "Scale": 1.23
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -148.497,
+   "z": -75.154,
+   "facing": 0,
+   "fields": {
+    "Scale": 1.52
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -148.035,
+   "z": -75.166,
+   "facing": 15,
+   "fields": {
+    "Scale": 1.39
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -147.748,
+   "z": -75.337,
+   "facing": 330,
+   "fields": {
+    "Scale": 1.26
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -147.252,
+   "z": -75.427,
+   "facing": 300,
+   "fields": {
+    "Scale": 1.39
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -146.934,
+   "z": -75.543,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.42
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -146.563,
+   "z": -75.429,
+   "facing": 270,
+   "fields": {
+    "Scale": 1.52
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -146.21,
+   "z": -75.41,
+   "facing": 90,
+   "fields": {
+    "Scale": 1.46
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -145.711,
+   "z": -75.505,
+   "facing": 300,
+   "fields": {
+    "Scale": 1.31
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -145.382,
+   "z": -75.463,
+   "facing": 195,
+   "fields": {
+    "Scale": 1.41
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.988,
+   "z": -75.489,
+   "facing": 285,
+   "fields": {
+    "Scale": 1.4
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.636,
+   "z": -75.158,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.46
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.324,
+   "z": -75.409,
+   "facing": 285,
+   "fields": {
+    "Scale": 1.23
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -143.88,
+   "z": -75.499,
+   "facing": 0,
+   "fields": {
+    "Scale": 1.55
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -143.596,
+   "z": -75.468,
+   "facing": 105,
+   "fields": {
+    "Scale": 1.5
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -143.137,
+   "z": -75.406,
+   "facing": 195,
+   "fields": {
+    "Scale": 1.24
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -142.794,
+   "z": -75.475,
+   "facing": 150,
+   "fields": {
+    "Scale": 1.52
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -142.368,
+   "z": -75.384,
+   "facing": 300,
+   "fields": {
+    "Scale": 1.49
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -143.1,
+   "z": -67.6,
+   "facing": 165,
+   "fields": {
+    "Scale": 1.07
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -141.9,
+   "z": -67.6,
+   "facing": 225,
+   "fields": {
+    "Scale": 1.16
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -147.9,
+   "z": -76.5,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.04
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -146.0,
+   "z": -76.5,
+   "facing": 120,
+   "fields": {
+    "Scale": 1.07
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.0,
+   "z": -76.5,
+   "facing": 270,
+   "fields": {
+    "Scale": 1.17
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -141.3,
+   "z": -77.2,
+   "facing": 120,
+   "fields": {
+    "Scale": 1.18
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -140.7,
+   "z": -79.0,
+   "facing": 75,
+   "fields": {
+    "Scale": 1.19
+   }
+  },
+  {
+   "op": "note",
+   "text": "Bushes behind the southern bed and down the bank, a loose green back to the forecourt that also keeps the start by the hall's front out of sight from the street and the court; and some at the corner of the two walks beside that start"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -144.4,
+   "z": -78.3,
+   "facing": 20,
+   "fields": {
+    "Scale": 1.05
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -146.5,
+   "z": -78.9,
+   "facing": 110,
+   "fields": {
+    "Scale": 1.18
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -148.7,
+   "z": -78.5,
+   "facing": 250,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -150.7,
+   "z": -79.3,
+   "facing": 330,
+   "fields": {
+    "Scale": 1.15
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -153.2,
+   "z": -78.3,
+   "facing": 80,
+   "fields": {
+    "Scale": 1.2
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -154.2,
+   "z": -75.2,
+   "facing": 40,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -156.6,
+   "z": -75.7,
+   "facing": 160,
+   "fields": {
+    "Scale": 0.68
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -153.8,
+   "z": -68.5,
+   "facing": 280,
+   "fields": {
+    "Scale": 1.0
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -155.7,
+   "z": -67.6,
+   "facing": 75,
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -138.9,
+   "z": -58.8,
+   "facing": 60,
+   "fields": {
+    "Scale": 0.82
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -140.6,
+   "z": -60.1,
+   "facing": 200,
+   "fields": {
+    "Scale": 0.95
+   }
+  },
+  {
+   "op": "place",
+   "what": "a lamp post with the banner at each side of the steps' head",
+   "pick": "prop:kit.lamp.post_banner",
+   "x": -151.3,
+   "z": -77.6,
+   "pos": [
+    -151.3,
+    null,
+    -77.6
+   ],
+   "facing": 90,
+   "selects": {
+    "Variant": "3"
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.lamp.post_banner",
+   "x": -151.3,
+   "z": -66.4,
+   "pos": [
+    -151.3,
+    null,
+    -66.4
+   ],
+   "facing": 270,
+   "selects": {
+    "Variant": "3"
+   }
+  }
+ ]
+}
