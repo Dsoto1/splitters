@@ -13306,6 +13306,32 @@ async function iphoneRejoin(browser) {
   await ctx.close();
 }
 
+/** One finger pulled to the right over `sel`, from its first tenth to its last: false when the browser went back for it (the page it was asked on is gone). */
+async function pullStays(page, sel) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  try {
+    const at = await page.evaluate((s) => {
+      const e = document.querySelector(s);
+      e.scrollIntoView({ block: 'nearest' });
+      const r = e.getBoundingClientRect();
+      const [l, t, w, b] = [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)];
+      return { x: l + (w - l) * 0.1, y: (t + b) / 2, to: l + (w - l) * 0.9 };
+    }, sel);
+    await touch('touchStart', [{ x: at.x, y: at.y, id: 1 }]);
+    for (let i = 1; i <= 12; i++) await touch('touchMove', [{ x: at.x + ((at.to - at.x) * i) / 12, y: at.y, id: 1 }]);
+    await touch('touchEnd', []);
+    return await page.evaluate(async () => {
+      for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r));
+      return !!window.__front;
+    });
+  } catch {
+    return false;
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
+}
+
 /** The phone sizes the menus are checked at (docs/MOBILE_AUDIT.md, proposals 2 and 4): upright and sideways. */
 const PHONE_SIZES = [[360, 780, 'small phone'], [412, 915, 'Pixel-like'], [384, 832, 'S25+-like']];
 
@@ -13438,6 +13464,8 @@ async function mobileMenus(browser) {
         check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
       } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
+      // A finger pulled to the right over the maps: the browser's own way back, which the page refuses.
+      check(await pullStays(page, '#map-cards'), `${label}: a finger pulled to the right over the maps doesn't leave the game`);
       // Character Select (frontend/design/collection.ts): upright a page that scrolls as a whole, on its side two columns beside each other.
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
@@ -13458,6 +13486,8 @@ async function mobileMenus(browser) {
       const { stage, view, list, who, tile, row, small } = laid;
       const placed = upright ? row === 3 && stage.b <= list.t + 6 && list.b - list.t >= tile * 4 && list.b <= who.t : row === 4 && list.b - list.t >= tile * 1.6 && list.b <= h && list.r <= who.l && who.b <= h;
       check(placed && JSON.stringify(view) === JSON.stringify(stage) && small.length === 0 && laid.stars === 0, `${label}: Character Select has the live figure on its stage, the portraits ${upright ? 'under it, three to a row' : 'beside it, four to a row'}, who is shown ${upright ? 'under them' : 'beside them'}, nothing under 40 px to press, no star on a portrait before one is set (${JSON.stringify(laid)})`);
+      // (The portraits scroll in a box of their own, which may not hold the pull itself: touchPull.test.ts.)
+      check(await pullStays(page, '.char-grid'), `${label}: nor over the portraits`);
       const tiles = await page.$$eval('.char-grid .char-tile[data-look]', (ts) => ts.map((t) => t.dataset.look));
       // (The last one of the first row, over the stage's edge on a phone on its side: the tap is the portrait's, not the turning's.)
       const last1 = tiles[row - 1];
