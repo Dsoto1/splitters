@@ -207,7 +207,10 @@ Steps: `"only": true` on `opening`, `wall` and `erase` (a wall or opening); `hid
 **The question** (client/copyScope.ts). The first change to a linked copy asks, in a strip by the pointer (under the list it was
 picked in): **All 4 copies · Only this copy · Make unique**. Nothing is changed before the answer; Esc, a click beside it or
 another tool calls it off, and the list shows again what is. The answer holds while that copy stays picked: until something
-else is selected, or another copy is changed. Deleting a part, which leaves nothing selected, keeps it.
+else is selected, or another copy is changed. Deleting a part, which leaves nothing selected, keeps it. **Undo of that very
+change** takes the answer back as well, so the next change asks again; an answer given on the card stays.
+- The strip keeps off the wall the change is about, on a phone's narrow window too: beside the pointer, else next to the wall
+  (viewLabels.ts, `questionSpot`).
 - What one copy can't have (its shape, a door, a storey's own style) greys Only this copy, with the reason under it. Where Only
   this copy was the answer, such a change asks again, and All 4 copies there is for that change alone.
 - Make unique cuts the copy loose and makes the change on it: one undo step.
@@ -233,8 +236,9 @@ overrides too**", in Styles and as a notice after a change on the card.
 
 **Save as my style** on a copy in a look of its own puts the saved style on that copy alone; until then it went on all of them.
 
-Tests: copyScope.test.ts, makeUnique.test.ts, paintOwnFinish.test.ts (client), oneCopyLooks.test.ts, copyDifferences.test.ts
-(shared); in the browser editorstructure (a window closed on one copy, then Reset) and editordress (a style on one copy).
+Tests: copyScope.test.ts, viewLabels.test.ts, makeUnique.test.ts, paintOwnFinish.test.ts (client), oneCopyLooks.test.ts,
+copyDifferences.test.ts (shared); in the browser editorstructure (a window closed on one copy, then Reset) and editordress (a
+style on one copy).
 
 ## 2. Prop groups
 

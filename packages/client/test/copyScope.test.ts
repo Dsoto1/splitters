@@ -47,6 +47,7 @@ const { wallCardSection } = await import('../src/editor/wallCardPanel.ts');
 const { deletePickedPart } = await import('../src/editor/partPick.ts');
 const { BuildTool } = await import('../src/editor/buildTool.ts');
 const { StyleTools } = await import('../src/editor/styleTools.ts');
+const { TopBar } = await import('../src/editor/topBar.ts');
 
 const lib = builtInSetPieces();
 /** The page MapMaker stands on: the question goes there. */
@@ -254,6 +255,34 @@ describe('the answer', () => {
     expect(m.app.copyScope.to('copy2')).toBeNull();
   });
 
+  it('is asked for once; Undo of that very change takes the answer back too, a later one’s doesn’t', () => {
+    const m = maker();
+    m.builtAs(1, 'wall');
+    answer('one');
+    m.builtAs(1, 'arch', 1);
+    expect(asked()).toBeNull();
+    m.app.undo();
+    expect([m.styleOf(1), m.styleOf(1, 1), m.app.copyScope.to('copy1')]).toEqual(['wall', 'window', 'one']);
+    m.app.undo();
+    expect([m.styleOf(1), m.app.copyScope.to('copy1')]).toEqual(['window', null]);
+    m.builtAs(1, 'wall');
+    expect(asked()).not.toBeNull();
+    answer('all');
+    m.app.undo();
+    expect([m.styleOf(0), m.app.copyScope.to('copy1')]).toEqual(['window', null]);
+    // Several steps at once, from the undo history's list: the same.
+    m.builtAs(1, 'wall');
+    answer('one');
+    m.builtAs(1, 'arch', 1);
+    TopBar.prototype.undoSteps.call({ app: m.app } as never, 2);
+    expect([m.styleOf(1), m.styleOf(1, 1), m.app.copyScope.to('copy1')]).toEqual(['window', 'window', null]);
+    // (Given on the card, before any change: that stays.)
+    m.app.copyScope.set('copy1', 'one');
+    m.builtAs(1, 'wall');
+    m.app.undo();
+    expect(m.app.copyScope.to('copy1')).toBe('one');
+  });
+
   it('is all copies while one is edited in place, as that says', () => {
     const m = maker();
     m.app.copyScope.set('copy1', 'one');
@@ -298,6 +327,22 @@ describe('the copy’s card', () => {
     expect([m.card('copy1')!.querySelector('#ed-copy-differs'), m.said.at(-1)]).toEqual([null, 'This copy is as the others again · Ctrl+Z brings its changes back']);
     // (The other copies' cards say nothing of it.)
     expect(m.card('copy0')!.querySelector('li')).toBeNull();
+  });
+});
+
+describe('a change whose wall is gone', () => {
+  it('is on the copy’s card, and Remove takes it off, one undo step', () => {
+    const m = maker();
+    // (A Save took the room's east half away; the copy had a wall in a window's place there.)
+    const [copy, def] = [m.app.placementOf('copy1')!, m.app.pieceDef('local.hall_bay')!];
+    m.app.history.execute('Lost', { kind: 'updateSetPieces', before: [copy], after: [{ ...copy, overrides: { edges: { 0: { '7,0:S': 'wall', '0,0:S': 'wall' } } } }] });
+    expect(m.app.pieceDef('local.hall_bay')).toBe(def);
+    const row = m.card('copy1')!.querySelector('li[data-kind="lost"]')!;
+    expect(row.textContent).toBe('1 change has no wall any moreRemove');
+    row.querySelector('button')!.click();
+    expect(m.app.placementOf('copy1')!.overrides).toEqual({ edges: { 0: { '0,0:S': 'wall' } } });
+    m.app.undo();
+    expect(m.card('copy1')!.querySelector('li[data-kind="lost"]')).not.toBeNull();
   });
 });
 

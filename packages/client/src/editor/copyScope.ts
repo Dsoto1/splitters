@@ -1,6 +1,8 @@
-import { applyCommand, needsAll, shapeWords, structureCopies, type EditCommand, type MapDocument, type Selection } from '@tiletrigger/shared';
+import { applyCommand, needsAll, shapeWords, structureCopies, type EditCommand, type LevelEdges, type MapDocument, type Selection } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { button } from './editorDom.ts';
+import { questionSpot, type ScreenRect } from './viewLabels.ts';
+import { mapEdgeSegment } from './wallCardPanel.ts';
 
 /** Where a change to a linked copy goes: to all copies of the structure, or to this one alone. */
 export type CopyAnswer = 'all' | 'one';
@@ -14,6 +16,8 @@ export interface CopyChange {
   all: (doc: MapDocument) => Made;
   /** On this copy alone; left out where the change is the structure's shape, which one copy can't have otherwise. */
   one?: (doc: MapDocument) => Made;
+  /** The wall it is about: the question doesn't stand over it. */
+  wall?: LevelEdges;
   /** After it was made. */
   done?: (to: CopyAnswer | 'unique') => void;
 }
@@ -34,7 +38,8 @@ export interface CopyControl {
 export class CopyScope {
   constructor(readonly app: EditorApp) {}
 
-  private held: { map: string; id: string; to: CopyAnswer } | null = null;
+  /** The answer that holds; `from`: the map as the question found it (none: given on the card). */
+  private held: { map: string; id: string; to: CopyAnswer; from?: MapDocument } | null = null;
   private asking: { el: HTMLElement; id: string; change: CopyChange; control?: CopyControl; made: Record<CopyAnswer, Made>; doc: MapDocument; tool: string; shut: () => void } | null = null;
 
   /** How many linked copies there are of the structure `id` is a copy of; 0 where a change to it is nobody else's. */
@@ -71,6 +76,13 @@ export class CopyScope {
     const only = sel.setPieces?.length === 1 && !sel.tiles.length && !sel.entities.length ? sel.setPieces[0] : undefined;
     if (this.held && only !== this.held.id) this.held = null;
     if (this.asking && this.asking.id !== only) this.close();
+  }
+
+  /** An undo that took back the very change the question was about: the answer goes with it, and the next change asks again. */
+  undone(): void {
+    const from = this.held?.from;
+    const { doc } = this.app;
+    if (from && doc.setPieces === from.setPieces && doc.setPieceDefs === from.setPieceDefs) this.held = null;
   }
 
   /** What `run` does to the selection is no picking of something else (a part deleted: nothing stays selected). */
@@ -146,14 +158,11 @@ export class CopyScope {
       el.append(line);
     }
     document.getElementById('editor')?.append(el);
-    const at = control?.el.getBoundingClientRect() ?? null;
-    const mouse = this.app.pointerAt ?? { x: innerWidth / 2, y: innerHeight / 2 };
-    const r = el.getBoundingClientRect();
-    const [x, y] = at ? [at.right - r.width, at.bottom + 4] : [mouse.x + 12, mouse.y + 12];
-    // (No room under it: above.)
-    const top = y + r.height > innerHeight - 8 ? (at ? at.top - r.height - 4 : mouse.y - r.height - 12) : y;
-    el.style.left = `${Math.round(Math.max(8, Math.min(x, innerWidth - r.width - 8)))}px`;
-    el.style.top = `${Math.round(Math.max(8, top))}px`;
+    const { width: w, height: h } = el.getBoundingClientRect();
+    const at = control?.el.getBoundingClientRect() ?? this.app.pointerAt ?? { x: innerWidth / 2, y: innerHeight / 2 };
+    const spot = questionSpot({ w, h }, { w: innerWidth, h: innerHeight }, at, this.seen(change.wall));
+    el.style.left = `${spot.left}px`;
+    el.style.top = `${spot.top}px`;
     const outside = (e: PointerEvent) => {
       if (!el.contains(e.target as Node)) this.close();
     };
@@ -176,6 +185,18 @@ export class CopyScope {
     el.focus();
   }
 
+  /** A wall as one sees it (px in the window); null: not in view. */
+  private seen(wall: LevelEdges | undefined): ScreenRect | null {
+    const h = this.app.doc.classicStructure.levelHeight;
+    const at = (wall?.edges ?? []).flatMap((e) => {
+      const [x0, z0, x1, z1] = mapEdgeSegment(e);
+      return [[x0, z0], [x1, z1]].flatMap(([x, z]) => [0, h].flatMap((y) => this.app.view.projectInView({ x: x!, y: wall!.level * h + y, z: z! }) ?? []));
+    });
+    const [xs, ys] = [at.map((p) => p.x), at.map((p) => p.y)];
+    const r = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+    return at.length && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight ? r : null;
+  }
+
   private answer(to: CopyAnswer | 'unique'): void {
     const a = this.asking;
     if (!a) return;
@@ -188,7 +209,7 @@ export class CopyScope {
       return this.app.build.update();
     }
     // (All copies, for something one copy can't have: only this once, where Only this copy was the answer.)
-    if (!(to === 'all' && this.to(a.id) === 'one')) this.held = { map: a.doc.metadata.id, id: a.id, to };
+    if (!(to === 'all' && this.to(a.id) === 'one')) this.held = { map: a.doc.metadata.id, id: a.id, to, from: a.doc };
     // (Made: the edit draws the cards anew.)
     if (!this.make(a.change, to, a.made[to], a.control)) this.shown();
     else this.app.build.update();

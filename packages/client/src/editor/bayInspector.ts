@@ -121,7 +121,7 @@ export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, 
       const r = make(app.doc);
       const copy = copyOfWall(app, 'error' in r ? { placement: id } : r, id);
       setPick({ id, z: st.z, bay });
-      app.copyScope.change(copy, { label: `Bay side: ${sel.selectedOptions[0]?.text ?? v}`, all: make, one: (d) => onlyThisCopy(d, copy, make, app.placeLib, { edges: [edge], level }), done: redraw }, { el: sel, was });
+      app.copyScope.change(copy, { label: `Bay side: ${sel.selectedOptions[0]?.text ?? v}`, all: make, one: (d) => onlyThisCopy(d, copy, make, app.placeLib, { edges: [edge], level }), wall: { edges: [edge], level }, done: redraw }, { el: sel, was });
     });
     box.append(row(SIDE_NAMES[side], sel));
   }

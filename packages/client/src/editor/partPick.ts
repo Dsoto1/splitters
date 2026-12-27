@@ -219,6 +219,7 @@ export function deletePickedPart(app: EditorApp): void {
     label: `Delete ${name}`,
     all: (d) => (d === doc ? r : partDeleteResult(d, p, app.placeLib)),
     one: (d) => eraseOnCopy(d, copy, p.target, p.level, app.placeLib),
+    ...(p.target.kind === 'edge' ? { wall: { edges: [p.target.edge], level: p.level } } : {}),
     done: () => {
       app.toast(`Deleted the ${name} · Ctrl+Z brings it back`);
       // Nothing stays selected: a second Delete must not take the whole building. (Whom the change was for stays answered.)

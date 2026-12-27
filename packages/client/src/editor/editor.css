@@ -1169,6 +1169,7 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 .ed-copies-ask .buttons { display: flex; gap: 6px; }
 .ed-copies-ask .buttons button { padding: 6px 10px; font-size: 13px; white-space: nowrap; }
 .ed-copies-ask small { display: block; margin-top: 6px; color: var(--muted); }
+@media (max-width: 560px) { .ed-copies-ask .buttons button { flex: 1 1 auto; padding: 8px 6px; font-size: 12px; } }
 .ed-struct-copies { list-style: none; margin: 0 0 6px; padding: 0; }
 .ed-struct-copies li button { width: 100%; text-align: left; font-size: 12px; padding: 2px 6px; }
 .ed-struct-copies li button.on { outline: 1px solid #ffc74d; }

@@ -870,9 +870,16 @@ export class EditorApp {
     }
   }
 
-  undo(): void {
+  /** One step back, and its label; a picked part and an answer given for that very change (copyScope.ts) go with it. */
+  undoStep(): string | undefined {
     this.setPartPick(null);
     const label = this.history.undo();
+    this.copyScope.undone();
+    return label;
+  }
+
+  undo(): void {
+    const label = this.undoStep();
     this.toast(label ? [`Undo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to undo');
   }
 

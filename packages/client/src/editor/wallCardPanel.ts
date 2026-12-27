@@ -234,13 +234,14 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   }
   sel.value = w.style;
   sel.addEventListener('change', () => setStyle(sel.value as BuildingEdgeStyle | 'none', sel.selectedOptions[0]?.text ?? sel.value));
+  const wall = { edges: [w.edge], level: pick.level };
   const setStyle = (v: BuildingEdgeStyle | 'none' | 'open', label: string) => {
     const make = (d: MapDocument) => {
       if (v === 'wall' || v === 'none' || (v === 'open' && !w.outline)) return wallCommand(d, [w.edge], pick.level, v === 'wall' ? 'wall' : 'none', lib);
       // Too wide for one bay: on the bay corner (two bays), as the Build tool's Opening near a corner.
       return openingCommand(d, w.edge, pick.level, v, w.corner || (v !== 'open' && !styleFits(v, BAY / 2)), lib);
     };
-    app.copyScope.change(copy, { label: `Wall: ${label}`, all: make, one: (d) => onlyThisCopy(d, copy, make, lib, { edges: [w.edge], level: pick.level }) }, { el: sel, was: w.style });
+    app.copyScope.change(copy, { label: `Wall: ${label}`, all: make, one: (d) => onlyThisCopy(d, copy, make, lib, wall), wall }, { el: sel, was: w.style });
   };
   box.append(row('Built as', sel), quickRow((o) => setStyle(o.style, o.label)));
   const again = openingRepeatRow(app, w.edge, pick.level, w.style, copy);
@@ -271,7 +272,7 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
         const logic = r.doorId ? openerLogicCommand(applyCommand(map, r.command), r.doorId, o.kind === 'button' ? o.button : null) : null;
         return { command: logic ? ({ kind: 'batch', commands: [r.command, logic] } as EditCommand) : r.command };
       };
-      app.copyScope.change(copy, { label: 'Door', all: make, one: () => ({ error: DOOR_WORDS }) }, from);
+      app.copyScope.change(copy, { label: 'Door', all: make, one: () => ({ error: DOOR_WORDS }), wall }, from);
     };
     kind.addEventListener('change', () => apply({ el: kind, was: d.kind ?? '' }, { kind: (kind.value || undefined) as DoorStyle | undefined }));
     startOpen.addEventListener('change', () => apply({ el: startOpen, was: !!d.startOpen }, { startOpen: startOpen.checked || undefined }));

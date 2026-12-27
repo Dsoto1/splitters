@@ -620,6 +620,7 @@ export class BuildTool {
       label: a.label,
       all: (d) => (d === doc ? (copy?.all ?? a.result) : a.make(d)),
       ...(copy && only ? { one: (d) => copy.one ?? only(d, copy.id) } : {}),
+      ...(a.at.edge ? { wall: { edges: a.at.edges ?? [a.at.edge], level: this.app.level } } : {}),
       done: () => {
         // A spawn point now stands in what was built (the house walkthrough: nothing said so until Validation did).
         if (shut.n) this.app.toast(`${shut.names} ${shut.n > 1 ? 'are' : 'is'} now inside something solid: whoever spawns there can’t move. Move ${shut.n > 1 ? 'them' : 'it'}, or undo (Ctrl+Z)`, true);

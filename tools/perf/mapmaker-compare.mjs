@@ -11,7 +11,11 @@
 //   KINDS=wall,move,build,save,save1   which: breakable walls on a set piece, the last set piece moved a cell and back,
 //                an opening on a one-bay building with the Build tool, the Structure Designer's Save of a one-bay house
 //                (a basement and an upper room added) with 10 linked copies, undone and done again on the map, and the
-//                same Save with one copy (a diagnostic: what a Save costs whatever the copies)
+//                same Save with one copy (a diagnostic: what a Save costs whatever the copies). And three for what one
+//                linked copy has otherwise (Only this copy, map format 80; docs/MAPMAKER_BLOCKS.md 9), not in the default:
+//                one (a wall of one of the ten copies, undone and done again), save5 (the Save with five of the ten
+//                different), apart (one of 100 copies that all differ, or as many as the map has room for) and
+//                save100 (the Save with those)
 //   MAP="…"      the map as the Open dialog lists it (default St. Jasper's)
 //   OUT=<file>   every sample as JSON;  PROFILE=<prefix>  a CPU profile of each edit of the first pass
 //   SHOTS=<prefix>  a picture of the view after each kind (the first pass)
@@ -153,6 +157,20 @@ function placeCopies([sx, sz, more]) {
   return ed.doc.setPieces.filter((p) => p.piece === def.id).length;
 }
 
+/**
+ * A wall of their own for the first `n` linked copies of the seated building (Only this copy), as the panel writes it: the
+ * even ones have an arched window on the south, the odd ones a plain wall; -1: the last copy's east side alone. One step.
+ */
+function ownWalls(n) {
+  const ed = window.__editor;
+  const piece = ed.doc.setPieces.find((p) => p.seat && p.ground === 'fit')?.piece;
+  const copies = ed.doc.setPieces.filter((p) => p.piece === piece);
+  const which = n < 0 ? copies.slice(-1) : copies.slice(0, n);
+  if (!which.length) return;
+  const own = (p, i) => ({ ...p.overrides?.edges?.[0], ...(n < 0 ? { '0,0:E': 'wall' } : { '0,0:S': i % 2 ? 'wall' : 'window_arched' }) });
+  ed.run('Only this copy', { kind: 'updateSetPieces', before: which, after: which.map((p, i) => ({ ...p, overrides: { ...p.overrides, edges: { 0: own(p, i) } } })) });
+}
+
 function drawRoom([x0, z0, x1, z1, level]) {
   const ed = window.__editor;
   ed.setLevel(level, true);
@@ -239,7 +257,7 @@ async function pass(label, url, n) {
         },
         even,
       );
-    if (['build', 'save', 'save1'].some((k) => KINDS.includes(k))) {
+    if (['build', 'save', 'save1', 'one', 'save5', 'apart', 'save100'].some((k) => KINDS.includes(k))) {
       const spot = await page.evaluate(openGround);
       if (!spot) throw new Error('no open ground found for a room');
       await page.evaluate(([x, z]) => {
@@ -264,14 +282,20 @@ async function pass(label, url, n) {
           ROUNDS,
           spot,
         );
-      // One copy first (the diagnostic), then ten: each the designer's Save, its undo step taken back and done again.
-      for (const [kind, copies] of [
-        ['save1', 1],
-        ['save', 10],
+      // One copy first (the diagnostic), then ten: each the designer's Save, its undo step taken back and done again. Then
+      // copies that have something otherwise (`differ` of them): the Save, and one copy's own change on the map it left.
+      for (const [kind, copies, differ, alone] of [
+        ['save1', 1, 0],
+        ['save', 10, 0, 'one'],
+        ['save5', 10, 5],
+        ['save100', 100, 100, 'apart'],
       ]) {
-        if (!KINDS.includes(kind)) continue;
-        const placed = await page.evaluate(placeCopies, [...spot, copies - 1]);
+        if (!KINDS.includes(kind) && !(alone && KINDS.includes(alone))) continue;
+        const has = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.seat && p.ground === 'fit').length || 1);
+        const placed = await page.evaluate(placeCopies, [...spot, copies - has]);
         if (placed !== copies) console.log(`  (${label}: ${placed} copies placed of ${copies})`);
+        await settled();
+        await page.evaluate(ownWalls, differ);
         await settled();
         await page.evaluate(() => {
           const ed = window.__editor;
@@ -289,7 +313,15 @@ async function pass(label, url, n) {
         await page.evaluate(() => window.__editor.designer.save(() => window.__editor.designer.close(), 'Perf house'));
         await settled();
         await sleep(2000);
-        await edit(kind, (i) => (i % 2 === 0 ? window.__editor.undo() : window.__editor.redo()), even);
+        const there = (i) => (i % 2 === 0 ? window.__editor.undo() : window.__editor.redo());
+        if (KINDS.includes(kind)) await edit(kind, there, even);
+        if (alone && KINDS.includes(alone)) {
+          await page.evaluate(ownWalls, -1);
+          await settled();
+          await edit(alone, there, even);
+          await page.evaluate(() => window.__editor.undo());
+          await settled();
+        }
         // (Back to the one-bay room for the next: the Save taken back.)
         await page.evaluate(() => window.__editor.undo());
         await settled();
@@ -312,7 +344,7 @@ for (let n = 0; n < PASSES; n++) {
 console.log(`\n${MAP} · ${PASSES} passes of ${ROUNDS} · throttle ${THROTTLE || 'none'} · refresh, ms: median (10th to 90th percentile, all samples) · of which setMap · each pass's median`);
 for (const kind of KINDS) {
   // (A Save's undo puts the simpler house back and its redo the bigger one: apart, and together as the gate takes them.)
-  const parts = kind.startsWith('save') ? [['undo', 0], ['redo', 1], ['both', null]] : [['', null]];
+  const parts = kind.startsWith('save') || kind === 'one' || kind === 'apart' ? [['undo', 0], ['redo', 1], ['both', null]] : [['', null]];
   for (const [name, odd] of parts)
     for (const [label] of builds) {
       const runs = (all[label][kind] ?? []).map((rows) => rows.filter((_, i) => odd === null || i % 2 === odd));
