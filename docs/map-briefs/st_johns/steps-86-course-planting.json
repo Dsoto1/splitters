@@ -46,12 +46,12 @@
   },
   {
    "op": "move",
-   "what": "the oak at the red tower's back corner, whose crown went through the tower's wall, down the street",
+   "what": "the oak at the red tower's back corner, whose crown went through the tower's wall, into the group on the lawn",
    "id": "prop_street_084",
    "to": [
-    -187.4,
+    -164.4,
     null,
-    59.4
+    54.4
    ]
   },
   {
@@ -73,7 +73,7 @@
    "what": "group 1: between the tower and the footpath, round the maple and the two laurels that are there",
    "pick": "prop:env.broadleaf.oak",
    "x": -155.4,
-   "z": 60.9,
+   "z": 57.8,
    "facing": 35,
    "fields": {
     "Scale": 1.0
@@ -82,8 +82,8 @@
   {
    "op": "place",
    "pick": "prop:env.broadleaf.maple",
-   "x": -149.8,
-   "z": 56.4,
+   "x": -149.7,
+   "z": 53.6,
    "facing": 205,
    "fields": {
     "Scale": 0.88
@@ -92,8 +92,8 @@
   {
    "op": "place",
    "pick": "prop:env.broadleaf.maple",
-   "x": -157.2,
-   "z": 53.3,
+   "x": -157.4,
+   "z": 50.6,
    "facing": 110,
    "fields": {
     "Scale": 0.72
@@ -102,8 +102,8 @@
   {
    "op": "place",
    "pick": "prop:env.shrub.broadleaf",
-   "x": -152.9,
-   "z": 58.5,
+   "x": -152.8,
+   "z": 55.6,
    "facing": 40,
    "fields": {
     "Scale": 1.15
@@ -112,8 +112,8 @@
   {
    "op": "place",
    "pick": "prop:env.shrub.laurel",
-   "x": -151.5,
-   "z": 60.2,
+   "x": -151.3,
+   "z": 57.2,
    "facing": 130,
    "fields": {
     "Scale": 0.78
@@ -122,8 +122,8 @@
   {
    "op": "place",
    "pick": "prop:env.shrub.broadleaf",
-   "x": -158.2,
-   "z": 58.0,
+   "x": -158.4,
+   "z": 56.2,
    "facing": 200,
    "fields": {
     "Scale": 0.85
