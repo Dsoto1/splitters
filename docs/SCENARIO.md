@@ -137,7 +137,8 @@ they are on). "Mover arrives" fires at each point; "Mover parked at point" is
 a condition.
 
 Players standing on a carried block ride it: each tick the server moves the
-movers first, then carries everyone standing on top of a carried block by that
+movers first, then carries everyone standing on top of a carried block, or in
+the air inside a car (one of its blocks under them, another over them), by that
 spot's own motion (turning with it on a drawbridge), then moves everyone as
 usual. Client prediction does the same thing at the same ticks, because a
 mover's pose is a pure function of its current leg (from, to, start tick) and

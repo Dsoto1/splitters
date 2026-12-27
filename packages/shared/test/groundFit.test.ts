@@ -4,6 +4,7 @@ import {
   MapEntity,
   MapPath,
   applyCommand,
+  digBasementCommand,
   fitGroundToPathCommand,
   fitGroundToSelectionCommand,
   invertCommand,
@@ -59,11 +60,72 @@ describe('a house with a cellar stands on the ground with its ground floor', () 
     expect(settleSelectionOnGroundCommand(d, { tiles: [], entities: [], setPieces: [d.setPieces![0]!.id] })).toMatchObject({ error: expect.stringMatching(/on the level nearest the ground already/) });
   });
 
+  it('and so does one drawn cellar first, which counts its storeys from the cellar: Fit dug 4 m deep round it, or 8', () => {
+    const drawn = (levels: readonly number[], from = flat) =>
+      levels.reduce<MapDocument>((d, level) => applyCommand(d, ok(roomCommand(d, { x0: 0, y0: 0, x1: 3, y1: 2 }, level)).command), { ...from(), classicStructure: { ...from().classicStructure, tiles: [] } });
+    const on = (d: MapDocument) => ({ tiles: [], entities: [], setPieces: [d.setPieces![0]!.id] });
+    const fitted = (d: MapDocument) => applyCommand(d, ok(fitGroundToSelectionCommand(d, on(d))).command).terrain!.heights;
+    for (const levels of [[-1, 0], [-1, 0, 1], [-2, -1, 0]]) {
+      const d = drawn(levels);
+      expect(d.setPieces![0]!.z).toBe(levels[0]);
+      expect(fitted(d)).toEqual(fitted(drawn([0])));
+      expect(settleSelectionOnGroundCommand(d, on(d))).toMatchObject({ error: expect.stringMatching(/on the level nearest the ground already/) });
+    }
+    // One whose lower storey stands in the open, on lower ground, is a house of two storeys: by its lower floor.
+    const valley = drawn([-1, 0], () => ({ ...flat(), terrain: { ...flat().terrain!, heights: flat().terrain!.heights.map(() => -400) } }));
+    expect(fitted(valley)).toEqual(fitted(drawn([0])).map((h) => h - 400));
+  });
+
   it('a cellar alone, no house over it, goes by itself as before', () => {
     const d = { ...flat(), classicStructure: { ...flat().classicStructure, tiles: [] } };
     const only = applyCommand(d, ok(roomCommand(d, { x0: 0, y0: 0, x1: 1, y1: 1 }, -1)).command);
     const r = fitGroundToSelectionCommand(only, { tiles: [], entities: [], setPieces: [only.setPieces![0]!.id] });
     expect('error' in r ? r.error : 'fits').toBe('fits');
+  });
+});
+
+/** A house drawn on a hill counts its storeys from Ground, and its posts go down there inside the hill. */
+describe('a house drawn on a hill stands on it with its lowest floor', () => {
+  /** The house of the first describe on `level`, on ground that lies 15 cm under it. */
+  const house = (level: number, ground = level * 400): MapDocument => {
+    const d = { ...flat(), classicStructure: { ...flat().classicStructure, tiles: [] }, terrain: { ...flat().terrain!, heights: flat().terrain!.heights.map(() => ground) } };
+    return applyCommand(d, ok(roomCommand(d, { x0: 0, y0: 0, x1: 3, y1: 2 }, level)).command);
+  };
+  const on = (d: MapDocument) => ({ tiles: [], entities: [], setPieces: [d.setPieces![0]!.id] });
+  const fitted = (d: MapDocument) => applyCommand(d, ok(fitGroundToSelectionCommand(d, on(d))).command).terrain!.heights;
+  const stays = { error: expect.stringMatching(/on the level nearest the ground already/) };
+
+  it('Fit ground closes the gap under it, as on Ground: it dug the hill away down to Ground, 4 m and 8', () => {
+    for (const level of [1, 2]) {
+      const d = house(level);
+      expect(d.setPieces![0]!.z).toBe(0);
+      expect(fitted(d)).toEqual(fitted(house(0)).map((h) => h + level * 400));
+      expect(settleSelectionOnGroundCommand(d, on(d))).toMatchObject(stays);
+    }
+  });
+
+  it('with a storey on it and a basement dug under it too', () => {
+    const plain = house(1);
+    const up = applyCommand(plain, ok(roomCommand(plain, { x0: 0, y0: 0, x1: 3, y1: 2 }, 2)).command);
+    const dug = applyCommand(up, ok(digBasementCommand(up, up.setPieces![0]!.id)).command);
+    for (const d of [up, dug]) {
+      expect(fitted(d)).toEqual(fitted(plain));
+      expect(settleSelectionOnGroundCommand(d, on(d))).toMatchObject(stays);
+    }
+  });
+
+  it('one on posts goes by their feet over open ground as before, and on a hill between the two by the level there', () => {
+    // How far the ground moved where it did (cm): the 15 up to the level the posts stand on or pass, and never down.
+    const moved = (d: MapDocument) => {
+      const by = fitted(d).map((h, i) => h - d.terrain!.heights[i]!).filter((h) => h !== 0);
+      return [Math.min(...by), Math.max(...by)];
+    };
+    for (const d of [house(1, 0), house(2, 400)]) {
+      const [least, most] = moved(d);
+      expect(least).toBeGreaterThan(0);
+      expect(most).toBe(15);
+      expect(settleSelectionOnGroundCommand(d, on(d))).toMatchObject(stays);
+    }
   });
 });
 

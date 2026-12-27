@@ -346,6 +346,13 @@ export function openWindow(o: { id: string; cls: string; label: string; host: HT
   return w;
 }
 
+/** A sheet from `top` (px of the window) down to its foot at most, clear of a phone's clock and of its home bar (menuDesign.css, the app on the Home Screen). */
+export function sheetFrom(sheet: HTMLElement, top: number): void {
+  const at = `max(${top}px, 8px + env(safe-area-inset-top))`;
+  sheet.style.top = at;
+  sheet.style.maxHeight = `calc(${innerHeight}px - ${at} - max(8px, env(safe-area-inset-bottom)))`;
+}
+
 // ------------------------------------------------------------------ a map's card
 
 export interface MapTileOptions {

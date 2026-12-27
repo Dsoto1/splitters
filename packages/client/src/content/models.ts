@@ -24,6 +24,7 @@ import { SHAPE_TONES, mountShape, weaponShape, type HullShape } from './standInS
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
+import { applyLampPanes, panesOf } from './lampPanes.ts';
 import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
@@ -195,6 +196,8 @@ export class ModelLibrary {
       // Kit props carry their surfaces (tools/content/surfaces.mjs; the generated kit families, tools/content/kitprops.mjs,
       // the same material extras): shared detail maps on their materials.
       if (path.startsWith('props/') || path.startsWith('kit/')) applyPropSurfaces(c, this.scene);
+      // Our street lamps' glass shines from dusk to dawn (lampPanes.ts).
+      if (path.startsWith('kit/')) applyLampPanes(c, this.scene);
       // Environment species drawn as props (MapMaker, and the game without ?env=1) take the environment's
       // materials: the shared bark, rock and leaf pictures. Loaded on demand, so the menu never carries them.
       if (path.startsWith('env/')) (await import('../environment/envMaterials.ts')).applyEnvMaterials(c, this.scene);
@@ -853,10 +856,12 @@ export function atlasKind(mat: Material): string | null {
   const extras = (mat.metadata as { gltf?: { extras?: Record<string, unknown> } } | null)?.gltf?.extras;
   if (typeof extras?.atlas === 'string') return extras.atlas;
   if (!(mat instanceof PBRMaterial)) return null;
-  const textured = mat.bumpTexture || mat.metallicTexture || mat.emissiveTexture || mat.ambientTexture || mat.opacityTexture || mat.reflectivityTexture || (mat.albedoTexture && !(mat.albedoTexture.getSize().width === 1 && mat.albedoTexture.getSize().height === 1));
+  // (A lamp's glow picture is one for all lamps, and its glow moves with the hour: lampPanes.ts. Neither tells two apart.)
+  const lamp = panesOf(mat) !== null;
+  const textured = mat.bumpTexture || mat.metallicTexture || (mat.emissiveTexture && !lamp) || mat.ambientTexture || mat.opacityTexture || mat.reflectivityTexture || (mat.albedoTexture && !(mat.albedoTexture.getSize().width === 1 && mat.albedoTexture.getSize().height === 1));
   const a = mat.albedoColor;
   if (textured || a.r !== 1 || a.g !== 1 || a.b !== 1) return null;
-  const e = mat.emissiveColor;
+  const e = lamp ? Color3.BlackReadOnly : mat.emissiveColor;
   const { atlas: _atlas, ...rest } = extras ?? {};
   return `kind:${mat.name}|${mat.alpha}|${mat.metallic}|${mat.roughness}|${e.r},${e.g},${e.b}|${mat.backFaceCulling}|${mat.transparencyMode}|${JSON.stringify(rest)}`;
 }

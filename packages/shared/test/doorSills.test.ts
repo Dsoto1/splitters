@@ -45,16 +45,18 @@ const done = (d: MapDocument, r: { command: EditCommand } | { error: string }): 
 };
 /** Where a house's door or arch stands: its south wall's outside, in the middle of a bay. */
 const [DOOR_X, WALL_Z] = [2, -4];
-/** A house of the Build tool, 4 by 3 bays, with a door or an arch in its south wall, on open ground so many cm from its floor; `cellar`: under all of it. */
-function house({ cm = -15 as number | ((z: number) => number), cellar = false, way = 'door' as 'door' | 'arch', spacing = 2, ground = undefined as 'fit' | undefined } = {}): MapDocument {
+/** A house of the Build tool, 4 by 3 bays, with a door or an arch in its south wall, on open ground so many cm from its floor; `cellar`: under all of it, drawn after it or `first`; `level`: drawn there, on a hill as high. */
+function house({ cm = -15 as number | ((z: number) => number), cellar = false as boolean | 'first', way = 'door' as 'door' | 'arch', spacing = 2, ground = undefined as 'fit' | undefined, level = 0 } = {}): MapDocument {
   const t = newTerrain(96, spacing);
-  const heights = t.heights.map((_, i) => (typeof cm === 'number' ? cm : Math.round(cm(t.origin[1] + Math.floor(i / t.cols) * spacing))));
+  const heights = t.heights.map((_, i) => level * 400 + (typeof cm === 'number' ? cm : Math.round(cm(t.origin[1] + Math.floor(i / t.cols) * spacing))));
   const d0 = newMapDocument('House');
-  const spawn = MapEntity.parse({ id: 'spawn', kind: 'spawn', position: [DOOR_X, 0, -20], yaw: 0, faction: null });
+  const spawn = MapEntity.parse({ id: 'spawn', kind: 'spawn', position: [DOOR_X, level * 4, -20], yaw: 0, faction: null });
   let d: MapDocument = { ...d0, terrain: { ...t, baseY: 0, heights }, entities: [spawn], classicStructure: { ...d0.classicStructure, tiles: [] } };
-  d = done(d, roomCommand(d, { x0: 0, y0: 0, x1: 3, y1: 2 }, 0));
-  d = done(d, openingCommand(d, { bay: [1, 0], side: 'S' }, 0, way));
-  if (cellar) d = done(d, roomCommand(d, { x0: 0, y0: 0, x1: 3, y1: 2 }, -1));
+  const room = (z: number) => (d = done(d, roomCommand(d, { x0: 0, y0: 0, x1: 3, y1: 2 }, z)));
+  if (cellar === 'first') room(level - 1);
+  room(level);
+  d = done(d, openingCommand(d, { bay: [1, 0], side: 'S' }, level, way));
+  if (cellar === true) room(level - 1);
   return ground ? { ...d, setPieces: d.setPieces!.map((p) => ({ ...p, ground })) } : d;
 }
 const block = (at: [number, number, number], size: [number, number, number], pitch?: number) => MapEntity.parse({ id: 'step', kind: 'block', position: at, yaw: 0, size, material: 'core.pbr_concrete', ...(pitch ? { pitch } : {}) });
@@ -151,6 +153,22 @@ describe('doorway sills', () => {
     const after = applyCommand(d, r.command);
     expect([flagged(after), walkIn(after, door)]).toEqual([[], { people: true, bots: true }]);
     expect(flagged(upstairs(2, -15))).toEqual([]);
+  });
+
+  it('the front door of a house drawn on a hill, or cellar first, is read as any other (it was taken for one upstairs), and Fit ground mends it there', () => {
+    const says = (d: MapDocument) => flagged(d).map((i) => i.message.slice(i.message.indexOf(':')));
+    for (const cm of [40, -15, -60, -180]) expect(says(house({ cm, level: 1 }))).toEqual(says(house({ cm })));
+    expect(says(house({ cm: -60, level: 1 }))).toHaveLength(1);
+    // The hill comes up to the door: it isn't dug away under the house.
+    const d = house({ cm: -60, level: 1 });
+    const r = issueFix(d, flagged(d)[0]!, coreCatalog, lib)!.run();
+    if ('error' in r) throw new Error(r.error);
+    const after = applyCommand(d, r.command);
+    expect([flagged(after), walkIn(after, { wall: WALL_Z, out: -1, floor: 4 }), Math.min(...after.terrain!.heights)]).toEqual([[], { people: true, bots: true }, 340]);
+    // On posts over open ground it is no way in, as before.
+    expect(says(house({ cm: -415, level: 1 }))).toEqual([]);
+    for (const cm of [-15, -60]) expect(says(house({ cm, cellar: 'first' }))).toEqual(says(house({ cm, cellar: true })));
+    expect(says(house({ cellar: 'first' }))[0]).toMatch(/The cellar draws the ground down along the wall: put a step there$/);
   });
 
   it('where one step is too few it says to add steps, and offers no button that would only pile them up', () => {

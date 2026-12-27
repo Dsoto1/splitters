@@ -1,7 +1,7 @@
 import { isPerson, ownName } from './person.ts';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -18,6 +18,7 @@ import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreB
 import type { EndReason } from './careerTally.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, REWOUND_LOOK, paintVignette, rewoundLevel } from './hurtVignette.ts';
+import { DIVE } from './dive.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
 import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 
@@ -25,7 +26,7 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey, ownKey } from './keyBindings.ts';
+import { PAD_HINTS, hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
@@ -849,6 +850,20 @@ export class Hud {
     row.title = title;
   }
 
+  /** The air left while your head is under water (game/dive.ts), in stamina's place: seconds and a bar. */
+  setAir(shown: boolean, left: number): void {
+    const row = this.$('air-row');
+    if (!row) return;
+    row.classList.toggle('on', shown);
+    if (!shown) return;
+    row.classList.toggle('low', left <= DIVE.low);
+    row.classList.toggle('out', left <= DIVE.last);
+    setStyle(this.$('air-bar'), 'width', `${Math.round((left / BREATH_SECONDS) * 100)}%`);
+    const label = `Air ${Math.ceil(left)}`;
+    const b = this.$('air')!;
+    if (b.textContent !== label) b.textContent = label;
+  }
+
   /** Sprint stamina (shown while not full) and the stance you're in. */
   setStamina(stamina: number, winded: boolean, alive: boolean, stance: number): void {
     const row = this.$('stamina-row');
@@ -1173,7 +1188,7 @@ export class Hud {
     const g = c.getContext('2d')!;
     const [cx, cy] = [c.width / 2, c.height / 2];
     // The glass's radius: the scope's is 92 of its 100 units (the shorter side's half), the optic's its --r.
-    const r = scoped ? 0.92 * Math.min(cx, cy) : (parseFloat(this.optic.style.getPropertyValue('--r')) / 50) * cy;
+    const r = scoped ? 0.92 * Math.min(cx, cy) : this.lens * cy;
     g.clearRect(0, 0, c.width, c.height);
     g.save();
     g.beginPath();
@@ -1208,18 +1223,23 @@ export class Hud {
   /** A real optic's view (game/opticView.ts): the glass's radius as a share of the half-height, or null. */
   private readonly optic = this.$('optic');
   private opticKey = '';
+  /** The optic's glass, its radius as a share of the view's half-height. */
+  private lens = 0;
   setOptic(o: { lens: number; blend: number; reticle: string; marks?: readonly HoldoverMark[] } | null): void {
     if (o) {
       drawHoldover(this.$('optic-holdover'), o.marks ?? [], 1.4);
       // Holdover marks take the place of the duplex's two plain hash marks below the centre.
       this.optic.classList.toggle('holdover-on', !!o.marks?.length);
     }
-    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}` : '';
+    // (A share of this view's own half-height: at one screen a view is only a part of the window.)
+    const half = o && this.root.classList.contains('hud-split') ? this.size().h / 2 : 0;
+    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}|${half}` : '';
     if (key === this.opticKey) return;
     this.opticKey = key;
     this.optic.hidden = !o;
     if (!o) return;
-    this.optic.style.setProperty('--r', `${(o.lens * 50).toFixed(3)}vh`);
+    this.lens = o.lens;
+    this.optic.style.setProperty('--r', half ? `${(o.lens * half).toFixed(1)}px` : `${(o.lens * 50).toFixed(3)}vh`);
     // The shade and reticle come in over the second half of the eye's move (a fade, never a flash).
     this.optic.style.setProperty('--o', Math.max(0, Math.min(1, (o.blend - 0.4) / 0.6)).toFixed(3));
     this.optic.dataset.reticle = o.reticle;
@@ -1290,11 +1310,17 @@ export class Hud {
     if (cross) setStyle(cross, 'opacity', this.optic.hidden ? opacityText(1 - amount * 1.6) : '0');
   }
 
-  /** Breath meter under the scope (spent: it has to recover before you can hold again). */
-  setBreath(breath: number, spent: boolean): void {
+  /**
+   * Breath meter under the scope (spent: it has to recover before you can hold again), with the key that holds it: this
+   * player's own, none where a controller's L3 swaps the shoulder instead (`overShoulder`: input.ts).
+   */
+  setBreath(breath: number, spent: boolean, overShoulder: boolean): void {
+    const key = this.keyOf('sprint');
+    const label = overShoulder && key === PAD_HINTS.sprint ? '' : `${key}: hold breath`;
     for (const el of [this.scope, this.optic]) {
       if (el.hidden) continue;
       el.style.setProperty('--breath', `${Math.round(breath * 100)}%`);
+      setText(el.querySelector<HTMLElement>('.hold')!, label);
       el.classList.toggle('spent', spent);
     }
   }
@@ -1724,7 +1750,8 @@ export class Hud {
 
   /**
    * The low-health warning's HUD parts (lowHealth.ts): the health bar's slow pulse (`pulse` 0..1, at most once a
-   * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red).
+   * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red), which running out of
+   * air shares (game/dive.ts).
    */
   setLowHealth(edge: number, pulse: number): void {
     const shown = edge > 0.002 ? edge.toFixed(3) : '0';

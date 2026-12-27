@@ -277,9 +277,8 @@ describe('the page\'s own', () => {
     // First person, aiming: as before, the sprint (which waits for the aim to end).
     step(LT);
     step(LT, L3);
-    // (Through a scope that is the held breath.)
     step(LT);
-    expect([input.holdingBreath, swaps]).toEqual([true, 0]);
+    expect([input.holdingBreath, swaps]).toEqual([false, 0]);
     expect(step()).toBe(BUTTON_SPRINT);
     step(L3);
     expect([step(), swaps]).toEqual([0, 0]);
@@ -291,6 +290,13 @@ describe('the page\'s own', () => {
     // In third person without the aim: the sprint.
     step(L3);
     expect([step(), swaps]).toEqual([BUTTON_SPRINT, 1]);
+    // Through a scope too it is the shoulder there, and no breath is held (scopeHold.test.ts has first person).
+    step(L3);
+    step();
+    input.breathScope = true;
+    step(LT);
+    step(LT, L3);
+    expect([input.holdingBreath, swaps]).toEqual([false, 2]);
     input.dispose();
   });
 });

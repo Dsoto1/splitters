@@ -111,7 +111,7 @@ import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type S
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, tippedOver, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { groundAt, groundBase, terrainHeightAt } from '../map/terrain.ts';
 import { mapGroundBores, nearGroundCut, type GroundCut } from '../map/groundBore.ts';
-import { BREATH_SECONDS, JET, LIQUID_SPECS, SWIM_DEPTH, floatSurface, liquidAt, mapLiquids, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
+import { BREATH_SECONDS, JET, LIQUID_SPECS, SWIM_DEPTH, floatSurface, liquidAt, mapLiquids, outOfAir, stepBreath, stepJetFuel, waterSpan, type LiquidBox } from './liquids.ts';
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
@@ -127,7 +127,7 @@ import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
 import { blockOBox, oboxAabb } from './scenarioDefs.ts';
 import { wishOf } from './barrels.ts';
-import { liftLinks } from './movers.ts';
+import { inTheAir, liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
 import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
@@ -628,7 +628,7 @@ export interface Combatant {
   burnTicks: number;
   /** Jetpack fuel units (see JET), or null without a jetpack. */
   jetFuel: number | null;
-  /** Ticks spent with your head under water (drowning starts after BREATH_SECONDS). */
+  /** Ticks of air used up under water, coming back out of it (liquids.ts stepBreath; drowning starts after BREATH_SECONDS). */
   breath: number;
   poisonTicks: number;
   slowTicks: number;
@@ -3382,8 +3382,8 @@ export class Match {
       // Spawn protection run out: gone from the view too.
       if (c.shieldUntil && !this.shielded(c)) c.shieldUntil = 0;
       const v = views.get(c.slot);
-      if (v) fillView(v, c, this.concealed(c), this.sheltered(c));
-      else views.set(c.slot, toView(c, this.concealed(c), this.sheltered(c)));
+      if (v) fillView(v, c, this.concealed(c), this.sheltered(c), this.openRide(c));
+      else views.set(c.slot, toView(c, this.concealed(c), this.sheltered(c), this.openRide(c)));
     }
     // Spears and discs lying where they landed, for whoever picks them up.
     const lying: PickupView[] = [];
@@ -3983,9 +3983,11 @@ export class Match {
       ...(m.def.vehicle && m.speed < -0.5 ? { reversing: true } : {}),
       ...(m.burning ? { burning: true } : {}),
       ...(!m.alive && m.wreckUntil > this.tick ? { wreck: true } : {}),
-      ...(m.floats ? { floats: true } : {}),
+      ...(m.floats ? { floats: true, afloat: m.afloat } : {}),
       ...(m.wedged ? { wedged: true } : {}),
       ...(m.def.vehicle && this.stopped(m) && !(m.rigid && tippedOver(m.rigid)) ? { stopped: true } : {}),
+      ...(this.stopped(m) ? { offFor: m.offUntil! - this.tick + 1 } : {}),
+      ...(m.route ? { carrier: true } : {}),
       ...(m.def.armour?.sealed ? { sealed: true } : {}),
       ...(m.def.armour && (m.def.armour.bullets ?? 1) < 0.5 ? { armoured: true } : {}),
       ...(m.def.bailHealth !== undefined ? { bailHealth: m.def.bailHealth } : {}),
@@ -3993,6 +3995,7 @@ export class Match {
       ...(m.def.vehicle && this.liquids.length && this.overWater(m) ? { overWater: true } : {}),
       ...(m.def.vehicle && !m.def.vehicle.fly ? { routeHalfWidth: Math.min(m.def.half[0], m.def.half[2]) * (m.def.vehicle.routeFit ?? ROUTE_FIT) } : {}),
       half: m.def.half,
+      body: m.body,
       humanNear: humans.some((h) => horizontalDistance(h.move.pos, m.pos) < 35),
     }));
   }
@@ -4615,8 +4618,8 @@ export class Match {
           m.aimPitch = c.pitch;
         }
       } else {
-        // Standing on a moving platform: go where it goes.
-        const ridden = zipBefore === undefined ? this.scenario.carry(c.move.pos) : null;
+        // Standing on a moving platform, or in the air inside a moving car: go where it goes.
+        const ridden = zipBefore === undefined ? this.scenario.carry(c.move.pos, inTheAir(c.move)) : null;
         if (ridden) c.move = { ...c.move, pos: ridden };
         // In the way of a train: run over.
         else if (this.scenario.strike(c.move.pos, PLAYER.radius * c.size, PLAYER.height * c.size) > 0) {
@@ -5207,7 +5210,7 @@ export class Match {
       const k = reach(to);
       if (k === null || !this.physics.lineOfSight(eye, at)) continue;
       const braced = this.blastOnShield(c, eye);
-      this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
+      if (!this.spared(c, shooter)) this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
       if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
     }
     for (const p of this.projectiles) {
@@ -5290,9 +5293,9 @@ export class Match {
         const victim = this.actor(hit)!;
         this.damage(victim, def.damage, shooter, def.id, false, blocked);
         // (A swing on a shield barely rocks them; a bash's shove still shoves.)
-        this.stagger(victim, this.powerOf(def.id), viewDirection(shooter.yaw, 0), blocked ? this.shieldKeep(victim) : 1);
+        this.stagger(victim, shooter, this.powerOf(def.id), viewDirection(shooter.yaw, 0), blocked ? this.shieldKeep(victim) : 1);
         // Heavy melee (the battle axe) shoves the target along the swing.
-        if (def.knockback && victim.alive) this.push(victim, viewDirection(shooter.yaw, 0), def.knockback);
+        if (def.knockback && victim.alive && !this.spared(victim, shooter)) this.push(victim, viewDirection(shooter.yaw, 0), def.knockback);
       }
       else if (body !== null && !this.damageMountBody(body, this.boosted(shooter, def.damage), shooter, 'melee')) this.scenario.damageBody(body, this.boosted(shooter, def.damage), shooter.slot);
       return;
@@ -5361,8 +5364,8 @@ export class Match {
       const shielded = zone === SHIELD_ZONE;
       this.damage(victim, def.damage * zoneK * falloffAt(falloff, dist) * keep, shooter, def.id, zone === 1 && headshotsCount(this.combat), shielded);
       if (def.status) this.applyStatus(victim, def.status, shooter, def.id);
-      this.stagger(victim, this.powerOf(def.id), dir, (falloffAt(falloff, dist) * keep * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.pellets));
-      if (def.knockback) this.push(victim, dir, def.knockback);
+      this.stagger(victim, shooter, this.powerOf(def.id), dir, (falloffAt(falloff, dist) * keep * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.pellets));
+      if (def.knockback && !this.spared(victim, shooter)) this.push(victim, dir, def.knockback);
     }
     for (const b of bodies) {
       this.noteTargetHit(shooter, b.handle, this.boosted(shooter, def.damage) * falloffAt(falloff, b.dist), b.at, gp);
@@ -5391,7 +5394,7 @@ export class Match {
     const disc = p.spec.disc!;
     const owner = this.shooterHere(p);
     // Just spawned: the disc glances off.
-    if (this.tick - (victim.spawnedAt ?? -Infinity) < DISC_SPAWN_GUARD_SECONDS * TICK_RATE) return;
+    if (this.tick - (victim.spawnedAt ?? -Infinity) < DISC_SPAWN_GUARD_SECONDS * TICK_RATE || this.spared(victim, this.firedBy(p))) return;
     if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
@@ -5430,13 +5433,13 @@ export class Match {
 
   /**
    * Overdrive: an enemy you run into is knocked back and up for a little damage (once a second each); a fall soon
-   * after is your kill, as for a disc's knock. Nobody in Overdrive themselves, in a vehicle, or just spawned.
+   * after is your kill, as for a disc's knock. Nobody in Overdrive themselves, in a vehicle, or under spawn protection.
    */
   private overdriveBump(c: Combatant): void {
     const p = c.move.pos;
     const reach = PLAYER.radius * c.size;
     for (const o of this.actors()) {
-      if (o === c || !o.alive || o.mount || o.power.overdrive > 0 || !this.hostile(c, o)) continue;
+      if (o === c || !o.alive || o.mount || o.power.overdrive > 0 || !this.hostile(c, o) || this.spared(o, c)) continue;
       if (this.tick - o.bumpedAt < OVERDRIVE_KNOCK_EVERY_TICKS) continue;
       const q = o.move.pos;
       const dx = q.x - p.x;
@@ -5491,7 +5494,7 @@ export class Match {
 
   /** Put a status effect on a player (kill credit for its damage goes to `by`). */
   private applyStatus(c: Combatant, st: StatusHit, by: Combatant | null, weapon: string, shot = this.tick): void {
-    if (!c.alive || (by && by !== c && !this.canHurt(by, c))) return;
+    if (!c.alive || (by && by !== c && !this.canHurt(by, c)) || this.spared(c, by)) return;
     const ticks = Math.round(st.seconds * TICK_RATE);
     if (st.kind === 'burn') c.burnTicks = Math.max(c.burnTicks, ticks);
     else if (st.kind === 'poison') c.poisonTicks = Math.max(c.poisonTicks, ticks);
@@ -5641,8 +5644,8 @@ export class Match {
    * Stays on the ground (no lift), so the ground's grip takes the shove back off quickly; someone in the air takes
    * IMPACT.airShove times as much, and keeps it until they land.
    */
-  private stagger(victim: Combatant, power: number, dir: Vec3, share: number): void {
-    if (!victim.alive || victim.mount || victim.invulnerable || victim.power.overdrive > 0) return;
+  private stagger(victim: Combatant, by: Combatant | null, power: number, dir: Vec3, share: number): void {
+    if (this.spared(victim, by) || !victim.alive || victim.mount || victim.invulnerable || victim.power.overdrive > 0) return;
     const shove = hitImpact(victim.impact, power, share) * (victim.move.grounded ? 1 : IMPACT.airShove);
     if (shove <= 0) return;
     const h = hypot(dir.x, dir.z);
@@ -5701,8 +5704,8 @@ export class Match {
       const victim = this.actor(hit)!;
       const dir = viewDirection(c.yaw, 0);
       this.damage(victim, s.damage, c, s.id, false, blocked);
-      this.stagger(victim, s.stopping, dir, blocked ? this.shieldKeep(victim) : 1);
-      if (s.shove && victim.alive && !victim.mount) this.push(victim, dir, s.shove);
+      this.stagger(victim, c, s.stopping, dir, blocked ? this.shieldKeep(victim) : 1);
+      if (s.shove && victim.alive && !victim.mount && !this.spared(victim, c)) this.push(victim, dir, s.shove);
     } else if (body !== null && !this.damageMountBody(body, this.boosted(c, s.damage), c, 'melee')) this.scenario.damageBody(body, this.boosted(c, s.damage), c.slot);
   }
 
@@ -6638,8 +6641,8 @@ export class Match {
     const shielded = end.zone === SHIELD_ZONE;
     this.damage(victim, end.damage, shooter, def.id, end.zone === 1 && headshotsCount(this.combat), shielded);
     if (def.status) this.applyStatus(victim, def.status, shooter, def.id);
-    this.stagger(victim, this.powerOf(def.id), end.dir, (end.damage * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.damage * Math.max(1, def.pellets)));
-    if (def.knockback) this.push(victim, end.dir, def.knockback * (end.damage / Math.max(1, def.damage)));
+    this.stagger(victim, shooter, this.powerOf(def.id), end.dir, (end.damage * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.damage * Math.max(1, def.pellets)));
+    if (def.knockback && !this.spared(victim, shooter)) this.push(victim, end.dir, def.knockback * (end.damage / Math.max(1, def.damage)));
   }
 
   /** A lying spear or disc goes to the first living player close by who has a throw of it to spare. */
@@ -7357,6 +7360,16 @@ export class Match {
     if (!m || !m.alive || m.def.kind !== 'vehicle' || sealedMount(m.def) || !m.seats.some((s) => s !== null)) return null;
     const next = this.physics.raycastHitPast(from, dir, maxDist, m.body);
     return { beyond: next?.dist ?? maxDist, riders: m.seats };
+  }
+
+  /**
+   * The hull of the open vehicle `c` rides in: to bots' eyes it hides nobody aboard and nothing from them, as it stops no
+   * round at them (openHull). The box over a Gunship's or an Armored Rover's crew is taller than their eyes: its gunners
+   * saw nobody, and no bot saw them. (The jumpers' plane has nobody to look at inside it.)
+   */
+  private openRide(c: Combatant): MountRt['body'] | undefined {
+    const m = c.mount ? this.mounts[c.mount.index] : undefined;
+    return m && m.alive && m.def.kind === 'vehicle' && !m.def.airplane && !sealedMount(m.def) ? m.body : undefined;
   }
 
   /** Aboard a sealed vehicle that still stands (MountArmour.sealed, the Tank): out of reach of everything outside. */
@@ -8367,7 +8380,7 @@ export class Match {
       // Teammates only with friendly fire on (canHurt): then it is a team kill like any other.
       if (driver && driver !== c && !this.canHurt(driver, c)) continue;
       m.runOver.set(c.slot, this.tick + 30);
-      this.push(c, { x: dir.x + (lx >= 0 ? 1 : -1) * Math.cos(m.yaw) * 0.6, y: 0.4, z: dir.z - (lx >= 0 ? 1 : -1) * Math.sin(m.yaw) * 0.6 }, Math.abs(m.speed) * 0.8);
+      if (!this.spared(c, driver)) this.push(c, { x: dir.x + (lx >= 0 ? 1 : -1) * Math.cos(m.yaw) * 0.6, y: 0.4, z: dir.z - (lx >= 0 ? 1 : -1) * Math.sin(m.yaw) * 0.6 }, Math.abs(m.speed) * 0.8);
       this.damage(c, Math.abs(m.speed) * 5, driver, 'core.roadkill');
       this.pendingEvents.push({ e: 'crash', p: tuple(chest(c.move.pos)), n: Math.min(1, Math.abs(m.speed) / 40) });
     }
@@ -8795,10 +8808,11 @@ export class Match {
     const p = c.move.pos;
     const feet = liquidAt(this.liquids, { x: p.x, y: p.y + 0.1, z: p.z });
     if (feet && LIQUID_SPECS[feet.liquid].dps > 0) this.damage(c, LIQUID_SPECS[feet.liquid].dps / TICK_RATE, null, `core.${feet.liquid}`);
-    // (Its own eyes: at a standard body's, a large one drowned with its head out of the water, and a small one breathed under it.)
-    const head = liquidAt(this.liquids, { x: p.x, y: p.y + PLAYER.eyeHeight * eyeScaleOf(c.size, !!c.mount), z: p.z });
-    c.breath = head ? c.breath + 1 : 0;
-    if (c.alive && c.breath > BREATH_SECONDS * TICK_RATE) this.damage(c, 10 / TICK_RATE, null, 'core.drown');
+    // (Its own eyes, where it looks from: at a standard body's, a large one drowned with its head out of the water, and a
+    // small one breathed under it; at a standing one's, whoever crouched in a pool looked at its floor and never ran out.)
+    const under = !!liquidAt(this.liquids, this.eyeOf(c));
+    c.breath = stepBreath(c.breath, under);
+    if (c.alive && under && outOfAir(c.breath)) this.damage(c, 10 / TICK_RATE, null, 'core.drown');
   }
 
   /** Damage over time, slows wearing off, chill thawing. */
@@ -8835,7 +8849,7 @@ export class Match {
       let dmg = damage + (edge - damage) * (d / radius);
       if (owner && c === owner) dmg *= selfScale;
       // Knockback throws everyone up and out (you too: rocket and disc jumps), friends included; damage() decides who is hurt (teammates only with friendly fire on).
-      if (knockback && !c.mount) this.throwBy(c, blastThrow(d > 0.01 ? scale(sub(target, at), 1 / d) : { x: 0, y: 1, z: 0 }, d, radius, knockback, c === owner));
+      if (knockback && !c.mount && !this.spared(c, owner)) this.throwBy(c, blastThrow(d > 0.01 ? scale(sub(target, at), 1 / d) : { x: 0, y: 1, z: 0 }, d, radius, knockback, c === owner));
       // A blast in front of a worn shield's face (within its arc) is blocked as a round would be, and wears it hardest.
       if (dmg > 0) this.damage(c, dmg, owner, weapon, false, this.blastOnShield(c, at), at);
       if (status && c.alive) this.applyStatus(c, status, owner, weapon);
@@ -9729,6 +9743,14 @@ export class Match {
     return c.alive && this.tick < (c.shieldUntil ?? 0);
   }
 
+  /**
+   * Whether spawn protection keeps what `by`'s hit brings besides damage off `c` (owner, 2026-12-27): an enemy's shoves
+   * (their vehicle's and their Overdrive's too), freeze, slow, burn and poison. Not their own (rocket jumps), a teammate's or the surroundings' (`by` null).
+   */
+  private spared(c: Combatant, by: Combatant | null): boolean {
+    return !!by && by !== c && this.shielded(c) && this.hostile(by, c);
+  }
+
   /** Spawn points used lately (tick), for the recent-use penalty. */
   private readonly spawnUsed = new Map<SpawnSpot, number>();
   /** Where people died lately (the newest SPAWN_DEATHS_KEPT): a spawn point by a fresh body is a worse one. */
@@ -9969,6 +9991,7 @@ export class Match {
       ...(s.length ? { s } : {}),
       ...(c.throwable ? { g: [c.throwable.kind, c.throwable.count] as [string, number] } : {}),
       ...(c.jetFuel !== null ? { j: c.jetFuel } : {}),
+      ...(c.breath ? { br: c.breath } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
     };
   }
@@ -10130,6 +10153,7 @@ export class Match {
       const kind = THROWABLES.find((k) => k === kit.g?.[0]);
       c.throwable = kind ? { kind, count: Math.min(THROWABLE_DEFS[kind].max, kit.g![1]) } : null;
       c.jetFuel = kit.j === undefined ? null : Math.min(JET.max, kit.j);
+      c.breath = Math.max(0, Math.min(BREATH_SECONDS * TICK_RATE, kit.br ?? 0));
       c.glider = kit.gl ? true : undefined;
     }
   }
@@ -10840,6 +10864,7 @@ export class Match {
       ...(powersWire(c.power) ? { px: powersWire(c.power) } : {}),
       ...(c.float ? { fl: [c.float.t, c.float.total, Math.round(c.float.height * 10)] as [number, number, number] } : {}),
       ...(c.jetFuel !== null ? { jp: c.jetFuel } : {}),
+      ...(c.alive && c.breath ? { br: c.breath } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
       ...(c.alive && this.tick < (c.emp ?? 0) ? { eu: c.emp } : {}),
@@ -10972,13 +10997,14 @@ export class Match {
  * reads polymorphic.
  */
 /** (Every field present from the start, those fillView sets included: one shape for every view, as for the world view.) */
-function toView(c: Combatant, concealed = false, sheltered = false): CombatantView {
-  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
+function toView(c: Combatant, concealed = false, sheltered = false, hull: CombatantView['hull'] = undefined): CombatantView {
+  return { slot: c.slot, hull, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, breath: c.breath, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
 }
 
 /** Refill a view made by toView for this tick. */
-function fillView(v: CombatantView, c: Combatant, concealed: boolean, sheltered: boolean): void {
+function fillView(v: CombatantView, c: Combatant, concealed: boolean, sheltered: boolean, hull: CombatantView['hull']): void {
   v.slot = c.slot;
+  v.hull = hull;
   v.pos = c.move.pos;
   v.yaw = c.yaw;
   v.pitch = c.pitch;
@@ -11004,6 +11030,7 @@ function fillView(v: CombatantView, c: Combatant, concealed: boolean, sheltered:
   v.stamina = c.move.stamina ?? 1;
   v.sprinting = !!c.move.sprint;
   v.frozen = c.ice !== undefined;
+  v.breath = c.breath;
 }
 
 /** A combatant's hit shapes, taken again when its look changed (players and bots; an NPC's are set at its spawn). */
