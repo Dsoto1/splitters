@@ -16,7 +16,7 @@ const len = (a) => Math.hypot(a[0], a[1], a[2]);
  * stopped by the sheet and goes through where it is doubled (sim/match.ts looks for its way out from behind): the
  * share that stops one stays as it was (tools/content/compare-pieces.mts). A fraction (2.25) hems the next row that much.
  */
-const hemmed = (folds) => (row) => 0.012 * clamp01(folds - row);
+const hemmed = (folds, thick = 0.012) => (row) => thick * clamp01(folds - row);
 
 // ---------------------------------------------------------------- poles, rope and logs
 
@@ -27,7 +27,7 @@ function woodColours(seed, wood, dark, reach = 0.35) {
 }
 
 /** A sapling for a pole from `a` to `b`: a hair bent, thinner at its far end, its cut ends pale. `steps` rings along it. */
-function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut = null, ends = true, square = false } = {}) {
+function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut = null, ends = true, square = false, broad = 1 } = {}) {
   const d = norm(sub(b, a));
   const side = norm(Math.abs(d[1]) > 0.9 ? cross(d, [1, 0, 0]) : cross(d, [0, 1, 0]));
   const over = cross(d, side);
@@ -40,8 +40,8 @@ function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut 
     return [0, 1, 2].map((k) => q[k] + (side[k] * bu + over[k] * bv) * s);
   });
   const radius = path.map((_, i) => r0 + (r1 - r0) * (i / steps));
-  // (Squared: a beam as wide as the pole would be thick, one side up.)
-  if (square) { tube(m, path, radius.map((k) => k * Math.SQRT2), 4, colour, { phase: Math.PI / 4, flat: true, up: over }); if (ends) for (const [q, s, rad] of [[path[0], -1, r0], [path[steps], 1, r1]]) quadN(m, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => [0, 1, 2].map((j) => q[j] + (side[j] * i + over[j] * k) * rad)), scale3(d, s), cut ?? ((p) => scale3(colour(p), 1.35))); return; }
+  // (Squared: a beam as wide as the pole would be thick, one side up; `broad` times as wide on that side, where it leans.)
+  if (square) { tube(m, path, radius.map((k) => [k * Math.SQRT2, k * broad * Math.SQRT2]), 4, colour, { phase: Math.PI / 4, flat: true, up: over }); if (ends) for (const [q, s, rad] of [[path[0], -1, r0], [path[steps], 1, r1]]) quadN(m, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => [0, 1, 2].map((j) => q[j] + (side[j] * i + over[j] * k * broad) * rad)), scale3(d, s), cut ?? ((p) => scale3(colour(p), 1.35))); return; }
   tube(m, path, radius, sides, colour, { phase: r.range(0, 1) });
   if (!ends) return;
   // (`ends: 'far'`: the near one stands in the ground, and nobody sees it.)
@@ -146,13 +146,14 @@ export function campfireMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the shelter
 
 /**
- * The frame of a shelter: two pairs of poles crossed and lashed at the head, a ridge pole let into their forks. Settings
- * `g`: `leg` a pole's radius; `ends` where the pairs stand; `foot` how far from the middle a pole's line meets the ground,
- * `fork` how high the two lines cross; `ridge` its height. Bare, it has
- * two rails on either side (`rails`, their heights), lashed between the poles, and its timbers are squared (`square`); with `cloth` (settings) canvas hangs over it instead, sewn from three widths a side, sagging
- * between the poles, pegged down, with a small gable at either end. It collides as the old piece's own boxes (`boxes`,
- * in metres): between the poles one can walk in. `look`: `wood`, `dark`, `rope`; the canvas `cloth`, `patch`, `grime` 0–1,
- * `stripe` (every second strip).
+ * The frame of a shelter: two pairs of poles crossed and lashed at the head, a ridge pole let into their forks. Settings `g`:
+ * `leg` a pole's radius; `ends` where the pairs stand; `foot` how far from the middle a pole's line meets the ground, `fork` how
+ * high the two lines cross; `ridge` its height; `head` how much thicker or thinner a pole is at its head; `broad` how much
+ * broader a squared timber is across its lean. Bare, it has two rails on either side (`rails`, their heights), lashed between
+ * the poles, and its timbers are squared (`square`); with `cloth` (settings; `over` how far past the poles, `lift` how far over
+ * the ridge pole) canvas hangs over it instead, sewn from three widths a side, sagging between the poles, pegged down, with a
+ * small gable at either end. It collides as the old piece's own boxes (`boxes`, in metres): between the poles one can walk in.
+ * `look`: `wood`, `dark`, `rope`; the canvas `cloth`, `patch`, `grime` 0–1, `stripe` (every second strip).
  */
 export function shelterMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -167,14 +168,15 @@ export function shelterMesh(seed, size, g, look, level) {
   const top = h - 0.02;
   const sides = [g.square ? 6 : 5, 4, 3][level]; // (five are enough under canvas)
   const xAt = (y) => foot * (1 - y / cross0);
-  const stand = (g.leg * foot) / Math.hypot(foot, cross0); // a pole is cut square to its length, so its middle starts this high
+  const broad = g.broad ?? 1;
+  const stand = (g.leg * broad * foot) / Math.hypot(foot, cross0); // a pole is cut square to its length, so its middle starts this high
   for (const z of [zb, zf]) {
     for (const s of [-1, 1]) {
       // Where they cross one pole lies before the other, each notched for it; squared timbers are halved into one another, one a
       // hair thinner (no two faces in one plane).
       const dz = g.square ? 0 : s * g.leg * 0.45;
       const leg = g.square && s > 0 ? g.leg - 0.003 : g.leg;
-      pole(m, [s * xAt(stand), stand, z + dz], [s * xAt(top), top, z + dz], leg, leg * (g.square ? 0.99 : 0.86), sides, (p) => wood(p, s > 0 ? 0.2 : 0.45), r, { square: g.square, steps: level === 0 && g.square ? 2 : 1, bend: 0, ends: level === 0 && (g.square || 'far') });
+      pole(m, [s * xAt(stand), stand, z + dz], [s * xAt(top), top, z + dz], leg, leg * (g.head ?? 0.99), sides, (p) => wood(p, s > 0 ? 0.2 : 0.45), r, { square: g.square, broad, steps: level === 0 && g.square ? 2 : 1, bend: 0, ends: level === 0 && (g.square || 'far') });
       if (level === 0) winding(m, [s * xAt(cross0 - (g.square ? 0.2 : 0.05)), cross0 - (g.square ? 0.2 : 0.05), z + dz], norm([-s * foot, cross0, 0]), g.leg * (g.square ? 1.05 : 1.12), g.square ? 0.1 : 0.13, ropeC, g.square ? 'square' : 'plain');
     }
   }
@@ -194,7 +196,7 @@ export function shelterMesh(seed, size, g, look, level) {
       }
     }
   }
-  if (g.cloth) canvasOver(m, r, seed, { ...g.cloth, xAt, rails: g.rails, ridge: ridge + g.leg, foot: w / 2, zb, zf, leg: g.leg }, look, level);
+  if (g.cloth) canvasOver(m, r, seed, { ...g.cloth, xAt, rails: g.rails, ridge: ridge + (g.cloth.lift ?? g.leg), foot: w / 2, zb, zf, leg: g.leg }, look, level);
   fill(m, size);
   m.boxes = g.boxes;
   return m;
@@ -237,7 +239,8 @@ function canvasOver(m, r, seed, g, look, level) {
     const at = (c, i) => {
       const y = ys[i];
       const z = zs[c];
-      const x = i === ys.length - 1 ? 0 : Math.max(0, g.xAt(y)) + skinOf;
+      // (At the ridge the two halves lap over each other: their columns stand at different places, and edge to edge a hairline of sky would show.)
+      const x = i === ys.length - 1 ? (level ? 0 : -0.006) : Math.max(0, g.xAt(y)) + skinOf;
       let inward = 0;
       if (level === 0) {
         // Between the pairs of poles it hangs in, most of all half way up.
@@ -595,8 +598,9 @@ export function logMesh(seed, size, g, look, level) {
  * A ridge tent pitched for a while: canvas sewn in widths over a ridge between two poles, steep below and sagging above, low
  * walls, one end laced shut, at the other (+z) one flap closed and one tied back with the dark behind it; ropes to pegs fore
  * and aft and at the four corners. Settings `g`: `half` [[x, y], …], its section from the ground to the ridge in metres;
- * `long`, half its canvas's length; `door` [how far the open flap is tied back at the foot, at which height the doorway
- * closes]; `corner` and `fore`, where the ropes start and end; `hem`; `boxes`. `look`: `cloth`, `trim`, `wood`, `dark`,
+ * `long`, half its canvas's length; `give` how much of the usual sag; `thick` the cloth, in metres; `door` [how far the open flap
+ * is tied back at the foot, at which height the doorway closes, how far the shut flap laps over the middle, how far both stand
+ * inside the canvas's end]; `corner` and `fore`, where the ropes start and end; `hem`; `boxes`. `look`: `cloth`, `trim`, `wood`, `dark`,
  * `rope`, `grime`.
  */
 export function longTentMesh(seed, size, g, look, level) {
@@ -617,6 +621,7 @@ export function longTentMesh(seed, size, g, look, level) {
   };
   const half = level === 0 ? g.half : level === 1 ? [g.half[0], g.half[1], g.half[3], g.half[g.half.length - 1]] : [g.half[0], g.half[1], g.half[g.half.length - 1]];
   const cols = [8, 2, 1][level];
+  const give = g.give ?? 1;
   // The roof and walls, each side a sheet of its own from the hem to the ridge.
   for (const s of [-1, 1]) {
     const hang = Array.from({ length: cols + 1 }, () => (level ? 0 : r.jitter(1)));
@@ -625,15 +630,15 @@ export function longTentMesh(seed, size, g, look, level) {
       const z = -L + (2 * L * c) / cols;
       const span = Math.sin((Math.PI * c) / cols); // between its two poles the ridge gives, and the sides hang in
       const free = level === 0 && i > 0 && i < half.length - 1 ? 1 : 0;
-      const dip = level === 0 ? (i === half.length - 1 ? 0.028 * span : i === 0 ? 0 : 0.02 * span) : 0;
-      return [s * Math.max(0, x - free * (0.022 * span + 0.011 * hang[c] * (c % (cols / 4) ? 1 : 0.2))), y - dip, z];
+      const dip = level === 0 ? give * (i === half.length - 1 ? 0.028 * span : i === 0 ? 0 : 0.02 * span) : 0;
+      return [s * Math.max(0, x - free * give * (0.022 * span + 0.011 * hang[c] * (c % (cols / 4) ? 1 : 0.2))), y - dip, z];
     };
     const col = (c) => (s > 0 ? c : cols - c);
     const P = half.map((_, i) => Array.from({ length: cols + 1 }, (__, c) => at(col(c), i)));
-    skin(m, P, (p, n, b) => (level === 0 && b === 0 ? shade(0.94)(p) : shade(1)(p)), { hard: [1], back: hemmed(g.hem), lining: shade(0.42) });
+    skin(m, P, (p, n, b) => (level === 0 && b === 0 ? shade(0.94)(p) : shade(1)(p)), { hard: [1], back: hemmed(g.hem, g.thick), lining: shade(0.42) });
     if (level > 0) continue;
     // The seams between its widths, and the eaves' band where the wall is sewn on.
-    for (const c of [2, 6]) skin(m, half.map((_, i) => { const p = at(c, i); return [-0.013, 0.013].map((o) => [p[0] + s * 0.013, p[1] + 0.012, p[2] + s * o]); }), shade(0.68), { back: () => 0.02 });
+    for (const c of [2, 6]) skin(m, half.map((_, i) => { const p = at(c, i); return [-0.013, 0.013].map((o) => [p[0] + s * 0.013, p[1] + 0.012, p[2] + s * o]); }), shade(0.68), { back: () => 0.017 });
     skin(m, [0, 1].map((q) => Array.from({ length: cols + 1 }, (_, c) => { const p = at(col(c), 1); return [p[0] + s * (q ? 0.018 : 0.026), p[1] + (q ? 0.024 : -0.045), p[2]]; })), shade(0.82, trim), { back: () => 0.02 });
   }
   // Its ends. Each is a sheet between the slopes: rows at the section's heights, columns across.
@@ -641,22 +646,22 @@ export function longTentMesh(seed, size, g, look, level) {
   const ks = level === 0 ? [-1, -0.5, 0, 0.5, 1] : [-1, 1];
   // (Counter-clockwise from above: the far end runs from −x to +x, the near one back.)
   const shut = half.map((_, i) => ks.map((k) => across(i, k, -L + 0.008, level ? 0 : -0.02 * (Math.abs(k) === 0.5 ? 1.4 : 1))));
-  skin(m, shut, shade(0.9), { back: hemmed(g.hem), lining: shade(0.36), seam: level === 0 ? (c) => c === 2 : null });
-  const [tied, close] = g.door;
+  skin(m, shut, shade(0.9), { back: hemmed(g.hem, g.thick), lining: shade(0.36), seam: level === 0 ? (c) => c === 2 : null });
+  const [tied, close, lap = 0.05, back = 0.008] = g.door;
   const widest = half[0][0];
   const xIn = (y, k) => { let i = 0; while (i + 2 < half.length && half[i + 1][1] < y) i++; const [a, b] = [half[i], half[i + 1]]; const t = clamp01((y - a[1]) / (b[1] - a[1])); return (a[0] + (b[0] - a[0]) * t) * k; };
   if (level < 2) {
     const ys = half.map(([, y]) => y);
     // The closed flap, on the −x side, laps a hand over the middle; the open one hangs back in a fold towards +x.
-    const flap = (from, to, bulge) => ys.map((y) => from.map((_, j) => { const q = j / (from.length - 1); const x0 = xIn(y, 1) * -1; const x1 = to(y); return [x0 + (x1 - x0) * (1 - q), y, L - 0.008 + bulge * Math.sin(q * Math.PI) + (level ? 0 : 0.008 * (j % 2))]; }));
-    skin(m, flap(level === 0 ? [0, 1, 2, 3] : [0, 1], (y) => 0.05 * clamp01((top - y) / 0.5), level ? 0 : 0.014), shade(0.92), { back: hemmed(g.hem), lining: shade(0.36) });
+    const flap = (from, to, bulge) => ys.map((y) => from.map((_, j) => { const q = j / (from.length - 1); const x0 = xIn(y, 1) * -1; const x1 = to(y); return [x0 + (x1 - x0) * (1 - q), y, L - back + bulge * Math.sin(q * Math.PI) + (level ? 0 : 0.008 * (j % 2))]; }));
+    skin(m, flap(level === 0 ? [0, 1, 2, 3] : [0, 1], (y) => lap * clamp01((top - y) / 0.5), level ? 0 : 0.014), shade(0.92), { back: hemmed(g.hem, g.thick), lining: shade(0.36) });
     const open = (y) => (y >= close ? 0 : tied * ((close - y) / (close - ys[0])) ** 0.8);
-    const right = ys.map((y) => { const x1 = xIn(y, 1); const x0 = Math.min(x1, open(y)); return (level === 0 ? [0, 0.3, 0.6, 1] : [0, 1]).map((q, j) => [x1 + (x0 - x1) * q, y, L - 0.008 + (level ? 0 : (j === 2 ? 0.02 : 0.008 * (j % 2)) * clamp01((close + 0.3 - y) / 0.6))]); });
-    skin(m, right, shade(0.9), { back: hemmed(g.hem), lining: shade(0.36) });
+    const right = ys.map((y) => { const x1 = xIn(y, 1); const x0 = Math.min(x1, open(y)); return (level === 0 ? [0, 0.3, 0.6, 1] : [0, 1]).map((q, j) => [x1 + (x0 - x1) * q, y, L - back + (level ? 0 : (j === 2 ? 0.02 : 0.008 * (j % 2)) * clamp01((close + 0.3 - y) / 0.6))]); });
+    skin(m, right, shade(0.9), { back: hemmed(g.hem, g.thick), lining: shade(0.36) });
     // The groundsheet, seen through the doorway.
     quadN(m, [-widest + 0.02, 0.018, -L + 0.02], [widest - 0.02, 0.018, -L + 0.02], [widest - 0.02, 0.018, L - 0.03], [-widest + 0.02, 0.018, L - 0.03], [0, 1, 0], (p) => scale3(trim, 0.5 + 0.12 * n1(p[0] * 3, 1, p[2] * 3)));
-    // (Its underside, a finger lower, so that a round goes through it as through cloth.)
-    quadN(m, [-widest + 0.02, 0.003, -L + 0.02], [widest - 0.02, 0.003, -L + 0.02], [widest - 0.02, 0.003, L - 0.03], [-widest + 0.02, 0.003, L - 0.03], [0, -1, 0], scale3(trim, 0.4));
+    // (Its underside, a finger lower and still inside the collision boxes, so that a round goes through it as through cloth.)
+    quadN(m, [-widest + 0.02, 0.008, -L + 0.02], [widest - 0.02, 0.008, -L + 0.02], [widest - 0.02, 0.008, L - 0.03], [-widest + 0.02, 0.008, L - 0.03], [0, -1, 0], scale3(trim, 0.4));
   } else skin(m, half.map((_, i) => ks.map((k) => across(i, -k, L - 0.008))), shade(0.7), { back: () => 0, lining: shade(0.36) });
   // Poles and ropes.
   const sides = [6, 4, 3][level];
@@ -683,7 +688,9 @@ export function longTentMesh(seed, size, g, look, level) {
 /**
  * A two-wheeled cart of planks on two long shafts whose ends are its handles (towards −z), stood on its two legs: a bed with
  * low sides, stakes at the corners and halfway, a rail round three sides, broad farm wheels with iron tyres. Settings `g`:
- * `wheel` [height of the axle, z, half the axle's length, half the tyre's width], `spokes`, `boxes`. `look`: `wood`, `dark`,
+ * `wheel` [height of the axle, z, half the axle's length, half the tyre's width], `felloe` how far its rim of planks reaches in,
+ * `spokes`, `turn` the first one's angle, `stout` how much broader they are; `beam` how far the axle's timber reaches down; `bar`
+ * [from, to, z] a bar between the shafts under the front end; `boxes`. `look`: `wood`, `dark`,
  * `iron`, `rust` 0–1, `paint` (the sides, if they were ever painted).
  */
 export function handCartMesh(seed, size, g, look, level) {
@@ -710,6 +717,8 @@ export function handCartMesh(seed, size, g, look, level) {
     else quadN(m, [s * 0.74 - 0.055, 0, -1.42], [s * 0.74 + 0.055, 0, -1.42], [s * 0.74 + 0.055, 0.7, -1.42], [s * 0.74 - 0.055, 0.7, -1.42], [0, 0, -1], timber(0.55));
   }
   if (level < 2) box(m, [-0.79, 0.655, -1.46], [0.79, 0.745, -1.38], timber(0.4), near ? [] : ['ny']);
+  // (A bar let into both under the front end of the bed.)
+  if (level < 2 && g.bar) box(m, [-sx + 0.03, g.bar[0], g.bar[2] - 0.045], [sx - 0.03, g.bar[1], g.bar[2] + 0.045], timber(0.55), ['nx', 'px']);
   // The bed: cross-bearers, planks lengthwise, low sides.
   const [zb, zf, X] = [-0.985, D - 0.012, 0.955];
   const [cy, cz, half, tyre] = g.wheel;
@@ -756,10 +765,11 @@ export function handCartMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) for (const z of [zb + 0.052, zf - 0.058]) fan(m, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [s * (X - 0.05) + a * 0.058, h - 0.004, z + b * 0.058]), [0, 1, 0], timber(0.1, 1.1), [s * (X - 0.05), h, z]);
   }
   // The axle and the wheels on it.
-  box(m, [-half + 0.2, cy - 0.06, cz - 0.06], [half - 0.2, cy + 0.06, cz + 0.06], timber(0.65), ['nx', 'px']);
+  box(m, [-half + 0.2, cy - (g.beam ?? 0.06), cz - 0.06], [half - 0.2, cy + 0.06, cz + 0.06], timber(0.65), ['nx', 'px']);
   const seg = near ? 16 : 9;
+  const stout = g.stout ?? 1; // (how much broader its spokes are in the wheel's plane)
   const xw = half - 0.045 - tyre;
-  const [ro, ri] = [cy, cy - 0.18];
+  const [ro, ri] = [cy, cy - (g.felloe ?? 0.18)];
   const round = (x, rad, n = seg, phase = 0) => Array.from({ length: n }, (_, i) => { const a = phase + (i / n) * Math.PI * 2; return [x, cy + Math.sin(a) * rad, cz + Math.cos(a) * rad]; });
   for (const s of [-1, 1]) {
     const x = s * xw;
@@ -778,11 +788,11 @@ export function handCartMesh(seed, size, g, look, level) {
     fan(m, round(s * half, near ? 0.08 : 0.085, hubSides), [s, 0, 0], near ? metal(0.8) : timber(0.6, 0.7));
     const spokes = near ? g.spokes : Math.ceil(g.spokes / 2);
     for (let k = 0; k < spokes; k++) {
-      const a = (k / spokes) * Math.PI * 2 + 0.2;
+      const a = (k / spokes) * Math.PI * 2 + (g.turn ?? 0.2);
       const dir = [0, Math.sin(a), Math.cos(a)];
       const from = [x, cy + dir[1] * 0.1, cz + dir[2] * 0.1];
       const to = [x + s * 0.012, cy + dir[1] * (ri + 0.02), cz + dir[2] * (ri + 0.02)];
-      tube(m, [from, to], [[0.03, 0.062], [0.024, 0.048]], near ? 4 : 3, timber(0.2, 0.95), { up: [1, 0, 0], phase: Math.PI / 4 });
+      tube(m, [from, to], [[0.03 * stout, 0.062], [0.024 * stout, 0.048]], near ? 4 : 3, timber(0.2, 0.95), { up: [1, 0, 0], phase: Math.PI / 4 });
     }
   }
   return Object.assign(fill(m, size), { boxes: g.boxes });
