@@ -1540,9 +1540,10 @@ export class BotBrain {
    * meanwhile and takes `next` only once it is known to fit; at `entry` (no route yet) it holds still till the check
    * ends. Dropped on a new route search (a new goal, the next
    * refresh), another vehicle or seat, ground gone (`gone`: NavWorld.goneVersion), having moved far from `at`, or `until`.
-   * `short`: the best of the routes so far that fit only part of the way (driveShort).
+   * `short`: the best of the routes so far that fit only part of the way (driveShort). `other`: the way just found, while the one
+   * it is on is looked at first.
    */
-  private mountedFit: { check: FitCheck; mount: number; next: Vec3[]; goal: Vec3; resupply: Vec3 | null; at: Vec3; gone: number; until: number; entry: boolean; short?: DriveShort | null } | null = null;
+  private mountedFit: { check: FitCheck; mount: number; next: Vec3[]; goal: Vec3; resupply: Vec3 | null; at: Vec3; gone: number; until: number; entry: boolean; short?: DriveShort | null; other?: Vec3[] | null } | null = null;
   /** Riding with a teammate: when the driver left (or the vehicle stopped), and how long before getting out. */
   private rideIdleSince = -Infinity;
   private noDriverSince = -Infinity;
@@ -6392,6 +6393,12 @@ export class BotBrain {
       this.settleRoute(line ? (horizontalDistance(line[line.length - 1]!, end) > 0.1 ? [...line, end] : line) : f.next, fits, f.resupply, tick);
       return;
     }
+    // Its own way has no room any more: the one just found is next, before anything else is tried. (That one was dropped, though it
+    // had room: beside St. Jasper's road a driver went on along its old way, into a notice board.)
+    if (f.other) {
+      this.mountedFit = { ...f, check: new FitCheck(view.physics, m, f.other, FIT_AHEAD, view.mounts), next: f.other, other: null, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
+      return;
+    }
     const part = this.driveShort(m, f.next, f.check.shut.along);
     const short = part && (!f.short || part.cost < f.short.cost) ? part : (f.short ?? null);
     // Round the narrow place; with no way round it, as far as it can drive; with that too far off, out here. On a way
@@ -6509,7 +6516,8 @@ export class BotBrain {
           // in, or none found last time) it holds where it is till the check ends (an unchecked route is never driven),
           // then takes the route, or, not fitting, one round the narrow place, or gets out (routeTooNarrow).
           const entry = this.path.length < 2;
-          this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD, view.mounts), mount: m.index, next, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS, entry };
+          const other = next === on && found && found.length > 1 ? found : null;
+          this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD, view.mounts), mount: m.index, next, other, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS, entry };
         }
       }
       if (this.mountedFit) this.carryOnMountedFit(view, m, tick);
