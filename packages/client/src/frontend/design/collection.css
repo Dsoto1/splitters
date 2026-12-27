@@ -122,7 +122,24 @@
   -webkit-mask: linear-gradient(180deg, transparent 0.19%, #000 0.19% 38%, rgb(0 0 0 / 0.72) 50.8%, rgb(0 0 0 / 0.555) 59%, rgb(0 0 0 / 0.29) 67.5%, rgb(0 0 0 / 0.085) 74.1%, rgb(0 0 0 / 0.03) 84%, transparent 95%);
   mask: linear-gradient(180deg, transparent 0.19%, #000 0.19% 38%, rgb(0 0 0 / 0.72) 50.8%, rgb(0 0 0 / 0.555) 59%, rgb(0 0 0 / 0.29) 67.5%, rgb(0 0 0 / 0.085) 74.1%, rgb(0 0 0 / 0.03) 84%, transparent 95%);
 }
-#menu .tt-design .c-paint { background: var(--c-at) no-repeat; }
+/* Their painting, on every window wider than a phone: as wide as the window about, not only as the stage, so that the scenery goes on behind the list and into the
+   dark there, as on Home. `--p`: a unit of it (a 985th of the stage, or of what leaves the face clear of a wide list). From the right: how the page
+   shows it behind the figure; from the left: full where the list ends (`--c-end`), less and less behind it. */
+@media (min-width: 680px) {
+  #menu .tt-design .c-main { --p: var(--s); --c-end: calc(max(0px, 50vw - var(--u) * 800) + var(--u) * 55 + var(--c-list)); --c-sink: 45; }
+  #menu .tt-design .painted .c-art {
+    inset: 0 0 auto auto; width: 100vw; height: calc(var(--p) * 900); aspect-ratio: auto;
+    --c-from: max(0px, 100vw - var(--p) * 1540); --c-over: calc(var(--c-end) - var(--c-from));
+    -webkit-mask: linear-gradient(90deg, transparent var(--c-from), rgb(0 0 0 / 0.05) calc(var(--c-from) + var(--c-over) * 0.25), rgb(0 0 0 / 0.14) calc(var(--c-from) + var(--c-over) * 0.45), rgb(0 0 0 / 0.3) calc(var(--c-from) + var(--c-over) * 0.65), rgb(0 0 0 / 0.54) calc(var(--c-from) + var(--c-over) * 0.85), rgb(0 0 0 / 0.75) var(--c-end), rgb(0 0 0 / 0.93) calc(var(--c-end) + var(--p) * 60), #000 calc(var(--c-end) + var(--p) * 120));
+    mask: linear-gradient(90deg, transparent var(--c-from), rgb(0 0 0 / 0.05) calc(var(--c-from) + var(--c-over) * 0.25), rgb(0 0 0 / 0.14) calc(var(--c-from) + var(--c-over) * 0.45), rgb(0 0 0 / 0.3) calc(var(--c-from) + var(--c-over) * 0.65), rgb(0 0 0 / 0.54) calc(var(--c-from) + var(--c-over) * 0.85), rgb(0 0 0 / 0.75) var(--c-end), rgb(0 0 0 / 0.93) calc(var(--c-end) + var(--p) * 60), #000 calc(var(--c-end) + var(--p) * 120));
+  }
+  #menu .tt-design .painted .c-paint {
+    background: right calc(var(--p) * var(--c-r)) top calc(var(--p) * var(--c-cut-top) * -1) / calc(var(--p) * var(--c-w)) auto no-repeat;
+    --c-right: linear-gradient(270deg, transparent calc(var(--p) * var(--c-r)), rgb(0 0 0 / 0.2) calc(var(--p) * (var(--c-r) + 95)), #000 calc(var(--p) * 482));
+    --c-foot: linear-gradient(180deg, #000 calc(var(--p) * (285 + var(--c-sink))), rgb(0 0 0 / 0.72) calc(var(--p) * (381 + var(--c-sink))), rgb(0 0 0 / 0.555) calc(var(--p) * (442 + var(--c-sink))), rgb(0 0 0 / 0.29) calc(var(--p) * (506 + var(--c-sink))), rgb(0 0 0 / 0.085) calc(var(--p) * (556 + var(--c-sink))), rgb(0 0 0 / 0.03) calc(var(--p) * (630 + var(--c-sink))), transparent calc(var(--p) * (712 + var(--c-sink))));
+    -webkit-mask: var(--c-right), var(--c-foot); -webkit-mask-composite: source-in; mask: var(--c-right), var(--c-foot); mask-composite: intersect;
+  }
+}
 #menu .tt-design .c-still { opacity: 0.4; }
 #menu .tt-design .c-still > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Where the figure stands: the ring with the soft shadow in it, and the room of a standard body, 1.8 m (the biggest, 1.18 of it, reaches the height of the feathers in the pictures). The canvas lies over them. */
@@ -217,6 +234,7 @@ html.touch #menu .tt-design .c-keys { display: none; }
 @media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px) {
   #menu .tt-design .c-main { --c-n: 10; --c-list: min(calc(100vw * 0.62 - (100vw - min(100vw, var(--u) * 1600)) / 2 - var(--u) * 55), calc(var(--u) * 1240)); --c-gap: calc(var(--u) * 9); --c-row: calc(var(--u) * 9); }
   #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 44vw); aspect-ratio: 985 / 750; }
+  #menu .tt-design .c-main { --p: min(var(--s), 44vw / 985); --c-sink: 125; }
   #menu .tt-design .c-top { height: calc(var(--u) * 116); }
   #menu .tt-design .c-main > .c-foot { height: max(var(--d-hit), calc(var(--u) * 50)); padding-bottom: calc(var(--u) * 6); }
   #menu .tt-design .c-main > .c-who { position: relative; left: auto; bottom: auto; flex: none; display: grid; grid-template: auto auto auto minmax(0, 1fr) / var(--c-wide) minmax(0, 1fr); column-gap: calc(var(--u) * 40); width: var(--c-list); min-height: calc(var(--u) * 176); margin-bottom: calc(var(--u) * 14); }
@@ -228,6 +246,7 @@ html.touch #menu .tt-design .c-keys { display: none; }
 /* ---- Two narrow columns (an upright tablet, a small tall window) or a window higher than wide: the stage as wide as two thirds of the window, three in a row beside it, who is shown under it. */
 @media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
   #menu .tt-design .c-main { --c-n: 3; --s: calc(66.6vw / 985); --c-list: calc(52vw - var(--u) * 55); --c-wide: calc(48vw - var(--u) * 55 - 20px); }
+  #menu .tt-design .c-main { --p: calc(55vw / 985); }
   #menu .tt-design .c-art { left: auto; bottom: auto; width: 55vw; aspect-ratio: 985 / 750; } /* (its face clear of the list, as on wide screens) */
   #menu .tt-design .c-who { left: calc(var(--u) * 55 + var(--c-list) + 20px); top: calc(var(--s) * 750 - 4px); bottom: auto; min-height: 0; }
   #menu .tt-design .c-full { white-space: normal; font-size: calc(var(--u) * 44); line-height: 1; }
@@ -270,6 +289,7 @@ html.touch #menu .collection.tt-design :is(.d-back, .d-who) { outline-offset: -2
   #menu .tt-design .c-foot > button { font-size: 12px; gap: 8px; }
   #menu .tt-design .c-fav svg { width: 13px; height: 13px; }
   #menu .tt-design .c-stage { top: 0; height: 100%; }
+  #menu .tt-design .c-main { --p: min(var(--s), 58vw / 985); --c-end: calc(var(--c-side) + var(--c-list)); }
   #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 58vw); aspect-ratio: 985 / 750; } /* (its face clear of the list) */
   #menu .tt-design .c-who { left: calc(var(--c-side) + var(--c-list) + 12px); bottom: max(8px, env(safe-area-inset-bottom)); min-height: 0; }
   /* (No room for the plate's first word beside a long section's name: its sign says it, and it is still read out.) */
