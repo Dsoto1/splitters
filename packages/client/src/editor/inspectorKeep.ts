@@ -11,6 +11,7 @@
  * the new one wins; the edit then commits as usual, against the rebuilt panel's (current) thing); and into the field
  * you had just gone to. A value saved with Enter lets the focus go, so the map's keys (Delete, Ctrl+Z) work on the map
  * again. `keepPresses` does the same for a press on a button or a list, and keeps a slider's panel until it is let go.
+ * An open list keeps its panel until it is shut.
  */
 
 /** What each field showed when the panel was built. */
@@ -50,14 +51,37 @@ function twinOf(el: HTMLElement): () => HTMLElement | null {
   };
 }
 
-/** The slider held down, as it was, and the panels to be built again once it is let go. */
-let held: { el: HTMLInputElement; from: string; twin: () => HTMLElement | null } | null = null;
+/** The slider held down or the list that is open, as it was, and the panels to be built again once it is let go or shut. */
+let held: { el: HTMLInputElement | HTMLSelectElement; from: string; twin: () => HTMLElement | null } | null = null;
 const waiting = new Map<HTMLElement, () => void>();
 
+/** Is it a list, and open? (No in a browser that can't tell.) */
+function isOpenList(el: Element | null | undefined): el is HTMLSelectElement {
+  try {
+    return el instanceof HTMLSelectElement && el.isConnected && el.matches(':open');
+  } catch {
+    return false;
+  }
+}
+
+/** A list is open as its panel is to be built again: held until it is shut. */
+function holdOpen(list: HTMLSelectElement): void {
+  held = { el: list, from: list.value, twin: twinOf(list) };
+  // (What is picked is saved by the list standing there afterwards: letGo.)
+  list.addEventListener('change', (e) => e.stopImmediatePropagation(), true);
+  const look = () => {
+    if (held?.el !== list) return;
+    if (isOpenList(list)) requestAnimationFrame(look);
+    else letGo();
+  };
+  requestAnimationFrame(look);
+}
+
 export function rebuildKeepingEdit(panel: HTMLElement, build: () => void): void {
-  // (A slider taken out of the page no longer follows the hand that holds it.)
-  if (held && panel.contains(held.el)) return void waiting.set(panel, build);
   const active = document.activeElement;
+  if (!held && isOpenList(active) && panel.contains(active)) holdOpen(active);
+  // (A slider taken out of the page no longer follows the hand that holds it, and a list shuts.)
+  if (held && panel.contains(held.el)) return void waiting.set(panel, build);
   // Asked for by a field that saves its value as it is left: the focus is still on its way to the next one. A frame later, then.
   const left = window.event?.type === 'change' ? window.event.target : null;
   if (isTyped(left) && left !== active && panel.contains(left)) return void requestAnimationFrame(() => rebuildKeepingEdit(panel, build));
@@ -91,9 +115,10 @@ export function rebuildKeepingEdit(panel: HTMLElement, build: () => void): void 
   else if (carry.start !== null) f.setSelectionRange(carry.start, carry.end);
 }
 
-/** The held slider is let go: the panels that waited are built, and the slider now standing in its place is set to where it was left. */
+/** The held slider is let go, or the open list shut: the panels that waited are built, and the one now standing in its place is set to where it was left. */
 function letGo(): void {
   const s = held;
+  if (isOpenList(s?.el)) return;
   held = null;
   if (!s || !waiting.size) return;
   // (What it would save itself goes by the map as it was when its panel was built.)
@@ -103,8 +128,12 @@ function letGo(): void {
     waiting.clear();
     for (const [panel, build] of builds) rebuildKeepingEdit(panel, build);
     const now = s.twin();
-    if (s.el.value === s.from || !(now instanceof HTMLInputElement) || now.disabled || now.value === s.el.value) return;
+    if (s.el.value === s.from || !(now instanceof HTMLInputElement || now instanceof HTMLSelectElement) || now.disabled || now.value === s.el.value) return;
+    // (A long list is filled when it is reached for: fillWhenOpened.)
+    if (now instanceof HTMLSelectElement) now.dispatchEvent(new Event('focus'));
+    const was = now.value;
     now.value = s.el.value;
+    if (now instanceof HTMLSelectElement && now.selectedIndex < 0) return void (now.value = was);
     for (const type of ['input', 'change']) now.dispatchEvent(new Event(type, { bubbles: true }));
   });
 }
