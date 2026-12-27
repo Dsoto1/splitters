@@ -58,26 +58,28 @@ function house({ cm = -15 as number | ((z: number) => number), cellar = false, w
   return ground ? { ...d, setPieces: d.setPieces!.map((p) => ({ ...p, ground })) } : d;
 }
 const block = (at: [number, number, number], size: [number, number, number], pitch?: number) => MapEntity.parse({ id: 'step', kind: 'block', position: at, yaw: 0, size, material: 'core.pbr_concrete', ...(pitch ? { pitch } : {}) });
-/** Whether somebody walks in at the house's door (no jump), and a bot finds its way in there, as the map is played. */
-function walkIn(d: MapDocument): { people: boolean; bots: boolean } {
+/** Whether somebody walks in at the house's door (no jump), and a bot finds its way in there, as the map is played; another door: its wall, which way is out of it, and its floor. */
+function walkIn(d: MapDocument, { wall, out, floor } = { wall: WALL_Z, out: -1, floor: 0 }): { people: boolean; bots: boolean } {
   const r = loadMap(serializeMap(d));
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
   const m = new Match(r.map, { ...DEFAULT_RULES['core.tdm']!, scoreLimit: 0, timeLimitSeconds: 0 }, 1);
   const me = m.addHuman('p')!;
   m.step();
-  const from = WALL_Z - 3;
+  const from = wall + 3 * out;
   const y = terrainHeightAt(r.map.terrain!, DOOR_X, from)!;
+  const inside = () => (wall - me.move.pos.z) * out;
   me.move = { ...me.move, pos: { x: DOOR_X, y: y + 0.03, z: from }, velY: 0, grounded: true };
-  for (let i = 1; i <= 240 && me.move.pos.z < WALL_Z + 1.5; i++) {
-    m.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: Math.atan2(DOOR_X - me.move.pos.x, 3), pitch: 0, buttons: 0 }]);
+  for (let i = 1; i <= 240 && inside() < 1.5; i++) {
+    m.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: Math.atan2(DOOR_X - me.move.pos.x, -3 * out), pitch: 0, buttons: 0 }]);
     m.step();
   }
-  const people = me.move.pos.z > WALL_Z + 1;
-  const path = m.nav!.findPath({ x: DOOR_X, y: y + 0.05, z: from }, { x: DOOR_X, y: 0.05, z: WALL_Z + 1.8 });
+  const people = inside() > 1;
+  const to = wall - 1.8 * out;
+  const path = m.nav!.findPath({ x: DOOR_X, y: y + 0.05, z: from }, { x: DOOR_X, y: floor + 0.05, z: to });
   const long = (path ?? []).reduce((a, p, i) => a + (i ? Math.hypot(p.x - path![i - 1]!.x, p.z - path![i - 1]!.z) : 0), 0);
   const end = path?.at(-1);
   m.destroy();
-  return { people, bots: !!end && long < 7 && Math.hypot(end.x - DOOR_X, end.z - (WALL_Z + 1.8)) < 1.2 };
+  return { people, bots: !!end && long < 7 && Math.hypot(end.x - DOOR_X, end.z - to) < 1.2 };
 }
 
 describe('doorway sills', () => {
@@ -119,6 +121,36 @@ describe('doorway sills', () => {
       expect(applyCommand(after, invertCommand(r.command)).entities).toEqual(d.entities);
       expect(issueFix(after, flagged(d)[0]!, coreCatalog, lib)!.run()).toMatchObject({ error: 'its doors can be walked through already' });
     }
+  });
+
+  it('a door in the far wall of a house with an odd number of bays is read as well (it was taken for one between two rooms: half its cell is open ground)', () => {
+    const d = house({ cm: -60 });
+    expect(flagged(d)).toHaveLength(1);
+    expect(flagged(done(d, openingCommand(d, { bay: [1, 2], side: 'N' }, 0, 'door')))).toHaveLength(2);
+    // Onto the neighbour's room it is an inner door still.
+    const both = done(d, roomCommand(d, { x0: 0, y0: 3, x1: 3, y1: 4 }, 0));
+    expect(flagged(done(both, openingCommand(both, { bay: [1, 2], side: 'N' }, 0, 'door')))).toHaveLength(1);
+  });
+
+  it('a door upstairs that opens on to a hill is read too: the walls under it draw the hill down as a cellar’s do; one over open air is a balcony’s', () => {
+    // Two storeys, the upper one's door in the north wall (z 8); the ground behind the house 15 cm under that floor, before it under the lower one.
+    const upstairs = (spacing: number, behind: number): MapDocument => {
+      const low = house({ spacing, cm: (z) => (z > 7.5 ? behind : -15) });
+      const d = done(low, roomCommand(low, { x0: 0, y0: 0, x1: 3, y1: 2 }, 1));
+      return done(d, openingCommand(d, { bay: [1, 2], side: 'N' }, 1, 'door'));
+    };
+    const door = { wall: 8, out: 1, floor: 4 };
+    for (const spacing of [1, 2]) {
+      const d = upstairs(spacing, 385);
+      expect({ spacing, named: flagged(d).length > 0 }).toEqual({ spacing, named: !walkIn(d, door).people });
+    }
+    const d = upstairs(2, 385);
+    expect(flagged(d)[0]!.message).toMatch(/the step up to it is 4\d cm, .*\. The ground dips along the wall: put a step there$/);
+    const r = issueFix(d, flagged(d)[0]!, coreCatalog, lib)!.run();
+    if ('error' in r) throw new Error(r.error);
+    const after = applyCommand(d, r.command);
+    expect([flagged(after), walkIn(after, door)]).toEqual([[], { people: true, bots: true }]);
+    expect(flagged(upstairs(2, -15))).toEqual([]);
   });
 
   it('where one step is too few it says to add steps, and offers no button that would only pile them up', () => {
