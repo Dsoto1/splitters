@@ -3,8 +3,8 @@
  * the killing shot's own mark is left out, and every player on a shared screen has the same marks.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FX_PROTECTED, type GameEvent } from '@tiletrigger/shared';
-import { HitMarks, protectedSlots } from '../src/game/hitMarks.ts';
+import { FX_PROTECTED, POWERUP_DAMAGE_BIT, POWERUP_OVERDRIVE_BIT, type GameEvent } from '@tiletrigger/shared';
+import { HitMarks, blockedSlots, protectedSlots } from '../src/game/hitMarks.ts';
 import { Hud } from '../src/game/hud.ts';
 
 const [ME, A, B, C] = [0, 3, 4, 5];
@@ -143,5 +143,23 @@ describe('spawn protection on a shared screen', () => {
     h.hitEvent({ ...(shot([0]) as Extract<GameEvent, { e: 'shot' }>), s: 1 }, 1, (s) => slots.has(s));
     h.settleHits(0);
     expect([...hit.on].sort()).toEqual(['on', 'shield']);
+  });
+});
+
+describe('a hit that Overdrive blocks (owner, 2026-12-27)', () => {
+  const players = [{ s: 0, pu: POWERUP_OVERDRIVE_BIT }, { s: 1, pu: 0 }, { s: 2, pu: POWERUP_DAMAGE_BIT }, { s: 3, pu: POWERUP_OVERDRIVE_BIT | POWERUP_DAMAGE_BIT }, { s: 4, pu: 0, fx: FX_PROTECTED }];
+  it('is on the list of those who take nothing, with the protected; other power-ups are not', () => {
+    expect([...blockedSlots(players)].sort()).toEqual([0, 3, 4]);
+    expect([...protectedSlots(players)], 'who is protected is as it was').toEqual([4]);
+  });
+  it('shows the ring to whoever fired, in any seat; one that hurts shows ticks; pellets on both say what got past', () => {
+    const blocked = blockedSlots(players);
+    for (const seat of [1, 2]) for (const [on, shown] of [[[0], 'shield'], [[3], 'shield'], [[5], 'body'], [[3, 5], 'body']] as const) {
+      const { h, hit } = hud();
+      h.hitEvent({ ...(shot([...on]) as Extract<GameEvent, { e: 'shot' }>), s: seat }, seat, (s) => blocked.has(s));
+      h.settleHits(0);
+      expect(hit.on.has('shield'), `${on} from ${seat}`).toBe(shown === 'shield');
+      expect(hit.on.has('on')).toBe(true);
+    }
   });
 });

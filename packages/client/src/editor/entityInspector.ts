@@ -819,7 +819,7 @@ export class EntityInspector {
             el.append(row(`${getProp(pr.model)?.displayName ?? pr.model} (${pr.id})`, c));
           }
         }
-        el.append(small('Points are metres from where the blocks are placed (point 1 is usually 0, 0, 0). Players standing on a carried block ride it; bots ride lifts that run by themselves. Props riding along are drawn only (their blocks collide); blocks moving faster than 4 m/s run over whoever is in the way. Logic: "Send mover", "Move mover to point", Enable/Disable (start, park), and the "Mover arrives" event.'));
+        el.append(small('Points are metres from where the blocks are placed (point 1 is usually 0, 0, 0). Players standing on a carried block ride it; bots ride lifts that run by themselves. Props riding along are drawn only (their blocks collide); blocks moving at 4 m/s or more run over whoever is in the way (a lift going up or down never does). Logic: "Send mover", "Move mover to point", Enable/Disable (start, park), and the "Mover arrives" event.'));
         break;
       }
       case 'spawn': {
