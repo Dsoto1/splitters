@@ -1621,11 +1621,9 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
 - **Diamond** keeps its shapes; **Off** hides all of it; an enemy's EMP hides all of it while the display is out.
 - **Reduce flashing:** nothing pops, the X fades where it is, the brackets ease in and out where they are. The flicker
   check has the marks in rapid fire, 15 hits a second (`hitmarks`, `hitsplit`; docs/LOOK.md).
-- **Known, not changed:** a target under spawn protection gives the shooter the ring and the ping, yet bleeds and thuds
-  like flesh in the world. The mark and the ping ask who is protected (`hitKind.ts` `tookByShield`); the blood
-  (`view.ts`, where a shot lands) and the body sounds (`SessionAudio.event`) ask only whether the round met a raised
-  shield (`SHIELD_ZONE`), and a protected body reports the ordinary zone.
-  Where, for whom, and a cure: docs/coordination/2026-12-27-hit-marks/spawn-protection.md.
+- **A hit under spawn protection looks like one on a raised shield** (2026-12-27; `game/hitLook.ts`, by `hitKind.ts`'s
+  rule): the strike's sparks and no blood, for rounds, projectile landings and blades, in every view of a split screen.
+  Decided as the message is read, not as the round lands. The flesh sound, the flinch and the shove are as they were
 - Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`.
 
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound

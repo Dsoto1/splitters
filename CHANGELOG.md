@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - New hit markers, told apart by shape: white ticks for a body hit, an amber chevron for the head, blue brackets for armour that part when it breaks, a gold ring for a shield, a red X for a kill. A hit just after a kill now shows at once, and in split screen every player has all of them, with the hit marker and crosshair you chose.
+- A shot, bolt or blade on somebody under spawn protection sparks as on a raised shield and draws no blood.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
