@@ -12154,7 +12154,8 @@ async function offlineFlow(browser) {
   const sizeWas = page.viewportSize();
   const barAt = () =>
     page.evaluate(() => {
-      const els = [...document.querySelectorAll('#map-bar h4, #map-lists button, #map-search, #map-filter')];
+      // (The filter's sign, not its button: that one reaches past the sign on every side, for a press.)
+      const els = [...document.querySelectorAll('#map-bar h4, #map-lists button, #map-search, #map-filter svg')];
       const middles = els.map((e) => ((r) => r.top + r.height / 2)(e.getBoundingClientRect()));
       const bar = document.getElementById('map-bar').getBoundingClientRect();
       return { width: innerWidth, n: els.length, apart: Math.round(Math.max(...middles) - Math.min(...middles)), inside: els.every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= bar.left - 1 && r.right <= bar.right + 1; }), columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
