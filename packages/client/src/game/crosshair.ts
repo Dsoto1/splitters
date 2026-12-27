@@ -30,12 +30,12 @@ export function saveCrosshair(setting: CrosshairSetting): void {
   applyCrosshair(setting);
 }
 
-/** Style the HUD crosshair element. */
+/** Style the crosshair of every player on the screen (docs/SPLIT_SCREEN.md, "Per seat": a guest's is the first player's until they have their own). */
 export function applyCrosshair(setting: CrosshairSetting = crosshairSetting()): void {
-  const el = document.getElementById('crosshair');
-  if (!el) return;
-  el.dataset.style = setting.style;
-  el.style.setProperty('--xh', setting.colour);
+  for (const el of document.querySelectorAll<HTMLElement>('#crosshair')) {
+    el.dataset.style = setting.style;
+    el.style.setProperty('--xh', setting.colour);
+  }
 }
 
 /** Hit-marker styles (Options): ticks, brackets and a ring by what was hit, the classic diamond, or none. */
