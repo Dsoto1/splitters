@@ -1,0 +1,100 @@
+import { MODE_LABELS, convergenceTiles, type CampaignData, type CampaignProgress, type GameMode } from '@tiletrigger/shared';
+import { el } from '../setupControls.ts';
+import type { MissionMap, Someone } from './atlas.ts';
+import { sealedBy, type Mission, type Place } from './atlasData.ts';
+import { emblem } from './atlasSigns.ts';
+import { portrait, sign } from './parts.ts';
+
+/**
+ * Story's sectors as rows (atlas.ts): a sector a row, its missions as cards, at its end the convergence nobody has found yet; one found has a row of its
+ * own between its two sectors. What is said comes from atlasData.ts: of a sealed mission its number and no more.
+ */
+export type Lane = { place: Place; /** Convergences of this sector still to find, or that it has none: one looks like the other. */ unknown: number; /** A convergence's two sectors. */ of: readonly string[] };
+
+/** The rows in their order: the sectors' own, each convergence found directly over the later one of its two. */
+export function lanes(data: CampaignData, progress: CampaignProgress, all: readonly Place[]): Lane[] {
+  const placeOf = (id: string) => all.find((p) => p.id === id)!;
+  const found = data.convergences.filter((c) => progress.convergences.includes(c.id));
+  const lastOf = (ids: readonly string[]) => data.sectors.filter((s) => ids.includes(s.id)).at(-1)?.id;
+  return data.sectors.flatMap((s) => [
+    ...found.filter((c) => lastOf(c.sectors) === s.id).map((c): Lane => ({ place: placeOf(c.id), unknown: 0, of: c.sectors })),
+    { place: placeOf(s.id), unknown: convergenceTiles(data, progress, s.id).filter((t) => 'unknown' in t).length, of: [] },
+  ]);
+}
+
+/** Where the characters a win unlocks stand: on the mission's own card, or together at the row's end (the draft shows both; the owner picks one). */
+export type UnlocksAt = 'cards' | 'end';
+
+export interface RowsOptions {
+  data: CampaignData;
+  progress: CampaignProgress;
+  all: readonly Place[];
+  at: { place: Place; mission: Mission };
+  unlocks: UnlocksAt;
+  map(key: string): MissionMap | null;
+  mode(m: Exclude<Mission, { state: 'locked' }>): GameMode;
+  someone(look: string): Someone;
+  /** `again`: the chosen one, pressed once more by a key or the controller. */
+  choose(p: Place, m: Exclude<Mission, { state: 'locked' }>, again: boolean): void;
+}
+
+const two = (n: number): string => String(n).padStart(2, '0');
+export const cardId = (p: Place, n: number): string => `story-mission-${p.id}-${n}`;
+
+export function sectorRows(o: RowsOptions): HTMLElement {
+  const rows = lanes(o.data, o.progress, o.all);
+  const nameOf = (id: string) => o.all.find((p) => p.id === id)!.name;
+  const joined = new Set(rows.flatMap((r) => r.of));
+  const faces = (ids: readonly string[]) => ids.map((id) => o.someone(id)).map((w) => Object.assign(portrait(w.picture), { title: w.name }));
+
+  const card = (p: Place, m: Mission) => {
+    const on = p === o.at.place && m === o.at.mission;
+    if (m.state === 'locked') {
+      const b = el('button', { type: 'button', class: 't-mission locked', id: cardId(p, m.n), ariaLabel: `Mission ${m.n}, sealed. ${sealedBy(m.n)}` }, el('span', { class: 't-state' }, el('span', { textContent: two(m.n) }), el('span', { textContent: 'Sealed' })), sign('lock'), el('em', { textContent: sealedBy(m.n) }));
+      b.setAttribute('aria-disabled', 'true');
+      return b;
+    }
+    const map = o.map(m.map);
+    const word = m.state === 'done' ? 'Won' : 'Current';
+    const name = map?.name ?? m.map;
+    const b = el(
+      'button',
+      { type: 'button', class: `t-mission ${m.state}${on ? ' on' : ''}`, id: cardId(p, m.n), ariaLabel: `${p.name}, mission ${m.n}, ${word.toLowerCase()}: ${name}` },
+      ...(map?.picture ? [el('img', { class: 't-shot', alt: '', decoding: 'async', src: map.picture })] : []),
+      el('span', { class: 't-state' }, el('span', { textContent: two(m.n) }), el('span', { textContent: word }), ...(m.state === 'done' ? [sign('check')] : [])),
+      ...(o.unlocks === 'cards' && m.unlocks.length ? [el('span', { class: `t-faces${m.state === 'done' ? '' : ' to-come'}` }, ...faces(m.unlocks.slice(0, 2)), ...(m.unlocks.length > 2 ? [el('i', { textContent: `+${m.unlocks.length - 2}` })] : []))] : []),
+      el('span', { class: 't-plays' }, el('small', { textContent: MODE_LABELS[o.mode(m)] }), el('b', { textContent: name })),
+    );
+    b.setAttribute('aria-pressed', String(on));
+    b.addEventListener('click', (e) => o.choose(p, m, on && e.detail === 0));
+    return b;
+  };
+
+  const end = ({ place: p, unknown, of }: Lane) => {
+    const unknowns = Array.from({ length: unknown }, () => el('div', { class: 't-unknown', title: 'The database can’t see that logged event yet' }, el('b', { textContent: '?', ariaHidden: 'true' }), el('span', { textContent: 'Unknown' }), el('small', { textContent: 'Not logged yet' })));
+    const led = joined.has(p.id) ? [el('div', { class: 't-led' }, sign('check'), el('span', { textContent: 'Convergence found' }))] : [];
+    const both = of.length ? [el('div', { class: 't-led of' }, el('span', { textContent: of.map(nameOf).join(' × ') }))] : [];
+    if (o.unlocks === 'cards') return [...unknowns, ...led, ...both];
+    // (Every mission unlocks somebody: a place for each still to win, and who they are only once their mission is open and won.)
+    const won = p.missions.flatMap((m) => (m.state === 'done' ? m.unlocks : []));
+    const open = p.missions.filter((m) => m.state !== 'done').length;
+    return [...unknowns, ...led, ...both, el('div', { class: 't-earned' }, el('small', { textContent: won.length ? `Unlocked ${won.length}` : 'Unlocks' }), el('span', { class: 't-faces' }, ...faces(won), ...Array.from({ length: open }, () => el('i', { textContent: '?' }))))];
+  };
+
+  return el(
+    'div',
+    { class: `t-lanes by-${o.unlocks}` },
+    ...rows.map((r) => {
+      const p = r.place;
+      const lane = el(
+        'section',
+        { class: `t-lane${r.of.length ? ' conv' : ''}${p === o.at.place ? ' on' : ''}`, id: r.of.length ? `story-conv-${p.id}` : `story-sector-${p.id}`, ariaLabel: `${p.name}, ${p.won} of ${p.missions.length} won` },
+        el('div', { class: 't-lane-head' }, emblem(p.kind), el('small', { textContent: p.era }), el('b', { textContent: p.name }), el('span', { class: 'story-status', textContent: `${p.won} / ${p.missions.length} ${r.of.length ? 'won' : 'repaired'}` })),
+        el('div', { class: 't-cards' }, ...p.missions.map((m) => card(p, m))),
+        el('div', { class: 't-end' }, ...end(r)),
+      );
+      lane.dataset.place = p.id;
+      return lane;
+    }),
+  );
+}
