@@ -13,7 +13,7 @@ import { MAX_MAP_SET_PIECE_DEFS, type BuildingData, type MapDocument, type Rotat
 import { bakedTerrain, reseated, seatAt, snapHeight, structureDatum } from '../map/structureGround.ts';
 import { buildingDefinition, buildingRefusal, derivationOf, isBuilding, rulesAgeOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
-import { structureCopies, withCopyLook } from './buildTool.ts';
+import { mapThingsRaised, structureCopies, withCopyLook } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { newId } from './ids.ts';
 import { checkSetPiecePlacement } from './setPieceEdit.ts';
@@ -98,7 +98,7 @@ const placementOf = (doc: MapDocument, id: string) => (doc.setPieces ?? []).find
  */
 export const standsAtAnyHeight = (def: SetPieceDefinition | undefined): boolean => !!def && !def.parts.some((p) => p.kind === 'tile');
 
-/** Change a copy's seat (Snap average / lowest, or Free at a height): one undo step. */
+/** Change a copy's seat (Snap average / lowest, or Free at a height), what is in it going up or down with it: one undo step. */
 export function seatCommand(doc: MapDocument, id: string, seat: StructureSeat, datum?: number, library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
   const p = placementOf(doc, id);
   if (!p) return { error: `no copy ${id}` };
@@ -108,7 +108,20 @@ export function seatCommand(doc: MapDocument, id: string, seat: StructureSeat, d
     // (Snap reads the ground under a building's bays, and only a building follows the ground from then on.)
     if (seat.mode === 'snap') return { error: 'only a building snaps to the ground: give it a height' };
   }
-  return updateOne(doc, p, withSeat(doc, p, def, seat, datum), library);
+  const seated = withSeat(doc, p, def, seat, datum);
+  const r = updateOne(doc, p, seated, library);
+  return 'error' in r ? r : withWhatIsIn(doc, r, [p], [seated], library);
+}
+
+/** A command that gives buildings (`was`) other heights (`now`), with the map's own things that go up or down with their floors (buildTool.ts mapThingsRaised) in the same step; `doc`: the map they stand on before it. */
+function withWhatIsIn(doc: MapDocument, cmd: EditCommand, was: readonly SetPiecePlacement[], now: readonly SetPiecePlacement[], library: SetPieceLibrary): EditCommand {
+  const pieces = piecesFor(doc, library);
+  const risen = was.flatMap((placement, i) => {
+    const def = pieces.get(placement.piece);
+    return isBuilding(def) ? [{ b: { placement, def }, rise: structureDatum(now[i]!) - structureDatum(placement) }] : [];
+  });
+  const things = mapThingsRaised(doc, risen, library);
+  return things ? { kind: 'batch', commands: [cmd, things] } : cmd;
 }
 
 /** Change how the ground meets a copy (Fit, Cut, Leave): one undo step. */
@@ -155,11 +168,12 @@ export function reseatCommand(doc: MapDocument, library: SetPieceLibrary = built
   return before.length ? { kind: 'updateSetPieces', before, after } : null;
 }
 
-/** A command with the Snap copies it moves the ground under (or moves, turns, re-shapes) re-seated, in the same undo step. */
+/** A command with the Snap copies it moves the ground under (or re-shapes) re-seated, and what is in them gone up or down with them, in the same undo step. */
 export function withStructuresReseated(doc: MapDocument, cmd: EditCommand, library: SetPieceLibrary = builtInSetPieces()): EditCommand {
   if (!doc.setPieces?.some((p) => p.seat?.mode === 'snap')) return cmd;
-  const r = reseatCommand(applyCommand(doc, cmd), library);
-  return r ? { kind: 'batch', commands: [cmd, r] } : cmd;
+  const after = applyCommand(doc, cmd);
+  const r = reseatCommand(after, library);
+  return r?.kind === 'updateSetPieces' ? { kind: 'batch', commands: [cmd, withWhatIsIn(after, r, r.before, r.after, library)] } : cmd;
 }
 
 // ---------------------------------------------------------------- Make unique (docs/MAPMAKER_BLOCKS.md 1.2, landing 2)

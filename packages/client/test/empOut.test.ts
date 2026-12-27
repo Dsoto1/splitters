@@ -121,20 +121,23 @@ describe('the display goes and comes back', () => {
 });
 
 describe('hit markers', () => {
+  type Mark = ReturnType<typeof el> & { dataset: Record<string, string>; offsetWidth: number };
   const hud = (out: boolean) => {
-    const mark = { ...el(), dataset: {} as Record<string, string>, offsetWidth: 0 };
+    const [mark, kill, part] = [0, 1, 2].map(() => ({ ...el(), dataset: {} as Record<string, string>, offsetWidth: 0 })) as [Mark, Mark, Mark];
     vi.stubGlobal('window', { setTimeout: () => 1 });
     vi.stubGlobal('clearTimeout', () => undefined);
-    const h = Object.create(Hud.prototype, { hitmarker: { value: mark }, hitTimer: { value: 0, writable: true }, emp: { value: { out } } }) as Hud;
-    return { h, mark };
+    const h = Object.create(Hud.prototype, { hitmarker: { value: mark }, killmarker: { value: kill }, breakmarker: { value: part }, emp: { value: { out } } }) as Hud;
+    return { h, mark, kill, part };
   };
   it('E1, E19: no hit marker and no kill mark while it is gone; both as always otherwise', () => {
     for (const out of [true, false]) {
-      const { h, mark } = hud(out);
+      const { h, mark, kill, part } = hud(out);
       h.hit('head');
       expect(mark.on.has('on')).toBe(!out);
       h.killConfirm(2);
-      expect(mark.on.has('kill')).toBe(!out);
+      expect(kill.on.has('on')).toBe(!out);
+      h.armorBreak();
+      expect(part.on.has('on')).toBe(!out);
     }
   });
 });

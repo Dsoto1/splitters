@@ -21,6 +21,7 @@ import { borderRect, hasBorder } from './border.ts';
 import { botHintIssues } from './botHints.ts';
 import { floatingProps, supportBoxes, terrainUnderFloors, withGroundAsPlayed } from './settle.ts';
 import { hangingLadders } from './ladderFeet.ts';
+import { railedLadders } from './ladderHeads.ts';
 import { LADDER_FOOT } from '../sim/movement.ts';
 import { carryReleaseOverCategoryPick, carryReleaseOverGroundLayers, migrateMapDocument, MapMigrationError, withOldGroundEncoding } from './migrate.ts';
 import { MapDocument, type MapEntity } from './schema.ts';
@@ -546,6 +547,15 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
       severity: 'warning',
       code: 'ladder.foot_high',
       message: `${l.id.startsWith('sp_') ? 'a ladder of this structure' : l.id}: ${l.gap === null ? 'there is nothing to stand on in front of its foot' : `its foot hangs ${l.gap} m over the floor in front of it, and players walk onto a ladder from at most ${LADDER_FOOT} m under it`}`,
+      targetId: l.id,
+    });
+  }
+  for (const l of railedLadders(map, stands)) {
+    const part = (id: string, words: string): string => (id.startsWith('sp_') ? words : id);
+    issues.push({
+      severity: 'warning',
+      code: 'ladder.head_railed',
+      message: `${part(l.id, 'a ladder of this structure')}: ${part(l.by, 'a part of a structure')} stands between its head and the floor there, so nobody can step onto it from above; leave an opening 1.8 m wide in it at the ladder`,
       targetId: l.id,
     });
   }
