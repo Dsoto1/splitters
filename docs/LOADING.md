@@ -511,7 +511,9 @@ came nor failed (a connection gone quiet; over HTTP/2 every request is on the
 same one) Home stayed away for as long as that lasted, with nothing but the
 line that it takes longer ("When a screen doesn't load" below). The menu had
 always been open to this, long before its loading screen changed; it showed in
-4 of 28 measured first visits. Now Home comes without them; Characters and the
+4 of 28 measured first visits. In those the server had handed every answer over
+and the page never got them; which side lost them is unexplained, so the limit
+is what helps, not a cure. Now Home comes without them; Characters and the
 Armory say "Loading…" until they are there, and the scene fades in when it
 comes, with nothing on the page moving and nothing started twice. A file that
 fails says so at once, as before. Checked in `firstlaunch`, with both files
