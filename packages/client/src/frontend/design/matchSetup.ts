@@ -233,6 +233,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       sheet.refresh(p, besides.about);
 
       const parts = setupTabs(p, besides, state);
+      const along = body.querySelector('.d-modes')?.scrollLeft ?? 0;
       body.replaceChildren(
         ...o.tabs.map((t) => {
           const pane = el('div', { class: `setup-pane pane-${t.id}`, id: t.pane, role: 'tabpanel', hidden: t.id !== o.tab() }, ...parts.panes[t.id]);
@@ -248,11 +249,21 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         under.replaceChildren(parts.more);
         if (under.parentElement !== panel.parentElement) panel.after(under);
       } else under.remove();
-      const still = () => ((body.scrollTop = o.scroll.at()), more());
+      const still = () => ((body.scrollTop = o.scroll.at()), more(), inLine(body.querySelector('.d-modes'), along));
       if (panel.isConnected) still();
       else requestAnimationFrame(still);
     },
   };
+}
+
+/** The modes are one line that scrolls on a phone on its side: it stays where it was, as far as the mode picked shows. */
+function inLine(row: HTMLElement | null, at: number): void {
+  const on = row?.querySelector('.on');
+  if (!row || !on) return;
+  row.scrollLeft = at;
+  const [r, b] = [row.getBoundingClientRect(), on.getBoundingClientRect()];
+  if (b.left < r.left + 12) row.scrollLeft += b.left - r.left - 12;
+  else if (b.right > r.right - 12) row.scrollLeft += b.right - r.right + 12;
 }
 
 /** A character's name breaks after a word that can stand alone ("Balam", never "Sgt."): the card shows its first line. */

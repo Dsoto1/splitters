@@ -308,6 +308,16 @@ it('the modes the map plays are one press each under the one picked, in the same
   expect(row(['core.tdm'], 'core.tdm')).toBeNull();
 });
 
+it('Q and E step the modes as they stand on the page, whatever order the map has them in', () => {
+  const plays = { ...map('sandgate'), modes: ['core.ctf', 'core.deathmatch', 'core.koth', 'core.tdm'] };
+  const setMode = vi.fn();
+  const step = (mode: GameMode, dir: 1 | -1) => {
+    (Object.assign(Object.create(screens), { screen: 'play', currentMap: () => plays, setup: { mode }, setMode }) as { cycle(dir: 1 | -1): void }).cycle(dir);
+    return setMode.mock.lastCall?.[0];
+  };
+  expect([step('core.deathmatch', 1), step('core.tdm', 1), step('core.koth', 1), step('core.deathmatch', -1)]).toEqual(['core.tdm', 'core.ctf', 'core.deathmatch', 'core.koth']);
+});
+
 it("Even teams is a box on Your team's line; on a phone held upright each has a line", () => {
   const p = () => worded(1, 'core.tdm', { teams: [8, 8] }, { kit: parts.DESIGN_KIT });
   const wide = firstTab(p());
