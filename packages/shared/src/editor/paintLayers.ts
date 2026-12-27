@@ -16,9 +16,10 @@ import { blockDoorwayPieces } from '../map/blockDoorways.ts';
 import { visibleFaces, type RenderFace } from '../map/faces.ts';
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
-import { SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
+import { MAX_HELD_ADDRESSES, SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
+import { heldByAddress } from './buildTool.ts';
 import { expandSetPieces, piecesFor, placementPack, setPieceParts, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from '../map/setPieces.ts';
 import { faceSlot, resolveSurface, styleKey, type ResolvedStyle } from '../map/surfaces.ts';
 import { cellGround, cellPainted, groundBase, groundIndex, groundThemeDef, terrainGroundTheme, type TerrainData } from '../map/terrain.ts';
@@ -276,14 +277,16 @@ const asStyle = (s: ResolvedStyle): SurfaceStyle => ({ material: s.material.id, 
  * step. Not kept: that a building had no trim, where the old theme has no style and the new one's gives some; and the
  * frames of openings in built walls (ThemeChangeImpact.framesFollow; the dialog says so).
  *
+ * `refused`: why a map with it wouldn't open again (a copy's paint past what the format takes: no building gets there).
  * `approximate`: unpainted blocks whose faces showed two theme materials (a block's top is the theme's floor, its
  * sides the underside): a block is one material, so each keeps the one it shows most (a slab its top, a wall its sides).
  */
-export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?: readonly WorldBox[]): { command: EditCommand; approximate: string[] } {
+export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?: readonly WorldBox[]): { command: EditCommand; approximate: string[]; refused?: string } {
   library = withMapLooks(doc, library);
   const { before, drawn } = compare(doc, library, to, boxes);
   const newDoc = withTheme(doc, to);
   const approximate: string[] = [];
+  let refused: string | undefined;
   const commands: EditCommand[] = [];
 
   // The map's own tiles: each slot that follows the theme and would change, pinned (the floor first: a roof follows it).
@@ -380,6 +383,9 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
       painted = true;
     }
     if (painted) next = { ...next, overrides: { ...next.overrides, paint: Object.fromEntries(Object.entries(paint).sort(([a], [b]) => Number(a) - Number(b))) } };
+    // (v80) A building's by address: the numbers after a wall it shares move when the copy beside it goes or comes.
+    if (painted) next = heldByAddress(doc, pieces, next);
+    if (Object.keys(next.overrides?.paint ?? {}).length > MAX_HELD_ADDRESSES) refused = `${def.displayName} has more parts than one copy can hold paint for: Make unique, or give it a style, then change the theme`;
     if (next !== p) {
       piecesBefore.push(p);
       piecesAfter.push(next);
@@ -387,7 +393,7 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
   }
   if (piecesBefore.length) commands.push({ kind: 'updateSetPieces', before: piecesBefore, after: piecesAfter });
   commands.push({ kind: 'setTheme', before: doc.classicStructure.theme, after: to });
-  return { command: { kind: 'batch', commands }, approximate };
+  return { command: { kind: 'batch', commands }, approximate, ...(refused ? { refused } : {}) };
 }
 
 // ---------------------------------------------------------------- the cursor's chain

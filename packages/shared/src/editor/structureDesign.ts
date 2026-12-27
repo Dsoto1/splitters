@@ -11,6 +11,7 @@
 import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf, thingNumbers } from './building.ts';
 import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, madeAnew, mergeCommand, onGroundOutside, mapThingsRaised, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
+import { ownMoved, withoutSame } from './ownChanges.ts';
 import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
 import { levelName, newMapDocument } from './operations.ts';
 import { newTerrain } from '../map/terrain.ts';
@@ -483,7 +484,9 @@ export function saveStructureCommand(
     const held = withCopyLook(map, opts.prev!);
     const restyled = (building.style ?? null) !== (held.building.style ?? null);
     const roles = SET_PIECE_ROLES.filter((r) => JSON.stringify(building.roles?.[r] ?? null) !== JSON.stringify(held.building.roles?.[r] ?? null));
-    const after = held.copies.map((p) => reseated(map.terrain, { ...onPlinth(copyInPlace(ownLookOff(p, restyled, roles), was, def, opts.moved), was, def), piece: def.id }, def));
+    // (What one copy holds of its own stays with it, on the same walls: they are counted from the origin.)
+    const own = (p: SetPiecePlacement) => withoutSame(ownMoved(ownLookOff(p, restyled, roles), -opts.moved[0], -opts.moved[1]), building);
+    const after = held.copies.map((p) => reseated(map.terrain, { ...onPlinth(copyInPlace(own(p), was, def, opts.moved), was, def), piece: def.id }, def));
     commands.push({ kind: 'updateSetPieces', before: copies, after }, ...onPlinthToo(map, was, def, copies, after));
   }
   const looks = mapLooksCommand(map, { setPieces: map.setPieces, setPieceDefs: defsAfter }, opts.looks);
@@ -500,7 +503,7 @@ export function saveStructureCommand(
 /**
  * "Update to rev N": the map's copy of a structure replaced by the library's newer one (its copies stay where they are,
  * but for the height of a plinth it has gained or lost,
- * and what they hold by part number stays on its parts: withCopyPaint), the styles of your own it names brought along
+ * and what they hold of their own stays with them on its parts: withCopyPaint), the styles of your own it names brought along
  * from `looks` (your library's) where the map hasn't got them.
  */
 export function updateStructureCommand(map: MapDocument, from: Built, looks: Iterable<SetPieceLookDef> = []): EditCommand | { error: string } {
@@ -508,14 +511,12 @@ export function updateStructureCommand(map: MapDocument, from: Built, looks: Ite
   const was = defsBefore?.find((d) => d.id === from.id);
   if (!was) return { error: `${from.displayName} is not in this map` };
   const copies = structureCopies(map, from.id);
-  const held = isBuilding(was) ? withCopyPaint(map, was, undefined, from.building) : { building: from.building, copies };
-  const next: Built =
-    held.building === from.building ? from : ({ ...from, ...buildingDefinition(from.id, from.displayName, madeAnew(from, held.building)), family: from.family, category: from.category, packs: from.packs, ...(from.roles ? { roles: from.roles } : {}) } as Built);
-  const defsAfter = defsBefore!.map((d) => (d.id === from.id ? next : d));
+  const defsAfter = defsBefore!.map((d) => (d.id === from.id ? from : d));
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   if (copies.length) {
-    const after = held.copies.map((p) => reseated(map.terrain, onPlinth(copyInPlace(p, was, next), was, next), next));
-    commands.push({ kind: 'updateSetPieces', before: copies, after }, ...onPlinthToo(map, was, next, copies, after));
+    const held = isBuilding(was) ? withCopyPaint(map, was) : copies;
+    const after = held.map((p) => reseated(map.terrain, onPlinth(copyInPlace(p, was, from), was, from), from));
+    commands.push({ kind: 'updateSetPieces', before: copies, after }, ...onPlinthToo(map, was, from, copies, after));
   }
   const brought = bringLooksCommand(map, from, looks);
   if (brought && 'error' in brought) return brought;

@@ -7,7 +7,7 @@ import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { MapDocument } from '../map/schema.ts';
 import { BAY, bayKey, ceilingBays, edgeAt, gridEdgeOf, mapBayAt, mapBayCentre, mapBayCornerAt, mapBayEdgeAt, parseBay, stairBays, stairwells } from './building.ts';
-import { buildingAt, buildingsOn, eraseCommand, mirroredAt, postAt, sideToFrame, toMap, type EraseTarget, type MapEdge, type PlacedBuilding } from './buildTool.ts';
+import { buildingAt, buildingsOn, edgeDrawn, eraseCommand, mirroredAt, postAt, sideToFrame, storeyHere, toMap, type EraseTarget, type MapEdge, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 
 /** How near a bay's edge (metres) the point is on its wall; near two edges, on its corner's post. */
@@ -21,11 +21,15 @@ export function edgeStyleAt(doc: MapDocument, edge: MapEdge, level: number, libr
     [edge.bay[0], edge.bay[1], edge.side],
     [edge.bay[0] + dx, edge.bay[1] + dy, opposite[edge.side]],
   ] as const) {
-    const hit = buildingAt(doc, x, y, level, library) ?? mirroredAt(doc, [[x, y]], level, library);
+    const plain = buildingAt(doc, x, y, level, library);
+    const hit = plain ?? mirroredAt(doc, [[x, y]], level, library);
     if (!hit) continue;
+    // (Two that stand side by side: the one whose wall one sees.)
+    const drawn = plain && edgeDrawn(doc, edge, level, library);
     const own = sideToFrame(hit.b.placement, s);
-    const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.b.placement.mirror && (own === 'E' || own === 'W') ? opposite[own] : own);
-    const style = edgeAt(hit.storey, new Set(hit.storey.bays), g).style;
+    const g = drawn ? gridEdgeOf(drawn.bay[0], drawn.bay[1], drawn.side) : gridEdgeOf(hit.bay[0], hit.bay[1], own === 'E' || own === 'W' ? opposite[own] : own);
+    const st = storeyHere(drawn ?? { b: hit.b, st: hit.storey });
+    const style = edgeAt(st, new Set(st.bays), g).style;
     return style === 'none' ? null : style;
   }
   return null;
@@ -66,7 +70,7 @@ export function buildingPartAt(
   if (hit?.storey.decks?.some((d) => d.bay === bayKey(hit.bay[0], hit.bay[1]))) return { kind: 'deck', bay };
   // No floor here (taken out, or a stairwell): the ceiling over it.
   if (hit && inner === 'floor' && !hasFloor(hit, bayKey(hit.bay[0], hit.bay[1]))) {
-    if (ceilingBays(hit.storey, new Set(hit.storey.bays), hit.b.def.building.roof !== 'none').has(bayKey(hit.bay[0], hit.bay[1]))) return { kind: 'ceiling', bay };
+    if (ceilingBays(storeyHere({ b: hit.b, st: hit.storey }), new Set(hit.storey.bays), hit.b.def.building.roof !== 'none').has(bayKey(hit.bay[0], hit.bay[1]))) return { kind: 'ceiling', bay };
   }
   return { kind: inner, bay };
 }

@@ -1485,6 +1485,13 @@ export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeSty
 const StyleId = z.string().regex(/^[a-z0-9_]{2,40}$/);
 /** (Format v69) a derived building part's address: `<storey>:<what>:<where>`, with `#n` for the nth part made there. */
 export const PartAddress = z.string().regex(/^-?\d{1,2}:[a-z]{2,8}:[a-zA-Z0-9,.-]{1,24}(#\d{1,3})?$/);
+/**
+ * (Format v80) The most addresses a building, or one copy of it, may hold paint on, and leave out: more than any building
+ * has. (At most 1,024 parts, 17 of them slabs of at most 1,024 bays, each bay an address of its own: under 18,500.)
+ */
+export const MAX_HELD_ADDRESSES = 32_768;
+const fewEnough = (r: Record<string, unknown>): boolean => Object.keys(r).length <= MAX_HELD_ADDRESSES;
+const TOO_MANY = `at most ${MAX_HELD_ADDRESSES} painted parts and bays`;
 /** (Format v80) the number a building's own prop or light goes by (BuildingData `things`), and the highest there is. */
 export const MAX_THING_NUMBER = 9999;
 const ThingRef = z.number().int().min(1).max(MAX_THING_NUMBER);
@@ -1504,6 +1511,19 @@ export type BuildingDoor = z.infer<typeof BuildingDoor>;
  */
 export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner').optional(), door: BuildingDoor.optional() })]);
 export type BuildingEdge = z.infer<typeof BuildingEdge>;
+/** The edge styles a door hangs in: a doorway with a leaf of its own (editor/building.ts DOOR_LEAF). */
+export const DOOR_EDGE_STYLES = ['door', 'door_arched'] as const;
+const OWN_EDGE_STYLES = BUILDING_EDGE_STYLES.filter((s) => !(DOOR_EDGE_STYLES as readonly string[]).includes(s)) as unknown as readonly [BuildingEdgeStyle, ...BuildingEdgeStyle[]];
+/**
+ * (Format v80; docs/MAPMAKER_BLOCKS.md 1.3) What stands on a bay side of one copy of a structure alone, whatever the others
+ * have there: `wall`, an opening, or `open` (nothing). `inner`: a side between two of the building's bays; without it an
+ * outer one. (The key alone doesn't tell: a room added beside it makes an outer side an inner one, and the copy's
+ * change then has no wall any more.) Never a door: its number in play must be nobody else's.
+ */
+export const OwnEdge = z.union([z.enum(OWN_EDGE_STYLES), z.object({ style: z.enum(OWN_EDGE_STYLES), anchor: z.literal('corner').optional(), inner: z.literal(true).optional() })]);
+export type OwnEdge = z.infer<typeof OwnEdge>;
+/** (Format v80) The most walls and openings one copy may hold of its own: more than a building can have (1,024 parts, taken out and put in). */
+export const MAX_OWN_EDGES = 4096;
 /**
  * Stair kinds. (MapMaker 2b, fitted stairs) each fits a socket of bays: straight, ramp, L and U a 1 × 2-bay socket (the
  * bottom bay and the next in `dir`), spiral and ladder one bay. Where it arrives: straight and ramp straight on past the
@@ -1632,9 +1652,9 @@ export const BuildingData = z.object({
    * writes it into the parts, so a reader that knows only parts plays it. A floor, ceiling or roof slab is painted a
    * bay at a time: a slab splits only where its bays' paint differs.
    */
-  paint: z.record(PartAddress, SurfaceStyle).optional(),
+  paint: z.record(PartAddress, SurfaceStyle).refine(fewEnough, TOO_MANY).optional(),
   /** (Format v69) parts left out, by address: derivation makes none there. */
-  hide: z.array(PartAddress).max(1024).optional(),
+  hide: z.array(PartAddress).max(MAX_HELD_ADDRESSES).optional(),
   roof: z.enum(ROOF_KINDS).default('flat'),
   /** (Format v63) the look of the posts that come by themselves where walls meet (absent: from the style, else square); `none`: no posts but the ones put there by hand. */
   posts: z.enum(['none', ...POST_LOOKS] as const).optional(),
@@ -1753,14 +1773,25 @@ export const SetPiecePlacement = z.object({
    * Small per-placement tweaks: a role's value, parts left out (by index), and (format v41) paint on single parts by
    * index: a tile part's surfaces (`{ "walls": … }`) or a block part's material (`{ "material": …, "tint": … }`). Paint
    * wins over the role and the look (MapMaker's Structure paint, "This surface only"). And (format v42) the piece's
-   * options it sets (`{ "doors": "slim" }`). (Format v80) A building's part is left out by its address, which no other
-   * change moves (`0:thing:2`, its second prop or light); by its number still in maps from before.
+   * options it sets (`{ "doors": "slim" }`).
+   *
+   * (Format v80; docs/MAPMAKER_BLOCKS.md 1.3) What a copy of a structure holds of its own ("Only this copy"): walls and
+   * openings by storey and bay side (`edges`), paint and parts left out by the part's address, as the building holds
+   * its own (BuildingData `paint`, `hide`). They count over the building's; one whose wall or part is gone does nothing.
+   * Part numbers on a building are from maps before v80 (they move as its walls change).
    */
   overrides: z
     .object({
       roles: SetPieceRoleValues.optional(),
-      hide: z.array(z.union([z.number().int().min(0).max(1023), PartAddress])).max(1024).optional(),
-      paint: z.record(z.string().regex(/^(0|[1-9]\d{0,3})$/, 'part indices: "0" to "1023"'), z.union([SurfaceStyle, TileSurfaces])).optional(),
+      hide: z.array(z.union([z.number().int().min(0).max(1023), PartAddress])).max(MAX_HELD_ADDRESSES).optional(),
+      paint: z
+        .record(z.string().regex(/^((0|[1-9]\d{0,3})|-?\d{1,2}:[a-z]{2,8}:[a-zA-Z0-9,.-]{1,24}(#\d{1,3})?)$/, 'a part\'s number ("0" to "1023") or its address ("0:wall:h0,0")'), z.union([SurfaceStyle, TileSurfaces]))
+        .refine(fewEnough, TOO_MANY)
+        .optional(),
+      edges: z
+        .record(z.string().regex(/^(0|-?[1-8])$/, 'a storey: "0", "1", "-1"'), z.record(BayEdgeKey, OwnEdge))
+        .refine((r) => Object.values(r).reduce((n, o) => n + Object.keys(o).length, 0) <= MAX_OWN_EDGES, `at most ${MAX_OWN_EDGES} walls and openings of its own`)
+        .optional(),
       /** (Format v42) the piece's options this placement sets (its `options`; one left out is its first choice). */
       options: z.record(SetPieceOptionName, SetPieceOptionValue).optional(),
     })

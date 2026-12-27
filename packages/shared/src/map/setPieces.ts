@@ -19,7 +19,8 @@
  * turned, a block's roll negated, and an untilted block turned a quarter keeps its yaw with its width and depth
  * swapped (it stays axis-aligned). Props are placed mirrored in position and facing, not in shape.
  */
-import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
+import { edgesLeftToNeighbours } from '../editor/buildingJoins.ts';
+import { isAddress, pieceWith } from '../editor/ownChanges.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
 import { doorwaysReversed } from './blockDoorways.ts';
@@ -454,7 +455,8 @@ export function copyLook(p: SetPiecePlacement, def: SetPieceDefinition, v: { rol
 /** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>` (a building's own props and lights, v80, and its named doors by numbers of their own). */
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
   const { pack, material } = placementLooks(p, def, theme, library);
-  const hidden = new Set<number | string>(p.overrides?.hide ?? []);
+  // (By number. What a copy leaves out by address, v80, `def` is made without already: editor/ownChanges.ts.)
+  const hidden = new Set(p.overrides?.hide ?? []);
   // The look's door, for a door part that leaves its kind to it. In a building such a door stands in the square doorway
   // (an arched doorway's door says so itself: editor/building.ts DOOR_LEAF), so a look whose door is the Arched door
   // gives its square sibling there, the Oak door: a leaf never stands taller than its doorway.
@@ -471,9 +473,8 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
   const options = placementOptions(p, def);
   const things = thingParts(def);
   def.parts.forEach((part, i) => {
+    if (hidden.has(i) || !partInPlay(part, options)) return;
     const thing = things.get(i);
-    // (v80) A thing a copy leaves out it names by its address.
-    if (hidden.has(i) || (thing !== undefined && hidden.has(`0:thing:${thing}`)) || !partInPlay(part, options)) return;
     const id = thing === undefined ? setPiecePartId(p.id, i) : setPieceThingId(p.id, thing);
     // Paint on this one part (format v41) wins over its role and the look: a tile part's surfaces, a block's material.
     const paint = p.overrides?.paint?.[String(i)];
@@ -666,7 +667,7 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
   // (A copy's parts as stored match what derivation makes now, but for a map older than the rules: then the trim takes
   // the piece's first part's id.)
   const same = d.parts.length === def.parts.length;
-  const hidden = new Set<number | string>(p.overrides?.hide ?? []);
+  const hidden = new Set(p.overrides?.hide ?? []);
   const out: WorldBox[] = [];
   for (const t of buildingTrim(b, d, trimOf, shared).slice(0, MAX_TRIM_PIECES)) {
     if (same && hidden.has(t.part)) continue;
@@ -791,7 +792,7 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   const trim: WorldBox[] = [];
   for (const p of placements) {
     const piece = pieces.get(p.piece);
-    const def = piece && withEdgesLeft(piece, left.get(p.id));
+    const def = piece && pieceWith(piece, p, left.get(p.id));
     if (!def) {
       issues.push({ severity: 'error', code: 'setpiece.unknown', message: `set piece ${p.id} names an unknown piece "${p.piece}"`, targetId: p.id });
       continue;
@@ -806,11 +807,13 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       continue;
     }
     if (p.pack && !library.packs.has(p.pack)) issues.push({ severity: 'warning', code: 'setpiece.pack', message: `set piece ${p.id} names an unknown role pack "${p.pack}": it takes the map's theme`, targetId: p.id });
-    // (An address, v80, is a building's: one that names nothing there now stays, and does nothing.)
+    // (v80) Addresses and walls of its own are for a copy of a building; one that names nothing there now stays, and does nothing.
     const bad = (p.overrides?.hide ?? []).filter((i) => (typeof i === 'number' ? i >= def.parts.length : !def.building));
+    if (p.overrides?.edges && !def.building) issues.push({ severity: 'warning', code: 'setpiece.edges', message: `set piece ${p.id} has walls of its own, but ${def.displayName} is not a building of parts: they do nothing`, targetId: p.id });
     if (bad.length) issues.push({ severity: 'warning', code: 'setpiece.hide', message: `set piece ${p.id} hides part ${bad.join(', ')}, which ${def.displayName} doesn't have (it has ${def.parts.length})`, targetId: p.id });
     // Paint on a part (v41) must name a part that takes it: surfaces on a tile part, a material on a block part.
     const misfit = Object.entries(p.overrides?.paint ?? {}).filter(([k, v]) => {
+      if (isAddress(k)) return !def.building || !('material' in v);
       const part = def.parts[Number(k)];
       return !part || (part.kind === 'tile' ? 'material' in v : part.kind !== 'block' || !('material' in v));
     });

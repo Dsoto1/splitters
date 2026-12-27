@@ -474,8 +474,7 @@ export function styleFits(style: BuildingEdgeStyle, half: number): boolean {
  * Why an opening can't go on an edge (null: it can): the edge must have a wall (an outline edge, or an inner wall);
  * corner-anchored, the next edge along must be a wall of the same kind; the style must fit the length it gets.
  */
-export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: BuildingEdgeStyle, corner: boolean, buildsWall = false): string | null {
-  const bays = new Set(storey.bays);
+export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: BuildingEdgeStyle, corner: boolean, buildsWall = false, bays: ReadonlySet<string> = new Set(storey.bays)): string | null {
   const here = edgeAt(storey, bays, e);
   if (!canonicalEdgeKey(bays, e)) return 'Openings go in a building’s walls: draw a Room or Floor first';
   // (`buildsWall`: the Build tool's Opening asks, which builds the wall with it where an edge inside the building has none.)
@@ -1347,19 +1346,18 @@ function derivation(def: Numbered): Derivation | null {
   if (c?.of !== b) derivations.set(def.parts, (c = { of: b, ...deriveStored(def.parts, b), bare: null }));
   return c;
 }
-/** A building's definition derived again without the outline walls a copy leaves to its neighbours (buildingJoins.ts asks for it, and keeps it). */
-export function definitionWithout<D extends SetPieceDefinition>(def: D, building: BuildingData, left: ReadonlyMap<number, ReadonlySet<string>>): D {
+/**
+ * A building's definition made again as one copy has it (ownChanges.ts asks for it, and keeps it): from `building`, the
+ * structure's choices with the copy's own, and without the outline walls it leaves to its neighbours (`left`).
+ */
+export function definitionWith<D extends SetPieceDefinition>(def: D, building: BuildingData, left?: ReadonlyMap<number, ReadonlySet<string>>): D {
   // (By the rules its own parts were made by, the walls it leaves here among them.)
-  const { age } = derivation({ building, parts: def.parts })!;
+  const { age } = derivation(def)!;
   const d = deriveBuilding(building, left, age);
   derivations.set(d.parts, { of: building, left, age, d, bare: null });
-  return { ...def, parts: d.parts };
+  return { ...def, parts: d.parts, ...(building === def.building ? {} : { building, ports: d.ports }) };
 }
-/**
- * The derivation a building's definition is numbered by: the rule that made each part and the addresses it answers to,
- * for the structure's own definition and for the piece as a copy stands (buildingJoins.ts pieceAsItStands). Worked out
- * once a definition. Null: not a building.
- */
+
 export const derivationOf = (def: Numbered): DerivedBuilding | null => derivation(def)?.d ?? null;
 /** By how old rules a building's stored parts were made, so what its parts' numbers mean (0: today's; and what is no building). */
 export const rulesAgeOf = (def: Numbered): RulesAge => derivation(def)?.age ?? 0;

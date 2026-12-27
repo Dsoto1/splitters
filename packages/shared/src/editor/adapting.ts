@@ -15,7 +15,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
 import { BAY, bayKey, buildingPostLook, derivationOf, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
 import { ROOF_PITCH, STOREY, stairApproach, wellBays } from './buildingShapes.ts';
-import { bayOnMap, buildingsOn, builtUnder, type PlacedBuilding } from './buildTool.ts';
+import { bayOnMap, buildingHere, buildingsOn, builtUnder, type PlacedBuilding } from './buildTool.ts';
 import { bayName } from './bayNames.ts';
 import { levelName } from './operations.ts';
 
@@ -295,7 +295,8 @@ function heldUp(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary): 
 /** A building's checks on the map: each message with the map bays it names ("C4, C5") and its map level. */
 export function placedChecks(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary = builtInSetPieces()): { check: BuildingCheck['check']; message: string; at: string; level: number; bay: [number, number] }[] {
   const onMap = (bay: string) => bayOnMap(b, ...parseBay(bay));
-  return buildingChecks(b.def.building, b.placement.z, heldUp(doc, b, library)).map((c) => {
+  // (With the walls this copy has of its own: one that shuts its only way in is this copy's alone.)
+  return buildingChecks(buildingHere(b), b.placement.z, heldUp(doc, b, library)).map((c) => {
     const names = c.bays.map(({ bay }) => {
       const [x, y] = onMap(bay);
       return bayName(doc, x, y) ?? `${x},${y}`;

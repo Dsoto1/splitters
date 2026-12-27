@@ -110,10 +110,11 @@ the mode tabs. It opens:
   structure turned there.) A plinth given there, or taken away, raises or lowers every copy by it, as the building card
   on the map does, so the ground outside stays where it is; so does Update to a newer version. (Until 2026-12-23 the
   copies kept their floor and the plinth went into the ground. A copy saved so before is raised with its Height.)
-- **What its copies hold of their own** ("Keep current look", maps from before v69) is the structure's own once it is
-  opened from that map: paint and parts left out held by part number, and the style and Materials that all of them hold
-  alike. The designer shows it as they look on the map, it stays with its parts through every change there, and Save takes
-  it off the copies (docs/MAPMAKER_DRESS.md, "Old data"). Where copies differ, each keeps its own through a Save, except
+- **What all its copies hold alike of their own** ("Keep current look", the same change on every copy) is the structure's own
+  once it is opened from that map: walls and openings, paint, parts left out, style and Materials. The designer shows it as
+  they look on the map, it stays with its parts through every change there, and Save takes it off the copies
+  (docs/MAPMAKER_DRESS.md, "Old data"; docs/MAPMAKER_BLOCKS.md 1.5). Where copies differ, each keeps its own through a Save
+  (on the same walls, also when the origin moves), except
   what was changed in the designer: a style or Materials chosen there show on every copy. Before 2026-12-22 the numbers
   stayed on the copies and pointed at other parts after a Save, the designer showed the map theme's look, and a style or
   paint given there did not show on the map.
@@ -221,11 +222,12 @@ inspector as disabled buttons until then.
   changes nothing one sees or runs into, on no copy and no neighbour.
   - **It is named after the old one,** the next number free on the map and in your library: Hall bay 2,
     `local.hall_bay_2`; from Hall bay 2 it counts on to 3.
-  - **What the copy held of its own is the structure's:** its style, Materials, paint and left-out parts. The copy keeps its
+  - **What the copy held of its own is the structure's:** its walls and openings, style, Materials, paint and left-out parts. The
+    copy keeps its
     id, place, turn, mirror, seat, ground, height, options, breakable walls and group, and its place in the map's order (so a
     wall it shares with a neighbour is drawn by the same one of the two). One thing stays with the copy: where folding in a
-    left-out part or a floor painted in part would give the lights and props behind it other numbers, that paint and those
-    parts stay with it by number, as they are, because logic names a light by its number (fixed names come with landing 3).
+    left-out part or a floor painted in part would give a ladder or an unnamed door behind it another number, that paint and
+    those parts stay with it, as they are.
     On a building saved by older rules and not edited since, all of it stays with the copy: such a building is drawn as it
     was until its next edit.
   - **It is rev 1,** as after a structure's first Save. It must have a rev: that is what makes a building a placed copy, so a
@@ -237,7 +239,8 @@ inspector as disabled buttons until then.
     place the edit goes on, on its own structure. The designer has no such button: its scratch map holds the structure
     itself, not a copy of it.
   - Steps for a list: `{ "op": "unique", "id": "<the copy>" }` (docs/MAPMAKER_BUILD_TOOL.md).
-- **A change to one copy that stays linked** (Only this copy) is still to come (section 10).
+- **A change to one copy that stays linked** (Only this copy): the data, the rules and the steps are built (map format v80,
+  docs/MAPMAKER_BLOCKS.md 1.5); its buttons are still to come.
 
 ## 7. Map data (format v61)
 
@@ -502,8 +505,8 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
 - Test structure starts you outside the first door with no bot option.
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
-  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold by
-  part number moves to the new version, by address.
+  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold of
+  their own stays on its parts, by address.
 - Double-click on a copy is still the bay inspector (part A).
 - ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
   (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues

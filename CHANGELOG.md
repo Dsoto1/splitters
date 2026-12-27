@@ -11,6 +11,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
 - A hit on somebody under spawn protection no longer sounds like flesh: everyone near hears a short crackle where it was stopped, and so do you when the protection is yours.
+- MapMaker: "Keep current look" stays on a linked building's walls and floors when the copy beside it is moved, deleted or set against it; before, up to a third of its parts changed their look.
+- MapMaker: exploding a building that shares a wall with the one beside it leaves one wall there; before, the other one drew a second.
+- MapMaker: where two buildings touch, the wall's card, Erase and Opening work on the wall you see; before, a window of the building behind it couldn't be changed from this side.
 - MapMaker: a list tapped right after typing a value stays open, and what is picked in it is saved beside the value; before, it shut at once.
 - MapMaker: a map with many lamps goes to another level quicker (St. Jasper's, one level up for the first time: 2.7 seconds instead of 4.5 on the machine it was measured on).
 - MapMaker: where a part can't be built, the card at the pointer gives the reason and no longer says "Release to build" or "Click to build" above it.

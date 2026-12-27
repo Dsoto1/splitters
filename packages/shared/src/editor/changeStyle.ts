@@ -12,11 +12,12 @@ import { piecesFor, placementPack, withMapLooks, type SetPieceLibrary, type SetP
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { newMapDocument } from './operations.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
-import { buildingsOn, dressBuildingCommand, openingCommand, roomCommand, setRoofCommand } from './buildTool.ts';
+import { buildingsOn, dressBuildingCommand, heldByAddress, openingCommand, roomCommand, setRoofCommand } from './buildTool.ts';
 import { applyLookCommand, applyStoreyStyleCommand, isMyLook } from './myLooks.ts';
 import { mapLooksCommand } from './mapLooks.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
+import { withoutOwnAt } from './ownChanges.ts';
 
 /**
  * Which copies a click changes. A building's style lives with the building, so every linked copy changes whatever the
@@ -160,7 +161,8 @@ export function hasPaint(doc: MapDocument, ids: readonly string[], library: SetP
 
 /**
  * Clear its paint too: the paint and Materials on these copies go (a building's from the building, so every copy;
- * a copy's own from it), so they show their style alone. Parts left out stay left out (that is a shape, not paint).
+ * a copy's own from it, and what looks the same from its linked copies), so they show their style alone. Parts left out
+ * stay left out (that is a shape, not paint).
  * One undo step; an error when there is none.
  */
 export function clearPaintCommand(doc: MapDocument, ids: readonly string[], library: SetPieceLibrary = builtInSetPieces()): EditCommand | { error: string } {
@@ -170,19 +172,27 @@ export function clearPaintCommand(doc: MapDocument, ids: readonly string[], libr
   const set = new Set(ids);
   const buildings = buildingsOn(doc, library).filter((b) => set.has(b.placement.id));
   const shared = new Set(buildings.map((b) => b.def.id));
-  // What the copies hold of their own (kit pieces; a building's copies, paint by part number: maps from before v69,
-  // "Keep current look"). Before the building's, or the paint would move to the building and stay on; and from every
-  // copy of the building, or its next edit would put what one still holds on all of them.
-  const before = (doc.setPieces ?? []).filter((p) => (p.overrides?.paint && (set.has(p.id) || shared.has(p.piece))) || (p.overrides?.roles && set.has(p.id)));
-  if (before.length) {
-    const after = before.map((p): SetPiecePlacement => {
-      const { roles, paint: _p, ...o } = p.overrides!;
+  // What the copies hold of their own first (kit pieces; a building's copies: Only this copy, "Keep current look"). A linked
+  // building's other copies lose what looks the same as the one cleared; paint one of them has otherwise stays its own.
+  const pieces = piecesFor(doc, library);
+  const painted = (doc.setPieces ?? []).filter((p) => (p.overrides?.paint && (set.has(p.id) || shared.has(p.piece))) || (p.overrides?.roles && set.has(p.id)));
+  const places = { edges: new Map(), at: new Set(painted.flatMap((p) => Object.keys(heldByAddress(doc, pieces, p).overrides?.paint ?? {}))) };
+  const [before, after]: [SetPiecePlacement[], SetPiecePlacement[]] = [[], []];
+  for (const p of painted) {
+    let q = heldByAddress(doc, pieces, p);
+    if (set.has(p.id)) {
+      const { roles: _r, paint: _p, ...o } = q.overrides!;
+      void _r;
       void _p;
-      const overrides = { ...o, ...(roles && !set.has(p.id) ? { roles } : {}) };
-      const { overrides: _o, ...bare } = p;
+      const { overrides: _o, ...bare } = q;
       void _o;
-      return Object.keys(overrides).length ? { ...bare, overrides } : bare;
-    });
+      q = Object.keys(o).length ? { ...bare, overrides: o } : bare;
+    } else for (const on of painted) if (set.has(on.id) && on.piece === p.piece) q = withoutOwnAt(q, heldByAddress(doc, pieces, on), places);
+    if (q === p) continue;
+    before.push(p);
+    after.push(q);
+  }
+  if (before.length) {
     commands.push({ kind: 'updateSetPieces', before, after });
     cur = applyCommand(cur, commands[0]!);
   }
