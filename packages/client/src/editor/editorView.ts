@@ -1386,7 +1386,28 @@ export class EditorView {
     if (e.kind === 'pickup') return createPickupVisual(this.scene, this.models, e.item, `edpickup_${id}`);
     if (e.kind === 'prop') return createPropNode(this.scene, this.models, e, `edprop_${id}`, false);
     if (e.kind === 'mount') return createMountNode(this.scene, this.models, e.model, `edmount_${id}`, placedMountDef(e.model).kind === 'sentry' ? null : mountTint(e.skin, e.faction ? (teams.find((t) => t.id === e.faction)?.color ?? null) : null));
-    return this.scenario.createNode(e as Parameters<ScenarioVisuals['createNode']>[0], `ed_${id}`);
+    const make = () => this.scenario.createNode(e as Parameters<ScenarioVisuals['createNode']>[0], `ed_${id}`);
+    // (The first lamp makes the lights' container, which every mesh has to hear of.)
+    return e.kind === 'light' && this.scenario.lightContainer ? this.unheard(make) : make();
+  }
+
+  /**
+   * A lamp's visual, made without a word to the meshes there already. The engine writes a new light into every mesh of the
+   * scene and has all their materials asked again, and the clustered container takes it out of each of them at once: some
+   * 25 ms a lamp among St. Jasper's 7,000 meshes, 1.6 s of a change of level with 67 of them. In the container it lights
+   * the map without being in any mesh, so none of that is wanted (docs/perf/2026-12-27-mapmaker-memory.md).
+   */
+  private unheard<T>(make: () => T): T {
+    const { scene } = this;
+    const there = scene.meshes;
+    const made: typeof there = [];
+    scene.meshes = made;
+    try {
+      return make();
+    } finally {
+      scene.meshes = there;
+      for (const m of made) there.push(m);
+    }
   }
 
   /** Put an entity's visual (not a spawn's) where the entity is, facing its way. */
