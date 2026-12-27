@@ -64,9 +64,9 @@
       },
       "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
       "variants": [
-        { "index": 0, "name": "oak", "seed": 62221, "look": { "wood": "#8a6440", "dark": "#553820", "iron": "#4a4640", "rope": "#a88d5e" } },
-        { "index": 1, "name": "pine", "seed": 62222, "look": { "wood": "#b89a6c", "dark": "#8a6a44", "iron": "#5a534a", "rope": "#b49a6a" } },
-        { "index": 2, "name": "black", "seed": 62223, "look": { "wood": "#2e2a28", "dark": "#1c1917", "iron": "#8d7440", "rope": "#7a6a50" } }
+        { "index": 0, "name": "oak", "seed": 62241, "look": { "wood": "#8a6440", "dark": "#553820", "iron": "#4a4640", "rope": "#a88d5e" } },
+        { "index": 1, "name": "pine", "seed": 62242, "look": { "wood": "#b89a6c", "dark": "#8a6a44", "iron": "#5a534a", "rope": "#b49a6a" } },
+        { "index": 2, "name": "black", "seed": 62243, "look": { "wood": "#2e2a28", "dark": "#1c1917", "iron": "#8d7440", "rope": "#7a6a50" } }
       ]
     },
     {
@@ -81,9 +81,9 @@
       "generator": { "kind": "chest", "boards": 4, "staves": 8, "bands": [[0.3, 0.032, true], [0.489, 0.036, false]] },
       "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
       "variants": [
-        { "index": 0, "name": "oak", "seed": 62231, "look": { "wood": "#8a6440", "dark": "#523620", "iron": "#4b4d50", "rust": 0.3, "lock": "#a8853f" } },
-        { "index": 1, "name": "dark", "seed": 62232, "look": { "wood": "#5b3a26", "dark": "#33211a", "iron": "#8f7434", "rust": 0.1, "lock": "#c9a552" } },
-        { "index": 2, "name": "weathered", "seed": 62233, "look": { "wood": "#8f8574", "dark": "#5d5449", "iron": "#5a4438", "rust": 0.9, "lock": "#6f6a5c" } }
+        { "index": 0, "name": "oak", "seed": 62244, "look": { "wood": "#8a6440", "dark": "#523620", "iron": "#4b4d50", "rust": 0.3, "lock": "#a8853f" } },
+        { "index": 1, "name": "dark", "seed": 62245, "look": { "wood": "#5b3a26", "dark": "#33211a", "iron": "#8f7434", "rust": 0.1, "lock": "#c9a552" } },
+        { "index": 2, "name": "weathered", "seed": 62246, "look": { "wood": "#8f8574", "dark": "#5d5449", "iron": "#5a4438", "rust": 0.9, "lock": "#6f6a5c" } }
       ]
     },
     {

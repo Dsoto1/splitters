@@ -98,9 +98,10 @@ export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back 
 
 /**
  * A round thing along a path of points: a pole, a rope, a handle. `radius` is one number or one for each point (or
- * [across, along `up`] for a flat strap); `closed`: the path comes back to its start; `caps`: its ends are shut.
+ * [across, along `up`] for a flat strap); `closed`: the path comes back to its start; `caps`: its ends are shut; `flat`:
+ * every side is a face of its own (a squared beam).
  */
-export function tube(m, path, radius, sides, colour, { closed = false, caps = false, up = [0, 1, 0], phase = 0 } = {}) {
+export function tube(m, path, radius, sides, colour, { closed = false, caps = false, up = [0, 1, 0], phase = 0, flat = false } = {}) {
   const n = path.length;
   const dirAt = (i) => norm(sub(path[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], path[closed ? (i + n - 1) % n : Math.max(0, i - 1)]));
   let u = null;
@@ -120,7 +121,7 @@ export function tube(m, path, radius, sides, colour, { closed = false, caps = fa
     });
   });
   if (closed) rings.push(rings[0]);
-  skin(m, rings, colour, { wrap: true });
+  skin(m, rings, colour, { wrap: true, seam: flat ? () => true : null });
   if (caps) {
     for (const [i, s] of [[0, -1], [n - 1, 1]]) {
       const d = scale3(dirAt(i), s);
