@@ -1599,6 +1599,11 @@ after a kill. In automatic fire the takes of a sound go up and down one by one, 
 the shield's ring keeps its one note: three notes over each other buzz); a hit by itself is always the first take. Each
 player on a shared screen hears their own. Tests: `packages/client/test/hitSounds.test.ts`.
 
+**What everyone near hears** of a hit follows the same rule (`SessionAudio.strikeShield`): the face of a raised shield
+gives its plate or hide, and somebody under spawn protection (you too) a field's short crackle (`impact.energy`, 3 to
+4 dB under a hit on a body), for a round, a thrown blade, a blade in the hand and a fist alike. Flesh is heard only where
+something was hurt.
+
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
 and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised
 sounds already shipped, `ui.hit.armor` and `glass.crack`: no new audio), and four armour-blue corner pieces that come
