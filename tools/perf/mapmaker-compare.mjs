@@ -288,7 +288,10 @@ async function pass(label, url, n) {
         ['save', 10, 0, 'one'],
         ['save5', 10, 5],
       ]) {
-        if (!KINDS.includes(kind) && !(alone && KINDS.includes(alone))) continue;
+        // (A build from before map format 80 has nothing of one copy's own to show.)
+        const own = (await page.evaluate(() => window.__editor.doc.formatVersion)) >= 80;
+        const asked = [kind, alone].filter((k) => k && KINDS.includes(k) && (own || (k !== 'one' && k !== 'save5')));
+        if (!asked.length) continue;
         const has = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.seat && p.ground === 'fit').length || 1);
         const placed = await page.evaluate(placeCopies, [...spot, copies - has]);
         if (placed !== copies) console.log(`  (${label}: ${placed} copies placed of ${copies})`);
@@ -312,8 +315,8 @@ async function pass(label, url, n) {
         await settled();
         await sleep(2000);
         const there = (i) => (i % 2 === 0 ? window.__editor.undo() : window.__editor.redo());
-        if (KINDS.includes(kind)) await edit(kind, there, even);
-        if (alone && KINDS.includes(alone)) {
+        if (asked.includes(kind)) await edit(kind, there, even);
+        if (alone && asked.includes(alone)) {
           await page.evaluate(ownWalls, -1);
           await settled();
           await edit(alone, there, even);
