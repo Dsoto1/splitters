@@ -7,7 +7,6 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- St. Jasper's Military Academy: the two cannons, on the chapel's lawn and by the parade field, are short naval guns on oak carriages now.
 - St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
 - MapMaker: a cannon of our own, a short naval gun on an oak carriage, in iron, in bronze and with a white carriage for parade grounds.
 - St. Jasper's refectory and MapMaker's Refectory Bay: a purple and white banner of our own hangs on the wall beside the windows; the old one was hidden inside the wall.
