@@ -20,6 +20,7 @@ import {
   borderStyles,
   coastSides,
   getProp,
+  groundPastBorder,
   resolveBackdrop,
   shoreSeaLevel,
   mapTimeOfDay,
@@ -161,6 +162,7 @@ export class BorderVisuals {
     if (of('cliffs').length) this.cliffs(of('cliffs'), ctx);
     if (of('skyline').length) waits.push(this.skyline(of('skyline'), ctx, build));
     if (of('forest').length) waits.push(this.forest(of('forest'), onLand ? { ...ctx, ground: (x, z) => onLand.landAt(x, z) ?? ctx.ground(x, z) } : ctx, build));
+    if (backdrop.ground === 'water' && of('forest').length) this.woodland(of('forest'), ctx);
     if (of('fence').length) this.fence(of('fence'), ctx);
     if (of('water').length) this.water(of('water'), ctx);
     if (of('coast').length) waits.push(this.coast(ctx, build));
@@ -498,6 +500,52 @@ export class BorderVisuals {
     this.scatters.push(scatter);
     // (Built again meanwhile: update() has already disposed it, and it stops loading.)
     await scatter.set(copies);
+  }
+
+  /**
+   * The land a forest stands on where all else outside is water (the backdrop draws one flat sheet at sea level there,
+   * and the trees stood in the air over it, as high as the map's edge is): it carries on from the edge at its height
+   * (borderGround, where the trees stand) to behind the last row, then slopes down under the water all round.
+   */
+  private woodland(edges: BorderEdge[], ctx: Ctx): void {
+    const surface = groundPastBorder(ctx.snowy ? 'snow' : 'grass', ctx.doc.terrain)!;
+    const scale = this.styler.groundScale(surface);
+    const [top, foot] = [Color3.White(), Color3.FromHexString('#8d8a84')];
+    const under = ctx.floorY - 3;
+    const all = new Geo();
+    for (const e of edges) {
+      const [prev, next] = ctx.neighbours(e);
+      const f = frame(e);
+      const axis = f.dir[0] ? 0 : 1;
+      const t = ctx.doc.terrain;
+      // As far along as the far rows go, and wherever the ground bends at the line: between two points it is straight.
+      const [u0, u1] = [prev === 'forest' ? -80 : -50, e.length + (next === 'forest' ? 80 : 50)];
+      const bends = t ? Array.from({ length: axis ? t.rows : t.cols }, (_, k) => (t.origin[axis] + k * t.spacing - e.a[axis]) * f.dir[axis]!) : [];
+      const inner = [0, ...bends.filter((u) => u > 0.01 && u < e.length - 0.01).sort((a, b) => a - b), e.length];
+      const high = (u: number) => ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0)) - 0.02;
+      const fall = (u: number) => (high(u) - under) * 1.2;
+      const us = [u0 - fall(0), u0, ...inner, u1, u1 + fall(e.length)];
+      const g = new Geo();
+      us.forEach((u, i) => {
+        const end = i === 0 || i === us.length - 1;
+        // (The first row, down again on the map's own side, only past the corners.)
+        [-fall(u), 0, 80, 80 + fall(u)].forEach((v, r) => {
+          const down = end || r === 0 || r === 3;
+          const [x, z] = f.at(u, v);
+          g.vert(x, down ? under : high(u), z, down ? foot : top, x / scale, z / scale);
+        });
+      });
+      for (let i = 0; i < us.length - 1; i++) {
+        const past = us[i + 1]! <= 0 || us[i]! >= e.length;
+        for (let r = past ? 0 : 1; r < 3; r++) {
+          const [a, b] = [i * 4 + r, (i + 1) * 4 + r];
+          g.i.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+      }
+      g.orient(new Vector3(0, 1, 0));
+      all.append(g);
+    }
+    this.add(all.mesh('border_woodland', this.scene, this.material('woodland', { texture: this.styler.groundMaterial(surface).diffuseTexture, spec: 0.05 })));
   }
 
   // ---------------------------------------------------------------- fence

@@ -1,8 +1,8 @@
 import type { Scene } from '@babylonjs/core/scene';
 
 /** The height of the land outside the map as its mesh is drawn, at (x, z); NaN over the map's own ground. Read off the mesh, not off what the backdrop says. */
-export function drawnGround(scene: Scene): (x: number, z: number) => number {
-  const ground = scene.getMeshByName('backdrop_ground')!;
+export function drawnGround(scene: Scene, mesh = 'backdrop_ground'): (x: number, z: number) => number {
+  const ground = scene.getMeshByName(mesh)!;
   const p = ground.getVerticesData('position')!;
   const ix = ground.getIndices()!;
   return (x, z) => {

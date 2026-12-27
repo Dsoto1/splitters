@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { buildMapGeometry, newTerrain, type Backdrop, type MapDocument } from '@tiletrigger/shared';
 import { BackdropVisuals } from '../src/backdrop.ts';
@@ -112,6 +113,30 @@ describe('a forest border', () => {
     expect(trees.length).toBeGreaterThan(800);
   });
 
+  // (Iron Coast's north and Shingle Point's: the land outside is one flat sheet of water, and every tree stood 20 m over it.)
+  it('with water all round, stands on land of its own, which goes down under the water behind it', async () => {
+    const { s, show } = open();
+    const trees = await show(wooded({ border: 'fence', borderSides: { north: 'forest' }, ground: 'water' }, (c, r) => 600 + 300 * Math.sin(c * 0.21) * (r / 80)));
+    const [, water] = s.getMeshByName('backdrop_ground')!.getVerticesData('position')!;
+    const ground = drawnGround(s, 'border_woodland');
+    const off = trees.map((c) => c.y - ground(c.x, c.z));
+    expect(off.length).toBeGreaterThan(200);
+    expect(off.filter((y) => Number.isNaN(y))).toEqual([]);
+    expect(Math.max(...off)).toBeLessThan(-0.02);
+    expect(Math.min(...off)).toBeGreaterThan(-0.34);
+    // Its rim lies under the water: no edge of it is seen.
+    const p = s.getMeshByName('border_woodland')!.getVerticesData('position')!;
+    const zs = p.filter((_, i) => i % 3 === 2);
+    const last = Math.max(...zs);
+    for (let i = 0; i < p.length; i += 3) if (p[i + 2] === last) expect(p[i + 1]!).toBeLessThan(water!);
+  });
+
+  it('on land needs none', async () => {
+    const { s, show } = open();
+    await show(wooded({ border: 'forest' }));
+    expect(s.getMeshByName('border_woodland')).toBeNull();
+  });
+
   it('is made again in MapMaker when the land it stands on takes another shape, though its own line did not move', async () => {
     const flat = wooded({ borderSides: { west: 'forest' } }, () => 0);
     // The other three edges dug: the plain outside, which every side settles to, lies lower.
@@ -129,5 +154,35 @@ describe('a forest border', () => {
   it('keeps to the line where no land is drawn outside', async () => {
     const trees = await open().show(wooded({ border: 'forest', ground: 'none' } as Partial<Backdrop>, () => 0));
     expect(new Set(trees.map((c) => c.y.toFixed(2)))).toEqual(new Set(['-0.05', '-0.15', '-0.30']));
+  });
+});
+
+// The far forest is planted in a ring all round the map. Past a shoreline side that ring lies in the sea, and its trees
+// stood in the open water (Norman Shores).
+describe('the far forest', () => {
+  const far = (models: boolean, borderSides: Backdrop['borderSides']) => {
+    const { s } = open();
+    const styler = { groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) } as unknown as MapStyler;
+    let trees: [number, number][] = [];
+    vi.spyOn(EnvScatter.prototype, 'set').mockImplementation(function (copies) {
+      trees = copies.map((c) => [c.x, c.z]);
+      return Promise.resolve();
+    });
+    const doc = wooded({ border: 'fence', borderSides }, () => 0);
+    new BackdropVisuals(s, styler, models ? ({} as ModelLibrary) : undefined).build(doc, buildMapGeometry(doc));
+    if (models) return { s, trees };
+    const m = s.getMeshByName('backdrop_trees') as Mesh;
+    return { s, trees: m.thinInstanceGetWorldMatrices().map((w) => [w.m[12]!, w.m[14]!] as [number, number]) };
+  };
+
+  it.each([true, false])('leaves the sea past a shore open, and stands as it stood elsewhere (in play: %s)', (models) => {
+    // (Cliffs: like a shore, they leave out the belt close by, so the same throws of the dice come to the far trees.)
+    const before = far(models, { south: 'cliffs' }).trees;
+    const { s, trees } = far(models, { south: 'water' });
+    const ground = drawnGround(s);
+    const sea = (x: number, z: number) => z < -80 && ground(x, z) < -1.1;
+    expect(before.filter(([x, z]) => sea(x, z)).length).toBeGreaterThan(300);
+    expect(trees.filter(([x, z]) => sea(x, z))).toEqual([]);
+    expect(trees).toEqual(before.filter(([x, z]) => !sea(x, z)));
   });
 });

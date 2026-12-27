@@ -12,7 +12,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, envVariant, getEnvSpecies, getProp, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, groundStyle, TERRAIN_SURFACES, type Backdrop, type EnvVec3, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderEdges, borderStyleAt, shoreSeaLevel, worldBoxBounds, coastHeightAt, coastSides, envVariant, getEnvSpecies, getProp, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, groundStyle, TERRAIN_SURFACES, type Backdrop, type EnvVec3, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
@@ -157,7 +157,7 @@ export class BackdropVisuals {
     const rand = seeded(doc.metadata.id);
     this.profile = beltProfile(backdrop, doc.classicStructure.theme);
     this.buildLand(doc, backdrop, area, rand, land);
-    this.buildScenery(backdrop.scenery, area, sky, rand);
+    this.buildScenery(backdrop.scenery, area, sky, rand, this.seaPast(doc, area));
     return backdrop;
   }
 
@@ -594,6 +594,12 @@ export class BackdropVisuals {
     return (g.coasts.length ? coastHeightAt(g.coasts, x, z) : null) ?? this.drawnAt(x, z);
   }
 
+  /** Whether a place outside lies in the sea past a shoreline side: past its line, the land there under its sea. */
+  private seaPast(doc: MapDocument, area: PlayArea): (x: number, z: number) => boolean {
+    const shores = borderEdges(doc).flatMap((e) => (e.style === 'water' ? [{ e, sea: shoreSeaLevel(doc, e, area.floor) }] : []));
+    return (x, z) => shores.some(({ e, sea }) => (x - e.a[0]) * e.out[0] + (z - e.a[1]) * e.out[1] > 0 && (this.landAt(x, z) ?? Infinity) < sea);
+  }
+
   /**
    * How far the ground past the border rises at a point `d` metres out: a
    * berm close in, so the map sits in a hollow instead of ending on a flat
@@ -856,7 +862,7 @@ export class BackdropVisuals {
     }
   }
 
-  private buildScenery(kind: SceneryId, area: PlayArea, sky: SkyDefinition, rand: () => number): void {
+  private buildScenery(kind: SceneryId, area: PlayArea, sky: SkyDefinition, rand: () => number, inSea: (x: number, z: number) => boolean): void {
     if (kind === 'none') return;
     const r0 = Math.max(220, area.radius + 140);
     const base = area.floor - 2;
@@ -881,7 +887,7 @@ export class BackdropVisuals {
         break;
       case 'forest':
         this.ridge(area, r0 + 160, 520, base, rand, { height: [30, 90], roughness: 0.4, low: '#3d5232', high: '#4d6640' });
-        this.trees(area, area.radius + 40, r0 + 180, base, rand);
+        this.trees(area, area.radius + 40, r0 + 180, base, rand, inSea);
         break;
       case 'city':
         this.city(area, r0, r0 + 520, base, rand, night);
@@ -1042,9 +1048,10 @@ export class BackdropVisuals {
 
   /**
    * Trees on rolling ground round the map: our pines, spruces and oaks as their far stand-ins (in play), or one cone
-   * mesh of thousands of instances (MapMaker, no model library).
+   * mesh of thousands of instances (MapMaker, no model library). None in the sea past a shore; the others stand where
+   * they would without one.
    */
-  private trees(area: PlayArea, inner: number, outer: number, base: number, rand: () => number): void {
+  private trees(area: PlayArea, inner: number, outer: number, base: number, rand: () => number, inSea: (x: number, z: number) => boolean): void {
     if (this.models) {
       const kinds = [PINE, SPRUCE, PINE, OAK, SPRUCE, MAPLE];
       const copies: EnvCopy[] = [];
@@ -1054,7 +1061,7 @@ export class BackdropVisuals {
         const s = 1 + rand() * 0.6 + (r - inner) / 260;
         copies.push({ model: kinds[Math.floor(rand() * kinds.length)]!, x: area.centre[0] + Math.sin(a) * r, y: base + 1.5, z: area.centre[1] + Math.cos(a) * r, yaw: rand() * Math.PI * 2, scale: s });
       }
-      this.scatter(copies, true);
+      this.scatter(copies.filter((c) => !inSea(c.x, c.z)), true);
       return;
     }
     const cone: number[] = [];
@@ -1082,13 +1089,15 @@ export class BackdropVisuals {
     const mesh = this.addMesh('backdrop_trees', cone, idx, colors);
     const count = 2600;
     const matrices = new Float32Array(count * 16);
+    let standing = 0;
     for (let i = 0; i < count; i++) {
       const a = rand() * Math.PI * 2;
       const r = inner + Math.sqrt(rand()) * (outer - inner);
       const s = 1.2 + rand() * 1.6 + (r - inner) / 160;
-      Matrix.Compose(new Vector3(s, s * (0.8 + rand() * 0.5), s), Quaternion.Identity(), new Vector3(area.centre[0] + Math.sin(a) * r, base + 1.5, area.centre[1] + Math.cos(a) * r)).copyToArray(matrices, i * 16);
+      const [x, z, tall] = [area.centre[0] + Math.sin(a) * r, area.centre[1] + Math.cos(a) * r, s * (0.8 + rand() * 0.5)];
+      if (!inSea(x, z)) Matrix.Compose(new Vector3(s, tall, s), Quaternion.Identity(), new Vector3(x, base + 1.5, z)).copyToArray(matrices, standing++ * 16);
     }
-    mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
+    mesh.thinInstanceSetBuffer('matrix', matrices.subarray(0, standing * 16), 16, true);
     mesh.alwaysSelectAsActiveMesh = true;
   }
 
