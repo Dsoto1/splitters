@@ -318,7 +318,9 @@ bed or a house and walked, or went in circles. The causes, and what holds now:
   ground). A driver that has to back out marks the thing before its nose, looks for a way from where it is then, and holds still
   till that one is checked; it went for its route's end as the crow flies, into the next thing.
 - **One way, till there is one 4 m shorter** (`KEEP_WAY`). With two ways round a post, as long as each other, it changed over at
-  every look, at 17 m/s, and hit the post between them.
+  every look, at 17 m/s, and hit the post between them. Its own way is checked again at each look, and can fail there (its line was
+  moved once already to give the hull room): then the one just found is checked next. It was dropped, and a driver beside
+  St. Jasper's road went on along its old way, into a notice board.
 - **A corner it missed is behind it** (`nextPoint`): on along the leg it is beside by now, on its own level, with nothing in
   between. It turned back at 24 m/s for the corner and circled it.
 - **What is parked in its way** (`FitCheck`'s `others`, `circlesRound`). Two checks leaned on each other: one lets a way pass that
@@ -338,10 +340,10 @@ bed or a house and walked, or went in circles. The causes, and what holds now:
   where every bank and wreck was a narrow place. And a hovercraft ashore takes the straight line to its goal only where nothing
   stands in it (`openWay`); it took it wherever the way round was half as long again, into the houses.
 
-The same 454 drives now: 237 arrive (179 before), the whole trips with the rest on foot take 8,639 s (9,825; all on foot: 12,632),
-and a driver backs out 55 times (79). On the two maps with craft on water 16 of 36 arrive (7). At
+The same 454 drives now: 239 arrive (179 before), the whole trips with the rest on foot take 8,661 s (9,825; all on foot: 12,632),
+and a driver backs out 59 times (79). On the two maps with craft on water 18 of 36 arrive (7). At
 St. Jasper's, from where its five vehicles stand: 39 of 70 (22); round its gate and its junction 53 of 54 (49). Whole matches come out
-alike (played before the rule about roads was last changed): 24 on twelve maps with vehicles (tdm, 180 s) with 0.68 → 0.65 stuck times a bot and minute and 21.0 → 20.7 kills a minute,
+alike (played before the rules about roads and about its own way were last changed): 24 on twelve maps with vehicles (tdm, 180 s) with 0.68 → 0.65 stuck times a bot and minute and 21.0 → 20.7 kills a minute,
 12 more on Iron Tide and Iron Maw with 14.6 → 15.0.
 
 Tried and left out: a person's way with its corners pushed out by a metre, and the coarse search's way wherever it is less than a
