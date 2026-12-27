@@ -275,7 +275,7 @@ const MAP_TABS: readonly (readonly [Exclude<MapTab, 'all' | 'featured'>, string,
 
 /** The lists that stand over the maps themselves, one press away; Mine and Community are in the Filter window. */
 type LineTab = Extract<MapTab, 'all' | 'favs' | 'recent'>;
-const LINE_TABS: readonly (readonly [LineTab, string, string])[] = [['all', 'All', 'Every map'], ...MAP_TABS.filter((t): t is readonly [LineTab, string, string] => t[0] === 'favs' || t[0] === 'recent')];
+const LINE_TABS: readonly (readonly [LineTab, string, string])[] = [['all', 'All', 'Every map'], ...MAP_TABS.filter((t): t is readonly [Exclude<LineTab, 'all'>, string, string] => t[0] === 'favs' || t[0] === 'recent')];
 
 /** The group main.ts gives the player's own maps. */
 const OWN_GROUP = 'Your';

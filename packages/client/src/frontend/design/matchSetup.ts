@@ -157,9 +157,15 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
 
   // ---- the setup: four tabs, the middle that scrolls, the foot that stays
   const body = el('div', { class: 'd-body setup-body' });
-  const more = () => body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
-  // (Scrolled still as it goes from the page for a map that loads, it would say 0 there.)
-  body.addEventListener('scroll', () => void (body.isConnected && (o.scroll.to(body.scrollTop), more())), { passive: true });
+  /** Where there is more than shows: a shade over the foot, and a fade at an end of the modes' line (a phone on its side: menuDesign.css). */
+  const more = () => {
+    body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
+    const line = body.querySelector('.d-plays');
+    line?.classList.toggle('before', line.scrollLeft > 4);
+    line?.classList.toggle('after', line.scrollWidth - line.clientWidth - line.scrollLeft > 4);
+  };
+  // (Scrolled still as it goes from the page for a map that loads, it would say 0 there. `capture`: the modes' line scrolls in it.)
+  body.addEventListener('scroll', () => void (body.isConnected && (o.scroll.to(body.scrollTop), more())), { passive: true, capture: true });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(more).observe(body);
   const panel = el('section', { class: 'd-panel', id: 'match-setup' });
   panel.setAttribute('aria-label', 'Match setup');
@@ -254,21 +260,21 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         under.replaceChildren(parts.more);
         if (under.parentElement !== panel.parentElement) panel.after(under);
       } else under.remove();
-      const still = () => ((body.scrollTop = o.scroll.at()), more(), inLine(body.querySelector('.d-plays'), along));
+      const still = () => ((body.scrollTop = o.scroll.at()), inLine(body.querySelector('.d-plays'), along), more());
       if (panel.isConnected) still();
       else requestAnimationFrame(still);
     },
   };
 }
 
-/** The modes are one line that scrolls on a phone on its side: it stays where it was, as far as the mode picked shows. */
+/** The modes are one line that scrolls on a phone on its side: it stays where it was, as far as the mode picked shows (clear of the fades). */
 function inLine(row: HTMLElement | null, at: number): void {
   const on = row?.querySelector('.on');
   if (!row || !on) return;
   row.scrollLeft = at;
   const [r, b] = [row.getBoundingClientRect(), on.getBoundingClientRect()];
   if (b.left < r.left + 12) row.scrollLeft += b.left - r.left - 12;
-  else if (b.right > r.right - 12) row.scrollLeft += b.right - r.right + 12;
+  else if (b.right > r.right - 28) row.scrollLeft += b.right - r.right + 28;
 }
 
 /** A character's name breaks after a word that can stand alone ("Balam", never "Sgt."): the card shows its first line. */

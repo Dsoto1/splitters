@@ -229,6 +229,23 @@ it('while the next map loads the setup keeps its place: where it was scrolled, a
   expect(page.setupScroll).toBe(0);
 });
 
+it('the line of modes fades at an end where there are more of them, wherever it was pulled to', () => {
+  front.go('play');
+  const own = made.filter((e) => e.classList.contains('setup-body')).at(-1)!;
+  const line = Object.assign(new El('div'), { scrollWidth: 498, clientWidth: 380 });
+  line.classList.add('d-plays');
+  (view.panel as unknown as El).append(own);
+  own.append(line);
+  const fades = (at: number) => {
+    line.scrollLeft = at;
+    own.dispatch('scroll');
+    return ['before', 'after'].filter((c) => line.classList.contains(c));
+  };
+  expect([fades(0), fades(60), fades(118)]).toEqual([['after'], ['before', 'after'], ['before']]);
+  line.scrollWidth = 380;
+  expect(fades(0)).toEqual([]);
+});
+
 it('maps that join the list while a window is open are drawn once, as it shuts', () => {
   front.go('play');
   const page = view.root;
