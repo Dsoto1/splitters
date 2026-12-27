@@ -396,6 +396,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Capture the Flag and Fort Wars: carrying their flag while yours is away, the screen says to get yours back first instead of "Take it home!".
 - Phones held upright: the main menu scrolls, so the featured map's Play, Rules and Edit buttons can be reached.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
+- Fixed: on a phone, a finger pulled to the right in the menus or the pause menu no longer leaves the game; the browser took it for its way back.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: with several players on one screen on Low and Medium, each view has its own softly darkened edge, the same for everyone; one edge lay over the whole screen, so every view was darker on its outer side.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).

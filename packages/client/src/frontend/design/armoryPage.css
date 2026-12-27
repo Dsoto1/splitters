@@ -63,7 +63,7 @@
 #menu .armory.tt-design .a-fit option { color: var(--d-text); background: #0d1625; }
 
 /* ---- the Gunsmith: the gun's places and what goes there in the list's place, the gun larger, its stats beside its name (the panel's own rules, for the pause menu too: gunsmithPanel.css) */
-#menu .armory.tt-design .a-smith { position: relative; z-index: 1; flex: 1; min-height: 0; box-sizing: border-box; width: calc(var(--c-list) + 8px); margin: calc(var(--u) * 20.55 - 4px) -4px calc(var(--u) * 16); padding: 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #2f4a63 transparent; }
+#menu .armory.tt-design .a-smith { position: relative; z-index: 1; flex: 1; min-height: 0; box-sizing: border-box; width: calc(var(--c-list) + 8px); margin: calc(var(--u) * 20.55 - 4px) -4px calc(var(--u) * 16); padding: 4px; overflow: hidden auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #2f4a63 transparent; }
 #menu .armory.tt-design .a-smith[hidden] { display: none; }
 #menu .armory.smithing.tt-design main { --a-long: 600; --a-tall: 330; }
 #menu .armory.smithing.tt-design .c-tabs > :is(.d-find, .d-search, .c-count) { display: none; }

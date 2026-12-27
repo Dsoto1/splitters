@@ -1139,7 +1139,7 @@ html.touch .char-fav { font-size: 16px; }
 #pause .pause-title { margin: 0; font: italic 700 28px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
 #pause .pause-context { margin: 0; color: var(--muted); font: 600 13px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
 #pause .pause-tabs { margin: 8px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-#pause .pause-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+#pause .pause-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 2px; }
 #pause .pause-sec { display: flex; flex-direction: column; gap: 10px; }
 #pause .pause-sec[hidden] { display: none; }
 #pause .pause-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1825,7 +1825,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 /* Options' tabs with scroll arrows (stripArrows.ts) where they run sideways (phones); a column elsewhere. */
 .opt-layout > .strip-arrows { display: contents; }
 .opt-layout > .strip-arrows > .strip-arrow { display: none; }
-.opt-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 24px; }
+.opt-body { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 18px 28px 24px; }
 .opt-title { margin: 0 0 4px; font: italic 700 22px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
 .opt-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: 28px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .opt-label span { display: block; font: 700 14px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
@@ -2023,7 +2023,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-head { flex: none; margin: 0 2px 8px; font: 600 13px var(--font-display); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-body { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--sb-cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); gap: 10px 14px; overflow: hidden; }
 /* Free-for-all and co-op: the whole list scrolls as one (columns stay aligned). */
-.sb-ffa .sb-body, .sb-coop .sb-body { overflow-y: auto; overscroll-behavior: contain; align-items: start; gap: 0 14px; }
+.sb-ffa .sb-body, .sb-coop .sb-body { overflow-y: auto; overscroll-behavior-y: contain; align-items: start; gap: 0 14px; }
 .sb-group { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .sb-group:not(.sb-col) { border-top: 3px solid var(--team, var(--cyan)); background: rgba(11, 15, 26, 0.45); }
 .sb-ghead { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 8px 3px; }
@@ -2034,7 +2034,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-join.pending { background: color-mix(in srgb, var(--team) 26%, transparent); color: var(--text); }
 .sb-join[hidden] { display: none; }
 .sb-gscore.lead::before { content: '▲ '; font-size: 0.5em; vertical-align: middle; color: var(--warning); }
-.sb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.sb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
 .sb-ffa .sb-list, .sb-coop .sb-list, .sb-ffa .sb-group, .sb-coop .sb-group { overflow: visible; }
 .sb-row { display: grid; grid-template-columns: var(--sb-tpl); align-items: center; column-gap: 6px; height: var(--sb-row); padding: 0 8px; font-size: var(--sb-font); line-height: var(--sb-row); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .sb-row > span { overflow: hidden; text-overflow: ellipsis; }
@@ -2180,7 +2180,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .bot-manager button.link { background: none; border: 0; padding: 4px 6px; color: var(--muted); text-decoration: underline; text-transform: none; letter-spacing: 0; font: 500 13px var(--font-body); }
 .bot-manager button.link:hover { color: var(--text); }
 .bot-manager .bm-note { margin: -4px 0 0; color: var(--muted); font: 500 13px var(--font-body); }
-.bot-manager .bm-table { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 3px; background: rgba(5, 9, 18, 0.55); }
+.bot-manager .bm-table { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior-y: contain; border: 1px solid var(--line); border-radius: 3px; background: rgba(5, 9, 18, 0.55); }
 .bot-manager .bm-row { display: grid; grid-template-columns: 26px 150px minmax(110px, 1fr) 92px 96px 110px 128px; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
 .bot-manager .bm-row.teams { grid-template-columns: 26px 150px minmax(110px, 1fr) 92px 96px 112px 110px 128px; }
 .bot-manager .bm-row:focus-within { background: rgba(0, 209, 255, 0.06); }
@@ -2203,7 +2203,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .bot-manager .bm-pick-wrap { position: absolute; left: 16px; right: 16px; z-index: 2; display: flex; flex-direction: column; gap: 6px; max-height: 330px; padding: 10px; background: var(--slate); border: 1px solid rgba(0, 209, 255, 0.5); border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
 .bot-manager .bm-pick-head { display: flex; align-items: baseline; gap: 10px; }
 .bot-manager .bm-pick-head small { color: var(--muted); }
-.bot-manager .bm-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.bot-manager .bm-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior-y: contain; }
 .bot-manager .bm-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; text-transform: none; letter-spacing: 0; font: 500 11px var(--font-body); background: var(--surface-1); }
 .bot-manager .bm-tile .bm-face { width: 60px; height: 60px; }
 .bot-manager .bm-tile.on { border-color: var(--cyan); background: rgba(0, 209, 255, 0.14); }
@@ -2329,7 +2329,9 @@ html.touch { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 /* No double-tap zoom anywhere (touch-action isn't inherited, and Safari zooms where it's missing); every element's own
    touch-action wins over this (:where has no weight): the controls' none, the lists' scrolling. phone.ts does the rest. */
 :where(html.touch) :where(*) { touch-action: manipulation; }
-html.touch body { overscroll-behavior: none; }
+/* A finger pulled to the right is the browser's own way back, off the game. The page refuses it here, and no box inside may
+   have an overscroll-behavior of its own sideways: Chrome then asks neither and goes back (touchPull.test.ts). */
+html.touch, html.touch body { overscroll-behavior: none; }
 html.touch #view { touch-action: none; }
 html.touch button, html.touch select, html.touch .tab { min-height: 40px; }
 html.touch input[type='range'] { min-height: 32px; }
