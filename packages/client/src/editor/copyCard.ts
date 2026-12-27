@@ -56,7 +56,7 @@ export function copyCard(app: EditorApp, p: SetPiecePlacement, def: SetPieceDefi
     pair.append(b);
     return b;
   };
-  choice('all', `All ${n} copies`, 'A change goes to the structure: every linked copy shows it');
+  choice('all', n === 2 ? 'Both copies' : `All ${n} copies`, 'A change goes to the structure: every linked copy shows it');
   const one = choice('one', 'Only this copy', `A change stays on this copy, which stays linked: walls, openings, paint, style, Materials, a part left out. ${shapeWords(n)}`);
   if (inPlace) {
     one.disabled = true;

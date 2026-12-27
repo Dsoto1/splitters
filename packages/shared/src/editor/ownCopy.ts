@@ -18,8 +18,11 @@ import { SIDE_DIRS } from '../map/catalog.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { edgesApart, holding, isAddress, ownBuilding, ownEdgesLost, pieceWith, placesChanged, putEdge, withoutSame, type OwnEdges } from './ownChanges.ts';
 
+/** "all 4 copies"; of two, "both copies". */
+export const allCopies = (n: number): string => (n === 2 ? 'both copies' : `all ${n} copies`);
+const sentence = (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 /** Why one copy alone can't take a change (`copies`: how many there are). */
-export const shapeWords = (copies: number): string => `This changes its shape: change all ${copies} copies, or Make unique`;
+export const shapeWords = (copies: number): string => `This changes its shape: change ${allCopies(copies)}, or Make unique`;
 export const DOOR_WORDS = 'One copy can’t have a door of its own: Make unique first (an opening without a door, or a wall, it can have)';
 const HAS_IT: { error: string; note: true } = { error: 'This copy has it that way already', note: true };
 /** Whether a refusal says that one copy alone can't have it, but all of them can, and so can a copy made unique (it names that way out). */
@@ -256,7 +259,7 @@ export function dressCopyCommand(doc: MapDocument, id: string, change: BuildingD
   if ('error' in c) return c;
   const { p, def, pieces, copies } = c;
   if (copies < 2) return dressBuildingCommand(doc, id, change, library);
-  if (change.storeys) return { error: `One copy wears one style on all its storeys: change that storey for all ${copies} copies, or Make unique` };
+  if (change.storeys) return { error: `One copy wears one style on all its storeys: change that storey for ${allCopies(copies)}, or Make unique` };
   const b = def.building;
   let next = heldByAddress(doc, pieces, p);
   if (change.style !== undefined) {
@@ -273,7 +276,7 @@ export function dressCopyCommand(doc: MapDocument, id: string, change: BuildingD
       const theirs = b.roles?.[role];
       // (Back to the style's where all copies have a Material of the structure's: the copy holds what its style gives.)
       const value = v ?? (theirs === undefined ? null : (style?.[role] ?? def.roles?.[role] ?? null));
-      if (value === null && theirs !== undefined) return { error: `All ${copies} copies have a Material there, and this copy’s style gives none: change it for all of them, or Make unique` };
+      if (value === null && theirs !== undefined) return { error: `${sentence(allCopies(copies))} have a Material there, and this copy’s style gives none: change it for all of them, or Make unique` };
       if (value === null || canonicalJson(value) === canonicalJson(theirs ?? null)) delete roles[role];
       else roles[role] = value;
     }
@@ -293,7 +296,7 @@ export function dressCopyCommand(doc: MapDocument, id: string, change: BuildingD
   }
   const hide = new Set(next.overrides?.hide ?? []);
   for (const { at, hidden } of change.hide ?? []) {
-    if (!hidden && at.some((a) => b.hide?.includes(a) && !hide.has(a))) return { error: `All ${copies} copies leave this part out: put it back for all of them, or Make unique` };
+    if (!hidden && at.some((a) => b.hide?.includes(a) && !hide.has(a))) return { error: `${sentence(allCopies(copies))} leave this part out: put it back for all of them, or Make unique` };
     for (const a of at) (hidden ? hide.add(a) : hide.delete(a));
   }
   if (hide.size > MAX_HELD_ADDRESSES || Object.keys(paint).length > MAX_HELD_ADDRESSES) return { error: 'One copy can’t hold more paint and left-out parts of its own: Make unique' };

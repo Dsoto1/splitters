@@ -9,6 +9,7 @@ import {
   holeCommand,
   floorQuarterAt,
   EDGE_STYLE_LABELS,
+  allCopies,
   applyCommand,
   buildMapGeometry,
   buildingAt,
@@ -168,7 +169,7 @@ export class BuildTool {
     const to = scope.to(id);
     const only = a.only;
     const copy: BuildAction['copy'] = { id, all: a.result };
-    let line = to === 'all' ? `⛓ For all ${n} copies` : `⛓ ${n} linked copies: the click asks which to change`;
+    let line = to === 'all' ? `⛓ For ${allCopies(n)}` : `⛓ ${n} linked copies: the click asks which to change`;
     let key = a.key;
     let result: Built = a.result;
     if (to === 'one') {
@@ -176,7 +177,7 @@ export class BuildTool {
       if (one && !('error' in one && needsAll(one.error))) {
         copy.one = one;
         [key, result, line] = [`${key}|only|${id}`, one, '⛓ For this copy only'];
-      } else line = `⛓ One copy alone can’t have this: the click asks (all ${n}, or Make unique)`;
+      } else line = `⛓ One copy alone can’t have this: the click asks (${n === 2 ? 'both' : `all ${n}`}, or Make unique)`;
     }
     return { ...a, key, result, copy, lines: [...a.lines.slice(0, -1), line, ...a.lines.slice(-1)] };
   }

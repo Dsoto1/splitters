@@ -283,6 +283,14 @@ describe('the answer', () => {
     expect(m.app.copyScope.to('copy1')).toBe('one');
   });
 
+  it('of two copies it says both', () => {
+    const m = maker(2);
+    m.builtAs(1, 'wall');
+    expect(offered()).toEqual([['Both copies', true], ['Only this copy', true], ['Make unique', true]]);
+    answer('all');
+    expect([m.app.copyScope.says('copy1'), shapeWords(2)]).toEqual(['a change goes to both copies', 'This changes its shape: change both copies, or Make unique']);
+  });
+
   it('is all copies while one is edited in place, as that says', () => {
     const m = maker();
     m.app.copyScope.set('copy1', 'one');

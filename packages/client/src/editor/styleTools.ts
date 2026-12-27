@@ -272,7 +272,7 @@ export class StyleTools {
   hoverLine(placementId: string): { text: string; same: boolean } | null {
     const asks = this.asks(placementId);
     const line = changeStyleHover(this.app.doc, placementId, this.armed, this.scope, this.lib, this.storeyAt(placementId), asks === 'one');
-    return line && !line.same && asks === null ? { ...line, text: `${line.text}. The click asks: all copies, or only this one` } : line;
+    return line && !line.same && asks === null ? { ...line, text: `${line.text}. The click asks: all copies, or ${this.scope === 'storey' ? 'Make unique' : 'only this one'}` } : line;
   }
 
   /** Whom Change style on a linked copy of a building is for: the answer that holds, null where the click asks; undefined: nobody else's, or every copy by the scope. (A storey's style is never one copy's: that asks again.) */

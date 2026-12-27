@@ -1,4 +1,4 @@
-import { applyCommand, needsAll, shapeWords, structureCopies, type EditCommand, type LevelEdges, type MapDocument, type Selection } from '@tiletrigger/shared';
+import { allCopies, applyCommand, needsAll, shapeWords, structureCopies, type EditCommand, type LevelEdges, type MapDocument, type Selection } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { button } from './editorDom.ts';
 import { questionSpot, type ScreenRect } from './viewLabels.ts';
@@ -68,7 +68,7 @@ export class CopyScope {
     const n = this.copies(id);
     if (!n) return '';
     const to = this.to(id!);
-    return to === 'all' ? `a change goes to all ${n} copies` : to === 'one' ? 'a change goes to this copy only' : `${n} linked copies: the first change asks which`;
+    return to === 'all' ? `a change goes to ${allCopies(n)}` : to === 'one' ? 'a change goes to this copy only' : `${n} linked copies: the first change asks which`;
   }
 
   /** The selection changed: the answer goes with the copy it was given for. */
@@ -146,7 +146,7 @@ export class CopyScope {
       row.append(b);
     };
     const why = (r: Made) => ('error' in r ? r.error : undefined);
-    choice('all', `All ${n} copies`, 'The structure changes, so every linked copy shows it', why(made.all));
+    choice('all', n === 2 ? 'Both copies' : `All ${n} copies`, 'The structure changes, so every linked copy shows it', why(made.all));
     choice('one', 'Only this copy', 'This copy has it otherwise from now on and stays linked: its card lists what differs, each with a Reset', why(made.one));
     choice('unique', 'Make unique', `A structure of its own for this copy, with this change: it is not linked any more, and the other ${n - 1} stay${n === 2 ? 's' : ''} as ${n === 2 ? 'it is' : 'they are'}`, why(made.all));
     el.append(head, row);

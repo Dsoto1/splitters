@@ -1,4 +1,5 @@
 import {
+  allCopies,
   applyCommand,
   changeRefusal,
   coreCatalog,
@@ -106,7 +107,7 @@ export class PaintTools {
     const shown = layerStyle(layers);
     const copies = t.kind === 'part' ? this.app.copyScope.copies(t.placement.id) : 0;
     const to = t.kind === 'part' && copies ? this.app.copyScope.to(t.placement.id) : null;
-    const whom = !copies ? '' : to === 'one' ? ', on this copy only' : to === 'all' ? `, on all ${copies} copies` : ` (${copies} linked copies: it asks which)`;
+    const whom = !copies ? '' : to === 'one' ? ', on this copy only' : to === 'all' ? `, on ${allCopies(copies)}` : ` (${copies} linked copies: it asks which)`;
     // Right-click takes your paint off: the look below shows (the set piece's look, else the theme; resetWords).
     return { name, layers, click: `Click paints ${brush} ${where}${whom}. Alt+click picks up ${shown}. ${resetWords(t, layers, this.pieceScope).click}`, bad: false };
   }

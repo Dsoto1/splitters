@@ -6377,6 +6377,7 @@ async function editorstructureFlow(browser) {
   await settle();
   question = await asked();
   check(/3 linked copies: the click asks which to change/.test(says) && !!question && (await rev()) === r11, `an opening put into a linked copy asks at the click (${says}; ${JSON.stringify(question)})`);
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('ed-tip')).display === 'none'), 'while it asks, the card at the pointer is out of the way');
   await shot('only-build');
   await page.keyboard.press('Escape');
   await settle();
