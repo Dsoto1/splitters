@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Fit ground and Settle onto the ground go by the ground floor of a house with a cellar too. Before, Fit ground dug the lawn 4 m deep all round it, and Settle set the house a level up, on top of its cellar.
 - MapMaker: a ladder, flag, light, hostage, launch pad, portal, vehicle or squad shows one Facing field; it showed two.
 - MapMaker: behind the Name field of a thing stands its own number ("Ladder 3"); it said "Ladder 0" on every one.
 - Play again on the card after a match plays the same match once more: a Story mission keeps its size (10 against 12 came back as 12 against 12, 14 against 14 as 6 against 6), a Custom Match its uneven teams, team names and colours, lethality, ballistics and the hill's and the flag's times.
