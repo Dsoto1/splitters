@@ -2147,10 +2147,165 @@
       "jitter": 0.08,
       "variants": [
         {
-          "pack": "sonniss-gdc-2020",
-          "file": "PMSFX - Bullet Bys &Impacts/PM_BBI_Bullet_Passby_Whizzby_Airy_5.wav",
-          "start": 5.031,
-          "length": 0.6
+          "pack": "freesound-cc0",
+          "file": "789222.ogg",
+          "start": 0.02,
+          "length": 0.42,
+          "fade": 0.2,
+          "freesound": 789222
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "789221.ogg",
+          "start": 0.03,
+          "length": 0.32,
+          "fade": 0.15,
+          "freesound": 789221
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "886465.ogg",
+          "start": 0.08,
+          "length": 0.36,
+          "fade": 0.15,
+          "freesound": 886465
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "886465.ogg",
+          "start": 1.2,
+          "length": 0.36,
+          "fade": 0.15,
+          "freesound": 886465
+        }
+      ]
+    },
+    "bullet.crack": {
+      "gain": 0.6,
+      "range": "near",
+      "jitter": 0.07,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "505238.ogg",
+          "start": 0.592,
+          "length": 0.32,
+          "fade": 0.2,
+          "freesound": 505238
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "529925.ogg",
+          "start": 0.208,
+          "length": 0.3,
+          "fade": 0.18,
+          "freesound": 529925
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "791469.ogg",
+          "start": 0.922,
+          "length": 0.3,
+          "fade": 0.2,
+          "freesound": 791469
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "791469.ogg",
+          "start": 2.826,
+          "length": 0.3,
+          "fade": 0.2,
+          "freesound": 791469
+        }
+      ]
+    },
+    "bullet.snap": {
+      "gain": 0.6,
+      "range": "near",
+      "jitter": 0.12,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "885624.ogg",
+          "start": 0.181,
+          "length": 0.1,
+          "fade": 0.06,
+          "punch": "gun",
+          "freesound": 885624
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "791469.ogg",
+          "start": 0.492,
+          "length": 0.1,
+          "fade": 0.07,
+          "level": -2.5,
+          "punch": "gun",
+          "freesound": 791469
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "523403.ogg",
+          "start": 0.168,
+          "length": 0.07,
+          "fade": 0.05,
+          "level": -5,
+          "freesound": 523403
+        }
+      ]
+    },
+    "bullet.ricochet": {
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.12,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "187533.ogg",
+          "start": 5.945,
+          "length": 0.5,
+          "fade": 0.25,
+          "freesound": 187533
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "148840.ogg",
+          "start": 0.018,
+          "length": 0.32,
+          "fade": 0.16,
+          "freesound": 148840
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "187533.ogg",
+          "start": 5.468,
+          "length": 0.12,
+          "fade": 0.06,
+          "level": -2,
+          "freesound": 187533
+        }
+      ]
+    },
+    "bullet.thup": {
+      "gain": 0.45,
+      "range": "near",
+      "jitter": 0.12,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "319222.ogg",
+          "start": 0.285,
+          "length": 0.2,
+          "fade": 0.1,
+          "freesound": 319222
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "319229.ogg",
+          "start": 0.333,
+          "length": 0.2,
+          "fade": 0.1,
+          "freesound": 319229
         }
       ]
     },

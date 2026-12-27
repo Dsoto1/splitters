@@ -129,6 +129,14 @@ describe('change-based selection', () => {
       expect(selectForPaths([...art, 'content/provenance.json', 'packages/client/public/props/crate.glb'], mapIds).full).toBe(true);
       expect(sel('packages/client/public/art/title.webp').full).toBe(true);
     });
+    it('a map\'s pictures run the flows that show them; with its map, the flows that open it too', () => {
+      const flows = ['offline', 'story', 'setupscreens', 'unlocks'];
+      const pictures = ['cards/step_temple.webp', 'shots/step_temple.jpg', 'story/step_temple.webp'].map((f) => `packages/client/public/maps/${f}`);
+      for (const p of pictures) expect(sel(p), p).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'] });
+      const whole = selectForPaths([...pictures, 'maps/step_temple.json'], mapIds);
+      expect(whole.full).toBe(false);
+      expect(whole.flows).toEqual(expect.arrayContaining([...sel('maps/step_temple.json').flows, ...flows]));
+    });
     it('other files under the client\'s public folder keep running everything', () => {
       for (const p of ['packages/client/public/models/guns/rifle.glb', 'packages/client/public/props/crate.glb', 'packages/client/public/auth-config.js']) expect(sel(p).full, p).toBe(true);
     });
@@ -195,8 +203,8 @@ describe('change-based selection', () => {
     expect(s.flows).toEqual(['traffic', 'maps']);
     expect(s.maps).toEqual(['apex_ring']);
     expect(s.unit).toBe('all');
-    // (Story's flow plays its first mission, on this map.)
-    expect(sel('maps/jungle_steps.json')).toMatchObject({ full: false, flows: ['maps', 'story'], maps: ['jungle_steps'] });
+    // (Story's flow plays its first mission and reads its first sector on the menu: a map that loses its place there shows in that flow only.)
+    for (const id of ['jungle_steps', 'vinefall_sanctum', 'step_temple']) expect(sel(`maps/${id}.json`)).toMatchObject({ full: false, flows: ['maps', 'story'], maps: [id] });
     const own = sel('maps/m3_vault.json');
     expect(own.flows).toEqual(['vault']);
     expect(own.maps).toEqual([]);
@@ -296,7 +304,7 @@ describe('change-based selection', () => {
       splitDay: ['lowhealth', 'turns'],
       quadNight: ['blast', 'muzzle'],
       couch: ['couchjoin', 'couchjoin2', 'couchleave'],
-      cover: ['loadfade'],
+      cover: ['loadfade', 'pausefade'],
     };
     const runner = readFileSync(new URL('../../../e2e/run.mjs', import.meta.url), 'utf8');
     const at = runner.indexOf('const FLASHING_PARTS = {');

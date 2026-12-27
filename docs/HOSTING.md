@@ -967,6 +967,9 @@ anything.
 click **Copy my account ID**. In AWS CloudShell, run
 `infra/deploy-multiplayer.sh --owner <account ID>` (it keeps the ID in SSM,
 `/toshiro/trigger/owner-subs`, and gives the box a folder for published maps).
+**That is a whole deployment:** site and server go to the newest build of `main`
+with it. So nobody runs it without a fresh backup, made just before ("Backups"
+above), and the owner's go for that same day.
 
 **Then, any time:** open MapMaker signed in. Open… lists the official maps as
 **Official map** (not "Template"): they open as they are, with their own ID,
@@ -1031,6 +1034,8 @@ remix, or anew): it goes out **under the official map's ID**, its slot, so
 everything that goes by the ID stays with it: favourites, Story's wins and
 unlocks, the rotations and playlists, links, the card's place in the list.
 Publishing it as a new map would add a second map beside the old one.
+The first trilogy's three maps, click by click with pictures: docs/PUBLISH_TRILOGY.md. (They come into the game built in,
+see below; a live publish is for later versions of them.)
 
 1. MapMaker, signed in: **File → Import file…**, the exported file (or **Open…**,
    your map), then **File → Publish…**.
@@ -1061,6 +1066,21 @@ the built-in one. Once the daily workflow's commit is on `main` and the site is
 built from it, the new version *is* the built-in one; the old one is then in
 git, and going back to it is a change to `maps/<id>.json` like any other (one
 revision further, or the published one still wins).
+
+**Building a map of yours in without publishing it.** The same version can come with the game instead of from the live
+hub: then nothing is published, and it reaches players with a build of the site, after a check and a landing like any
+change (the first trilogy, owner, 26 December 2026). It is made with the same tools, on a hub of our own on the
+machine at hand, never by editing the file:
+
+1. a hub of our own with a test owner, started from this repository with its data in an empty folder; the site it serves
+   is that tree's build;
+2. MapMaker on it: Import file…, the changes agreed with the owner, Publish… in the place of the official map;
+3. `node tools/ci/publishedMaps.mjs --hub http://127.0.0.1:<port> --maps maps` writes `maps/<id>.json`, as it would
+   from the live hub; `tools/maps/slot-check.ts` against the map it replaces says what changes;
+4. its picture (`tools/content/capture-map-shots.mjs`, then `map-cards.mjs`).
+
+Its revision is one more than the built-in map's, so first look whether the live hub has a newer version of that map
+published: the new one must be the higher of the two (rule 3 above). A live publish afterwards counts on from it.
 
 The check (`slotCheck`, and `sim/slotNav.ts` `slotNavCheck` for what only the
 navmesh knows) says only what the new version brings, a map against itself has

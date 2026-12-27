@@ -178,8 +178,9 @@ Props no longer float on hillsides:
 - The **Scatter** brush beds every plant and rock the same way.
 - **Rocks, logs, stumps and plants lean** with the slope (up to 25°). Trees,
   buildings, crates and furniture stay upright.
-- **Settle on ground** (inspector, with props selected) and **Settle all props
-  on ground** (Map properties) fix older maps in one undo step. Props standing
+- **Settle on what's under it** (inspector and right-click menu, with props
+  selected; of several: *Settle each prop …*) and **Settle all props on ground**
+  (the tool bar's More menu) fix older maps in one undo step. Props standing
   on floors (a set piece's too), blocks or other props stay put; one floating
   over such a thing comes down onto it, not onto the ground below. By hand a
   picked prop comes down onto its floor from any storey, however little it is
@@ -189,7 +190,7 @@ Props no longer float on hillsides:
   (`prop.floating`), and map scripts settle props when they save. What hangs
   doesn't float (`hangsThere`): a banner, board or lamp with its back or face at
   a wall, a window between its jambs, a lamp under a ceiling. Settle all leaves
-  those; with one selected, Settle on ground takes it down.
+  those; with one selected, Settle on what's under it takes it down.
 
 (`packages/shared/src/map/settle.ts`)
 

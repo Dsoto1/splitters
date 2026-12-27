@@ -16,6 +16,7 @@ import {
   buildMapGeometry,
   builtInSetPieces,
   emptyInput,
+  getProp,
   initPhysics,
   loadMap,
   mapLadders,
@@ -193,6 +194,11 @@ const WALKS: Record<string, Walk[]> = {
       options: { inside: 'gallery', south: 'west_end', north: 'west_end' },
       chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 24]], [[0, 0, 16], [7, 0, 8]], [[-3, 4, 9], [0, 4, 16], [-3, 4, 23]]],
       closed: { from: [0, 0, 16], to: [6.5, 0, 16], min: 11 },
+    },
+    // The same end with its middle aisle open (owner, 2026-12-26): straight through under the gallery, both arches as before.
+    {
+      options: { inside: 'gallery', south: 'west_end', north: 'west_end', screen: 'aisle' },
+      chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 16]], [[0, 0, 16], [7, 0, 24]], [[0, 0, 16], [7, 0, 8]], [[-3, 4, 9], [0, 4, 16], [-3, 4, 23]]],
     },
     // An aisle closed at the west: into it from the nave only.
     { options: { south: 'west_end' }, chains: [[[0, 0, 16], [-0.7, 0, 0.8], [7, 0, 0.8]]], closed: { from: [-2, 0, 0.8], to: [-7, 0, 0.8], min: 10 } },
@@ -675,6 +681,28 @@ describe("the great chapel's front before its gallery bay: no shot passes beside
     physics.free();
     expect(windows).toBe(5);
     expect(through.slice(0, 5), `${through.length} shots pass`).toEqual([]);
+  });
+
+  it('its middle aisle, once opened, is clear from the forecourt to the nave: nothing solid, and nothing only drawn, stands in the way', () => {
+    // (Closed, as it stands unless a map maker opens it: the wall under the gallery ends the line.)
+    const line = (map: MapDocument, y: number, z: number): number => {
+      const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true)], mapTerrainMesh(map));
+      const reach = physics.raycastWorld({ x: -7, y, z }, { x: 1, y: 0, z: 0 }, 26) ?? 26;
+      physics.free();
+      return reach;
+    };
+    const open = mapOf([at('front', 'setpiece.chapel_great_front', 0, 1), at('west', 'setpiece.chapel_great_bay', 1, 0, { inside: 'gallery', south: 'west_end', north: 'west_end', screen: 'aisle' }), at('clear', 'setpiece.chapel_great_bay', 2, 0, { inside: 'clear' })]);
+    expect(line(row(), 1.65, 16)).toBeLessThan(19);
+    for (const y of [0.3, 1.65, 2.4]) for (const z of [15, 16, 17]) expect(line(open, y, z), `${y} m up, z ${z}`).toBe(26);
+    // The crest, the shield windows and the gallery's front: clear of the way through, a body and a half wide and as high as its arch.
+    const bay = open.entities.filter((e) => e.kind === 'prop' && e.id.startsWith('sp_west_')) as Extract<MapDocument['entities'][number], { kind: 'prop' }>[];
+    expect(bay.map((e) => e.model)).toEqual(expect.arrayContaining(['kit.sign.crest_wall', 'kit.roof.truss_bay', 'kit.window.stained']));
+    const inWay = bay.filter((e) => {
+      const [w, h, d] = getProp(e.model)!.size;
+      const [hx, hz] = [Math.abs(Math.cos(e.yaw)) * (w / 2) + Math.abs(Math.sin(e.yaw)) * (d / 2), Math.abs(Math.sin(e.yaw)) * (w / 2) + Math.abs(Math.cos(e.yaw)) * (d / 2)];
+      return Math.abs(e.position[2] - 16) < 1.6 + hz && e.position[1] < 3 && e.position[1] + h > 0 && Math.abs(e.position[0] - 8) < 4.2 + hx;
+    });
+    expect(inWay.map((e) => e.model)).toEqual([]);
   });
 
   it("whoever comes over the roof can't fall in behind a stair tower: the landing's roof runs on to the nave", () => {
@@ -1177,6 +1205,9 @@ describe('what the campus pieces are made of, and what they cost', () => {
     // The altar's end under tiles, a barred window for its side door: a roof, a gable on its foot and a coping a side for two parapets, four bars.
     expect(made('setpiece.chapel_great_bay', { inside: 'altar', south: 'side_door', north: 'east_door' })).toMatchObject({ tiles: 5, blocks: 68, props: 7, lights: 5 });
     expect(made('setpiece.chapel_great_bay', { inside: 'altar', south: 'side_window', north: 'east_door', ends: 'lean_to', rose: 'framed' })).toMatchObject({ tiles: 5, blocks: 76, props: 7, lights: 5 });
+    // The gallery's end: the middle aisle open costs three props more than the wall across (a rail, two windows; the crest only moves).
+    expect(made('setpiece.chapel_great_bay', { inside: 'gallery', south: 'west_end', north: 'west_end' })).toMatchObject({ tiles: 6, props: 8, lights: 4 });
+    expect(made('setpiece.chapel_great_bay', { inside: 'gallery', south: 'west_end', north: 'west_end', screen: 'aisle' })).toMatchObject({ tiles: 6, props: 11, lights: 4 });
     expect(made('setpiece.chapel_great_rear_roof')).toMatchObject({ tiles: 5, blocks: 14, props: 0, lights: 0, entities: 14 });
     expect(made('setpiece.chapel_great_rear')).toMatchObject({ tiles: 3, blocks: 24, props: 0, lights: 0, entities: 24, tileIds: ['core.building_corner_round', 'core.door_front_pointed'] });
     expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, blocks: 8, entities: 10 });

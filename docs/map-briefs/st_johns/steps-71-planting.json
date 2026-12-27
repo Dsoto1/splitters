@@ -1,0 +1,2102 @@
+{
+ "$comment": "St. Jasper's step 71 (SEED=204), list 1 of 1 of the outdoor landing \"planting\". Drafted and checked by the Architecture session (docs/verify/2026-12-24-stj-architecture on wip/stj-architecture). The owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {
+   "op": "note",
+   "text": "Places 6 to 10 of the walk: gardens at the six houses, drives that end at their house, a wall across each street's end, an orchard on the north-west lawn, trees on two more lawns. No new kind of plant."
+  },
+  {
+   "op": "pathmove",
+   "what": "the farmhouse's drive ends beside its porch",
+   "id": "osm_911151976_7",
+   "point": "last",
+   "to": [
+    -128.1,
+    134
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "the south-east loop closes; its stub to the border goes",
+   "id": "osm_868521514_9",
+   "point": "first",
+   "to": [
+    94.6,
+    -139.15
+   ]
+  },
+  {
+   "op": "pathdelete",
+   "what": "the drive between the hall and the health centre ends beside them",
+   "id": "osm_868521514_10",
+   "point": "last"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_868521514_10",
+   "point": "last",
+   "to": [
+    -66.0,
+    -136.5
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "the walk along the health centre ends at its side door",
+   "id": "osm_992045167_22",
+   "point": "last",
+   "to": [
+    -30.1,
+    -139.6
+   ]
+  },
+  {
+   "op": "pathmove",
+   "what": "the long house's drive comes from the street to its garage, not from the border to its back wall",
+   "id": "osm_992045151_14",
+   "point": 0,
+   "to": [
+    171.6,
+    82.8
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045151_14",
+   "point": 1,
+   "to": [
+    171.5,
+    90
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045151_14",
+   "point": 2,
+   "to": [
+    171,
+    97.5
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045151_14",
+   "point": 3,
+   "to": [
+    170,
+    104.5
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045151_14",
+   "point": 4,
+   "to": [
+    168.9,
+    110.5
+   ]
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045151_14",
+   "point": 5,
+   "to": [
+    168.2,
+    115.5
+   ]
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045151_14",
+   "point": "last"
+  },
+  {
+   "op": "place",
+   "what": "Tamarack Street's east end: a low stone wall with a coping",
+   "pick": "scenario:block:solid",
+   "x": 197.6,
+   "z": -102.4,
+   "pos": [
+    197.6,
+    -8.381,
+    -102.4
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 1.3,
+    "Depth": 10.0
+   },
+   "rowSelects": {
+    "Material": "core.cobble"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    197.6,
+    -6.481,
+    -102.4
+   ],
+   "at": [
+    197.6,
+    -7.081,
+    -102.4
+   ],
+   "material": "core.cobble",
+   "tint": "#d9d5cb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 197.6,
+   "z": -102.4,
+   "pos": [
+    197.6,
+    -7.081,
+    -102.4
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.66,
+    "Thickness": 0.14,
+    "Depth": 10.3
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    197.6,
+    -6.341,
+    -102.4
+   ],
+   "at": [
+    197.6,
+    -6.941,
+    -102.4
+   ],
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 196.6,
+   "z": -109.0,
+   "facing": 30,
+   "fields": {
+    "Scale": 0.863
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": 196.6,
+   "z": -95.8,
+   "facing": 120,
+   "fields": {
+    "Scale": 0.807
+   }
+  },
+  {
+   "op": "place",
+   "what": "the middle road's east end",
+   "pick": "scenario:block:solid",
+   "x": 197.6,
+   "z": -16.6,
+   "pos": [
+    197.6,
+    -3.666,
+    -16.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 1.3,
+    "Depth": 10.0
+   },
+   "rowSelects": {
+    "Material": "core.cobble"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    197.6,
+    -1.766,
+    -16.6
+   ],
+   "at": [
+    197.6,
+    -2.366,
+    -16.6
+   ],
+   "material": "core.cobble",
+   "tint": "#d9d5cb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 197.6,
+   "z": -16.6,
+   "pos": [
+    197.6,
+    -2.366,
+    -16.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 0.66,
+    "Thickness": 0.14,
+    "Depth": 10.3
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    197.6,
+    -1.626,
+    -16.6
+   ],
+   "at": [
+    197.6,
+    -2.226,
+    -16.6
+   ],
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 196.6,
+   "z": -23.2,
+   "facing": 60,
+   "fields": {
+    "Scale": 0.727
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": 196.6,
+   "z": -10.0,
+   "facing": 225,
+   "fields": {
+    "Scale": 0.839
+   }
+  },
+  {
+   "op": "place",
+   "what": "the west cross street's north end",
+   "pick": "scenario:block:solid",
+   "x": -60.2,
+   "z": 147.7,
+   "pos": [
+    -60.2,
+    -0.631,
+    147.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 10.0,
+    "Thickness": 1.3,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.cobble"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    -60.2,
+    1.269,
+    147.7
+   ],
+   "at": [
+    -60.2,
+    0.669,
+    147.7
+   ],
+   "material": "core.cobble",
+   "tint": "#d9d5cb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -60.2,
+   "z": 147.7,
+   "pos": [
+    -60.2,
+    0.669,
+    147.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 10.3,
+    "Thickness": 0.14,
+    "Depth": 0.66
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    -60.2,
+    1.409,
+    147.7
+   ],
+   "at": [
+    -60.2,
+    0.809,
+    147.7
+   ],
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -66.8,
+   "z": 146.7,
+   "facing": 345,
+   "fields": {
+    "Scale": 0.894
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -53.6,
+   "z": 146.7,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.787
+   }
+  },
+  {
+   "op": "place",
+   "what": "the east cross street's north end",
+   "pick": "scenario:block:solid",
+   "x": 86.9,
+   "z": 147.7,
+   "pos": [
+    86.9,
+    0.908,
+    147.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 10.0,
+    "Thickness": 1.3,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.cobble"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    86.9,
+    2.808,
+    147.7
+   ],
+   "at": [
+    86.9,
+    2.208,
+    147.7
+   ],
+   "material": "core.cobble",
+   "tint": "#d9d5cb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 86.9,
+   "z": 147.7,
+   "pos": [
+    86.9,
+    2.208,
+    147.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 10.3,
+    "Thickness": 0.14,
+    "Depth": 0.66
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    86.9,
+    2.948,
+    147.7
+   ],
+   "at": [
+    86.9,
+    2.348,
+    147.7
+   ],
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 80.3,
+   "z": 146.7,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.769
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": 93.5,
+   "z": 146.7,
+   "facing": 195,
+   "fields": {
+    "Scale": 0.851
+   }
+  },
+  {
+   "op": "place",
+   "what": "the west street's north end",
+   "pick": "scenario:block:solid",
+   "x": -194.8,
+   "z": 147.7,
+   "pos": [
+    -194.8,
+    -0.918,
+    147.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 10.0,
+    "Thickness": 1.3,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.cobble"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    -194.8,
+    0.982,
+    147.7
+   ],
+   "at": [
+    -194.8,
+    0.382,
+    147.7
+   ],
+   "material": "core.cobble",
+   "tint": "#d9d5cb"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -194.8,
+   "z": 147.7,
+   "pos": [
+    -194.8,
+    0.382,
+    147.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Width": 10.3,
+    "Thickness": 0.14,
+    "Depth": 0.66
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "paint",
+   "from": [
+    -194.8,
+    1.122,
+    147.7
+   ],
+   "at": [
+    -194.8,
+    0.522,
+    147.7
+   ],
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -201.4,
+   "z": 146.7,
+   "facing": 255,
+   "fields": {
+    "Scale": 0.884
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -188.2,
+   "z": 146.7,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.843
+   }
+  },
+  {
+   "op": "place",
+   "what": "the farmhouse: a low hedge between its garden and the drive",
+   "pick": "prop:env.hedge.privet",
+   "x": -131.9,
+   "z": 118.6,
+   "pos": [
+    -131.9,
+    -0.778,
+    118.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -131.9,
+   "z": 122.6,
+   "pos": [
+    -131.9,
+    -0.782,
+    122.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -131.9,
+   "z": 129.78,
+   "pos": [
+    -131.9,
+    -0.834,
+    129.78
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -131.9,
+   "z": 133.53,
+   "pos": [
+    -131.9,
+    -0.866,
+    133.53
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "what": "a hedge across the drive's end",
+   "pick": "prop:env.hedge.privet",
+   "x": -129.75,
+   "z": 136.3,
+   "pos": [
+    -129.75,
+    -0.884,
+    136.3
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -126.45,
+   "z": 136.3,
+   "pos": [
+    -126.45,
+    -0.888,
+    136.3
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "what": "shrubs along its wall",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -139.0,
+   "z": 117.3,
+   "facing": 330,
+   "fields": {
+    "Scale": 0.568
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -139.1,
+   "z": 119.4,
+   "pos": [
+    -139,
+    -0.39,
+    119.5
+   ],
+   "facing": 120,
+   "fields": {
+    "Scale": 0.597
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -138.9,
+   "z": 121.6,
+   "pos": [
+    -139,
+    -0.39,
+    121.5
+   ],
+   "facing": 285,
+   "fields": {
+    "Scale": 0.58
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -136.9,
+   "z": 123.6,
+   "facing": 195,
+   "fields": {
+    "Scale": 0.582
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -136.8,
+   "z": 136.4,
+   "facing": 30,
+   "fields": {
+    "Scale": 0.54
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -138.4,
+   "z": 137.0,
+   "facing": 195,
+   "fields": {
+    "Scale": 0.543
+   }
+  },
+  {
+   "op": "place",
+   "what": "the brick house: a low hedge round its front garden, open before the door",
+   "pick": "prop:env.hedge.privet",
+   "x": -35.77,
+   "z": 113,
+   "pos": [
+    -35.77,
+    0.08,
+    113
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -32.5,
+   "z": 113,
+   "pos": [
+    -32.5,
+    0.174,
+    113
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -29.23,
+   "z": 113,
+   "pos": [
+    -29.23,
+    0.23,
+    113
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -22.77,
+   "z": 113,
+   "pos": [
+    -22.77,
+    0.275,
+    113
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -19.5,
+   "z": 113,
+   "pos": [
+    -19.5,
+    0.261,
+    113
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -16.23,
+   "z": 113,
+   "pos": [
+    -16.23,
+    0.22,
+    113
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -37.9,
+   "z": 115.3,
+   "pos": [
+    -37.9,
+    0.074,
+    115.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -37.9,
+   "z": 118.7,
+   "pos": [
+    -37.9,
+    0.234,
+    118.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -14.1,
+   "z": 115.3,
+   "pos": [
+    -14.1,
+    0.237,
+    115.3
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": -14.1,
+   "z": 118.7,
+   "pos": [
+    -14.1,
+    0.372,
+    118.7
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "what": "shrubs along its wall",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -34.6,
+   "z": 123.1,
+   "facing": 210,
+   "fields": {
+    "Scale": 0.597
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -32.4,
+   "z": 123.2,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.584
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -30.3,
+   "z": 123.0,
+   "pos": [
+    -30.25,
+    0.56,
+    123
+   ],
+   "facing": 135,
+   "fields": {
+    "Scale": 0.584
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -21.7,
+   "z": 123.0,
+   "facing": 15,
+   "fields": {
+    "Scale": 0.512
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -19.6,
+   "z": 123.2,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.571
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -17.4,
+   "z": 123.1,
+   "pos": [
+    -17.5,
+    0.56,
+    123
+   ],
+   "facing": 165,
+   "fields": {
+    "Scale": 0.599
+   }
+  },
+  {
+   "op": "place",
+   "what": "two rounder ones at the garden's opening",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -27.9,
+   "z": 112.2,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.659
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -24.1,
+   "z": 112.2,
+   "facing": 300,
+   "fields": {
+    "Scale": 0.661
+   }
+  },
+  {
+   "op": "place",
+   "what": "the cottage: hedges at both sides, none before the start",
+   "pick": "prop:env.hedge.privet",
+   "x": 63.05,
+   "z": 114.2,
+   "pos": [
+    63.05,
+    1.116,
+    114.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 66.35,
+   "z": 114.2,
+   "pos": [
+    66.35,
+    1.097,
+    114.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 69.65,
+   "z": 114.2,
+   "pos": [
+    69.65,
+    1.044,
+    114.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 48.4,
+   "z": 116.45,
+   "pos": [
+    48.4,
+    0.759,
+    116.45
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 48.4,
+   "z": 119.75,
+   "pos": [
+    48.4,
+    0.657,
+    119.75
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "what": "shrubs along its porch",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 53.2,
+   "z": 120.8,
+   "facing": 240,
+   "fields": {
+    "Scale": 0.616
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 55.0,
+   "z": 120.7,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.617
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 61.6,
+   "z": 120.8,
+   "facing": 105,
+   "fields": {
+    "Scale": 0.576
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 63.8,
+   "z": 120.7,
+   "facing": 135,
+   "fields": {
+    "Scale": 0.572
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 66.0,
+   "z": 120.8,
+   "facing": 45,
+   "fields": {
+    "Scale": 0.543
+   }
+  },
+  {
+   "op": "place",
+   "what": "the gable house: a low hedge round its garden, open before the door",
+   "pick": "prop:env.hedge.privet",
+   "x": 119.3,
+   "z": 100.22,
+   "pos": [
+    119.3,
+    1.133,
+    100.22
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 119.3,
+   "z": 103.45,
+   "pos": [
+    119.3,
+    1.084,
+    103.45
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 119.3,
+   "z": 106.68,
+   "pos": [
+    119.3,
+    1.084,
+    106.68
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 119.3,
+   "z": 113.32,
+   "pos": [
+    119.3,
+    1.164,
+    113.32
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 119.3,
+   "z": 116.55,
+   "pos": [
+    119.3,
+    1.198,
+    116.55
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 119.3,
+   "z": 119.78,
+   "pos": [
+    119.3,
+    1.236,
+    119.78
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 113.83,
+   "z": 98.2,
+   "pos": [
+    113.83,
+    0.946,
+    98.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 117.08,
+   "z": 98.2,
+   "pos": [
+    117.08,
+    1.114,
+    98.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "what": "shrubs along its walls",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 109.0,
+   "z": 104.9,
+   "pos": [
+    109,
+    0.21,
+    105
+   ],
+   "facing": 315,
+   "fields": {
+    "Scale": 0.511
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 109.1,
+   "z": 115.2,
+   "pos": [
+    109,
+    0.21,
+    115.25
+   ],
+   "facing": 45,
+   "fields": {
+    "Scale": 0.563
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 109.0,
+   "z": 117.4,
+   "pos": [
+    109,
+    0.21,
+    117.5
+   ],
+   "facing": 120,
+   "fields": {
+    "Scale": 0.573
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 98.9,
+   "z": 110.4,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.537
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 98.8,
+   "z": 112.9,
+   "facing": 105,
+   "fields": {
+    "Scale": 0.546
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 98.9,
+   "z": 115.3,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.517
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 98.8,
+   "z": 117.8,
+   "facing": 330,
+   "fields": {
+    "Scale": 0.6
+   }
+  },
+  {
+   "op": "place",
+   "what": "the long house: a low hedge before its garden and one beside the drive",
+   "pick": "prop:env.hedge.privet",
+   "x": 150.85,
+   "z": 110.8,
+   "pos": [
+    150.85,
+    2.139,
+    110.8
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 157.38,
+   "z": 110.8,
+   "pos": [
+    157.38,
+    2.108,
+    110.8
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 160.72,
+   "z": 110.8,
+   "pos": [
+    160.72,
+    2.04,
+    110.8
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 163.9,
+   "z": 113.05,
+   "pos": [
+    163.9,
+    2.113,
+    113.05
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 163.9,
+   "z": 116.35,
+   "pos": [
+    163.9,
+    2.252,
+    116.35
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "what": "shrubs along its wall",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 149.2,
+   "z": 119.2,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.563
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 159.0,
+   "z": 119.2,
+   "pos": [
+    159,
+    2.27,
+    119.25
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 0.593
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 161.0,
+   "z": 119.1,
+   "pos": [
+    161,
+    2.27,
+    119
+   ],
+   "facing": 255,
+   "fields": {
+    "Scale": 0.578
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 163.0,
+   "z": 119.2,
+   "pos": [
+    163,
+    2.2,
+    119.25
+   ],
+   "facing": 285,
+   "fields": {
+    "Scale": 0.609
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 150.0,
+   "z": 117.6,
+   "facing": 165,
+   "fields": {
+    "Scale": 0.574
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 158.0,
+   "z": 117.6,
+   "facing": 180,
+   "fields": {
+    "Scale": 0.545
+   }
+  },
+  {
+   "op": "place",
+   "what": "the rectory: a low hedge along the street, open before the door",
+   "pick": "prop:env.hedge.privet",
+   "x": 171.28,
+   "z": -97.1,
+   "pos": [
+    171.28,
+    -7.795,
+    -97.1
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 174.62,
+   "z": -97.1,
+   "pos": [
+    174.62,
+    -7.845,
+    -97.1
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 181.34,
+   "z": -97.1,
+   "pos": [
+    181.34,
+    -7.948,
+    -97.1
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 184.61,
+   "z": -97.1,
+   "pos": [
+    184.61,
+    -7.955,
+    -97.1
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 187.89,
+   "z": -97.1,
+   "pos": [
+    187.89,
+    -7.967,
+    -97.1
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 191.16,
+   "z": -97.1,
+   "pos": [
+    191.16,
+    -7.975,
+    -97.1
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "what": "shrubs along its wall",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 173.0,
+   "z": -84.9,
+   "facing": 315,
+   "fields": {
+    "Scale": 0.535
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 183.0,
+   "z": -84.9,
+   "pos": [
+    183,
+    -6.95,
+    -85
+   ],
+   "facing": 15,
+   "fields": {
+    "Scale": 0.62
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 185.2,
+   "z": -85.0,
+   "facing": 285,
+   "fields": {
+    "Scale": 0.522
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 187.6,
+   "z": -84.9,
+   "facing": 180,
+   "fields": {
+    "Scale": 0.59
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 190.2,
+   "z": -85.0,
+   "pos": [
+    190.25,
+    -6.95,
+    -85
+   ],
+   "facing": 210,
+   "fields": {
+    "Scale": 0.512
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 193.0,
+   "z": -84.9,
+   "pos": [
+    193,
+    -6.96,
+    -85
+   ],
+   "facing": 30,
+   "fields": {
+    "Scale": 0.529
+   }
+  },
+  {
+   "op": "note",
+   "text": "The north-west lawn: an orchard of twenty small maples in its north half; the view from the flagpole to the chapel stays open"
+  },
+  {
+   "op": "place",
+   "what": "an orchard tree",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -120.53,
+   "z": 52.67,
+   "facing": 210,
+   "fields": {
+    "Scale": 0.649
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -111.66,
+   "z": 52.38,
+   "facing": 195,
+   "fields": {
+    "Scale": 0.568
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -103.03,
+   "z": 52.71,
+   "facing": 30,
+   "fields": {
+    "Scale": 0.601
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -94.37,
+   "z": 52.68,
+   "facing": 345,
+   "fields": {
+    "Scale": 0.605
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -84.66,
+   "z": 52.17,
+   "facing": 45,
+   "fields": {
+    "Scale": 0.562
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -121.3,
+   "z": 60.5,
+   "facing": 240,
+   "fields": {
+    "Scale": 0.579
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -112.06,
+   "z": 60.63,
+   "facing": 195,
+   "fields": {
+    "Scale": 0.585
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -102.49,
+   "z": 60.12,
+   "facing": 285,
+   "fields": {
+    "Scale": 0.609
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -94.03,
+   "z": 60.18,
+   "facing": 180,
+   "fields": {
+    "Scale": 0.574
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -85.0,
+   "z": 60.33,
+   "facing": 165,
+   "fields": {
+    "Scale": 0.607
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -120.81,
+   "z": 68.37,
+   "facing": 180,
+   "fields": {
+    "Scale": 0.652
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -111.77,
+   "z": 67.67,
+   "facing": 225,
+   "fields": {
+    "Scale": 0.625
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -102.72,
+   "z": 67.56,
+   "facing": 255,
+   "fields": {
+    "Scale": 0.643
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -94.59,
+   "z": 67.85,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.566
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -84.87,
+   "z": 67.97,
+   "facing": 165,
+   "fields": {
+    "Scale": 0.628
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -121.17,
+   "z": 75.84,
+   "facing": 15,
+   "fields": {
+    "Scale": 0.645
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -111.5,
+   "z": 75.05,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.587
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -103.09,
+   "z": 75.68,
+   "facing": 225,
+   "fields": {
+    "Scale": 0.641
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -94.51,
+   "z": 75.13,
+   "facing": 60,
+   "fields": {
+    "Scale": 0.597
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -84.78,
+   "z": 75.14,
+   "facing": 15,
+   "fields": {
+    "Scale": 0.592
+   }
+  },
+  {
+   "op": "note",
+   "text": "DeVarne's east lawn: six trees that lead to the old parish church's bell porch, and hedges on the open side"
+  },
+  {
+   "op": "place",
+   "what": "one of six maples in two rows",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 65.5,
+   "z": -52.8,
+   "facing": 45,
+   "fields": {
+    "Scale": 0.83
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 74.5,
+   "z": -52.8,
+   "facing": 15,
+   "fields": {
+    "Scale": 0.837
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 83.5,
+   "z": -52.8,
+   "facing": 210,
+   "fields": {
+    "Scale": 0.832
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 65.5,
+   "z": -63.2,
+   "facing": 30,
+   "fields": {
+    "Scale": 0.838
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 74.5,
+   "z": -63.2,
+   "facing": 330,
+   "fields": {
+    "Scale": 0.83
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 83.5,
+   "z": -63.2,
+   "facing": 285,
+   "fields": {
+    "Scale": 0.824
+   }
+  },
+  {
+   "op": "place",
+   "what": "two hedges for cover",
+   "pick": "prop:env.hedge.privet",
+   "x": 66.5,
+   "z": -43.25,
+   "pos": [
+    66.5,
+    -0.173,
+    -43.25
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.hedge.privet",
+   "x": 66.5,
+   "z": -37.35,
+   "pos": [
+    66.5,
+    -0.052,
+    -37.35
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "what": "one hedge beside the trees, clear of the buggy's way out",
+   "pick": "prop:env.hedge.privet",
+   "x": 79.0,
+   "z": -47.6,
+   "pos": [
+    79.0,
+    0.08,
+    -47.6
+   ],
+   "facing": 0,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "note",
+   "text": "The gym's north lawn: six trees and a few shrubs, clear of both starts"
+  },
+  {
+   "op": "place",
+   "what": "a tree on the gym's lawn",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 119.5,
+   "z": 61,
+   "facing": 30,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 118.5,
+   "z": 41,
+   "facing": 75,
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 132,
+   "z": 48.5,
+   "facing": 285,
+   "fields": {
+    "Scale": 0.84
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 151,
+   "z": 61,
+   "facing": 300,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 149,
+   "z": 46,
+   "facing": 120,
+   "fields": {
+    "Scale": 0.88
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": 165,
+   "z": 57,
+   "facing": 300,
+   "fields": {
+    "Scale": 0.82
+   }
+  },
+  {
+   "op": "place",
+   "what": "shrubs at their feet",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 133.8,
+   "z": 50,
+   "facing": 330,
+   "fields": {
+    "Scale": 0.827
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 131,
+   "z": 46.6,
+   "facing": 300,
+   "fields": {
+    "Scale": 0.753
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 149.3,
+   "z": 62.7,
+   "facing": 90,
+   "fields": {
+    "Scale": 0.773
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 152.7,
+   "z": 59.4,
+   "facing": 210,
+   "fields": {
+    "Scale": 0.904
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 150.7,
+   "z": 47.4,
+   "facing": 210,
+   "fields": {
+    "Scale": 0.831
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 166.6,
+   "z": 58.6,
+   "facing": 120,
+   "fields": {
+    "Scale": 0.826
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": 163.4,
+   "z": 55.8,
+   "facing": 270,
+   "fields": {
+    "Scale": 0.831
+   }
+  },
+  {
+   "op": "place",
+   "what": "two shrubs behind the end of the drive between the hall and the health centre",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -68.3,
+   "z": -139.1,
+   "facing": 135,
+   "fields": {
+    "Scale": 0.804
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -65.7,
+   "z": -139.5,
+   "facing": 135,
+   "fields": {
+    "Scale": 0.878
+   }
+  }
+ ]
+}

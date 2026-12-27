@@ -1354,6 +1354,8 @@ export const SetPieceLookDef = z.object({
 export type SetPieceLookDef = z.infer<typeof SetPieceLookDef>;
 /** How many looks of its own a map may carry. */
 export const MAX_MAP_LOOK_DEFS = 32;
+/** Set pieces (structures too) a map may carry of its own (`setPieceDefs`). */
+export const MAX_MAP_SET_PIECE_DEFS = 64;
 
 /**
  * A set piece's options (format v42): named choices a placement makes in MapMaker's inspector (`overrides.options`),
@@ -1887,7 +1889,7 @@ export const MapDocument = z.object({
    */
   setPieces: z.array(SetPiecePlacement).max(1024).optional(),
   /** Set pieces this map defines itself (v27, `local.*`: saved from a selection in MapMaker), so it plays anywhere. Absent: none. */
-  setPieceDefs: z.array(SetPieceDefinition).max(64).optional(),
+  setPieceDefs: z.array(SetPieceDefinition).max(MAX_MAP_SET_PIECE_DEFS).optional(),
   /** Looks of the player's own its set pieces use (v47, `my_*`: saved in MapMaker), so it plays anywhere. Absent: none. */
   lookDefs: z.array(SetPieceLookDef).max(MAX_MAP_LOOK_DEFS).optional(),
   /** MapMaker's groups (v31): things kept together while editing. Absent: none. Play ignores them. */

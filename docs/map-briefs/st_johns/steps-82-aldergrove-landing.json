@@ -1,0 +1,66 @@
+{
+ "$comment": "St. Jasper's step 82 (SEED=219): two sofas, a rug and a row of paintings on Aldergrove's upper stair landing. Drafted and checked by the Architecture session (docs/verify/2026-12-24-stj-architecture on wip/stj-architecture). The owner approved placing it (26 December 2026, 16:44 UTC).",
+ "steps": [
+  {
+   "op": "place",
+   "what": "A sofa under the north window",
+   "pick": "prop:kit.sofa.two_seat",
+   "x": 40,
+   "z": 43.15,
+   "pos": [
+    40,
+    4,
+    43.15
+   ],
+   "facing": 180,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "A sofa in the corner by the west window: no room behind it or beside it to crouch in, with the stair in view",
+   "pick": "prop:kit.sofa.two_seat",
+   "x": 36.8,
+   "z": 42.6,
+   "pos": [
+    36.8,
+    4,
+    42.6
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 3
+   }
+  },
+  {
+   "op": "place",
+   "what": "A rug between them, clear of the way from the stair to the hall",
+   "pick": "prop:kit.library.rug",
+   "x": 40,
+   "z": 40.6,
+   "pos": [
+    40,
+    4,
+    40.6
+   ],
+   "facing": 90
+  },
+  {
+   "op": "place",
+   "what": "A row of paintings on the bare east wall",
+   "pick": "prop:kit.school.pictures",
+   "x": 43.46,
+   "z": 40.35,
+   "pos": [
+    43.46,
+    5.5,
+    40.35
+   ],
+   "facing": 270,
+   "rowSelects": {
+    "Variant": 1
+   }
+  }
+ ]
+}

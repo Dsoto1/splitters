@@ -28,6 +28,8 @@ function onStage() {
   return body?.look === look && !fading && heroT > 0.4 && /url/.test(document.querySelector('.c-paint').style.backgroundImage);
 }
 const CHARACTERS = { open: ['#nav-characters'], ready: '.char-grid:not([aria-busy])', there: onStage };
+/** The Armory with the weapon Balam starts with on its stage, and the six the picture lists first. */
+const ARMORY = { open: ['#nav-armory'], ready: '.char-grid:not([aria-busy])', there: () => document.querySelector('.screen.armory').dataset.shown === 'core.spear', first: ['spear', 'arc_caster', 'rifle', 'micro_uzi', 'revolver', 'shotgun'] };
 /** That page with one of the painted characters picked to be looked at. */
 const painted = (look, files) => ({
   ...CHARACTERS, same: 'characters', commit: PAINTED, open: [...CHARACTERS.open, `.char-tile[data-look="${look}"]`], first: ['aztecjaguar', 't350', 'crewpilot', 'flamingo', 'crystalalien', 'eagleclan', 'cyberlion', 'gladiator', 'elephantwarrior', 'chimp', 'fennec', 'astronaut'],
@@ -49,11 +51,15 @@ export const SCREENS = {
   rio: painted('core.flamingo', { desktop: 'selector-rio.jpg', phone: 'selector-rio-mobile.jpg' }),
   't-350': painted('core.t350', { desktop: 'selector-t-350.jpg' }),
   quartzanox: painted('core.crystalalien', { desktop: 'selector-quartzanox.jpg' }),
+  armory: { ...ARMORY, desktop: 'armory.jpg' },
+  // (The first sector, nothing won; its mission's own map behind it, where the picture has a painting.)
+  story: { desktop: 'story.jpg', phone: 'story-mobile.jpg', open: ['#nav-story'], ready: '.t-panel', there: () => !!document.querySelector('.t-scene img')?.complete },
 };
 /** What the reference shows: the same match, the same player. */
 const STATE = {
   'cs.arcade': { map: 'sandgate', mode: 'core.tdm', bots: 15, skill: 'normal', scoreLimit: 120, minutes: 15, teams: [8, 8], scoreAuto: true, timeAuto: true },
   'tiletrigger.charFavs': ['core.crewpilot'],
+  'tiletrigger.quickPlay': { plays: 3 },
   'tiletrigger.career': { matches: 0, wins: 0, kills: 120, deaths: 0, shots: 0, hits: 0, headshots: 0, bestStreak: 0, seconds: 0, weaponKills: {}, points: 1700, modes: {}, weaponRounds: {}, history: [] },
 };
 const QUERY = '?test=1&look=core.aztecjaguar&name=Player%201';
@@ -285,13 +291,13 @@ export async function openScreen(browser, base, screen, v, mode = null, map = nu
 async function capture(browser, base, screen, size, file) {
   const v = SIZES[size];
   const { context, page, errors } = await openScreen(browser, base, screen, v);
-  await page.evaluate(([keys, looks, turn]) => {
+  await page.evaluate(([keys, ids, turn]) => {
     const list = document.getElementById('map-cards');
     list?.prepend(...keys.map((k) => list.querySelector(`[data-map="${k}"]`)).filter(Boolean));
-    const portraits = document.querySelector('.char-sec-tiles');
-    portraits?.prepend(...looks.map((l) => document.querySelector(`.char-tile[data-look="core.${l}"]`)).filter(Boolean));
-    // (And the list at its top, where it says "All eras".)
-    if (portraits) for (const b of ['char-eras', 'char-section-all']) document.getElementById(b).click();
+    const tiles = document.querySelector('.char-sec-tiles');
+    tiles?.prepend(...ids.map((l) => document.querySelector(`.char-tile:is([data-look="core.${l}"], [data-weapon="core.${l}"])`)).filter(Boolean));
+    // (And the list at its top, where it says "All eras", "Weapons".)
+    if (tiles) for (const b of document.querySelector('.screen.armory') ? ['armory-where', 'armory-section-all'] : ['char-eras', 'char-section-all']) document.getElementById(b).click();
     if (turn) window.__front.scene.spin(turn);
   }, [CARDS, SCREENS[screen].first ?? PORTRAITS, SCREENS[screen].turn ?? 0]);
   await settle(page);

@@ -154,13 +154,13 @@ is gone), so the menu's first JS lost only what the menu itself carried for it (
 Customise, Yours and the kept design pictures): 2790.0 to 2786.8 kB raw, 792.2 to 791.2 kB gzip (`index` 1038.8 to
 1035.6 kB raw, 340.8 to 339.8 kB gzip), the same budget.
 
-**The Armory and Controls' key list** (2026-11-28): the Armory (docs/ARSENAL.md, "Armory") is its own chunk, the menu
+**The Armory and Controls' key list** (2026-11-28; since December 2026 the Armory's chunk is `frontend/design/armoryPage.ts` with its sheet, fetched after Characters', which it shares the frame, the list and the turntable with; its list of the tiles' larger pictures, `weaponPictureIndex.ts`, comes with it, each picture as its tile comes near): the Armory (docs/ARSENAL.md, "Armory") is its own chunk, the menu
 carrying only its entry hook (about 0.4 kB gzip); to make room, Options → Controls' key list (`frontend/controlsPage.ts`,
 5.2 kB raw) left the menu for a chunk of its own, fetched half a second after the menu opens (a placeholder fills in
 place until it is there): with limbs and the Armory on main, 798.7 kB gzip / 2791.5 kB raw. The owner raised the budget
 to 810 / 2835 the same day.
 
-**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
+**Story's Operations Database** (2026-12-03, `wip/menu-organised`): `frontend/storyScreen.ts` became its own chunk, fetched with Controls' key list shortly after the menu opens (Story shows its head and fills in place until it is there; since December 2026 the chunk is the Rift Atlas, `design/atlas.ts` with its sheet), to make room for the main menu's groups and corner buttons: 809.8 to 808.8 kB gzip, 2842.3 to 2839.3 kB raw, the same budget.
 
 **The weapon table** (2026-12-01, owner's pick to make room for new guns and unlocks): at 2833.0 of 2835 kB the
 weapon table (`content/weapons.generated.ts`, ~53 kB raw minified, and growing with every gun) rode in the menu's
@@ -531,6 +531,44 @@ or to MapMaker for a Test; the menu itself has no Back. Nothing reloads by
 itself. `init()` forgets a failed start so the next route tries it again. Tests:
 `packages/client/test/routeGuard.test.ts`, e2e `crashreport` (its route
 recovery part).
+
+### When a page of the menu doesn't load (CHUNK-AGAIN, 2026-12-26)
+
+Characters, the Armory, Story, Change Mode and Options' list of keys are files of their own, fetched after the menu is
+up; Profile waits for the weapon table. Where one doesn't come, its place says so in a sentence, with one button, **Try
+again** (`client/src/frontend/menuAgain.ts`; Change Mode's in a small window over Match Setup). It has the focus where
+nothing else has, so Enter and a controller's A press it; an Enter held down since the page was opened doesn't. Out of
+view (the list of keys stands under a page of sliders) it takes no focus. Every one of these places keeps its way back.
+
+Parts of a page are files of their own too, each asked for as it is wanted, and say it in the same words:
+- the Bots window (Name your bots…): a small window over Match Setup, as Change Mode's; in the pause menu a line under
+  the button, which asks again when pressed;
+- Story's sectors in Match Setup's map list: in the list, where a controller reaches the button too;
+- the combat rules: in their fold. That button takes no focus, since the setup is drawn anew with every change, which
+  asks for them again as well;
+- a couch player's list of sights: it asks again each time it is opened;
+- the search on your network: its line says so, Scan asks again.
+
+Over a match (the pause menu's Host tab) nothing loads the game anew: a press only asks for the file again.
+
+- A press asks for the file again. A newer browser fetches it anew (Chromium 159 does), and the page opens in place.
+- A browser that keeps a failed import for as long as the page lives (Chromium 141 does) can't have it that way: the
+  game is loaded anew, and its menu opens the same page (`placeBefore`, read once by `FrontEnd.show`).
+- Nothing loads anew by itself, nor while the site doesn't answer: offline a reload would lose the page, so it stays
+  and says there is no connection yet.
+
+A reload loses only what stands in memory, and what matters of it comes back with the page (`FrontEnd.place`): where
+Back leads, Story's sector, Options' section, Match Setup's tab and its map list's search, list and category, Host
+online, Spectate and Even teams, the Collection's searches and the weapon shown, and the players on this screen. The
+setup, your look and name, loadouts, stars and options are saved as they change, and the sign-in and the party are the
+tab's. Not kept: open folds, how far a list was scrolled, a character looked at but not equipped, the music's place, and
+a setup on a community map when the hub answers only after the menu is up (as on any visit). What would start something
+else from the address (an invite played before) goes from it.
+
+A page's stylesheet that failed is asked for again before the page's next load (`game/styleRetry.ts`, shared with the
+match's own files): Vite asks for each once, so a second try used to bring the page without its look.
+
+Tests: `packages/client/test/menuAgain.test.ts`, `menuLate.test.ts` (the parts), e2e `armorypage` (its last part).
 
 ## Starting a match
 

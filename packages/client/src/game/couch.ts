@@ -36,11 +36,15 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: CouchPanel |
   hud.classList.toggle('hud-three', n === 3);
   hud.classList.toggle('hud-two', n === 2);
   hud.classList.toggle('hud-stacked', n === 2);
-  for (const id of ['four-strip', 'four-alert']) {
-    const el = document.createElement('div');
+  // (What a map says to everyone, its countdowns and objectives: at the strip too, or in the shared quarter.)
+  const lines = document.createElement('div');
+  for (const [id, el] of [['four-strip', document.createElement('div')], ['four-alert', document.createElement('div')], ['four-lines', lines]] as const) {
     el.id = id;
     hud.append(el);
   }
+  // As high as they are now, what stands beside them makes room (style.css, --lines).
+  const tall = n === 3 || typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => document.documentElement.style.setProperty('--lines', `${lines.offsetHeight}px`));
+  tall?.observe(lines);
   frame(hud, 0);
   const boxes: HTMLElement[] = [];
   let after: Element = hud;
@@ -75,7 +79,7 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: CouchPanel |
     goal.id = 'couch-panel-goal';
     const heading = document.createElement('h4');
     heading.textContent = 'Feed';
-    words.append(goal, heading);
+    words.append(goal, lines, heading);
     if (feed) words.append(feed);
     panelBox.append(map, words);
     after.after(panelBox);
@@ -86,6 +90,9 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: CouchPanel |
     panel,
     undo: () => {
       for (const b of boxes) b.remove();
+      tall?.disconnect();
+      document.documentElement.style.removeProperty('--lines');
+      lines.remove();
       if (panelBox && feed) hud.insertBefore(feed, feedNext);
       panelBox?.remove();
       hud.style.inset = was;

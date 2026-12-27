@@ -1,0 +1,14 @@
+{
+  "$comment": "St. Jasper's step 46 (SEED=73), list 3 of 5 of DeVarne's landing. As drafted and checked; the owner approved placing it (26 December 2026, 16:44 UTC).",
+  "steps": [
+    {
+      "op": "paint",
+      "what": "DeVarne: the ceiling over the roof stair, white plaster, shows from the drive as a white patch behind the battlement; pale stone instead",
+      "id": "setpiece_xcgqnhf6qe",
+      "part": 31,
+      "scope": "part",
+      "material": "core.stone_trim",
+      "tint": "#8f8a80"
+    }
+  ]
+}

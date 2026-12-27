@@ -7,14 +7,93 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
+- A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
+- Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
+- Rounds that only just miss you crack past your head (rifles, snipers, machine guns) or whizz by (pistols, SMGs, shotguns), louder the closer they come, and one that lands beside you snaps, thuds or sings off. Sound captions call all of them "Shots nearby".
+- MapMaker: a tile whose own floor lies under its paving, lawn, ice or steps no longer offers paint for that floor (39 kinds of tile): the paint showed nowhere.
+- MapMaker: Make unique on a linked copy's card gives that copy a structure of its own, with its own style and paint, so a change to it leaves the other copies alone.
+- Step Temple is a new map in the old one's place, with open courts, covered halls and jungle all round. It plays the same modes, and your Story win, its characters and your favourites stay with it.
+- Vinefall Sanctum is a new map in the old one's place, with hills, water and plants. It plays the same modes, and your Story win, its character and your favourites stay with it.
+- Cradle of Idols is a new map, built from the ground up, with water and more ways round. It now also plays Capture the Flag and Fort Wars. Your Story win, its character and your favourites stay with it.
+- The box that says who downed you goes away when you are back in play even if you went down and came back while the game was behind another tab or window (before, it could stay up for the whole next life).
+- A map marked Experimental keeps its one card in the map lists when the owner publishes a new version of it; before, a second card for the same map stood beside it.
+- MapMaker: a prop in a set piece of your own can be replaced in every copy at once (the piece's card, Props in it). There and in Replace all, the size Fit inside makes the new prop nowhere larger than the old one.
+- The wooden beams of the jungle kit look like dark weathered wood: over the Overgrown Ruins and under the ceilings of the Beamed Colonnade and the Carved Temple. They came out black.
+- MapMaker: a tile's card offers paint only for the surfaces the tile shows; before, most tiles listed walls, pillars or trim they don't have, and a stairwell's rails were missing.
+- MapMaker: publishing an older copy of an official map really puts it live; before, it said "Published" while the game went on with its newer version.
+- MapMaker: a house whose basement you drew first takes no plinth, like one with a dug basement; before, the base was laid under the basement and its doors stood in the air.
+- MapMaker: a building set on a plinth takes along what stands in it: furniture, lights, pickups and player starts go up with the floor instead of staying inside the base.
+- MapMaker: a room that joins the structure you are editing in place to a building beside it goes into that structure every time; before, your copy could vanish into the other building.
+- MapMaker answers sooner on big maps when you place, delete or undo a set piece with rooms in it, or a single room: its own work for that is about half of what it was.
+- MapMaker: Mirror sets a building that stands half a cell off the grid where its mirror image belongs; before, it landed 8 m beside it.
+- MapMaker: a building that stands half a cell off the grid turns together with the props and buildings picked with it; before, they came out metres apart.
+- St. Jasper's Military Academy: a gate with two stone piers and an iron sign opens the walk to the parade field. The school's flagpole stands right behind it, in a round of brick pavers, mulch and bushes; the old pole in the field is gone. Bots at the wheel drive round it.
+- MapMaker: two new pieces for gates and grounds, a Tall Flagpole in four colours and a bowed iron Gateway Sign.
+- St. Jasper's Military Academy: five bare rooms are furnished: a sitting corner with a piano in Harlan Pryce, a reception in DeVarne, a place to read in Aldergrove, a collection in Brennock's entrance.
+- St. Jasper's Military Academy: Aldergrove Hall's upper stair landing is a place to sit: sofas under the windows, a rug, paintings.
+- MapMaker: the Dorm Bay's two washstands can be one prop (its option Washstands), which leaves room for more furniture on a full map.
+- St. Jasper's Military Academy: a cobbled walk runs from the street through the gatehouse to the court.
+- St. Jasper's Military Academy: the drill course and the red tower stand by the north road now, the course along the field side of the road and the tower by the junction; the field's west side is open lawn with its three oaks again.
+- St. Jasper's Military Academy: the chapel has a straight middle aisle from the front doors under the gallery to the altar, a dark wooden gallery rail with pointed arches and a clock, and new stained glass over and beside the way in.
+- MapMaker: the Great Chapel Bay's gallery end can have an open middle aisle (Under the gallery): a round-headed way in line with the front doors, three shield windows on either side of it and a dark wooden gallery rail of pointed arches with a clock; the Great Chapel Front's great window can be figured glass inside, its outside the same.
+- Your match history keeps the "·" in a map's name.
+- MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
+- The snow on distant mountains thins out along the ridge; before, a white cap could end in one straight cut across the mountain.
+- Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
+- Bots that end up on a narrow edge, a shelf under a low beam or in a ditch beside a wall get off or climb out again instead of standing there for the rest of the match.
+- Bots ride lifts whose landing stands a little off the platform: on Neon Spire they walked over it and stood waiting underneath.
+- Bots going down a ladder with a railing before it hop over the railing and onto the rungs instead of running against it.
+- Bots: one that fights on its way to a flag, a hill or a site keeps to that way instead of zigzagging between it and its enemy.
+- Bots go round deep water where that is shorter to walk, come up for air, and find their way out of a lake with steep banks: on Norman Shores one drowns in a match where twenty did.
+- Bots fight an enemy across a river from the bank where their gun reaches, and swim over where it doesn't.
+- Bot drivers take the road round a gap too narrow for their vehicle instead of getting out before it.
+- Bots that camp or snipe stay at their spot instead of driving off in a vehicle parked beside it.
+- Bots no longer step back into lava in a fight.
+- Bots in a fight no longer hang on a ladder's rungs: they climb on, up or down.
+- You breathe when your own character's eyes are out of the water: a large one drowned with its head above it, a small one breathed under it.
+- A Story map marked Experimental, as every new map from MapMaker is, keeps its card in Match Setup's Story collection and stays locked until it is won.
+- St. Jasper's Military Academy: the churchyard by the old parish church is full again, with weathered headstones and obelisks of our own, and its iron fence is one line with a gateway.
+- St. Jasper's Military Academy: the north-east gate has iron leaves, a wall on either side and pillars in the campus's rough stone.
+- St. Jasper's Military Academy: a short walk leads to every door of the six houses, the health center, the student hall and the old parish church; twelve doors had none.
+- St. Jasper's Military Academy: a cobbled walk leads past Harlan Pryce Hall's east door to the street and another over its front lawn between four maples, stone slabs lie before three doors, Lantern Hall's porch is built of the hall's own stone, and the cannon by the chapel stands on a base.
+- St. Jasper's Military Academy: the walls round the drill field are the halls' rough stone.
+- St. Jasper's Military Academy: the six houses have gardens, drives that end at them and a hedge or two, low stone walls close the streets' ends, and there is an orchard on the north-west lawn and more trees by DeVarne and the gym.
+- St. Jasper's Military Academy: the post office is a new brick building with a public hall, a counter and a sorting room.
+- St. Jasper's Military Academy: the white concrete is gone. The middle road and the loop round the cairn are brick, the houses' drives brown gravel.
+- St. Jasper's Military Academy: shrubs and tufts grow in strips of mulch along the walls of the halls, with white flowers beside the doors, and the cairn's bed has real flowers.
+- St. Jasper's Military Academy: the walks lead up to the doors they used to stop short of, and the gym's front door has a walk of its own.
+- St. Jasper's Military Academy: the gym, the locker rooms and the pool are one building now, with doors from the court through the locker rooms to the pool, and a street entrance to the pool, by steps or a ramp, under a stone portal. The gym's front is in the campus's rough stone.
+- St. Jasper's Military Academy: Lantern Hall has a round stone arch on its annex's west wall and dark red boards on its upper floor.
+- St. Jasper's Military Academy: Wexcombe has windows on its east end; the clock tower has a stair and a door frame in dressed stone, a duty desk at the stair's head and a bell in its belfry.
+- St. Jasper's Military Academy: Aldergrove has a bedroom for four cadets, a common room and the cadet officers' room upstairs, each behind a wide arched window, and its main door has arched leaves.
+- St. Jasper's Military Academy: Brennock has classrooms for science, history and maps, field lessons, study and music, and windows on both ends.
+- St. Jasper's Military Academy: DeVarne's offices are furnished, each for its own work (records, duty, registrar, meetings, the commandant), and its north door is a broad stone porch with one double door.
 - The Characters page has a new look: your character stands on a painted stage and turns as you drag, beside the portraits (ten to a row on a wide screen, three on a phone). Balam, Juno, Rio, T-350 and Quartzanox have a painting of their own; Equip plays as the one shown.
+- Ziggy has a painting of his own on the Characters page, and so has each of his ten variants, from the Aztec warrior to the SWAT officer; the picture behind him changes with the variant you look at.
+- Ziggy's Swat Team look is called that on its button too; it still said Chester there, a name it no longer has.
+- The Armory has the same new look: larger, brighter pictures of every weapon, the one you pick floating in a ring over its plinth beside them, and one press goes into the range with it, to the Gunsmith, or plays its shot. Sights, attachments and stats are in reach in every window, 1024 x 768 and phones too, and a weapon whose model doesn't load says so instead of showing the one before it.
+- Gunsmith: an attachment you take off comes off the gun and out of its stats at once; before, it stayed until the next pick.
+- With Reduce flashing on, the dimming behind the pause menu comes and goes over half a second, so pausing in a bright room no longer darkens or lights the whole screen in one flash; the menu, and the fight after it, are there at once.
+- After a match against bots the results page also comes on a computer that runs far behind (before, the next round could begin without it), and what a Story mission itself unlocked comes first on it, no longer under "+N more".
+- Gunsmith on a phone: the gun stays at the top of the screen while you go through its places and what fits there.
+- A page of the menu that didn't load (Characters, the Armory, Story, Change Mode, the list of keys in Options) has a Try again button that brings it, and your place in the menu with it.
+- Parts of Match Setup that didn't load say so and can be asked for again: the Bots window, Story's sectors, the combat rules; so do a couch player's list of sights and the search on your network. Before, they stayed empty or loaded for ever.
+- Story has a new look, the Rift Atlas: a sector's missions stand along a path over the open one's own map, and beside it what the mission is, when in the day it begins, whom a win unlocks and how good the bots are, which you pick there. LIST VIEW has every sector, the Recovery log what you have won; a mission still sealed no longer gives its name away.
+- Story says the size a mission is really played at on your device; before, it named the campaign's own numbers and waves that nobody plays.
+- The kill feed's small pictures show every weapon whole (17 were cut off at the top and bottom), and shields from their front.
 - With Reduce flashing on, the loading screen gives way to the match over 0.8 seconds, not a third of one, so a bright first view no longer comes out of the dark in one flash.
 - Colour vision, changed in Options after a match, is in the very next match (before, only after a reload); signed in, a match started right after changing it or Sound captions no longer puts the old choice back.
+- MapMaker: the right-click menu shows a key only where there is one (no empty boxes), and a thing's ID stands on its own line in the inspector.
+- MapMaker: with several things picked, the two settle buttons say which is which: "Settle each prop on what's under it" and "Settle as one onto the ground"; the first is in the right-click menu too.
+- MapMaker: a slider grabbed right after typing a value follows the pointer at once; before, it stopped moving and took a second try.
+- MapMaker: the check names a ladder that hangs too high over the floor for anyone to walk onto it, with a button that sets its foot down; its top stays.
+- A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
 - MapMaker: type a value and go on: after Tab or a click on the next field you can type at once in every panel (before, the field lost the focus, what you typed was dropped, and Backspace deleted the thing); a button or a list pressed right after typing works at the first try; a number is never saved half typed; Ctrl+Z takes your last edit back though a field has the focus.
 - Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
-- A ladder whose foot hangs up to 75 cm over the ground takes you when you walk into it; before, over 20 cm it took a jump.
 - The jungle and snow watchtowers have slim braces between their posts, no longer two large dark boards one could walk and shoot through but not see through (Vinefall Sanctum, Verdant Ziggurat).
 - New weapon: the EMP Pulse Disruptor, a map pickup. Hold to charge, let go: its slow orb bursts into a ring that stops vehicles and turrets for a few seconds, switches mines off, and takes an enemy's minimap, ammo count and hit markers for three seconds.
+- Several players on one screen: every player reads their own radar sweep, jammed minimap, power-ups, jetpack fuel, kill streak, power disc and class ability, no longer player 1 alone; a map's countdowns and objectives stand once in the middle, for everyone; the results after a match are no longer covered by the score strip, nor "Watching …" by the box about your death.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.
 - MapMaker: a picked Style Pack's description takes two lines over its pieces, the rest behind More, so the pieces are in view at once.

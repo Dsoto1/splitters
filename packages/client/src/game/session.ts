@@ -12,8 +12,6 @@ import {
   BUILT_MOUNT_BASE,
   CLASS_DEFS,
   CLASS_IDS,
-  DISC_POWERS,
-  DISC_POWER_LABELS,
   classesInPlay,
   QUICK_MESSAGES,
   RECAP_SECONDS,
@@ -89,14 +87,12 @@ import {
   isCreature,
   zombieLook,
   ZOMBIE_LOOKS,
-  STREAK_REWARDS,
   matchPhysics,
   combatRulesOf,
   matchTeams,
   type Vec3,
   type WeaponDefinition,
   sideShield,
-  SHIELD_ZONE,
   npcLookRole,
   type CreatureModel,
   OBJECTIVE_STATES,
@@ -242,6 +238,7 @@ import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawn
 import { uploadSpread } from './charWarmup.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
+import { blowKind, hitKind } from './hitKind.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
 import { NetTransport } from './netTransport.ts';
 import { HostPanel, type SetupView } from './hostPanel.ts';
@@ -316,11 +313,15 @@ import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
+import { statusLines } from './statusLines.ts';
+import { streakLabel } from './streakLabel.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
+import { grazeOf, lineClear } from '../audio/nearMiss.ts';
+import { Surroundings } from '../audio/surroundings.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
@@ -588,6 +589,8 @@ export class GameSession {
   /** Tests: hear the room from here instead of from the camera (the e2e flow walks the ear in and out of a room). */
   roomEar: Vec3 | null = null;
   private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
+  /** What a gun outdoors echoes off, by place (audio/surroundings.ts). */
+  private readonly surroundings = new Surroundings((from, dir, max) => this.view.raycastLevel(from, dir, max));
   /** The day cycle's start hour (null: no cycle) and whether its bed is the night's now (null: no cycle). */
   private dayStart: number | null = null;
   private ambienceDark: boolean | null = null;
@@ -703,16 +706,15 @@ export class GameSession {
   /** (`hud`: whose shot it was. Split screen: a further player's own HUD, by the same rule.) */
   private hitFeedback(hits: readonly (number | null)[], zones: readonly number[] | undefined, armor: boolean, hud: Hud = this.hud): void {
     const target = hits.find((h): h is number => h !== null && h !== undefined);
-    if (target === undefined) return;
-    const head = zones?.some((z, i) => z === 1 && hits[i] !== null && hits[i] !== undefined) ?? false;
-    // Under spawn protection (its shield takes the round, no damage): a ring, by shape and sound (GUNPLAY_SPEC §21).
-    // A round on a shield's face (zone 4: docs/GUNPLAY_SPEC.md "Shields that block") shows it too: it mostly didn't hurt.
-    const shield = hits.every((h, i) => h === null || h === undefined || this.shieldedSlots.has(h) || zones?.[i] === SHIELD_ZONE);
-    hud.hit(shield ? 'shield' : head ? 'head' : armor ? 'armor' : 'body');
+    // (One rule for the marker and the sound: hitKind.ts.)
+    const kind = hitKind(hits, zones, armor, this.guarded);
+    if (target === undefined || !kind) return;
+    hud.hit(kind);
     hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : hud.teamIndex(target));
   }
   /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them show the shield marker. */
   private shieldedSlots = new Set<number>();
+  private readonly guarded = (slot: number): boolean => this.shieldedSlots.has(slot);
   /** Held weapon, life and seat last frame: a change lets a toggled aim go. */
   private aimState = '';
   private outcome: 'victory' | 'defeat' | null = null;
@@ -1194,7 +1196,7 @@ export class GameSession {
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
     this.view.onRewindTick = (at, first) => this.sfx.rewindTick(at, first);
-    this.sfx.shielded = (slot) => this.shieldedSlots.has(slot);
+    this.sfx.shielded = this.guarded;
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
     this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
     if (testMode()) this.captions.log = [];
@@ -1686,6 +1688,11 @@ export class GameSession {
     // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
     // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
     this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
+    this.sfx.outsideAt = (at) => this.surroundings.at(at, performance.now());
+    // Near misses (audio/nearMiss.ts): whether the level lets a round come as far as somebody's head, and how flat one struck.
+    const level = (from: Vec3, dir: Vec3, max: number) => this.view.raycastLevel(from, dir, max);
+    this.sfx.clearLine = (from, to) => lineClear(level, from, to);
+    this.sfx.grazeAt = (from, to) => grazeOf(level, from, to);
     this.opts.audio.roomEcho = (_id, at) => {
       if (!at) return this.listenerRoom.size;
       // (Near the ear that hears it: on a shared screen, the nearest local player's.)
@@ -3376,6 +3383,7 @@ export class GameSession {
         this.ambienceDark = this.dayStart !== null ? cricketsAt(this.dayStart) : null;
         this.ambience = new AmbienceBed(this.opts.audio, this.dayStart !== null ? { ...loaded.map, timeOfDay: this.dayStart } : loaded.map);
         this.rooms.clear();
+        this.surroundings.clear(resolveBackdrop(loaded.map).scenery);
         this.listenerRoom.reset();
         for (const r of this.seatRooms) r.reset();
         if (typeof this.opts.audio.want === 'function') {
@@ -3739,6 +3747,9 @@ export class GameSession {
         const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
           if (ev.e === 'spawn') this.riderPlacement.forget(ev.s);
+          // (Back in play: the box about your death goes here too. Down and back between two pictures, the page behind another
+          // tab, the loop below never saw you out of play, and the box stayed up for the whole new life.)
+          if (ev.e === 'spawn' && ev.s === this.slot) this.hideRecap();
           // Random characters: this life's look (the roster has the one they had when it was sent).
           if (ev.e === 'spawn' && this.rouletteHud) {
             // Roulette: this life's roll (a tiny body is drawn and predicted smaller), and the cards it is dealt next,
@@ -3908,8 +3919,8 @@ export class GameSession {
             const land = { look: PROJECTILE_VISUALS[ev.v], from, to, victim: ev.hit, bounce: !!ev.b };
             this.eventFx.add(() => this.view.projectileLand(land), to, false);
           } else if (ev.e === 'melee') {
-            // (On a shield's face: the shield marker, as for a round.)
-            if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
+            // (On a shield's face, or on someone under spawn protection: the shield marker, as for a round.)
+            if (ev.s === this.slot && ev.hit !== null) this.hud.hit(blowKind(ev.hit, !!ev.bl, this.guarded));
             this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
             const from = this.view.chestOf(ev.s) ?? (ev.s === this.slot ? this.view.cameraPosition() : null);
@@ -4074,6 +4085,7 @@ export class GameSession {
             this.outcome = ev.outcome ?? null;
             this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
             this.winWhy = endReason(ev, this.allied);
+            let hold = false;
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
             if (summary && !this.spectator) {
@@ -4088,13 +4100,14 @@ export class GameSession {
               // scoreboard and its awards up a little longer first.
               // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
               // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
-              const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
+              hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
               if (p && this.progressScreen) this.progress = { p, result: summary.result, turn: new CardTurn(performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0), voting ? performance.now() : null) };
               if (hold) {
                 this.cardHold = true;
                 (this.opts.transport as LocalTransport).holdBetween();
               }
             }
+            if (!hold && !voting && this.opts.transport instanceof LocalTransport) this.opts.transport.heardEnd();
             // Hosting online: vouch for the signed-in friends in the match (player profiles, Phase 4).
             this.vouchForFriends(ev);
           } else if (ev.e === 'round_start') {
@@ -4187,6 +4200,8 @@ export class GameSession {
             if (ev.s === this.slot) this.hud.showMessage('Your shield broke', 2);
           }
         }
+        // Your hits in this message, heard now that all of it is known (a kill says its own: hitCues.ts).
+        this.sfx.settle(performance.now());
         break;
       }
       case 'host':
@@ -5178,25 +5193,6 @@ export class GameSession {
     });
   }
 
-  /** Your class and its ability (G), and a power disc you hold, for the HUD. */
-  private classStatusLines(): { text: string; color: string }[] {
-    const out: { text: string; color: string }[] = [];
-    const disc = this.myDisc;
-    if (disc) out.push({ text: `${DISC_POWER_LABELS[DISC_POWERS[disc[0]!] ?? 'fast'].toUpperCase()} ×${disc[1]}`, color: '#5ff2ff' });
-    const cl = this.myClass;
-    if (!cl) return out;
-    const def = CLASS_DEFS[CLASS_IDS[cl[0]!] ?? 'rocketeer'];
-    const pct = cl[2]!;
-    const active = cl[3] === 1;
-    let ability = '';
-    if (def.ability === 'sentry') ability = this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive ? 'SENTRY UP' : pct >= 100 ? `SENTRY READY (${hintKey('throw')})` : `SENTRY ${pct}%`;
-    else if (def.ability === 'overcharge') ability = active ? 'OVERCHARGED' : pct >= 100 ? `OVERCHARGE READY (${hintKey('throw')})` : `OVERCHARGE ${pct}%`;
-    else if (def.ability === 'cloak') ability = active ? `CLOAKED ${pct}%` : `CLOAK ${pct}% (${hintKey('throw')})`;
-    const next = cl[1] !== cl[0] ? ` → ${CLASS_DEFS[CLASS_IDS[cl[1]!] ?? 'rocketeer'].name.toUpperCase()} NEXT` : '';
-    out.push({ text: `${def.name.toUpperCase()}${ability ? ` · ${ability}` : ''}${next}`, color: active ? '#ffd24a' : '#cfe8ff' });
-    return out;
-  }
-
   private npcLook(id: number): { color: string; scale: number; size: number; label: string; creature?: CreatureModel; zombie?: boolean; look?: string } | undefined {
     const info = this.npcInfo.get(id);
     if (!info || !this.map) return undefined;
@@ -5256,6 +5252,7 @@ export class GameSession {
       const left = sc.timerLeft(t, now);
       return `${map.logic.timers[t[0]]?.name ?? 'Timer'} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }));
+    this.hud.shareMapLines();
 
     // Use prompt: get out, get in, or the button or door in front of the player (usePrompt.ts: one rule for every
     // player on the screen).
@@ -5375,13 +5372,6 @@ export class GameSession {
     this.view.setCamera(pose.pos, pose.yaw, pose.pitch, fov);
     this.hud.setSpectating(`Watching ${this.hud.name(watch.slot)}`, hint(false));
     return pose;
-  }
-
-  /** "STREAK 4 · Supply Pulse at 5", while streaks are on and you have one. */
-  private streakLabel(): string {
-    if (!this.streak || this.rules?.killstreaks === false) return '';
-    const next = STREAK_REWARDS.find((r) => r.kills > this.streak);
-    return `STREAK ${this.streak}${next ? ` · ${next.name} at ${next.kills}` : ''}`;
   }
 
   /**
@@ -6266,8 +6256,8 @@ export class GameSession {
       this.input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
-      this.hud.setStatusLines(this.classStatusLines());
-      this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
+      this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: hintKey }));
+      this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, streakLabel(this.streak, this.rules), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
       this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));
       this.input.respawnAsked = false;

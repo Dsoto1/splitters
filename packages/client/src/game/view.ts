@@ -2273,6 +2273,8 @@ export class GameView {
       seat.cockpitInteriorRef?.update(null, null, null);
       seat.flashRig.dispose();
       seat.flashRig2?.dispose();
+      // (The star flashes' own materials: a mesh leaves its material behind. Their picture is everybody's and stays.)
+      for (const flash of [seat.flash, seat.flash2]) flash?.material?.dispose(false, false);
       // (Its gun, arms, shield and flashes hang from its camera and go with it.)
       seat.camera.dispose();
       seat.gone = true;
@@ -3446,8 +3448,8 @@ export class GameView {
     }
   }
 
-  /** Ray test against the level's static shapes (null before the map is built). */
-  raycastLevel(from: Vec3, dir: Vec3, maxDist: number): { dist: number; normal: Vec3 } | null {
+  /** Ray test against the level's static shapes (null before the map is built): `box`, a level box; `surface`, a tree or a rock; neither, the ground. */
+  raycastLevel(from: Vec3, dir: Vec3, maxDist: number): { dist: number; normal: Vec3; box?: unknown; surface?: unknown } | null {
     return this.physics?.raycast(from, dir, maxDist) ?? null;
   }
 

@@ -104,7 +104,7 @@ export const emptyCareer = (): Career => ({ matches: 0, wins: 0, kills: 0, death
 /** A map name as a career keeps it: letters, digits, spaces and a little punctuation, at most MAP_NAME_MAX; '' for none. */
 export function cleanMapName(v: unknown): string {
   if (typeof v !== 'string') return '';
-  return v.normalize('NFC').replace(/[^\p{L}\p{N} '’&.,:!?()_+#-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAP_NAME_MAX).trim();
+  return v.normalize('NFC').replace(/[^\p{L}\p{N} '’·&.,:!?()_+#-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAP_NAME_MAX).trim();
 }
 
 const count = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
