@@ -25,7 +25,7 @@ function round(y, rx, rz, cz, seg, { p = 2, back = -Infinity } = {}) {
 }
 
 /** A rectangle with its corners cut or rounded: `n` points a corner of radius `r` (1: sharp), from x −hx to hx, z0 to z1. */
-function plan(y, hx, z0, z1, r, n) {
+export function plan(y, hx, z0, z1, r, n) {
   return [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sz], k) => {
     if (n === 1) return [[sx * hx, y, sz > 0 ? z1 : z0]];
     const [cx, cz] = [sx * (hx - r), sz > 0 ? z1 - r : z0 + r];

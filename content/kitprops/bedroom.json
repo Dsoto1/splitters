@@ -1,0 +1,537 @@
+{
+  "$comment": "Bedroom pieces (tools/content/kit/bedroom.mjs): a single and a king-size bed, a bunk bed, a nightstand, a dresser, a long chest of drawers and a crew's bunk. Each has the size, the boxes and the cover of an old piece it can stand in for.",
+  "type": "bedroom",
+  "props": [
+    {
+      "id": "kit.bedroom.bed_single",
+      "displayName": "Single Bed",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (27 December 2026): a single bed with its mattress, a sheet, a blanket turned back below the pillow and a throw across it, in an oak bedstead with a slatted head, in a black iron one with brass knobs, and in grey barracks steel. The size and the six boxes of the old Single Bed (`prop.hm_bed_single`); it stops a round as that one does (class concrete)."
+      },
+      "size": [1.315, 0.9, 2.618],
+      "surface": "concrete",
+      "detail": "fabric",
+      "generator": {
+        "kind": "bedstead",
+        "style": "wood",
+        "frame": [0.63, 1.309],
+        "post": [0.05, 0.066],
+        "head": 0.9,
+        "foot": 0.36,
+        "rail": [0.2, 0.306],
+        "bars": 7,
+        "bed": {
+          "x": [0, 0.624],
+          "z": [-1.236, 1.262],
+          "y": [0.3, 0.57],
+          "hem": 0.285,
+          "fold": [-0.66, 0.17],
+          "pillows": [[-0.03, 0.43, -1.226, -0.79, 0.556, 0.72]],
+          "throw": [0.155, 0.892, 0.045, 0.075, 0.657]
+        },
+        "boxes": [
+          [-0.617, 0, -1.309, 0.643, 0.9, -1.05],
+          [0.6, 0, 0.156, 0.657, 0.2, 1.309],
+          [-0.617, 0, 1.15, 0.643, 0.5, 1.309],
+          [-0.657, 0.042, 0.155, -0.557, 0.2, 0.891],
+          [-0.657, 0.2, -1.308, 0.657, 0.6, 1.308],
+          [-0.5, 0.6, -1.239, 0.395, 0.7, -0.817]
+        ]
+      },
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 65101,
+          "look": {
+            "frame": "#a5794a",
+            "sheet": "#e6e0d2",
+            "blanket": "#3f5674",
+            "turn": "#e6e0d2",
+            "throw": "#a8823c",
+            "stripe": "#e6dcc0"
+          }
+        },
+        {
+          "index": 1,
+          "name": "iron",
+          "seed": 65102,
+          "look": {
+            "frame": "#2c2e31",
+            "knob": "#a88a4e",
+            "sheet": "#e9e4d8",
+            "blanket": "#d8cdb4",
+            "turn": "#efe9db",
+            "throw": "#7a2f2f",
+            "stripe": "#d9c08a"
+          },
+          "set": {
+            "style": "iron"
+          }
+        },
+        {
+          "index": 2,
+          "name": "barracks",
+          "seed": 65103,
+          "look": {
+            "frame": "#6f7a78",
+            "knob": "#6f7a78",
+            "sheet": "#d9d8d0",
+            "blanket": "#5d6444",
+            "turn": "#d9d8d0",
+            "throw": "#6e6f6c",
+            "stripe": "#2f3336"
+          },
+          "set": {
+            "style": "iron"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.bedroom.bed_king",
+      "displayName": "King Bed",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (27 December 2026): a broad double bed with two pillows and a throw, in a walnut, a black iron and a mahogany bedstead. The size and the twelve boxes of the old King Bed (`prop.hm_bed_king`); it stops a round as that one does (class concrete)."
+      },
+      "size": [2.775, 1.1, 3.58],
+      "surface": "concrete",
+      "detail": "fabric",
+      "generator": {
+        "kind": "bedstead",
+        "style": "wood",
+        "frame": [1.372, 1.79],
+        "post": [0.07, 0.08],
+        "head": 1.1,
+        "foot": 0.44,
+        "rail": [0.246, 0.374],
+        "bars": 13,
+        "bed": {
+          "x": [0, 1.345],
+          "z": [-1.71, 1.735],
+          "y": [0.366, 0.672],
+          "hem": 0.34,
+          "fold": [-0.98, 0.24],
+          "pillows": [[-0.66, 0.52, -1.7, -1.1, 0.66, 0.9], [0.66, 0.52, -1.7, -1.1, 0.66, 0.9]],
+          "throw": [0, 0.9, 0.085, 0.12, 1.387]
+        },
+        "boxes": [
+          [-1.369, 0, -1.79, 1.369, 0.1, -1.708],
+          [-1.369, 0, 1.7, 1.369, 0.634, 1.79],
+          [1.3, 0.085, 0, 1.388, 0.657, 0.9],
+          [-1.388, 0.085, 0, -1.3, 0.657, 0.9],
+          [1.3, 0.1, -1.79, 1.369, 1.1, -1.7],
+          [-1.369, 0.1, -1.79, -1.3, 1.1, -1.7],
+          [-1.387, 0.2, -1.79, 1.387, 0.7, 1.79],
+          [-0.297, 0.607, -0.833, 1.008, 0.807, -0.738],
+          [0.135, 0.7, -1.764, 1.178, 0.9, -1.127],
+          [-1.176, 0.7, -1.734, -0.143, 0.9, -1.098],
+          [-1.032, 0.806, -1.685, 1.034, 1.006, -1.59],
+          [-1.369, 1, -1.79, 1.3, 1.1, -1.708]
+        ]
+      },
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
+      "variants": [
+        {
+          "index": 0,
+          "name": "walnut",
+          "seed": 65201,
+          "look": {
+            "frame": "#6b452b",
+            "sheet": "#e9e3d5",
+            "blanket": "#d9ceb8",
+            "turn": "#efe9dc",
+            "throw": "#6d2f33",
+            "stripe": "#c9a868"
+          }
+        },
+        {
+          "index": 1,
+          "name": "iron",
+          "seed": 65202,
+          "look": {
+            "frame": "#26282b",
+            "knob": "#b08d4c",
+            "sheet": "#e6e4de",
+            "blanket": "#5b6f82",
+            "turn": "#e6e4de",
+            "throw": "#cfc6b2",
+            "stripe": "#7f8b95"
+          },
+          "set": {
+            "style": "iron"
+          }
+        },
+        {
+          "index": 2,
+          "name": "mahogany",
+          "seed": 65203,
+          "look": {
+            "frame": "#4a2418",
+            "sheet": "#e8e0cf",
+            "blanket": "#37503f",
+            "turn": "#e8e0cf",
+            "throw": "#b08a3e",
+            "stripe": "#5d2430"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.bedroom.bunk_bed",
+      "displayName": "Bunk Bed, Leaning Ladder",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (27 December 2026): two beds one over the other with a leaning ladder at the side: grey steel for a cell block, dark blue with a yellow ladder for a rig or a ship, and pine. The size and the twelve boxes of the old Bunk Bed (`prop.hm_bunk_bed`); it stops a round as that one does (class concrete)."
+      },
+      "size": [1.288, 1.8, 2.374],
+      "surface": "concrete",
+      "detail": "fabric",
+      "generator": {
+        "kind": "bunkbed",
+        "style": "steel",
+        "frame": [-0.496, 0.627, 1.187],
+        "post": [0.034, 0.06],
+        "tiers": [[0.197, 0.291], [1.337, 1.431]],
+        "head": 1.797,
+        "foot": 1.611,
+        "bars": 4,
+        "ladder": [0.471, 0.909, -0.6285, -0.4875, 1.652, 8],
+        "beds": [
+          {
+            "x": [0.0655, 0.553],
+            "z": [-1.135, 1.1],
+            "y": [0.285, 0.472],
+            "hem": 0.27299999999999996,
+            "fold": [-0.62, 0.16],
+            "pillows": [[-0.03, 0.36, -1.095, -0.715, 0.45999999999999996, 0.645]]
+          },
+          {
+            "x": [0.0655, 0.553],
+            "z": [-1.135, 1.1],
+            "y": [1.425, 1.645],
+            "hem": 1.413,
+            "fold": [-0.62, 0.16],
+            "pillows": [[0.03, 0.36, -1.095, -0.715, 1.633, 1.8]]
+          }
+        ],
+        "boxes": [
+          [-0.644, 0, 0.471, -0.55, 1.113, 0.909],
+          [0.55, 0.017, -1.187, 0.627, 1.797, -1.1],
+          [-0.496, 0.017, -1.187, 0.55, 0.5, -1.1],
+          [0.55, 0.017, 1.1, 0.627, 1.611, 1.187],
+          [-0.496, 0.017, 1.1, 0.55, 0.3, 1.187],
+          [-0.55, 0.197, -1.1, 0.627, 0.5, 1.1],
+          [-0.55, 0.3, 0.4, -0.45, 1.646, 1.187],
+          [-0.5, 0.5, -1.187, -0.45, 1.797, -1.1],
+          [-0.312, 0.5, -1.095, 0.395, 0.653, -0.8],
+          [-0.478, 0.5, -0.9, 0.585, 0.6, -0.4],
+          [-0.496, 1.3, -1.187, 0.55, 1.8, -0.7],
+          [-0.534, 1.3, -1.1, 0.644, 1.7, 1.187]
+        ]
+      },
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
+      "variants": [
+        {
+          "index": 0,
+          "name": "steel",
+          "seed": 65301,
+          "look": {
+            "frame": "#7b8583",
+            "cap": "#26292b",
+            "ladder": "#8a9391",
+            "sheet": "#d5d3ca",
+            "blanket": "#5b6266",
+            "turn": "#d5d3ca"
+          }
+        },
+        {
+          "index": 1,
+          "name": "navy",
+          "seed": 65302,
+          "look": {
+            "frame": "#2f4258",
+            "cap": "#16191d",
+            "ladder": "#c9a23c",
+            "sheet": "#dfdcd2",
+            "blanket": "#a4532f",
+            "blanket2": "#a4532f",
+            "turn": "#dfdcd2"
+          }
+        },
+        {
+          "index": 2,
+          "name": "pine",
+          "seed": 65303,
+          "look": {
+            "frame": "#b98a56",
+            "ladder": "#a97a48",
+            "sheet": "#e8e2d4",
+            "blanket": "#4a6b4c",
+            "blanket2": "#45617f",
+            "turn": "#e8e2d4"
+          },
+          "set": {
+            "style": "wood"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.bedroom.nightstand",
+      "displayName": "Nightstand",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (27 December 2026): a small table with one drawer and a round knob on four tapered legs, in oak, in walnut and painted green under an oak top. The size of the old Nightstand (`prop.hm_nightstand`), a box as it was; it stops a round as that one does (class concrete)."
+      },
+      "size": [0.693, 0.6, 0.693],
+      "surface": "concrete",
+      "detail": "wood",
+      "generator": {
+        "kind": "drawers",
+        "body": [0.297, 0.318, 0.562, -0.297, 0.297],
+        "top": [0.3465, 0.558, 0.6, -0.3465, 0.3465, 0.012],
+        "legs": ["taper", 0.0245, 0.016, 0.2785, 0.2785],
+        "fronts": [[-0.24, 0.24, 0.35, 0.535]],
+        "proud": 0.01,
+        "pulls": [[0, 0.44, "knob"]]
+      },
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 65401,
+          "look": {
+            "wood": "#a5794a",
+            "front": "#b28756",
+            "pull": "#b08d4c"
+          }
+        },
+        {
+          "index": 1,
+          "name": "walnut",
+          "seed": 65402,
+          "look": {
+            "wood": "#6b452b",
+            "front": "#7a5133",
+            "pull": "#b9b4a8"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 65403,
+          "look": {
+            "wood": "#55695a",
+            "front": "#5f7565",
+            "top": "#8a6840",
+            "leg": "#55695a",
+            "pull": "#b08d4c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.bedroom.dresser",
+      "displayName": "Dresser",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (27 December 2026): a low dresser with four drawers on splayed legs, in oak, in walnut and painted green under an oak top. The size of the old Dresser (`prop.hm_dresser`), a box as it was; it stops a round as that one does (class concrete)."
+      },
+      "size": [1.652, 0.8, 0.661],
+      "surface": "concrete",
+      "detail": "wood",
+      "generator": {
+        "kind": "drawers",
+        "body": [0.805, 0.337, 0.77, -0.322, 0.318],
+        "top": [0.826, 0.762, 0.8, -0.3305, 0.3305, 0.012],
+        "legs": ["splay", 0.022, 0.013, [0.7, 0.235], [0.786, 0.312], [0.778, 0.261, 0.345, 0.3]],
+        "fronts": [[-0.775, -0.01, 0.56, 0.745], [0.01, 0.775, 0.56, 0.745], [-0.775, -0.01, 0.355, 0.54], [0.01, 0.775, 0.355, 0.54]],
+        "proud": 0.009,
+        "pulls": [[-0.3925, 0.652, 0.12], [0.3925, 0.652, 0.12], [-0.3925, 0.447, 0.12], [0.3925, 0.447, 0.12]]
+      },
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 65501,
+          "look": {
+            "wood": "#a5794a",
+            "front": "#b88d5b",
+            "pull": "#3a3c3e"
+          }
+        },
+        {
+          "index": 1,
+          "name": "walnut",
+          "seed": 65502,
+          "look": {
+            "wood": "#6b452b",
+            "front": "#7a5133",
+            "pull": "#b9b4a8"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 65503,
+          "look": {
+            "wood": "#55695a",
+            "front": "#5f7565",
+            "top": "#8a6840",
+            "leg": "#8a6840",
+            "pull": "#b08d4c"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.bedroom.chest_drawers",
+      "displayName": "Chest of Drawers",
+      "category": "Home",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (27 December 2026): a long chest of nine drawers on a plinth, in oak, in walnut and painted green under an oak top. The size of the old Chest of Drawers (`prop.hm_chest_drawers`), a box as it was; it stops a round as that one does (class concrete)."
+      },
+      "size": [3.423, 1.3, 1.102],
+      "surface": "concrete",
+      "detail": "wood",
+      "generator": {
+        "kind": "drawers",
+        "body": [1.69, 0.07, 1.26, -0.54, 0.522],
+        "top": [1.7115, 1.252, 1.3, -0.551, 0.551, 0.016],
+        "legs": ["plinth", 1.66, 0.51, 0.075],
+        "fronts": [
+          [-1.665, -0.985, 0.095, 0.465],
+          [-0.965, 0.965, 0.095, 0.465],
+          [0.985, 1.665, 0.095, 0.465],
+          [-1.665, -0.985, 0.481, 0.851],
+          [-0.965, 0.965, 0.481, 0.851],
+          [0.985, 1.665, 0.481, 0.851],
+          [-1.665, -0.985, 0.867, 1.237],
+          [-0.965, 0.965, 0.867, 1.237],
+          [0.985, 1.665, 0.867, 1.237]
+        ],
+        "proud": 0.012,
+        "pulls": [
+          [-1.325, 0.28, 0.17],
+          [-0.42, 0.28, 0.17],
+          [0.42, 0.28, 0.17],
+          [1.325, 0.28, 0.17],
+          [-1.325, 0.666, 0.17],
+          [-0.42, 0.666, 0.17],
+          [0.42, 0.666, 0.17],
+          [1.325, 0.666, 0.17],
+          [-1.325, 1.052, 0.17],
+          [-0.42, 1.052, 0.17],
+          [0.42, 1.052, 0.17],
+          [1.325, 1.052, 0.17]
+        ]
+      },
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
+      "variants": [
+        {
+          "index": 0,
+          "name": "oak",
+          "seed": 65601,
+          "look": {
+            "wood": "#a5794a",
+            "front": "#b28756",
+            "pull": "#3a3c3e"
+          }
+        },
+        {
+          "index": 1,
+          "name": "walnut",
+          "seed": 65602,
+          "look": {
+            "wood": "#6b452b",
+            "front": "#7a5133",
+            "pull": "#b08d4c"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 65603,
+          "look": {
+            "wood": "#55695a",
+            "front": "#5f7565",
+            "top": "#8a6840",
+            "pull": "#b9b4a8"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.bedroom.crew_bunk",
+      "displayName": "Crew Bunk",
+      "category": "Sci-Fi",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (27 December 2026): a crew's double bunk of a ship or a station: a moulded shell on two broad feet, open below, two quilted mattresses let into it with a headrest each, lockers in its ends; white, graphite and field green. The size of the old Bunk (`prop.space_bed`), a box as it was; it stops a round as that one does (class concrete)."
+      },
+      "size": [2.8, 0.7, 2.333],
+      "surface": "concrete",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "crewbunk",
+        "shell": [[1.4, 0], [1.4, 0.4], [1.4, 0.467], [1.372, 0.56], [1.332, 0.632], [1.262, 0.68], [1.167, 0.7]],
+        "under": [1.167, 0.467],
+        "half": 1.1665,
+        "beds": [[-1.1, -0.04], [0.04, 1.1]],
+        "deep": 0.022,
+        "ribs": 4
+      },
+      "lods": [{"distance": 0}, {"distance": 14}, {"distance": 38}],
+      "variants": [
+        {
+          "index": 0,
+          "name": "white",
+          "seed": 65701,
+          "look": {
+            "shell": "#c9ccca",
+            "trim": "#3f6f93",
+            "pad": "#3d4a57",
+            "rest": "#5b6b7a",
+            "mark": "#d98a2b"
+          }
+        },
+        {
+          "index": 1,
+          "name": "graphite",
+          "seed": 65702,
+          "look": {
+            "shell": "#54595e",
+            "trim": "#c7752b",
+            "pad": "#2f3338",
+            "rest": "#8a4d23",
+            "mark": "#e0c257"
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 65703,
+          "look": {
+            "shell": "#6f7a66",
+            "trim": "#c9b25a",
+            "pad": "#a59a80",
+            "rest": "#7c6f54",
+            "mark": "#c9b25a"
+          }
+        }
+      ]
+    }
+  ]
+}
