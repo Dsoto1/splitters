@@ -17,7 +17,7 @@
 | Impacts, bodies, footsteps, landing | Kenney Impact Sounds (CC0) | bullet hits on walls, deaths, concrete footsteps, the low thud under body hits |
 | Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md) |
 | Reload, weapon raise, knife hits, ammo/weapon pickups | Kenney RPG Audio (CC0) | metal click/latch, belt handling, knife slices, coins |
-| Hit marker | synthesised (`hitmark` recipe) | a short bright tick, four variants |
+| Hits you land | synthesised (`hitmark`, `hithead`, `hitarmor` recipes) | a tick for the body, a chime for the head, a clank for armour, and a hollow ping off a shield (the other two at other speeds); one sound a shot, none under a kill ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md), section 21) |
 | Kill confirm, health pickup | Kenney Interface Sounds (CC0) | |
 | Armor and powerup pickups | Kenney Impact / Sci-Fi Sounds (CC0) | |
 | Prize bubbles found (collectables) | in-house synthesiser (`bubble`, the Acid Blaster's "Bubble: synthesised") | `pickup.prize`, a little higher (rate 1.15), heard near the bubble (owner, 2026-12-01) |

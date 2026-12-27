@@ -205,10 +205,12 @@ describe("the second player's own sounds play centred", () => {
   it('their hits tell them: the hit marker, a kill, and nothing for someone else\'s', () => {
     const { played, sfx, ids } = heard();
     sfx.event(shot(5, 7), () => [], 0);
+    sfx.settle(0);
     expect(played.find((p) => p.id === 'ui.hit')?.opts).toMatchObject({ by: 5 });
     expect(played.find((p) => p.id === 'ui.hit')?.opts.at).toBeUndefined();
     played.length = 0;
     sfx.event(shot(7, 8, [9, 1, 9]), () => [], 0);
+    sfx.settle(0);
     expect(ids()).not.toContain('ui.hit');
     played.length = 0;
     sfx.event({ e: 'kill', killer: 5, victim: 7, weapon: 'core.rifle' } as GameEvent, () => [pose(7, 60, 0)], 1000);
@@ -300,6 +302,7 @@ describe("the second player's own sounds play centred", () => {
     played.length = 0;
     seat.leave();
     sfx.event(shot(5, 7), () => [], 0);
+    sfx.settle(0);
     expect(played.find((p) => p.id === rifleSound)?.opts.at).toEqual({ x: 50, y: 1.6, z: 0 });
     expect(ids()).not.toContain('ui.hit');
   });

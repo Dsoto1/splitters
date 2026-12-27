@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Your hits tell apart by ear as they do on the crosshair: a raised shield or spawn protection gives a hollow ping, a shotgun blast is one sound, and the shot that kills is heard as the kill, with no tick under it.
+- A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
 - Rounds that only just miss you crack past your head (rifles, snipers, machine guns) or whizz by (pistols, SMGs, shotguns), louder the closer they come, and one that lands beside you snaps, thuds or sings off. Sound captions call all of them "Shots nearby".
 - The box that says who downed you goes away when you are back in play even if you went down and came back while the game was behind another tab or window (before, it could stay up for the whole next life).

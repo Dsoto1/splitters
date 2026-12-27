@@ -93,6 +93,13 @@ export interface VoiceSlot {
   ends?: number;
 }
 
+/** Which of `takes` takes the `run`th of a quick run plays (PlayOptions.run): 0 1 2 3 2 1 0 1 … for four of them. */
+export function takeOf(run: number, takes: number): number {
+  if (takes < 2) return 0;
+  const k = run % (2 * (takes - 1));
+  return k < takes ? k : 2 * (takes - 1) - k;
+}
+
 /**
  * Which voice a new sound takes the place of: `index` into `voices` (-1: none needed), or `drop` when the new sound
  * should not play (owner, 2026-11-18: "gunshots are lagging now… chugging", in a 64-player Deathmatch on St. Jasper's).
@@ -181,6 +188,11 @@ export interface PlayOptions {
   chain?: number | undefined;
   /** Seconds into the recording to start from (a take whose hit comes a little in). */
   offset?: number;
+  /**
+   * Its place in a quick run of the same sound, from 0 (your hits in automatic fire): its takes go up and down one by one
+   * (`takeOf`), so no two in a row are the same and each is one small step from the last. Absent: a take at random.
+   */
+  run?: number;
   /**
    * Where a sound without `at` was made: split screen's further players' own sounds (their gun, steps and hits play
    * centred as the first player's do, docs/SPLIT_SCREEN.md "Sound"). It rings in the room they stand in, not the
@@ -723,7 +735,7 @@ export class AudioSystem {
     if (index >= 0) this.stop(this.voices[index]!, when);
 
     const src = ctx.createBufferSource();
-    const buffer = list[Math.floor(Math.random() * list.length)]!;
+    const buffer = list[opts.run === undefined ? Math.floor(Math.random() * list.length) : takeOf(opts.run, list.length)]!;
     src.buffer = buffer;
     src.playbackRate.value = (def.rate ?? 1) * (opts.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (def.jitter ?? 0));
     const gain = ctx.createGain();
