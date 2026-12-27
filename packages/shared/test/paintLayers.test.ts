@@ -32,6 +32,7 @@ import {
   surfaceLayer,
   themeChangeImpact,
   tileSlots,
+  visibleFaces,
   type MapDocument,
   type MapEntity,
   type PieceScope,
@@ -454,14 +455,23 @@ describe('the surfaces a tile shows (its card offers paint for these)', () => {
     expect(of('core.stairwell')).toContain('metal');
   });
 
+  // LEVEL-FINISH: 39 kinds offered a floor that lies under a finish of their own (a street, a lawn, ice) or a flight of
+  // steps: nothing of it shows, or strips a millimetre wide. Each was painted pink in MapMaker, saved and opened again.
+  it('no floor where a finish or steps lie over all of it', () => {
+    const under = ['gothic.cemetery', 'medieval.road', 'desert.street', 'snow.frozen_lake', 'snow.ice_ridge', 'jungle.overgrown_ruin', 'suburban.gas_station', 'egypt.pyramid', 'jungle.cave', 'core.stairs', 'core.ramp', 'core.cavea'];
+    for (const id of under) expect(of(id), id).not.toContain('floor');
+    expect([of('gothic.cemetery'), of('core.stairs')]).toEqual(['underside', 'walls solids underside trim']);
+    // A strip one does see keeps it: 5 cm round the lighthouse and the emperor's box, the bottom of the hole in the ice.
+    for (const id of ['core.platform', 'harbor.lighthouse', 'imperial.emperor_box', 'snow.ice_hole', 'gothic.crypt']) expect(of(id), id).toContain('floor');
+    // An unpainted roof's top wears the floor's paint, so a roofed tile offers it whatever lies on its floor.
+    expect(of('core.stairs', { options: { ceiling: 'roof' } })).toMatch(/^floor .*roof/);
+  });
+
   it('paint on one of them changes what is drawn; on any other nothing', () => {
     const drawn = (t: TilePlacement) => {
       const map = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [t] } };
-      const looks = [...buildMapGeometry(map), ...buildMapDecor(map)].flatMap((b) => {
-        if (b.kind === 'barrier') return [];
-        return ([[0, 1, 0], [0, -1, 0], [1, 0, 0]] as const).map((n) => (b.surface ? 'own' : resolveSurface(map, t, faceSlot(b, [...n])).material.id));
-      });
-      return looks.join();
+      const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+      return visibleFaces(boxes).map((f) => (boxes[f.box]!.surface ? 'own' : resolveSurface(map, t, faceSlot(boxes[f.box]!, f.normal)).material.id)).join();
     };
     for (const id of ['core.street', 'core.room', 'core.platform', 'core.stairwell', 'jungle.overgrown_ruin']) {
       const plain = drawn(tile(id));

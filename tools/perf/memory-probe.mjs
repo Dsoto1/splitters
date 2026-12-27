@@ -14,7 +14,11 @@
 //   PROBE_TEST_S=20           seconds in each Test or match;  PROBE_BOTS=15 (in the plain matches: two teams of you and them)
 //   PROBE_ARCADE_MAP=iron_maw the plain matches' map, by its key
 //   PROBE_JSON=<file>         every reading as JSON
-//   PROBE_HEAP=<dir>          a heap snapshot after the first and the last round (open in DevTools → Memory)
+//   PROBE_HEAP=<dir>          a heap snapshot after the first and the last round (open in DevTools → Memory). On a map as big as
+//                             St. Jasper's the page needs 12 GB to write one, and this container ends it: PROBE_KEPT there
+//   PROBE_KEPT=1              what the rounds leave, by who made it: from the first return on the browser notes about one in every
+//                             16 KB a function allocates; after the last return, garbage collected, what is still there of it
+//                             (the browser's sampling heap profiler: next to no memory of its own)
 //   PROBE_URL=<url>           a client already being served;  CHROMIUM=<path>  another Chromium
 //   PROBE_SAMPLE_S=0          also read every this many seconds while a Test plays (collected first): what a Test
 //                             itself leaves (the owner's trace of 2026-11-24 rose in a Test; docs/PERF_EDITOR_IDLE_2026-11-24.md)
@@ -47,6 +51,7 @@ const MATCHES = Number(process.env.PROBE_MATCHES ?? 10);
 const PLAY_S = Number(process.env.PROBE_TEST_S ?? 20);
 const BOTS = Number(process.env.PROBE_BOTS ?? 15);
 const HEAP = process.env.PROBE_HEAP;
+const KEPT = process.env.PROBE_KEPT === '1';
 const SAMPLE_S = Number(process.env.PROBE_SAMPLE_S ?? 0);
 const LATER_S = Number(process.env.PROBE_LATER_S ?? 0);
 const QUERY = process.env.PROBE_QUERY ?? '';
@@ -176,6 +181,38 @@ async function heapSnapshot(cdp, name) {
   await new Promise((r) => out.end(r));
 }
 
+/** From here on the browser notes who allocates what (PROBE_KEPT); `kept` says what of it is still there. */
+const noteKept = (cdp) => KEPT && cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384 });
+
+/** What was allocated since `noteKept` and is still there (garbage collected first), by function: its place in the build, and who called it. */
+async function kept(cdp) {
+  if (!KEPT) return;
+  for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage');
+  const { profile } = await cdp.send('HeapProfiler.stopSampling');
+  const rows = new Map();
+  let all = 0;
+  const where = ({ functionName, url, lineNumber, columnNumber }) => `${functionName || '(no name)'}${url ? ` ${url.split('/').pop()}:${lineNumber + 1}:${columnNumber + 1}` : ''}`;
+  const walk = (node, path) => {
+    const at = where(node.callFrame);
+    if (node.selfSize) {
+      all += node.selfSize;
+      const r = rows.get(at) ?? { size: 0, from: new Map() };
+      r.size += node.selfSize;
+      const by = path.slice(-4).reverse().join(' < ');
+      r.from.set(by, (r.from.get(by) ?? 0) + node.selfSize);
+      rows.set(at, r);
+    }
+    for (const c of node.children ?? []) walk(c, [...path, at]);
+  };
+  walk(profile.head, []);
+  const mb = (v) => (v / 1048576).toFixed(2);
+  console.log(`made since the first return and still there: ${mb(all)} MB`);
+  for (const [at, r] of [...rows].sort((a, b) => b[1].size - a[1].size).slice(0, 40)) {
+    const [by, size] = [...r.from].sort((a, b) => b[1] - a[1])[0];
+    console.log(`${mb(r.size).padStart(8)} MB  ${at}  (${mb(size)} from ${by || 'the page'})`);
+  }
+}
+
 /**
  * A match (Test or plain) fit to be read: you have a seat in it, it plays (past the countdown), its shaders are warmed up
  * (PROBE_COLD: not waited for), and it is the one asked for, or the run stops here.
@@ -286,7 +323,9 @@ async function main() {
       await read(page, cdp, `round ${i}, ${LATER_S} s later${cold}`);
     }
     if (i === 1) await heapSnapshot(cdp, 'after-round-1');
+    if (i === 1) await noteKept(cdp);
   }
+  if (ROUNDS > 1) await kept(cdp);
   if (ROUNDS) await heapSnapshot(cdp, `after-round-${ROUNDS}`);
 
   if (MATCHES) {
