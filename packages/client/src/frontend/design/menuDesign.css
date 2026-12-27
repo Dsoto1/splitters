@@ -256,7 +256,9 @@
 #menu .tt-design :is(.d-start, .d-go)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 14), calc(100% - var(--u) * 14) 100%, 0 100%); }
 #menu .tt-design .d-start > i { flex: none; margin-left: calc(var(--d-low) * 0.3); width: calc(var(--u) * 20.8); height: calc(var(--u) * 23.9); background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 #menu .tt-design .d-start b { margin-left: calc(var(--u) * 15.4); font: italic 900 calc(var(--u) * 33.7) / 1 var(--d-cond); letter-spacing: 0.008em; text-transform: uppercase; }
-#menu .tt-design .d-start span { min-width: 0; margin: calc(var(--u) * 0.6) 0 0 auto; padding-left: 12px; font: 700 max(var(--d-min), calc(var(--u) * 17.85)) / 1 var(--d-cond); letter-spacing: 0.082em; text-transform: uppercase; }
+#menu .tt-design .d-start > span { min-width: 0; display: grid; grid-template-columns: minmax(0, auto); justify-items: end; gap: calc(var(--u) * 7); margin: calc(var(--u) * 0.6) 0 0 auto; padding-left: 12px; font: 700 max(var(--d-min), calc(var(--u) * 17.85)) / 1 var(--d-cond); letter-spacing: 0.082em; text-transform: uppercase; }
+#menu .tt-design .d-start > span > span { max-width: 100%; }
+#menu .tt-design .d-start .d-sum { font: 600 max(var(--d-min), calc(var(--u) * 16.5)) / 1 var(--d-body); letter-spacing: 0; text-transform: none; }
 #menu .tt-design .d-start svg { translate: calc(var(--d-low) * -0.46) calc(var(--d-low) * 0.64); margin: calc(var(--u) * -1.9) 0 0 calc(var(--u) * 18); width: calc(var(--u) * 22); height: calc(var(--u) * 19); stroke-width: 2.2; }
 
 /* ---- footer: where the match runs, the keys */
@@ -445,7 +447,32 @@
 #menu .tt-design .d-fit .d-chip { align-self: center; }
 
 /* Match Setup's own places. */
-#menu .tt-design .s-maps { margin-top: calc(var(--u) * 19); }
+#menu .tt-design .s-maps { margin-top: calc(var(--u) * 19); gap: calc(var(--u) * 11); }
+/* Over the maps: the player's lists and the search, on CHOOSE MAP's line (where that is too narrow they have one of their own: below). */
+#menu .tt-design .d-finds { display: contents; }
+#menu .tt-design .d-lists { order: 1; flex: none; display: flex; gap: calc(var(--u) * 5); margin: -14px 0; }
+#menu .tt-design .d-lists .d-chip { display: flex; align-items: center; gap: calc(var(--u) * 7); height: max(var(--d-hit), calc(var(--u) * 37)); margin: 0; padding: 0 calc(var(--u) * 11.5); font-size: max(var(--d-min), calc(var(--u) * 17.6)); letter-spacing: 0.05em; }
+#menu .tt-design .d-lists .d-chip:not(.on) { color: var(--d-text); background: #0d1625; box-shadow: inset 0 0 0 1px #3e4d60; }
+#menu .tt-design .d-lists .d-chip:not(.on):hover { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .tt-design .d-lists small { position: static; margin: 0; font: inherit; letter-spacing: 0; color: var(--d-quiet); }
+#menu .tt-design .d-lists .on small { color: inherit; }
+#menu .tt-design .d-lists svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); stroke-width: 1.5; }
+#menu .tt-design .d-seek { order: 1; position: relative; flex: 1 1 0; min-width: 0; display: flex; margin: -14px 0; cursor: text; }
+#menu .tt-design .d-seek[hidden] { display: none; }
+#menu .tt-design .d-seek .d-search { width: 0; height: max(var(--d-hit), calc(var(--u) * 37)); margin: 0; padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 36); }
+#menu .tt-design .d-seek svg { position: absolute; z-index: 2; left: calc(var(--u) * 11); top: calc(50% - var(--u) * 8.5); width: calc(var(--u) * 17); height: calc(var(--u) * 17); stroke-width: 1.6; color: #93a1b8; pointer-events: none; }
+#menu .tt-design .s-maps:has(> .d-finds > .d-seek:not([hidden]))::after { content: none; }
+/* (How many are listed is on the list that is lit; the line that says it is read out all the same.) */
+#menu .tt-design .s-maps > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The modes this map plays, under the one picked. */
+#menu .tt-design .d-modes { gap: calc(var(--u) * 6.8); margin-top: calc(var(--u) * 9); }
+#menu .tt-design .d-modes .d-chip { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); min-width: 0; padding: 0 calc(var(--u) * 4); letter-spacing: 0.03em; }
+#menu .tt-design .d-modes.few .d-chip { max-width: calc(var(--u) * 150); }
+#menu .tt-design .d-modes svg { flex: none; width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+#menu .tt-design .d-modes.names .d-chip:not(.locked) svg { display: none; }
+#menu .tt-design .d-modes .locked { color: #8593ab; }
+#menu .tt-design .d-modes .locked svg { color: var(--d-amber); }
+#menu .tt-design .d-modes + .d-pair { margin-top: calc(var(--u) * 20); }
 #menu .tt-design .s-teams { position: relative; top: calc(var(--d-low) * 0.48); margin: calc(var(--u) * 20) 0 0; } #menu .tt-design .s-teams::after { margin-top: calc(var(--d-low) * -0.36); } #menu .tt-design .s-teams small { top: 0; margin-top: calc(var(--d-low) * -1.2); }
 #menu .tt-design .s-more { margin: calc(var(--u) * 26) 0 calc(var(--u) * 12); }
 #menu .tt-design .s-back { margin-top: calc(var(--u) * 7); }
@@ -455,6 +482,9 @@
 #menu .tt-design .s-more + .d-chips.many { margin-top: 0; }
 #menu .tt-design .pane-match .p-teams { margin-top: calc(var(--u) * 15); }
 #menu .tt-design .r-yours { margin-top: calc(var(--u) * 17.5); } #menu .tt-design .r-even { margin-top: calc(var(--u) * 10.5); }
+/* (Even teams beside it, or under it at the end where both don't fit.) */
+#menu .tt-design .r-both { display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(var(--u) * 20); }
+#menu .tt-design .r-both > .d-row { flex: 1 1 auto; }
 #menu .tt-design .p-teams .d-label { padding-bottom: calc(var(--d-lift) - var(--d-low) * 1.12); } #menu .tt-design .r-yours .d-label { padding: calc(var(--d-low) * 0.87) 0 calc(var(--u) * 0.8); }
 #menu .tt-design .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 10.5); padding-top: calc(var(--u) * 5.5); } #menu .tt-design .stack.tight { gap: calc(var(--u) * 6.4); padding-top: calc(var(--u) * 3); }
 #menu .tt-design .pane-bots > .stack:first-child { padding-top: calc(var(--u) * 6.32); }
@@ -554,7 +584,9 @@
   #menu .tt-design .d-start > i { width: 13.8px; height: 17.2px; margin-top: -2.4px; }
   #menu .tt-design .d-start b { margin: 0 0 2px 6px; font-size: 21.1px; letter-spacing: 0.003em; }
   #menu .tt-design .d-start span i { margin: 0 7.7px 0 7.3px; }
-  #menu .tt-design .d-start span { margin: 0 0 1.2px auto; font-size: 12px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-start > span { gap: 5px; margin: 0 0 1.2px auto; font-size: 12px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-start .d-sum { font-size: 12px; }
+  #menu .tt-design .d-skill { display: none; }
   #menu .tt-design .d-start svg { display: none; }
   #menu .tt-design .d-low { display: block; position: sticky; bottom: 0; z-index: 3; height: 0; }
   #menu .tt-design .d-bar:not([hidden]) { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
@@ -707,6 +739,36 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
 }
 @media (min-width: 680px) and (max-width: 899.98px) and (max-height: 559.98px) { #menu .tt-design .d-chips.six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
+/* ---- The lists over the maps and the search, where CHOOSE MAP's line has no room for them: on a line of their own under it, the lists without their numbers (how many are listed stands at the end of CHOOSE MAP's). */
+@media (max-width: 679.98px), (max-width: 899.98px) and (min-height: 560px) {
+  #menu .tt-design .s-maps { flex-wrap: wrap; row-gap: 11px; }
+  #menu .tt-design .s-maps:has(> .d-finds > .d-seek:not([hidden]))::after { content: ''; }
+  #menu .tt-design .s-maps > small { position: relative; width: auto; height: auto; overflow: visible; clip-path: none; }
+  #menu .tt-design .d-finds { order: 4; flex: 0 0 100%; display: flex; gap: 6px; }
+}
+@media (max-width: 899.98px), (max-height: 559.98px) {
+  #menu .tt-design .d-lists { gap: 6px; }
+  #menu .tt-design :is(.d-lists, .d-seek) { margin: 0; }
+  #menu .tt-design .d-lists :is(svg, small) { display: none; }
+  #menu .tt-design .d-lists .d-chip { height: 44px; padding: 0 10px; font-size: 13px; }
+  #menu .tt-design .d-seek .d-search, html.touch #menu .tt-design .d-seek .d-search { height: 44px; margin: 0; padding: 0 6px 0 30px; border: 0; letter-spacing: 0; }
+  #menu .tt-design .d-seek svg { left: 9px; top: 14.5px; width: 15px; height: 15px; }
+}
+/* (A phone on its side has no room for another line: they stand in CHOOSE MAP's place.) */
+@media (min-width: 680px) and (max-height: 559.98px) {
+  #menu .tt-design .s-maps { gap: 6px; }
+  #menu .tt-design .s-maps > h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---- The modes a map plays, in a narrow panel: in columns, each one's sign over its name; from seven on in two rows. */
+@media (max-width: 679.98px) {
+  #menu .tt-design .d-modes { display: grid; grid-template-columns: repeat(var(--d-n), minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+  #menu .tt-design .d-modes .d-chip { min-width: 0; max-width: none; flex-direction: column; gap: 4px; height: 50px; padding: 0; font-size: 12px; letter-spacing: 0; }
+  #menu .tt-design .d-modes.names .d-chip:not(.locked) svg { display: block; }
+  #menu .tt-design .d-modes svg { width: 18px; height: 18px; }
+  #menu .tt-design .d-modes + .d-pair { margin-top: 13px; }
+}
+
 /* ---- Two settings side by side: a finger's − and + need 44 px each, so a pair needs up to 560 px (the longest: Reinforcements and Sector time). In a narrower panel each stepper stands under its name. By the panel's own width: a notch takes from it. */
 @media (min-width: 680px) { html.touch #menu .tt-design .d-body { container: d-body / inline-size; } }
 @media (min-width: 680px) and (max-width: 899.98px), (min-width: 680px) and (max-height: 559.98px) { #menu .tt-design .d-body { container: d-body / inline-size; } }
@@ -718,6 +780,11 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   html.touch #menu .tt-design :is(.d-mode, .d-pair) + .d-pair { margin-top: 17px; }
   html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -20.5px; }
   #menu .tt-design .d-pair .d-step { width: 100%; }
+  #menu .tt-design .d-modes { display: grid; grid-template-columns: repeat(var(--d-n), minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+  #menu .tt-design .d-modes .d-chip { min-width: 0; max-width: none; flex-direction: column; gap: 4px; height: 50px; padding: 0; font-size: 12px; letter-spacing: 0; }
+  #menu .tt-design .d-modes.names .d-chip:not(.locked) svg { display: block; }
+  #menu .tt-design .d-modes svg { width: 18px; height: 18px; }
+  #menu .tt-design .d-modes + .d-pair { margin-top: 13px; }
 }
 
 /* ---- Low, a phone on its side: a team's colour, open, is the wheel, beside it the steppers two a row (their names in them) over the quick colours, under them Done and the warning; so it shows whole over Start Match. */

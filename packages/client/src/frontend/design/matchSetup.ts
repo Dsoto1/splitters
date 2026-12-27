@@ -4,7 +4,7 @@ import { mapThumbs, pictureSource, shippedCardPicture } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
 import { mapSheet, type AboutMap } from './mapSheet.ts';
 import { footer, header, kicker, lightStar, lowBar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
-import { botsWords, setupFoot, setupTabs, sizeWords, startButton, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
+import { botsWords, setupFoot, setupTabs, startButton, starts, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
 
 /**
  * Match Setup as the owner's pictures draw it (docs/design/MENU_REDESIGN.md): the map picked and the maps to pick from at the
@@ -27,6 +27,8 @@ export interface MatchSetupOptions extends HeaderOptions {
   scroll: { at(): number; to(y: number): void };
   /** Which of the Rules tab's folds are open. */
   folds: TabsState['folds'];
+  /** The player's lists that stand over the maps, and listing one (mapFilter.ts has the others). */
+  lists: { all: readonly { id: string; label: string; tip: string }[]; pick(id: string): void };
   /** What the maps are searched for (kept for the visit). */
   query: string;
   /** Whether a map (its key) is a favourite, and changing that: on its card and on the big picture. */
@@ -35,8 +37,11 @@ export interface MatchSetupOptions extends HeaderOptions {
 
 export interface MatchSetupView {
   root: HTMLElement;
-  /** The maps to pick from: the front end lists and filters them. `searchable`: whether a search finds anything in what is listed. */
-  list: { search: HTMLInputElement; filter: HTMLButtonElement; count: HTMLElement; cards: HTMLElement; searchable(on: boolean): void };
+  /**
+   * The maps to pick from: the front end lists and filters them. `searchable`: whether a search finds anything in what is listed;
+   * `lists`: which of the lists over them is the one listed (null: none), and how many maps each would list.
+   */
+  list: { search: HTMLInputElement; filter: HTMLButtonElement; count: HTMLElement; cards: HTMLElement; searchable(on: boolean): void; lists(now: string | null, maps: Readonly<Record<string, number>>): void };
   /** The setup's panel. */
   panel: HTMLElement;
   /** A map picked that is still on its way: its picture, name and creator at once, nothing left of the one before. */
@@ -111,28 +116,26 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     map.prepend(img);
   };
 
-  // ---- the maps to pick from: search and filter on the heading's line, how many are listed at its end
-  const search = el('input', { type: 'search', class: 'd-search', id: 'map-search', placeholder: 'Search maps', maxLength: 40, autocomplete: 'off', value: o.query, hidden: !o.query });
+  // ---- the maps to pick from: on the heading's line the player's lists, the search and the filter; how many are listed
+  const search = el('input', { type: 'search', class: 'd-search', id: 'map-search', maxLength: 40, autocomplete: 'off', value: o.query });
   search.setAttribute('aria-label', 'Search maps');
-  const find = signButton('search', 'Search maps', () => openSearch(search.hidden || !!search.value), 'map-find');
-  const openSearch = (open: boolean) => {
-    search.hidden = !open;
-    find.setAttribute('aria-expanded', String(open));
-    if (open) search.focus({ preventScroll: true });
-  };
-  find.setAttribute('aria-expanded', String(!search.hidden));
-  find.classList.toggle('on', !!o.query);
-  find.setAttribute('aria-controls', 'map-search');
-  // (Pressed again it closes: the field has let go of the focus by then, and an empty one closes with that.)
-  find.addEventListener('pointerdown', (e) => !search.hidden && e.preventDefault());
-  search.addEventListener('blur', () => !search.value && openSearch(false));
-  search.addEventListener('input', () => find.classList.toggle('on', !!search.value));
-  // (What was searched for stays, for when the maps are listed again.)
-  const searchable = (on: boolean) => {
-    if (find.hidden === !on) return;
-    find.hidden = !on;
-    search.hidden = !on || !search.value;
-    find.setAttribute('aria-expanded', String(!search.hidden));
+  const seek = el('label', { class: 'd-seek' }, sign('search'), search);
+  const listed = el('div', { class: 'd-lists', id: 'map-lists', role: 'group' }, ...o.lists.all.map((l) => {
+    const b = el('button', { type: 'button', class: 'd-chip', id: `map-list-${l.id}`, title: l.tip }, ...(l.id === 'favs' ? [sign('star')] : []), l.label, el('small', {}));
+    b.dataset.list = l.id;
+    b.addEventListener('click', () => o.lists.pick(l.id));
+    return b;
+  }));
+  listed.setAttribute('aria-label', 'Your lists');
+  const lists = (now: string | null, maps: Readonly<Record<string, number>>) => {
+    for (const [i, l] of o.lists.all.entries()) {
+      const b = listed.children[i]!;
+      const n = maps[l.id] ?? 0;
+      b.classList.toggle('on', l.id === now);
+      b.setAttribute('aria-pressed', String(l.id === now));
+      b.setAttribute('aria-label', `${l.label}: ${n} map${n === 1 ? '' : 's'}`);
+      b.lastElementChild!.textContent = String(n);
+    }
   };
   const filter = signButton('filter', 'Filter maps', () => undefined, 'map-filter');
   filter.setAttribute('aria-haspopup', 'dialog');
@@ -144,7 +147,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     kicker('Custom match'),
     el('div', { class: 'd-titlerow' }, title('Match setup'), character(o.character)),
     map,
-    el('div', { class: 'd-sec s-maps map-bar', id: 'map-bar' }, el('h4', { textContent: 'Choose map' }), search, el('span', { class: 'd-find' }, find, filter), count),
+    el('div', { class: 'd-sec s-maps map-bar', id: 'map-bar' }, el('h4', { textContent: 'Choose map' }), el('div', { class: 'd-finds' }, listed, seek), el('span', { class: 'd-find' }, filter), count),
     cards,
   );
   maps.setAttribute('aria-label', 'Maps');
@@ -176,11 +179,15 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   );
 
   // (A phone turned, a window made as narrow as one: what stands in the first tab and what stands under it change places.)
-  if (typeof matchMedia === 'function') matchMedia(UPRIGHT).addEventListener('change', () => o.redraw(), { signal: o.gone });
+  const narrow = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
+  const hint = () => (search.placeholder = narrow?.matches ? 'Search' : 'Search maps');
+  hint();
+  narrow?.addEventListener('change', () => (hint(), o.redraw()), { signal: o.gone });
 
   return {
     root,
-    list: { search, filter, count, cards, searchable },
+    // (What was searched for stays, for when maps are listed again.)
+    list: { search, filter, count, cards, searchable: (on) => void (seek.hidden = !on), lists },
     panel,
     star(key, on) {
       if (key === at) lightStar(star, on);
@@ -195,7 +202,9 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         start.classList.remove('off');
         start.removeAttribute('aria-disabled');
         start.removeAttribute('aria-describedby');
-        start.querySelector('span')?.replaceChildren(m.metadata.name);
+        start.querySelector('.d-on')?.replaceChildren(m.metadata.name);
+        // (Its second line keeps its place, empty.)
+        start.querySelector('.d-sum')?.replaceChildren('\u00a0');
       }
       // One line stands in the setup's place, in a body of its own: the setup's comes back where it was scrolled. And the
       // place keeps its length: on a phone, where the page scrolls as a whole, the tile just tapped would jump from under
@@ -211,11 +220,11 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     },
     draw(p, shipped, f, besides) {
       showMap(p.current, shipped);
-      const words = sizeWords(p);
+      const what = starts(p, f.watch.on);
       const mode = MODE_LABELS[p.s.mode];
       const dot = () => el('span', { textContent: '·', ariaHidden: 'true' });
       facts.replaceChildren(...[botsWords(Math.max(0, p.players - p.here)), p.bots.skillLabel, `${p.most} max`].flatMap((t, i) => [...(i ? [dot()] : []), el('span', { textContent: t })]));
-      size.textContent = words;
+      size.textContent = what.size;
       place.textContent = `${f.online ? 'Online' : 'Offline'} · ${mode}`;
       fit.hidden = p.fit.level === 'fits';
       fit.textContent = p.fit.label;
@@ -231,10 +240,10 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
           return pane;
         }),
       );
-      foot = setupFoot(f, words, p.map.metadata.name);
+      foot = setupFoot(f, what);
       panel.classList.remove('d-wait');
       panel.replaceChildren(tabs(p.changed.length), body, foot);
-      bar.show(startButton(f, words, p.map.metadata.name, 'setup-peek-start'), foot.querySelector('.d-start')!);
+      bar.show(startButton(f, what, 'setup-peek-start'), foot.querySelector('.d-start')!);
       if (parts.more && o.tab() === 'match') {
         under.replaceChildren(parts.more);
         if (under.parentElement !== panel.parentElement) panel.after(under);
