@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { indoorAmbienceFor, INDOOR_AMBIENCE_IDS } from '@tiletrigger/shared';
-import { AudioSystem, ECHO_SHAPES, SOUNDS, echoImpulse } from '../src/audio/audio.ts';
+import { AudioSystem, ECHO_SHAPES, SOUNDS, echoImpulse, echoWork } from '../src/audio/audio.ts';
 import { ListenerRoom, ROOM, RoomCache, echoShareOf, indoorStep, roomFromRays, roomSizeOf, type RoomShape } from '../src/audio/roomEcho.ts';
 import { AmbienceBed, INDOOR_OUTDOOR_LEFT, type LoopPlayer } from '../src/game/loopAudio.ts';
 
@@ -127,6 +127,68 @@ describe('rooms (Interiors sound like interiors)', () => {
   });
 });
 
+describe("a chapel's and an indoor pool's echo", () => {
+  const RATE = 48000;
+  const energy = (a: Float32Array, from = 0, to = a.length) => {
+    let e = 0;
+    for (let i = from; i < to; i++) e += a[i]! * a[i]!;
+    return e;
+  };
+  /** Seconds until the echo has lost 60 dB (Schroeder's backward sum, from -5 to -35 dB). */
+  const rings = (a: Float32Array) => {
+    const all = energy(a);
+    let left = all;
+    let [t5, t35] = [0, 0];
+    for (let i = 0; i < a.length; i++) {
+      left -= a[i]! * a[i]!;
+      const db = 10 * Math.log10(left / all);
+      if (!t5 && db <= -5) t5 = i;
+      if (!t35 && db <= -35) {
+        t35 = i;
+        break;
+      }
+    }
+    return ((t35 - t5) * 2) / RATE;
+  };
+  /** How bright (0 a hum, about 2 white noise): what changes from sample to sample, of what is there. */
+  const bright = (a: Float32Array, from: number, to: number) => {
+    let e = 0;
+    for (let i = from + 1; i < to; i++) e += (a[i]! - a[i - 1]!) ** 2;
+    return e / energy(a, from, to);
+  };
+
+  it('a chapel rings longest and warm, a pool hall slaps at once and stays bright; neither is louder than a hall', () => {
+    const large = echoImpulse(RATE, undefined, 'large')[0];
+    const nave = echoImpulse(RATE, undefined, 'nave')[0];
+    const pool = echoImpulse(RATE, undefined, 'pool')[0];
+    for (const a of [nave, pool]) {
+      expect(energy(a) / energy(large)).toBeCloseTo(1, 1);
+      for (const v of a) expect(Number.isFinite(v)).toBe(true);
+    }
+    expect(rings(nave)).toBeGreaterThan(rings(large) * 1.4);
+    expect(rings(nave)).toBeGreaterThan(rings(pool) * 1.4);
+    // Of what rings, the first tenth of a second: much from tiles close by, little from a far vault.
+    const soon = (a: Float32Array) => energy(a, 0, RATE / 10) / energy(a);
+    expect(soon(pool)).toBeGreaterThan(soon(nave) * 1.5);
+    // A second in: the pool still hisses, the chapel hums.
+    expect(bright(pool, RATE, RATE * 1.4)).toBeGreaterThan(bright(nave, RATE, RATE * 1.4) * 3);
+  });
+
+  it('is made in small steps, the same echo as in one go', () => {
+    const work = echoWork(RATE, undefined, 'nave');
+    let steps = 0;
+    for (;;) {
+      const s = work.next();
+      if (s.done) {
+        expect(s.value[0]).toEqual(echoImpulse(RATE, undefined, 'nave')[0]);
+        break;
+      }
+      steps++;
+    }
+    expect(steps).toBeGreaterThan(30);
+  });
+});
+
 /** A Web Audio stand-in for AudioSystem.play: records which node fed which. */
 function fakeAudio() {
   const edges: [string, string][] = [];
@@ -198,12 +260,44 @@ describe('AudioSystem: everything under a roof rings in its room', () => {
     expect(sent('echoLarge', mark)).toBe(false);
     sys.play('explosion', { at: inHall, echo: 0.4, room: 'large' });
     expect(sent('echoLarge', mark)).toBe(true);
-    expect(sys.echoStats).toEqual({ small: 1, large: 2, street: 0, hills: 0 });
+    expect(sys.echoStats).toEqual({ small: 1, large: 2, nave: 0, pool: 0, street: 0, hills: 0 });
     // No hook (outside a match): nothing goes to an echo.
     sys.roomEcho = null;
     mark = edges.length;
     sys.play('fire.rifle');
     expect(sent('echoSmall', mark)).toBe(false);
+  });
+});
+
+describe("AudioSystem: a chapel's and a pool's echo are made when the first sound in one asks", () => {
+  afterEach(() => vi.useRealTimers());
+  it("a hall's stands in until it is ready; a match without one never makes it", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const { sys, edges, sent } = fakeAudio();
+    const raw = sys as unknown as { ctx: Record<string, unknown>; echoBus: Record<string, { name: string } | null> };
+    let made = 0;
+    raw.ctx.sampleRate = 8000;
+    raw.ctx.createConvolver = () => (made++, { name: 'convolver', buffer: null, normalize: true, connect: (to: unknown) => to, disconnect() {} });
+    raw.ctx.createBuffer = (_c: number, n: number) => ({ length: n, copyToChannel() {}, getChannelData: () => new Float32Array(n) });
+    sys.roomEcho = () => 'large';
+    sys.play('fire.rifle');
+    await vi.runAllTimersAsync();
+    expect(made).toBe(0);
+    sys.roomEcho = () => 'nave';
+    let mark = edges.length;
+    sys.play('fire.rifle');
+    expect(sent('echoLarge', mark)).toBe(true);
+    expect(sys.echoStats.nave).toBe(1);
+    await vi.runAllTimersAsync();
+    expect(made).toBe(1);
+    expect(raw.echoBus.nave).not.toBeNull();
+    expect(raw.echoBus.pool).toBeNull();
+    mark = edges.length;
+    sys.play('fire.rifle');
+    expect(sent('echoLarge', mark)).toBe(false);
+    expect(sent(raw.echoBus.nave!.name, mark)).toBe(true);
+    await vi.runAllTimersAsync();
+    expect(made).toBe(1);
   });
 });
 

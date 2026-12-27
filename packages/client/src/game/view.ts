@@ -7,7 +7,7 @@ import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
 import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
 import { weaponsReflectSky } from './weaponFinish.ts';
-import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
+import { probeRoom, type RoomLook, type RoomShape } from '../audio/roomEcho.ts';
 import '@babylonjs/core/Culling/ray';
 import type { PerfCounter } from '@babylonjs/core/Misc/perfCounter';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
@@ -194,7 +194,7 @@ import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
-import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
+import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 import { pathLifts } from '../pathLift.ts';
 
@@ -2356,6 +2356,7 @@ export class GameView {
     this.city.setMap(doc);
     this.liquids = mapLiquids(doc.entities, doc.terrain, doc.paths);
     this.surfaces = surfaceMap(doc);
+    this.roomLook = roomLook(this.surfaces, this.liquids);
     this.physics?.free();
     // A new map: the last one's splats go with it.
     this.fires.clear();
@@ -3717,7 +3718,7 @@ export class GameView {
    */
   roomShape(at: Vec3): RoomShape | null {
     const w = this.physics;
-    return w ? probeRoom((from, dir, max) => w.raycast(from, dir, max), at) : null;
+    return w ? probeRoom((from, dir, max) => w.raycast(from, dir, max), at, this.roomLook) : null;
   }
 
   /** The surface type a round from `from` landing at `to` struck in the level (null: nothing there, or a body). */
@@ -4153,6 +4154,8 @@ export class GameView {
 
 
   private liquids: LiquidBox[] = [];
+  /** What the map's rooms are made of (their echo: roomShape). */
+  private roomLook: RoomLook | null = null;
 
   /** Place the view. `roll` is only ever set riding a vehicle (its gentle lean); on foot the view is always level. */
   /** How much nearer the seat in use draws things than its player's own field of view would (split screen's wide views: viewsProbe.ts viewZoom). */

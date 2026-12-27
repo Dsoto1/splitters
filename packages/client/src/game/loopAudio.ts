@@ -88,7 +88,7 @@ interface Playing {
 }
 
 /** One loop per key: started when wanted (retried until it can play), set each frame, faded out when no longer wanted. */
-class LoopSet {
+export class LoopSet {
   readonly playing = new Map<string, Playing>();
   constructor(private readonly audio: LoopPlayer) {}
 
