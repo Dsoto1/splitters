@@ -476,7 +476,7 @@
     {
       "id": "kit.bedroom.crew_bunk",
       "displayName": "Crew Bunk",
-      "category": "Sci-Fi",
+      "category": "Orbital Station",
       "assetVersion": 1,
       "notes": {
         "1": "First version (27 December 2026): a crew's double bunk of a ship or a station: a moulded shell on two broad feet, open below, two quilted mattresses let into it with a headrest each, lockers in its ends; white, graphite and field green. The size of the old Bunk (`prop.space_bed`), a box as it was; it stops a round as that one does (class concrete)."

@@ -26,7 +26,7 @@ export const KIT_PROPS: readonly PropDefinition[] = [
   { id: 'kit.bedroom.nightstand', file: 'kit/bedroom.nightstand.oak.glb', displayName: 'Nightstand', category: 'Home', size: [0.693, 0.6, 0.693], collision: [0.693, 0.6, 0.693] },
   { id: 'kit.bedroom.dresser', file: 'kit/bedroom.dresser.oak.glb', displayName: 'Dresser', category: 'Home', size: [1.652, 0.8, 0.661], collision: [1.652, 0.8, 0.661] },
   { id: 'kit.bedroom.chest_drawers', file: 'kit/bedroom.chest_drawers.oak.glb', displayName: 'Chest of Drawers', category: 'Home', size: [3.423, 1.3, 1.102], collision: [3.423, 1.3, 1.102] },
-  { id: 'kit.bedroom.crew_bunk', file: 'kit/bedroom.crew_bunk.white.glb', displayName: 'Crew Bunk', category: 'Sci-Fi', size: [2.8, 0.7, 2.333], collision: [2.8, 0.7, 2.333] },
+  { id: 'kit.bedroom.crew_bunk', file: 'kit/bedroom.crew_bunk.white.glb', displayName: 'Crew Bunk', category: 'Orbital Station', size: [2.8, 0.7, 2.333], collision: [2.8, 0.7, 2.333] },
   { id: 'kit.bin.waste', file: 'kit/bin.waste.steel.glb', displayName: 'Bin', category: 'Furniture', size: [0.291, 0.6, 0.328], collision: [0.291, 0.6, 0.328], breakable: { health: 15, debris: '#7a8088' } },
   { id: 'kit.board.chalk', file: 'kit/board.chalk.green.glb', displayName: 'Chalkboard', category: 'Furniture', size: [3, 1.25, 0.1], collision: null },
   { id: 'kit.board.screen', file: 'kit/board.screen.white.glb', displayName: 'Projector Screen', category: 'Furniture', size: [2.4, 1.3, 0.14], collision: null },
