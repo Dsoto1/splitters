@@ -7,7 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- 28 more characters have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+- 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+- Just after choosing a painted character on a slow connection, your corner of the menu shows them at once, not an empty box.
 - The menu is there sooner on a first visit: its loading screen waits for what Home shows, no longer for the 3D scene behind it or everyone's portraits.
 - The menu opens on a connection that goes quiet as it loads: files that only Characters and the Armory show no longer keep it away.
 - Juno, Rio, T-350 and Quartzanox have new paintings, each in a place of their own: a hangar, a neon street, a foundry and a crystal cave, in place of the same moon for all four.

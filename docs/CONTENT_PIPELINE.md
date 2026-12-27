@@ -1800,11 +1800,11 @@ count what it stores (a placement is one entry, at most 1024).
 
 ### Painted characters (the Characters page)
 
-Forty-four looks have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
+226 looks, nearly everyone, have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
 manifest, with its licence text in `assets-src/<pack>/`): Balam (`astra-character-art`, five paintings; the owner chose them on 2026-12-23), Ziggy with his ten
-variants (`astra-ziggy`; approved on 2026-12-27), and 32 of everyone else (`astra-paintings`; the whole set approved on 2026-12-27), the second versions of Juno,
+variants (`astra-ziggy`; approved on 2026-12-27), and 214 of everyone else (`astra-paintings`; the whole set approved on 2026-12-27), the second versions of Juno,
 Rio, T-350 and Quartzanox among them, because the first ones all stood before Balam's moon. Astra (GPT) made them for the owner with OpenAI image generation. The
-paintings themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186, d959f46593 and dce263d574; a hand-off's branch is
+paintings themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186, d959f46593 and 0c160b0408; a hand-off's branch is
 never merged). The third hand-off holds full-size WebP copies (quality 94) in place of the PNGs: they are read as they are, and the sha256 on the list is the copy's.
 Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
@@ -1812,14 +1812,14 @@ Everyone else has their portrait, and a dim close-up of their model behind them;
   background: position x and y, and width, in %.
 - `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
   (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
-  its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one: look at it beside the
-  painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
+  its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one, 20 at the least; what still doesn't fit then
+  (seven paintings) may take up to 180 kB at that: look at it beside the painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
   header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
   `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
-- Nine are held back (`held` on the look, with why): five until their new paintings are here, without the real marks the first ones had (the owner, 2026-12-27), four
-  because something on them reads as a real mark or sign, until the owner says yes. No picture of theirs is made and they keep their portrait. Then that one line goes (a
-  new painting brings its own sha256 and crops), and the importer, run on a folder with the painting, does the rest.
+- `held` on a look, with why, keeps its painting back: no picture of it is made and the character keeps their portrait. (Five waited like that until their
+  second paintings came, without the real marks the first ones had: the owner, 2026-12-27.) To bring a new painting in, put its sha256 and crops on the list,
+  take the `held` line out, and run the importer on a folder with the painting.
 - The figure stands on the right in all of them, clear of Home's list and of the grid's edge on the stage. A painting with its figure at the left gets
   `mirror: true`: every picture made of it is turned round, and its crops are those of the turned one. Look at it at full size first, for anything that reads
   wrong then (letters, flags, emblems); with something written on it, it can't be used so. `content:check` names a painting whose face is at the left.
