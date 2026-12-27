@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, TICK_RATE, getWeapon, initPhysics, weaponCode, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import type { Vec3 } from '../src/math.ts';
-import { empCharge, empWorth, ownNearest, quitsDeadGun, type EmpView } from '../src/bots/empUse.ts';
+import { empCharge, empWorth, ownNearest, quitsDeadGun, wayClear, type EmpView } from '../src/bots/empUse.ts';
 import type { CombatantView } from '../src/bots/brain.ts';
 import type { MountView } from '../src/bots/vehicles.ts';
 import { makeMap } from './helpers.ts';
@@ -175,6 +175,41 @@ describe('never on its own', () => {
       });
       expect(ev.length).toBeGreaterThan(0);
     }
+  });
+  it("its own side's vehicle driving across the line of fire: it waits till the way is clear", () => {
+    // (The mate's jeep stands between, or comes across; the enemy's far enough behind it that a burst there spares both.)
+    const jeep = (pos: Vec3, by: number, more: Partial<MountView> = {}): MountView => ({ index: by, kind: 'vehicle', pos, yaw: 0, alive: true, half: [1.2, 0.7, 2.1], seats: [{ role: 'driver', free: false, by }], ...more }) as Any;
+    const c = (slot: number, pos: Vec3): CombatantView => ({ slot, pos, alive: true, health: 100, armor: 0 }) as Any;
+    const view = (mate: MountView): EmpView => ({ tick: 0, self: c(1, v(0, 0)), others: [], allies: [c(1, v(0, 0)), c(2, mate.pos)], mounts: [mate], physics: null as Any });
+    const eye = { x: 0, y: 1.6, z: 0 };
+    const at = v(24, 0, 0.1);
+    const speed = EMP.projectile!.speed;
+    expect(wayClear(view(jeep(v(10, 0), 2)), eye, at, speed), 'in between').toBe(false);
+    expect(wayClear(view(jeep(v(10, 12), 2)), eye, at, speed), 'beside it, standing').toBe(true);
+    // Crossing at x 10, there when the orb is; and one that will long be past.
+    const t = 10 / speed;
+    expect(wayClear(view(jeep(v(10, -12 * t), 2, { speed: 12 })), eye, at, speed), 'crossing').toBe(false);
+    expect(wayClear(view(jeep(v(10, 12 * t), 2, { speed: 12, reversing: true })), eye, at, speed), 'backing across').toBe(false);
+    expect(wayClear(view(jeep(v(10, 6), 2, { speed: 12 })), eye, at, speed), 'driving off').toBe(true);
+    expect(wayClear(view(jeep(v(10, 0), 9)), eye, at, speed), "an enemy's in between").toBe(true);
+    // In a match: a mate's jeep a few metres to the side, always just about to cross, or standing there.
+    const fired = (crossing: boolean) => {
+      const m = scene({ entities: [mount('gun_jeep', 30, 20), mount('gun_jeep', 17, 14)], foes: [v(50, 40)], mates: [v(50, 4)] });
+      m.board(m.foes[0]!, 0);
+      m.board(m.mates[0]!, 1);
+      const views = m.i.mountViews.bind(m.i);
+      m.i.mountViews = (...args: Any[]) => views(...args).map((x: MountView) => (x.index === m.i.mounts[1].index ? { ...x, yaw: 0, speed: crossing ? 6 / (11 / speed) : 0 } : x));
+      let n = 0;
+      // (It would climb in beside its mate; and it is kept where it sees the driver over the jeep's side.)
+      (m.bot.bot as Any).nextMountTick = Infinity;
+      for (let t = 0; t < TICK_RATE * 9; t++) {
+        put(m.bot, v(6, 20), m.bot.yaw);
+        n += bursts(m.run(1)).length;
+      }
+      return n;
+    };
+    expect(fired(false)).toBeGreaterThan(0);
+    expect(fired(true)).toBe(0);
   });
   it('a vehicle end-on, the orb bursting on its nose well short of its middle: still not in its own burst', () => {
     let fired = 0;

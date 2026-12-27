@@ -78,17 +78,20 @@ const mountReach = (m: MountView, at: Vec3): number => {
   return distance(at, { x: m.pos.x, y: m.pos.y + h[1], z: m.pos.z }) - Math.min(h[0], h[2]);
 };
 
+/** A standing or crewed mount of the bot's own side: one of its own in it, or an automatic turret that isn't among its enemies (its side's, or one it knows nothing of: spared too). */
+const isOwn = (view: EmpView, m: MountView): boolean => {
+  if (!m.alive) return false;
+  if (m.kind === 'sentry') return !view.others.some((o) => o.object && horizontalDistance(o.pos, m.pos) < 0.1);
+  return m.seats.some((s) => s.by !== undefined && (s.by === view.self.slot || !!view.allies?.some((a) => a.slot === s.by)));
+};
+
 /** How far (m) from `at` the nearest thing of the bot's own is that a burst there would hit: itself, its side's crewed or automatic mounts, its armed mines (and teammates, with friendly fire on). `flight`: the orb gets there in that many seconds, and its side's vehicles drive on meanwhile. */
 export function ownNearest(view: EmpView, at: Vec3, flight = 0): number {
   const me = view.self;
   const chest = (p: Vec3) => ({ x: p.x, y: p.y + 1.1, z: p.z });
   let near = distance(at, chest(me.pos));
-  const mine = (slot: number) => slot === me.slot || !!view.allies?.some((a) => a.slot === slot);
   for (const m of view.mounts ?? view.hulls ?? []) {
-    if (!m.alive) continue;
-    // (An automatic turret that isn't among its enemies is its own side's, or one it knows nothing of: spared too.)
-    const own = m.kind === 'sentry' ? !view.others.some((o) => o.object && horizontalDistance(o.pos, m.pos) < 0.1) : m.seats.some((s) => s.by !== undefined && mine(s.by));
-    if (!own) continue;
+    if (!isOwn(view, m)) continue;
     near = Math.min(near, mountReach(m, at));
     // (Every 2 m of its way; it may turn, so the further it drives the less sure.)
     const way = (m.speed ?? 0) * flight;
@@ -101,6 +104,25 @@ export function ownNearest(view: EmpView, at: Vec3, flight = 0): number {
   for (const m of view.mines ?? []) if (m.ours && m.armed) near = Math.min(near, distance(at, m.pos));
   if (view.friendlyFire) for (const a of view.allies ?? []) if (a.alive && a.slot !== me.slot) near = Math.min(near, distance(at, chest(a.pos)));
   return near;
+}
+
+/** Does an orb from `eye` to `at` get there past its own side's vehicles and turrets, as they drive now: none across its line as it goes by (it would burst on them)? */
+export function wayClear(view: EmpView, eye: Vec3, at: Vec3, speed: number): boolean {
+  const len = distance(eye, at);
+  for (const m of view.mounts ?? view.hulls ?? []) {
+    if (!isOwn(view, m) || m.seats.some((s) => s.by === view.self.slot)) continue;
+    const h = m.half ?? [0.5, 0.5, 0.5];
+    const v = (m.speed ?? 0) * (m.reversing ? -1 : 1);
+    for (let s = 0; s <= len; s += 1) {
+      const k = s / len;
+      const x = eye.x + (at.x - eye.x) * k - (m.pos.x + Math.sin(m.yaw) * v * (s / speed));
+      const z = eye.z + (at.z - eye.z) * k - (m.pos.z + Math.cos(m.yaw) * v * (s / speed));
+      const y = eye.y + (at.y - eye.y) * k - m.pos.y;
+      // (In the hull's own frame, with room to spare.)
+      if (y > -SPARE && y < h[1] * 2 + SPARE && Math.abs(x * Math.cos(m.yaw) - z * Math.sin(m.yaw)) < h[0] + SPARE && Math.abs(x * Math.sin(m.yaw) + z * Math.cos(m.yaw)) < h[2] + SPARE) return false;
+    }
+  }
+  return true;
 }
 
 /** As ownNearest, for an orb fired at `at` that may burst up to `short` m before it: nearer the shooter, who may be walking after it. */
@@ -237,7 +259,7 @@ export class EmpUse {
     // (Held longer than it meant to: the burst is as wide as the charge by now.)
     const wide = chargedEmp(def, this.charged).emp!.radius;
     // (Short of it, behind a wall or a post, it does nothing; led ahead of something moving, the two are apart.)
-    return d - to < p.radius * 0.6 && clearOf(view, at, to / def.projectile!.speed, hit && hit.dist < d ? 0 : p.short) >= wide + SPARE / 2;
+    return d - to < p.radius * 0.6 && wayClear(view, eye, at, def.projectile!.speed) && clearOf(view, at, to / def.projectile!.speed, hit && hit.dist < d ? 0 : p.short) >= wide + SPARE / 2;
   }
 }
 
