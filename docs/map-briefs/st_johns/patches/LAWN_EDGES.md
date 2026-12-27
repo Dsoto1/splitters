@@ -3,6 +3,12 @@
 For lane A, who own `packages/shared/src/map/settle.ts`, from the campus session, 2026-12-22. Tried on throwaway copies;
 **no game code is changed on this branch,** and no branch is offered for landing. Beside this page: `lawn-edges.patch`.
 
+**Taken** with map format 80 (27 December 2026, lawn-edges-main.patch). Tried again there, on all 50 maps with ground of their
+own: the ground made a second time is the same; of 7,675 ways between starts, on the bots' mesh, none is lost before or after.
+202 are more than a metre longer or shorter: mostly shorter, on Diamond Park (77 of 270 by more than 5 m: into the sunken paths
+in the middle, which a person couldn't enter there without a jump either), Cinder Foundry (18) and Iron Coast (22); St.
+Jasper's by at most 2.8 m.
+
 ## What is wrong
 
 The ground bends only at its own points, 1.25 to 3 m apart. A point under a floor goes down under the slab, 52 cm for most
