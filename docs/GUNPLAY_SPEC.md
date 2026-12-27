@@ -1622,7 +1622,8 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
 - **Reduce flashing:** nothing pops, the X fades where it is, the brackets ease in and out where they are. The flicker
   check has the marks in rapid fire, 15 hits a second (`hitmarks`, `hitsplit`; docs/LOOK.md).
 - **A hit under spawn protection looks like one on a raised shield** (2026-12-27; `game/hitLook.ts`, by `hitKind.ts`'s
-  rule): the strike's sparks and no blood, for rounds, projectile landings and blades, in every view of a split screen.
+  rule): no blood, and the strike's sparks for rounds and projectile landings (a blade sparks on neither), in every view
+  of a split screen.
   Decided as the message is read, not as the round lands. The sound goes with it (below); the flinch is as it was.
 - **Spawn protection keeps an enemy's hit off altogether** (owner, 2026-12-27; `Match.spared`): no shove (stopping power,
   knockback, blasts, the Repulsion Cannon, a kick, Disc Arena's disc, an enemy's
