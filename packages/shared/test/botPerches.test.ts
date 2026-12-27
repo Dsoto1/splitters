@@ -154,6 +154,14 @@ const landingLift = (): MapDocument => {
   return map;
 };
 
+/** A deck 14 m up over open ground (nobody drops that far by choice), and beside it a lift 3 m wide that comes by every so often: the only way up or down. */
+const highLift = (): MapDocument => {
+  const map = yard();
+  map.physics = { gravity: 1, fallDamage: true };
+  map.entities.push(block('deck', [5, 14, 8], [6, 0.3, 6]), block('cage', [9.5, 0, 8], [3, 0.3, 3]), { id: 'mover_1', kind: 'mover', position: [9.5, 0, 8], yaw: 0, blocks: ['cage'], points: [[0, 0, 0], [0, 14, 0]], mode: 'pingpong', speed: 5, turnSpeed: 45, wait: 1.5, startActive: true });
+  return map;
+};
+
 /** A deck 6 m up whose one way down is a ladder, a balustrade 0.9 m high between it and the deck (Express Lobby's twelve). */
 const railed = (): MapDocument => {
   const map = yard();
@@ -431,6 +439,66 @@ describe('a lift whose landing lies off its platform', () => {
       m.step();
       expect(aboard()).toBe(true);
     }
+    m.destroy();
+  }, 60000);
+});
+
+describe('a lift that is somewhere else', () => {
+  /** A match on the high lift's map with one bot at `at`, its goal always `goal`; `open()`: the furthest it has been over its platform inside the shaft (m). */
+  const one = (map: MapDocument, at: Vec3, goal: Vec3) => {
+    const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: goal, radius: 1.2 });
+    const top = () => m.scenario.liftViews()[0]!.top.y;
+    let open = 0;
+    const step = () => {
+      m.step();
+      const p = c.move.pos;
+      if (Math.abs(p.x - 9.5) < 1.3 && Math.abs(p.z - 8) < 1.3) open = Math.max(open, p.y - top());
+    };
+    /** Ticks with the body put back to `where` each time, as long as `when()` holds. */
+    const held = (where: Vec3, when: () => boolean) => {
+      while (when()) {
+        c.move.pos = { ...where };
+        c.move.velY = 0;
+        m.step();
+      }
+    };
+    c.move.pos = { ...at };
+    return { m, c, step, held, top, open: () => open };
+  };
+  const deck: Vec3 = { x: 4, y: 14.3, z: 8 };
+  const ground: Vec3 = { x: 17, y: 0, z: 17 };
+
+  it('is waited for on the landing above: nobody walks on into the open shaft', () => {
+    // Wherever the platform is when it sets out.
+    for (const wait of [60, 180, 300, 420]) {
+      const { m, c, step, held, open } = one(highLift(), deck, ground);
+      const until = m.tick + wait;
+      held(deck, () => m.tick < until);
+      for (let i = 0; i < 60 * 30 && c.move.pos.y > 1; i++) step();
+      expect(c.move.pos.y).toBeLessThan(1);
+      expect(open()).toBeLessThan(1);
+      expect(c.health).toBe(100);
+      m.destroy();
+    }
+  }, 60000);
+
+  it('is passed by whoever isn\'t going with it', () => {
+    // A wall beside the lift: the way round its end comes by the foot of the shaft.
+    const map = highLift();
+    map.entities.push(block('wall', [15.5, 0, 9.8], [9, 3, 0.4]));
+    const goal = { x: 17, y: 0, z: 6 };
+    const { m, c, step, held, top } = one(map, { x: 17, y: 0, z: 14 }, goal);
+    held({ x: 17, y: 0, z: 14 }, () => top() < 3);
+    let there = -1;
+    for (let i = 0; i < 60 * 20 && there < 0; i++) {
+      step();
+      if (Math.hypot(c.move.pos.x - goal.x, c.move.pos.z - goal.z) < 1.5) there = i / 60;
+    }
+    expect(there).toBeGreaterThan(0);
+    // (16 m at a run; it stood 6 s before the shaft.)
+    expect(there).toBeLessThan(5.5);
     m.destroy();
   }, 60000);
 });

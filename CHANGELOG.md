@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A player or bot in a creature's skin (Cyclops, Oculus, Zombie and others) no longer leaves its gun standing in the air over the body when it dies.
+- A fast lift no longer kills whoever jumps in it on the way down or stands beside it as it goes by (Express Lobby's cabs, Iron Maw's platforms), and a jump in a moving lift or tram is a jump as on the ground.
+- Bots no longer walk on into the open shaft of a lift whose platform is away, and only those whose way takes the ride wait for one.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
@@ -23,8 +26,12 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a building that you give another height, or whose ground you raise or lower, takes along what stands in it and hangs on it; before, its furniture stayed behind in the air or under the floor.
 - MapMaker: on a slope, what you move, turn, mirror, duplicate or paste stays together and on the ground: the crate on its table, the light at its lamp post, pickups and player starts. Before, they were left hanging in the air or inside the hill.
 - MapMaker: Repeat. A window or door on a building goes into every bay of its wall, every second one, the opposite side or the storeys above with one press, and what you select can be copied up to 24 times north, east, south or west, side by side.
+- Bots at the wheel find their way round what stands before them (a post, a flower bed, a parked car, a house) instead of getting out there and walking or driving into it, brake for a bend they can't see round, and drive up to a building before they go in. Afloat they no longer turn away from banks and wrecks deep under them.
 - New hit markers, told apart by shape: white ticks for a body hit, an amber chevron for the head, blue brackets for armour that part when it breaks, a gold ring for a shield, a red X for a kill. A hit just after a kill now shows at once, and in split screen every player has all of them, with the hit marker and crosshair you chose.
+- Under spawn protection an enemy can no longer shove, freeze, slow, burn or poison you.
+- A hit that Overdrive blocks shows the gold ring, as a shield's does.
 - A shot or bolt on somebody under spawn protection sparks as on a raised shield; nothing draws blood from them, a blade neither.
+- Bots at the wheel find their way round what stands before them (a post, a flower bed, a parked car, a house) instead of getting out there and walking or driving into it, brake for a bend they can't see round, and drive up to a building before they go in. Afloat they no longer turn away from banks and wrecks deep under them.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
@@ -113,6 +120,7 @@ made only on a commit that passed CI on a check branch.
 - Reduce flashing also calms the crosshair's kill mark and breaking armor in matches started with Quick Play or a join link; before, only after opening Custom match.
 - The jungle and snow watchtowers have slim braces between their posts, no longer two large dark boards one could walk and shoot through but not see through (Vinefall Sanctum, Verdant Ziggurat).
 - New weapon: the EMP Pulse Disruptor, a map pickup. Hold to charge, let go: its slow orb bursts into a ring that stops vehicles and turrets for a few seconds, switches mines off, and takes an enemy's minimap, ammo count and hit markers for three seconds.
+- Bots with an EMP Pulse Disruptor fire it at enemy vehicles, turrets and bunches of enemies, never where it would catch themselves or their own side's vehicles, and leave a turret an EMP has stopped.
 - Several players on one screen: every player reads their own radar sweep, jammed minimap, power-ups, jetpack fuel, kill streak, power disc and class ability, no longer player 1 alone; a map's countdowns and objectives stand once in the middle, for everyone; the results after a match are no longer covered by the score strip, nor "Watching …" by the box about your death.
 - MapMaker: in the Structure Designer, Undo takes back a name you have just typed, not the edit before it.
 - MapMaker: undoing a structure's Save on the map says that My structures still keeps the saved version.

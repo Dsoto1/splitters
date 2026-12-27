@@ -174,6 +174,13 @@ landings lie 2.60 m off, a hair past what `liftWait` looked for, so its bots ste
 three-minute King of the Hill matches, 61 since. Between its two ends a bot keeps the route it has (`midRide`) when its goal moves on: planned from there, a new
 one began at the landing over or under it, and it stepped off in mid-air. `botPerches.test.ts`, "a lift whose landing lies off its platform".
 
+**A lift that is somewhere else (2026-12-27).** A bot at a landing whose platform is away stands back until it is there, 6 s at most (`LIFT_PATIENCE`), then it
+looks for another way for 20 s. Nothing held it any more once it had passed the landing's own corner, though: its next corner was the ride's far end, and it walked on
+into the open shaft. And one whose way only led *past* a lift waited for it as well. `liftWait` now asks for the route's next corner off the landing and acts only
+where that is the ride's far end. King of the Hill on Express Lobby (six lifts, the hills up on the mezzanines, the one map with fall damage), four three-minute
+matches: falls of over 3 m into a shaft 95 → 14, health lost in them 844 → 426, kills 398 → 413, the hills' seconds 361 → 370; waiting takes as long as before (24 and
+26 % of the time alive). Twice the patience was tried and left out: 7 falls, but the hills' seconds down to 336. `botPerches.test.ts`, "a lift that is somewhere else".
+
 **A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
 the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
 nothing at 1.3 m) and steers in the air for 0.55 m before the rungs, where they take hold of a body by themselves. The first three ticks it holds the forward key
@@ -294,12 +301,63 @@ to the spot gives up at once; each give-up on the same mount leaves it alone twi
 its vehicle doesn't fit (`FitCheck`), it stayed out of it, or got out short of the place, with a road round it open: at St.
 Jasper's, across the school, before a gap 3 m wide between an oak and the obstacle course. Now the check says where there was no
 room (`FitCheck.shut`), and the driver, boarding or just in, asks for the way that keeps off that place (`roundNarrow`:
-`NavWorld.findPathClear`), up to three times (`NARROW_TRIES`) and never for one longer than one and a half times the straight line
+`NavWorld.findPathClear`), up to five times (`NARROW_TRIES`) and never for one longer than one and a half times the straight line
 (`DRIVE_DETOUR`). At the wheel its route is looked for anew without the slow search between closed places; none found, it keeps
 to the one it has. The ways of that slow search are pulled tight from both ends now (`wayBetween`): over wide open ground their
 corners were the middles of far edges, 140 m where 104 do. On that drive the Troop Buggy arrives after 9.4 s and the Speeder after
-7 s (both got out after 1 s); the Hauler, 3.2 m wide, still finds its three tries used up among the orchard's trees.
-`test/vehicleRound.test.ts`.
+7 s (both got out after 1 s). `test/vehicleRound.test.ts`.
+
+**What still stopped a driver** (2026-12-27; `test/driverWays.test.ts`, each case red before). Every kind of vehicle on every map, sent
+from its stand to places 55 m away and more: 179 of 454 drives arrived. In the others the bot got out before a post, a flower
+bed or a house and walked, or went in circles. The causes, and what holds now:
+- **The thing in the way, not the place it was noticed from.** The check named the middle of the footprint that had no room, up
+  to a hull's length short of the post, and the way round kept off that. Now the box is halved till the thing itself is found
+  (`blockedAt`); ways keep off it by the vehicle's half width and a metre, and by more each time it is the same thing again
+  (`keepOff`). A driver remembers the last twelve (`NARROW_KEPT`), and at a look on its way tries two ways round (`NARROW_TRIES_ON`).
+- **Its own hull** isn't in its way (`withoutOwn`): the check runs over some ticks, while the vehicle drives on into the first
+  metres it looks at.
+- **The shorter of two searches** (`findPathClear`, `'shorter'`). Closing whole polygons of the navmesh shuts half a lawn for one
+  post: 79 m where 32 do. And a closed place counts at the height its polygon has there (`onPoly`): one at the bottom of a ditch
+  lay on "another level" than the polygon that spans it.
+- **The line its hull was checked on** (`drivenLine`). The check lets a hull pass up to 1.2 m beside the route, a person's, 0.8 m
+  from each corner; the driver kept to the route and hung on the post.
+- **What stopped it** (`bumpedInto`, `markBump`). A kerb or a flower bed is under the check's boxes (they begin 0.45 m over the
+  ground). A driver that has to back out marks the thing before its nose, looks for a way from where it is then, and holds still
+  till that one is checked; it went for its route's end as the crow flies, into the next thing.
+- **One way, till there is one 4 m shorter** (`KEEP_WAY`). With two ways round a post, as long as each other, it changed over at
+  every look, at 17 m/s, and hit the post between them. Its own way is checked again at each look, and can fail there (its line was
+  moved once already to give the hull room): then the one just found is checked next. It was dropped, and a driver beside
+  St. Jasper's road went on along its old way, into a notice board.
+- **A corner it missed is behind it** (`nextPoint`): on along the leg it is beside by now, on its own level, with nothing in
+  between. It turned back at 24 m/s for the corner and circled it.
+- **What is parked in its way** (`FitCheck`'s `others`, `circlesRound`). Two checks leaned on each other: one lets a way pass that
+  has room up to 2.5 m beside it, and tells nobody; the other looks for the ground from 2.5 m up, and found a parked car's roof.
+  So ways led straight through whatever stood parked, and a hover bike blew up on a rover at 24 m/s. The ground under a parked
+  vehicle is now what it stands on, and ways go round the whole of it.
+- **It keeps to its way** (`aimAlong`, `roomTo`). It steered for the next corner from wherever it was, and went on from each 6 m
+  before it: across what the way goes round. Now it steers for a place on its way 0.7 s ahead (6 to 18 m), nearer where its hull
+  has no room straight to there, and a corner is cut only where there is room for that.
+- **It brakes for a bend it can't see round** (`keep`): as fast as it has room to look ahead, never under 8.6 m/s. At 31 m/s a
+  hover bike turns in 13 m.
+- **A road that led it into something is left** for 10 s (`offRoad`). A driver follows a road that runs its way, and a road's line
+  knows nothing of what stands on it: one of Iron Maw's goes into a hall, beside its door.
+- **A goal it can't drive to** (in a building) is driven up to, as far as it fits, if at most 30 m are left on foot
+  (`driveShort`, `WALK_ON`); it got out where it had got in.
+- **On water the water is its ground** (`MountView.afloat`). A craft was checked along the lake's bed, metres under its hull,
+  where every bank and wreck was a narrow place. And a hovercraft ashore takes the straight line to its goal only where nothing
+  stands in it (`openWay`); it took it wherever the way round was half as long again, into the houses.
+
+The same 454 drives now: 239 arrive (179 before), the whole trips with the rest on foot take 8,661 s (9,825; all on foot: 12,632),
+and a driver backs out 59 times (79). On the two maps with craft on water 18 of 36 arrive (7). At
+St. Jasper's, from where its five vehicles stand: 39 of 70 (22); round its gate and its junction 53 of 54 (49). Whole matches come out
+alike (played before the rules about roads and about its own way were last changed): 24 on twelve maps with vehicles (tdm, 180 s) with 0.68 → 0.65 stuck times a bot and minute and 21.0 → 20.7 kills a minute,
+12 more on Iron Tide and Iron Maw with 14.6 → 15.0.
+
+Tried and left out: a person's way with its corners pushed out by a metre, and the coarse search's way wherever it is less than a
+tenth longer (fewer arrivals both); looking for room along a road before following it, and finer steps in looking ahead (no gain).
+Left: 124 of the 454 still end where a hull wouldn't fit, most of them within a second of the start, as before (a navmesh of their
+own for wide vehicles would be the answer); a Hauler between two posts side by side; at Coldwater Gulch's start by the parked gun
+jeep, and up Iron Maw's ramps, single drives go worse than before.
 
 **Tactical squads with a leader stood about or went back and forth.** Found
 by measuring (both teams: first contact, progress from the side's base to
@@ -2485,6 +2543,44 @@ added so the sets' oddballs get used:
 - **The oil slicker**: puddles round the target, then its igniter (the second trigger) about every three seconds of
   the fight; its bot value went from 0.3 to 0.45 now that it kills (Chaos on Atomic Court, a probe with everyone
   carrying it: 29 slicks laid, 22 lit, 8 kills in 120 s).
+
+## The EMP (December 2026)
+
+Rules in `shared/src/bots/empUse.ts`, asked by `brain.ts`; tests `shared/test/botEmp.test.ts`; measured by
+`tools/bots/emp.ts` (which hands one side an EMP in memory: no map, set or supply has one for bots yet).
+- **What for:** an enemy's vehicle (to 45 m), a turret with an enemy on it or an enemy's automatic one (to 60 m), or
+  three or more enemies within 4.5 m of each other, 14 to 35 m off, when nobody presses it. Never one enemy on foot, a
+  burning mount, one stopped already, or a route's vehicle no EMP touches (`MountView.carrier`).
+- **How:** it draws the EMP, charges as far as the burst stays clear of its own, leads a moving vehicle, lets go lined up,
+  and has its normal gun out again. Held 1.5 s too long without a shot, it puts it away for 4 s.
+- **Its own side:** no shot whose burst would reach itself, its side's crewed or automatic mounts, its armed mines, or
+  (friendly fire on) a teammate, a metre to spare. Counted in: the orb bursting on the near end of a hull, its own
+  vehicles driving on or across the orb's way (`wayClear`), its own walk after the orb, a corner within 0.3 m of the line.
+- **Hit by one:** a gunner leaves a dead turret with an enemy about; the crew of a stopped open vehicle waits, unless an
+  enemy on foot is within 20 m; nobody holds a dead gun's trigger. A passenger with an EMP in hand changes to a normal gun.
+- **Tiers** differ in how soon they think of it and how often they judge it worth it, not in what they may do.
+
+**Measured** (2026-12-27, 6837bec58; 15 min team deathmatches, normal bots, coldwater_gulch and frost_basin, 12 seeds each:
+24 matches a column):
+
+| | nobody has it | side 1 has it | side 2 has it |
+|---|---|---|---|
+| Kills, side 1 : side 2 | 2222 : 2115 | 2227 : 2100 | 2235 : 2109 |
+| Shots | 0 | 88 | 86 |
+| Crewed enemy vehicles stopped | 0 | 54 | 51 |
+| Empty vehicles stopped | 0 | 14 | 8 |
+| Bursts that caught nothing | 0 | 25 | 30 |
+| Itself, a teammate, its side's vehicle caught | 0 | 0 | 0 |
+| Alive but standing about | 5.70 % | 6.21 % | 5.60 % |
+| Tick, mean (ms, three runs at once) | 2.65 | 2.59 | 2.56 |
+
+The side with it scores no better or worse than the same seed without: 0.0 kills a match (standard error 2.1). No errors.
+On two maps without vehicles (bunker_cross, ironworks; 0bf45e004, before the last two rules) they hardly drew it: one shot, at a bunch,
+in 24 matches with it.
+
+**Known gaps.** A bot's view holds only its side's Gravity Inverters and Rewind Mines, not its Proximity Mines: it may switch
+those off. In open ground the EMP often meets nothing: the vehicle turned or braked after the shot. A crouched bot
+loses sight of a driver behind a vehicle's hull and stands still, with any gun (not the EMP's doing).
 
 ## Weapon choice from the measurements (gunplay G4, November 2026)
 

@@ -389,10 +389,10 @@ export class Scenario {
   /** Whether a carried block (entity index) is there: dropped and hidden blocks carry and strike nobody (one function for every call). */
   private readonly blockPresent = (i: number): boolean => this.destructibles.get(i)?.alive !== false;
 
-  /** Where feet standing on a moving block are carried to this tick (null: not riding). */
-  carry(feet: Vec3): Vec3 | null {
+  /** Where feet standing on a moving block, or in the air inside a moving car, are carried to this tick (null: not riding). */
+  carry(feet: Vec3, airborne: boolean): Vec3 | null {
     if (!this.movers.defs.length) return null;
-    return this.movers.carry(feet, this.host.tick, this.blockPresent);
+    return this.movers.carry(feet, this.host.tick, this.blockPresent, airborne);
   }
 
   /** Speed of a fast carried block (a train) running into a body standing at `feet` this tick (0: none). */
