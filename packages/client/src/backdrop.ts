@@ -43,6 +43,15 @@ const SKY_RADIUS = 1560;
 /** How far out from the edge the ground past the border has its rings of points (m); it is drawn straight from one to the next. */
 const GROUND_RINGS = [0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400] as const;
 
+/** A distant ridge's snow thins out over this many metres above and below its snow line, so a crest that dips under the line loses its cap over many columns instead of in one step. */
+const SNOW_FADE = 25;
+
+/** How much of the land at height `y` (m above the ridge's foot) lies under snow, 0 to 1, for a snow line at `line`. */
+export function snowAt(y: number, line: number): number {
+  const t = Math.min(1, Math.max(0, (y - line + SNOW_FADE) / (2 * SNOW_FADE)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
  * Everything past the play area, drawn but never collided with: a photo sky
  * (or stars), the ground carrying on beyond the border, distant scenery
@@ -1017,7 +1026,8 @@ export class BackdropVisuals {
         const r = radius + depth * (d + jitter * d);
         const y = base + h * k;
         positions.push(area.centre[0] + Math.sin(a) * r, y, area.centre[1] + Math.cos(a) * r);
-        const c = o.snow !== undefined && h * k > o.snow ? snow : Color3.Lerp(low, high, k);
+        const c = Color3.Lerp(low, high, k);
+        if (o.snow !== undefined) Color3.LerpToRef(c, snow, snowAt(h * k, o.snow), c);
         colors.push(c.r, c.g, c.b, 1);
       }
     }
