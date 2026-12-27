@@ -1,6 +1,6 @@
 # St. Jasper's in MapMaker: four jobs on the map as it would land
 
-27 December 2026, St. Jasper's helper session (lane A). Tried on candidate b) (`wip/stj-grounds-20261226`), the map with steps 86 to 93, in the browser, through MapMaker's own clicks and keys (the three tiles of the third job were set down by its own command, not by hand). A copy each time; nothing of it is saved in the map.
+27 December 2026, St. Jasper's helper session (lane A). Tried on `wip/stj-grounds-20261226`, the map with steps 86 to 93, in the browser (the landing on `wip/stj-rooms-20261226` is the same map without step 93, the two cannons), through MapMaker's own clicks and keys (the three tiles of the third job were set down by its own command, not by hand). A copy each time; nothing of it is saved in the map.
 
 **In short:** all four work, each comes back with undo, forward with redo, and is still there after the page is loaded again. What is compared is the map's whole text, only without the stamp a save writes (date, version), not the look.
 

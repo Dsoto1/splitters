@@ -6,7 +6,7 @@
 
 - **14 Street Lanterns** for the Lantern Posts: the north street, the parade walk, the walks round the lawns.
 - **6 Cast-Iron Lamp Posts** for the Lamp Posts: the east road and the north-east gate.
-- **From the old packs nothing stands on the campus any more.** The last two pieces, the cannons, are ours since step 93, the same day, on the same spots. The four banners in the refectory's bays, which hung inside the wall, are ours since the same day and hang on it ([cannon and banner](../../coordination/2026-12-27-cannon-and-banner.md)). Everything else of the 21 old kinds is gone.
+- **From the old packs there now stand** the two cannons, on the chapel's lawn and west of the parade field, and the four banners in the refectory's bays, which hang inside the wall where nobody sees them. Pieces of our own for both are built and wait for the owner on `wip/stj-grounds-20261226`. Everything else of the 21 old kinds is gone.
 
 ## Measured
 
@@ -29,22 +29,15 @@ Such a run with players is only good to about 15 draws, because they stand elsew
 
 What it did before: every round stops at one of the six posts, and none glances off. The new posts have a surface of their own for that, `cast_iron` (the lead's decision, 27 December, 09:32 UTC). Only the look and the sound of a hit change: plate's mark, sparks and ring, where the old post was drawn and sounded as concrete. Fired at, 486 rifle rounds a post, straight and grazing: [the pieces' page](../../coordination/2026-12-27-campus-lamps.md), section 2. The street lanterns take a round exactly as the old ones did.
 
-## The banner lamps and the globes
-
-Since the same day (the lead's yes, 07:59 UTC) the glass of the ten banner lamps and the two globes on the gate piers at (66, −8.5) shines by the same switch. Nothing on the map changed for it, only the two pieces. **No other map shows them,** so no other map changes.
-
-Filmed at that gate as above, 12 m off, two lamps and both globes in view: the glass goes from 0.14 to 0.40 in brightness in 24 steps, none larger than 0.013 and none back; it takes 0.5 % of the picture. There the ground lights up with it, because the globes have a light each: the whole picture rises by a tenth over the six seconds, by at most 0.0007 a step.
-
-Four places at noon, dusk and night, before over after: [High](lamps-gate-high.jpg), [Low](lamps-gate-low.jpg). By day nothing differs. At dusk and at night the lamps and the globes shine, also from 80 m, where they were grey before.
-
 ## What still doesn't shine
 
-- **The ground stays dark.** The glass glows, but none of the street lamps or the banner lamps has a light in it, before or after. The list that would give them one (`draft-lamps.json`, 28 lights) is held. With it the map would have 253 of its 256 lights.
+- **The banner lamps and the globes on the gate piers** keep their old glass, cream by day and at night. A version that shines by the same switch is built and waits for the owner on `wip/stj-grounds-20261226`.
+- **The ground stays dark.** The glass glows, but none of the street lamps has a light in it, before or after. The list that would give them one (`draft-lamps.json`, 28 lights) is held. With it the map would have 253 of its 256 lights.
 - **Indoors** the hanging lanterns and the bowl chandeliers keep their plain glass, day and night. The rooms have their own lights.
 
 ## Checked
 
-On the state with everything above in it: the lead's looks c1f79a711 (with main f6401ccbd), step 92, the glass of banner lamps and globes, the cannon, the refectory's banners, the posts' iron.
+These ran before the owner's answer, on a fuller state: the lead's looks c1f79a711 (with main f6401ccbd), step 92, the posts' iron, and three parts that are out again until the owner answers (a cannon of our own, the refectory's banners, lit glass in the banner lamps and globes).
 
 | Check | Result |
 |---|---|
