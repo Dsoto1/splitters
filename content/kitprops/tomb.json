@@ -5,7 +5,7 @@
     {
       "id": "kit.tomb.coins",
       "displayName": "Stacked Coins",
-      "category": "Dungeon",
+      "category": "Dark Dungeon",
       "assetVersion": 1,
       "notes": { "1": "First version: three uneven stacks of plain coins and a few that slid off. Nobody collides with it." },
       "size": [0.432, 0.3, 0.429],
@@ -29,7 +29,7 @@
     {
       "id": "kit.tomb.coin_bag",
       "displayName": "Burst Sack of Coins",
-      "category": "Dungeon",
+      "category": "Dark Dungeon",
       "assetVersion": 1,
       "notes": { "1": "First version: a sack on its side, tied at the neck, its coins run out before it. Nobody collides with it." },
       "size": [1.543, 0.4, 0.776],
@@ -72,7 +72,7 @@
     {
       "id": "kit.tomb.chest",
       "displayName": "Strongbox",
-      "category": "Dungeon",
+      "category": "Dark Dungeon",
       "assetVersion": 1,
       "notes": { "1": "First version: a planked chest with a round lid, iron bands over it, a hasp and a padlock, its front towards +z as the old one's. The bullet class (concrete) is the old chest's own, it doesn't break, and it collides as its whole size, as before." },
       "size": [1.05, 0.8, 0.733],
@@ -89,7 +89,7 @@
     {
       "id": "kit.tomb.skull",
       "displayName": "Old Skull",
-      "category": "Dungeon",
+      "category": "Dark Dungeon",
       "assetVersion": 1,
       "notes": { "1": "First version: a skull without its lower jaw, resting on its teeth. Nobody collides with it." },
       "size": [0.261, 0.2, 0.19],
@@ -109,7 +109,7 @@
     {
       "id": "kit.tomb.candles",
       "displayName": "Burned-down Candles",
-      "category": "Ruins",
+      "category": "Gothic",
       "assetVersion": 1,
       "notes": { "1": "First version: seven candles of uneven height in one pool of wax, their wicks out, as the old ones' were. Nobody collides with it." },
       "size": [0.581, 0.4, 0.556],

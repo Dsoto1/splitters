@@ -5,7 +5,7 @@
     {
       "id": "kit.vessel.urn",
       "displayName": "Clay Urn",
-      "category": "Ruins",
+      "category": "Desert City",
       "assetVersion": 1,
       "notes": {
         "1": "First version: a wheel-thrown storage urn with a foot, a round belly, two strap handles and a turned lip; raw clay with a painted band, glazed to below the shoulder, or burnished dark. Stops a round as stone would and breaks at 25, as the old urn did."
@@ -38,7 +38,7 @@
     {
       "id": "kit.vessel.urn_broken",
       "displayName": "Broken Clay Urn",
-      "category": "Ruins",
+      "category": "Desert City",
       "assetVersion": 1,
       "notes": {
         "1": "First version: the Clay Urn after a fall, its rim broken off in a jagged line from high on one side to low on the other, shards inside. It stands for good and collides as its walls, as the old broken urn did."
@@ -68,7 +68,7 @@
     {
       "id": "kit.vessel.vase",
       "displayName": "Tall Vase",
-      "category": "Dungeon",
+      "category": "Desert City",
       "assetVersion": 1,
       "notes": {
         "1": "First version: a broad-shouldered vase on a narrow foot with a wide flared mouth. Stops a round as stone would and breaks at 20, as the old vase did."

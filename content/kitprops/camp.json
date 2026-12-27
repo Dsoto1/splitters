@@ -64,7 +64,7 @@
     {
       "id": "kit.camp.tent_long",
       "displayName": "Ridge Tent",
-      "category": "Survival",
+      "category": "Frontier",
       "assetVersion": 1,
       "notes": { "1": "First version: a ridge tent of sewn canvas between two poles, one end shut, one flap tied back at the other (+z), roped to pegs. The bullet class is the old tent's own, it doesn't break, and it collides as the old tent's 39 boxes: nobody walks in, as before." },
       "size": [2.683, 1.9, 4.576],
@@ -218,7 +218,7 @@
     {
       "id": "kit.camp.rowboat",
       "displayName": "Clinker Rowing Boat",
-      "category": "Pirate & Coast",
+      "category": "Coastal Harbor",
       "assetVersion": 1,
       "notes": { "1": "First version: a small rowing boat with lapped strakes, a rail, floor boards and two thwarts, its bow towards +z, its oars over the sides. The bullet class (concrete) and the health of 60 are the old boat's own, and it collides as the old boat's 15 boxes. No name on it." },
       "size": [2.27, 0.7, 1.959],
