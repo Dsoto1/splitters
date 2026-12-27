@@ -1342,13 +1342,13 @@ function materialName(m: Material | null): string {
   return (atlas ?? m.name).replace(/[^a-z_/.-]/gi, '').slice(0, 48);
 }
 
-/** A copy's square at a given size, as a key. */
 /** What a square's parts are drawn together by: one material, and which side of a face is drawn. */
 const partKey = (m: Material | null, part: { sideOrientation: number; hasVertexAlpha: boolean }): string => `${materialId(m)}|${part.sideOrientation}|${part.hasVertexAlpha ? 1 : 0}`;
 
 /** The key of the cell that isn't a square: the light materials' (PropBatches.whole). */
 const WHOLE = 'whole';
 
+/** A copy's square at a given size, as a key. */
 function sectorKey(c: { x: number; z: number }, size: number): string {
   return `${Math.floor(c.x / size)}:${Math.floor(c.z / size)}`;
 }
