@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anyRoomAt,
   applyCommand,
   buildMapGeometry,
   builtRoomAt,
@@ -14,6 +15,7 @@ import {
   invertCommand,
   loadMap,
   MapActions,
+  MapEntity,
   newMapDocument,
   ROOM_TYPES,
   serializeMap,
@@ -91,6 +93,15 @@ describe('dressing a building’s room', () => {
     expect(bared.entities).toEqual(doc.entities);
   });
 
+  it('a wall inside an open room, on the lines, is no reason against it', () => {
+    const m = new MapActions(bare);
+    m.step({ op: 'room', rect: [20, 20, 23, 23] });
+    m.step({ op: 'wall', edges: [[21, 20, 'E'], [21, 21, 'E']] });
+    const room = anyRoomAt(m.doc, { x: 78, y: 0, z: 78 }) as BuiltRoom;
+    expect(room.rects.reduce((sum, r) => sum + (r.x1 - r.x0) * (r.z1 - r.z0), 0)).toBe(256);
+    expect(ok(dressBuiltRoomCommand(m.doc, room, 'office', {})).count).toBeGreaterThan(5);
+  });
+
   it('of every room type nothing solid stands in a wall, a stair or a doorway', () => {
     for (const [doc, room] of [[house, first], [house, roomAt(house, 90, 82)], [house, roomAt(house, 78, 78, 4)]] as const) {
       const view = viewOf(doc);
@@ -123,6 +134,21 @@ describe('a rectangle drawn on a floor', () => {
     for (const e of applyCommand(house, r.command).entities) expect(e.position[0]).toBeLessThan(80.1);
   });
 
+  it('a wall of windows is a wall too; a tall cupboard is something to furnish round', () => {
+    const two = new MapActions(bare);
+    two.step({ op: 'room', rect: [20, 20, 23, 21] });
+    two.step({ op: 'wall', edges: [[21, 20, 'E'], [21, 21, 'E']] });
+    for (const y of [20, 21]) two.step({ op: 'opening', edge: [21, y, 'E'], style: 'window' });
+    expect(drawnRoom(viewOf(two.doc), rect(77, 77, 90, 83), 0)).toEqual({ error: expect.stringMatching(/a wall runs through it/) });
+    // (Standing there, or one that crumbles and has no box among the map's walls.)
+    for (const behaviour of ['solid', 'crumble'] as const) {
+      const cupboard = MapEntity.parse({ id: 'cupboard', kind: 'block', position: [79, 0, 79], size: [1.8, 2.2, 0.6], yaw: 0, behaviour });
+      const doc: MapDocument = { ...house, entities: [...house.entities, cupboard] };
+      const room = ok(drawnRoom(viewOf(doc), rect(76.3, 76.3, 83.7, 83.7), 0));
+      expect(spaceOf(doc, room).blocked?.length, behaviour).toBe(spaceOf(house, room).blocked!.length + 1);
+    }
+  });
+
   it('works in a kit piece’s own rooms, off the 4 m lines', () => {
     const m = new MapActions(bare);
     m.step({ op: 'piece', piece: 'setpiece.dorm_bay', x: 10, y: 10, z: 0, rot: 0 });
@@ -130,10 +156,14 @@ describe('a rectangle drawn on a floor', () => {
     // (The bay's rooms are furnished: read bare, the partition between two of them still tells a drawn rectangle where it ends.)
     expect(drawnRoom(kit, rect(76.3, 76.3, 83.7, 81.5), 0)).toEqual({ error: expect.stringMatching(/wall/) });
     expect(ok(drawnRoom(kit, rect(76.3, 76.3, 79.6, 81.3), 0)).y).toBeCloseTo(0, 2);
+    // Picked by a click its walls are not where the lines are, and it says what to do.
+    expect(anyRoomAt(m.doc, { x: 78, y: 0, z: 79 })).toEqual({ error: expect.stringMatching(/off the 4 m lines: draw a rectangle inside the room/) });
+    expect(() => m.step({ op: 'dressroom', at: [78, 79], as: 'bedroom' })).toThrow(/draw a rectangle inside the room/);
   });
 
   it.each([
     ['a wall runs through it', rect(78, 77, 90, 83), 0, /a wall runs through it: draw it inside one room/],
+    ['a stair stands in it', rect(85, 77, 91, 83), 0, /a stair stands in it: draw it beside the stair/],
     ['a stairwell is in it', rect(85, 77, 91, 83), 4, /no floor in part of it: a stairwell/],
     ['past the edge of the floor', rect(70, 77, 83, 83), 4, /no floor in part of it|a wall runs through it/],
     ['out in the open', rect(30, 30, 40, 40), 0, /there is no floor there/],

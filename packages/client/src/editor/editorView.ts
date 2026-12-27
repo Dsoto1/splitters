@@ -1073,7 +1073,7 @@ export class EditorView {
     this.photoOn = on;
     this.breakMarks.setHidden(on || this.hiddenLayers.has('tile'));
     if (!on) return;
-    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, ...(this.entityGhost?.nodes ?? []), this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
+    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, ...(this.entityGhost?.nodes ?? []), this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, this.scene.getMeshByName('dressLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
     for (const m of this.markers.values()) aids.push(m.ring, m.key === 'spawn' ? m.node : undefined);
     for (const n of aids) {
       if (!n || !n.isEnabled(false)) continue;

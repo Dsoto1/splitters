@@ -23,7 +23,7 @@
  */
 import { getProp } from '../content/props.ts';
 import { SIDE_DIRS, SIDES, seededRandom, type EdgeShape, type Side } from './catalog.ts';
-import { boxBounds, buildMapGeometry, buildOccupancy, cellKey, cellSlab, edgeSegments, resolveEdge, rotateXZ, type WorldBox } from './geometry.ts';
+import { boxBounds, buildMapGeometry, buildOccupancy, cellKey, cellSlab, dynamicBlockIds, edgeSegments, resolveEdge, rotateXZ, type WorldBox } from './geometry.ts';
 import type { MapDocument } from './schema.ts';
 import { MAP_BUDGETS } from './validate.ts';
 import { EDGE_SHAPES } from '../content/edgeStyles.generated.ts';
@@ -1199,7 +1199,7 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
 /**
  * What already stands on a room's floor: what is built there and the map's things (in the way), spawns, pickups and
  * objectives (kept clear), the foot of a flight (kept clear, and on the lanes). `asBuilt`: blocks count by their boxes
- * alone, a doorway in one open (a building's walls are blocks).
+ * alone, a doorway in one open (a building's walls are blocks); one that moves or falls has none there, and counts as it stands.
  */
 export function onTheFloor(map: MapDocument, y: number, rects: readonly DressRect[], geometry: readonly WorldBox[], asBuilt = false): Pick<DressSpace, 'blocked' | 'keepClear' | 'entries'> {
   const blocked: DressRect[] = [];
@@ -1216,6 +1216,7 @@ export function onTheFloor(map: MapDocument, y: number, rects: readonly DressRec
     if (b.max[1] <= y + 0.3) continue;
     blocked.push({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] });
   }
+  const moving = asBuilt ? dynamicBlockIds(map) : new Set<string>();
   for (const e of map.entities) {
     if (Math.abs(e.position[1] - y) > 2) continue;
     if (e.kind === 'prop') {
@@ -1225,7 +1226,7 @@ export function onTheFloor(map: MapDocument, y: number, rects: readonly DressRec
       if (def.size[1] < 0.05) continue; // rugs and decals
       blocked.push({ x0: e.position[0] - hx, z0: e.position[2] - hz, x1: e.position[0] + hx, z1: e.position[2] + hz });
     } else if (e.kind === 'block') {
-      if (asBuilt) continue;
+      if (asBuilt && !moving.has(e.id)) continue;
       const [hx, hz] = turnedHalf(e.size[0], e.size[2], e.yaw ?? 0);
       if (e.position[1] + e.size[1] <= y + 0.3) continue;
       blocked.push({ x0: e.position[0] - hx, z0: e.position[2] - hz, x1: e.position[0] + hx, z1: e.position[2] + hz });

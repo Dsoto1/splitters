@@ -67,7 +67,7 @@ function near(boxes: readonly WorldBox[], rects: readonly DressRect[], y: number
   const [x0, x1] = [Math.min(...rects.map((r) => r.x0)) - reach, Math.max(...rects.map((r) => r.x1)) + reach];
   const [z0, z1] = [Math.min(...rects.map((r) => r.z0)) - reach, Math.max(...rects.map((r) => r.z1)) + reach];
   return boxes.filter((b) => {
-    if (b.kind === 'trim' || b.kind === 'prop' || b.min[1] > y + 2 || b.max[1] < y - DOWN) return false;
+    if (b.kind === 'trim' || b.kind === 'prop' || b.min[1] > y + 3 || b.max[1] < y - DOWN) return false;
     const r = b.yaw ? Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]) / 2 : 0;
     const [cx, cz] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
     return (r ? cx - r : b.min[0]) < x1 && (r ? cx + r : b.max[0]) > x0 && (r ? cz - r : b.min[2]) < z1 && (r ? cz + r : b.max[2]) > z0;
@@ -84,6 +84,12 @@ function floorAt(map: MapDocument, boxes: readonly WorldBox[], x: number, z: num
   }
   return top === -Infinity ? null : top;
 }
+
+/** The height of the floor built at a place, near height `y`; null: none there. */
+export const builtFloorAt = (map: MapDocument, at: { x: number; y: number; z: number }, geometry: readonly WorldBox[]): number | null => floorAt(map, near(geometry, [{ x0: at.x, z0: at.z, x1: at.x, z1: at.z }], at.y, 0.1), at.x, at.z, at.y);
+
+/** The outline of a floor made of rectangles, side by side: x0, z0, x1, z1 each. */
+export const floorOutline = (rects: readonly DressRect[]): [number, number, number, number][] => sidesOf(rects).map((s) => (s.alongX ? [s.a0, s.line, s.a1, s.line] : [s.line, s.a0, s.line, s.a1]));
 
 /** The straight sides of a floor made of rectangles (they touch, or overlap). */
 function sidesOf(rects: readonly DressRect[]): Side[] {
@@ -110,7 +116,14 @@ const placeOn = (s: Side, u: number, out: number): [number, number] => (s.alongX
 
 /** What stands along a side, every few centimetres: a wall, a sill or nothing, and how far into the room from the line its face is. */
 function along(s: Side, boxes: readonly WorldBox[], y: number): { of: Of; face: number }[] {
-  const [eye, knee] = [EYE, KNEE].map((h) => boxes.filter((b) => solid(b) && standsAt(b, y + h))) as [WorldBox[], WorldBox[]];
+  const [u, v] = s.alongX ? [0, 2] : [2, 0];
+  // (What is by this side at all: a big room has hundreds of boxes round it. A turned one's reach is its half diagonal, at most.)
+  const by = (b: WorldBox) => {
+    const [cu, cv, hu, hv] = [(b.min[u]! + b.max[u]!) / 2, (b.min[v]! + b.max[v]!) / 2, (b.max[u]! - b.min[u]!) / 2, (b.max[v]! - b.min[v]!) / 2];
+    const r = b.yaw ? Math.hypot(hu, hv) : 0;
+    return Math.abs(cv - s.line) <= NEAR + (r || hv) && cu + (r || hu) >= s.a0 && cu - (r || hu) <= s.a1;
+  };
+  const [eye, knee] = [EYE, KNEE].map((h) => boxes.filter((b) => solid(b) && standsAt(b, y + h) && by(b))) as [WorldBox[], WorldBox[]];
   const out: { of: Of; face: number }[] = [];
   const n = Math.max(1, Math.round((s.a1 - s.a0) / STEP));
   for (let i = 0; i < n; i++) {
@@ -256,8 +269,42 @@ export function builtRoomAt(map: MapDocument, at: { x: number; y: number; z: num
 
 /** A room is at least so wide, and at most (metres). */
 const [LEAST, MOST] = [2, 32];
-/** Something upright this long is a wall, not a pillar or a cupboard. */
-const LONG = 1.5;
+/** Something upright so long and so high, and no thicker, is a wall; else a pillar, a cupboard, a counter: things to furnish round. */
+const [LONG, HIGH, THICK] = [1.5, 2.5, 1];
+
+/** What stands across a floor, away from its edges: its walls (one of windows too), and whether a stair does. */
+function across(floor: readonly DressRect[], y: number, boxes: readonly WorldBox[]): { walls: WorldBox[]; stair: boolean } {
+  const inside = (x: number, z: number) => floor.some((r) => x > r.x0 + 0.2 && x < r.x1 - 0.2 && z > r.z0 + 0.2 && z < r.z1 - 0.2);
+  /** Along its longer middle line, does it come into the room? */
+  const comesIn = (b: WorldBox) => {
+    const [cx, cz, w, d] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2, b.max[0] - b.min[0], b.max[2] - b.min[2]];
+    const n = Math.ceil(Math.max(w, d) / 0.2);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n - 0.5;
+      const [dx, dz] = yawXZ(w >= d ? t * w : 0, w >= d ? 0 : t * d, b.yaw ?? 0);
+      if (inside(cx + dx, cz + dz)) return true;
+    }
+    return false;
+  };
+  const long = (b: WorldBox) => Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) >= LONG;
+  const upright = boxes.filter((b) => solid(b) && standsAt(b, y + KNEE) && b.max[1] - y < 6 && long(b) && comesIn(b));
+  // (A step has one a little lower beside it.)
+  const isStep = (b: WorldBox) => upright.some((c) => c.max[1] < b.max[1] - 0.05 && c.max[1] > b.max[1] - 0.45 && c.min[0] < b.max[0] + 0.1 && c.max[0] > b.min[0] - 0.1 && c.min[2] < b.max[2] + 0.1 && c.max[2] > b.min[2] - 0.1);
+  const over = (b: WorldBox) => boxes.some((c) => solid(c) && c.min[1] > y + EYE && c.max[1] >= y + HIGH && c.min[1] < y + 3.5 && Math.min(c.max[0] - c.min[0], c.max[2] - c.min[2]) <= THICK && covers(c, (b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2));
+  const [walls, steps] = [[] as WorldBox[], [] as WorldBox[]];
+  for (const b of upright) {
+    if (isStep(b)) steps.push(b);
+    else if (Math.min(b.max[0] - b.min[0], b.max[2] - b.min[2]) <= THICK && (b.max[1] >= y + HIGH || (!standsAt(b, y + EYE) && over(b)))) walls.push(b);
+  }
+  return { walls, stair: steps.length > 2 };
+}
+
+/** Whether a room found by the 4 m lines (builtRoomAt) has walls of its own off them, as a kit piece's rooms do: its true shape is another. */
+export function wallsOffTheLines(rects: readonly DressRect[], y: number, geometry: readonly WorldBox[]): boolean {
+  const boxes = near(geometry, rects, y);
+  const off = (v: number) => Math.abs(v - Math.round(v / BAY) * BAY) > 0.6;
+  return across(fitted(rects, boxes, y), y, boxes).walls.some((b) => b.yaw || (b.max[0] - b.min[0] < b.max[2] - b.min[2] ? off((b.min[0] + b.max[0]) / 2) : off((b.min[2] + b.max[2]) / 2)));
+}
 
 /** Why a rectangle drawn at height `y` is no room to dress, in words (null: it is one). It may stop short of the walls or lie over them. */
 export function whyNoRoom(map: MapDocument, rect: DressRect, y: number, geometry: readonly WorldBox[] = buildMapGeometry(map)): string | null {
@@ -265,25 +312,28 @@ export function whyNoRoom(map: MapDocument, rect: DressRect, y: number, geometry
   if (Math.min(w, d) < LEAST) return `it is too small: a room is at least ${LEAST} m each way`;
   if (Math.max(w, d) > MOST) return `it is too large: a room is at most ${MOST} m each way`;
   const boxes = near(geometry, [rect], y);
-  const grid = (r: DressRect) => {
-    const out: [number, number][] = [];
-    const [nx, nz] = [Math.max(2, Math.round((r.x1 - r.x0) / 0.25)), Math.max(2, Math.round((r.z1 - r.z0) / 0.25))];
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) out.push([r.x0 + ((i + 0.5) * (r.x1 - r.x0)) / nx, r.z0 + ((j + 0.5) * (r.z1 - r.z0)) / nz]);
-    return out;
+  const floors = boxes.filter((b) => solid(b) && b.max[1] <= y + UP && b.max[1] >= y - DOWN);
+  /** How many squares of a quarter metre of it have no floor. */
+  const bare = (r: DressRect) => {
+    const [nx, nz] = [r.x1 - r.x0, r.z1 - r.z0].map((v) => Math.max(2, Math.round(v / 0.25))) as [number, number];
+    const [sx, sz] = [(r.x1 - r.x0) / nx, (r.z1 - r.z0) / nz];
+    const has = new Uint8Array(nx * nz);
+    const from = (v: number, o: number, step: number) => Math.max(0, Math.ceil((v - o) / step - 0.5));
+    for (const b of floors) {
+      const out = b.yaw ? Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]) / 2 : 0;
+      const [cx, cz] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+      const [i1, j1] = [Math.min(nx - 1, Math.floor(((out ? cx + out : b.max[0]) - r.x0) / sx - 0.5)), Math.min(nz - 1, Math.floor(((out ? cz + out : b.max[2]) - r.z0) / sz - 0.5))];
+      for (let i = from(out ? cx - out : b.min[0], r.x0, sx); i <= i1; i++) for (let j = from(out ? cz - out : b.min[2], r.z0, sz); j <= j1; j++) if (!out || covers(b, r.x0 + (i + 0.5) * sx, r.z0 + (j + 0.5) * sz)) has[i * nz + j] = 1;
+    }
+    return { none: has.filter((v) => !v).length, all: has.length };
   };
-  const bare = (at: readonly (readonly [number, number])[]) => at.filter(([x, z]) => floorAt(map, boxes, x, z, y) === null).length;
-  const whole = grid(rect);
-  if (bare(whole) > whole.length * 0.9) return 'there is no floor there';
-  // Upright, from the knee past the eye, long, and in the room rather than at its edge.
-  const [floor] = fitted([rect], boxes, y);
-  const room = floor ?? rect;
-  const inIt = (b: WorldBox) => {
-    if (!solid(b) || !standsAt(b, y + EYE) || !standsAt(b, y + KNEE) || Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) < LONG) return false;
-    for (let x = room.x0 + 0.2; x < room.x1 - 0.2; x += 0.1) for (let z = room.z0 + 0.2; z < room.z1 - 0.2; z += 0.1) if (covers(b, x, z)) return true;
-    return false;
-  };
-  if (boxes.some(inIt)) return 'a wall runs through it: draw it inside one room';
-  const cells = grid(room);
-  if (bare(cells) > 3) return 'there is no floor in part of it: a stairwell, or the edge of the storey';
+  const whole = bare(rect);
+  if (whole.none > whole.all * 0.9) return 'there is no floor there';
+  // (Judged inside the walls it stands at: a rectangle may lie over them.)
+  const room = fitted([rect], boxes, y)[0] ?? rect;
+  const { walls, stair } = across([room], y, boxes);
+  if (walls.length) return 'a wall runs through it: draw it inside one room';
+  if (stair) return 'a stair stands in it: draw it beside the stair';
+  if (bare(room).none > 3) return 'there is no floor in part of it: a stairwell, or the edge of the storey';
   return null;
 }

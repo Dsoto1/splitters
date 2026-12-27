@@ -6,7 +6,7 @@
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { dressRoom, dressSpace, modelBudget, ROOM_TYPE_LABELS, roomCells, type DressDensity, type DressedProp, type DressRect, type DressSpace, type RoomType } from '../map/dressing.ts';
 import { buildMapGeometry, type WorldBox } from '../map/geometry.ts';
-import { builtRoomAt, readRoom, whyNoRoom } from '../map/roomRead.ts';
+import { builtRoomAt, readRoom, wallsOffTheLines, whyNoRoom } from '../map/roomRead.ts';
 import type { MapDocument, MapEntity, TilePlacement } from '../map/schema.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
@@ -41,6 +41,9 @@ export const dressTag = (placementId: string, level: number): string => `dr_${ha
 /** A room as it is built, by where it is. */
 const placeOf = ({ rects, y }: BuiltRoom) => [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.z0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.z1)), y].map((v) => v.toFixed(1)).join(',');
 
+/** A room by a short name of its own, the same for as long as it stands there: what it was last dressed as is kept by it. */
+export const roomKey = (room: AnyRoom): string => ('tile' in room ? dressTag(room.tile.id, room.level) : `dr_${hashed(placeOf(room))}`);
+
 /** What Dress room put into a room: a tile room's by its name, any other's by where it stands. */
 export function dressedIn(doc: MapDocument, room: AnyRoom): MapEntity[] {
   if ('tile' in room) return doc.entities.filter((e) => e.kind === 'prop' && e.id.startsWith(`${dressTag(room.tile.id, room.level)}_`));
@@ -56,9 +59,10 @@ export function spaceOf(doc: MapDocument, room: AnyRoom, library: SetPieceLibrar
 
 /**
  * The room at a place on a floor: one of the map's own tile rooms, else what is built there (a building's bays with no wall
- * between them). Null: no floor there. `view`: the map with its set pieces expanded, where one has it.
+ * between them). Null: no floor there. A kit piece's rooms, whose walls stand off the 4 m lines, are told by a rectangle drawn in one.
+ * `view`: the map with its set pieces expanded, where one has it.
  */
-export function anyRoomAt(doc: MapDocument, at: { x: number; y: number; z: number }, opts: { view?: MapDocument; geometry?: readonly WorldBox[]; library?: SetPieceLibrary; catalog?: TileCatalog } = {}): AnyRoom | null {
+export function anyRoomAt(doc: MapDocument, at: { x: number; y: number; z: number }, opts: { view?: MapDocument; geometry?: readonly WorldBox[]; library?: SetPieceLibrary; catalog?: TileCatalog } = {}): AnyRoom | { error: string } | null {
   const catalog = opts.catalog ?? coreCatalog;
   const { cellSize, levelHeight, tiles } = doc.classicStructure;
   const cell = [Math.round(at.x / cellSize), Math.round(at.z / cellSize), Math.round(at.y / levelHeight)] as const;
@@ -71,7 +75,9 @@ export function anyRoomAt(doc: MapDocument, at: { x: number; y: number; z: numbe
     if (tile) return { tile, level: cell[2] - tile.z };
   }
   const view = opts.view ?? expandSetPieces(doc, opts.library ?? builtInSetPieces(), catalog).map;
-  return builtRoomAt(view, at, opts.geometry);
+  const geometry = opts.geometry ?? buildMapGeometry(view);
+  const room = builtRoomAt(view, at, geometry);
+  return room && wallsOffTheLines(room.rects, room.y, geometry) ? { error: 'its walls stand off the 4 m lines: draw a rectangle inside the room' } : room;
 }
 
 /** A rectangle drawn on a floor as a room to dress, or why it is none. `view`: the map with its set pieces expanded. */
@@ -104,7 +110,7 @@ export function dressBuiltRoomCommand(doc: MapDocument, room: AnyRoom, type: Roo
   if (!props.length) return { error: `nothing fits in this room as a ${ROOM_TYPE_LABELS[type].toLowerCase()}` };
   // (A thing it put down that was carried off to another room keeps its name there: this room's get another.)
   const taken = new Set(bare.entities.map((e) => e.id));
-  let tag = 'tile' in room ? dressTag(room.tile.id, room.level) : `dr_${hashed(name)}`;
+  let tag = roomKey(room);
   for (let i = 1; props.some((_, k) => taken.has(`${tag}_${k}`)); i++) tag = `dr_${hashed(`${name}:${i}`)}`;
   const added = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
   const add: EditCommand = { kind: 'addEntities', entities: added };
