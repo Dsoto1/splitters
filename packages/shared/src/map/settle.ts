@@ -134,7 +134,7 @@ export function propTilts(model: string): boolean {
 }
 
 /** Whether a point is over a box (5 cm to spare; a turned box by its own sides). */
-function isOver(b: WorldBox, x: number, z: number): boolean {
+export function isOver(b: WorldBox, x: number, z: number): boolean {
   let px = x;
   let pz = z;
   if (b.yaw) {

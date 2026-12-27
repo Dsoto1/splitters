@@ -9,7 +9,7 @@
 #range-picker .rp-close { min-width: 40px; justify-content: center; }
 #range-picker .rp-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 #range-picker .rp-chip { flex: none; padding: 4px 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; font-size: 13px; }
-#range-picker .rp-grid { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+#range-picker .rp-grid { overflow-y: auto; min-height: 0; overscroll-behavior-y: contain; }
 #range-picker .rp-sec h4 { margin: 8px 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #9aa7bd); }
 #range-picker .rp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 #range-picker .rp-tile { display: grid; grid-template-rows: 40px auto auto; justify-items: center; gap: 2px; padding: 6px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 6px; text-align: center; }

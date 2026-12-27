@@ -32,6 +32,8 @@
 //                             PROBE_PLAYER page's first launch would pick Low for this renderer)
 //   PROBE_COLD=1              don't wait for a match's shader warm-up (minutes here) before its PROBE_TEST_S begin: every
 //                             reading after a match left before its warm-up ended says "(cold)", a different series
+//   PROBE_GLASS=1             break every other pane of the map a second into each Test and the rest halfway (shards and their
+//                             sounds are made then; it says how many broke)
 //   PROBE_CHECK=<MB>,<nodes>,<listeners>   fail (exit 1) if, from the second round back in MapMaker to the last, the
 //                             script heap grew more than <MB>, or DOM nodes or listeners more than those counts
 //
@@ -59,6 +61,7 @@ const EDIT = process.env.PROBE_EDIT ?? 'prop';
 const PIECE = process.env.PROBE_PIECE;
 const COLD = process.env.PROBE_COLD === '1';
 const PLAYER = process.env.PROBE_PLAYER === '1';
+const GLASS = process.env.PROBE_GLASS === '1';
 const GRAPHICS = process.env.PROBE_GRAPHICS ?? 'medium';
 /** The plain matches' setup, whole: without `teams` a match takes the map's own team sizes, whatever the bots. */
 const ARCADE = { map: ARCADE_MAP, mode: 'core.tdm', bots: BOTS, teams: [Math.ceil((BOTS + 1) / 2), Math.floor((BOTS + 1) / 2)], skill: 'normal', scoreLimit: 999, minutes: 20 };
@@ -223,6 +226,22 @@ async function inMatch(page, want) {
   await matchAsAsked(page, want);
 }
 
+/** Every other breakable pane left on the map shot through from a metre off: how many went (the scenario's own `shootGlass`, as a shot does it). */
+const breakWindows = (page, all) =>
+  page.evaluate(
+    (all) =>
+      window.__sim.eval(`(m, me) => {
+        let broke = 0;
+        [...m.scenario.glass].filter((d) => d.alive && d.b.glass === 'breakable').forEach((d, i) => {
+          if (i % 2 && !${all}) return;
+          const { center: c } = d.b.box;
+          broke += m.scenario.shootGlass({ x: c.x + 0.7, y: c.y, z: c.z + 0.7 }, { x: -Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 }, 2, me.slot);
+        });
+        return broke;
+      }`),
+    all,
+  );
+
 /** The set piece PROBE_EDIT=piece moves: the one named, else the map's last one that can go a cell over without an error. */
 async function pieceWithRoom(page) {
   const ids = PIECE ? [PIECE] : await page.evaluate(() => (window.__editor.doc.setPieces ?? []).map((p) => p.id).reverse());
@@ -310,6 +329,12 @@ async function main() {
         await sleep(SAMPLE_S * 1000);
         await read(page, cdp, `test ${i}, ${t} s in`);
       }
+    } else if (GLASS) {
+      await sleep(1000);
+      const first = await breakWindows(page, false);
+      await sleep(PLAY_S * 500);
+      console.log(`  test ${i}: ${first} panes broken, then ${await breakWindows(page, true)}`);
+      await sleep(PLAY_S * 500);
     } else {
       await sleep(PLAY_S * 1000);
       if (i === 1 || i === ROUNDS) await read(page, cdp, `test ${i}, playing`);
