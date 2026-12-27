@@ -38,6 +38,15 @@ describe('outliner entries', () => {
     expect(entries.find((e) => e.id === 'p1')).toMatchObject({ group: 'Props', level: 1 });
   });
 
+  it('a thing asked for without its name counts as itself (the inspector shows that behind the Name field: every one read "Barrel 0")', () => {
+    const doc = scene();
+    const named = { ...doc, entities: doc.entities.map((e) => (e.id === 'p1' ? { ...e, name: 'Red one' } : e)) };
+    const p1 = named.entities.find((e) => e.id === 'p1')!;
+    expect(entityLabel(named, p1)).toBe('Red one');
+    expect(entityLabel(named, { ...p1, name: undefined })).toBe(entityLabel(doc, doc.entities.find((e) => e.id === 'p1')!));
+    expect(entityLabel(doc, { ...doc.entities.find((e) => e.id === 'p2')! })).toMatch(/ 1$/);
+  });
+
   it('groups by kind, then by level where a kind spans more than one; folds and searches', () => {
     const entries = outlineEntries(scene());
     const rows = outlineRows(entries);

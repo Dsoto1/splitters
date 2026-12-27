@@ -1,9 +1,10 @@
 # Publishing the first trilogy, click by click
 
-**The maps come into the game built in: for that nobody publishes anything.** They were made from your exports with
-MapMaker's own tools (docs/HOSTING.md, "Building a map of yours in without publishing it") and reach players with the
-site's build, once you have said yes to them. This page is the live way, for later: a newer version of one of them goes
-out at once, without waiting for a build. Your publish counts up from the map the game has, so it is the newer one.
+**All three maps are built into the game since 27 December 2026 (your word: "all three in"): for that nobody publishes
+anything.** They were made from your exports with MapMaker's own tools (docs/HOSTING.md, "Building a map of yours in without
+publishing it") and reach players with the site's next build. What was checked on them is at the end of this page. The rest
+of it is the live way, for later: a newer version of one of them goes out at once, without waiting for a build. Your publish
+counts up from the map the game has, so it is the newer one.
 
 | | The file | Its place in the list | In the game | Before you publish the file yourself |
 | --- | --- | --- | --- | --- |
@@ -113,3 +114,52 @@ This works until the new version is built into the game (below). After that, ask
 - We take the new picture for its card. "Set thumbnail" does nothing for an official place.
 
 More on how it works: docs/HOSTING.md, "Publishing maps".
+
+## Checked on the version in the game (27 December 2026)
+
+On main 540ab05ab, built and played in a browser here (software drawing, so nothing about speed). Nothing was published.
+
+| | Cradle of Idols | Vinefall Sanctum | Step Temple |
+| --- | --- | --- | --- |
+| Revision | 10 | 5 | 7 |
+| File, SHA-256 (first 12) | 04c88f74cc94 | 47bda784a7ab | 6ef0703f6942 |
+| Its own content hash is right, and the built site holds the same release | yes | yes | yes |
+| Slot check against itself and against the map before it | nothing would break | nothing would break | nothing would break |
+| Notes left in the file | none | none | none |
+| Materials named in it, all of them in the game | 14 | 18 | 7 |
+| Starts: each side · shared | 6 · 14 | 12 · 24 | 6 · 12 |
+| Free room round the tightest start, to every side | 1 m | 0.75 m | 2 m |
+| Its Story mission: nobody starts in anybody; the nearest two | 6 v 6: 5.9 m | 10 v 12: 2.6 m | 14 v 14: 1.4 m |
+| Played by the bots to its own end | 35 to 60 points in 6 minutes | 131 to 137, time up after 15 minutes | 187 to 210 points in 9 minutes |
+| After it | "Mission lost", counted; Back to Story leads to The Jade Empire, this mission in focus, no vote | the same | the same |
+| Once more, with the end set to a win | won; Vinefall opens | won; Step Temple opens | won; the sector is complete |
+
+- One page played all six matches without a page error. After a reload all three are still won.
+- The flows `story` (24 checks) and `maps` (Cradle, Vinefall) had passed on the same files before they landed.
+- Known and left as they are: one prop hangs 0.58 m over the ground on Vinefall; on Cradle and Step Temple six pairs of starts
+  stand only 1.1 to 1.4 m apart.
+- Not checked: a real graphics card, the public site, a match with friends on the new maps.
+
+### Once more from Story's new page, as a new player (27 December 2026)
+
+On the site GitHub built from main 87d6aafb5 (`main-latest`), in a browser here (software drawing). Each mission started
+with START MISSION, lost once, won once; the ends were set, not played out.
+
+| | Cradle of Idols | Vinefall Sanctum | Step Temple |
+| --- | --- | --- | --- |
+| The page says · START MISSION plays | 6v6 · 6v6 | 10v12 · 10v12 | 14v14 · 14v14 |
+| Mode and bots, as the page says | Team Deathmatch, Easy | the same | the same |
+| Lost | "Mission lost", counted in the career, nothing unlocked, the mission stays open | the same | the same |
+| Won: characters promised · given | 1 · 1 | 1 · 1 | 4 · 4 |
+| Back to Story | the second mission open, its START MISSION in focus | the third open, in focus | 3 / 3 repaired, each mission with REPLAY MISSION and "Unlocked" |
+| After a reload | the same | the same | Story opens on the next sector; LIST VIEW has this one as Repaired, 3 / 3 won |
+
+- Replayed after that, Step Temple is 14v14 again; the win counts in the career and gives nothing twice.
+- The Recovery log has 3 missions, 1 sector and 6 characters. Match Setup has all three maps open. A new player reads
+  "Locked: Win Cradle of Idols in Story" on the first character's card; after the win it can be chosen.
+- No page error in any of it.
+- **One fault: PLAY AGAIN on the card after a match forgets the mission's size.** Vinefall is 12v12 instead of 10v12 and
+  Step Temple 6v6 instead of 14v14, after a loss and after a win alike (Cradle stays 6v6). START MISSION and REPLAY
+  MISSION are right, and the win counts either way. Mended the same morning on `wip/fixes-20261226-campaign`: it reaches
+  players with a later build of the site.
+- Not checked: a real graphics card, a phone.

@@ -50,6 +50,7 @@ import {
 import { keyFor } from '../game/keyBindings.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, row, small, text } from './editorDom.ts';
+import { openingRepeatRow } from './repeatRows.ts';
 
 /**
  * The wall picked with Select (MapMaker 2c, "Openings on the wall": docs/MAPMAKER_SHELL.md "MapMaker 2c"): a building's
@@ -230,6 +231,8 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     run(`Wall: ${label}`, openingCommand(app.doc, w.edge, pick.level, v, corner, lib));
   };
   box.append(row('Built as', sel), quickRow((o) => setStyle(o.style, o.label)));
+  const again = openingRepeatRow(app, w.edge, pick.level, w.style);
+  if (again) box.append(again);
   if (w.style === 'door' || w.style === 'door_arched') {
     const d = w.door ?? {};
     const sub = document.createElement('h4');

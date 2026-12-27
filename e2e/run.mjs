@@ -2708,6 +2708,18 @@ async function editorSelectionSyncChecks(browser) {
   check(fields.every((v) => v !== null), `a thing's inspector has X, Height, Z and Facing fields (${fields.join(', ')})`);
   await page.evaluate(() => document.getElementById('ed-insp-x')?.scrollIntoView({ block: 'center' }));
   await shot('numeric-fields');
+  // One Facing whatever the thing: these had a second one lower down, which turned them without the ground, and behind Name
+  // each stood as number 0. (One of each from the coverage map.)
+  const each = JSON.parse(readFileSync(new URL('../maps/test_coverage.json', import.meta.url), 'utf8')).entities;
+  const turned = ['ladder', 'flag', 'light', 'hostage', 'pad', 'portal', 'mount', 'encounter'].map((kind) => each.find((e) => e.kind === kind && (kind !== 'encounter' || (e.entrance ?? 'none') !== 'none'))).filter(Boolean).map((e) => ({ ...e, id: `e2e_${e.kind}`, position: [6, 0, 6], name: 'Mine' }));
+  await page.evaluate((entities) => window.__editor.run('One of each', { kind: 'addEntities', entities }), turned);
+  const rowsOf = [];
+  for (const e of turned) {
+    await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [id] }), e.id);
+    await frames(page, 2);
+    rowsOf.push(await page.evaluate(() => ({ facing: [...document.querySelectorAll('#ed-inspector .row')].filter((r) => /^Facing/.test(r.textContent)).length, behind: [...document.querySelectorAll('#ed-inspector .row')].find((r) => r.textContent.startsWith('Name'))?.querySelector('input')?.placeholder ?? null })));
+  }
+  check(turned.length === 8 && rowsOf.every((r) => r.facing === 1 && / 1$/.test(r.behind ?? '')), `a ladder, a flag, a light and five more have one Facing field, and their own number behind Name (${turned.map((e, i) => `${e.kind} ${rowsOf[i].facing} ${rowsOf[i].behind}`).join(', ')})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -8205,6 +8217,61 @@ async function editorwallsFlow(browser) {
   card = await cardText();
   check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
   await shot('after-tile-side');
+
+  // ---- Repeat (docs/MAPMAKER_BLOCKS.md 1.4): a hall of ten bays by two on two storeys (x 0-40 m, z 20-28 m) gets one
+  // window; the wall's card puts it along the wall, across and up; the row beside Duplicate copies the hall.
+  const hall = await page.evaluate(() => {
+    const ed = window.__editor;
+    const had = new Set(ed.doc.setPieces.map((p) => p.id));
+    for (const level of [0, 1]) {
+      ed.setLevel(level, true);
+      ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+      for (const [p, press] of [[[2, 22], true], [[38, 26], false]]) {
+        ed.hoverPoint = { x: p[0], y: level * 4, z: p[1] };
+        ed.build.update();
+        if (press) ed.build.pointerDown(false);
+        else ed.build.pointerUp();
+      }
+    }
+    ed.hoverPoint = null;
+    ed.setLevel(0, true);
+    return ed.doc.setPieces.filter((p) => !had.has(p.id)).map((p) => p.id);
+  });
+  check(hall.length === 1, `a hall of two storeys (${hall.length} building)`);
+  await look([20, 13, 56], [20, 1, 28]);
+  const hallPick = await clickWall([34, 2, 28]);
+  check(hallPick?.kind === 'building' && !(await page.$('#ed-wall-repeat')), `a plain wall has nothing to repeat (${JSON.stringify(hallPick)})`);
+  await page.click('#ed-wall-quick [data-opening="window"]');
+  await settle();
+  const windows = () => page.evaluate(() => window.__editor.doc.setPieceDefs.flatMap((d) => d.building?.storeys ?? []).flatMap((s) => Object.values(s.edges ?? {})).filter((e) => (e?.style ?? e) === 'window').length);
+  const ways = () => page.evaluate(() => [...document.querySelectorAll('#ed-wall-repeat button')].map((b) => b.textContent).join(', '));
+  check((await windows()) === 1 && (await ways()) === 'Every bay (9), Every second bay (4), Opposite side (1), Storeys above (1)', `the window's card offers every way it can go, with how many (${await ways()})`);
+  await shot('repeat-one');
+  await page.click('#ed-wall-repeat-every');
+  await settle();
+  const said = await page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  check((await windows()) === 10 && (await ways()) === 'Opposite side (10), Storeys above (10)', `Every bay: ten windows from one, and no button left for this wall (${await windows()}; ${await ways()}; "${said}")`);
+  await page.click('#ed-wall-repeat-opposite');
+  await settle();
+  await page.click('#ed-wall-repeat-above');
+  await settle();
+  check((await windows()) === 30 && !(await page.$('#ed-wall-repeat')), `across and up: thirty, and the row is gone (${await windows()})`);
+  await shot('repeat-thirty');
+  await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), hall[0]);
+  await settle();
+  await page.fill('#ed-repeat-times', '2');
+  await page.click('#ed-repeat-N');
+  await settle();
+  const row = await page.evaluate(() => {
+    const ed = window.__editor;
+    return { pieces: ed.doc.setPieces.length, picked: ed.selection.setPieces.length, defs: ed.doc.setPieceDefs.length, zs: ed.selection.setPieces.map((id) => ed.doc.setPieces.find((p) => p.id === id).y) };
+  });
+  check(row.pieces === 4 && row.picked === 3 && row.defs === 2 && row.zs[1] - row.zs[0] === 1 && row.zs[2] - row.zs[1] === 1, `two more halls to the north, side by side, linked and picked with the first (${JSON.stringify(row)})`);
+  await look([-24, 26, 2], [20, 2, 32]);
+  await shot('repeat-halls');
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await page.evaluate(() => window.__editor.doc.setPieces.length)) === 2, 'one undo takes both away');
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
@@ -21845,7 +21912,9 @@ async function storyFlow(browser) {
   check(fromPause?.focus === 'story-launch-vinefall_sanctum' && !fromPause.home, `leaving a Story match from the pause menu does the same (${JSON.stringify(fromPause)})`);
   // The second and the third mission, played on from there: each with its own sides, against whatever bots (a win on any
   // difficulty counts), each win opening the next on the card's way back; after the third the sector is repaired.
-  const mission = async (map, nth, skill) => {
+  // `again`: lost first, then played again from its card and won.
+  const sides = () => sim(page, (m) => m.teams.map((t) => m.slots.filter((q) => q?.faction === t.id).length).join(' v ')).catch(() => null);
+  const mission = async (map, nth, skill, again = false) => {
     if (skill) await page.click(`#story-skill-${skill}`);
     const open = await page.evaluate((id) => {
       const b = document.getElementById(`story-launch-${id}`);
@@ -21860,24 +21929,29 @@ async function storyFlow(browser) {
     await page.waitForFunction((id) => window.__cs?.phase?.() === 'playing' && window.__cs.map === id && window.__story?.map === id && window.__cs.timeLeft() > 0 && !!window.__cs.career()?.me, map, { timeout: T(150000) }).catch(() => {});
     const run = await page.evaluate(() => ({ map: window.__cs?.map, mode: window.__cs?.rules?.().mode, teams: window.__story?.teams, skill: window.__story?.skill }));
     const version = await sim(page, (m) => ({ name: m.map.metadata.name, tier: m.map.metadata.tier ?? 'core' })).catch(() => null);
-    const end = await playOut(9, 3, nth);
+    const started = await sides();
+    if (again) await playOut(3, 9, nth);
+    const end = await playOut(9, 3, again ? nth + 1 : nth, again ? 'again' : undefined);
+    const played = await sides();
     await page.waitForFunction(() => document.getElementById('match-progress')?.hidden === false && document.activeElement?.id === 'am-story', null, { timeout: T(30000) }).catch(() => {});
     await page.keyboard.press('Enter');
-    return { open, run, version, end, back: (await isBack())?.focus ?? null };
+    return { open, run, version, end, sides: [started, played], back: (await isBack())?.focus ?? null };
   };
   const line = (m) => `${m.open.says} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
-  const second = await mission('vinefall_sanctum', 5, 'normal');
+  const second = await mission('vinefall_sanctum', 5, 'normal', true);
   check(
     line(second) === 'Start mission vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
     `the second mission plays with its own sides against Normal bots; its win unlocks its character and leads on to the third (${JSON.stringify(second)})`,
   );
   const JADE = ['core.aztecjaguar', 'core.basaltguardian', 'core.chimp_aztec', 'core.eagleclan', 'core.snakeshaman', 'core.sunpriest'];
-  const third = await mission('step_temple', 6, 'easy');
+  const third = await mission('step_temple', 7, 'easy', true);
   const whole = await kept();
   check(
     line(third) === 'Start mission step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
     `the third mission likewise; its win repairs the sector, unlocks its last characters and leads to the other sectors (${JSON.stringify({ ...third, sectors: whole.story?.sectors })})`,
   );
+  // (They came back as 12 v 12 and 6 v 6: even sides, at most the map's usual players.)
+  check(second.sides.join() === '10 v 12,10 v 12' && third.sides.join() === '14 v 14,14 v 14', `lost and played again from its card, a mission keeps the sides it started with (${JSON.stringify([second.sides, third.sides])})`);
   check(second.open.whole && third.open.whole && third.open.names > 2, `START MISSION is whole in its panel, with the one name a win unlocks over it and with all of a sector's end (${JSON.stringify([second.open, third.open])})`);
   // All of it after a reload, in Story and for hosting.
   const jadeRow = async () => {
@@ -21942,7 +22016,7 @@ async function storyFlow(browser) {
     `each published version has the one card of the map whose place it takes, an Experimental one too (${trial}: ${cards.join(', ')})`,
   );
   const newPage = await jadePage();
-  const onNew = await mission('step_temple', 7);
+  const onNew = await mission('step_temple', 9);
   const newSave = (await kept()).story;
   check(
     newPage.maps.map((m) => `${m.name}: ${m.button}`).join() === 'New Place 1: Replay mission,New Place 2: Replay mission,New Place 3: Start mission' && onNew.version?.name === 'New Place 3' && onNew.version.tier === 'experimental' && /^Start mission step_temple core\.tdm 14 v 14/.test(line(onNew)) && onNew.back === 'story-back' && newSave?.sectors.join() === 'jade_empire' && JADE.every((c) => newSave.characters.includes(c)),

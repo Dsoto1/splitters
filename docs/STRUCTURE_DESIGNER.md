@@ -146,6 +146,8 @@ placement choices while placing and for a selected copy (the same controls chang
   - **Lowest**: the lowest corner. Nothing hangs; the uphill side is in the earth, as a basement's would be.
   A Snap copy **follows the terrain**: when the terrain under it is edited (Flatten, the brushes, Fit ground), MapMaker
   re-seats it in the same undo step. The height is stored as a number (`lift`, section 7), so play never works it out.
+  What stands in the building, lies on its roof or hangs on its walls goes up or down with it (27 December 2026;
+  `mapThingsRaised`, as onto a plinth), here and under Free.
 - **Free** sets the datum's height directly: a number field and a slider (0.25 m steps, Shift for 0.05 m), PgUp/PgDn
   for 4 m. It stays at that height whatever the terrain does. Parts below the terrain sink into it; parts above it
   stand on the plinth or float (phase 2's supports fill under them; until then the issues list says "hangs 2.1 m").
