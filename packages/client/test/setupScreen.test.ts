@@ -505,7 +505,7 @@ const listing = (maps: ArcadeMap[], browse: object = {}) => {
     browse: { sort: 'name', view: 'grid', favs: [], modes: [], recent: [], kind: 'custom', ...browse },
     setup: mapDefaultSetup('sandgate', ['core.tdm'], 15, 'normal'),
     screenGone: new AbortController(),
-    portraits: { get: () => Promise.resolve('') },
+    live: { portraits: { get: () => Promise.resolve('') } },
     player: () => ({ name: 'Player', level: 1, picture: Promise.resolve(''), open: none }),
     starting: { leave: none },
     hostLock: () => null,
