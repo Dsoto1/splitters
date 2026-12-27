@@ -11927,15 +11927,21 @@ async function offlineFlow(browser) {
   await openChars();
   await page.dblclick(tileOf(mine));
   check((await front()).look === mine, 'a double-click on a portrait chooses them');
-  // Keys: Esc from Profile goes home; P opens Profile there, C opens Character Select from Profile.
+  // Keys: Esc from the characters goes home; P opens them there again (Collection, as Home's footer says); the player's card
+  // opens Profile, C there opens Character Select.
   await page.keyboard.press('Escape');
   await page.keyboard.press('p');
   const viaP = (await front()).screen;
+  await page.keyboard.press('Escape');
+  await page.click('#profile-badge');
+  const viaCard = (await front()).screen;
   await page.keyboard.press('c');
   const viaC = (await front()).screen;
   await page.keyboard.press('Escape');
+  const backTo = (await front()).screen;
   await page.keyboard.press('Escape');
-  check(viaP === 'profile' && viaC === 'characters' && (await front()).screen === 'home', `P opens Profile, C there opens Character Select, Esc steps back (${viaP} / ${viaC})`);
+  const home = (await front()).screen;
+  check(viaP === 'characters' && viaCard === 'profile' && viaC === 'characters' && backTo === 'profile' && home === 'home', `P opens the characters from Home, the player's card Profile, C there Character Select, Esc steps back (${[viaP, viaCard, viaC, backTo, home].join(' / ')})`);
   await page.click('#nav-play');
   await page.waitForSelector('.map-card');
   const cards = () =>
@@ -33325,8 +33331,10 @@ async function firstlaunchFlow(browser) {
     await context.close();
   }
   // A first visit (P1, 2026-12-10): the same line offers Tutorial · 2 min and Not now, once, clear of the menu's
-  // entries and the match one press away, at 1280 x 720, 1024 x 600 and on a phone upright; Not now closes the line.
-  for (const [w, h, touch] of [[1280, 720, false], [1024, 600, false], [390, 844, true]]) {
+  // entries and the match one press away, its buttons inside it, at 1280 x 720, 1024 x 600, in a small square window and on a
+  // phone upright and on its side (there a finger high, and nothing ringed as in focus before an arrow key is pressed); Not now
+  // closes the line.
+  for (const [w, h, touch] of [[1280, 720, false], [1024, 600, false], [700, 700, false], [390, 844, true], [844, 390, true]]) {
     const label = `${w}x${h}`;
     const context = await browser.newContext({ viewport: { width: w, height: h }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
     await fresh(context);
@@ -33343,11 +33351,23 @@ async function firstlaunchFlow(browser) {
       const btns = ['first-run-start', 'first-run-dismiss'].map((id) => {
         const b = document.getElementById(id)?.getBoundingClientRect();
         const top = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-        return !!b && !!top && document.getElementById(id).contains(top);
+        return !!b && !!top && document.getElementById(id).contains(top) && b.left >= r.left && b.right <= r.right + 1;
       });
-      return { text: n?.textContent ?? '', inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), stored: localStorage.getItem('tiletrigger.tutorial') };
+      // (As high as a finger: what a press 21.5 px over and under a button's middle meets.)
+      const finger = ['first-run-start', 'first-run-dismiss'].map((id) => {
+        const b = document.getElementById(id).getBoundingClientRect();
+        return [-21.5, 21.5].every((dy) => document.getElementById(id).contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2 + dy)));
+      });
+      const at = document.activeElement;
+      const ring = at.id && getComputedStyle(at).outlineStyle !== 'none' && !/, 0\)$|transparent/.test(getComputedStyle(at).outlineColor);
+      return { text: n?.textContent ?? '', inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), finger: finger.every(Boolean), focus: at.id, ring: !!ring, stored: localStorage.getItem('tiletrigger.tutorial') };
     });
-    check(/Set up for this/.test(offer.text) && /Tutorial · 2 min/.test(offer.text) && /Not now/.test(offer.text) && offer.inside && offer.clear && offer.tappable && offer.stored === 'offered', `${label}: a first visit's line names the setup and offers Tutorial · 2 min and Not now, clear of the menu (${JSON.stringify(offer)})`);
+    check(/Set up for this/.test(offer.text) && /Tutorial · 2 min/.test(offer.text) && /Not now/.test(offer.text) && offer.inside && offer.clear && offer.tappable && (offer.finger || !touch) && offer.stored === 'offered', `${label}: a first visit's line names the setup and offers Tutorial · 2 min and Not now, clear of the menu (${JSON.stringify(offer)})`);
+    if (touch) {
+      await page.keyboard.press('ArrowDown');
+      const lit = await page.evaluate(() => ({ focus: document.activeElement.id, outline: getComputedStyle(document.activeElement).outlineColor }));
+      check(offer.focus === 'nav-go' && !offer.ring && lit.focus && lit.focus !== 'nav-go' && lit.outline === 'rgb(0, 209, 255)', `${label}: a touch screen rings nothing as in focus until an arrow key is pressed (${JSON.stringify([offer.focus, offer.ring, lit])})`);
+    }
     if (pics) await page.screenshot({ path: `${pics}/firstlaunch-offer-${label}.png` });
     await (touch ? page.tap('#first-run-dismiss') : page.click('#first-run-dismiss'));
     const gone = await page.evaluate(() => !document.getElementById('setup-note'));

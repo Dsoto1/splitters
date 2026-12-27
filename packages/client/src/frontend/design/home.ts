@@ -100,6 +100,8 @@ export interface HomePage {
 
 const PAD_WAYS = new Map<number, Dir>([[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right']]);
 const shows = (b: HTMLElement): boolean => !b.hidden && b.getClientRects().length > 0;
+/** "8v8 · vs bots": the dot a part of its own, with the drawing's room around it (home.css). */
+const dotted = (text: string): (string | HTMLElement)[] => text.split(' · ').flatMap((t, i) => (i ? [el('i', { textContent: ' · ' }), t] : [t]));
 
 /** The painting, one element for as long as the page is open: Home drawn again shows it at once, never the empty ground first. */
 let painting: HTMLImageElement | null = null;
@@ -196,11 +198,13 @@ export function home(o: HomeOptions): HomePage {
     o.direct.picture,
     el('span', { class: 'h-tag' }, sign(o.direct.sign), el('span', { textContent: o.direct.tag })),
     el('b', { class: 'h-map', textContent: o.direct.map }),
-    el('span', { class: 'h-start' }, el('b', { textContent: o.direct.start }), el('small', { textContent: o.direct.about }), sign('play')),
+    el('span', { class: 'h-start' }, el('b', { textContent: o.direct.start }), el('small', {}, ...dotted(o.direct.about)), sign('play')),
   );
   direct.setAttribute('aria-label', `${o.direct.tag}: ${o.direct.start}, ${o.direct.map}, ${o.direct.about}`);
   // (A long name is set smaller, on its one line: home.css.)
   direct.querySelector<HTMLElement>('.h-map')!.style.setProperty('--h-letters', String(o.direct.map.length));
+  const star = el('p', { class: 'h-star' }, el('small', { textContent: 'Featured' }), el('b', { textContent: o.art.name }));
+  star.style.setProperty('--h-letters', String(o.art.name.length));
   direct.addEventListener('click', () => o.direct.act());
 
   const noteOf = (n: HomeNote): HTMLElement => {
@@ -247,7 +251,7 @@ export function home(o: HomeOptions): HomePage {
           el('h1', { class: 'h-logo', ariaLabel: 'Tile Trigger' }, wordmark()),
           el('p', { class: 'h-motto', textContent: 'Make. Play. Die. Repeat.' }),
           nav,
-          el('p', { class: 'h-star' }, el('small', { textContent: 'Featured' }), el('b', { textContent: o.art.name })),
+          star,
           ...(o.note ? [noteOf(o.note)] : []),
           direct,
         ),
