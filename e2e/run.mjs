@@ -33629,9 +33629,11 @@ async function firstlaunchFlow(browser) {
     }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => 0);
     const early = ahead.size;
     codeFree();
-    const everyone = readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').match(/\.webp\?v=/g).length;
+    // (Not the painted characters': their tile there is a square of the painting.)
+    const painted = JSON.parse(readFileSync(new URL('../content/character-art.json', import.meta.url), 'utf8')).looks;
+    const everyone = [...readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').matchAll(/'([^']+)': '[^']*\.webp\?v=/g)].filter(([, look]) => !painted[look]).length;
     const all = await until(async () => ahead.size === everyone, T(60000));
-    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and everyone's are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
+    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and the rest of those it shows are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
     await context.close();
   }
   {

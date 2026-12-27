@@ -669,7 +669,7 @@ const artCount = checkLocked(
   'art/characters',
   (f) => artManifest.packs[f.source],
   { maxBytes: artManifest.pictures.backdrop.maxBytes, tiers: { tile: { maxBytes: artManifest.pictures.tile.maxBytes } } },
-  (f) => [...(f.mirror ? ['turned round (its mirror image: the figure stands on the right in all of them)'] : []), ...(f.crop ? [`a square cut from the painting (${f.crop.join(', ')}: its \`grid\` in content/character-art.json) and scaled to ${f.width} px`] : ['the whole painting at its own size']), `encoded to WebP, quality ${f.quality}`],
+  (f) => [...(f.mirror ? ['mirrored (its figure stands on the right in all of them)'] : []), ...(f.crop ? [`a square cut from the painting (${f.crop.join(', ')}: its \`grid\` in content/character-art.json) and scaled to ${f.width} px`] : ['the whole painting at its own size']), `encoded to WebP, quality ${f.quality}`],
   "node tools/content/character-art.mjs <the paintings' folder>",
 );
 console.log(`checked ${artCount} pictures of painted characters`);
