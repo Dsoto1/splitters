@@ -11,9 +11,9 @@
 
 export const SYNTH_RATE = 44100;
 
-export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum' | 'foamshot' | 'foamset' | 'foamhit' | 'foambreak' | 'empshot' | 'empburst' | 'empdown' | 'empup' | 'emphum' | 'empjam' | 'empback' | 'rewindtick' | 'rewindsnap' | 'rewindfail' | 'rewindbreak' | 'bubbles' | 'strain' | 'gasp' | 'breath';
+export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum' | 'foamshot' | 'foamset' | 'foamhit' | 'foambreak' | 'empshot' | 'empburst' | 'empdown' | 'empup' | 'emphum' | 'empjam' | 'empback' | 'rewindtick' | 'rewindsnap' | 'rewindfail' | 'rewindbreak' | 'bubbles' | 'strain' | 'gasp' | 'breath' | 'bell';
 
-export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak', 'empshot', 'empburst', 'empdown', 'empup', 'emphum', 'empjam', 'empback', 'rewindtick', 'rewindsnap', 'rewindfail', 'rewindbreak', 'bubbles', 'strain', 'gasp', 'breath'];
+export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak', 'empshot', 'empburst', 'empdown', 'empup', 'emphum', 'empjam', 'empback', 'rewindtick', 'rewindsnap', 'rewindfail', 'rewindbreak', 'bubbles', 'strain', 'gasp', 'breath', 'bell'];
 
 /** Recipes that play as loops: made of whole turns, their end runs on into their start (every variant the same). */
 export const SYNTH_LOOPS: ReadonlySet<SynthRecipe> = new Set(['emphum', 'empjam']);
@@ -676,6 +676,51 @@ function renderBreath(seed: number): Float32Array<ArrayBuffer> {
   });
 }
 
+/**
+ * A tower clock's bell, struck: the partials of a cast bell (the hum an octave under the note, the prime, the minor
+ * third that makes it a bell and not a bar, the fifth, the note itself, and the bright ones over it), the high ones
+ * dying first, each a hair doubled so it beats; and the hammer's knock.
+ */
+const BELL: readonly (readonly [ratio: number, level: number, decay: number])[] = [
+  [0.5, 0.34, 1.25],
+  [1, 0.52, 1.0],
+  [1.189, 0.5, 0.8],
+  [1.5, 0.16, 0.55],
+  [2, 0.9, 0.62],
+  [2.52, 0.14, 0.4],
+  [3.01, 0.42, 0.34],
+  [4.17, 0.26, 0.22],
+  [5.43, 0.15, 0.14],
+  [6.79, 0.08, 0.09],
+];
+const BELL_NOTE = 415;
+function renderBell(seed: number): Float32Array<ArrayBuffer> {
+  const knock = new Biquad('bandpass').set(1900, 1.1);
+  const vary = noiseSource(seed ^ 0x5bd1e995);
+  // Each partial rings as a resonator (two multiplications a sample; twenty sines would hold a phone up): a, b, y1, y2.
+  const parts = new Float64Array(BELL.length * 8);
+  const ring = (k: number, freq: number, level: number, decay: number) => {
+    const w = (2 * Math.PI * freq) / SYNTH_RATE;
+    const r = Math.exp(-1 / (decay * SYNTH_RATE));
+    parts.set([2 * r * Math.cos(w), -r * r, level * r * Math.sin(w), 0], k * 4);
+  };
+  BELL.forEach(([ratio, level, decay], k) => {
+    const l = level * (1 + 0.12 * vary());
+    ring(k * 2, BELL_NOTE * ratio, l * 0.72, decay);
+    ring(k * 2 + 1, BELL_NOTE * ratio * (1 + 0.0011 * (1.3 + vary())), l * 0.28, decay);
+  });
+  return render(2.45, seed, (t, _u, rnd) => {
+    let v = 0;
+    for (let k = 0; k < parts.length; k += 4) {
+      const y = parts[k]! * parts[k + 2]! + parts[k + 1]! * parts[k + 3]!;
+      parts[k + 3] = parts[k + 2]!;
+      parts[k + 2] = y;
+      v += y;
+    }
+    return (v * Math.min(1, t / 0.0025) + knock.run(rnd()) * Math.exp(-t / 0.006) * 1.6) * 0.4;
+  });
+}
+
 /** Splat: a wet, low thud of filtered noise (goo, oil). */
 function renderSplat(seed: number): Float32Array<ArrayBuffer> {
   const lp = new Biquad('lowpass').set(700, 1.4);
@@ -987,6 +1032,8 @@ export function synthesize(recipe: SynthRecipe, variant: number): Float32Array<A
       return renderGasp(seed);
     case 'breath':
       return renderBreath(seed);
+    case 'bell':
+      return renderBell(seed);
     case 'splat':
       return renderSplat(seed);
     case 'splash':

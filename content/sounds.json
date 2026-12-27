@@ -3461,6 +3461,23 @@
         }
       ]
     },
+    "loop.flag": {
+      "label": "Flag flapping (loop)",
+      "gain": 0.5,
+      "range": "near",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "154794.ogg",
+          "start": 47.5,
+          "length": 10,
+          "loop": 1.5,
+          "kbps": 40,
+          "freesound": 154794
+        }
+      ]
+    },
     "loop.flare": {
       "label": "Flare burning (loop)",
       "gain": 0.41,
@@ -3651,6 +3668,87 @@
           "loop": 2.0,
           "kbps": 36,
           "freesound": 460114
+        }
+      ]
+    },
+    "place.clock": {
+      "label": "Tower clock (one bell)",
+      "synth": "bell",
+      "gain": 0.5,
+      "range": "far",
+      "jitter": 0,
+      "lazy": true,
+      "variants": 1
+    },
+    "place.bird.cardinal": {
+      "label": "Bird: northern cardinal",
+      "gain": 0.4,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "572420.ogg",
+          "start": 0.35,
+          "length": 3.7,
+          "fade": 0.25,
+          "denoise": 12,
+          "freesound": 572420
+        }
+      ]
+    },
+    "place.bird.chickadee": {
+      "label": "Bird: black-capped chickadee",
+      "gain": 0.4,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "703254.ogg",
+          "start": 0,
+          "length": 1.3,
+          "fade": 0.12,
+          "denoise": 12,
+          "freesound": 703254
+        }
+      ]
+    },
+    "place.bird.titmouse": {
+      "label": "Bird: tufted titmouse",
+      "gain": 0.4,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "271150.ogg",
+          "start": 0,
+          "length": 1.28,
+          "fade": 0.1,
+          "denoise": 12,
+          "freesound": 271150
+        }
+      ]
+    },
+    "place.bird.sparrow": {
+      "label": "Bird: white-crowned sparrow",
+      "gain": 0.4,
+      "range": "mid",
+      "jitter": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "695297.ogg",
+          "start": 0,
+          "length": 2.2,
+          "fade": 0.12,
+          "denoise": 12,
+          "freesound": 695297
         }
       ]
     },
