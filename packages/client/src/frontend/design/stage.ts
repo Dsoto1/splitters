@@ -61,6 +61,7 @@ export class Stage extends Turntable {
     this.box.classList.toggle('c-early', !!art && first);
     if (!art) return void this.draw(look);
     ['--c-w', '--c-r', '--c-cut-top'].forEach((name, i) => this.paint.style.setProperty(name, `${art.at[i]}`));
+    this.paint.style.setProperty('--c-low', art.side);
     this.paint.style.setProperty('--c-phone', art.phone);
     const url = artUrl(art.backdrop);
     const img = new Image();

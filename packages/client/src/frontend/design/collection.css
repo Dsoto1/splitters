@@ -122,10 +122,11 @@
   -webkit-mask: linear-gradient(180deg, transparent 0.19%, #000 0.19% 38%, rgb(0 0 0 / 0.72) 50.8%, rgb(0 0 0 / 0.555) 59%, rgb(0 0 0 / 0.29) 67.5%, rgb(0 0 0 / 0.085) 74.1%, rgb(0 0 0 / 0.03) 84%, transparent 95%);
   mask: linear-gradient(180deg, transparent 0.19%, #000 0.19% 38%, rgb(0 0 0 / 0.72) 50.8%, rgb(0 0 0 / 0.555) 59%, rgb(0 0 0 / 0.29) 67.5%, rgb(0 0 0 / 0.085) 74.1%, rgb(0 0 0 / 0.03) 84%, transparent 95%);
 }
-/* Their painting, on every window wider than a phone: as wide as the window about, not only as the stage, so that the scenery goes on behind the list and into the
+#menu .tt-design .c-paint { background: var(--c-low) no-repeat; }
+/* Their painting, on every window but a phone's (upright or on its side): as wide as the window about, not only as the stage, so that the scenery goes on behind the list and into the
    dark there, as on Home. `--p`: a unit of it (a 985th of the stage, or of what leaves the face clear of a wide list). From the right: how the page
    shows it behind the figure; from the left: full where the list ends (`--c-end`), less and less behind it. */
-@media (min-width: 680px) {
+@media (min-width: 680px) and (min-height: 560px) {
   #menu .tt-design .c-main { --p: var(--s); --c-end: calc(max(0px, 50vw - var(--u) * 800) + var(--u) * 55 + var(--c-list)); --c-sink: 45; --c-off: 0; }
   #menu .tt-design .painted .c-art {
     inset: 0 0 auto auto; width: 100vw; height: calc(var(--p) * 900); aspect-ratio: auto;
