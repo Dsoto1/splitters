@@ -1475,6 +1475,18 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 #stamina-bar { background: #e8d36a; }
 .vit-row.st.winded #stamina-bar { background: var(--danger); }
 .vit-row.ar:has(b:empty) { display: none; }
+/* Air, in stamina's place while your head is under water (game/dive.ts): the seconds left and a bar, amber as it runs low,
+   red with the last of it. The colours ease over; nothing blinks. */
+.vit-row.air { display: none; }
+.vit-row.air.on { display: flex; }
+.vit-row.air.on + .vit-row.st { display: none; }
+.vit-row.air b { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: #8fe3ff; transition: color 0.8s; }
+.vit-row.air .bar { height: 5px; }
+#air-bar { background: #4cc9f0; transition: width 0.15s, background-color 0.8s; }
+.vit-row.air.low b { color: #ffb347; }
+.vit-row.air.low #air-bar { background: #ffb347; }
+.vit-row.air.out b { color: #ff8f86; }
+.vit-row.air.out #air-bar { background: var(--error); }
 #vitals .bar { width: 150px; height: 8px; }
 .vit-row.ar .bar { height: 5px; }
 .bar { background: rgba(255, 255, 255, 0.1); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
@@ -3022,6 +3034,7 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 /* (30 and below: the number red with its bar, as the rounds are; the bar alone is a few pixels then.) */
 #hud.hud-compact .vit-row.hp:has(#health-bar.low) b { color: var(--error); }
 #hud.hud-compact .vit-row.ar b { font-size: 14px; }
+#hud.hud-compact .vit-row.air b { font-size: 12px; letter-spacing: 0; }
 #hud.hud-compact #vitals .bar { width: 50px; }
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
 #hud.hud-compact #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
@@ -3104,6 +3117,8 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
   #hud.hud-quads .vit:has(.ar b:not(:empty)) .st { position: absolute; left: 6px; right: 18px; bottom: 1px; }
   #hud.hud-quads .vit:has(.ar b:not(:empty)) .st b { display: none; }
   #hud.hud-quads .vit:has(.ar b:not(:empty)) .st .bar { width: 100%; height: 2px; }
+  /* (Under water the air has armour's row.) */
+  #hud.hud-quads .vit:has(.air.on) .ar { display: none; }
   #hud.hud-quads #prompt { top: calc(50% + 10px); font-size: 12px; line-height: 15px; }
   #hud.hud-quads #prompt:not(:empty) { padding: 0 6px; }
   #hud.hud-quads:has(> #ammo.named) #prompt { left: 8px; transform: none; }

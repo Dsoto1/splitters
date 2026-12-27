@@ -105,6 +105,8 @@ export interface CombatantView {
   shielded?: boolean;
   /** Held in a freeze blast's ice: can't move, dodge or shoot back, so bots go for them first (FROZEN_TARGET_SCALE). */
   frozen?: boolean;
+  /** Air used up under water, in ticks (sim/liquids.ts stepBreath). */
+  breath?: number;
   /** In Overdrive (sim/powerups.ts): nothing hurts them and touching them knocks you flying; bots keep away. */
   overdrive?: boolean;
   /** The tick the spawn protection runs out (with `shielded`). */
@@ -522,8 +524,12 @@ const FALL_HURTS = 5;
 const HOLE_AHEAD = [0.6, 1.1] as const;
 /** How far down (m) from half a metre over the feet lava's floor is looked for (BotBrain.offLiquid). */
 const LAVA_LOOK = 20;
-/** Seconds under water after which a bot swims up for air: drowning starts at BREATH_SECONDS, and from a deep bed the way up takes a few. */
+/** Seconds of air used up at which a bot swims up for more: drowning starts at BREATH_SECONDS, and from a deep bed the way up takes a few. */
 const UP_FOR_AIR = 8;
+/** It stays up till no more than this many are still missing: air comes back over a moment, and a bot that dived again after one gulp drowned on its second dive. */
+const AIR_ENOUGH = 2;
+/** Eyes less than this far (m) over the water are still at the surface: it goes on treading water. */
+const AIR_OVER = 0.3;
 /**
  * A bot in a fight that comes this near its depth (m) makes out of the water, for a place with next to none (ASHORE_DRY),
  * until it stands in no more than ASHORE_DEPTH of it; and from there it takes no step back in. (At the very edge of its
@@ -1458,8 +1464,8 @@ export class BotBrain {
   /** Ticks this bot spent ducking under a low roof (measuring: how rare the fallback is). */
   duckTicks = 0;
   private jumpNext = false;
-  /** The tick its head went under water, or -1 (upForAir). */
-  private underSince = -1;
+  /** Up for air, till it has most of it back (upForAir). */
+  private gasping = false;
   /** Out of its depth on foot last tick (outOfDepth). */
   private afloat = false;
   /** The dry place it makes for while it fights out of its depth (wayAshore; null: none), and until when. */
@@ -4410,6 +4416,8 @@ export class BotBrain {
         this.lastUseTick = tick;
       }
     }
+    // In water that is over its eyes as it crouches or lies, not as it stands: up, or it would drown there, taking cover.
+    if (stance > 0 && view.deepAt?.({ x: me.pos.x, y: me.pos.y + STANCES[stance].eye * (me.size ?? 1) - 1, z: me.pos.z })) stance = 0;
     // A tall body on a route under a low roof (no way round it: lowRoute) ducks where it can't stand, as a player does.
     // Only then: on every other route it goes round, and keeps its sprint (a carrier that crouched home lost captures).
     if (this.lowRoute && moveYaw !== null && this.mustDuck(view, moveYaw)) {
@@ -8451,19 +8459,18 @@ export class BotBrain {
   }
 
   /**
-   * Long under water: up for air, as a player holds jump, on its way still, until its head is out. (It drowned on the bed:
-   * nothing told it to swim up.) Where there is air: under a jetty or a hull it goes on along the bed until it is out from
+   * Low on air (the match's own count of it: view.self.breath): up for more, as a player holds jump, on its way still, and
+   * treading water at the top till it has most of it back. (It drowned on the bed: nothing told it to swim up.) Where there is air: under a jetty or a hull it goes on along the bed until it is out from
    * under, and beside one it keeps a body's width `off` its edge while it rises. It hung there pressed against the boards.
    */
   private upForAir(view: BotWorldView): { off: number | null } | null {
     const me = view.self;
     const k = me.size ?? 1;
-    if (!view.deepAt?.({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight * k - 1, z: me.pos.z }) || me.climbing || this.link) {
-      this.underSince = -1;
-      return null;
-    }
-    if (this.underSince < 0) this.underSince = view.tick;
-    if (view.tick - this.underSince <= UP_FOR_AIR * TICK_RATE) return null;
+    const used = me.breath ?? 0;
+    if (used > UP_FOR_AIR * TICK_RATE) this.gasping = true;
+    else if (used < AIR_ENOUGH * TICK_RATE) this.gasping = false;
+    // (Its eyes just out of the water, still: it treads water there till it has its breath back.)
+    if (!this.gasping || !view.deepAt?.({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight * k - 1 - AIR_OVER, z: me.pos.z }) || me.climbing || this.link) return null;
     const at = { x: me.pos.x, y: me.pos.y + 1, z: me.pos.z };
     const roofed = (p: Vec3) => {
       const roof = view.physics.raycastWorld(p, { x: 0, y: 1, z: 0 }, 12);

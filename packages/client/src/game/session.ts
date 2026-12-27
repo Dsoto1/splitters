@@ -318,6 +318,7 @@ import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { statusLines } from './statusLines.ts';
 import { streakLabel } from './streakLabel.ts';
+import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
@@ -1157,6 +1158,8 @@ export class GameSession {
   private holdUse: { kind: HoldKind; done: number; total: number; at: number } | null = null;
   /** The low-health warning (lowHealth.ts). */
   private readonly lowHealth = new LowHealthWarning();
+  /** Your head under water: the air, the muffled ears, the breaths (dive.ts). */
+  private readonly dive = new Dive();
   private lastArmor = 0;
   private hurtFrom: { x: number; z: number; at: number } | null = null;
   /** Small splashes drawn per shooter, a stream's merged (splashMerge.ts). */
@@ -3193,6 +3196,7 @@ export class GameSession {
     this.engineSound.stop();
     this.ambience?.stop();
     this.opts.audio.roomEcho = null;
+    this.opts.audio.setUnder(false);
     this.opts.audio.stopAll();
     for (const o of this.others) o.setModeHud(null);
     this.modeHud?.dispose();
@@ -5375,7 +5379,7 @@ export class GameSession {
    * The hold ring (sim/holdUse.ts) and the low-health warning (lowHealth.ts) this frame: the ring's progress runs on
    * from the last snapshot by the clock; the warning eases with your health and points at the nearest health.
    */
-  private updateHoldAndWarning(local: LocalPlayer): void {
+  private updateHoldAndWarning(local: LocalPlayer, dt: number): void {
     const now = performance.now();
     const h = local.alive ? this.holdUse : null;
     if (h) {
@@ -5386,7 +5390,11 @@ export class GameSession {
     this.hud.setCharge(local.chargeNow);
     const calm = reduceFlashing();
     const w = this.lowHealth.update(now, local.health / PLAYER.maxHealth, local.alive && !this.spectator, calm);
-    this.hud.setLowHealth(w.edge, w.pulse);
+    const breaths = this.dive.step(dt, { alive: local.alive && !this.spectator, under: local.under, used: local.breath });
+    this.hud.setAir(this.dive.shown, this.dive.left);
+    this.opts.audio.setUnder(this.dive.muffled);
+    this.sfx.dive(breaths);
+    this.hud.setLowHealth(Math.max(w.edge, this.dive.edge), w.pulse);
     this.view.setGradeSaturation(w.saturation);
     if (w.beat) this.sfx.heartbeat(w.level);
     this.healthHint(local, w.level > 0.01 && local.alive);
@@ -6203,7 +6211,7 @@ export class GameSession {
       this.updateScopeSway(dt, this.scopedNow);
       this.updateEyeBox(dt, this.scopedNow && !this.thirdPerson, fov, local.alive ? local.aimAngles(this.input.yaw, this.input.pitch) : null);
       this.hud.setHealth(local.health, local.armor, local.alive);
-      this.updateHoldAndWarning(local);
+      this.updateHoldAndWarning(local, dt);
       // Took damage since last frame: flash, pointing at the latest shot or blast near you.
       const lost = this.lastHealth + this.lastArmor - local.health - local.armor;
       if (local.alive && lost > 0) {
