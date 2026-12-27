@@ -2025,7 +2025,7 @@ export class FrontEnd {
       home: () => this.go('home'),
       back: { label: 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() },
       player: this.player(),
-      character: { name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
+      character: { look: this.look, name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
       tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),

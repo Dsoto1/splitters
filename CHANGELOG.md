@@ -311,6 +311,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
 - Fixed: on a map of your own, Custom Match suggests as many bots as on ours: enough for the players the map is made for. It said 4 on every one, so a copy of Runway Nine began Deathmatch with 5 players where Runway Nine begins with 12.
+- Fixed: on Match Setup's character card a name of two words lost its second one on a phone ("Cyber" for Cyber Lion); the card is as wide as the name now.
 - Fixed: on Match Setup's large picture a long map name could run into the match's size beside it (St. Jasper's Military Academy and "12 PLAYERS"). It ends in dots before the size.
 - Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
 - Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.

@@ -1,5 +1,5 @@
 /**
- * What a character is called on their tile in Characters and on its EQUIP button (design/collection.ts), where the owner's pictures have a
+ * What a character is called on their tile in Characters, on its EQUIP button (design/collection.ts) and on Match Setup's card, where the owner's pictures have a
  * short name: Balam, Juno, Cyber Lion. It is the name without its title, then its first word; where that says too little or the wrong thing, OWN has it.
  */
 const OWN: Readonly<Record<string, string>> = {
