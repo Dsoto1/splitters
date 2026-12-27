@@ -36,7 +36,7 @@ const open = (o: Partial<HomeOptions> = {}, picking = false): HomePage => {
         { id: 'qp-ctf', label: 'Capture the Flag', about: 'No map for it here', sign: svg(), data: { mode: 'core.ctf' }, act: null },
         { id: 'qp-pick', label: 'Pick map and rules', about: 'Any map', sign: svg(), act: acts.pick },
       ],
-      note: 'A match against bots, on a map picked for you.',
+      note: () => 'A match against bots, on a map picked for you.',
       first: () => 'qp-again',
       tutorial: acts.tutorial,
       practice: acts.practice,

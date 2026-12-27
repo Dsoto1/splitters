@@ -1215,7 +1215,7 @@ export class FrontEnd {
         open: this.quickOpen,
         choices: () => this.quickChoices(),
         // (A new player's first matches: the line says they are against Easy bots, quickPlay.ts quickSkillNote.)
-        note: ['A match against bots, on a map picked for you.', quickSkillNote(loadQuickPrefs())].filter(Boolean).join(' '),
+        note: () => ['A match against bots, on a map picked for you.', quickSkillNote(loadQuickPrefs())].filter(Boolean).join(' '),
         first: () => (this.againPick() ? QUICK_IDS.again : QUICK_IDS[loadQuickPrefs().mode ?? 'core.tdm']),
         tutorial: () => this.hooks.playTutorial(),
         practice: () => this.hooks.playPractice(),
