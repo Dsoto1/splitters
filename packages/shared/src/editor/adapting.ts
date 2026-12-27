@@ -105,15 +105,15 @@ export function whyThisShape(b: BuildingData): WhyRow[] {
  * 2b (an older map not edited since), so its parts are as drawn then.
  */
 export function partRuleOf(doc: MapDocument, entityId: string, library: SetPieceLibrary = builtInSetPieces()): { rule: PartRule; info: RuleInfo; building: string; stale: boolean } | null {
-  // (v66) A door set on the wall's card is named by its ref (`sp_<placement>_d<ref>`): the door rule.
-  const m = /^sp_(.+)_(d?)(\d+)$/.exec(entityId);
+  // (v66) A door set on the wall's card is named by its ref (`sp_<placement>_d<ref>`): the door rule. (v80) So are its own props and lights (`_t<number>`).
+  const m = /^sp_(.+)_([dt]?)(\d+)$/.exec(entityId);
   if (!m) return null;
   const p = doc.setPieces?.find((q) => q.id === m[1]);
   const def = p && pieceAsItStands(doc, piecesFor(doc, library), p);
   // (Both keep what they work out, one derive per building as it stands: the hover asks on every pointer move.)
   const d = def && derivationOf(def);
   if (!def?.building || !d) return null;
-  const rule = m[2] ? 'door' : d.rules[Number(m[3])];
+  const rule = m[2] === 'd' ? 'door' : m[2] ? 'thing' : d.rules[Number(m[3])];
   if (!rule) return null;
   return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale: d.parts.length !== def.parts.length };
 }

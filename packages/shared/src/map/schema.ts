@@ -1485,6 +1485,9 @@ export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeSty
 const StyleId = z.string().regex(/^[a-z0-9_]{2,40}$/);
 /** (Format v69) a derived building part's address: `<storey>:<what>:<where>`, with `#n` for the nth part made there. */
 export const PartAddress = z.string().regex(/^-?\d{1,2}:[a-z]{2,8}:[a-zA-Z0-9,.-]{1,24}(#\d{1,3})?$/);
+/** (Format v80) the number a building's own prop or light goes by (BuildingData `things`), and the highest there is. */
+export const MAX_THING_NUMBER = 9999;
+const ThingRef = z.number().int().min(1).max(MAX_THING_NUMBER);
 export const BuildingDoor = z.object({
   kind: z.enum(DOOR_STYLES).optional(),
   locked: z.boolean().optional(),
@@ -1655,8 +1658,14 @@ export const BuildingData = z.object({
    * (Format v61; docs/STRUCTURE_DESIGNER.md section 7) props and lights that belong to the structure: every copy has
    * them. As set-piece parts carry them (no id), `position` in the parts' frame (metres from the anchor cell's centre,
    * y from the datum). Derivation appends them to the parts, so a reader that knows only parts plays them.
+   *
+   * (Format v80) Each goes by a number of its own on every copy (editor/building.ts thingNumbers): its `ref`, or its
+   * place in the list, counted from 1, where it has none. In play it is `sp_<placement>_t<number>` and its address
+   * `0:thing:<number>`, whatever the walls round it are. `lastThing`: the highest number given so far, where the one
+   * that had it is gone, so that no other takes a name that logic or a copy may still use.
    */
-  things: z.array(z.union([PropEntity.omit({ id: true }), LightEntity.omit({ id: true })])).max(256).optional(),
+  things: z.array(z.union([PropEntity.omit({ id: true }).extend({ ref: ThingRef.optional() }), LightEntity.omit({ id: true }).extend({ ref: ThingRef.optional() })])).max(256).optional(),
+  lastThing: ThingRef.optional(),
   /** (Format v61) how many times the structure was saved (Structure Designer, question 4). */
   rev: z.number().int().min(0).max(100000).optional(),
   /** (Format v61) the thumbnail's camera angle (radians): yaw and pitch only; no image is stored. */
@@ -1696,8 +1705,9 @@ export type SetPieceDefinition = z.infer<typeof SetPieceDefinition>;
 export type SetPieceDefinitionInput = z.input<typeof SetPieceDefinition>;
 
 /**
- * A placement's id. Its parts are `sp_<id>_<part index>` (map/setPieces.ts), so it is at most 48 characters: with
- * at most 1024 parts that keeps every part's id a StableId (64).
+ * A placement's id. Its parts are `sp_<id>_<part index>` (map/setPieces.ts; a building's named door `sp_<id>_d<ref>`, its
+ * own props and lights `sp_<id>_t<number>`), so it is at most 48 characters: with at most 1024 parts that keeps every
+ * part's id a StableId (64).
  */
 export const SetPieceId = z.string().regex(/^[A-Za-z0-9_-]{4,48}$/, 'set piece IDs must be 4-48 chars of [A-Za-z0-9_-]');
 
@@ -1743,12 +1753,13 @@ export const SetPiecePlacement = z.object({
    * Small per-placement tweaks: a role's value, parts left out (by index), and (format v41) paint on single parts by
    * index: a tile part's surfaces (`{ "walls": … }`) or a block part's material (`{ "material": …, "tint": … }`). Paint
    * wins over the role and the look (MapMaker's Structure paint, "This surface only"). And (format v42) the piece's
-   * options it sets (`{ "doors": "slim" }`).
+   * options it sets (`{ "doors": "slim" }`). (Format v80) A building's part is left out by its address, which no other
+   * change moves (`0:thing:2`, its second prop or light); by its number still in maps from before.
    */
   overrides: z
     .object({
       roles: SetPieceRoleValues.optional(),
-      hide: z.array(z.number().int().min(0).max(1023)).max(1024).optional(),
+      hide: z.array(z.union([z.number().int().min(0).max(1023), PartAddress])).max(1024).optional(),
       paint: z.record(z.string().regex(/^(0|[1-9]\d{0,3})$/, 'part indices: "0" to "1023"'), z.union([SurfaceStyle, TileSurfaces])).optional(),
       /** (Format v42) the piece's options this placement sets (its `options`; one left out is its first choice). */
       options: z.record(SetPieceOptionName, SetPieceOptionValue).optional(),

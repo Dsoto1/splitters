@@ -278,8 +278,14 @@ meets a copy, and props inside a building. So **one bump, v61**, all optional fi
 - **`seat`** is for MapMaker only (re-seating when the terrain changes; the inspector's choice). Free: `{ "mode": "free" }`.
 - **`ground`** feeds the ground as played (section 8). Absent is "none", so every v60 map plays as it did.
 - **`things`** are `PropEntity` / `LightEntity` without ids, as set-piece parts already are (`SetPiecePart`), their
-  `position` in the structure's frame (metres from its origin, y from the datum); expansion appends them to the derived parts (ids `sp_<copy>_<n>` as now). The
+  `position` in the structure's frame (metres from its origin, y from the datum); expansion appends them to the derived parts. The
   shipped `SetPiecePart` kinds already include props and lights, so the parts-only reader needs nothing new.
+  **Their names (map format v80, 27 Dec 2026):** each goes by a number of its own, its place in the list unless it has a
+  `ref`. In play it is `sp_<copy>_t<number>`, left out of a copy or the structure it is `0:thing:<number>`. Until v80
+  both counted the parts before it, so a rule that switched a lamp off switched off another one, or none, once a wall
+  of the building came or went. The designer keeps the numbers through a Save, and a new thing never takes one that
+  was used (`lastThing`). Old maps are translated as they open: logic and left-out things mean what they meant
+  (`migrate.ts` thingNamesV80; `thingNames.test.ts` on a save of v79).
 - **No new top level, no per-map code.** `migrate.ts` gets the identity step 60 → 61 (old maps have none of these).
   The build's branch claims v61 in HANDOFF (lane B keeps v61 free today; this spec takes no number).
 - **Limits** stay the schema's: 64 `setPieceDefs` a map, 1024 parts a definition (the designer warns at 900),

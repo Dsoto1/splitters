@@ -2449,7 +2449,7 @@ function makerOf(sourceId: string): Maker {
     makers.clear();
     makersById.clear();
   }
-  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_d?\d+$/, '') : sourceId;
+  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_[dt]?\d+$/, '') : sourceId;
   m = makersById.get(id);
   if (!m) {
     let n = 2166136261;

@@ -63,13 +63,17 @@ export function placementWithOption(p: SetPiecePlacement, def: Pick<SetPieceDefi
   return Object.keys(overrides).length ? { ...rest, overrides } : rest;
 }
 
+/** The parts a copy leaves out in the order they are stored: by number, then (v80, a building's) by address. */
+export const sortedHide = (hide: Iterable<number | string>): (number | string)[] =>
+  [...new Set(hide)].sort((a, b) => (typeof a === 'number' ? (typeof b === 'number' ? a - b : -1) : typeof b === 'number' ? 1 : a < b ? -1 : a > b ? 1 : 0));
+
 /** A placement with part `i` shown or left out (the set piece inspector's Parts ticks: this piece only). */
 export function placementWithPart(p: SetPiecePlacement, i: number, shown: boolean): SetPiecePlacement {
   const hide = new Set(p.overrides?.hide ?? []);
   if (shown) hide.delete(i);
   else hide.add(i);
-  const overrides = { ...(p.overrides ?? {}), hide: [...hide].sort((a, b) => a - b) };
-  if (!overrides.hide.length) delete (overrides as { hide?: number[] }).hide;
+  const overrides: NonNullable<SetPiecePlacement['overrides']> = { ...(p.overrides ?? {}), hide: sortedHide(hide) };
+  if (!overrides.hide!.length) delete overrides.hide;
   const { overrides: _old, ...rest } = p;
   void _old;
   return Object.keys(overrides).length ? { ...rest, overrides } : rest;
@@ -109,7 +113,7 @@ export function deleteSetPieceCommand(doc: MapDocument, ids: readonly string[]):
 
 /**
  * "Explode to tiles": the placement replaced by its parts as ordinary, editable tiles and entities, keeping their ids
- * (`sp_<id>_<index>`, so logic that named a part still finds it): the parts it draws where it stands, so without a
+ * (map/setPieces.ts setPieceParts, so logic that named a part still finds it): the parts it draws where it stands, so without a
  * wall it leaves to the building beside it. One undo step puts the placement back.
  */
 export function explodeSetPieceCommand(doc: MapDocument, id: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection } | { error: string } {
@@ -448,7 +452,7 @@ export function setPiecePortStates(
 ): SetPiecePortState[] {
   const { cellSize, levelHeight } = SET_PIECE_GRID;
   const own = `sp_${p.id}_`;
-  const isOwn = (id: string) => id.startsWith(own) && /^d?\d+$/.test(id.slice(own.length));
+  const isOwn = (id: string) => id.startsWith(own) && /^[dt]?\d+$/.test(id.slice(own.length));
   const ix = wallIndex(boxes);
   return setPiecePorts(p, def).map((port) => {
     const [dx, dy] = SIDE_DIRS[port.side];

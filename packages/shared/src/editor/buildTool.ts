@@ -250,10 +250,11 @@ function adoptCopyPaint(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyM
       if (at && 'material' in v && same(Number(k))) for (const a of at) paint[a] = { material: v.material, tint: v.tint ?? null };
       else keptPaint[k] = v;
     }
-    const keptHide: number[] = [];
+    const keptHide: (number | string)[] = [];
     for (const i of o.hide ?? []) {
-      const at = d.addresses[i];
-      if (at && same(i)) for (const a of at) hide.add(a);
+      // (An address, v80, is this copy's own: it stays with it.)
+      const at = typeof i === 'number' ? d.addresses[i] : undefined;
+      if (at && same(i as number)) for (const a of at) hide.add(a);
       else keptHide.push(i);
     }
     const { paint: _p, hide: _h, ...rest } = o;
