@@ -152,7 +152,7 @@ function placeCopies([sx, sz, more]) {
   ed.run('Seat', { kind: 'updateSetPieces', before: [first], after: [{ ...first, seat: { mode: 'snap', at: 'average' }, ground: 'fit' }] });
   ed.setTool({ kind: 'select' });
   // (The level mapmaker-times.mjs is on by then: the first copy's own.)
-  ed.setLevel(ed.placementOf(ed.doc.setPieces.find((p) => p.seat && p.ground === 'fit').id).z, true);
+  ed.setLevel(ed.placementOf(window.__testHouse).z, true);
   return ed.doc.setPieces.filter((p) => p.piece === def.id).length;
 }
 
@@ -162,7 +162,7 @@ function placeCopies([sx, sz, more]) {
  */
 function ownWalls(n) {
   const ed = window.__editor;
-  const piece = ed.doc.setPieces.find((p) => p.seat && p.ground === 'fit')?.piece;
+  const { piece } = ed.placementOf(window.__testHouse);
   const copies = ed.doc.setPieces.filter((p) => p.piece === piece);
   const which = n < 0 ? copies.slice(-1) : copies.slice(0, n);
   if (!which.length) return;
@@ -268,6 +268,10 @@ async function pass(label, url, n) {
         ed.build.pointerUp();
       }, spot);
       await settled();
+      // (The test house, by its ID: the map has seated buildings of its own.)
+      await page.evaluate(() => {
+        window.__testHouse = window.__editor.doc.setPieces.at(-1).id;
+      });
       if (KINDS.includes('build'))
         await edit(
           'build',
@@ -292,7 +296,7 @@ async function pass(label, url, n) {
         const own = (await page.evaluate(() => window.__editor.doc.formatVersion)) >= 80;
         const asked = [kind, alone].filter((k) => k && KINDS.includes(k) && (own || (k !== 'one' && k !== 'save5')));
         if (!asked.length) continue;
-        const has = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.seat && p.ground === 'fit').length || 1);
+        const has = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.piece === window.__editor.placementOf(window.__testHouse).piece).length);
         const placed = await page.evaluate(placeCopies, [...spot, copies - has]);
         if (placed !== copies) console.log(`  (${label}: ${placed} copies placed of ${copies})`);
         await settled();
@@ -300,8 +304,7 @@ async function pass(label, url, n) {
         await settled();
         await page.evaluate(() => {
           const ed = window.__editor;
-          const p = ed.doc.setPieces.find((q) => q.seat && q.ground === 'fit');
-          ed.designer.open(ed.pieceDef(p.piece));
+          ed.designer.open(ed.pieceDef(ed.placementOf(window.__testHouse).piece));
         });
         await settled();
         const bay = await page.evaluate(() => {

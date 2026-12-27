@@ -7,7 +7,8 @@ For lane A, who own `packages/shared/src/map/settle.ts`, from the campus session
 own: the ground made a second time is the same; of 7,675 ways between starts, on the bots' mesh, none is lost before or after.
 202 are more than a metre longer or shorter: mostly shorter, on Diamond Park (77 of 270 by more than 5 m: into the sunken paths
 in the middle, which a person couldn't enter there without a jump either), Cinder Foundry (18) and Iron Coast (22); St.
-Jasper's by at most 2.8 m.
+Jasper's by at most 2.8 m. Two equal builds with it, on Iron Maw, six walks: host and guest agree to the millimetre, no
+correction (docs/verify/2026-12-27-only-this-copy says how that was tried). Two different versions don't play together any more.
 
 ## What is wrong
 
