@@ -14,7 +14,7 @@ import { botsWords, setupFoot, setupTabs, sizeWords, startButton, UPRIGHT, type 
  */
 
 export interface MatchSetupOptions extends HeaderOptions {
-  character: { name: string; picture: Promise<string>; open(): void };
+  character: { name: string; picture: Promise<string>; meanwhile?: string; open(): void };
   tabs: readonly { id: SetupTab; label: string; pane: string }[];
   /** The tab that is open, and opening another. */
   tab(): SetupTab;
@@ -251,7 +251,7 @@ const byWord = (name: string): string => name.replace(/^(?:(?:The|Ser|El|King|Co
 
 /** Who you play as: a small card that opens Character Select. */
 function character(c: MatchSetupOptions['character']): HTMLElement {
-  const b = el('button', { type: 'button', class: 'd-char', id: 'setup-character', title: `Character: ${c.name}. Pick another` }, portrait(c.picture), el('span', {}, el('small', { textContent: 'Character' }), el('b', { textContent: byWord(c.name) })), sign('on'));
+  const b = el('button', { type: 'button', class: 'd-char', id: 'setup-character', title: `Character: ${c.name}. Pick another` }, portrait(c.picture, undefined, c.meanwhile), el('span', {}, el('small', { textContent: 'Character' }), el('b', { textContent: byWord(c.name) })), sign('on'));
   b.setAttribute('aria-label', `Character: ${c.name}. Pick another`);
   b.addEventListener('click', () => c.open());
   return b;
