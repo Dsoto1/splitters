@@ -1,5 +1,5 @@
 {
-  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the painting's own file; `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
   "packs": {
     "astra-character-art": {
       "id": "astra-character-art",
@@ -17,6 +17,15 @@
       "url": "https://github.com/Dsoto1/splitters/tree/d959f46593ddbe86fdcd32f62c0c6b4079a045a3/docs/handoffs/ziggy",
       "license": "Owned",
       "licenseFile": "assets-src/astra-ziggy/License.txt",
+      "retrieved": "2026-12-27"
+    },
+    "astra-paintings": {
+      "id": "astra-paintings",
+      "title": "Tile Trigger character paintings: everyone else",
+      "creator": "Astra (GPT), for the owner, with OpenAI image generation (approved by the owner, 2026-12-27)",
+      "url": "https://github.com/Dsoto1/splitters/tree/dce263d5744ac3653a9388b98b73411551f600ab/docs/handoffs/character-portraits",
+      "license": "Owned",
+      "licenseFile": "assets-src/astra-paintings/License.txt",
       "retrieved": "2026-12-27"
     }
   },
@@ -133,6 +142,202 @@
       "grid": [71.62, 3.75, 303],
       "backdrop": [95.65, 34.99, 191],
       "phone": [99.92, 0.82, 193]
+    },
+    "core.abe": {
+      "pack": "astra-paintings",
+      "sha256": "97977f47ff58dea5bfab317cf1c04e81d066c5586dad63b64fafce49d9bc0092",
+      "grid": [28.22, 11.2, 386],
+      "backdrop": [32.49, 18.82, 258],
+      "phone": [36.31, 8.99, 245]
+    },
+    "core.apexscrapper": {
+      "pack": "astra-paintings",
+      "sha256": "a5ad770e6c457e22ecbd96483b6968d8b10a9862819ea974e222c022df48b408",
+      "grid": [52.65, 2.66, 343],
+      "backdrop": [73, 0, 180],
+      "phone": [77, 0, 190]
+    },
+    "core.badgeragent": {
+      "pack": "astra-paintings",
+      "sha256": "e5e519c64a0c2515005db1e2597407a256d2d5f0f011f00cc54cd84384769594",
+      "grid": [35.41, 43.31, 205],
+      "backdrop": [54.95, 100, 152],
+      "phone": [64.22, 98.63, 156]
+    },
+    "core.cheetah": {
+      "pack": "astra-paintings",
+      "sha256": "25fad498b815a372f3a808532b223e6a03f11aef107802d66ca1fdc42513b692",
+      "grid": [76.29, 25.52, 354],
+      "backdrop": [96.47, 38.35, 219],
+      "phone": [100, 27.53, 205]
+    },
+    "core.coachtortoise_future": {
+      "pack": "astra-paintings",
+      "sha256": "677f2401b3898b32008dd023b8139b8654418675700ef75f9aed4aa2969f6d45",
+      "grid": [71.73, 46.61, 334],
+      "backdrop": [86.39, 64.69, 237],
+      "phone": [91.5, 59.95, 228]
+    },
+    "core.darkastronaut": {
+      "pack": "astra-paintings",
+      "sha256": "996d78fa81b3d44fb0894d971f09d16a230e302fdc308ed8abc0324e792fb4f8",
+      "grid": [0, 0, 376],
+      "backdrop": [0, 2.45, 247],
+      "phone": [0.7, 0, 247]
+    },
+    "core.goblinwarlord": {
+      "pack": "astra-paintings",
+      "sha256": "c340e0073bfb9f0af97a70f693beee4af5499a5add82726e17104b537c737762",
+      "grid": [77.33, 11.43, 360],
+      "backdrop": [100, 20.24, 211],
+      "phone": [100, 10.31, 215]
+    },
+    "core.grizzelda": {
+      "pack": "astra-paintings",
+      "sha256": "b21595c27f03d0c7b263373d71a89f3f5bfed80bf8a56b2fd0f78845c26ea475",
+      "grid": [58.63, 42.72, 281],
+      "backdrop": [82, 92, 168],
+      "phone": [87.92, 65.84, 178]
+    },
+    "core.karen": {
+      "pack": "astra-paintings",
+      "sha256": "552ede1e5fad3d11caf12a6d2a866ab3c3da17293935db6ef4522fcd6fbcc668",
+      "grid": [73.35, 20.84, 345],
+      "backdrop": [90.36, 38.69, 228],
+      "phone": [91.75, 26.62, 239]
+    },
+    "core.knight": {
+      "pack": "astra-paintings",
+      "sha256": "9f0033d7deb55dd1bb5d20e21f13b8c0b7d9b3f0031ecdc8bb353270ef4f3f2c",
+      "grid": [72.15, 0.56, 340],
+      "backdrop": [100, 0, 170],
+      "phone": [100, 0, 190]
+    },
+    "core.merc_gladiator": {
+      "pack": "astra-paintings",
+      "sha256": "f0c9b5f420dee742bbdab6348305bb34c240c6087674199ee6c944eb037ca8ae",
+      "grid": [69.14, 10.41, 305],
+      "backdrop": [86.25, 32.68, 214],
+      "phone": [91.56, 14.9, 209]
+    },
+    "core.merc_hunter": {
+      "pack": "astra-paintings",
+      "sha256": "37f858869a76013d2a0fe5e77352e23a6266df449bb8f18f89ab9dcfa935d686",
+      "grid": [65.26, 13.76, 341],
+      "backdrop": [82.24, 29.19, 215],
+      "phone": [84.96, 16.58, 221]
+    },
+    "core.merc_smuggler": {
+      "pack": "astra-paintings",
+      "sha256": "f27de9c5a52f619d7fd19ef7da5f67adb5094e82f5ef34154478ed784a470bc4",
+      "grid": [72.81, 0, 314],
+      "backdrop": [90.2, 16.5, 219],
+      "phone": [92.9, 0, 224]
+    },
+    "core.merc_wasteland": {
+      "pack": "astra-paintings",
+      "sha256": "4feb0bbe66b10a2c14d50b7be6cf5332b007a7dd15c4208b1269200d7b041df3",
+      "grid": [70.66, 2.67, 318],
+      "backdrop": [88.72, 26, 214],
+      "phone": [92.5, 3.51, 215]
+    },
+    "core.officeworker": {
+      "pack": "astra-paintings",
+      "sha256": "f09cc1de5678f41fac1c0fdcaff2700a64d023f5b0dca708364144970a308fae",
+      "grid": [73.69, 9.18, 288],
+      "backdrop": [100, 48.15, 171],
+      "phone": [100, 12.21, 190]
+    },
+    "core.ricochet_pearl": {
+      "pack": "astra-paintings",
+      "sha256": "dbe9899e92326f97044afefd235b50b87e2bae5980c53190da407f3d1804ec0e",
+      "grid": [72.6, 2.53, 250],
+      "backdrop": [100, 60.15, 166],
+      "phone": [100, 11.11, 179]
+    },
+    "core.salaryman": {
+      "pack": "astra-paintings",
+      "sha256": "fabb6512a7dc43ebd94c1bf92a6bc1f4560076b5ab2d8c41b0484cbee4dc5ee8",
+      "grid": [89.2, 12.58, 386],
+      "backdrop": [100, 25.1, 260],
+      "phone": [100, 16.23, 278]
+    },
+    "core.skeleton_civilwar": {
+      "pack": "astra-paintings",
+      "sha256": "99e9cb84892b6e86169e39d492de937abe1bbc710f6b1d5b3b7b68435c4438a3",
+      "grid": [84.68, 9.68, 374],
+      "backdrop": [100, 18.2, 189],
+      "phone": [100, 0, 191]
+    },
+    "core.skeletonbiker": {
+      "pack": "astra-paintings",
+      "sha256": "c9e26434294f60612e7abafbeae01eaf64dffaa37f5815b7d2ab751efd408e24",
+      "grid": [79.22, 3.27, 310],
+      "backdrop": [100, 28.94, 199],
+      "phone": [100, 0, 194]
+    },
+    "core.snikkit": {
+      "pack": "astra-paintings",
+      "sha256": "90272ddd5c077ecd9999023a8adfa50470cccd10e1dadcca0ebc4518c8768ad5",
+      "grid": [78.47, 22.85, 317],
+      "backdrop": [99.79, 46.62, 210],
+      "phone": [100, 30.71, 213]
+    },
+    "core.t350_disco": {
+      "pack": "astra-paintings",
+      "sha256": "3e773124b8e8ca70a72b7395c138f6bd55166a832b7dabccabd1100dd4094ed1",
+      "grid": [68.23, 0.74, 376],
+      "backdrop": [82.99, 13.39, 239],
+      "phone": [86.47, 0, 238]
+    },
+    "core.t350_lifeguard": {
+      "pack": "astra-paintings",
+      "sha256": "1645390525da76a8e37947f86c1f959a61d5f8010e34c16c97ed8301fbb55a8c",
+      "grid": [74.87, 0, 298],
+      "backdrop": [100, 17.54, 187],
+      "phone": [100, 0, 185]
+    },
+    "core.t350_suit": {
+      "pack": "astra-paintings",
+      "sha256": "102596fb1a32222f49f2884289e8d2820293bf795773d702b0fa62012ebc2967",
+      "grid": [70.95, 9.85, 350],
+      "backdrop": [85.82, 23.22, 238],
+      "phone": [88.8, 12.77, 240]
+    },
+    "core.t350_tourist": {
+      "pack": "astra-paintings",
+      "sha256": "c0430d8ccf88818e3efde6756261d1e85136f3a1bc8e4bb287984bc642a88d88",
+      "grid": [68.72, 1.56, 345],
+      "backdrop": [84.33, 14.43, 229],
+      "phone": [86.61, 2.45, 236]
+    },
+    "core.t350_tutu": {
+      "pack": "astra-paintings",
+      "sha256": "29d16d68ed6a54ab744a4577029ca0262748d3d4a062ca15dfd7d7fcd2b9311b",
+      "grid": [69.11, 7.48, 350],
+      "backdrop": [84.16, 17.29, 234],
+      "phone": [86.88, 9.57, 238]
+    },
+    "core.unclesam": {
+      "pack": "astra-paintings",
+      "sha256": "e4cba3188a27b5f15245582953ec34a52fb046ff5f65afd6e1513af5b8bac130",
+      "grid": [17.02, 19.63, 296],
+      "backdrop": [19.79, 37.26, 194],
+      "phone": [25.81, 21.42, 192]
+    },
+    "core.zombiesoldier1": {
+      "pack": "astra-paintings",
+      "sha256": "83e966ca8b76aa2ee8bb3c00c907a1fcaf7701787c7328d3e7ca0102f3a134f6",
+      "grid": [71.44, 11.2, 386],
+      "backdrop": [85.99, 21.23, 248],
+      "phone": [89.42, 12.11, 246]
+    },
+    "core.zombiesoldier2": {
+      "pack": "astra-paintings",
+      "sha256": "4d0245d6c013de61774b9b69beeb43c904680a99b3977922eef6fc4179e97e92",
+      "grid": [81.68, 6.22, 371],
+      "backdrop": [100, 15.11, 224],
+      "phone": [100, 4.76, 232]
     }
   }
 }
