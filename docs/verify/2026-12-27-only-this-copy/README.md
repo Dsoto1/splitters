@@ -39,6 +39,38 @@ The older host in the newer page's games list: "Host on an older version", its b
 
 ![The refusal both ways, and the games list](versions.jpg)
 
+## What an edit costs
+
+St. Jasper's in MapMaker, main 85e55854a against this branch (b54a1a0a3), the page's script slowed 2.5 times (about GitHub's
+machines), `tools/perf/mapmaker-compare.mjs`, 4 passes of 6, in turn, nothing heavy beside it. The time to redraw after the step
+was undone or done again, in ms, the middle one of 24 (of the 10th to the 90th in a hundred):
+
+| Step | Main | This branch |
+|---|---|---|
+| An opening put on a one-bay house | 194 (165 to 247) | 197 (153 to 276) |
+| The designer's Save, one copy | 242 (205 to 351) | 248 (202 to 346) |
+| The designer's Save, ten copies | 424 (359 to 631) | 449 (364 to 605) |
+| **A wall of one of the ten copies alone** | (not there) | **153** (141 to 229) |
+| **The Save with five of the ten different** | (not there) | **432** (368 to 532) |
+
+**The limit is 600 ms for the Save with ten copies; both are under it.** One copy's change costs less than a Save with one copy.
+
+**The gate in CI will show a higher Save from here on, and that is the gate:** since St. Jasper's got seated buildings of its own
+(26 December) `mapmaker-times.mjs` took the first of those for its test house, which has one copy. It saves its own ten again. On
+this machine, slowed as above, main's own number with ten copies is 424 ms, against 242 with one.
+
+A map of 100 linked copies (a hall bay of 12 by 8 m, two storeys), all alike and all different (three walls or openings of its
+own each, no two the same); slowed the same way, two runs each:
+
+| | All alike | All different |
+|---|---|---|
+| Opened | 10.0 s | 11.0 s |
+| One copy's wall changed | 171 ms | 156 ms |
+| The Save, all 100 redrawn | 824 ms | 1,058 ms |
+
+There is no limit set for 100 copies; the Save of so many takes about a second on a slow machine. The file is 126 KB, 18 more
+than with all alike.
+
 ## Not tried by hand
 
 A host that loads its next map, or a guest whose line drops, between two versions: unit tests only (rejoinPolicy.test.ts). A real
