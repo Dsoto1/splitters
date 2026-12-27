@@ -178,6 +178,7 @@ export * from './editor/structures.ts';
 export * from './editor/repeat.ts';
 export * from './editor/ownChanges.ts';
 export * from './editor/ownCopy.ts';
+export * from './editor/copyDifferences.ts';
 export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
 export * from './map/doorSills.ts';

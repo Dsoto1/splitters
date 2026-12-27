@@ -85,6 +85,7 @@ import {
   DEFAULT_GROUND,
   DEFAULT_SEAT,
   GROUND_LABELS,
+  ROLE_LABELS,
   bakeGroundCommand,
   copyRowText,
   groundCommand,
@@ -122,7 +123,7 @@ import {
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
-import { PIECE_PART_KINDS, ROLE_LABELS, rolesUsed } from './editorParts.ts';
+import { PIECE_PART_KINDS, rolesUsed } from './editorParts.ts';
 import { definitionEditRows } from './setPieceDefEdit.ts';
 import { type PieceOutline } from './editorView.ts';
 import { buildingBays } from './footprintOutline.ts';
