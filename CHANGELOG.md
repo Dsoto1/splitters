@@ -12,7 +12,6 @@ made only on a commit that passed CI on a check branch.
 - MapMaker's Problems list reads the front door of a house on a hill as well: one that lies under the earth, or too high to walk in at.
 - MapMaker: a house built on a hill gets its base and its steps with a Plinth; before, it went up with nothing under it and nobody could walk in.
 - MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house. While it is drawn, the card says that it stands on the ground there.
-- MapMaker: a map with many lamps goes to another level quicker (St. Jasper's, one level up for the first time: 2.7 seconds instead of 4.5 on the machine it was measured on).
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
