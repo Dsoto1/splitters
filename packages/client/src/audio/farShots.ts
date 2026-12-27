@@ -2,6 +2,7 @@ import type { Vec3, WeaponDefinition } from '@tiletrigger/shared';
 import type { AudioSystem, PlayOptions, SoundId } from './audio.ts';
 import { NoRepeat, SPEED_OF_SOUND } from './explosionLayers.ts';
 import { ROOM, type RoomSize } from './roomEcho.ts';
+import type { Outside } from './surroundings.ts';
 
 /**
  * Other people's gunfire at a distance (docs/AUDIO.md "Gunfire from afar"; sound pass 3, owner 2026-11-29 and
@@ -108,7 +109,7 @@ const blank = (): Waiting => ({ id: '', far: null, x: 0, y: 0, z: 0, gain: 1, ra
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /** How much of a shot is sent to the echo outside, `dist` m off: a slap in the street, a roll in the hills, more of it the farther (the direct sound fades, the echo comes from everywhere). */
-export function outsideSend(where: 'street' | 'hills', dist: number): number {
+export function outsideSend(where: Exclude<Outside, 'open'>, dist: number): number {
   const f = clamp01((dist - 15) / 135);
   return where === 'street' ? 0.02 + 0.05 * f : 0.012 + 0.063 * f;
 }
@@ -128,7 +129,7 @@ export class FarShots {
     private readonly audio: AudioSystem,
     /** The room a gun is in (null: outdoors), and outdoors what stands round it. */
     private readonly roomAt: (at: Vec3) => RoomSize | null,
-    private readonly outside: (at: Vec3) => 'open' | 'street' | 'hills',
+    private readonly outside: (at: Vec3) => Outside,
     random: () => number = Math.random,
   ) {
     this.takes = { light: new NoRepeat(FAR_TAKES.light, random), rifle: new NoRepeat(FAR_TAKES.rifle, random), heavy: new NoRepeat(FAR_TAKES.heavy, random) };
@@ -153,7 +154,7 @@ export class FarShots {
     Object.assign(w, r);
     w.dist = dist;
     w.due = now + wait;
-    // (What is round it is looked up while it is on its way: surroundings.ts probes one place a frame.)
+    // (What stands round it is looked up while it is on its way: surroundings.ts probes one place at a time.)
     if (!this.roomAt(this.put(r))) this.outside(this.at);
   }
 

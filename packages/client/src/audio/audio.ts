@@ -227,6 +227,7 @@ export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = '
   const dark = shape.dark ?? 0;
   for (let c = 0; c < 2; c++) {
     const ch = out[c]!;
+    const back = shape.returns ? returnLevels(shape.returns, n, rate, c * 4) : null;
     let lp = 0;
     for (let i = 0; i < n; i++) {
       const v = rnd();
@@ -235,10 +236,9 @@ export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = '
       lp = lp * k + v * (1 - k);
       const s = shape.darken ? lp / Math.sqrt(Math.max(0.01, (1 - k) / (1 + k))) : v;
       let level = Math.exp((-6.9 * i) / n) * 0.35 * (shape.tail ?? 1) * Math.min(1, i / (rate * shape.onset));
-      if (shape.returns) {
-        // (Each a little later in one ear than in the other.)
-        const ms = (i / rate) * 1000 - c * 4;
-        for (const [at, g, rise, fall] of shape.returns) if (ms > at) level += g * 0.35 * Math.min(1, (ms - at) / rise) * Math.exp((at - ms) / fall);
+      if (back) {
+        const j = Math.floor(i / RETURN_STEP);
+        level += back[j]! + (back[j + 1]! - back[j]!) * (i / RETURN_STEP - j);
       }
       ch[i] = s * level;
     }
@@ -257,6 +257,20 @@ export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = '
     for (const v of out[0]) e += v * v;
     const k = Math.sqrt(smallEnergy / e);
     for (const ch of out) for (let i = 0; i < n; i++) ch[i] = ch[i]! * k;
+  }
+  return out;
+}
+
+/** Samples between two levels of the whole returns: they change over milliseconds, so not worked out for each. */
+const RETURN_STEP = 12;
+/** An echo's whole returns as levels, one every RETURN_STEP samples, `late` ms later (one ear hears them a little after the other). */
+function returnLevels(returns: NonNullable<EchoShape['returns']>, n: number, rate: number, late: number): Float32Array {
+  const out = new Float32Array(Math.ceil(n / RETURN_STEP) + 2);
+  for (const [at, g, rise, fall] of returns) {
+    for (let j = 0; j < out.length; j++) {
+      const ms = ((j * RETURN_STEP) / rate) * 1000 - late - at;
+      if (ms > 0) out[j]! += g * 0.35 * Math.min(1, ms / rise) * Math.exp(-ms / fall);
+    }
   }
   return out;
 }
@@ -341,9 +355,9 @@ export class AudioSystem {
   private musicVolume = 0.5;
   private announcerVolume = 1;
   private musicBus: GainNode | null = null;
-  /** The echoes (convolvers into the master), one each for the app: a small and a large room (audio/roomEcho.ts), a street and hills (far gunfire; made when first asked for). */
+  /** The echoes (convolvers into the master), one each for the app: a small and a large room (audio/roomEcho.ts), a street and hills (far gunfire; made for the first match: prepareOutside). */
   private readonly echoBus: Record<EchoPlace, AudioNode | null> = { small: null, large: null, street: null, hills: null };
-  private readonly echoAsked = new Set<EchoPlace>();
+  private outside = false;
   /**
    * Interiors (audio/roomEcho.ts): the echo a sound takes when its PlayOptions don't say, from its id and where it is
    * (undefined: yours, at the listener); null for none. Set by the match (SessionAudio); null: no echo.
@@ -386,6 +400,7 @@ export class AudioSystem {
       this.announcerBus.connect(this.master);
       this.makeEcho('small');
       this.makeEcho('large');
+      if (this.outside) this.prepareOutside();
       void this.load();
       for (const f of this.unlockListeners.splice(0)) f();
     }
@@ -406,14 +421,11 @@ export class AudioSystem {
     this.echoBus[place] = conv;
   }
 
-  /** A place's echo (null: none yet). The rooms' are there from the start; the street's and the hills' are made after the frame that first asks for one, a few ms once. */
-  private echoOf(place: EchoPlace): AudioNode | null {
-    const bus = this.echoBus[place];
-    if (!bus && this.ctx && (place === 'street' || place === 'hills') && !this.echoAsked.has(place)) {
-      this.echoAsked.add(place);
-      setTimeout(() => this.makeEcho(place), 0);
-    }
-    return bus;
+  /** The echoes outdoors, for a match (SessionAudio.setMap, behind the loading screen): some 10 ms of work, once for the app. */
+  prepareOutside(): void {
+    this.outside = true;
+    if (!this.ctx) return;
+    for (const place of ['street', 'hills'] as const) if (!this.echoBus[place]) this.makeEcho(place);
   }
 
   /** Run `f` once audio is unlocked (now, if it already is): the music starts on the first click or key. */
@@ -756,7 +768,7 @@ export class AudioSystem {
         echo = ROOM.send[r] * share;
       }
     }
-    const bus = echo > 0 ? this.echoOf(room) : null;
+    const bus = echo > 0 ? this.echoBus[room] : null;
     if (bus) {
       send = ctx.createGain();
       send.gain.value = Math.min(1, echo);

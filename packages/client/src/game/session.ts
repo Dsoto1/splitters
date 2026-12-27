@@ -320,6 +320,7 @@ import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
+import { Surroundings } from '../audio/surroundings.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
@@ -587,6 +588,8 @@ export class GameSession {
   /** Tests: hear the room from here instead of from the camera (the e2e flow walks the ear in and out of a room). */
   roomEar: Vec3 | null = null;
   private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
+  /** What a gun outdoors echoes off, by place (audio/surroundings.ts). */
+  private readonly surroundings = new Surroundings((from, dir, max) => this.view.raycastLevel(from, dir, max));
   /** The day cycle's start hour (null: no cycle) and whether its bed is the night's now (null: no cycle). */
   private dayStart: number | null = null;
   private ambienceDark: boolean | null = null;
@@ -1685,6 +1688,7 @@ export class GameSession {
     // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
     // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
     this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
+    this.sfx.outsideAt = (at) => this.surroundings.at(at, performance.now());
     this.opts.audio.roomEcho = (_id, at) => {
       if (!at) return this.listenerRoom.size;
       // (Near the ear that hears it: on a shared screen, the nearest local player's.)
@@ -3375,6 +3379,7 @@ export class GameSession {
         this.ambienceDark = this.dayStart !== null ? cricketsAt(this.dayStart) : null;
         this.ambience = new AmbienceBed(this.opts.audio, this.dayStart !== null ? { ...loaded.map, timeOfDay: this.dayStart } : loaded.map);
         this.rooms.clear();
+        this.surroundings.clear(resolveBackdrop(loaded.map).scenery);
         this.listenerRoom.reset();
         for (const r of this.seatRooms) r.reset();
         if (typeof this.opts.audio.want === 'function') {

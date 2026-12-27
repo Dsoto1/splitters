@@ -11,6 +11,7 @@ import { activeSoundIds } from './loopAudio.ts';
 import { shieldWearSound } from './shieldWear.ts';
 import { ExplosionVoice } from '../audio/explosionLayers.ts';
 import { FAR_TAKE_IDS, FarShots, farGunFor } from '../audio/farShots.ts';
+import type { Outside } from '../audio/surroundings.ts';
 import { smallSplash, splashSpecOf } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -301,7 +302,7 @@ export class SessionAudio {
   roomAt: (at: Vec3) => RoomSize | null = () => null;
 
   /** What a gun outdoors at `at` echoes off: a street's house fronts, hills, or nothing (audio/surroundings.ts, from the view's level). */
-  outsideAt: (at: Vec3) => 'open' | 'street' | 'hills' = () => 'open';
+  outsideAt: (at: Vec3) => Outside = () => 'open';
 
   /** Everyone else's gunfire: as late, as dull and as far off as they are (audio/farShots.ts). */
   private readonly far: FarShots;
@@ -388,6 +389,7 @@ export class SessionAudio {
 
   setMap(doc: MapDocument): void {
     this.far.clear();
+    this.audio.prepareOutside?.();
     this.entities = doc.entities;
     this.doc = doc;
     // Electric fences hum: the border's, and placed ones that are always on.

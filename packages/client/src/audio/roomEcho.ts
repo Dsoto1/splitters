@@ -119,8 +119,8 @@ export function indoorStep(level: number, inside: boolean, dt: number): number {
   return inside ? Math.min(1, level + step) : Math.max(0, level - step);
 }
 
-/** A ray cast into the level's static shapes (the effects world's): the distance, and the level box hit if it was one (not terrain or a tree). */
-export type LevelRay = (from: Vec3, dir: Vec3, maxDist: number) => { dist: number; box?: unknown } | null;
+/** A ray cast into the level's static shapes (the effects world's): the distance, and the level box hit if it was one (not terrain or a tree), or a tree's or a rock's surface. */
+export type LevelRay = (from: Vec3, dir: Vec3, maxDist: number) => { dist: number; box?: unknown; surface?: unknown } | null;
 
 const UP: Vec3 = { x: 0, y: 1, z: 0 };
 /** Eight level directions, in opposite pairs (0 and 4, 1 and 5, …). */
