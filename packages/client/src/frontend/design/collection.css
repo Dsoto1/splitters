@@ -53,7 +53,7 @@
 #menu .tt-design .char-sec:not([hidden]) ~ .char-sec > .char-sec-head { display: flex; }
 #menu .tt-design .char-sec-head::before { content: none; }
 #menu .tt-design .char-sec-head::after { content: ''; order: 1; flex: 1; height: 1px; background: rgb(45 58 78 / var(--d-line)); }
-#menu .tt-design .char-sec-head b { order: 2; font: inherit; letter-spacing: 0.046em; color: var(--d-text); } /* (bright: on a wide screen it lies on the painting) */
+#menu .tt-design .char-sec-head b { order: 2; font: inherit; letter-spacing: 0.046em; color: var(--d-text); text-shadow: var(--c-halo); } /* (bright: on a wide screen it lies on the painting) */
 #menu .tt-design .char-empty { margin: calc(var(--u) * 26) 0; font: 600 max(var(--d-min), calc(var(--u) * 21)) / 1.3 var(--d-body); color: var(--d-quiet); }
 
 /* One of them: on a coloured ground (three in turn) or their own painting, a shade under the name, a corner cut. */
@@ -130,12 +130,12 @@
   #menu .tt-design .painted .c-art {
     inset: 0 0 auto auto; width: 100vw; height: calc(var(--p) * 900); aspect-ratio: auto;
     --c-from: max(0px, 100vw - var(--p) * 1540); --c-over: calc(var(--c-end) - var(--c-from));
-    -webkit-mask: linear-gradient(90deg, transparent var(--c-from), rgb(0 0 0 / 0.05) calc(var(--c-from) + var(--c-over) * 0.25), rgb(0 0 0 / 0.14) calc(var(--c-from) + var(--c-over) * 0.45), rgb(0 0 0 / 0.3) calc(var(--c-from) + var(--c-over) * 0.65), rgb(0 0 0 / 0.54) calc(var(--c-from) + var(--c-over) * 0.85), rgb(0 0 0 / 0.75) var(--c-end), rgb(0 0 0 / 0.93) calc(var(--c-end) + var(--p) * 60), #000 calc(var(--c-end) + var(--p) * 120));
-    mask: linear-gradient(90deg, transparent var(--c-from), rgb(0 0 0 / 0.05) calc(var(--c-from) + var(--c-over) * 0.25), rgb(0 0 0 / 0.14) calc(var(--c-from) + var(--c-over) * 0.45), rgb(0 0 0 / 0.3) calc(var(--c-from) + var(--c-over) * 0.65), rgb(0 0 0 / 0.54) calc(var(--c-from) + var(--c-over) * 0.85), rgb(0 0 0 / 0.75) var(--c-end), rgb(0 0 0 / 0.93) calc(var(--c-end) + var(--p) * 60), #000 calc(var(--c-end) + var(--p) * 120));
+    -webkit-mask: linear-gradient(90deg, transparent var(--c-from), rgb(0 0 0 / 0.05) calc(var(--c-from) + var(--c-over) * 0.25), rgb(0 0 0 / 0.14) calc(var(--c-from) + var(--c-over) * 0.45), rgb(0 0 0 / 0.3) calc(var(--c-from) + var(--c-over) * 0.65), rgb(0 0 0 / 0.5) calc(var(--c-from) + var(--c-over) * 0.85), rgb(0 0 0 / 0.68) var(--c-end), rgb(0 0 0 / 0.9) calc(var(--c-end) + var(--p) * 65), #000 calc(var(--c-end) + var(--p) * 130));
+    mask: linear-gradient(90deg, transparent var(--c-from), rgb(0 0 0 / 0.05) calc(var(--c-from) + var(--c-over) * 0.25), rgb(0 0 0 / 0.14) calc(var(--c-from) + var(--c-over) * 0.45), rgb(0 0 0 / 0.3) calc(var(--c-from) + var(--c-over) * 0.65), rgb(0 0 0 / 0.5) calc(var(--c-from) + var(--c-over) * 0.85), rgb(0 0 0 / 0.68) var(--c-end), rgb(0 0 0 / 0.9) calc(var(--c-end) + var(--p) * 65), #000 calc(var(--c-end) + var(--p) * 130));
   }
   #menu .tt-design .painted .c-paint {
     background: right calc(var(--p) * var(--c-r)) top calc(var(--p) * var(--c-cut-top) * -1) / calc(var(--p) * var(--c-w)) auto no-repeat;
-    --c-right: linear-gradient(270deg, transparent calc(var(--p) * var(--c-r)), rgb(0 0 0 / 0.2) calc(var(--p) * (var(--c-r) + 95)), #000 calc(var(--p) * 482));
+    --c-right: linear-gradient(270deg, transparent calc(var(--p) * var(--c-r)), rgb(0 0 0 / 0.2) calc(var(--p) * (var(--c-r) + 60)), #000 calc(var(--p) * 482));
     --c-foot: linear-gradient(180deg, #000 calc(var(--p) * (285 + var(--c-sink))), rgb(0 0 0 / 0.72) calc(var(--p) * (381 + var(--c-sink))), rgb(0 0 0 / 0.555) calc(var(--p) * (442 + var(--c-sink))), rgb(0 0 0 / 0.29) calc(var(--p) * (506 + var(--c-sink))), rgb(0 0 0 / 0.085) calc(var(--p) * (556 + var(--c-sink))), rgb(0 0 0 / 0.03) calc(var(--p) * (630 + var(--c-sink))), transparent calc(var(--p) * (712 + var(--c-sink))));
     -webkit-mask: var(--c-right), var(--c-foot); -webkit-mask-composite: source-in; mask: var(--c-right), var(--c-foot); mask-composite: intersect;
   }

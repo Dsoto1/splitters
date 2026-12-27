@@ -119,7 +119,7 @@ function faceEnd(manifest, lock, look) {
  * right edge is from the window's, how much of its top is cut. One rule for all: as large as on Home (1600, a window's width), the face where the
  * room between the list and the figure is; the painting ends behind the figure if it must, and is larger only where even so the face would meet it.
  */
-export const STAGE = { width: 1600, face: 620, near: 545, end: [-60, 200], head: 28, cut: 60 };
+export const STAGE = { width: 1600, face: 590, near: 450, end: [-60, 180], head: 28, cut: 60 };
 function stageOf(manifest, lock, look) {
   const f = lock.files.find((g) => g.file === fileOf(look, 'backdrop'));
   if (!f) return [STAGE.width, 0, 0];
