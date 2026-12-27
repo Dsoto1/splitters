@@ -13,7 +13,7 @@ async function start(b, held) {
   await p.addInitScript(([map, bots, preset]) => { localStorage.setItem('tiletrigger.graphics', preset); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('cs.bodies', 'stay'); localStorage.setItem('cs.arcade', JSON.stringify({ map, mode: 'core.tdm', bots: +bots, skill: 'normal', scoreLimit: 5000, minutes: 240 })); }, [map, bots, preset]);
   await p.goto(`http://127.0.0.1:${srv.address().port}/?test=1&god=1&name=Tester`);
   await p.waitForSelector('#nav-play'); await p.click('#nav-play'); await p.waitForTimeout(3000); await p.click('#arcade-start');
-  await p.waitForFunction((m) => window.__cs?.phase?.() === 'playing' && window.__cs.map === m && window.__match, map);
+  await p.waitForFunction((m) => window.__cs?.phase?.() === 'playing' && window.__cs.map === m && !!window.__match, map);
   await p.evaluate(() => {
     const v = window.__cs.view, sc = v.scene, M = window.__match, H = (window.__h = { f: 0, bad: {}, two: {}, late: 0, was: new Map(), bodyLate: 0, noBody: new Set() });
     H.bots = () => M.combatants().filter((c) => c.slot !== window.__cs.slot);
