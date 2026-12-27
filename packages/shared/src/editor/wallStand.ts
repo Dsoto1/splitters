@@ -150,6 +150,14 @@ function footOf(hit: SurfaceHit, dir: Vec3, boxes: readonly WorldBox[], ground: 
   return foot && hit.point.y - foot.y >= HIGH ? { x, y: foot.y, z } : null;
 }
 
+/** What is built among some boxes (no loose props), once per list: the pointer asks at every move. */
+const builtOf = new WeakMap<readonly WorldBox[], readonly WorldBox[]>();
+function builtAmong(boxes: readonly WorldBox[]): readonly WorldBox[] {
+  let built = builtOf.get(boxes);
+  if (!built) builtOf.set(boxes, (built = boxes.filter((b) => b.kind !== 'prop')));
+  return built;
+}
+
 /** Where something dropped under the pointer's ray stands, and what on (`sourceId`: null, the ground). */
 export interface StandDrop extends Stand {
   on: Rest['on'];
@@ -168,7 +176,7 @@ export function standDrop(origin: Vec3, dir: Vec3, boxes: readonly WorldBox[], g
   let { x, z } = hit.point;
   let y = hit.point.y;
   let from = boxes;
-  const built = boxes.filter((b) => b.kind !== 'prop');
+  const built = builtAmong(boxes);
   const wall = opts.walls === false ? null : footOf(hit, dir, built, ground);
   if (wall) [x, y, z, from] = [wall.x, wall.y, wall.z, built];
   else if (hit.on === 'side') {
@@ -180,7 +188,7 @@ export function standDrop(origin: Vec3, dir: Vec3, boxes: readonly WorldBox[], g
     if (!foot) return null;
     y = foot.y;
   }
-  const stand = standWhere(opts.walls === false ? [] : boxes, [x, y, z], frame, opts);
+  const stand = standWhere(opts.walls === false ? [] : built, [x, y, z], frame, opts);
   const rest = restUnder(from, ground, stand.position[0], stand.position[2], y + FOOT);
   if (!rest) return null;
   return { ...stand, position: [stand.position[0], rest.y, stand.position[2]], on: rest.on, sourceId: rest.sourceId, hit };
