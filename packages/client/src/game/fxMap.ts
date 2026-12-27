@@ -126,10 +126,10 @@ export function surfaceOfFace(box: WorldBox | null | undefined, normal: Vec3, at
 /** What a map's rooms are made of, for their echo (audio/roomEcho.ts): what a level ray struck, and the water in it. */
 export function roomLook(map: SurfaceMap, liquids: readonly LiquidBox[]): RoomLook {
   return {
-    stone: (hit, from, dir) => {
+    wall: (hit, from, dir) => {
       const h = hit as { dist: number; normal: Vec3; box?: WorldBox; surface?: Surface };
       const s = h.surface ?? surfaceOfFace(h.box, h.normal, { x: from.x + dir.x * h.dist, y: from.y + dir.y * h.dist, z: from.z + dir.z * h.dist }, map);
-      return s === 'stone' || s === 'rock';
+      return s === 'stone' || s === 'rock' ? 'stone' : s === 'glass' ? 'glass' : 'other';
     },
     water: liquids.filter((l) => l.liquid === 'water'),
   };

@@ -55,6 +55,9 @@ export const BIRDS = {
   weather: 0.35,
 } as const;
 
+/** Every sound a map's own things can play (`lazy` in content/sounds.json: loaded with a map that has them). */
+export const MAP_SOUND_IDS: readonly string[] = [CLOCK.sound, FLAG.sound, ...BIRDS.sounds];
+
 /** What is left of them under a roof. */
 const INDOORS_LEFT = 0.25;
 
@@ -117,7 +120,8 @@ export class MapSounds {
     this.loops = new LoopSet(audio);
     this.clocks = clocksOf(map.entities);
     this.flags = flagsOf(map.entities);
-    const bed = ambienceFor(map);
+    // (The day's bed: at night, or in a day cycle's, they only keep quiet.)
+    const bed = ambienceFor({ ambience: map.ambience, classicStructure: map.classicStructure, backdrop: map.backdrop, timeOfDay: 12 });
     this.trees = bed && BIRDS.beds.has(bed) ? treetopsOf(map.entities) : [];
   }
 

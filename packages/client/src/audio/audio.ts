@@ -223,7 +223,7 @@ export const ECHO_SHAPES: Readonly<Record<EchoPlace, EchoShape>> = {
   // Far walls and a high ceiling: sparse early reflections 29-131 ms, a 1.8 s tail that loses its top end as it dies.
   large: { seconds: 1.8, early: [[29, 0.45], [47, 0.38], [71, 0.33], [97, 0.28], [131, 0.22]], onset: 0.03, darken: 0.85 },
   // Bare stone and a high vault: reflections 37-211 ms apart, a warm tail that takes its time to build and rings for 3.2 s, its top end going first.
-  nave: { seconds: 3.2, early: [[37, 0.4], [61, 0.36], [89, 0.32], [127, 0.28], [167, 0.24], [211, 0.18]], onset: 0.06, dark: 0.55, darken: 0.9 },
+  nave: { seconds: 3.2, early: [[37, 0.4], [61, 0.36], [89, 0.32], [127, 0.28], [167, 0.24], [211, 0.18]], onset: 0.06, dark: 0.7, darken: 0.96 },
   // Tiles and water: a thick cluster of bright reflections 9-67 ms, the slap back and forth between the walls every 73 ms, a 2 s tail that stays bright.
   pool: { seconds: 2, early: [[9, 0.5], [17, 0.46], [26, 0.42], [38, 0.36], [52, 0.3], [67, 0.26]], onset: 0.015, dark: 0.1, darken: 0.5, returns: [[73, 0.5, 1, 9], [146, 0.36, 2, 11], [219, 0.26, 2, 13], [292, 0.18, 3, 15]] },
   // House fronts either side: a slap off the nearest, then the next ones down the street, 90-330 ms, over a thin tail.

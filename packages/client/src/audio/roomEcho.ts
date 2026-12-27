@@ -39,8 +39,8 @@ export const ROOM = {
   /** A roof this high (m) over the point (a head, a muzzle: a room about 6.5 m tall), or a room this wide across, rings in the large echo. */
   largeHeight: 5,
   largeSpan: 14,
-  /** A large room of stone rings like a chapel when its ceiling is this high (m over the point) somewhere within this far (m), and at least this share of its walls is stone. */
-  naveHeight: 7,
+  /** A large room of stone rings like a chapel when it is this high (m, floor to ceiling) here or somewhere within this far (m), and at least this share of its walls (its windows apart) is stone. */
+  naveHeight: 9,
   naveOut: 8,
   naveStone: 0.6,
   /** Water under the same roof, in sight and no farther than this (m) out, and this much above or below the point: a pool hall. */
@@ -144,13 +144,14 @@ export interface LevelHit {
   surface?: unknown;
 }
 
-/** What a map's rooms are made of (game/fxMap.ts roomLook): whether a level ray struck stone, and the map's water. */
+/** What a map's rooms are made of (game/fxMap.ts roomLook): what a level ray struck, and the map's water. */
 export interface RoomLook {
-  stone(hit: LevelHit, from: Vec3, dir: Vec3): boolean;
+  wall(hit: LevelHit, from: Vec3, dir: Vec3): 'stone' | 'glass' | 'other';
   water: readonly LiquidBox[];
 }
 
 const UP: Vec3 = { x: 0, y: 1, z: 0 };
+const DOWN: Vec3 = { x: 0, y: -1, z: 0 };
 /** Eight level directions, in opposite pairs (0 and 4, 1 and 5, …). */
 const AROUND: readonly Vec3[] = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos((i * Math.PI) / 4), y: 0, z: Math.sin((i * Math.PI) / 4) }));
 const rays: (number | null)[] = new Array(8).fill(null);
@@ -181,32 +182,33 @@ export function probeRoom(cast: LevelRay, at: Vec3, look?: RoomLook | null): Roo
   });
   if (shape && look) {
     if (besidePool(cast, at, look.water)) shape.kind = 'pool';
-    else if (sizeOf(shape) === 'large' && naveOf(cast, { x: at.x, y, z: at.z }, up.dist + 0.2, look)) shape.kind = 'nave';
+    else if (sizeOf(shape) === 'large' && naveOf(cast, { x: at.x, y, z: at.z }, look)) shape.kind = 'nave';
   }
   return shape;
 }
 
 /**
  * A high hall of stone (a chapel, a crypt, a cavern), by the walls the probe just met (`walls`, `rays`) from `from`:
- * most of them stone, and the ceiling high over the point or a few steps out (under a chapel's gallery or side arches
- * you still stand in the chapel).
+ * most of them stone (glass says nothing: a chapel has windows, and so has an office tower), and high from floor to
+ * ceiling at the point or a few steps out (under a chapel's side arches or up on its gallery you are still in the chapel).
  */
-function naveOf(cast: LevelRay, from: Vec3, height: number, look: RoomLook): boolean {
+function naveOf(cast: LevelRay, from: Vec3, look: RoomLook): boolean {
   let met = 0;
   let stone = 0;
   for (let i = 0; i < 8; i++) {
     const hit = walls[i];
-    if (!hit) continue;
+    const of = hit ? look.wall(hit, from, AROUND[i]!) : 'glass';
+    if (of === 'glass') continue;
     met++;
-    if (look.stone(hit, from, AROUND[i]!)) stone++;
+    if (of === 'stone') stone++;
   }
-  if (!met || stone < met * ROOM.naveStone) return false;
-  if (height >= ROOM.naveHeight) return true;
-  for (let i = 0; i < 8; i++) {
-    const out = Math.min(ROOM.naveOut, (rays[i] ?? ROOM.reach) * 0.6);
-    const d = AROUND[i]!;
-    const over = cast({ x: from.x + d.x * out, y: from.y, z: from.z + d.z * out }, UP, ROOM.up);
-    if (over?.box && over.dist >= ROOM.naveHeight) return true;
+  if (stone < 3 || stone < met * ROOM.naveStone) return false;
+  for (let i = -1; i < 8; i++) {
+    const out = i < 0 ? 0 : Math.min(ROOM.naveOut, (rays[i] ?? ROOM.reach) * 0.6);
+    const d = AROUND[Math.max(0, i)]!;
+    const at = { x: from.x + d.x * out, y: from.y, z: from.z + d.z * out };
+    const over = cast(at, UP, ROOM.up);
+    if (over?.box && over.dist + (cast(at, DOWN, ROOM.up)?.dist ?? 0) >= ROOM.naveHeight) return true;
   }
   return false;
 }
