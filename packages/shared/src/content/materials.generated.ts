@@ -167,8 +167,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.pbr_limestone', displayName: 'Dressed Limestone', category: 'Stone', pattern: 'plain', base: '#c9b8a2', accent: '#c9b8a2', scale: 3, shine: 0.08, texture: 'Tiles139', surface: 'stone' },
   { id: 'core.pbr_white_marble', displayName: 'White Marble', category: 'Stone', pattern: 'plain', base: '#c9ccd2', accent: '#c9ccd2', scale: 3, shine: 0.5, texture: 'Marble012', surface: 'stone' },
   { id: 'core.pbr_opus_incertum', displayName: 'Roman Rubblework', category: 'Brick', pattern: 'plain', base: '#8f8068', accent: '#8f8068', scale: 2.5, shine: 0.08, texture: 'Bricks075A', surface: 'brick' },
-  // design: St. Jasper's halls (the Collegiate stone facade and the collegiate pack's stone; owner, 2026-11-15: "roman rubblework"): Roman Rubblework's photo laid round corners (no restart at a buttress or a wall's corner) and lifted a little in shade. Category Stone, so it stops bullets as the Grey Stone Blocks it replaced did.
-  { id: 'core.pbr_collegiate_rubble', displayName: 'Collegiate Rubble', category: 'Stone', pattern: 'plain', base: '#8f8068', accent: '#8f8068', scale: 2.5, shine: 0.08, texture: 'Bricks075A', surface: 'stone', wrap: true, shadeLift: 0.12 },
+  // design: St. Jasper's halls (the Collegiate stone facade and the collegiate pack's stone; owner, 2026-11-15: "roman rubblework"): Roman Rubblework's photo laid round corners (no restart at a buttress or a wall's corner) and lifted in shade, so that a hall's north side reads as stone at noon. Category Stone, so it stops bullets as the Grey Stone Blocks it replaced did.
+  { id: 'core.pbr_collegiate_rubble', displayName: 'Collegiate Rubble', category: 'Stone', pattern: 'plain', base: '#8f8068', accent: '#8f8068', scale: 2.5, shine: 0.08, texture: 'Bricks075A', surface: 'stone', wrap: true, shadeLift: 0.24 },
   // section: Style Pack 09 Sands of Egypt
   { id: 'core.pbr_sandstone_blocks', displayName: 'Sandstone Blocks', category: 'Stone', pattern: 'plain', base: '#d8b88e', accent: '#d8b88e', scale: 3, shine: 0.08, texture: 'Tiles142', surface: 'stone' },
   { id: 'core.pbr_rough_sandstone', displayName: 'Rough Sandstone', category: 'Brick', pattern: 'plain', base: '#b0a27a', accent: '#b0a27a', scale: 2.5, shine: 0.08, texture: 'Bricks083', surface: 'stone' },
@@ -198,6 +198,8 @@ export const CORE_MATERIALS: readonly MaterialDefinition[] = [
   { id: 'core.lapis_fan', displayName: 'Lapis Fan Tile', category: 'Tile', pattern: 'fan_tile', base: '#f1dab2', accent: '#204584', scale: 1, shine: 0.5, surface: 'stone' },
   // design: The Rappelling Tower's wall: red paint rubbed through where boots and ropes ran. Base: the paint; accent: the wood.
   { id: 'core.worn_red_boards', displayName: 'Worn Red Boards', category: 'Wood', pattern: 'worn_boards', base: '#9a3024', accent: '#94795e', scale: 8, shine: 0.05, surface: 'thin_wood' },
+  // design: The dressed stone of St. Jasper's halls (the collegiate pack's trim; the Collegiate facades' plinths, courses, sills and hoods): Dressed Stone, lifted in shade as much as Collegiate Rubble, so that the two keep their difference there.
+  { id: 'core.collegiate_trim', displayName: 'Collegiate Trim', category: 'Stone', pattern: 'noise', base: '#cfc8ba', accent: '#b9b2a4', scale: 2, shine: 0.05, surface: 'stone', shadeLift: 0.24 },
 ];
 
 /** Themes: each surface slot's default material and tint, and the sky colour. */
