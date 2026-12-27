@@ -14,6 +14,8 @@ export const HUD_GROUND = '#121827';
 /** The least contrast of what stands on a team's colour, and of what is written in it. */
 export const ON_PLATE = 4.5;
 export const ON_GROUND = 3;
+/** How far a colour under ON_GROUND is lightened: past it, for the marks that stand over the world with no panel behind them. */
+export const LIGHTENED = 4.5;
 
 const inks = new Map<string, string>();
 /** The ink for digits and signs on a plate of `color`: the HUD's where it reads, else white, else (a few middling reds and greys, where neither does) black. */
@@ -24,13 +26,14 @@ export function plateInk(color: string): string {
 }
 
 const shades = new Map<string, string>();
-/** `color` as the HUD writes in it: itself where it can be read on the dark ground, else mixed with just enough white. */
+/** `color` as the HUD writes in it: itself where it can be read on the dark ground, else mixed with white. */
 export function groundShade(color: string): string {
   let shade = shades.get(color);
   if (shade) return shade;
   shade = color;
   const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  for (let k = 1; contrast(shade, HUD_GROUND) < ON_GROUND && k <= 100; k++) shade = `#${rgb.map((v) => Math.round(v + (255 - v) * (k / 100)).toString(16).padStart(2, '0')).join('')}`;
+  if (contrast(color, HUD_GROUND) < ON_GROUND)
+    for (let k = 1; contrast(shade, HUD_GROUND) < LIGHTENED && k <= 100; k++) shade = `#${rgb.map((v) => Math.round(v + (255 - v) * (k / 100)).toString(16).padStart(2, '0')).join('')}`;
   shades.set(color, shade);
   return shade;
 }
