@@ -1,6 +1,6 @@
 /*
  * Home's own places (home.ts): a character's painting from edge to edge, one list of where to go at its left, a match one press away at its right.
- * Drawn after docs/design/menu-reference/home.jpg and home-mobile.jpg; the shared parts (units, header, footer, links, windows) are menuDesign.css.
+ * Drawn after the approved home.jpg and home-mobile.jpg (docs/audits/gpt/menu-reference at commit 4de52f857); the shared parts (units, header, footer, links, windows) are menuDesign.css.
  */
 
 /* ---- the painting, and the shade that carries the words: from the left, from the top, from the foot (`--x`: where the page's own left edge is) */
@@ -67,6 +67,9 @@
 
 /* ---- whose painting it is */
 #menu .tt-design .h-star { position: absolute; left: calc(var(--u) * 730); bottom: calc(var(--u) * 41); box-sizing: border-box; height: calc(var(--u) * 58); padding: calc(var(--u) * 6) 0 0 calc(var(--u) * 18); box-shadow: inset calc(var(--u) * 4) 0 0 var(--d-cyan); }
+/* (Its words stand on whichever painting it is: a soft shade of their own under them.) */
+#menu .tt-design .h-star { isolation: isolate; }
+#menu .tt-design .h-star::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -30) calc(var(--u) * -70) calc(var(--u) * -30) calc(var(--u) * -50); background: radial-gradient(closest-side, rgb(3 13 24 / 0.5), rgb(3 13 24 / 0.34) 55%, transparent); }
 #menu .tt-design .h-star small { display: block; font: 600 max(var(--d-min), calc(var(--u) * 15.6)) / 1 var(--d-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-amber); }
 #menu .tt-design .h-star b { display: block; margin-top: calc(var(--u) * 5); font: italic 900 calc(var(--u) * 28.4) / 1 var(--d-cond); text-transform: uppercase; white-space: nowrap; text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 10) rgb(2 8 18 / 0.9); }
 
@@ -122,6 +125,8 @@ html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
   #menu .tt-design .h-in { height: auto; padding: 154px 15px 17px; }
   #menu .tt-design .h-logo { width: 232.6px; margin-left: 3px; filter: drop-shadow(0 2px 4px rgb(2 8 18 / 0.8)); }
   #menu .tt-design .h-motto { margin: 13px 0 0; font-size: 12.9px; letter-spacing: 0.061em; }
+  #menu .tt-design .h-motto { position: relative; isolation: isolate; }
+  #menu .tt-design .h-motto::before { content: ''; position: absolute; z-index: -1; inset: -15px -72px -15px 36px; background: radial-gradient(closest-side, rgb(4 10 22 / 0.48) 45%, transparent); }
   #menu .tt-design .h-nav { width: 100%; margin-top: 19px; }
   #menu .tt-design .h-go { --h-lean: 14px; width: 100%; height: 62px; margin-bottom: 10px; padding: 0 26px 0 19px; }
   #menu .tt-design .h-go > span { margin: -3px 0 0 14px; }
@@ -142,6 +147,7 @@ html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
   #menu .tt-design .h-more { padding: 6px 9px 0; gap: 0 24px; }
   #menu .tt-design .h-quick > .d-note { padding: 4px 9px 0; font-size: 13px; }
   #menu .tt-design .h-star { left: 15px; top: 35px; bottom: auto; height: 45px; padding: 8px 9px 0 10px; background: rgb(6 13 24 / 0.85); box-shadow: inset 2px 0 0 var(--d-cyan); }
+  #menu .tt-design .h-star::before { content: none; }
   #menu .tt-design .h-star small { font-size: 12px; letter-spacing: 0.02em; }
   #menu .tt-design .h-star b { margin-top: 4px; font-size: 18px; }
   #menu .tt-design .h-card { --h-cut: 13px; display: block; position: relative; right: auto; bottom: auto; width: 100%; height: 141px; margin-top: 10px; }
@@ -192,6 +198,12 @@ html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
   #menu .tt-design .h-entry b { font-size: 17px; letter-spacing: 0.035em; }
   #menu .tt-design .h-entry svg { width: 17px; height: 17px; }
   #menu .tt-design .h-entry.on { box-shadow: inset 3px 0 0 var(--d-cyan); }
+  /* (The choices' second column reaches into the painting: the shade goes with it.) */
+  #menu .tt-design.picking .h-art::after {
+    background:
+      linear-gradient(0deg, rgb(3 13 24 / 0.75), transparent 110px),
+      linear-gradient(90deg, rgb(3 17 30 / 0.96) 0, rgb(3 17 30 / 0.92) 470px, rgb(3 17 30 / 0.6) 580px, transparent 760px);
+  }
   #menu .tt-design .h-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; width: 500px; }
   #menu .tt-design .h-choice { min-height: 44px; padding: 3px 8px; gap: 10px; }
   #menu .tt-design .h-choice > svg { width: 20px; height: 20px; }
@@ -222,6 +234,7 @@ html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
 /* ================================================================ a window too narrow for the painting's name between the list and the match: over the match */
 @media (min-width: 680px) and (max-width: 939.98px) and (min-height: 560px) {
   #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
+  #menu .tt-design .h-star::before { content: none; }
 }
 /* A tablet upright: everything larger, the painting's figure in the middle. */
 @media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 760px), (min-width: 1024px) and (max-aspect-ratio: 1/1) {
@@ -230,5 +243,7 @@ html.touch #menu .tt-design .h-links .d-link { padding: 0 9px; margin: 0 -9px; }
   #menu .tt-design .h-page > .h-art { inset: 0; }
   #menu .tt-design .h-art img { object-position: 63% 0; }
   #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
+  #menu .tt-design .h-star::before { content: none; }
   #menu .tt-design .h-note { left: calc(var(--u) * 67.6); }
+  #menu .tt-design .h-quick > .d-note { padding-right: calc(var(--u) * 70); }
 }
