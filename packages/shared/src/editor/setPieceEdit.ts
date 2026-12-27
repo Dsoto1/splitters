@@ -159,6 +159,7 @@ export function replaceTilesWithSetPieceCommand(doc: MapDocument, tile: string, 
 /** Put a set piece of the map's own (one saved from a selection) into the map, so placements of it play anywhere. */
 export function addSetPieceDefCommand(doc: MapDocument, def: SetPieceDefinition): EditCommand | { error: string } {
   if (!def.id.startsWith('local.')) return { error: `a map's own set piece is named local.<name> (not ${def.id})` };
+  if (def.family === 'groups') return { error: `${def.displayName} is a prop group: its things go on the map themselves, not as a set piece` };
   const before = doc.setPieceDefs ?? null;
   const rest = (before ?? []).filter((d) => d.id !== def.id);
   return { kind: 'setSetPieceDefs', before, after: [...rest, def] };
