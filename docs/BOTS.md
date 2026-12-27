@@ -2537,6 +2537,44 @@ added so the sets' oddballs get used:
   the fight; its bot value went from 0.3 to 0.45 now that it kills (Chaos on Atomic Court, a probe with everyone
   carrying it: 29 slicks laid, 22 lit, 8 kills in 120 s).
 
+## The EMP (December 2026)
+
+Rules in `shared/src/bots/empUse.ts`, asked by `brain.ts`; tests `shared/test/botEmp.test.ts`; measured by
+`tools/bots/emp.ts` (which hands one side an EMP in memory: no map, set or supply has one for bots yet).
+- **What for:** an enemy's vehicle (to 45 m), a turret with an enemy on it or an enemy's automatic one (to 60 m), or
+  three or more enemies within 4.5 m of each other, 14 to 35 m off, when nobody presses it. Never one enemy on foot, a
+  burning mount, one stopped already, or a route's vehicle no EMP touches (`MountView.carrier`).
+- **How:** it draws the EMP, charges as far as the burst stays clear of its own, leads a moving vehicle, lets go lined up,
+  and has its normal gun out again. Held 1.5 s too long without a shot, it puts it away for 4 s.
+- **Its own side:** no shot whose burst would reach itself, its side's crewed or automatic mounts, its armed mines, or
+  (friendly fire on) a teammate, a metre to spare. Counted in: the orb bursting on the near end of a hull, its own
+  vehicles driving on or across the orb's way (`wayClear`), its own walk after the orb, a corner within 0.3 m of the line.
+- **Hit by one:** a gunner leaves a dead turret with an enemy about; the crew of a stopped open vehicle waits, unless an
+  enemy on foot is within 20 m; nobody holds a dead gun's trigger. A passenger with an EMP in hand changes to a normal gun.
+- **Tiers** differ in how soon they think of it and how often they judge it worth it, not in what they may do.
+
+**Measured** (2026-12-27, 6837bec58; 15 min team deathmatches, normal bots, coldwater_gulch and frost_basin, 12 seeds each:
+24 matches a column):
+
+| | nobody has it | side 1 has it | side 2 has it |
+|---|---|---|---|
+| Kills, side 1 : side 2 | 2222 : 2115 | 2227 : 2100 | 2235 : 2109 |
+| Shots | 0 | 88 | 86 |
+| Crewed enemy vehicles stopped | 0 | 54 | 51 |
+| Empty vehicles stopped | 0 | 14 | 8 |
+| Bursts that caught nothing | 0 | 25 | 30 |
+| Itself, a teammate, its side's vehicle caught | 0 | 0 | 0 |
+| Alive but standing about | 5.70 % | 6.21 % | 5.60 % |
+| Tick, mean (ms, three runs at once) | 2.65 | 2.59 | 2.56 |
+
+The side with it scores no better or worse than the same seed without: 0.0 kills a match (standard error 2.1). No errors.
+On two maps without vehicles (bunker_cross, ironworks; 0bf45e004, before the last two rules) they hardly drew it: one shot, at a bunch,
+in 24 matches with it.
+
+**Known gaps.** A bot's view holds only its side's Gravity Inverters and Rewind Mines, not its Proximity Mines: it may switch
+those off. In open ground the EMP often meets nothing: the vehicle turned or braked after the shot. A crouched bot
+loses sight of a driver behind a vehicle's hull and stands still, with any gun (not the EMP's doing).
+
 ## Weapon choice from the measurements (gunplay G4, November 2026)
 
 Which gun a bot holds (`weaponScore`) no longer comes from the hand-set `botRange`. It comes from each gun's time to
