@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_gomqkobe4cuq6uxz",
-      "revision": 174,
-      "contentHash": "sha256:2badfd5cf7d6746b36b16b2e2d064b3d67ef79cbdad2879d86d139c29c5be60f",
+      "versionId": "v_7ql5bjlugtk5ws7g",
+      "revision": 175,
+      "contentHash": "sha256:1a8847e05b419b10ec8df6c4a62feffee47c2ae7ca2d4ad7a9c1fa5d1581d85a",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T20:24:27.324Z"
+      "releasedAt": "2026-12-27T20:54:52.034Z"
     },
     "category": "modern"
   },
@@ -36648,7 +36648,7 @@
         "options": {
           "lobbySide": "door",
           "upperDoor": "double",
-          "topDoor": "end",
+          "topDoor": "open",
           "rails": "metal"
         }
       }
