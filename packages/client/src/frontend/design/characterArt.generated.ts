@@ -92,7 +92,7 @@ export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
   'core.cymbalmonkey': { tile: 'core.cymbalmonkey.tile.webp?v=89cfaaf0f1', backdrop: 'core.cymbalmonkey.webp?v=8f17090ad8', at: [1600, 118, 2], phone: '100% 0% / 176%', face: 86 },
   'core.dale': { tile: 'core.dale.tile.webp?v=2f122110e5', backdrop: 'core.dale.webp?v=90d767abf0', at: [1600, 46, 0], phone: '90.61% 0% / 238%', face: 78 },
   'core.dapper': { tile: 'core.dapper.tile.webp?v=e2619cfe91', backdrop: 'core.dapper.webp?v=ffd7ddeb1d', at: [1600, 86, 0], phone: '100% 0% / 208%', face: 82 },
-  'core.darkastronaut': { tile: 'core.darkastronaut.tile.webp?v=1a0450511a', backdrop: 'core.darkastronaut.webp?v=208c3ece79', at: [2030, 180, 0], phone: '100% 3.86% / 279%', face: 98 },
+  'core.darkastronaut': { tile: 'core.darkastronaut.tile.webp?v=1a0450511a', backdrop: 'core.darkastronaut.webp?v=208c3ece79', at: [1918, 180, 0], phone: '100% 3.86% / 279%', face: 98 },
   'core.detectiveduck': { tile: 'core.detectiveduck.tile.webp?v=4f4887587d', backdrop: 'core.detectiveduck.webp?v=e7e630510d', at: [1600, 110, 0], phone: '100% 0% / 208%', face: 83 },
   'core.dustycolt': { tile: 'core.dustycolt.tile.webp?v=a6ac7885c5', backdrop: 'core.dustycolt.webp?v=67e0201140', at: [1600, 180, 0], phone: '100% 0% / 208%', face: 89 },
   'core.eagleace': { tile: 'core.eagleace.tile.webp?v=e142a19de3', backdrop: 'core.eagleace.webp?v=a04bdebafd', at: [1600, 30, 0], phone: '95.46% 0% / 208%', face: 78 },
