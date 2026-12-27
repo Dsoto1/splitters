@@ -506,11 +506,11 @@ export function barrelMesh(seed, size, g, look, level) {
   for (let i = 1; i < g.planks; i++) {
     const z = -inR + (2 * inR * i) / g.planks;
     const x = Math.sqrt(inR * inR - z * z);
-    quadN(m, [-x, headY + 0.0012, z - 0.0035], [x, headY + 0.0012, z - 0.0035], [x, headY + 0.0012, z + 0.0035], [-x, headY + 0.0012, z + 0.0035], [0, 1, 0], scale3(dark, 0.3));
+    quadN(m, [-x, headY + 0.003, z - 0.0035], [x, headY + 0.003, z - 0.0035], [x, headY + 0.003, z + 0.0035], [-x, headY + 0.003, z + 0.0035], [0, 1, 0], scale3(dark, 0.3));
   }
   // The bung, in a stave between the middle hoops, on the side that looks to +z.
   const a = Math.PI / 2 + step / 2;
-  const [c, s, k] = [Math.cos(a), Math.sin(a), wideAt(h / 2) * Math.cos(step / 2) + 0.002];
+  const [c, s, k] = [Math.cos(a), Math.sin(a), wideAt(h / 2) * Math.cos(step / 2) + 0.005];
   sheet(m, Array.from({ length: 6 }, (_, i) => { const q = (i / 6) * Math.PI * 2; return [c * k - s * Math.cos(q) * 0.031, h * 0.52 + Math.sin(q) * 0.031, s * k + c * Math.cos(q) * 0.031]; }), [c, 0, s], scale3(dark, 0.6));
   // Its underside, for one that stands on a shelf's edge.
   sheet(m, Array.from({ length: N }, (_, i) => at(i * step, 0)), [0, -1, 0], scale3(dark, 0.4));

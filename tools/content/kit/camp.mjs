@@ -61,7 +61,7 @@ function winding(m, c, d, rad, long, colour, sides = 6) {
     return;
   }
   if (sides === 'plain') { // (a sleeve that doesn't bulge)
-    tube(m, [at(-0.5), at(0.5)], rad, 5, (p) => colour(p));
+    tube(m, [at(-0.5), at(0.5)], rad, 5, (p) => colour(p), { phase: 0.2 });
     return;
   }
   tube(m, [at(-0.5), at(0), at(0.5)], [rad, rad * 1.14, rad], sides, (p, n, b) => scale3(colour(p), b ? 0.86 : 1));
