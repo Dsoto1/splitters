@@ -384,6 +384,9 @@ export class ShadowCache {
   private staticMissed = false;
   private readonly lists = { s: [emptyList(), emptyList(), emptyList(), emptyList()], d: [emptyList(), emptyList(), emptyList(), emptyList()] };
   private readonly disposers: (() => void)[] = [];
+  /** Counted up each time every layer has to be drawn again because the casters changed: the further seats' caches follow it. */
+  private changes = 0;
+  private followed = 0;
   /** Casters that can move, watched: their world matrix's update flag, the frame it last changed, and whether cached now. */
   private readonly still = new Map<AbstractMesh, { flag: number; since: number; cached: boolean; at: Float32Array; version: number | null }>();
 
@@ -393,22 +396,29 @@ export class ShadowCache {
     private readonly csm: CsmInternals | null,
     private depth: DepthCopy,
     private readonly layers: number,
+    /** The first view's cache, which watches the casters for a further seat's (null: this is the first's). */
+    private readonly lead: ShadowCache | null,
   ) {
+    this.followed = lead?.changes ?? 0;
     this.redraw = new Array<boolean>(layers).fill(true);
     this.copied = new Array<boolean>(layers).fill(false);
     this.states = new Array<CascadeState | null>(layers).fill(null);
     this.install();
   }
 
-  /** A cache for `gen` (the cascaded one on high, the single box on medium), or null where it can't run (WebGPU, WebGL1). */
-  static attach(scene: Scene, gen: ShadowGenerator, csm: CascadedShadowGenerator | null): ShadowCache | null {
+  /**
+   * A cache for `gen` (the cascaded one on high, the single box on medium), or null where it can't run (WebGPU, WebGL1).
+   * `lead`: the first view's cache, for a further seat's cascades (split screen on High). Which casters stand still is
+   * watched and answered there, once a frame for every seat; each seat keeps its own squares and its own depth.
+   */
+  static attach(scene: Scene, gen: ShadowGenerator, csm: CascadedShadowGenerator | null, lead: ShadowCache | null = null): ShadowCache | null {
     const map = gen.getShadowMap();
     const rt = map?.renderTarget as unknown as RenderTargetInternals | null;
     if (!map || !rt) return null;
     const layers = csm ? csm.numCascades : 1;
     const depth = DepthCopy.create(scene.getEngine() as unknown as EngineInternals, rt, layers, map.getSize().width);
     if (!depth) return null;
-    return new ShadowCache(scene, gen, csm as unknown as CsmInternals | null, depth, layers);
+    return new ShadowCache(scene, gen, csm as unknown as CsmInternals | null, depth, layers, lead);
   }
 
   /** The layer being drawn now. */
@@ -421,6 +431,7 @@ export class ShadowCache {
    * is watched from its first ask on.
    */
   isStatic(m: AbstractMesh): boolean {
+    if (this.lead) return this.lead.isStatic(m);
     if (isStaticCaster(m)) return true;
     // An instance is drawn with its source: cached when its source is (one whose instances say where they are).
     if (m.isAnInstance) {
@@ -440,10 +451,16 @@ export class ShadowCache {
 
   /** Each frame first: movable casters that moved, went or hid leave the cache (all layers redraw), still ones join it. */
   private watchStill(): void {
+    if (this.lead) {
+      // (The first view's map is drawn before the further seats': its watch is this frame's.)
+      if (this.lead.changes !== this.followed) this.dirtyAll = true;
+      this.followed = this.lead.changes;
+      return;
+    }
     for (const [m, r] of this.still) {
       if (m.isDisposed()) {
         this.still.delete(m);
-        if (r.cached) this.dirtyAll = true;
+        if (r.cached) this.changed();
         continue;
       }
       const w = m.getWorldMatrix();
@@ -459,7 +476,7 @@ export class ShadowCache {
         r.since = this.frame;
         if (r.cached) {
           r.cached = false;
-          this.dirtyAll = true;
+          this.changed();
         }
       } else if (!r.cached && this.frame - r.since >= STILL_FRAMES) {
         // Watched before it hung under a character (a pooled corpse's body back in play under a new avatar): it leaves
@@ -469,9 +486,15 @@ export class ShadowCache {
           continue;
         }
         r.cached = true;
-        this.dirtyAll = true;
+        this.changed();
       }
     }
+  }
+
+  /** The still casters aren't what they were: every layer draws them again, here and in the further seats' caches. */
+  private changed(): void {
+    this.dirtyAll = true;
+    this.changes++;
   }
 
   /** Whether layer `layer` draws its static casters this frame (else they come from the cache). */
@@ -497,7 +520,7 @@ export class ShadowCache {
 
   /** The static casters changed (a batch of proxies built or rebuilt): every layer draws them again. */
   invalidate(): void {
-    this.dirtyAll = true;
+    this.changed();
   }
 
   /** Medium graphics: the box moved this frame (its static casters are drawn again). */

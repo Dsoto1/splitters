@@ -14,7 +14,7 @@ export interface EnvCopy {
   z: number;
   yaw: number;
   scale: number;
-  /** Its crown hangs over the map's edge: with `shadowSets` 'first' it casts its full shape near by, not its lightest. */
+  /** Its crown hangs over the map's edge: with `shadowSets` 'first' or 'every' it casts its full shape near by, not its lightest. */
   front?: boolean;
 }
 
@@ -33,7 +33,7 @@ export class EnvScatter {
   constructor(
     private readonly scene: Scene,
     /** `shadows` false: they cast none, however near. `shadowSets`: they cast through static batches made once, which the still-shadow cache keeps (environmentVisuals.ts). */
-    private readonly options: { sector?: number; farOnly?: boolean; prefix: string; shadows?: boolean; shadowSets?: boolean | 'first' },
+    private readonly options: { sector?: number; farOnly?: boolean; prefix: string; shadows?: boolean; shadowSets?: boolean | 'first' | 'every' },
   ) {}
 
   /** Draw these copies (replaces any before). Resolves once their models are in. */

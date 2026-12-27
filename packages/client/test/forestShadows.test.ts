@@ -42,7 +42,7 @@ const places = (m: Mesh): string => {
   return sum.toFixed(2);
 };
 
-async function forest(options?: { shadowSets?: boolean | 'first' }) {
+async function forest(options?: { shadowSets?: boolean | 'first' | 'every' }) {
   if (!town.ok) throw new Error('market_town did not load');
   const map: MapDocument = town.map;
   const engine = new NullEngine();
@@ -107,6 +107,17 @@ describe("the shadows of a map's forest border", () => {
     for (const x of [f, was]) cross(x);
     expect(f.state('further')).toEqual(was.state('further'));
     expect(f.of('further').some((m) => isStaticCaster(m))).toBe(false);
+  });
+
+  it("where every seat keeps its still shadows ('every') both views' maps take the very same batches, which never change", async () => {
+    const [f, was] = [await forest({ shadowSets: 'every' }), await forest({ shadowSets: 'first' })];
+    for (const x of [f, was]) x.walk(-45, -70);
+    expect(f.state('first')).toEqual(was.state('first'));
+    expect(f.state('further')).toEqual(f.state('first'));
+    const before = f.state('further');
+    for (const m of f.of('further')) expect(isStaticCaster(m), m.name).toBe(true);
+    cross(f);
+    expect(f.state('further')).toEqual(before);
   });
 
   it('go with the border', async () => {
