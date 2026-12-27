@@ -649,6 +649,9 @@ const NARROW_CLEAR = 1;
 const NARROW_KEPT = 12;
 /** A goal the vehicle can't get all the way to (in a building) is driven to the narrow place of, if at most this far (m) is left on foot from there. */
 const WALK_ON = 30;
+/** A driver gets out this near its goal (m), and this near where its way ends short of it (driveShort: that place has its room already). */
+const GOAL_NEAR = 14;
+const SHORT_NEAR = 5;
 /** At the wheel, a new route is taken only if it is this much (m) shorter than what is left of the one it is on. */
 const KEEP_WAY = 4;
 /** A drive worth it is at most this many times the straight line long. */
@@ -6373,8 +6376,10 @@ export class BotBrain {
     }
     const part = this.driveShort(m, f.next, f.check.shut.along);
     const short = part && (!f.short || part.cost < f.short.cost) ? part : (f.short ?? null);
-    // Round the narrow place; with no way round it, as far as it can drive; with that too far off, out here (with no way of its own to keep to).
-    const round = this.roundNarrow(view, m, f.goal, f.check.shut.at, f.entry ? NARROW_TRIES : NARROW_TRIES_ON);
+    // Round the narrow place; with no way round it, as far as it can drive; with that too far off, out here. On a way
+    // of its own it keeps that, unless the place is close to its goal: the check is a careful one, and it gets through
+    // more often than not (looking for another at every no, it turned back at full speed on Iron Maw's ramps).
+    const round = f.entry || part ? this.roundNarrow(view, m, f.goal, f.check.shut.at, f.entry ? NARROW_TRIES : NARROW_TRIES_ON) : null;
     if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS, short };
     else if (short) {
       this.settleRoute(short.way, true, null, tick);
@@ -6551,7 +6556,7 @@ export class BotBrain {
       } else if (this.driveLeft.left === Infinity) this.driveLeft = { left: routeLeft, tick };
       // Get out: arrived (and not fighting from it), about to blow (or on fire), stuck for good (a back-out didn't free
       // it), or a fight with no gun (not from a sealed one: inside is the safest place there is).
-      if ((left < 14 && !engaging && !resupply) || aboutToBlow(m) || this.drive.stuck || (target && !seat.weapon && !m.sealed && horizontalDistance(m.pos, target.pos) < 22)) leave = true;
+      if (((left < (this.driveEnd ? SHORT_NEAR : GOAL_NEAR) || (this.driveEnd && horizontalDistance(m.pos, bound) < GOAL_NEAR)) && !engaging && !resupply) || aboutToBlow(m) || this.drive.stuck || (target && !seat.weapon && !m.sealed && horizontalDistance(m.pos, target.pos) < 22)) leave = true;
       if (waiting) leave = aboutToBlow(m);
       // (Not over water, or off the walkable ground: out there it would only have to swim back. On it drives till it is.)
       if (this.routeTooNarrow && !engaging && !waiting) {
