@@ -386,6 +386,13 @@ its transcoders (`msc_basis_transcoder`, `uastc_*`, `zstddec`, from Babylon.js 9
 Babylon's default is its CDN, and the game loads nothing from other hosts. When `@babylonjs/core` moves to a new
 release, copy that release's files in.
 
+The page fetches the decoder's script itself, once, asks again where it doesn't come, and starts every worker from
+memory (`content/ktx2Workers.ts`, 2026-12-27). Babylon's own workers each fetch it as they start, and each ends after a
+second without work, so they start again all the time. With the connection away at such a moment that texture never
+came, the worker's place was lost for as long as the page lived (after as many as there are workers nobody showed any
+more, in the menu or in a match), and the crash panel opened. Now such a texture fails, its model is asked for again
+(LOADING.md, "Failed loads are tried again"), and a worker that failed at one is ended.
+
 **Memory and download** (`node tools/content/texture-memory.mjs`: maps as uploaded, mip chains included, KTX2 at
 1 byte a texel (BC7/ASTC), JPEG/PNG at 4):
 

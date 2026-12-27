@@ -32097,7 +32097,7 @@ async function armoryFlow(browser) {
  * attachments too (at 1024 x 768 the bottom bar lay over them, under 700 px of height the sheet's lists were gone). Enter held down on the main menu's
  * Armory goes no further than the Armory. Characters and the Armory are one place: Back leads to where it was opened from, from either. A weapon whose
  * model doesn't come leaves its own picture there and says so, never the weapon before it, and comes once asked again; so does the page itself (after a
- * reload, in a browser that keeps a failed import).
+ * reload, in a browser that keeps a failed import), and the decoder of the characters' textures.
  */
 async function armorypageFlow(browser) {
   const pics = process.env.ARMORY_PICS;
@@ -32361,6 +32361,15 @@ async function armorypageFlow(browser) {
     const there = await page.waitForSelector('#mode-browser[open]', { timeout: T(60000) }).then(() => true, () => false);
     const after = await setUp();
     check(before.online && said && there && file.loads === 1 && after.online && after.search === 'sand', `Change Mode's file missing: a controller's A brings it (${said}, ${there}, loaded anew ${file.loads} times), Host online and the search as they were (${JSON.stringify(before)} → ${JSON.stringify(after)})`);
+    await page.context().close();
+  }
+  {
+    // The decoder of the characters' textures, for the first worker that starts (client content/ktx2Workers.ts): nobody showed any more after that, and the crash panel opened.
+    let asked = 0;
+    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(/\/ktx2\/babylon\.ktx2Decoder\.js/, (route) => (asked++ ? route.continue() : route.abort())));
+    await page.click('#nav-characters');
+    const there = await page.waitForFunction(() => ((b) => b?.look === 'core.aztecjaguar' && b.meshes.some((m) => m.visibility > 0.5))(window.__front.scene.body), null, { timeout: T(30000) }).then(() => true, () => false);
+    check(there && asked === 2, `the textures' decoder missing as the connection goes away for a moment: it is asked for again (${asked} times in all) and your character stands there (${there})`);
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
