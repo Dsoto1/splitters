@@ -110,6 +110,8 @@
     {"file":"textures/Tiles139_normal.jpg","asset":"Tiles139","map":"normal","source":"https://ambientcg.com/get?file=Tiles139_1K-JPG.zip","bytes":5123,"sha256":"8dc7be5c534224a1"},
     {"file":"textures/Tiles142_color.jpg","asset":"Tiles142","map":"color","source":"https://ambientcg.com/get?file=Tiles142_1K-JPG.zip","bytes":37171,"sha256":"19bb268cf094e946"},
     {"file":"textures/Tiles142_normal.jpg","asset":"Tiles142","map":"normal","source":"https://ambientcg.com/get?file=Tiles142_1K-JPG.zip","bytes":1342,"sha256":"952453f4b54fa96e"},
+    {"file":"textures/Tiles143_color.jpg","asset":"Tiles143","map":"color","source":"https://ambientcg.com/get?file=Tiles143_1K-JPG.zip","bytes":31097,"sha256":"8d388bf149e158d0"},
+    {"file":"textures/Tiles143_normal.jpg","asset":"Tiles143","map":"normal","source":"https://ambientcg.com/get?file=Tiles143_1K-JPG.zip","bytes":1351,"sha256":"fca64296d46dd3f7"},
     {"file":"textures/Travertine009_color.jpg","asset":"Travertine009","map":"color","source":"https://ambientcg.com/get?file=Travertine009_1K-JPG.zip","bytes":23409,"sha256":"bf9f3c2a766d0e5d"},
     {"file":"textures/Travertine009_normal.jpg","asset":"Travertine009","map":"normal","source":"https://ambientcg.com/get?file=Travertine009_1K-JPG.zip","bytes":1145,"sha256":"b766d291b759c6a2"},
     {"file":"textures/Wood051_color.jpg","asset":"Wood051","map":"color","source":"https://ambientcg.com/get?file=Wood051_1K-JPG.zip","bytes":21876,"sha256":"d59779e79b1892a2"},

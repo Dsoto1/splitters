@@ -104,6 +104,41 @@ content/skies.json. Then review a city, an industrial, an interior and a snow ma
 above (the screenshots in the HANDOFF entry of 2026-11-04 were made that way) and regenerate the visual
 baselines (`pnpm e2e:baselines`).
 
+## What a colour shows as (St. Jasper's looks, 2026-12-27)
+
+A surface of the level is drawn as `min(1, light × tint + lift × tint) × its picture`, channel by channel, and the grade
+comes after. What a value ends up as on the screen (worked out from the shader and the grade, then checked against
+pictures: the same on Low, Medium and High):
+
+| Light × colour | .1 | .2 | .3 | .4 | .5 | .6 | .7 | .8 | .9 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| On the screen, of 255 | 7 | 23 | 45 | 74 | 106 | 136 | 162 | 183 | 199 | 211 |
+
+Four rules come of it, for whoever chooses a finish or its tint:
+
+- **Dark goes black.** Half the light on a picture of a middle tone lands near 45. A north wall in dark stone, a dark floor
+  under a roof or a dark board is nearly black however good its picture is. Look at the finish where it will stand.
+- **A tint only darkens.** A picture that is too dark needs a lighter one, or `gain` (content/textures.json, `adjust`).
+- **In strong light a mild tint does nothing.** Light × tint is cut off at 1 before the picture comes in, so where the light
+  is 1.5 (a floor in the sun or under lamps) a tint of .74 looks exactly like none. And the light isn't the same on every
+  setting: the chapel's floor gets 2.2 on Low, which draws no shadow of the roof, 1.5 on Medium and 1.6 on High, so a tint
+  dark enough for the first was dark brown on the others. Give such a surface a picture no brighter than it should look at full light, and
+  it is right on all of them (Worn Flagstones, `core.worn_flagstones`: Tiles143 with `gain` .74, .815, .9). Judge it in a
+  picture, never by its swatch.
+- **`shadeLift`** (content/materials.json, 0 to 0.5) adds that share of the tint to the light, so a finish still reads in
+  shade; in the sun it is cut off with the rest and changes little. Two finishes that belong together take the same lift, or
+  the one without it sinks into the other in shade: a wall and the stones round its openings (`dressing`,
+  docs/CONTENT_PIPELINE.md, "Materials and themes").
+
+### The lawn
+
+`core.mown_lawn` (Mown Lawn; ambientCG's Grass005) is a cut lawn at noon: in the sun it shows as 68, 91, 33, where
+`core.pbr_grass` (Grass004), a dark wild meadow, shows as 37, 57, 21. Its picture is taken with `gain` .96, .917, 1.18, which
+takes some yellow out. The Ground theme **Lawn** has it as its base and offers it first; Structure themes with gardens and
+campuses suit it.
+Plants stand on it as on any grass (behaviour kind `grass`), and the land past the border goes on in it when it is the
+ground most of the map's edge shows, also under a backdrop of the map's own (`groundPastBorder`, shared map/backdrop.ts).
+
 ## No flicker: coplanar faces (`visibleFaces`, packages/shared/src/map/faces.ts)
 
 Texture flicker on map geometry was z-fighting: two faces in the same plane (a floor slab's edge and the wall
