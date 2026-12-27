@@ -3,6 +3,7 @@ import { getLook } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DirectMatch, HomePage } from '../src/frontend/design/home.ts';
 import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
+import { HOME_ART } from '../src/frontend/design/homeArt.generated.ts';
 import type { ArcadeMap } from '../src/frontend/frontEnd.ts';
 import { El, pageDom } from './pageDom.ts';
 
@@ -107,7 +108,9 @@ describe('the painting Home stands on', () => {
     for (const look of Object.keys(CHARACTER_ART)) {
       front.look = look;
       const { src, name, face, beside } = front.homeArt();
-      expect([face, beside]).toEqual([CHARACTER_ART[look]!.face, CHARACTER_ART[look]!.beside]);
+      expect([face, beside]).toEqual([HOME_ART[look]!.face, HOME_ART[look]!.beside]);
+      // (The same address as behind them in Characters: fetched once.)
+      expect(src).toBe(`/art/characters/${CHARACTER_ART[look]!.backdrop}`);
       expect(name).toBe(getLook(look).name);
       expect(existsSync(new URL(`../public/${src.replace(/^\//, '')}`, import.meta.url)), src).toBe(true);
       seen.add(src);

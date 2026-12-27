@@ -121,7 +121,7 @@ describe('change-based selection', () => {
     });
     it('a painting of the Characters page runs the flows that go through its portraits, with the provenance list it comes with', () => {
       const flows = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson'];
-      const art = ['content/character-art.json', 'content/character-art.lock.json', 'packages/client/public/art/characters/core.flamingo.webp', 'packages/client/public/art/characters/core.flamingo.tile.webp', 'packages/client/src/frontend/design/characterArt.generated.ts'];
+      const art = ['content/character-art.json', 'content/character-art.lock.json', 'packages/client/public/art/characters/core.flamingo.webp', 'packages/client/public/art/characters/core.flamingo.tile.webp', 'packages/client/src/frontend/design/homeArt.generated.ts', 'packages/client/src/frontend/design/characterArt.generated.ts'];
       for (const p of art) expect(sel(p), p).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'] });
       const whole = selectForPaths([...art, 'content/provenance.json', 'docs/ASSET_SOURCES.md'], mapIds);
       expect(whole).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'], reasons: [] });

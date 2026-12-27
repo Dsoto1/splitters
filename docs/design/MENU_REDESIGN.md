@@ -798,7 +798,7 @@ On Match Setup as it stands (desktop):
 - **A map's name that doesn't fit its tile** takes a second line above it ("St. Jasper's Military Academy"), and ends in dots only after that.
 - **On the large picture** the name and the size share one line: the size takes what it needs ("48 PLAYERS"), a name too long for the rest ends in dots before it.
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
-- **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
+- **The character card** has the short name they have in Characters (`design/shortNames.ts`: "Balam", "Cyber Lion"), in one line; the whole name is its tooltip and is read out. The card grows with the name, up to the title; past that the name ends in dots.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).
 - **Heights are rounded by the browser.** A line of text, a picture and a sign start on a whole pixel, so the same place can round one way at
   one window size and the other way at the next. The offsets in `menuDesign.css` (most of them in `--d-low`) were fitted so that at
@@ -892,6 +892,7 @@ work of the page's main thread, the middle of five times.
 | Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, 26 to 102 kB |
 | Home | 766.0 → 769.5 kB: it is the page the menu opens with | in the first download | the painting of the one you play as, 143 to 150 kB |
 | Match Setup's four changes, and the room for the clock and the home bar on every page | 770.5 → 771.8 kB | in the first download | none of its own |
+| All 226 characters painted, then the paintings' table split (docs/LOADING.md, "The paintings' table") | 784.7 → 779.4 kB by the split | the larger table, with Characters | as for Characters |
 
 ## Tried on the real page
 

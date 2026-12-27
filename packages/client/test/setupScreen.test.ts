@@ -1,6 +1,6 @@
 import { getEventListeners } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { setTeamSize, type GameMode, type MapDocument, type MatchSetup, type PlayerCap } from '@tiletrigger/shared';
+import { getLook, setTeamSize, type GameMode, type MapDocument, type MatchSetup, type PlayerCap } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
@@ -22,6 +22,8 @@ const map = (name: string) => ({ key: name, metadata: { id: name, name, author: 
 /** The lists over the maps, and what Start match starts, where a test asks for nothing else of them. */
 const LISTS = [{ id: 'all', label: 'All', tip: '' }, { id: 'favs', label: 'Favourites', tip: '' }, { id: 'recent', label: 'Recent', tip: '' }];
 const STARTS = { size: '8v8', map: 'Sandgate', who: 'You + 15 bots', skill: 'Normal', ends: ['First to 120', '15 min'] };
+/** Who you play as. */
+let playing = 'core.aztecjaguar';
 const redraw = vi.fn();
 const scrolled = vi.fn();
 let view: MatchSetupView;
@@ -50,7 +52,7 @@ beforeAll(async () => {
       home: none,
       back: { label: 'Home', tip: '', go: none },
       player: { name: 'Player', level: 1, picture, open: none },
-      character: { name: 'Ash', picture, open: none },
+      character: { look: playing, name: getLook(playing).name, picture, open: none },
       tabs: [{ id: 'match', label: 'Match', pane: 'setup-pane-match' }],
       tab: () => 'match',
       openTab: none,
@@ -97,6 +99,19 @@ it('visits to Match Setup leave nothing listening for a turned phone, and a turn
   expect([redraw.mock.calls.length, asks()]).toEqual([1, 'Search']);
   front.go('home');
   expect(listening(media, 'change')).toBe(0);
+});
+
+it('the card says who you play as by the short name they have in Characters, in one line, all of it for the title', () => {
+  for (const [look, short] of [['core.cyberlion', 'Cyber Lion'], ['core.chimp_ninja', 'Ninja Ziggy'], ['core.aztecjaguar', 'Balam']] as const) {
+    playing = look;
+    front.go('play');
+    const card = (view.root as unknown as El).querySelector('#setup-character')!;
+    expect(card.querySelector('b')!.textContent).toBe(short);
+    expect(card.title).toBe(`Character: ${getLook(look).name}. Pick another`);
+  }
+  // (A second word on a line of its own was gone without a sign: "Cyber", on a phone. A name that has no room ends in dots.)
+  const css = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8');
+  expect(/#menu \.tt-design \.d-char b \{ display: block;[^}]*\}/.exec(css)![0]).toMatch(/text-overflow: ellipsis; white-space: nowrap;/);
 });
 
 it("the map's sheet follows the window's size while it is open, not after its screen went from under it", () => {
@@ -498,6 +513,7 @@ const listing = (maps: ArcadeMap[], browse: object = {}) => {
     body,
     screen: 'play',
     maps,
+    look: playing,
     mapTab: 'all',
     mapQuery: '',
     folds: new Set(),
