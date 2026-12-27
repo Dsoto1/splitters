@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FX_PROTECTED, PROJECTILE_VISUALS, SHIELD_ZONE, type GameEvent } from '@tiletrigger/shared';
+import { FX_PROTECTED, POWERUP_OVERDRIVE_BIT, PROJECTILE_VISUALS, SHIELD_ZONE, type GameEvent } from '@tiletrigger/shared';
 
 // PROTECTED-HIT: the session's own handler over whole messages. A hit is drawn by the protected of the message that tells
 // it, though the drawing comes later: protection that has ended or begun by then changes nothing.
@@ -19,13 +19,17 @@ function page(others: number[] = []) {
   const drawn: { on: number | null; shield: boolean }[] = [];
   const blood = vi.fn();
   const waiting: (() => void)[] = [];
+  /** Asked for each seat's crosshair as a hit is told: did it do nothing to the player in slot 3? */
+  const ring: boolean[] = [];
+  const hud = new Proxy({ hitEvent: (_: unknown, __: number, blocked: (slot: number) => boolean) => void ring.push(blocked(3)) } as Record<string | symbol, unknown>, { get: (t, key) => (key in t ? t[key] : nothing) });
   const round = (o: { victim: number | null; zone: number }) => void drawn.push({ on: o.victim, shield: o.zone === SHIELD_ZONE });
   const known: Record<string | symbol, unknown> = {
     slot: 0, seat: null, spectator: false, local: null, rouletteHud: null, playerCard: null, classesOn: false, closed: false, scores: [],
     onMessage: (GameSession.prototype as unknown as { onMessage: unknown }).onMessage,
     guarded: (slot: number) => (known.shieldedSlots as Set<number>).has(slot),
-    shieldedSlots: new Set<number>(), hp: new Map(), npcInfo: new Map(),
-    others: others.map((slot) => ({ slot, index: 1, ownRounds: { shot: () => [], impact: () => [] }, event: () => undefined, snapshot: () => undefined, seat: { hud: nothing } })),
+    blocked: (slot: number) => (known.blockedHits as Set<number>).has(slot),
+    shieldedSlots: new Set<number>(), blockedHits: new Set<number>(), hud, hp: new Map(), npcInfo: new Map(),
+    others: others.map((slot) => ({ slot, index: 1, ownRounds: { shot: () => [], impact: () => [] }, event: () => undefined, snapshot: () => undefined, seat: { hud } })),
     ownRounds: { shot: () => [], impact: () => [] },
     eventFx: { add: (run: () => void) => void waiting.push(run) },
     interp: { push: () => undefined, sample: () => new Map() },
@@ -35,9 +39,9 @@ function page(others: number[] = []) {
   const session = new Proxy(known, { get: (t, key) => (key in t ? t[key] : nothing) }) as unknown as { onMessage(m: unknown): void };
   let tick = 100;
   return {
-    drawn, blood,
-    say(guarded: number[], ev: GameEvent[]) {
-      const players = [0, 1, 2, 3].map((s) => ({ s, alive: 1, hp: 100, fx: guarded.includes(s) ? FX_PROTECTED : 0 }));
+    drawn, blood, ring,
+    say(guarded: number[], ev: GameEvent[], overdrive: number[] = []) {
+      const players = [0, 1, 2, 3].map((s) => ({ s, alive: 1, hp: 100, fx: guarded.includes(s) ? FX_PROTECTED : 0, pu: overdrive.includes(s) ? POWERUP_OVERDRIVE_BIT : 0 }));
       session.onMessage({ t: 'snapshot', tick: tick++, ack: 0, phase: 'playing', timeLeft: 60, players, np: [], pr: [], pk: [], ev, score: [], me: null, md: null });
     },
     /** The rounds in the air arrive, and the next frame draws. */
@@ -76,6 +80,15 @@ describe('a hit is drawn by the message that tells it', () => {
       expect(p.drawn).toEqual([{ on: 3, shield: false }]);
     });
   }
+  it('Overdrive: the ring in every seat, and drawn as ever; protection: the ring too', () => {
+    const p = page([1]);
+    p.say([], [shot(1, [3])], [3]);
+    p.say([3], [shot(1, [3])]);
+    p.say([], [shot(1, [3])]);
+    expect(p.ring).toEqual([true, true, true, true, false, false]);
+    p.later();
+    expect(p.drawn.map((d) => d.shield)).toEqual([false, true, false]);
+  });
   it('mixed pellets, on a protected player, an open one and a raised shield', () => {
     const p = page();
     p.say([3], [shot(2, [3, 1, 1], [0, 0, SHIELD_ZONE])]);
