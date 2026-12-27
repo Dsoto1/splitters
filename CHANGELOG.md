@@ -31,7 +31,6 @@ made only on a commit that passed CI on a check branch.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - The snow on distant mountains thins out along the ridge; before, a white cap could end in one straight cut across the mountain.
-- No more small dark ticks where two walls meet at an outside corner: the skirting board and the board under the ceiling end inside the wall round the corner instead of poking through it.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
 - Bots that end up on a narrow edge, a shelf under a low beam or in a ditch beside a wall get off or climb out again instead of standing there for the rest of the match.
 - Bots ride lifts whose landing stands a little off the platform: on Neon Spire they walked over it and stood waiting underneath.
