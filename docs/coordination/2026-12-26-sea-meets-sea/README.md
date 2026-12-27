@@ -24,7 +24,7 @@ All pictures: [High, four maps](high.jpg), [Medium, four maps](medium.jpg), [Nor
 
 Medium: up to 7 % where the sea fills 40 % of the picture, otherwise within about 4 %. High: within 2 % either way, two seats too. The change touches 4 to 50 % of the picture.
 
-**Turning quickly** (30 pictures a second, 1.5 s, once round a second, or to and fro through 180° at 1.5 a second; the flicker measure, flashes a second / 10° field changes a second):
+**Turning quickly** (30 pictures a second, 1.5 s, once round a second, or to and fro through 180° at 1.5 a second; the flicker measure: changes of light a second over a quarter of the screen / within a 10° field; **a flash is two changes, and the flicker check allows 6, three flashes**. Until 22:55 UTC on 27 December this page and my message called the changes flashes: twice too many):
 
 | | round, old → new | to and fro, old → new |
 |---|---|---|
@@ -34,7 +34,7 @@ Medium: up to 7 % where the sea fills 40 % of the picture, otherwise within abou
 | Norman Shores High, water | 2/8 → **4/8** | 0/12 → 0/11 |
 | both maps, headland | the same | the same, field 11 → 10 once |
 
-Calmer or equal but for one: Norman Shores High, once round a second, 2 → 4. The picture is 2 to 10 % brighter on average (19 to 21 % at Iron Coast Medium's water). The measure takes the game's own picture; Reduce flashing was not set, and the sea does nothing different with it.
+Calmer or equal but for one: Norman Shores High, once round a second, 2 → 4 changes, one flash → two, under the limit. Iron Coast's water on High was over it before (15 and 19 changes), and is not now (3 and 3). The picture is 2 to 10 % brighter on average (19 to 21 % at Iron Coast Medium's water). The measure takes the game's own picture; Reduce flashing was not set, and the sea does nothing different with it.
 
 **Low: equal to the pixel.** 16 of 16 pictures ([four maps, four views](low.jpg)) have the same bytes old and new, with the waves and ripples held still and pickups and people hidden in both. (Left running, the map's own ripples differ between two loads of the page; a first round held only the shader's waves and showed exactly that.) On Low the hills and the far shore show no reflection, as on main.
 
