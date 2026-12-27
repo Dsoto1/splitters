@@ -8,9 +8,10 @@
 import { SET_PIECE_GRID, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { coreCatalog } from '../map/catalog.ts';
+import { canonicalJson } from '../map/identity.ts';
 import { MAX_MAP_SET_PIECE_DEFS, type BuildingData, type MapDocument, type Rotation, type SetPieceDefinition, type SetPiecePlacement } from '../map/schema.ts';
 import { bakedTerrain, reseated, seatAt, snapHeight, structureDatum } from '../map/structureGround.ts';
-import { buildingDefinition, buildingRefusal, derivationOf, isBuilding } from './building.ts';
+import { buildingDefinition, buildingRefusal, derivationOf, isBuilding, rulesAgeOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { structureCopies, withCopyLook } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
@@ -245,7 +246,8 @@ const namedParts = (doc: MapDocument, p: SetPiecePlacement, library: SetPieceLib
  * with the copy, by number, as they are. So does all of it on a structure whose stored parts are older than the rules.
  */
 function folded(doc: MapDocument, p: SetPiecePlacement, def: SetPieceDefinition & { building: BuildingData }, library: SetPieceLibrary, as: (building: BuildingData, copy: SetPiecePlacement) => { def: SetPieceDefinition; copy: SetPiecePlacement }): { made: SetPieceDefinition; copy: SetPiecePlacement } {
-  const stored = JSON.stringify(derivationOf(def)?.parts) === JSON.stringify(def.parts);
+  // (Compared whatever the order of their fields: a map from a file has them in the schema's.)
+  const stored = rulesAgeOf(def) === 0 && canonicalJson(derivationOf(def)?.parts) === canonicalJson(def.parts);
   const { paint, hide, ...rest } = p.overrides ?? {};
   const held = { ...(paint ? { paint } : {}), ...(hide ? { hide } : {}) };
   const { overrides: _o, ...bare } = p;

@@ -224,6 +224,8 @@ inspector as disabled buttons until then.
     wall it shares with a neighbour is drawn by the same one of the two). One thing stays with the copy: where folding in a
     left-out part or a floor painted in part would give the lights and props behind it other numbers, that paint and those
     parts stay with it by number, as they are, because logic names a light by its number (fixed names come with landing 3).
+    On a building saved by older rules and not edited since, all of it stays with the copy: such a building is drawn as it
+    was until its next edit.
   - **It is rev 1,** as after a structure's first Save. It must have a rev: that is what makes a building a placed copy, so a
     room drawn beside it still doesn't join it. And your library has no structure of that name, so no Update is offered.
   - The other copies and their structure aren't touched. Where one is left alone it is what the last copy of a structure has

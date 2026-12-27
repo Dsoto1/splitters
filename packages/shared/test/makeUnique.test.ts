@@ -10,6 +10,7 @@ import {
   buildingDefinition,
   buildingsOn,
   builtInSetPieces,
+  deriveBuilding,
   expandSetPieces,
   invertCommand,
   isStructureCopy,
@@ -20,6 +21,7 @@ import {
   newTerrain,
   openingCommand,
   roomCommand,
+  rulesAgeOf,
   serializeMap,
   uniqueName,
   type BuildingData,
@@ -144,6 +146,12 @@ describe('Make unique', () => {
     // Undo gives the map back to the letter.
     expect(serializeMap(applyCommand(after, invertCommand(r.command)))).toBe(serializeMap(doc));
     expect(shows(reopened(after))).toEqual(shows(reopened(doc)));
+    // The same on the map saved and opened again (a file's parts hold their fields in another order): the same goes in.
+    const file = reopened(doc);
+    const late = applyCommand(file, unique(file, id).command);
+    expect(shows(late)).toEqual(shows(file));
+    expect(defOf(late, id).building).toEqual(defOf(reopened(after), id).building);
+    expect([placed(late, id).pack, placed(late, id).overrides]).toEqual([placed(after, id).pack, placed(after, id).overrides]);
   });
 
   it('what the copy held is the structure’s then: another copy of it looks the same', () => {
@@ -165,6 +173,19 @@ describe('Make unique', () => {
     const { things: _t, ...bare } = HALL;
     const noDoor: BuildingData = { ...bare, storeys: bare.storeys.map((s) => ({ ...s, edges: { '1,1:N': 'window' } })) };
     expect(left(noDoor)).toEqual({ hide: undefined, own: [expect.any(String)] });
+  });
+
+  it('a building saved by older rules isn’t made anew by it: it stands as it stood, and what the copy holds stays with the copy', () => {
+    // A gable whose ends stood open until 24 December 2026 (building.ts RulesAge 2): drawn so until its next edit.
+    const { things: _t, ...bare } = HALL;
+    const gabled: BuildingData = { ...bare, roof: 'gable' };
+    const old: SetPieceDefinition = { ...hall(gabled), parts: deriveBuilding(gabled, undefined, 2).parts };
+    expect([rulesAgeOf(old), rulesAgeOf(hall(gabled))]).toEqual([2, 0]);
+    const doc = linked(old, {}, { x: 3, pack, overrides: { paint: { '0': BRICK } } });
+    const after = applyCommand(doc, unique(doc, 'copyB').command);
+    expect([placed(after, 'copyB').pack, placed(after, 'copyB').overrides]).toEqual([pack, { paint: { '0': BRICK } }]);
+    expect(defOf(after, 'copyB').parts).toBe(old.parts);
+    expect(shows(after)).toEqual(shows(doc));
   });
 
   it('stays a placed copy: a room drawn beside it doesn’t join it, as before', () => {
