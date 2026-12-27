@@ -125,6 +125,18 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
     expect(m.build.cancel()).toBe(false);
   });
 
+  it('dragged too long it says why, and no more to let go and build; back in its size it does', () => {
+    const m = maker(designer);
+    m.over(1, 1);
+    m.build.pointerDown(false);
+    m.over(80, 3);
+    expect(m.build.card()!.bad).toMatch(/^Too (big|long)/);
+    expect(words(m)).not.toMatch(/to build/);
+    m.over(3, 3);
+    expect(words(m)).toMatch(/\| Release to build$/);
+    m.build.cancel();
+  });
+
   it.each([16, 17])('%i bays: let go, it is one step, and one undo takes it all away', (n) => {
     const m = maker(designer);
     const was = m.history.doc;
@@ -258,6 +270,14 @@ describe.each(EDITORS)('a mirrored building, %s', (_where, designer) => {
     click(m);
     expect(m.now.said).toBe(refused + (part === 'erase' ? WHY : WHY.replace(/^the/, 'The')));
     expect(m.history.doc).toBe(was);
+  });
+
+  it('refused, the card does not ask for the click that would build nothing; how to turn a stair stays', () => {
+    const m = mirrored();
+    m.hold('stair');
+    m.over(3, 4);
+    expect(words(m)).not.toMatch(/to build/);
+    expect(words(m)).toContain('R turns it');
   });
 
   // (Until 2026-12-22 the pointer went through its walls: the window went in the floor's bay behind, loose where that was open ground.)

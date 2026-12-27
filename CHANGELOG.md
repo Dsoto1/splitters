@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: where a part can't be built, the card at the pointer gives the reason and no longer says "Release to build" or "Click to build" above it.
 - MapMaker's Problems list names a door of a building that nobody can walk in at because the step up to it is too high, first of all over a cellar, whose walls draw the lawn down along the house, and puts a step before it with one press. A door on a bank that one does walk in at is no longer named.
 - MapMaker: Fit ground and Settle onto the ground go by the ground floor of a house with a cellar too. Before, Fit ground dug the lawn 4 m deep all round it, and Settle set the house a level up, on top of its cellar.
 - MapMaker: a ladder, flag, light, hostage, launch pad, portal, vehicle or squad shows one Facing field; it showed two.
