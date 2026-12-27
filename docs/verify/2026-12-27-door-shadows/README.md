@@ -18,6 +18,9 @@ and the ground in view (eye 29.5, 3, 95; look 32, 0.6, 100).
 | as it is | 18 | **0**, not one pixel | one in 54 of the 900 pictures, never more |
 | `CONTROL=1`: never mended | the same 18 | **2** (4,571 and 5,978 pixels of 360,000) | none |
 
+**Again on today's code** (`wip/door-shadows-20261227` f2ce184ec, with the split-screen scopes, the paintings and the academy's sounds;
+the same script, 20:59 UTC): 18 moments, 0 different; one layer drawn afresh in 54 of the 900 pictures, never more.
+
 The control shows that the comparison can tell: there the door's old shadow stays behind beside the new one.
 
 ![Kept beside fresh: the branch, then twice the control](kept-afresh.jpg)
@@ -53,6 +56,14 @@ round the change stands on: the same map and code but for this change. (Today's 
 - What still goes over 650 is a usual picture of 520 to 575 with one cascade's draws on top, 152 at most.
 - A short look: about 15 seconds of the match on each side. Take the order of size, not the number.
 - Milliseconds aren't compared: this machine draws in software, and other work ran beside it.
+
+### Why it goes first: St. Jasper's stutter
+
+The owner reported intermittent choppiness on St. Jasper's (27 December, 20:19 UTC). Lane B's performance session counted three minutes of
+one player on High among 24 fighters: pictures that draw all three cascades again come **27 a minute** on main c87cbf7ed, 9 on the
+build of 22 December and 7 with today's code on that day's map. So the map brings them, and 43 of the 73 come from two automatic
+doors that bots walk through all match long. It isn't shown that this is the whole of the stutter, nor what it costs on the owner's machine
+(HANDOFF, STJ-CHOPPY).
 
 ## 3. The flicker check
 
