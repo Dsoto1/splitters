@@ -22,6 +22,7 @@ let front: { maps: ArcadeMap[]; look: string; directMatch(): DirectMatch; homeAr
 
 beforeAll(async () => {
   pageDom();
+  vi.stubGlobal('__APP_VERSION__', '0.0.0');
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
   const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
   front = Object.assign(Object.create(FrontEnd.prototype) as typeof front, { maps: MAPS, hostLock: (m: ArcadeMap) => (m.key === locked ? 'Win it in Story first' : null), startQuick: start, pickMap: pick, go });
