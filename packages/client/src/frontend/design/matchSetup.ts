@@ -13,8 +13,8 @@ import { botsWords, setupFoot, setupTabs, startButton, starts, UPRIGHT, type Bes
  * fills the list of maps; the pause menu's Host tab draws the same parts its own way.
  */
 
-/** Where the search's field has room for one word (the modes a map plays stand in columns there too: menuDesign.css). */
-const BRIEF = '(max-width: 1023.98px), (max-width: 1279.98px) and (pointer: coarse)';
+/** Where the search's field has room for one word (a finger's fields take more of the line). */
+const BRIEF = '(max-width: 1023.98px), (max-width: 1499.98px) and (pointer: coarse)';
 
 export interface MatchSetupOptions extends HeaderOptions {
   character: { name: string; picture: Promise<string>; open(): void };

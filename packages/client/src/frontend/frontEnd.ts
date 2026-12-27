@@ -880,11 +880,11 @@ export class FrontEnd {
   /**
    * A controller on Match Setup (owner, 2026-11-23: "unable to really navigate or select a map easily … i also cannot
    * start the match easily"). The d-pad and left stick move a focus ring over the map cards in two dimensions (held,
-   * they repeat), up from the top row onto the list's bars, right off the grid into the settings and left off the
+   * they repeat), up from the top row onto the lists and the search, right off the grid into the settings and left off the
    * settings back to the grid; a focused stepper takes left and right itself. A selects (a card picks its map), B goes
-   * back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the
-   * collections, LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns false for what the menus'
-   * general handling does.
+   * back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the lists
+   * (All, Favourites, Recent), LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns false for
+   * what the menus' general handling does.
    */
   private padPlay(button: number): boolean {
     const f = document.activeElement as HTMLElement | null;
