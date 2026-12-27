@@ -1,7 +1,7 @@
 import { PLAYER } from '../sim/constants.ts';
 import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeArch, type EdgeStyle, type Facade, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import type { MapDocument, MapEntity, TilePlacement } from './schema.ts';
-import type { SurfaceSlot } from './materials.ts';
+import { dressingOf, type SurfaceSlot } from './materials.ts';
 import { BREAK_WALL_HEALTH } from './mapKeys.ts';
 import { logicTargets } from './logic.ts';
 import { getProp } from '../content/props.ts';
@@ -854,13 +854,20 @@ export function blockBoxes(map: MapDocument, dynamic = false): WorldBox[] {
   return out;
 }
 
+/** What a style whose surround is stone whatever the wall names for it (content/tiles/edges.json, the arched window). */
+const PLAIN_DRESSED_STONE = 'core.stone_trim';
+
 /** A static block with doorways (v52), as the pieces round its openings (map/blockDoorways.ts), each in its material. */
 function blockDoorwayBoxes(e: Extract<MapEntity, { kind: 'block' }>): WorldBox[] {
   const surface = e.material ? { surface: { material: e.material, tint: e.tint } } : {};
   return blockDoorwayPieces(e).solids.map((p) => ({ ...runPieceBox(e, p), kind: 'floor' as const, sourceId: e.id, ...surface }));
 }
 
-/** The frames, voussoirs and soffits of static blocks' doorways (drawn, never collide): in the theme's trim, as a tile's are. */
+/**
+ * The frames, voussoirs and soffits of static blocks' doorways (drawn, never collide): in what the wall's own finish is
+ * dressed with (materials.ts dressingOf), else the theme's trim, as a tile's are. A style's surround of the plain dressed
+ * stone (the arched window's) is cut from the wall's dressing too; an oak frame or a painted bar stays what it is.
+ */
 function blockDoorwayTrim(map: MapDocument): WorldBox[] {
   const out: WorldBox[] = [];
   let dyn: Set<string> | null = null;
@@ -868,7 +875,14 @@ function blockDoorwayTrim(map: MapDocument): WorldBox[] {
     if (e.kind !== 'block' || !e.doorways?.length || !blockTakesDoorways(e)) continue;
     if ((dyn ??= dynamicBlockIds(map)).has(e.id)) continue;
     let own = doorwayTrimBoxes.get(e);
-    if (!own) doorwayTrimBoxes.set(e, (own = blockDoorwayPieces(e).trim.map((p) => ({ ...runPieceBox(e, p), kind: 'trim' as const, sourceId: e.id, ...(p.surface ? { surface: p.surface } : {}) }))));
+    if (!own) {
+      const dressed = dressingOf(e.material);
+      own = blockDoorwayPieces(e).trim.map((p) => {
+        const surface = dressed && (!p.surface || (p.surface.material === PLAIN_DRESSED_STONE && !p.surface.tint)) ? dressed : p.surface;
+        return { ...runPieceBox(e, p), kind: 'trim' as const, sourceId: e.id, ...(surface ? { surface } : {}) };
+      });
+      doorwayTrimBoxes.set(e, own);
+    }
     for (const b of own) out.push(b);
   }
   return out;
@@ -1955,16 +1969,15 @@ const PACK_FACADES: Record<PackFacade, { skin: string; tint: string | null; dept
   adobe: { skin: 'core.pbr_adobe', tint: null, depth: 0.16 },
   // 05 Gothic Estate, 06 Jungle Ruins, 08 Suburban Chaos.
   gothic_stone: { skin: 'core.pbr_castle_stone', tint: '#9a9aa4', depth: 0.14 },
-  // Collegiate Gothic (the set pieces' look for St. Jasper's): grey lannonstone laid as rubble, dressed limestone trim.
-  // Roman Rubblework's photo laid round corners, its ochre stones toned to a grey buff (the tint is a multiply), a
-  // shade darker than the trim.
-  collegiate_stone: { skin: 'core.pbr_collegiate_rubble', tint: '#c8cad2', depth: 0.14 },
+  // Collegiate Gothic (the set pieces' look for St. Jasper's): lannonstone laid as rubble, dressed limestone trim.
+  // Roman Rubblework's photo laid round corners in its own warm buff, a shade darker than the trim.
+  collegiate_stone: { skin: 'core.pbr_collegiate_rubble', tint: '#fffaed', depth: 0.14 },
   // The same rubble with its dressing (plinth, string course, hood moulds, pinnacle caps) in red sandstone (St. Jasper's
   // Harlan Pryce / Ravelstone: PLAN_2026-11-12.md, "red trim").
-  collegiate_red: { skin: 'core.pbr_collegiate_rubble', tint: '#c8cad2', depth: 0.14 },
-  // The same rubble left warm, brown and buff field stones (St. Jasper's Brennock: the 1902 fieldstone hall,
+  collegiate_red: { skin: 'core.pbr_collegiate_rubble', tint: '#fffaed', depth: 0.14 },
+  // The same rubble a little browner, brown and buff field stones (St. Jasper's Brennock: the 1902 fieldstone hall,
   // PLAN_2026-11-12.md Q13), with dressed limestone trim.
-  collegiate_fieldstone: { skin: 'core.pbr_collegiate_rubble', tint: '#e8dcc6', depth: 0.14 },
+  collegiate_fieldstone: { skin: 'core.pbr_collegiate_rubble', tint: '#fff5e0', depth: 0.14 },
   manor_brick: { skin: 'core.pbr_brick_red', tint: '#a07c70', depth: 0.1 },
   temple: { skin: 'core.pbr_castle_stone', tint: '#d8d8b8', depth: 0.16 },
   overgrown: { skin: 'core.pbr_jungle_rock', tint: null, depth: 0.16 },
@@ -2005,7 +2018,7 @@ interface ArchStone {
 const ARCH_STONES: Partial<Record<Facade, { door: ArchStone; window?: ArchStone }>> = (() => {
   const of = (material: string, tint: string | null, proud: number) => ({ material, tint, proud });
   const brick = (key: ArchStone): ArchStone => ({ ...of(BRICK_RED, BRICK_TINT, 0.05), band: 0.24, closed: true, key });
-  const [limestone, sandstone, desert, white] = [of('core.stone_trim', '#d8d3c6', 0.12), of('core.stone_trim', '#b4644f', 0.12), of('core.ashlar', '#b89868', 0.1), of('core.paint_matte', '#f2f0ea', 0.05)];
+  const [limestone, sandstone, desert, white] = [of('core.collegiate_trim', '#e0dbcc', 0.12), of('core.collegiate_trim', '#b4644f', 0.12), of('core.ashlar', '#b89868', 0.1), of('core.paint_matte', '#f2f0ea', 0.05)];
   return {
     gothic_stone: { door: of('core.pbr_flagstone', '#a0a0a8', 0.12) },
     collegiate_stone: { door: limestone, window: brick(limestone) },
@@ -2191,7 +2204,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
           // A stone plinth, buttresses at the ends of each wall, a string course, hood moulds over the openings and a
           // battlemented parapet with pinnacles over the buttresses: dark flagstone dressing on Gothic stone, dressed
           // limestone on Collegiate stone.
-          const [dressing, plinthTint, courseTint] = facade === 'collegiate_stone' || facade === 'collegiate_fieldstone' ? ['core.stone_trim', '#c4bfb2', '#d8d3c6'] : facade === 'collegiate_red' ? ['core.stone_trim', '#9a5446', '#b4644f'] : ['core.pbr_flagstone', '#8a8a90', '#a0a0a8'];
+          const [dressing, plinthTint, courseTint] = facade === 'collegiate_stone' || facade === 'collegiate_fieldstone' ? ['core.collegiate_trim', '#ccc7b8', '#e0dbcc'] : facade === 'collegiate_red' ? ['core.collegiate_trim', '#9a5446', '#b4644f'] : ['core.pbr_flagstone', '#8a8a90', '#a0a0a8'];
           // The plinth runs under the wall and stops at a doorway (where no wall stands on the floor): a skybridge's
           // door ends, a hall's doors.
           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.6, out0 - 0.1, -base, dressing, plinthTint);

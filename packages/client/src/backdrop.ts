@@ -456,8 +456,8 @@ export class BackdropVisuals {
    * and runs out 3 km, easing to a level plain with gentle swells.
    */
   private buildGround(doc: MapDocument, backdrop: Backdrop, area: PlayArea): void {
-    // The ground material past the border (map format v45: the terrain's commonest edge ground itself, Packed Snow as
-    // Packed Snow, when the backdrop is the theme's), or water.
+    // The ground material past the border (groundPastBorder: the terrain's commonest edge ground itself, Packed Snow as
+    // Packed Snow, where the backdrop's ground is of its kind, the map's own backdrop or its theme's), or water.
     const ground = backdrop.ground === 'water' ? 'water' : (backdropGroundSurface(doc) ?? TERRAIN_SURFACES.grass);
     const t = doc.terrain;
     const per = perimeter(area.min, area.max, 4);

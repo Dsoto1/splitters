@@ -208,7 +208,7 @@ import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { PAD, hintMode, lastPadIndex, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
-import { protectedSlots } from './hitMarks.ts';
+import { blockedSlots, protectedSlots } from './hitMarks.ts';
 import { cuts, drawnZone } from './hitLook.ts';
 import { Seat } from './seat.ts';
 import { type PadChoice, defaultPads, seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
@@ -318,6 +318,7 @@ import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { statusLines } from './statusLines.ts';
 import { streakLabel } from './streakLabel.ts';
+import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
@@ -707,9 +708,12 @@ export class GameSession {
     if (target === undefined) return;
     hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : hud.teamIndex(target));
   }
-  /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them show the shield marker. */
+  /** Players under spawn protection in the last snapshot (FX_PROTECTED): your hits on them ping and strike as on a shield. */
   private shieldedSlots = new Set<number>();
   private readonly guarded = (slot: number): boolean => this.shieldedSlots.has(slot);
+  /** Those and players in Overdrive: your hits on them show the ring. */
+  private blockedHits = new Set<number>();
+  private readonly blocked = (slot: number): boolean => this.blockedHits.has(slot);
   /** Held weapon, life and seat last frame: a change lets a toggled aim go. */
   private aimState = '';
   private outcome: 'victory' | 'defeat' | null = null;
@@ -1154,6 +1158,8 @@ export class GameSession {
   private holdUse: { kind: HoldKind; done: number; total: number; at: number } | null = null;
   /** The low-health warning (lowHealth.ts). */
   private readonly lowHealth = new LowHealthWarning();
+  /** Your head under water: the air, the muffled ears, the breaths (dive.ts). */
+  private readonly dive = new Dive();
   private lastArmor = 0;
   private hurtFrom: { x: number; z: number; at: number } | null = null;
   /** Small splashes drawn per shooter, a stream's merged (splashMerge.ts). */
@@ -3190,6 +3196,7 @@ export class GameSession {
     this.engineSound.stop();
     this.ambience?.stop();
     this.opts.audio.roomEcho = null;
+    this.opts.audio.setUnder(false);
     this.opts.audio.stopAll();
     for (const o of this.others) o.setModeHud(null);
     this.modeHud?.dispose();
@@ -3665,6 +3672,7 @@ export class GameSession {
         this.localStatus = msg.players.find((p) => p.s === this.slot)?.fx ?? 0;
         this.localShieldLeft = msg.players.find((p) => p.s === this.slot)?.sw;
         this.shieldedSlots = protectedSlots(msg.players);
+        this.blockedHits = blockedSlots(msg.players);
         if (this.classesOn) {
           // Players held back from this snapshot (far away in a big match) keep the class they had.
           const kept = msg.hold ? [...this.classOf].filter(([slot]) => msg.hold!.includes(slot)) : [];
@@ -3782,10 +3790,10 @@ export class GameSession {
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
           if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
-          this.hud.hitEvent(ev, this.slot, this.guarded);
+          this.hud.hitEvent(ev, this.slot, this.blocked);
           for (const o of this.others) {
             o.event(ev);
-            o.seat.hud.hitEvent(ev, o.slot, this.guarded);
+            o.seat.hud.hitEvent(ev, o.slot, this.blocked);
           }
           if (ev.e === 'hurt') this.hurtMoment(ev);
           if (ev.e === 'shot') {
@@ -5371,7 +5379,7 @@ export class GameSession {
    * The hold ring (sim/holdUse.ts) and the low-health warning (lowHealth.ts) this frame: the ring's progress runs on
    * from the last snapshot by the clock; the warning eases with your health and points at the nearest health.
    */
-  private updateHoldAndWarning(local: LocalPlayer): void {
+  private updateHoldAndWarning(local: LocalPlayer, dt: number): void {
     const now = performance.now();
     const h = local.alive ? this.holdUse : null;
     if (h) {
@@ -5382,7 +5390,11 @@ export class GameSession {
     this.hud.setCharge(local.chargeNow);
     const calm = reduceFlashing();
     const w = this.lowHealth.update(now, local.health / PLAYER.maxHealth, local.alive && !this.spectator, calm);
-    this.hud.setLowHealth(w.edge, w.pulse);
+    const breaths = this.dive.step(dt, { alive: local.alive && !this.spectator, under: local.under, used: local.breath });
+    this.hud.setAir(this.dive.shown, this.dive.left);
+    this.opts.audio.setUnder(this.dive.muffled);
+    this.sfx.dive(breaths);
+    this.hud.setLowHealth(Math.max(w.edge, this.dive.edge), w.pulse);
     this.view.setGradeSaturation(w.saturation);
     if (w.beat) this.sfx.heartbeat(w.level);
     this.healthHint(local, w.level > 0.01 && local.alive);
@@ -6199,7 +6211,7 @@ export class GameSession {
       this.updateScopeSway(dt, this.scopedNow);
       this.updateEyeBox(dt, this.scopedNow && !this.thirdPerson, fov, local.alive ? local.aimAngles(this.input.yaw, this.input.pitch) : null);
       this.hud.setHealth(local.health, local.armor, local.alive);
-      this.updateHoldAndWarning(local);
+      this.updateHoldAndWarning(local, dt);
       // Took damage since last frame: flash, pointing at the latest shot or blast near you.
       const lost = this.lastHealth + this.lastArmor - local.health - local.armor;
       if (local.alive && lost > 0) {

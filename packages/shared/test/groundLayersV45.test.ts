@@ -11,6 +11,7 @@ import {
   TERRAIN_MATERIALS,
   TERRAIN_SURFACES,
   applyBrush,
+  backdropGroundSurface,
   cellFoliage,
   cellGround,
   cellKind,
@@ -23,8 +24,13 @@ import {
   migrateMapDocument,
   newTerrain,
   setGroundThemeCommand,
+  surfaceMaterial,
+  terrainMaterialFor,
+  type BackdropGround,
+  type MapDocument,
   type TerrainData,
 } from '../src/index.ts';
+import { makeMap } from './helpers.ts';
 
 /** Backwoods as shipped at v36 (its ground only: the map itself is newer since the nature swap): moss 47 %, grass 33 %, dirt, mud, gravel and stone. */
 const raw = JSON.parse(readFileSync(new URL('./fixtures/backwoods-v36-ground.json', import.meta.url), 'utf8')) as { formatVersion: number; terrain: { materials: number[]; foliage: number[] } };
@@ -162,6 +168,60 @@ describe('the Ground theme and painted ground', () => {
     const slot = groundIndex(freed, grounds[MAX_GROUNDS]!)!;
     expect(slot).not.toBeNull();
     for (let i = 0; i < freed.materials.length; i++) expect(cellGround(slot.terrain, i)).toBe(cellGround(freed, i));
+  });
+
+  it('Mown Lawn is a grass: what grows on it, what it sounds like and what a shot does in it', () => {
+    const t = newTerrain(16, 2, [0, 0], 'ground.lawn');
+    expect(cellGround(t, 0)).toBe('core.mown_lawn');
+    expect([cellKind(t, 0), terrainMaterialFor('core.mown_lawn')]).toEqual(['grass', 'grass']);
+    expect(cellFoliage(t, 0)).toBe(cellFoliage(newTerrain(16, 2, [0, 0], 'ground.meadow'), 0));
+    expect(surfaceMaterial('core.mown_lawn')).toBe(surfaceMaterial('core.pbr_grass'));
+    expect(groundStyle('core.mown_lawn').tint).toBeNull();
+  });
+
+  describe('the land past the border', () => {
+    const past = (t: TerrainData | null, ground: BackdropGround | null): string | null => {
+      const doc: MapDocument = makeMap([]);
+      doc.terrain = t;
+      doc.backdrop = ground && { sky: 'clear', scenery: 'forest', ground, haze: 0.4 };
+      return backdropGroundSurface(doc);
+    };
+    const lawn = newTerrain(40, 2, [0, 0], 'ground.lawn');
+
+    it('is the very ground the terrain ends in while that is of the kind the map names: a lawn goes on as that lawn', () => {
+      expect(past(lawn, 'grass')).toBe('core.mown_lawn');
+      expect(past(newTerrain(40, 2, [0, 0], 'ground.meadow'), 'grass')).toBe('core.pbr_grass');
+      // With the theme's own backdrop it did so all along.
+      expect(past(lawn, null)).toBe('core.mown_lawn');
+      // What is painted inside changes nothing: the edge decides, by its commonest ground.
+      expect(past(paint(lawn, 'core.pbr_sand'), 'grass')).toBe('core.mown_lawn');
+      const w = lawn.cols - 1;
+      const west = { ...lawn, grounds: ['core.pbr_grass'], materials: lawn.materials.map((m, i) => (i % w === 0 ? 1 : m)) };
+      expect(past(west, 'grass')).toBe('core.mown_lawn');
+      const rim = { ...west, materials: lawn.materials.map((m, i) => (i % w !== w - 1 && (i % w === 0 || i < w || i >= lawn.materials.length - w) ? 1 : m)) };
+      expect(past(rim, 'grass')).toBe('core.pbr_grass');
+    });
+
+    it('is the kind the map names where the terrain ends in another, or there is none; nothing over water or space', () => {
+      expect(past(lawn, 'sand')).toBe('core.pbr_sand');
+      expect(past(lawn, 'moss')).toBe('core.pbr_moss');
+      expect(past(null, 'grass')).toBe('core.pbr_grass');
+      expect(past(lawn, 'water')).toBeNull();
+      expect(past(lawn, 'none')).toBeNull();
+    });
+
+    it('the warning before a Ground theme change says whether it follows', () => {
+      const follows = (from: string, to: string, ground: BackdropGround | null) =>
+        groundThemeImpact({ terrain: newTerrain(40, 2, [0, 0], from), backdrop: ground && { sky: 'clear', scenery: 'forest', ground, haze: 0.4 } }, to)!.borderFollows;
+      expect(follows('ground.meadow', 'ground.lawn', 'grass')).toBe(true);
+      expect(follows('ground.lawn', 'ground.meadow', 'grass')).toBe(true);
+      expect(follows('ground.meadow', 'ground.desert', null)).toBe(true);
+      // It stays grass, or was grass all along, or goes back to plain grass.
+      expect(follows('ground.meadow', 'ground.desert', 'grass')).toBe(false);
+      expect(follows('ground.desert', 'ground.meadow', 'grass')).toBe(false);
+      expect(follows('ground.lawn', 'ground.desert', 'grass')).toBe(false);
+      expect(follows('ground.meadow', 'ground.lawn', 'water')).toBe(false);
+    });
   });
 
   it('refuses a material that is not a ground', () => {

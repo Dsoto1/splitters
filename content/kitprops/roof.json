@@ -668,7 +668,8 @@
       "assetVersion": 1,
       "notes": {
         "1": "First version: one 8 m bay of a low open roof 24 m across, seen from inside: boards rising 2.1 m from the walls to the ridge, purlins and rafters under them, and one truss 3.2 m from the bay's middle (over the bay's buttress): a tie beam, a king post with struts, posts down the walls onto stone corbels, curved braces between. The foot is the corbels' foot, 3.6 m under the walls' top. The boards face down only: put a roof over them. Collides as nothing.",
-        "2": "Look `gallery_front` (St. Jasper's chapel, owner 2026-12-26: a dark wooden gallery rail with pointed arches and a round clock on it): the front of a gallery across the same nave, 23.4 m wide and 1.1 m high: a casing round a parapet a metre high. A moulding along the foot, 34 pointed arches cut 9 cm into the wood, a broad cap, a round clock 1.06 m across in the middle; plain boards towards the gallery. The foot is the gallery's floor. Collides as nothing: the parapet inside it does."
+        "2": "Look `gallery_front` (St. Jasper's chapel, owner 2026-12-26: a dark wooden gallery rail with pointed arches and a round clock on it): the front of a gallery across the same nave, 23.4 m wide and 1.1 m high: a casing round a parapet a metre high. A moulding along the foot, 34 pointed arches cut 9 cm into the wood, a broad cap, a round clock 1.06 m across in the middle; plain boards towards the gallery. The foot is the gallery's floor. Collides as nothing: the parapet inside it does.",
+        "3": "Look `brown` (St. Jasper's chapel, step 90): the same bay with warm brown boards between dark brown timbers. Under a roof, where only light from below reaches the boards, `dark` shows black."
       },
       "size": [
         23.4,
@@ -731,6 +732,16 @@
               10,
               10
             ]
+          }
+        },
+        {
+          "index": 2,
+          "name": "brown",
+          "seed": 35103,
+          "look": {
+            "boards": "#9a7452",
+            "beam": "#4a3828",
+            "stone": "#c4b8a2"
           }
         }
       ]

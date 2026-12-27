@@ -1,5 +1,5 @@
 {
-  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the painting's own file; `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
   "packs": {
     "astra-character-art": {
       "id": "astra-character-art",
@@ -18,6 +18,15 @@
       "license": "Owned",
       "licenseFile": "assets-src/astra-ziggy/License.txt",
       "retrieved": "2026-12-27"
+    },
+    "astra-paintings": {
+      "id": "astra-paintings",
+      "title": "Tile Trigger character paintings: everyone else",
+      "creator": "Astra (GPT), for the owner, with OpenAI image generation (approved by the owner, 2026-12-27)",
+      "url": "https://github.com/Dsoto1/splitters/tree/dce263d5744ac3653a9388b98b73411551f600ab/docs/handoffs/character-portraits",
+      "license": "Owned",
+      "licenseFile": "assets-src/astra-paintings/License.txt",
+      "retrieved": "2026-12-27"
     }
   },
   "pictures": {
@@ -33,29 +42,32 @@
       "phone": [77, 20, 230]
     },
     "core.crewpilot": {
-      "pack": "astra-character-art",
-      "sha256": "46448da8538f0433af775e8c83b01b890eb5a7870e9e14b8d0c640082bdd55b9",
+      "pack": "astra-paintings",
+      "sha256": "4efb79f3a41149c245126a82bce9dfd99d990f673ff4fd53b53443d9a288437f",
       "grid": [71.13, 0, 314],
-      "backdrop": [89.44, 8.63, 215]
+      "backdrop": [89.44, 8.63, 215],
+      "phone": [95.46, 0.0, 208]
     },
     "core.crystalalien": {
-      "pack": "astra-character-art",
-      "sha256": "50724228250b6afb7df375f26d43bd8a91a986a29d298b7e7bfa0ad5de9f279c",
+      "pack": "astra-paintings",
+      "sha256": "6f47ac51b8981a2685c4a0da1127329d3072edbacb77c202ba38e4eb210e0707",
       "grid": [63.62, 15.82, 308],
-      "backdrop": [86.02, 30.27, 188]
+      "backdrop": [86.02, 30.27, 188],
+      "phone": [90.65, 0.0, 208]
     },
     "core.flamingo": {
-      "pack": "astra-character-art",
-      "sha256": "07e5d3c6078b3d853945b57a4f710fc5cb40b5b9329b6225e7d039c8a589b7e6",
+      "pack": "astra-paintings",
+      "sha256": "39dcec95e597292ab1171f6a735569f6bc4069af13857da90971994a88949ec1",
       "grid": [70.88, 0, 308],
       "backdrop": [94.42, 2.91, 194],
       "low": true
     },
     "core.t350": {
-      "pack": "astra-character-art",
-      "sha256": "1e8b38c14d47f02fe924240c27b7a3c41e191983c98945e332a37c207d7346b9",
+      "pack": "astra-paintings",
+      "sha256": "3419a13d2b27b47cfaccf5357f08dcf16595f81aae82d641861fd453bcb8a217",
       "grid": [68.2, 9.18, 331],
-      "backdrop": [90.35, 17.54, 198]
+      "backdrop": [90.35, 17.54, 198],
+      "phone": [90.22, 0.0, 222]
     },
     "core.chimp": {
       "pack": "astra-ziggy",
