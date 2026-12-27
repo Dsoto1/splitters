@@ -188,7 +188,7 @@ Maps follow the campaign: a map is reworked when its sector is built, and the ma
 
 Inside a wave: brief → owner's sign-off → build in MapMaker → report card and pictures before and after → the owner vets and Publishes. One map a landing; two maps of one wave may be in work at once when they share no tiles or set pieces (claims in HANDOFF).
 
-**Why Cradle of Idols is the pilot**: it is the first map of the first sector in the data, so the first thing a new player sees in Story; it is small (72×96 m, 70 core tiles, 196 props) and plainly dated (no lights, no sky set, still a Counter-Strike Aztec layout); and a small map is the right size to find what the rebuilt MapMaker still lacks, as the house walkthrough did, before a large map depends on it. *(Done on 26 December 2026: the owner's own Cradle, made with MapMaker, is built in as revision 9. These are the old one's numbers.)*
+**Why Cradle of Idols is the pilot**: it is the first map of the first sector in the data, so the first thing a new player sees in Story; it is small (72×96 m, 70 core tiles, 196 props) and plainly dated (no lights, no sky set, still a Counter-Strike Aztec layout); and a small map is the right size to find what the rebuilt MapMaker still lacks, as the house walkthrough did, before a large map depends on it. *(Done on 26 December 2026: the owner's own Cradle, made with MapMaker, is built in as revision 10. These are the old one's numbers.)*
 
 ## 5. Every live map (67)
 
@@ -198,7 +198,7 @@ Inside a wave: brief → owner's sign-off → build in MapMaker → report card 
 
 | Map (id) | Built from | Home | Work | Notes for its rework |
 |---|---|---|---|---|
-| Cradle of Idols (`jungle_steps`) | P46 S15 B32, 270 props, 8 lights, water, its own ground and hour | Jade Empire 1 · wave 1, the pilot | done, the owner's own map (revision 9, 26 December 2026) | a new layout, no longer Aztec's; 6 v 6; flags for Capture the Flag and Fort Wars; on High more to draw than our limit in places (COI01-DRAWS); five props of the old packs (rn_urn, rn_urn_broken, dg_coin_pile), for its next rework |
+| Cradle of Idols (`jungle_steps`) | P46 S15 B32, 267 props, 8 lights, water, its own ground and hour | Jade Empire 1 · wave 1, the pilot | done, the owner's own map (revision 10, 26 December 2026) | a new layout, no longer Aztec's; 6 v 6; flags for Capture the Flag and Fort Wars; on High more to draw than our limit in places (COI01-DRAWS); no props of the old packs: two vessels in-house, three coin piles gone |
 | Vinefall Sanctum (`vinefall_sanctum`) | P125 T4 S11 B8, 277 props, 15 lights, 5 waters, its own ground and hour | Jade Empire 2 | done, the owner's own map (revision 5, 26 December 2026) | 104×120 as before; plays the same modes; one prop hangs 0.58 m over the ground; in-house vessels in the place of 18 of the old packs |
 | Step Temple (`step_temple`) | P102 S3 B22, 167 props, 13 lights, its own ground and hour | Jade Empire 3 | done, the owner's own map (revision 7, 26 December 2026) | a new layout, no longer GoldenEye's; its card's picture comes from the map's own camera; Story plays 14 v 14 on a map made for 12 at most; one soldier has the plain body, no figure of its own |
 | Qasr Medina | P57 T138, flat | Sunken Dynasty 1 | Polish only | owner, 2026-11-12: it stays as it is; stand-in props (stall, well, crane); the minaret and dome are landmarks, not climbable; speed never measured |

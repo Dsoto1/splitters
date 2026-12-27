@@ -43,11 +43,11 @@
     },
     "release": {
       "mapId": "m_avupmkddw4sadpi2",
-      "versionId": "v_lsme7luhcc772tlf",
-      "revision": 9,
-      "contentHash": "sha256:f4a82be988abe9b59c744476025b1702edcf6d00c3e097888c4a0607976269e1",
+      "versionId": "v_kudny7zto6gqsd7v",
+      "revision": 10,
+      "contentHash": "sha256:c0ff17ca3f8925fcfc760d6c37ebfc3573ba16f7c09d777c9092f9a4b660b5e7",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T20:41:23.950Z"
+      "releasedAt": "2026-12-27T00:21:56.086Z"
     },
     "category": "historic"
   },
@@ -4558,9 +4558,9 @@
         -29.3
       ],
       "kind": "prop",
-      "model": "prop.rn_urn_broken",
+      "model": "prop.dc_vase",
       "yaw": 2.391,
-      "scale": 1.04,
+      "scale": 0.56,
       "solid": true,
       "tint": null
     },
@@ -4572,51 +4572,9 @@
         -30.12
       ],
       "kind": "prop",
-      "model": "prop.rn_urn",
+      "model": "prop.dc_vase",
       "yaw": -2.129,
-      "scale": 0.83,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_p7vatonq8e",
-      "position": [
-        -1.59,
-        -0.18,
-        -29.05
-      ],
-      "kind": "prop",
-      "model": "prop.dg_coin_pile",
-      "yaw": 0.785,
-      "scale": 1.25,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_3srejh11uh",
-      "position": [
-        -1.33,
-        -0.18,
-        -28.79
-      ],
-      "kind": "prop",
-      "model": "prop.dg_coin_pile",
-      "yaw": 2.042,
-      "scale": 0.75,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_tygg1b71g4",
-      "position": [
-        2.35,
-        -0.18,
-        -29.85
-      ],
-      "kind": "prop",
-      "model": "prop.dg_coin_pile",
-      "yaw": 2.094,
-      "scale": 0.96,
+      "scale": 0.6,
       "solid": true,
       "tint": null
     },
