@@ -685,8 +685,8 @@
    "op": "place",
    "what": "oak",
    "pick": "prop:env.broadleaf.oak",
-   "x": -13,
-   "z": -21,
+   "x": 6.0,
+   "z": -17.0,
    "facing": 27,
    "fields": {
     "Scale": 1.1
@@ -887,8 +887,8 @@
    "op": "place",
    "what": "broadleaf",
    "pick": "prop:env.shrub.broadleaf",
-   "x": -12.17,
-   "z": -20.53,
+   "x": 6.83,
+   "z": -16.53,
    "facing": 96,
    "fields": {
     "Scale": 0.45
@@ -898,8 +898,8 @@
    "op": "place",
    "what": "clump",
    "pick": "prop:env.grass.clump",
-   "x": -13.49,
-   "z": -20.19,
+   "x": 5.51,
+   "z": -16.19,
    "facing": 233,
    "fields": {
     "Scale": 0.58
@@ -909,8 +909,8 @@
    "op": "place",
    "what": "clump",
    "pick": "prop:env.grass.clump",
-   "x": -14.06,
-   "z": -21.3,
+   "x": 4.94,
+   "z": -17.3,
    "facing": 68,
    "fields": {
     "Scale": 0.71
@@ -920,8 +920,8 @@
    "op": "place",
    "what": "clump",
    "pick": "prop:env.grass.clump",
-   "x": -12.74,
-   "z": -22.25,
+   "x": 6.26,
+   "z": -18.25,
    "facing": 259,
    "fields": {
     "Scale": 0.58
