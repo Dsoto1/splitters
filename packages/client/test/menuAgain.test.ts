@@ -302,7 +302,7 @@ it.each([
 ] as const)('%s opened before what draws the figure is there: Loading…, and it opens by itself once that has come', async (_, screen, there) => {
   const front = menu() as Front & { live: unknown; scenery: Promise<unknown> };
   const scenery = front.live;
-  let come = none;
+  let come: () => void = none;
   Object.assign(front, { live: null, scenery: new Promise((r) => (come = () => r(scenery))).then((s) => (front.live = s)) });
   front.go(screen);
   await settled();
