@@ -1085,6 +1085,16 @@ async function editorFlow(browser) {
   await page.click('#ed-quit-discard');
   await page.waitForFunction(() => document.getElementById('editor').hidden && !document.getElementById('menu').hidden, null, { timeout: T(10000) });
   check(!(await page.waitForFunction((id) => !window.__editor.draftIds().includes(id), id, { timeout: T(10000) }).then(() => false, () => true)), 'Quit without saving returns to the menu and drops the draft');
+  // A match from the menu after MapMaker plays without MapMaker's page in the document, as TEST does (it stayed: ~23,000
+  // hidden elements every restyle walked, all match long); back in MapMaker it is there again, below.
+  await page.click('#nav-play');
+  await page.waitForSelector('#arcade-start', { timeout: T(30000) });
+  await page.click('#arcade-start');
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting', null, { timeout: T(60000) });
+  const inMatch = await page.evaluate(() => ({ all: document.getElementsByTagName('*').length, editor: document.getElementById('editor').getElementsByTagName('*').length }));
+  check(inMatch.editor === 0 && inMatch.all < 5000, `a match from the menu after MapMaker plays without MapMaker's page in the document (${JSON.stringify(inMatch)})`);
+  await page.evaluate(() => document.getElementById('exitmatch').click());
+  await page.waitForFunction(() => !document.getElementById('menu').hidden && !!document.getElementById('nav-mapmaker'), null, { timeout: T(20000) });
   await page.click('#nav-mapmaker');
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(15000) });
   d = await doc();
