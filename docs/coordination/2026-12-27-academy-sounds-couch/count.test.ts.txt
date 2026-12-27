@@ -1,0 +1,30 @@
+import { appendFileSync, readFileSync } from 'node:fs';
+import { it } from 'vitest'; import { loadMap } from '@tiletrigger/shared';
+import { MapSounds, CLOCK } from '../src/game/mapSounds.ts';
+import { voiceToSteal } from '../src/audio/audio.ts';
+const say = (...a: unknown[]) => appendFileSync('/dev/stdout', a.join(' ') + '\n');
+const map = (loadMap(JSON.parse(readFileSync('../../../maps/st_johns.json','utf8')), undefined, { played: true }) as any).map;
+const rnd = (s:number)=>()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+const spots = map.entities.filter((e:any)=>e.kind==='spawn'||e.kind==='spawnPoint'||/spawn/i.test(e.kind)).map((e:any)=>e.position);
+it('counts', () => {
+  say('starts', spots.length);
+  for (const fight of [false,true]) for (const n of [1,2,4]) {
+    const r=rnd(7); let plays:any[]=[]; const live=new Map<any,number>(); let loopsMax=0; let clockNotes=0;
+    const audio:any={ play:(id:string,o:any)=>plays.push({id,...o,t:now}), loop:(id:string)=>{const h={id,stop(){live.delete(h)},set(){},move(){},update(){},ended:false,active:true}; live.set(h,1); loopsMax=Math.max(loopsMax,live.size); return h;}, startLoop(id:string){return this.loop(id)} };
+    let now=0; const m=new MapSounds(new Proxy(audio,{get:(t,k)=>k in t?t[k]:()=>undefined}) as any,map,r);
+    const pos=Array.from({length:n},()=>spots[Math.floor(r()*spots.length)]).map((p:any)=>({x:p[0],y:p[1]+1.6,z:p[2]}));
+    const goal=pos.map(()=>spots[Math.floor(r()*spots.length)]);
+    let ms=0, worst=0; const dt=1/60; const T=600;
+    for (let k=0;k<T*60;k++){ now=k*1000/60;
+      pos.forEach((p,i)=>{const g=goal[i]; const dx=g[0]-p.x,dz=g[2]-p.z,d=Math.hypot(dx,dz); if(d<1) goal[i]=spots[Math.floor(r()*spots.length)]; else {p.x+=dx/d*5*dt;p.z+=dz/d*5*dt;p.y=g[1]+1.6;}});
+      if (fight && k%180===0) m.shot({...pos[Math.floor(r()*n)]!},pos,now);
+      const a=performance.now(); m.update(k,pos,null,false,0,now); const b=performance.now()-a; ms+=b; if(k>600) worst=Math.max(worst,b);
+    }
+    const near=(q:any)=>0; const same=new Map<string,number>(); for(const p of plays){const key=p.id+'|'+p.t+'|'+p.delay; same.set(key,(same.get(key)??0)+1);}
+    const by:any={}; for(const p of plays) by[p.id]=(by[p.id]??0)+1;
+    say(JSON.stringify({fight,players:n,trees:m.trees.length,flags:m.flags.length,clocks:m.clocks.length,min:T/60,plays:by,sameSoundTwiceAtOnce:[...same.values()].filter(v=>v>1).length,flagLoopsMost:loopsMax,usPerFrame:+(ms/(T*60)*1000).toFixed(1),worstMs:+worst.toFixed(2)}));
+  }
+  // Full house: 40 voices of steps, 3 to 42 m away; does a bird or a bell push a step out?
+  const v=Array.from({length:40},(_,i)=>({id:'footstep'+(i%8),own:false,dist:3+i,started:i,when:0,ends:9}) as any);
+  for (const [id,d] of [['place.bird.cardinal',12],['place.bird.cardinal',30],[CLOCK.sound,40],[CLOCK.sound,60]] as const) say(id,d,JSON.stringify(voiceToSteal(v,id,false,d,0)));
+});
