@@ -39,8 +39,14 @@ export interface CoastMade {
  * hard edge beside a dark ocean (SEA-MEETS-SEA). Medium and High: on Low neither reflects.
  */
 class SeaSkyPlugin extends MaterialPluginBase {
-  constructor(material: Material) {
+  private readonly deep: Color3;
+  private readonly thin: Color3;
+
+  /** `water`: the colour of the map's own water it meets. */
+  constructor(material: Material, water: Color3 = WATER) {
     super(material, 'SeaSky', 310, { SEASKY: false });
+    this.deep = water.scale(0.22).add(new Color3(0, 0.02, 0.05));
+    this.thin = Color3.Lerp(water, new Color3(0.75, 0.9, 0.92), 0.25);
     this._enable(true);
   }
 
@@ -80,7 +86,7 @@ class SeaSkyPlugin extends MaterialPluginBase {
   }
 
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
-    return { ubo: [{ name: 'seaSky', size: 4, type: 'vec4' }, { name: 'seaBody', size: 4, type: 'vec4' }], fragment: '#ifdef SEASKY\nuniform vec4 seaSky;\nuniform vec4 seaBody;\n#endif\n' };
+    return { ubo: [{ name: 'seaSky', size: 4, type: 'vec4' }, { name: 'seaBody', size: 4, type: 'vec4' }, { name: 'seaThin', size: 4, type: 'vec4' }], fragment: '#ifdef SEASKY\nuniform vec4 seaSky;\nuniform vec4 seaBody;\nuniform vec4 seaThin;\n#endif\n' };
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
@@ -92,7 +98,8 @@ class SeaSkyPlugin extends MaterialPluginBase {
     const sun = scene.getLightByName('sun') as DirectionalLight | null;
     const down = sun ? Math.max(0, -sun.direction.y / (sun.direction.length() || 1)) : 0.89;
     const light = Math.min(1.4, (scene.getLightByName('hemi')?.intensity ?? 0.8) * 0.75 + (sun?.intensity ?? 0.6) * 0.35 * down);
-    ubo.updateFloat4('seaBody', WATER_DEEP.r, WATER_DEEP.g, WATER_DEEP.b, light);
+    ubo.updateFloat4('seaBody', this.deep.r, this.deep.g, this.deep.b, light);
+    ubo.updateFloat4('seaThin', this.thin.r, this.thin.g, this.thin.b, 0);
     ubo.setTexture('seaSkySampler', sky);
   }
 
@@ -114,7 +121,7 @@ class SeaSkyPlugin extends MaterialPluginBase {
     const lines = `#ifdef SEASKY
 ${wgsl ? 'var seaRaw: vec3f' : 'vec3 seaRaw'} = ${body}.rgb;
 #ifdef VERTEXCOLOR
-seaRaw = mix(seaRaw, ${v3}(${WATER_SHALLOW.asArray().map((n) => n.toFixed(4)).join(', ')}), clamp((${wgsl ? 'fragmentInputs.' : ''}vColor.r - ${SEA_DEEP.r.toFixed(4)}) / ${(SEA_SHALLOW.r - SEA_DEEP.r).toFixed(4)}, 0.0, 1.0) * 0.5);
+seaRaw = mix(seaRaw, ${wgsl ? 'uniforms.seaThin' : 'seaThin'}.rgb, clamp((${wgsl ? 'fragmentInputs.' : ''}vColor.r - ${SEA_DEEP.r.toFixed(4)}) / ${(SEA_SHALLOW.r - SEA_DEEP.r).toFixed(4)}, 0.0, 1.0) * 0.5);
 #endif
 ${let3} seaV = normalize(${eye} - ${at});
 ${let1} seaF = (0.02 + 0.98 * pow(1.0 - clamp(seaV.y + ${SEA_WAVES.toFixed(3)}, 0.0, 1.0), 5.0)) * ${own}.y * step(0.0, seaV.y);
@@ -176,10 +183,8 @@ const SEA_WAVES = 0.22;
 /** The sea outside's own colours, far from the land and along it. */
 const SEA_DEEP = Color3.FromHexString('#1f4f6b');
 const SEA_SHALLOW = Color3.FromHexString('#3f8a9c');
-/** The map's own water (scenarioVisuals.ts LIQUID_LOOKS.water) where it is deep and where it is shallow, as waterVisuals.ts makes them of it. */
+/** The map's own water where its maker gave it no colour (scenarioVisuals.ts LIQUID_LOOKS.water); deep and shallow as waterVisuals.ts makes them of it. */
 const WATER = Color3.FromHexString('#3f8fb0');
-const WATER_DEEP = WATER.scale(0.22).add(new Color3(0, 0.02, 0.05));
-const WATER_SHALLOW = Color3.Lerp(WATER, new Color3(0.75, 0.9, 0.92), 0.25);
 /** How far from the eye (m) the sea is finished like the map's water, and from where on like everything else. */
 const SEA_ALIKE = [200, 900] as const;
 /** And how far (m) its haze goes through that finish too, and from where on it is the engine's own. */
@@ -188,9 +193,20 @@ const SEA_HAZED = [150, 500] as const;
 /** Whether the sea outside is drawn to match the map's own water: Medium and High (`?perfoff=seasky`: as before). */
 const matched = (): boolean => loadGraphicsQuality() !== 'low' && perfOn('seasky');
 
-/** Let a sea past the border reflect the sky (right after its material is made). */
-export function seaReflectsSky(material: StandardMaterial): void {
-  if (matched()) new SeaSkyPlugin(material);
+type Water = Extract<MapDocument['entities'][number], { kind: 'water' }>;
+/** The map's own waters that carry on past the line into the sea outside (at `level`). */
+const watersAt = (level: number, entities: MapDocument['entities']): Water[] =>
+  entities.filter((w): w is Water => w.kind === 'water' && w.liquid === 'water' && Math.abs(w.position[1] + w.size[1] - 0.05 - level) <= 0.01);
+
+/** The colour of the sea outside: that of the map's own water it meets (the widest, if several do), or water's usual one. */
+export function seaColour(levels: readonly number[], entities: MapDocument['entities']): Color3 {
+  const [w] = levels.flatMap((level) => watersAt(level, entities)).sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2]);
+  return w?.tint ? Color3.FromHexString(w.tint) : WATER;
+}
+
+/** Let a sea past the border (at `levels`, side by side) reflect the sky and take the map's water's colour (right after its material is made). */
+export function seaReflectsSky(material: StandardMaterial, levels: readonly number[], entities: MapDocument['entities']): void {
+  if (matched()) new SeaSkyPlugin(material, seaColour(levels, entities));
 }
 
 /** How far under the map's own water the sea outside goes on (m): deep enough to be no shore to it. */
@@ -204,8 +220,7 @@ const UNDER = 3;
  */
 export function seaAroundWater(sea: { p: number[]; c: number[]; i: number[] }, level: number, entities: MapDocument['entities']): void {
   if (!matched()) return;
-  for (const w of entities) {
-    if (w.kind !== 'water' || w.liquid !== 'water' || Math.abs(w.position[1] + w.size[1] - 0.05 - level) > 0.01) continue;
+  for (const w of watersAt(level, entities)) {
     const [x, , z] = w.position;
     const [hx, hz] = [w.size[0] / 2, w.size[2] / 2];
     const surface = w.position[1] + w.size[1] - 0.03;
@@ -476,7 +491,7 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
   water.specularPower = 96;
   water.backFaceCulling = false;
   cloudReady(water);
-  seaReflectsSky(water);
+  seaReflectsSky(water, sides.map((c) => c.sea), opts.entities);
   materials.push(water);
   make('border_coast_sea', seas, water);
   return { meshes, materials, forest, ground: (x, z) => coastHeightAt(sides, x, z) ?? opts.ground(x, z) };

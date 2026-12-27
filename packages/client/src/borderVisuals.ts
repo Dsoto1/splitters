@@ -581,6 +581,7 @@ export class BorderVisuals {
   private water(edges: BorderEdge[], ctx: Ctx): void {
     const beach = new Geo();
     const sea = new Geo();
+    const levels: number[] = [];
     const scale = this.styler.groundScale('sand');
     const dry = Color3.FromHexString(ctx.snowy ? '#b9bcc0' : '#dcc58f');
     const wet = Color3.FromHexString(ctx.snowy ? '#7d8288' : '#9c875c');
@@ -623,6 +624,7 @@ export class BorderVisuals {
         }
       }
       s.grid(2, 3);
+      levels.push(sea0);
       seaAroundWater(s, sea0, ctx.doc.entities);
       s.uv = s.p.flatMap((_, k) => (k % 3 ? [] : [0, 0]));
       s.orient(new Vector3(0, 1, 0));
@@ -632,7 +634,7 @@ export class BorderVisuals {
     this.add(beach.mesh('border_beach', this.scene, sand));
     const water = this.material('sea', { spec: 0.6 });
     water.specularPower = 96;
-    seaReflectsSky(water);
+    seaReflectsSky(water, levels, ctx.doc.entities);
     this.add(sea.mesh('border_sea', this.scene, water));
   }
 }

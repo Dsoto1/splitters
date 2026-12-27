@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapDocument } from '@tiletrigger/shared';
-import { seaAroundWater } from '../src/borderCoast.ts';
+import { seaAroundWater, seaColour } from '../src/borderCoast.ts';
 
 // The sea past the border and the map's own water in it (borderCoast.ts seaAroundWater): one surface, not two 2 cm apart.
 const water = (x: number, z: number, w: number, d: number, liquid = 'water') => ({ id: `w${x}`, kind: 'water', liquid, position: [x, -3, z], size: [w, 3, d] }) as unknown as MapDocument['entities'][number];
@@ -46,5 +46,14 @@ describe('the sea outside round the map’s own water', () => {
     const sea = flat();
     seaAroundWater(sea, -0.05, [water(20, 0, 30, 20)]);
     expect(sea).toEqual(flat());
+  });
+
+  it('has the colour of the water it meets, the widest one’s if several do', () => {
+    const tinted = (w: MapDocument['entities'][number], tint: string) => ({ ...w, tint }) as MapDocument['entities'][number];
+    const hex = (level: number, e: MapDocument['entities']) => seaColour([level], e).toHexString().toLowerCase();
+    expect(hex(-0.05, [tinted(water(-30, 0, 20, 20), '#112233'), tinted(water(30, 0, 40, 20), '#3e6a5c')])).toBe('#3e6a5c');
+    expect(hex(-0.05, [water(20, 0, 30, 20)])).toBe('#3f8fb0');
+    // A pond lower down says nothing about the sea.
+    expect(hex(-4, [tinted(water(0, 0, 20, 20), '#3e6a5c')])).toBe('#3f8fb0');
   });
 });
