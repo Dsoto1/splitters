@@ -379,6 +379,8 @@ export interface PrivateState {
   fl?: [number, number, number];
   /** Jetpack fuel units (see JET); absent without a jetpack. */
   jp?: number;
+  /** Air used up under water, in ticks (sim/liquids.ts stepBreath); absent with your lungs full. Older clients ignore it. */
+  br?: number;
   /** Carrying a glider (canopies open as gliders). */
   gl?: 1;
   /** Your body's own movement (size class and character stats): [speed, jump, stamina] ×1000, when any is not 1000. */

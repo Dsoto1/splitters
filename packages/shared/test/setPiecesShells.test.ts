@@ -625,7 +625,7 @@ describe("a hall's stone end: the Basement Stair Bay with End: Stone wall", () =
             }
             wall++;
             // (The arch's own stones are the map's trim: this test map's `core.proto_trim`, pale stone on a campus.)
-            if (!['core.pbr_collegiate_rubble', 'core.stone_trim', 'core.proto_trim'].includes(seen.material)) bad.push({ seen, at: [x, y, z] });
+            if (!['core.pbr_collegiate_rubble', 'core.collegiate_trim', 'core.proto_trim'].includes(seen.material)) bad.push({ seen, at: [x, y, z] });
           }
         }
       }
