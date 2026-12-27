@@ -296,6 +296,10 @@ real bytes on the card):
   and 2 s by itself; an error the server answers with ends the try at once. A weapon or vehicle whose stand-in is made in
   code shows it after the first failed try once the loading screen is down (`ModelLibrary.inPlay`), and the right model
   takes its place when a later try brings it; behind the loading screen all the tries come first.
+  The character in the menu, whose files Characters fetches ahead, is tried from those bytes as often, since what decodes
+  its textures comes apart (docs/CONTENT_PIPELINE.md, "The page fetches the decoder's script itself"), and after that is
+  made again as a match makes one: after 10, 30 and 60 s, while it is still the one picked (`menuScene.ts`, 2026-12-27).
+  Where the weapon table didn't come they stand there with empty hands, and take the weapon once it does.
 - The memory readout (perf overlay, recordings) counts compressed textures at about a byte a texel (it counted four:
   the owner's Mac's "2.84 GB" was partly the characters' KTX2 maps counted as uncompressed).
 

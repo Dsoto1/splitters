@@ -1,0 +1,17 @@
+{
+ "$comment": "St. Jasper's step 90 (SEED=248): the chapel's twelve pews in their oak look (STJ-LOOKS, approved 27 December 2026, 02:15 UTC). With it, in the pieces themselves (content/setpieces/campus.json): the Great Chapel Front's and the Great Chapel Bay's floors in Dressed Limestone in Dark Flagstone's place, their ceilings in Cedar Beam in Dark Wood Panels' place (each stops a bullet and sounds underfoot like the one before), the timber roof in its brown look. The gallery's front stays dark.",
+ "steps": [
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-7.66, 51.2], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-7.66, 60.8], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-11.26, 51.2], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-11.26, 60.8], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-16.09, 51.2], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-16.09, 60.8], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-20.92, 51.2], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-20.92, 60.8], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-24.52, 51.2], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-24.52, 60.8], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-31.57, 51.2], "r": 0.5}, "rowSelects": {"Variant": "oak"}},
+  {"op": "set", "find": {"model": "kit.seat.pew_pair_long", "near": [-31.57, 60.8], "r": 0.5}, "rowSelects": {"Variant": "oak"}}
+ ]
+}

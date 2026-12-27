@@ -1,0 +1,13 @@
+// measure.mts: the 23 camp and vessel pieces of the old packs as the game knows them today (docs/coordination/2026-12-27-camp-kit.md), as a Markdown table, and
+// what they cost on the maps. Reads only. From the repository's root: node --experimental-transform-types --no-warnings docs/coordination/2026-12-27-camp-kit/measure.mts
+import { readFileSync, readdirSync } from 'node:fs';
+const S: any = await import('../../../packages/shared/src/index.ts');
+const IDS = 'plant_small lantern campfire banner awning rn_candles dg_coin_pile dg_coin_bag dg_skull rn_urn rn_urn_broken dg_vase dungeon_barrel coffin dg_chest stump log tent tent_canvas sv_tent cart rowboat fountain'.split(' ');
+const triangles = (file: string): number => { const b = readFileSync(`packages/client/public/${file}`); const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')); return (j.meshes ?? []).flatMap((m: any) => m.primitives).reduce((n: number, q: any) => n + (q.indices !== undefined ? j.accessors[q.indices].count : j.accessors[q.attributes.POSITION].count) / 3, 0); };
+const placed = new Map<string, Map<string, number>>(IDS.map((i) => [i, new Map()])); const perMap = new Map<string, number>(); const tri = new Map(IDS.map((i) => [i, triangles(S.getProp(`prop.${i}`).file)]));
+const maps = readdirSync('maps').filter((f) => f.endsWith('.json')); let files = 0;
+for (const f of maps) { const d = JSON.parse(readFileSync(`maps/${f}`, 'utf8')); if (!Array.isArray(d.entities)) continue; files++; for (const e of d.entities) { const i = String(e.model ?? '').slice(5); if (e.kind !== 'prop' || !e.model.startsWith('prop.') || !placed.has(i)) continue; const m = placed.get(i)!; m.set(f, (m.get(f) ?? 0) + 1); perMap.set(f, (perMap.get(f) ?? 0) + tri.get(i)!); } }
+console.log('| Old piece | Size (w × h × d, m) | Boxes | Bullets | Health | Triangles | File | Placed / maps |\n|---|---|---:|---|---:|---:|---:|---|');
+for (const i of IDS) { const p = S.getProp(`prop.${i}`); const m = placed.get(i)!; const kb = Math.round(readFileSync(`packages/client/public/${p.file}`).length / 1024);
+  console.log(`| \`${i}\` | ${p.size.join(' × ')} | ${p.collision ? p.boxes?.length ?? 1 : 'none'} | ${p.collision ? S.propMaterial(p.id) : 'pass'} | ${p.breakable?.health ?? '–'} | ${tri.get(i)!.toLocaleString('en-US')} | ${kb} kB | ${[...m.values()].reduce((a, b) => a + b, 0)} / ${m.size} |`); }
+const all = [...perMap.values()].sort((a, b) => b - a); console.log(`\n${files} map files read; ${all.length} hold at least one of them: ${all.reduce((a, b) => a + b, 0).toLocaleString('en-US')} triangles in all, the heaviest map ${all[0]!.toLocaleString('en-US')}, the middle one ${all[Math.floor(all.length / 2)]!.toLocaleString('en-US')}.`);

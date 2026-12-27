@@ -3,7 +3,7 @@
 import type { SurfaceTypeDefinition, SurfaceTypeId } from '../sim/surfaceTypes.ts';
 
 /** Every surface type id, in content/surface-types.json order. */
-export const SURFACE_TYPE_IDS = ['concrete', 'stone', 'rock', 'brick', 'plaster', 'wood', 'thin_wood', 'bark', 'foliage', 'metal', 'sheet_metal', 'glass', 'dirt', 'grass', 'sand', 'gravel', 'snow', 'ice', 'water', 'flesh', 'fabric', 'plastic', 'armor', 'energy'] as const;
+export const SURFACE_TYPE_IDS = ['concrete', 'stone', 'rock', 'brick', 'plaster', 'wood', 'thin_wood', 'bark', 'foliage', 'metal', 'sheet_metal', 'glass', 'dirt', 'grass', 'sand', 'gravel', 'snow', 'ice', 'water', 'flesh', 'fabric', 'plastic', 'armor', 'cast_iron', 'energy'] as const;
 
 /** Each surface type: its ballistic class, its impact (decal, debris, sound family) and footstep family. */
 export const SURFACE_TYPE_LIST: readonly SurfaceTypeDefinition[] = [
@@ -30,6 +30,7 @@ export const SURFACE_TYPE_LIST: readonly SurfaceTypeDefinition[] = [
   { id: 'fabric', name: 'Fabric (canvas, carpet, tents)', ballistic: 'drywall', impact: { decal: 'hole', debris: ['dust'], sound: 'soft' }, footstep: 'soft' },
   { id: 'plastic', name: 'Plastic', ballistic: 'drywall', impact: { decal: 'hole', debris: ['dust', 'chips'], sound: 'hard' }, footstep: 'hard' },
   { id: 'armor', name: 'Armour plate (vaults, bulletproof glass)', ballistic: 'armor', impact: { decal: 'hole', debris: ['dust', 'sparks'], sound: 'metal' }, footstep: 'metal' },
+  { id: 'cast_iron', name: 'Cast iron (posts no round gets through, and none glances off)', ballistic: 'energy', impact: { decal: 'hole', debris: ['dust', 'sparks'], sound: 'metal' }, footstep: 'metal' },
   { id: 'energy', name: 'Energy (force fields)', ballistic: 'energy', impact: { decal: 'none', debris: ['sparks'], sound: 'none' } },
 ];
 

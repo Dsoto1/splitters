@@ -1,0 +1,246 @@
+{
+  "$comment": "The camp (tools/content/kit/camp.mjs; the camp and vessel kit, 2026-12-27): peeled poles, sewn canvas, rope, field stones. Each has the size, the collision boxes, the bullet class and the health of the old piece it is made to take over from (docs/coordination/2026-12-27-camp-kit.md). Nothing glows, no marks, no text.",
+  "type": "camp",
+  "props": [
+    {
+      "id": "kit.camp.shelter",
+      "displayName": "Canvas Shelter",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: sewn canvas over two pairs of crossed poles and a ridge, sagging between them, pegged down, open at both ends below a short gable. It lets a round through as cloth does, gives way at 40, and collides as the old canvas shelter's own boxes: one can walk in."
+      },
+      "size": [2.511, 2.2, 2.512],
+      "surface": "fabric",
+      "detail": "fabric",
+      "breakable": { "health": 40, "debris": "#c8b890" },
+      "generator": {
+        "kind": "shelter",
+        "leg": 0.06, "head": 1.2,
+        "ends": [-1.05, 1.005],
+        "foot": 1.1355,
+        "fork": 1.94,
+        "ridge": 1.875,
+        "rails": [0.36, 1.2],
+        "cloth": { "over": 0.12, "lift": 0.205, "sag": 0.06, "fold": 0.024, "gable": 1.42, "hem": 2.25 },
+        "boxes": [[1.1, 0, -1.144, 1.255, 0.3, 1.095], [1, 0, -1.144, 1.2, 0.4, -0.9], [-1.2, 0, -1.144, -1, 0.488, -0.9], [-1.255, 0, -1.144, -1.1, 0.3, 1.095], [1, 0, 0.9, 1.2, 0.4, 1.095], [-1.2, 0, 0.9, -1, 0.488, 1.095], [0.9, 0.188, -1.144, 1, 0.645, -0.9], [-1, 0.188, -1.144, -0.9, 0.645, -0.9], [0.9, 0.188, 0.9, 1, 0.645, 1.095], [-1, 0.188, 0.9, -0.9, 0.645, 1.095], [0.8, 0.2, -1.144, 1.1, 0.6, 1.095], [-1.1, 0.2, -0.9, -0.9, 0.5, 1.095], [-0.9, 0.345, -1.144, -0.8, 0.6, 1.095], [0.7, 0.502, -1.144, 0.8, 0.7, 1.095], [-0.8, 0.502, -1.144, -0.7, 0.7, 1.095], [0.6, 0.6, -1.144, 0.9, 0.9, -0.9], [-0.9, 0.6, -1.144, -0.7, 0.96, -0.9], [0.6, 0.6, 0.9, 0.9, 0.9, 1.095], [-0.9, 0.6, 0.9, -0.7, 0.96, 1.095], [-0.7, 0.66, -1.144, -0.6, 0.9, 1.095], [0.6, 0.66, -0.9, 0.7, 0.9, 1.095], [0.5, 0.817, -1.144, 0.6, 1, 1.095], [-0.6, 0.817, -1.144, -0.5, 1, 1.095], [0.4, 0.9, -1.144, 0.738, 1.2, -0.9], [-0.7, 0.9, -1.144, -0.5, 1.275, -0.9], [0.4, 0.9, 0.9, 0.738, 1.2, 1.095], [-0.7, 0.9, 0.9, -0.5, 1.275, 1.095], [-0.5, 0.974, -1.144, -0.4, 1.4, 1.095], [0.4, 0.974, -0.9, 0.5, 1.4, 1.095], [0.2, 1.132, -1.144, 0.4, 1.6, 1.095], [-0.4, 1.132, -1.144, -0.2, 1.6, 1.095], [0.229, 1.2, -1.144, 0.547, 1.4, 1.095], [-0.3, 1.4, -1.2, 0.3, 2.2, -0.9], [-0.42, 1.4, -1.144, 0.42, 1.6, -0.9], [-0.42, 1.4, 0.9, 0.42, 1.6, 1.095], [-0.3, 1.4, 0.9, 0.3, 2.2, 1.2], [0.1, 1.5, -0.9, 0.2, 1.9, 1.1], [-0.2, 1.5, -0.9, -0.1, 1.9, 1.1], [-0.2, 1.7, -1.256, 0.2, 2, 1.256]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 45 }],
+      "variants": [
+        { "index": 0, "name": "canvas", "seed": 62101, "look": { "wood": "#a78a62", "dark": "#6a4f34", "rope": "#b49a6a", "cloth": "#cdbf9f", "grime": 0.4 } },
+        { "index": 1, "name": "red", "seed": 62102, "look": { "wood": "#94744e", "dark": "#5a4028", "rope": "#a88d5e", "cloth": "#8f3a2c", "grime": 0.35 } },
+        { "index": 2, "name": "green", "seed": 62103, "look": { "wood": "#94744e", "dark": "#5a4028", "rope": "#a88d5e", "cloth": "#59653f", "grime": 0.35 } },
+        { "index": 3, "name": "striped", "seed": 62104, "look": { "wood": "#a78a62", "dark": "#6a4f34", "rope": "#b49a6a", "cloth": "#d3c6a8", "stripe": "#8a4a34", "grime": 0.35 } }
+      ]
+    },
+    {
+      "id": "kit.camp.frame",
+      "displayName": "Shelter Frame",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": { "1": "First version: the canvas shelter's frame without its canvas: two pairs of crossed poles lashed at the head, a ridge in their forks, two rails a side. The bullet class and the health of 40 are the old frame's own, and it collides as the old frame's 29 boxes: one can walk through." },
+      "size": [2.511, 2.2, 2.512],
+      "surface": "fabric",
+      "detail": "wood",
+      "breakable": { "health": 40, "debris": "#c8b890" },
+      "generator": {
+        "kind": "shelter",
+        "leg": 0.079, "broad": 1.07,
+        "square": true,
+        "ends": [-1.0635, 1.0145],
+        "foot": 1.2187,
+        "fork": 1.91,
+        "ridge": 1.88,
+        "rails": [0.339, 1.337],
+        "boxes": [[0.801, 0, -1.144, 1.255, 0.5, -0.9], [-1.255, 0, -1.144, -1, 0.488, -0.9], [0.9, 0, 0.9, 1.255, 0.4, 1.095], [-1.255, 0, 0.9, -1, 0.488, 1.095], [0.9, 0.188, -1.144, 1, 0.645, -0.9], [-1, 0.188, -1.144, -0.8, 0.803, -0.9], [0.9, 0.188, 0.9, 1, 0.645, 1.095], [-1, 0.188, 0.9, -0.8, 0.803, 1.095], [0.9, 0.2, -0.9, 1.1, 0.5, 1.095], [-1.1, 0.2, -0.9, -0.9, 0.5, 1.095], [0.7, 0.345, -1.144, 0.9, 0.96, -0.983], [0.7, 0.345, 0.934, 0.9, 0.96, 1.095], [-0.8, 0.502, -1.144, -0.6, 1.117, -0.983], [-0.8, 0.502, 0.934, -0.6, 1.117, 1.095], [0.5, 0.66, -1.144, 0.7, 1.275, -0.983], [0.5, 0.66, 0.934, 0.7, 1.275, 1.095], [-0.6, 0.817, -1.144, -0.4, 1.432, -0.9], [-0.6, 0.817, 0.9, -0.4, 1.432, 1.095], [0.3, 0.974, -1.144, 0.5, 1.589, -0.9], [0.3, 0.974, 0.9, 0.5, 1.589, 1.095], [-0.4, 1.132, -1.145, -0.2, 1.749, -0.9], [-0.4, 1.132, 0.9, -0.1, 2.177, 1.1], [0.2, 1.2, -0.9, 0.5, 1.5, 1.095], [-0.5, 1.2, -0.9, -0.2, 1.5, 1.095], [0.1, 1.289, -1.164, 0.3, 2.177, -0.9], [0.1, 1.289, 0.9, 0.3, 2.177, 1.1], [-0.3, 1.4, -1.2, 0.3, 2.2, -0.9], [-0.293, 1.6, 0.9, 0.293, 2.2, 1.2], [-0.1, 1.7, -1.256, 0.1, 2, 1.256]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 45 }],
+      "variants": [
+        { "index": 0, "name": "peeled", "seed": 62171, "look": { "wood": "#a78a62", "dark": "#6a4f34", "rope": "#b49a6a" } },
+        { "index": 1, "name": "dark", "seed": 62172, "look": { "wood": "#6f5238", "dark": "#3f2d20", "rope": "#a88d5e" } },
+        { "index": 2, "name": "weathered", "seed": 62173, "look": { "wood": "#978d7a", "dark": "#625a4c", "rope": "#8f8468" } }
+      ]
+    },
+    {
+      "id": "kit.camp.tent_long",
+      "displayName": "Ridge Tent",
+      "category": "Frontier",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a ridge tent of sewn canvas between two poles, one end shut, one flap tied back at the other (+z), roped to pegs. The bullet class is the old tent's own, it doesn't break, and it collides as the old tent's 39 boxes: nobody walks in, as before." },
+      "size": [2.683, 1.9, 4.576],
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "longtent",
+        "long": 1.149,
+        "half": [[1.0, 0.008], [0.908, 0.4], [0.672, 0.606], [0.442, 0.903], [0.205, 1.352], [0, 1.785]], "give": 0.5, "thick": 0.007,
+        "door": [0.5, 1.45, 0.05, 0.018],
+        "corner": [0.93, 0.36, 1.315, 0.09],
+        "fore": [1.82, 2.265, 0.1],
+        "hem": 6,
+        "boxes": [[-1.342, 0, -1.178, 1.342, 0.3, -1], [-1.342, 0, 1.1, 1.342, 0.2, 1.178], [-0.02, 0.006, -2.288, 0.03, 0.35, -2.1], [-0.95, 0.006, -1.178, 0.95, 0.5, -1.1], [-0.927, 0.006, -1.1, 0.85, 0.1, 1.178], [-0.02, 0.006, 2.1, 0.03, 0.35, 2.288], [0.85, 0.046, -1.149, 1.05, 0.4, 1.149], [-1.05, 0.1, -1.149, -0.85, 0.45, 1.149], [-0.15, 0.1, 1.1, 0.15, 1.9, 1.2], [-0.45, 0.1, 1.1, -0.35, 1.067, 1.15], [-0.65, 0.1, 1.1, -0.45, 0.889, 1.15], [-0.95, 0.1, 1.1, -0.65, 0.627, 1.15], [-1.15, 0.199, 1.09, -1.05, 0.263, 1.14], [0.35, 0.2, 1, 1.148, 0.5, 1.149], [-0.022, 0.333, -2.1, 0.028, 0.664, -1.9], [-0.022, 0.333, 1.9, 0.028, 0.664, 2.1], [0.65, 0.4, -1.149, 0.908, 0.6, 1.149], [-0.85, 0.4, -1.149, -0.65, 0.635, 1.149], [-0.35, 0.4, 1.1, 0.35, 1.5, 1.173], [-0.65, 0.5, -1.172, 0.65, 0.8, -1.1], [0.25, 0.5, 1.1, 0.65, 0.8, 1.15], [0.45, 0.6, -1.149, 0.675, 0.8, 1.149], [-0.65, 0.6, -1.149, -0.45, 0.897, 1.149], [-0.022, 0.647, -1.9, 0.028, 0.978, -1.7], [-0.022, 0.647, 1.8, 0.028, 0.821, 1.9], [-0.35, 0.8, -1.17, 0.35, 1.3, -1.1], [0.35, 0.8, -1.149, 0.524, 1.067, 1.149], [-0.45, 0.8, -1.149, -0.35, 1.067, 1.149], [-0.022, 0.804, 1.6, 0.028, 1.135, 1.8], [-0.022, 0.961, -1.7, 0.028, 1.292, -1.5], [0.25, 1, -1.1, 0.35, 1.268, 1.149], [-0.35, 1, -1.1, -0.25, 1.268, 1.149], [-0.022, 1.118, 1.4, 0.028, 1.449, 1.6], [0.15, 1.2, -1.149, 0.25, 1.471, 1.149], [-0.25, 1.2, -1.149, -0.15, 1.471, 1.149], [-0.022, 1.275, -1.5, 0.028, 1.449, -1.4], [-0.15, 1.3, -1.4, 0.15, 1.9, -1.1], [-0.15, 1.4, -1.1, 0.15, 1.7, 1.2], [-0.05, 1.4, -1.1, 0.05, 1.8, 1.4]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 48 }],
+      "variants": [
+        { "index": 0, "name": "canvas", "seed": 62181, "look": { "cloth": "#cdbf9f", "trim": "#7a6a4c", "wood": "#a78a62", "dark": "#6a4f34", "rope": "#c2ad80", "grime": 0.4 } },
+        { "index": 1, "name": "olive", "seed": 62182, "look": { "cloth": "#5f6844", "trim": "#3f4630", "wood": "#94744e", "dark": "#5a4028", "rope": "#a88d5e", "grime": 0.3 } },
+        { "index": 2, "name": "slate", "seed": 62183, "look": { "cloth": "#5d6a74", "trim": "#3a444c", "wood": "#94744e", "dark": "#5a4028", "rope": "#b49a6a", "grime": 0.3 } }
+      ]
+    },
+    {
+      "id": "kit.camp.fire",
+      "displayName": "Camp Fire, Out",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a ring of field stones round ash and coals, split wood leant together over it. It has burned out: no flame, no glow, as the old one had none. Nobody collides with it, as before."
+      },
+      "size": [1.019, 0.4, 0.987],
+      "collide": "none",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": { "kind": "campfire", "stones": 10, "logs": 6 },
+      "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 36 }],
+      "variants": [
+        { "index": 0, "name": "grey", "seed": 62111, "look": { "stone": ["#8b867c", "#a09887", "#77736a", "#95897a"], "bark": "#5f4630", "split": "#b08a5c", "ash": "#8f8a82" } },
+        { "index": 1, "name": "sand", "seed": 62112, "look": { "stone": ["#b39a72", "#c6ae86", "#9d8461", "#bda37d"], "bark": "#6b5136", "split": "#bd9868", "ash": "#a39a8c" } }
+      ]
+    },
+    {
+      "id": "kit.camp.lantern",
+      "displayName": "Tin Lantern",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a four-sided tin lantern with a wire cross in every opening, a vented roof and a ring, a candle stub burning inside with the game's own candle flame, where the old lantern's stood. Nobody collides with it." },
+      "size": [0.279, 0.45, 0.279],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "metal",
+      "flame": { "fx": "candle", "at": [0, 0.188, 0], "size": 0.075 },
+      "generator": { "kind": "tinlantern" },
+      "lods": [{ "distance": 0 }, { "distance": 9 }, { "distance": 26 }],
+      "variants": [
+        { "index": 0, "name": "iron", "seed": 62121, "look": { "tin": "#3b3d3f", "edge": "#6f7274", "wax": "#e6dcc2" } },
+        { "index": 1, "name": "brass", "seed": 62122, "look": { "tin": "#8f6f34", "edge": "#c9a552", "wax": "#e6dcc2" } },
+        { "index": 2, "name": "verdigris", "seed": 62123, "look": { "tin": "#4f7264", "edge": "#8d9c78", "wax": "#e6dcc2" } }
+      ]
+    },
+    {
+      "id": "kit.camp.banner",
+      "displayName": "Banner on a Pole",
+      "category": "Medieval",
+      "assetVersion": 1,
+      "notes": { "1": "First version: heavy cloth hung by loops from a turned pole, falling in folds to a point, with a border and a band in a second colour. No badge. Nobody collides with it." },
+      "size": [2.413, 2.6, 0.402],
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": { "kind": "polebanner", "cloth": 1.62, "point": 0.5, "folds": 2.5, "loops": 4 },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 45 }],
+      "variants": [
+        { "index": 0, "name": "undyed", "seed": 62131, "look": { "cloth": "#c9bb9a", "band": "#7a5236", "wood": "#7a5836" } },
+        { "index": 1, "name": "red", "seed": 62132, "look": { "cloth": "#8e2a24", "band": "#d0a544", "wood": "#6a4a2e" } },
+        { "index": 2, "name": "blue", "seed": 62133, "look": { "cloth": "#28456e", "band": "#d8d2c0", "wood": "#6a4a2e" } },
+        { "index": 3, "name": "green", "seed": 62134, "look": { "cloth": "#3a5a38", "band": "#c9a552", "wood": "#7a5836" } }
+      ]
+    },
+    {
+      "id": "kit.camp.awning",
+      "displayName": "Camp Awning",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version: canvas over two brackets of lashed poles, a scalloped edge hanging down in front; the wall is at -x, as for the old awning. Nobody collides with it." },
+      "size": [0.864, 1, 3.03],
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": { "kind": "leanto", "brackets": [-1.3, 1.3], "front": 0.74, "drop": 0.13 },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
+      "variants": [
+        { "index": 0, "name": "canvas", "seed": 62141, "look": { "cloth": "#cdbf9f", "wood": "#a78a62", "dark": "#6a4f34", "rope": "#b49a6a" } },
+        { "index": 1, "name": "red_striped", "seed": 62142, "look": { "cloth": "#d6caac", "stripe": "#8f3a2c", "wood": "#94744e", "dark": "#5a4028", "rope": "#a88d5e" } },
+        { "index": 2, "name": "green_striped", "seed": 62143, "look": { "cloth": "#d3c8ac", "stripe": "#5b6b45", "wood": "#94744e", "dark": "#5a4028", "rope": "#a88d5e" } }
+      ]
+    },
+    {
+      "id": "kit.camp.stump",
+      "displayName": "Felled Stump",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a sawn stump with spreading roots, ridged bark, growth rings and the splinters of its hinge. It stops a round as bark does and gives way at 60, both the old stump's own, and it collides as its whole size, as before." },
+      "size": [0.46, 0.6, 0.46],
+      "surface": "bark",
+      "detail": "wood",
+      "breakable": { "health": 60, "debris": "#8a5a32" },
+      "generator": { "kind": "stump", "sides": 12, "roots": 5, "cut": 0.5 },
+      "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 36 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 62151, "look": { "bark": "#6b5440", "crack": "#3b2d22", "cut": "#c79f6c", "heart": "#9a6a3e" } },
+        { "index": 1, "name": "mossy", "seed": 62152, "look": { "bark": "#5a4a3a", "crack": "#33281e", "cut": "#a08a68", "heart": "#6f5438", "moss": "#66763a", "mossy": 0.45 } },
+        { "index": 2, "name": "birch", "seed": 62153, "look": { "bark": "#d3ccbd", "crack": "#5b534a", "cut": "#d8b98a", "heart": "#b58a5a", "scars": true } }
+      ]
+    },
+    {
+      "id": "kit.camp.log",
+      "displayName": "Felled Log",
+      "category": "Rocks & Wood",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a felled trunk with ridged bark, two sawn ends and the stubs of its branches. It stops a round as bark does and gives way at 60, both the old log's own, and it collides as its whole size, as before." },
+      "size": [0.54, 0.6, 2.165],
+      "surface": "bark",
+      "detail": "wood",
+      "breakable": { "health": 60, "debris": "#8a5a32" },
+      "generator": { "kind": "log", "sides": 14, "thick": 0.446, "stubs": [[0.55, -0.62, 0.21, 0.042], [-0.37, 0.75, 0.13, 0.036], [-0.72, -0.2, 0.05, 0.03]] },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 62161, "look": { "bark": "#6b5440", "crack": "#3b2d22", "cut": "#c79f6c", "heart": "#9a6a3e" } },
+        { "index": 1, "name": "mossy", "seed": 62162, "look": { "bark": "#5a4a3a", "crack": "#33281e", "cut": "#a08a68", "heart": "#6f5438", "moss": "#66763a", "mossy": 0.5 } },
+        { "index": 2, "name": "birch", "seed": 62163, "look": { "bark": "#d3ccbd", "crack": "#5b534a", "cut": "#d8b98a", "heart": "#b58a5a", "scars": true } }
+      ]
+    },
+    {
+      "id": "kit.camp.cart",
+      "displayName": "Hand Cart",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a two-wheeled cart of planks on two shafts, its handles towards -z, stood on its legs: low sides, stakes and rails, broad wheels with iron tyres. The bullet class (thin metal) is the old cart's own, it doesn't break, and it collides as the old cart's 24 boxes." },
+      "size": [2.668, 1.6, 4.004],
+      "surface": "sheet_metal",
+      "detail": "wood",
+      "generator": { "kind": "handcart", "wheel": [0.699, 0.508, 1.334, 0.14], "spokes": 8, "turn": 0, "stout": 1.8, "felloe": 0.32, "beam": 0.17, "bar": [0.52, 0.66, 1.86], "boxes": [[0.65, 0, -1.55, 0.822, 0.777, -1.25], [-0.822, 0, -1.55, -0.65, 0.777, -1.25], [-1.334, 0, -0.15, -0.95, 1.398, 1.15], [0.971, 0, -0.067, 1.334, 0.4, 1.083], [0.95, 0.3, -0.15, 1.334, 1.1, 1.25], [-1.334, 0.3, 0.15, -0.95, 0.9, 1.25], [0.55, 0.5, -2.002, 0.85, 0.8, 1.95], [-0.85, 0.5, -2.002, -0.55, 0.8, 1.95], [1.05, 0.5, 0.15, 1.25, 1.398, 0.65], [-1.334, 0.5, 0.35, 1.334, 0.9, 0.65], [-0.85, 0.508, -0.85, 0.55, 1, 1.95], [-0.822, 0.6, -1.55, 0.55, 0.777, -1.25], [-1.334, 0.6, -0.25, 1.334, 0.8, 0.15], [-1.05, 0.7, -1.05, 1.05, 1, 2.002], [-1.334, 0.8, 0.25, 1.334, 1, 1.25], [0.75, 1, -0.986, 0.971, 1.6, -0.75], [-0.971, 1, -0.986, -0.75, 1.6, -0.75], [0.95, 1, -0.05, 1.334, 1.3, 1.082], [0.822, 1, 1.85, 0.971, 1.6, 2.002], [-0.971, 1, 1.85, -0.822, 1.6, 2.002], [-0.971, 1.2, -0.95, 0.75, 1.5, -0.85], [0.85, 1.2, -0.75, 0.95, 1.5, 2.002], [-0.95, 1.2, -0.75, -0.85, 1.5, 2.002], [0.859, 1.3, 0.25, 1.334, 1.4, 0.75]] },
+      "lods": [{ "distance": 0 }, { "distance": 18 }, { "distance": 50 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 62191, "look": { "wood": "#9a7248", "dark": "#5e4028", "iron": "#4b4d50", "rust": 0.45 } },
+        { "index": 1, "name": "weathered", "seed": 62192, "look": { "wood": "#968c7a", "dark": "#5f564a", "iron": "#5a4438", "rust": 0.9 } },
+        { "index": 2, "name": "painted", "seed": 62193, "look": { "wood": "#8a6844", "dark": "#523a26", "iron": "#4b4d50", "rust": 0.5, "paint": "#3f6a5a" } }
+      ]
+    },
+    {
+      "id": "kit.camp.rowboat",
+      "displayName": "Clinker Rowing Boat",
+      "category": "Coastal Harbor",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a small rowing boat with lapped strakes, a rail, floor boards and two thwarts, its bow towards +z, its oars over the sides. The bullet class (concrete) and the health of 60 are the old boat's own, and it collides as the old boat's 15 boxes. No name on it." },
+      "size": [2.27, 0.7, 1.959],
+      "surface": "concrete",
+      "detail": "wood",
+      "breakable": { "health": 60, "debris": "#8a5a32" },
+      "generator": {
+        "kind": "rowboat",
+        "stations": [[-0.968, 0.4, 0.33, 0.1, 0.528], [-0.78, 0.55, 0.43, 0.02, 0.522], [-0.5, 0.585, 0.47, 0, 0.49], [-0.15, 0.59, 0.48, 0, 0.465], [0.2, 0.575, 0.45, 0, 0.49], [0.5, 0.485, 0.31, 0.01, 0.52], [0.74, 0.33, 0.16, 0.045, 0.528], [0.968, 0, 0, 0.13, 0.528]],
+        "wall": 0.06,
+        "bench": [0.15, 0.014],
+        "floor": 0.2,
+        "thwarts": [[-0.31, 0.335], [0.47, 0.345]],
+        "oar": [[0.434, 0.69], [1.128, 0.055], -0.145],
+        "boxes": [[-0.55, 0, -0.9, 0.55, 0.2, 0.3], [-1.135, 0, -0.3, 1.135, 0.5, 0], [-0.45, 0, 0.3, 0.45, 0.4, 0.7], [-0.15, 0.058, 0.7, 0.15, 0.528, 0.979], [-0.555, 0.1, -0.92, 0.555, 0.2, 0.7], [-0.59, 0.1, 0.2, 0.55, 0.4, 0.6], [-0.432, 0.1, 0.6, 0.432, 0.528, 0.9], [-0.59, 0.2, -0.979, 0.59, 0.528, -0.7], [0.35, 0.2, -0.7, 0.65, 0.6, 0.4], [-0.65, 0.2, -0.7, -0.25, 0.6, 0.4], [-0.65, 0.2, -0.5, 0.35, 0.4, -0.1], [0.15, 0.4, 0.3, 0.55, 0.528, 0.894], [-0.544, 0.4, 0.4, -0.205, 0.528, 0.6], [0.434, 0.5, -0.211, 0.731, 0.7, -0.079], [-0.731, 0.5, -0.211, -0.434, 0.7, -0.079]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 45 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 62251, "look": { "wood": "#a07a4e", "dark": "#5e4028", "iron": "#4b4d50", "tar": "#3a2e26" } },
+        { "index": 1, "name": "blue", "seed": 62252, "look": { "wood": "#94775a", "dark": "#574434", "iron": "#5a4438", "tar": "#3a2e26", "paint": "#2f5f80" } },
+        { "index": 2, "name": "weathered", "seed": 62253, "look": { "wood": "#978d7a", "dark": "#5f564a", "iron": "#5a4438" } }
+      ]
+    }
+  ]
+}

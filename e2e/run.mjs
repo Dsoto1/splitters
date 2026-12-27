@@ -3517,7 +3517,7 @@ async function editorThemeViewChecks(browser) {
   await page.click('#ed-pal-tabs [data-pane="cover"]');
   await settle();
   const ground = await page.evaluate(() => [...document.getElementById('ed-tr-materials').children].map((c) => c.dataset.ground ?? `# ${c.textContent}`));
-  check(ground[0] === 'base' && ground[1] === '# Ground theme: Meadow' && ground[2] === 'core.pbr_grass' && ground.includes('# Other grounds') && ground.filter((g) => !g.startsWith('#')).length === 25, `Ground paint lists the base, then the Ground theme's grounds first, then every other ground (${ground.join(', ')})`);
+  check(ground[0] === 'base' && ground[1] === '# Ground theme: Meadow' && ground[2] === 'core.pbr_grass' && ground.includes('# Other grounds') && ground.filter((g) => !g.startsWith('#')).length === 26, `Ground paint lists the base, then the Ground theme's grounds first, then every other ground (${ground.join(', ')})`);
   await page.evaluate(() => document.querySelector('#ed-tr-materials')?.scrollIntoView({ block: 'center' }));
   await shot('ground');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -4108,6 +4108,27 @@ async function editorPiecePaintChecks(browser) {
   await page.keyboard.press('Control+KeyZ');
   c = await piece();
   check(!c.overrides, '...the piece paint, one step each');
+  // Apply to "Every surface with this finish": what the passage floor shows, changed wherever the map shows it, as one undo step.
+  await page.selectOption('#ed-scope', 'finish');
+  await page.evaluate(() => (window.__editor.paint.paintStyle = { material: 'core.pbr_brick_old', tint: null }));
+  p = await hover(16, 0, -23);
+  const says = await page.evaluate(() => ({ line: document.getElementById('ed-target').textContent, pieceScope: document.getElementById('ed-piece-scope').disabled }));
+  const undoAt = await page.evaluate(() => window.__editor.history.undoStack.length);
+  await page.mouse.click(p.x, p.y);
+  await settle();
+  const swapped = await page.evaluate(() => ({ undo: window.__editor.history.undoStack.length, label: window.__editor.history.undoLabel, toast: document.getElementById('ed-toast').textContent }));
+  c = await piece();
+  check(/on every surface of the map with this finish: /.test(says.line) && says.pieceScope && swapped.undo === undoAt + 1 && /^Change .+ to Old Brick$/.test(swapped.label) && /is now Old Brick: \d+ surfaces changed/.test(swapped.toast) && c.overrides?.roles?.paving?.material === 'core.pbr_brick_old', `"Every surface with this finish" changes it wherever the map shows it, one undo step (${JSON.stringify({ ...says, ...swapped, overrides: c.overrides })})`);
+  await shot('finish');
+  // Reset has no say there and tells so; undo takes the whole change back.
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await settle();
+  const reset = await page.evaluate(() => ({ undo: window.__editor.history.undoStack.length, toast: document.getElementById('ed-toast').textContent }));
+  await page.keyboard.press('Control+KeyZ');
+  c = await piece();
+  check(reset.undo === undoAt + 1 && /^Reset takes paint off one surface/.test(reset.toast) && !c.overrides, `...a right-click there changes nothing and says why, and undo takes it back (${JSON.stringify({ reset, overrides: c.overrides ?? null })})`);
+  await page.selectOption('#ed-scope', 'surface');
+  check(await page.evaluate(() => !document.getElementById('ed-piece-scope').disabled), '"On a set piece" can be chosen again with another Apply to');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -8888,7 +8909,7 @@ async function editorPaintChecks(browser) {
   const undone = await doc();
   check(!undone.classicStructure.tiles.find((t) => t.id === 'paint_bars').surfaces && undone.entities.find((e) => e.id === 'paint_blk').material === null, 'undo takes every paint back');
 
-  // Ground paint (Shift+B): the Terrain tool's Paint brush, the 24 grounds and the base only (no Marble Checker), and it passes
+  // Ground paint (Shift+B): the Terrain tool's Paint brush, the 25 grounds and the base only (no Marble Checker), and it passes
   // under a building.
   await page.keyboard.press('Shift+KeyB');
   await settle();
@@ -8900,7 +8921,7 @@ async function editorPaintChecks(browser) {
     lit: document.getElementById('ed-tb-groundpaint')?.classList.contains('active') ?? false,
     hint: document.getElementById('ed-toolhint').textContent,
   }));
-  check(gp.tool === 'terrain' && gp.brush === 'paint' && gp.grounds.length === 25 && !gp.checker && gp.lit && /^Ground paint/.test(gp.hint), `Shift+B is Ground paint: the grounds only, no Marble Checker (${JSON.stringify(gp)})`);
+  check(gp.tool === 'terrain' && gp.brush === 'paint' && gp.grounds.length === 26 && !gp.checker && gp.lit && /^Ground paint/.test(gp.hint), `Shift+B is Ground paint: the grounds only, no Marble Checker (${JSON.stringify(gp)})`);
   await shot('ground-paint');
   await page.evaluate(() => (window.__editor.terrain.terrainMaterial = 'core.pbr_rock'));
   const roomBefore = JSON.stringify((await doc()).classicStructure.tiles);
@@ -13553,6 +13574,9 @@ async function mobileMenus(browser) {
       await page.tap('#char-find');
       if (upright) {
         // The list runs on under the window's edge, where the slim bar stands: whoever is tapped there comes whole over it.
+        // (The bar comes a frame or more after the closed search has brought the stage back, lowBar in the client's
+        // design/parts.ts: measured before that, the lowest place to tap was the window's edge, where the bar then stood.)
+        await page.waitForFunction(() => document.getElementById('char-bar').getBoundingClientRect().height > 0, null, { timeout: T(5000) }).catch(() => undefined);
         const low = await page.evaluate(() => {
           const x = innerWidth / 2;
           const end = Math.min(document.querySelector('.char-grid').getBoundingClientRect().bottom, document.getElementById('char-bar').getBoundingClientRect().top || innerHeight);
@@ -26784,8 +26808,9 @@ async function crashreportFlow(browser) {
   check(thanked && got.length === 1 && got[0].sig === look?.sent.sig && !/Crashy|crashy@|trigger\.example/.test(JSON.stringify(got)), `Send posts it and the hub keeps it, scrubbed (${JSON.stringify(got).slice(0, 300)})`);
   const said = await panelText();
   check(!!got[0]?.id && said?.includes(`#${got[0].id}`), `after Send the card shows the kept report's code, #${got[0]?.id} (${said})`);
-  await page.click('#crash-panel button');
-  await page.waitForFunction(() => !document.getElementById('crash-panel'), null, { timeout: T(5000) });
+  // (Sent, it goes by itself after 6 s, crashPanel.ts: on a slow machine before Playwright has pressed Close. So the page presses it, and says whether it was Close that took the panel away.)
+  const closed = await page.evaluate(() => ((p) => (p ? (p.querySelector('button').click(), p.isConnected ? 'still there' : 'gone with the press') : 'gone by itself'))(document.getElementById('crash-panel')));
+  check(closed !== 'still there', `Close takes the panel away (${closed})`);
   // The same break again: not offered a second time.
   await breakWith('e2e break: Crashy McTest at https://trigger.example/assets/deep/main-abc12345.js:1:2 (crashy@example.com)');
   const again = await page.waitForSelector('#crash-panel', { timeout: 1500 }).then(() => true, () => false);
@@ -30756,6 +30781,133 @@ async function couchhudsmoreFlow(browser) {
   await couchHuds(browser, 3, [[1280, 720], [640, 360]]);
 }
 
+/**
+ * Your air under water (docs/AUDIO.md, "Under water"): on the HUD only while you are under, the last seconds plainer to
+ * see, the world muffled in that player's ears alone; up again it comes back over some seconds. One player, two and four.
+ */
+async function airViews(browser, n, looks) {
+  const pics = process.env.SPLIT_PICS;
+  const who = { 1: 'one player', 2: 'two players', 4: 'four players' }[n];
+  const context = await browser.newContext({ viewport: { width: looks[0][0], height: looks[0][1] } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.addInitScript((n) => {
+    localStorage.setItem('tiletrigger.twoLayout', 'stacked');
+    if (n < 2) return;
+    const pads = [0, 1, 2, 3].map((index) => ({ id: `e2e pad ${index + 1}`, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }));
+    navigator.getGamepads = () => pads;
+  }, n);
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=sky_islands&bots=1&seats=${n}`);
+  await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && (n < 2 || (window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive))), n, { timeout: T(180000) }).catch(() => {});
+  await holdBots(page);
+  await splitPlay(page);
+  const slots = await page.evaluate(() => [window.__cs.slot, ...(window.__couch?.seats ?? []).map((o) => o.slot)]);
+  // Everyone on the pond's floor (its water is 2.3 m deep), or on the meadow beside it, with so many seconds of their air used.
+  const put = (used) => sim(page, (m, me, [slots, used]) => {
+    clearInterval(globalThis.__dive);
+    const place = () => slots.forEach((s, i) => {
+      const c = m.slots[s];
+      const [x, z] = [[-2, -2], [2, 2], [-2, 2], [2, -2]][i];
+      const dry = used[i] === null;
+      c.move = { ...c.move, pos: { x: dry ? x * 4 : x, y: dry ? c.dryY ?? 3 : c.wetY, z: dry ? z * 4 : z }, velY: 0, vel: { x: 0, y: 0, z: 0 }, grounded: true };
+      c.yaw = 0;
+      if (used[i] !== null) c.breath = Math.round(used[i] * 60);
+    });
+    for (const s of slots) m.slots[s].dryY = (m.nav.closestPoint({ x: 8, y: 2, z: 8 }, { x: 3, y: 10, z: 3 })?.y ?? 1.6) + 0.05;
+    // (On the pond's floor, not in it: a body inside the ground is outside the play area, and is told so.)
+    for (const s of slots) m.slots[s].wetY = m.liquids.find((l) => l.liquid === 'water').min.y + 0.02;
+    place();
+    globalThis.__dive = setInterval(place, 5);
+  }, [slots, used]);
+  const read = () => page.evaluate(() => {
+    const seats = [window.__cs, ...(window.__couch?.seats ?? []).map((o) => o.seat)];
+    return [...document.querySelectorAll('#hud')].map((h, i) => {
+      const seen = (e) => { const b = e?.getBoundingClientRect(); return !!b && b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+      const air = h.querySelector('#air-row');
+      const v = box(h);
+      const others = seen(air) ? ['#health', '#armor', '#stamina-row', '#ammo', '#minimap', '#message', '.seat-tag'].filter((q) => {
+        const e = h.querySelector(q);
+        if (!seen(e) || e.contains(air) || air.contains(e)) return false;
+        const [a, b] = [box(air), box(e)];
+        return a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+      }) : [];
+      const b = seen(air) ? box(air) : null;
+      return {
+        air: seen(air) ? air.innerText.replace(/\s+/g, ' ').trim() : null,
+        bar: seen(air) ? Math.round(parseFloat(h.querySelector('#air-bar').style.width)) : null,
+        colour: seen(air) ? getComputedStyle(h.querySelector('#air-bar')).backgroundColor : null,
+        stamina: seen(h.querySelector('#stamina-row')),
+        on: others,
+        inside: !b || (b[0] >= v[0] - 1 && b[1] >= v[1] - 1 && b[2] <= v[2] + 1 && b[3] <= v[3] + 1),
+        muffled: window.__audio?.isUnder?.(i) ?? null,
+        used: seats[i]?.local?.breath ?? null,
+      };
+    });
+  });
+  /** What every view reads, as soon as `ok` holds of it (else what it reads when the time is up). */
+  const settled = async (ok) => {
+    const until = Date.now() + T(12000);
+    let r = await read();
+    while (Date.now() < until && !(r.length === n && r.every(ok))) { await sleep(100); r = await read(); }
+    return r;
+  };
+  const seconds = (r) => Number(/(\d+)/.exec(r.air ?? '')?.[1] ?? NaN);
+  await put(slots.map(() => null));
+  const dry = await settled((r) => r.air === null && r.muffled === false);
+  check(dry.length === n && dry.every((r) => r.air === null && r.muffled === false), `${who}: out of the water nobody's HUD speaks of air, and nothing is muffled (${JSON.stringify(dry.map((r) => [r.air, r.muffled]))})`);
+  const colours = [];
+  for (const [w, h, layout] of looks) {
+    if (layout) await page.evaluate((l) => { localStorage.setItem('tiletrigger.twoLayout', l); window.dispatchEvent(new Event('tiletrigger:two-layout')); }, layout);
+    await page.setViewportSize({ width: w, height: h });
+    const name = `${who}, ${w}×${h}${layout === 'side' ? ', side by side' : ''}`;
+    for (const [used, word] of [[3, 'plenty'], [11, 'low'], [13.6, 'last']]) {
+      await put(slots.map(() => used));
+      const left = 15 - used;
+      const r = await settled((r) => r.air !== null && Math.abs(seconds(r) - left) <= 1.1 && r.muffled === true);
+      // (The bar's colour eases over 0.8 s.)
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))));
+      const now = await read();
+      if (pics) await page.screenshot({ path: `${pics}/air-${n}-${w}${layout === 'side' ? '-side' : ''}-${word}.png` });
+      colours.push([word, now[0]?.colour]);
+      check(r.length === n && r.every((x) => Math.abs(seconds(x) - left) <= 1.1 && x.muffled === true), `${name}: under water with ${left.toFixed(1)} s left every view shows its air, and hears the world muffled (${JSON.stringify(r.map((x) => [x.air, x.bar, x.muffled]))})`);
+      check(now.every((x) => x.on.length === 0 && x.inside), `${name}, ${word}: the air stands in its own view and on nothing else (${JSON.stringify(now.map((x) => [x.on, x.inside]))})`);
+    }
+  }
+  const by = (word) => new Set(colours.filter(([k]) => k === word).map(([, c]) => c));
+  check(['plenty', 'low', 'last'].every((k) => by(k).size === 1) && new Set(colours.map(([, c]) => c)).size === 3, `${who}: the bar has three colours, one for plenty, one for the last five seconds, one for the last two (${JSON.stringify([...new Set(colours.map((c) => c.join(' ')))])})`);
+  // The first one comes up after a long dive: their row goes and the sound clears at once, their air comes back over some seconds; the others' stay.
+  await sim(page, (m, me, slots) => { m.slots[slots[0]].breath = 13 * 60; }, slots);
+  await put(slots.map((_, i) => (i ? 6 : 13)));
+  await settled((r) => r.air !== null);
+  await sim(page, (m, me, slots) => {
+    clearInterval(globalThis.__dive);
+    const place = () => slots.forEach((s, i) => {
+      const c = m.slots[s];
+      c.move = { ...c.move, pos: { x: i ? [2, -2, 2][i - 1] : -8, y: i ? c.wetY : c.dryY, z: i ? [2, 2, -2][i - 1] : -8 }, velY: 0, vel: { x: 0, y: 0, z: 0 }, grounded: true };
+      if (i) c.breath = 6 * 60;
+    });
+    place();
+    globalThis.__dive = setInterval(place, 5);
+  }, slots);
+  const half = await page.waitForFunction(() => {
+    const row = document.querySelector('#hud #air-row').getBoundingClientRect();
+    const b = window.__cs.local.breath;
+    return b > 0 && b < 13 * 60 && row.height === 0 && !window.__audio.isUnder(0) && b;
+  }, null, { timeout: T(12000), polling: 'raf' }).then((h) => h.jsonValue(), () => 0);
+  const up = await settled((r) => (r.used === 0 ? r.air === null : r.air !== null));
+  check(half > 0 && up[0]?.used === 0 && up[0].air === null && up[0].muffled === false && up.slice(1).every((r) => r.air !== null && r.muffled === true), `${who}: come up, one hears clearly and their air is off the HUD while it still comes back${n > 1 ? '; the others, under water, keep theirs' : ''} (${JSON.stringify({ missing: +(half / 60).toFixed(1), up: up.map((r) => [r.air, r.muffled]) })})`);
+  check(errs.length === 0, `${who}: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+async function airFlow(browser) {
+  await airViews(browser, 1, [[1280, 720], [844, 390]]);
+  await airViews(browser, 2, [[1280, 720, 'stacked'], [640, 360, 'stacked'], [1280, 720, 'side'], [640, 360, 'side']]);
+  await airViews(browser, 4, [[1280, 720], [640, 360]]);
+}
+
 /** Four players in a match, a quarter of the screen each: `splitscreen11`'s until 2026-12-25 (LONG-FLOWS). */
 async function splitfourFlow(browser) {
   await quarters(browser, 4);
@@ -32502,11 +32654,17 @@ async function armorypageFlow(browser) {
   }
   {
     // The decoder of the characters' textures, for the first worker that starts (client content/ktx2Workers.ts): nobody showed any more after that, and the crash panel opened.
+    // Then what the workers fetch themselves, for a second: the body's own files were here by then, so it wasn't made again, and nobody came until another one was picked.
     let asked = 0;
-    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(/\/ktx2\/babylon\.ktx2Decoder\.js/, (route) => (asked++ ? route.continue() : route.abort())));
+    let since = 0;
+    let missed = 0;
+    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(/\/ktx2\//, (route) => {
+      const away = /babylon\.ktx2Decoder/.test(route.request().url()) ? asked++ === 0 : Date.now() - (since ||= Date.now()) < 1000 && ++missed > 0;
+      return away ? route.abort() : route.continue();
+    }));
     await page.click('#nav-characters');
     const there = await page.waitForFunction(() => ((b) => b?.look === 'core.aztecjaguar' && b.meshes.some((m) => m.visibility > 0.5))(window.__front.scene.body), null, { timeout: T(30000) }).then(() => true, () => false);
-    check(there && asked === 2, `the textures' decoder missing as the connection goes away for a moment: it is asked for again (${asked} times in all) and your character stands there (${there})`);
+    check(there && asked === 2 && missed > 0, `the textures' decoder missing as the connection goes away for a moment, then the files its workers fetch: it is asked for again (${asked} times in all), so are they (${missed} missed), and your character stands there (${there})`);
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -37490,6 +37648,13 @@ async function partyFlow(browser) {
   check(joined, `a friend joins by the invite link${notJoined ? ` (${notJoined})` : ''}`);
   if (joined) {
     await simWait(host, (m) => m.combatants().some((c) => c.kind === 'human' && c.name === 'Friend'), null, T(10000));
+    // (Nobody touches the friend's page from here on, and 90 s of play without a touch set a player away: the board then
+    // marks "Friend (away)", 107 s and more in CI run 52029872134. The host keeps that count, so its match is told. A jump
+    // on the friend's page was no way: that page still warms up for a minute and more on a slow runner, and the jump
+    // wasn't seen within 30 s, both tries of run 52149370068.)
+    await sim(host, (m) => {
+      for (const a of m.activity.values()) a.tick = m.tick + 600 * 60;
+    });
     const sides = () => sim(host, (m) => Object.fromEntries(m.combatants().filter((c) => c.kind === 'human').map((c) => [c.name, { team: c.faction, party: c.party ?? null }])));
     const s1 = await sides();
     check(s1.Friend && s1.Hosty && s1.Friend.team === s1.Hosty.team && s1.Friend.party === s1.Hosty.party && !!s1.Hosty.party, `the friend lands on the host's side, in the host's party (${JSON.stringify(s1)})`);
@@ -37876,7 +38041,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpanels: editorpanelsFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorground: editorgroundFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, vehiclekinds: vehiclekindsFlow, passengers: passengersFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, couchheld: couchheldFlow, couchheldmore: couchheldmoreFlow, couchhuds: couchhudsFlow, couchhudsmore: couchhudsmoreFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, armorypage: armorypageFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpanels: editorpanelsFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorground: editorgroundFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, mobilehud: mobilehudFlow, mobilemenus: mobilemenusFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, teamsetup: teamsetupFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, vehiclekinds: vehiclekindsFlow, passengers: passengersFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, hostfriend: hostfriendFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, spliteyes: spliteyesFlow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitfour: splitfourFlow, couchmid: couchmidFlow, couchheld: couchheldFlow, couchheldmore: couchheldmoreFlow, couchhuds: couchhudsFlow, couchhudsmore: couchhudsmoreFlow, air: airFlow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, armorypage: armorypageFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
