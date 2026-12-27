@@ -13,6 +13,12 @@ made only on a commit that passed CI on a check branch.
 - MapMaker answers sooner on big maps when you place, delete or undo a set piece with rooms in it, or a single room: its own work for that is about half of what it was.
 - MapMaker: Mirror sets a building that stands half a cell off the grid where its mirror image belongs; before, it landed 8 m beside it.
 - MapMaker: a building that stands half a cell off the grid turns together with the props and buildings picked with it; before, they came out metres apart.
+- St. Jasper's Military Academy: a gate with two stone piers and an iron sign opens the walk to the parade field. The school's flagpole stands right behind it, in a round of brick pavers, mulch and bushes; the old pole in the field is gone. Bots at the wheel drive round it.
+- MapMaker: two new pieces for gates and grounds, a Tall Flagpole in four colours and a bowed iron Gateway Sign.
+- St. Jasper's Military Academy: five bare rooms are furnished: a sitting corner with a piano in Harlan Pryce, a reception in DeVarne, a place to read in Aldergrove, a collection in Brennock's entrance.
+- St. Jasper's Military Academy: Aldergrove Hall's upper stair landing is a place to sit: sofas under the windows, a rug, paintings.
+- MapMaker: the Dorm Bay's two washstands can be one prop (its option Washstands), which leaves room for more furniture on a full map.
+- St. Jasper's Military Academy: a cobbled walk runs from the street through the gatehouse to the court.
 - St. Jasper's Military Academy: the drill course and the red tower stand by the north road now, the course along the field side of the road and the tower by the junction; the field's west side is open lawn with its three oaks again.
 - St. Jasper's Military Academy: the chapel has a straight middle aisle from the front doors under the gallery to the altar, a dark wooden gallery rail with pointed arches and a clock, and new stained glass over and beside the way in.
 - MapMaker: the Great Chapel Bay's gallery end can have an open middle aisle (Under the gallery): a round-headed way in line with the front doors, three shield windows on either side of it and a dark wooden gallery rail of pointed arches with a clock; the Great Chapel Front's great window can be figured glass inside, its outside the same.

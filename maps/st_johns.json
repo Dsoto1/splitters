@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_a6ikliteu6m2hwos",
-      "revision": 155,
-      "contentHash": "sha256:9487bb21f25251bebec86b4d773fca86ef63d485809d6092ea70cc24f84de3ac",
+      "versionId": "v_x4tbus4ehxgulqxi",
+      "revision": 161,
+      "contentHash": "sha256:e4c7b6d50ac45a572405fa0f0613ea18e23ddcb6008ae4d007119b6d26e4b7de",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T20:52:14.427Z"
+      "releasedAt": "2026-12-26T23:17:41.044Z"
     },
     "category": "modern"
   },
@@ -317,50 +317,6 @@
       "yaw": 0.01745,
       "material": "core.paint_matte",
       "tint": "#eeede6",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_064",
-      "position": [
-        -127.988,
-        -1.09,
-        -2.346
-      ],
-      "kind": "block",
-      "size": [
-        3.972,
-        0.5,
-        4.759
-      ],
-      "yaw": 0.01745,
-      "material": "core.stone_trim",
-      "tint": "#d8d3c6",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
-      "id": "block_066",
-      "position": [
-        -127.988,
-        -0.59,
-        -2.346
-      ],
-      "kind": "block",
-      "size": [
-        0.621,
-        0.3999999999999986,
-        0.744
-      ],
-      "yaw": 0.01745,
-      "material": "core.brass",
-      "tint": null,
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -1552,9 +1508,9 @@
     {
       "id": "prop_2778",
       "position": [
-        7.853,
+        3.85,
         -0.39,
-        -93.371
+        -93.37
       ],
       "kind": "prop",
       "model": "prop.lantern_post",
@@ -4601,9 +4557,9 @@
     {
       "id": "prop_street_067",
       "position": [
-        -69.14,
-        0.853,
-        -1.15
+        -69.4,
+        0.83,
+        3.9
       ],
       "kind": "prop",
       "model": "env.broadleaf.maple",
@@ -5600,9 +5556,9 @@
     {
       "id": "prop_3ssx3p0wtr",
       "position": [
-        -82,
-        0.65,
-        -7.2
+        -83.8,
+        0.54,
+        -7.35
       ],
       "kind": "prop",
       "model": "env.hedge.privet",
@@ -6224,9 +6180,9 @@
     {
       "id": "prop_xksviyerzx",
       "position": [
-        24,
-        0.07,
-        -64
+        23.5,
+        -0.14,
+        -60.5
       ],
       "kind": "prop",
       "model": "env.conifer.spruce",
@@ -6328,20 +6284,6 @@
       "scale": 0.7,
       "solid": true,
       "variant": 2,
-      "tint": null
-    },
-    {
-      "id": "prop_yon5nravm4",
-      "position": [
-        -127.988,
-        -1.12,
-        -1.349
-      ],
-      "kind": "prop",
-      "model": "prop.so_flagpole",
-      "yaw": 1.571,
-      "scale": 1.9,
-      "solid": true,
       "tint": null
     },
     {
@@ -27050,6 +26992,1308 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "prop_orkmbkd1cm",
+      "position": [
+        40,
+        4,
+        43.15
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.two_seat",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_v98eeg40s3",
+      "position": [
+        36.8,
+        4,
+        42.6
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.two_seat",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_7ovsyqphvf",
+      "position": [
+        40,
+        4,
+        40.6
+      ],
+      "kind": "prop",
+      "model": "kit.library.rug",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ihk3wru4qd",
+      "position": [
+        43.46,
+        5.5,
+        40.35
+      ],
+      "kind": "prop",
+      "model": "kit.school.pictures",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_xlo2lzmeej",
+      "position": [
+        47.6,
+        0,
+        -32
+      ],
+      "kind": "prop",
+      "model": "kit.sign.crest_floor",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_47uh2xj57w",
+      "position": [
+        48.4,
+        1,
+        -35.45
+      ],
+      "kind": "prop",
+      "model": "kit.sign.honours",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_hikaz1447y",
+      "position": [
+        48.6,
+        0,
+        -36.95
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.two_seat",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_scykvdxjv3",
+      "position": [
+        48.6,
+        0,
+        -43.05
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.two_seat",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_cu2g5lobkm",
+      "position": [
+        48.6,
+        1.5,
+        -36.54
+      ],
+      "kind": "prop",
+      "model": "kit.school.pictures",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rx8erecbd7",
+      "position": [
+        49,
+        0,
+        -40
+      ],
+      "kind": "prop",
+      "model": "kit.library.rug",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_nlblgjy6rd",
+      "position": [
+        -82,
+        0,
+        -82.8
+      ],
+      "kind": "prop",
+      "model": "kit.school.cabinet",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "variant": 4,
+      "tint": null
+    },
+    {
+      "id": "prop_rlnhk36amt",
+      "position": [
+        -83.1,
+        0,
+        -79.7
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.two_seat",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4pmoem9ad9",
+      "position": [
+        -83.46,
+        1.5,
+        -79.7
+      ],
+      "kind": "prop",
+      "model": "kit.school.pictures",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_qnmlu9tohu",
+      "position": [
+        -77.5,
+        0,
+        -82.95
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.armchair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_x17yiqlp01",
+      "position": [
+        -80.9,
+        0,
+        -81
+      ],
+      "kind": "prop",
+      "model": "kit.library.rug",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wpivxazq7o",
+      "position": [
+        44.9,
+        4,
+        0.7
+      ],
+      "kind": "prop",
+      "model": "kit.bookcase.wide",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_t5yex63uyc",
+      "position": [
+        47.6,
+        4,
+        -0.25
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.armchair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_3oogqbvi4j",
+      "position": [
+        48.6,
+        4,
+        3.05
+      ],
+      "kind": "prop",
+      "model": "kit.sofa.armchair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_6m6858eg0p",
+      "position": [
+        45.2,
+        4,
+        2.8
+      ],
+      "kind": "prop",
+      "model": "kit.library.globe",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_5zn77dz5ka",
+      "position": [
+        47,
+        4,
+        1.5
+      ],
+      "kind": "prop",
+      "model": "kit.library.rug",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_w3l851nv4n",
+      "position": [
+        -19.2,
+        0,
+        -69.6
+      ],
+      "kind": "prop",
+      "model": "kit.school.cabinet",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_kt2cw6a487",
+      "position": [
+        -12.8,
+        0,
+        -69.1
+      ],
+      "kind": "prop",
+      "model": "kit.library.globe",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4scd5tipyo",
+      "position": [
+        -19.73,
+        0.95,
+        -72.8
+      ],
+      "kind": "prop",
+      "model": "kit.school.wall",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_6ccg6mw0k0",
+      "position": [
+        -12.27,
+        0.95,
+        -72.8
+      ],
+      "kind": "prop",
+      "model": "kit.school.wall",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "block_ok78uybr3k",
+      "position": [
+        -68.7,
+        0.528,
+        -8.15
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        3.25,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_a34vb0fs69",
+      "position": [
+        -68.7,
+        3.778,
+        -8.15
+      ],
+      "kind": "block",
+      "size": [
+        1.12,
+        0.16,
+        1.12
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_3h08vuf018",
+      "position": [
+        -70.17,
+        0.93,
+        -7.72
+      ],
+      "kind": "prop",
+      "model": "kit.fence.iron",
+      "yaw": 0,
+      "scale": 1.12,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_o9i7kluoxf",
+      "position": [
+        -68.7,
+        0.462,
+        -3.05
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        3.25,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.pbr_collegiate_rubble",
+      "tint": "#c8cad2",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_f6pfehgrf4",
+      "position": [
+        -68.7,
+        3.712,
+        -3.05
+      ],
+      "kind": "block",
+      "size": [
+        1.12,
+        0.16,
+        1.12
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_s3c1wupe4w",
+      "position": [
+        -70.17,
+        0.87,
+        -3.48
+      ],
+      "kind": "prop",
+      "model": "kit.fence.iron",
+      "yaw": 0,
+      "scale": 1.12,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_drh0k13ri6",
+      "position": [
+        -68.7,
+        0.87,
+        -5.6
+      ],
+      "kind": "prop",
+      "model": "kit.sign.gateway",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_kh2hit9hvd",
+      "position": [
+        -75.6,
+        0.608,
+        -5.6
+      ],
+      "kind": "block",
+      "size": [
+        4.2,
+        0.4,
+        1.74
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_tqi9nektnj",
+      "position": [
+        -75.6,
+        0.612,
+        -5.6
+      ],
+      "kind": "block",
+      "size": [
+        4.2,
+        0.4,
+        1.74
+      ],
+      "yaw": 0.785,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_lb3iztucn3",
+      "position": [
+        -75.6,
+        0.616,
+        -5.6
+      ],
+      "kind": "block",
+      "size": [
+        4.2,
+        0.4,
+        1.74
+      ],
+      "yaw": 1.571,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_tr3f0prnfy",
+      "position": [
+        -75.6,
+        0.62,
+        -5.6
+      ],
+      "kind": "block",
+      "size": [
+        4.2,
+        0.4,
+        1.74
+      ],
+      "yaw": 2.356,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_5xt6g3rcsr",
+      "position": [
+        -75.6,
+        0.638,
+        -3.37
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_jryv2w8z2a",
+      "position": [
+        -74.023,
+        0.638,
+        -4.023
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": 0.785,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_17ob1akvz8",
+      "position": [
+        -73.37,
+        0.638,
+        -5.6
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": 1.571,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_yy1yoz4tiz",
+      "position": [
+        -74.023,
+        0.638,
+        -7.177
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": 2.356,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_wv89hly28y",
+      "position": [
+        -75.6,
+        0.638,
+        -7.83
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": 3.142,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_4mr5v2610u",
+      "position": [
+        -77.177,
+        0.638,
+        -7.177
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": -2.356,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_0oy300d133",
+      "position": [
+        -77.83,
+        0.638,
+        -5.6
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": -1.571,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_gamg351kl7",
+      "position": [
+        -77.177,
+        0.638,
+        -4.023
+      ],
+      "kind": "block",
+      "size": [
+        1.955,
+        0.43,
+        0.26
+      ],
+      "yaw": -0.785,
+      "material": "core.stone_trim",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_joof8iowha",
+      "position": [
+        -75.6,
+        0.988,
+        -5.6
+      ],
+      "kind": "prop",
+      "model": "kit.monument.flagpole",
+      "yaw": 1.571,
+      "scale": 0.78,
+      "solid": true,
+      "variant": 3,
+      "tint": null
+    },
+    {
+      "id": "prop_mv8ap1adkd",
+      "position": [
+        -75.003,
+        0.978,
+        -4.159
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0,
+      "scale": 0.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ruybich6kl",
+      "position": [
+        -74.159,
+        0.978,
+        -5.003
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.239,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_eqdpvpryvp",
+      "position": [
+        -74.159,
+        0.978,
+        -6.197
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.478,
+      "scale": 0.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tvgir7qbmu",
+      "position": [
+        -75.003,
+        0.978,
+        -7.041
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.566,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_4wh60emdub",
+      "position": [
+        -76.197,
+        0.978,
+        -7.041
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.326,
+      "scale": 0.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_x958ygf9wc",
+      "position": [
+        -77.041,
+        0.978,
+        -6.197
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.087,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_axnvdcelog",
+      "position": [
+        -77.041,
+        0.978,
+        -5.003
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.152,
+      "scale": 0.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_jghxu9raoa",
+      "position": [
+        -76.197,
+        0.978,
+        -4.159
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.391,
+      "scale": 0.44,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_065hl8ptb7",
+      "position": [
+        -78.862,
+        0.557,
+        -1.11
+      ],
+      "kind": "block",
+      "size": [
+        3.7,
+        0.4,
+        1.4
+      ],
+      "yaw": -0.628,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_bhowmcbkj7",
+      "position": [
+        -79.56,
+        0.923,
+        -1.64
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.67,
+      "scale": 0.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_91lzwgmxe8",
+      "position": [
+        -78.142,
+        0.923,
+        -0.61
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.1,
+      "scale": 0.52,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_k0wiufmxmq",
+      "position": [
+        -75.6,
+        0.514,
+        -0.05
+      ],
+      "kind": "block",
+      "size": [
+        3.7,
+        0.4,
+        1.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_aevi2537s0",
+      "position": [
+        -76.476,
+        0.884,
+        -0.069
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.785,
+      "scale": 0.62,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fsdzzfzw39",
+      "position": [
+        -74.724,
+        0.884,
+        -0.069
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.785,
+      "scale": 0.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_8o2k2fchzm",
+      "position": [
+        -72.338,
+        0.542,
+        -1.11
+      ],
+      "kind": "block",
+      "size": [
+        3.7,
+        0.4,
+        1.4
+      ],
+      "yaw": 0.628,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_jgmvklqy78",
+      "position": [
+        -73.058,
+        0.908,
+        -0.61
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.1,
+      "scale": 0.52,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_teif3x3yca",
+      "position": [
+        -71.64,
+        0.908,
+        -1.64
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.67,
+      "scale": 0.62,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_5kmblectwq",
+      "position": [
+        -72.338,
+        0.648,
+        -10.09
+      ],
+      "kind": "block",
+      "size": [
+        3.7,
+        0.4,
+        1.4
+      ],
+      "yaw": 2.513,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_smucb0hd71",
+      "position": [
+        -71.64,
+        1.014,
+        -9.56
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.471,
+      "scale": 0.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rdocclfabz",
+      "position": [
+        -73.058,
+        1.014,
+        -10.59
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.042,
+      "scale": 0.52,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_rrt167rqmt",
+      "position": [
+        -75.6,
+        0.67,
+        -11.15
+      ],
+      "kind": "block",
+      "size": [
+        3.7,
+        0.4,
+        1.4
+      ],
+      "yaw": 3.142,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_2ayqmxqw36",
+      "position": [
+        -74.724,
+        1.04,
+        -11.131
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.356,
+      "scale": 0.62,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mz3y2pr0k9",
+      "position": [
+        -76.476,
+        1.04,
+        -11.131
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.356,
+      "scale": 0.57,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_ydh9xyv6h3",
+      "position": [
+        -78.862,
+        0.64,
+        -10.09
+      ],
+      "kind": "block",
+      "size": [
+        3.7,
+        0.4,
+        1.4
+      ],
+      "yaw": -2.513,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_ycb4493lzf",
+      "position": [
+        -78.142,
+        1.006,
+        -10.59
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.042,
+      "scale": 0.52,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_thz7ooh1cj",
+      "position": [
+        -79.56,
+        1.006,
+        -9.56
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.471,
+      "scale": 0.62,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_9zyryhdihx",
+      "position": [
+        -66.9,
+        0.543,
+        -8.95
+      ],
+      "kind": "block",
+      "size": [
+        1.9,
+        0.34,
+        2.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "roll": -0.03490658503988659
+    },
+    {
+      "id": "prop_hclhcbe4km",
+      "position": [
+        -67.25,
+        0.88,
+        -9.25
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.524,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_g8tiagfboi",
+      "position": [
+        -66.5,
+        0.88,
+        -8.75
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.646,
+      "scale": 0.5700000000000001,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "block_fi9uabk6za",
+      "position": [
+        -66.9,
+        0.47,
+        -2.25
+      ],
+      "kind": "block",
+      "size": [
+        1.9,
+        0.34,
+        2.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_gravel",
+      "tint": "#3e2c22",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_y9debr291s",
+      "position": [
+        -67.25,
+        0.81,
+        -2.5
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.524,
+      "scale": 0.5,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wshxojvpdd",
+      "position": [
+        -66.5,
+        0.81,
+        -2
+      ],
+      "kind": "prop",
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.693,
+      "scale": 0.5700000000000001,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hmvdmq7mk7",
+      "position": [
+        -79,
+        0.99,
+        2.25
+      ],
+      "kind": "prop",
+      "model": "env.broadleaf.maple",
+      "yaw": 0.698,
+      "scale": 0.95,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1g8bv41d3w",
+      "position": [
+        -79.25,
+        1.03,
+        -13.5
+      ],
+      "kind": "prop",
+      "model": "env.broadleaf.maple",
+      "yaw": -2.793,
+      "scale": 0.95,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
@@ -29085,14 +30329,9 @@
           -1.01
         ],
         [
-          -75,
-          0.73,
-          -5
-        ],
-        [
-          -64,
-          0.84,
-          -6
+          -80.4,
+          0.71,
+          -5.25
         ]
       ],
       "closed": false,
@@ -29857,6 +31096,258 @@
       "width": 2.4,
       "style": "cobble",
       "lay": true
+    },
+    {
+      "id": "path_axou5t7ljg",
+      "points": [
+        [
+          8,
+          -0.57,
+          -94.8
+        ],
+        [
+          8,
+          -0.03,
+          -90
+        ],
+        [
+          8,
+          -0.14,
+          -84.1
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 3,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_c9haok6hg9",
+      "points": [
+        [
+          8,
+          -0.17,
+          -75.9
+        ],
+        [
+          8,
+          0.06,
+          -71
+        ],
+        [
+          8,
+          -0.02,
+          -66.4
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 3,
+      "style": "cobble",
+      "lay": true
+    },
+    {
+      "id": "path_fm3bupx3qm",
+      "points": [
+        [
+          -75.6,
+          0.85,
+          -2.1
+        ],
+        [
+          -74.52,
+          0.85,
+          -2.27
+        ],
+        [
+          -73.12,
+          0.82,
+          -3.12
+        ],
+        [
+          -72.27,
+          0.86,
+          -4.52
+        ],
+        [
+          -72.1,
+          0.86,
+          -5.6
+        ],
+        [
+          -72.27,
+          0.87,
+          -6.68
+        ],
+        [
+          -73.12,
+          0.92,
+          -8.07
+        ],
+        [
+          -74.52,
+          0.92,
+          -8.93
+        ],
+        [
+          -75.6,
+          0.94,
+          -9.1
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_k4ivezb7zf",
+      "points": [
+        [
+          -75.6,
+          0.95,
+          -9.1
+        ],
+        [
+          -76.68,
+          0.96,
+          -8.93
+        ],
+        [
+          -78.07,
+          0.95,
+          -8.07
+        ],
+        [
+          -78.93,
+          0.82,
+          -6.68
+        ],
+        [
+          -79.1,
+          0.87,
+          -5.6
+        ],
+        [
+          -78.93,
+          0.8,
+          -4.52
+        ],
+        [
+          -78.07,
+          0.73,
+          -3.12
+        ],
+        [
+          -76.68,
+          0.73,
+          -2.27
+        ],
+        [
+          -75.6,
+          0.73,
+          -2.1
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 2.4,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "path_99l5nsxpby",
+      "points": [
+        [
+          -61.5,
+          0.75,
+          -5.6
+        ],
+        [
+          -66,
+          0.76,
+          -5.6
+        ],
+        [
+          -70.8,
+          0.85,
+          -5.6
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "road"
+      ],
+      "width": 3.6,
+      "style": "brick",
+      "lay": true
+    },
+    {
+      "id": "route_il5jdrmdyc",
+      "points": [
+        [
+          -50,
+          0.69,
+          -4.1
+        ],
+        [
+          -57,
+          0.75,
+          -5.2
+        ],
+        [
+          -63.5,
+          0.77,
+          -9.5
+        ],
+        [
+          -70,
+          1.02,
+          -13.2
+        ],
+        [
+          -75,
+          1.07,
+          -15.7
+        ],
+        [
+          -81,
+          1.01,
+          -17.3
+        ],
+        [
+          -90,
+          0.31,
+          -14.5
+        ],
+        [
+          -100,
+          -0.5,
+          -8
+        ],
+        [
+          -112,
+          -0.69,
+          -3
+        ]
+      ],
+      "closed": false,
+      "uses": [
+        "route"
+      ],
+      "width": 3,
+      "style": "dirt",
+      "lay": false
     }
   ],
   "backdrop": {
@@ -29945,7 +31436,8 @@
         ],
         "options": {
           "roomDoors": "slim",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -29961,7 +31453,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -29982,7 +31475,8 @@
         ],
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -29998,7 +31492,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30032,7 +31527,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set",
-          "south": "officers"
+          "south": "officers",
+          "washstands": "paired"
         }
       }
     },
@@ -30060,7 +31556,8 @@
         ],
         "options": {
           "roomDoors": "slim",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30077,7 +31574,8 @@
         "options": {
           "roomDoors": "slim_room",
           "furniture": "set",
-          "south": "common"
+          "south": "common",
+          "washstands": "paired"
         }
       }
     },
@@ -30131,7 +31629,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30149,7 +31648,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30167,7 +31667,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30185,7 +31686,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30203,7 +31705,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30221,7 +31724,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30239,7 +31743,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30257,7 +31762,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30275,7 +31781,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30293,7 +31800,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30311,7 +31819,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30329,7 +31838,8 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30735,7 +32245,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30750,7 +32261,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30765,7 +32277,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30780,7 +32293,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30795,7 +32309,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -30893,7 +32408,6 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "offices": "shut",
           "south": "waiting"
         }
       }
@@ -31044,7 +32558,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31059,7 +32574,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31074,7 +32590,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31089,7 +32606,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31118,7 +32636,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31133,7 +32652,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31152,7 +32672,8 @@
         "options": {
           "roomDoors": "slim_room",
           "wayIn": "open",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31167,7 +32688,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31186,7 +32708,8 @@
         "options": {
           "roomDoors": "slim_room",
           "wayIn": "open",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31320,7 +32843,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -31335,7 +32859,8 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set"
+          "furniture": "set",
+          "washstands": "paired"
         }
       }
     },
@@ -32220,10 +33745,10 @@
       "z": -1,
       "rotation": 1,
       "mirror": false,
+      "lift": 2.5,
       "seat": {
         "mode": "free"
-      },
-      "lift": 2.5
+      }
     },
     {
       "id": "setpiece_hfjecl363l",
