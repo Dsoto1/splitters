@@ -13574,6 +13574,9 @@ async function mobileMenus(browser) {
       await page.tap('#char-find');
       if (upright) {
         // The list runs on under the window's edge, where the slim bar stands: whoever is tapped there comes whole over it.
+        // (The bar comes a frame or more after the closed search has brought the stage back, lowBar in the client's
+        // design/parts.ts: measured before that, the lowest place to tap was the window's edge, where the bar then stood.)
+        await page.waitForFunction(() => document.getElementById('char-bar').getBoundingClientRect().height > 0, null, { timeout: T(5000) }).catch(() => undefined);
         const low = await page.evaluate(() => {
           const x = innerWidth / 2;
           const end = Math.min(document.querySelector('.char-grid').getBoundingClientRect().bottom, document.getElementById('char-bar').getBoundingClientRect().top || innerHeight);
@@ -26805,8 +26808,9 @@ async function crashreportFlow(browser) {
   check(thanked && got.length === 1 && got[0].sig === look?.sent.sig && !/Crashy|crashy@|trigger\.example/.test(JSON.stringify(got)), `Send posts it and the hub keeps it, scrubbed (${JSON.stringify(got).slice(0, 300)})`);
   const said = await panelText();
   check(!!got[0]?.id && said?.includes(`#${got[0].id}`), `after Send the card shows the kept report's code, #${got[0]?.id} (${said})`);
-  await page.click('#crash-panel button');
-  await page.waitForFunction(() => !document.getElementById('crash-panel'), null, { timeout: T(5000) });
+  // (Sent, it goes by itself after 6 s, crashPanel.ts: on a slow machine before Playwright has pressed Close. So the page presses it, and says whether it was Close that took the panel away.)
+  const closed = await page.evaluate(() => ((p) => (p ? (p.querySelector('button').click(), p.isConnected ? 'still there' : 'gone with the press') : 'gone by itself'))(document.getElementById('crash-panel')));
+  check(closed !== 'still there', `Close takes the panel away (${closed})`);
   // The same break again: not offered a second time.
   await breakWith('e2e break: Crashy McTest at https://trigger.example/assets/deep/main-abc12345.js:1:2 (crashy@example.com)');
   const again = await page.waitForSelector('#crash-panel', { timeout: 1500 }).then(() => true, () => false);
@@ -32523,11 +32527,17 @@ async function armorypageFlow(browser) {
   }
   {
     // The decoder of the characters' textures, for the first worker that starts (client content/ktx2Workers.ts): nobody showed any more after that, and the crash panel opened.
+    // Then what the workers fetch themselves, for a second: the body's own files were here by then, so it wasn't made again, and nobody came until another one was picked.
     let asked = 0;
-    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(/\/ktx2\/babylon\.ktx2Decoder\.js/, (route) => (asked++ ? route.continue() : route.abort())));
+    let since = 0;
+    let missed = 0;
+    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(/\/ktx2\//, (route) => {
+      const away = /babylon\.ktx2Decoder/.test(route.request().url()) ? asked++ === 0 : Date.now() - (since ||= Date.now()) < 1000 && ++missed > 0;
+      return away ? route.abort() : route.continue();
+    }));
     await page.click('#nav-characters');
     const there = await page.waitForFunction(() => ((b) => b?.look === 'core.aztecjaguar' && b.meshes.some((m) => m.visibility > 0.5))(window.__front.scene.body), null, { timeout: T(30000) }).then(() => true, () => false);
-    check(there && asked === 2, `the textures' decoder missing as the connection goes away for a moment: it is asked for again (${asked} times in all) and your character stands there (${there})`);
+    check(there && asked === 2 && missed > 0, `the textures' decoder missing as the connection goes away for a moment, then the files its workers fetch: it is asked for again (${asked} times in all), so are they (${missed} missed), and your character stands there (${there})`);
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -37423,6 +37433,9 @@ async function partyFlow(browser) {
     const theirs = await friend.evaluate(() => document.getElementById('pause-invite-link')?.value ?? '');
     check(theirs.includes(link.match(/join=[A-Z0-9]{6}/)[0]) && theirs.includes(link.match(/party=[A-Za-z0-9]+/)[0]), `the friend's pause menu offers the same invite (${theirs})`);
     // The match ends: both vote for the same map; the party travels there together.
+    // (Nobody has touched the friend's page since it came in. Where 90 s of play have gone by, as on a slow runner, the
+    // match has set them away, and the board marks "Friend (away)": 107 s and more in CI run 52029872134, first try.)
+    await hereAgain(friend, [host]);
     await sim(host, (m) => {
       m.endMatch();
       m.holdIntermission(m.tick + 60 * 300);
