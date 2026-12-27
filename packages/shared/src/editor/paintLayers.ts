@@ -15,7 +15,7 @@
 import { blockDoorwayPieces } from '../map/blockDoorways.ts';
 import { groundPastBorder } from '../map/backdrop.ts';
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
-import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, coreThemes, dressingOf, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
 import { SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
@@ -125,7 +125,8 @@ export interface ThemeChangeImpact {
   skyFollows: boolean;
   /**
    * The frames of openings in built walls will change, also with "Keep current look" and whatever the wall is painted:
-   * they are always in the theme's trim (map/geometry.ts blockDoorwayTrim), and no block or copy can hold another.
+   * they are in the theme's trim unless the wall's finish has a dressing of its own (map/geometry.ts blockDoorwayTrim),
+   * and no block or copy can hold another.
    */
   framesFollow: boolean;
   /** The ids of what will change: the map's tiles and blocks, and set pieces (any of whose surfaces change). */
@@ -153,7 +154,7 @@ function compare(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?:
     return !a || !b || styleKey(lookOf(before.map, a, slot)) !== styleKey(lookOf(after.map, b, slot));
   };
   const trimOf = (map: Themed) => styleKey(resolveSurface(map as MapDocument, undefined, 'trim'));
-  impact.framesFollow = trimOf(before.map) !== trimOf(after.map) && before.map.entities.some((e) => e.kind === 'block' && !!drawn.get(e.id)?.has('trim') && blockDoorwayPieces(e).trim.some((p) => !p.surface));
+  impact.framesFollow = trimOf(before.map) !== trimOf(after.map) && before.map.entities.some((e) => e.kind === 'block' && !dressingOf(e.material) && !!drawn.get(e.id)?.has('trim') && blockDoorwayPieces(e).trim.some((p) => !p.surface));
   // The map's own tiles and blocks: a surface each slot they draw.
   for (const t of doc.classicStructure.tiles) {
     let changed = false;

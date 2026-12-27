@@ -13,6 +13,7 @@ import {
   coreMaterials,
   coreThemes,
   drawnSlots,
+  dressingOf,
   emptyPaint,
   expandSetPieces,
   faceSlot,
@@ -246,7 +247,7 @@ describe('keepCurrentLookCommand: the theme changes, what is built looks the sam
   });
 });
 
-describe('KEEP-FRAMES: the frame round an opening in a built wall is always in the theme\'s trim', () => {
+describe('KEEP-FRAMES: the frame round an opening in a built wall is in the theme\'s trim, unless the wall\'s finish has a dressing', () => {
   const empty = (theme: string): MapDocument => {
     const blank = { ...makeMap([], [[-60, 0, -60]]), entities: [], setPieces: [] } as MapDocument;
     return { ...blank, classicStructure: { ...blank.classicStructure, theme } };
@@ -288,6 +289,25 @@ describe('KEEP-FRAMES: the frame round an opening in a built wall is always in t
       expect(new Set(changed.map((b) => `${b.kind} ${!!b.surface}`)), `${from} to ${to}`).toEqual(new Set(['trim false']));
       expect(themeChangeImpact(doc, library, to).framesFollow, `${from} to ${to}`).toBe(true);
     }
+  });
+
+  it('but a wall whose finish names its own dressing (Collegiate Rubble) keeps it under every theme, and the impact has nothing to say', () => {
+    const wall = (theme: string, material: string): MapDocument => ({
+      ...empty(theme),
+      entities: [{ id: 'blk_wall', kind: 'block', name: 'Wall', position: [0, 0, 0], size: [8, 4, 0.5], yaw: 0, material, tint: null, behaviour: 'solid', doorways: [{ style: 'door_arched', at: 0 }] }],
+    } as unknown as MapDocument);
+    const frames = (doc: MapDocument) => new Set([...faces(doc).values()].filter((f) => f.box.kind === 'trim').map((f) => f.look));
+    const dressing = dressingOf('core.pbr_collegiate_rubble')!;
+    for (const theme of ['core.castle', 'core.prototype', 'core.medieval']) {
+      const look = `${dressing.material}|${dressing.tint}`;
+      expect(frames(wall(theme, 'core.pbr_collegiate_rubble')), theme).toEqual(new Set([`${look} / ${look}`]));
+      // Any other wall's: the theme's trim, as before.
+      const trim = styleKey(resolveSurface(empty(theme), undefined, 'trim'));
+      expect(frames(wall(theme, 'core.pbr_brick_old')), theme).toEqual(new Set([`${trim} / ${trim}`]));
+    }
+    expect(lost(wall('core.castle', 'core.pbr_collegiate_rubble'), 'core.tomb')).toEqual([]);
+    expect(themeChangeImpact(wall('core.castle', 'core.pbr_collegiate_rubble'), library, 'core.tomb').framesFollow).toBe(false);
+    expect(themeChangeImpact(wall('core.castle', 'core.pbr_brick_old'), library, 'core.tomb').framesFollow).toBe(true);
   });
 
   it('nothing to say: no opening, a new theme with the same trim, or a tile\'s own doorway (its trim is kept as paint)', () => {

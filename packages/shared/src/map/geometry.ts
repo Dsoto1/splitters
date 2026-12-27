@@ -1,7 +1,7 @@
 import { PLAYER } from '../sim/constants.ts';
 import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeArch, type EdgeStyle, type Facade, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import type { MapDocument, MapEntity, TilePlacement } from './schema.ts';
-import type { SurfaceSlot } from './materials.ts';
+import { dressingOf, type SurfaceSlot } from './materials.ts';
 import { BREAK_WALL_HEALTH } from './mapKeys.ts';
 import { logicTargets } from './logic.ts';
 import { getProp } from '../content/props.ts';
@@ -860,7 +860,10 @@ function blockDoorwayBoxes(e: Extract<MapEntity, { kind: 'block' }>): WorldBox[]
   return blockDoorwayPieces(e).solids.map((p) => ({ ...runPieceBox(e, p), kind: 'floor' as const, sourceId: e.id, ...surface }));
 }
 
-/** The frames, voussoirs and soffits of static blocks' doorways (drawn, never collide): in the theme's trim, as a tile's are. */
+/**
+ * The frames, voussoirs and soffits of static blocks' doorways (drawn, never collide): in what the wall's own finish is
+ * dressed with (materials.ts dressingOf), else the theme's trim, as a tile's are.
+ */
 function blockDoorwayTrim(map: MapDocument): WorldBox[] {
   const out: WorldBox[] = [];
   let dyn: Set<string> | null = null;
@@ -868,7 +871,14 @@ function blockDoorwayTrim(map: MapDocument): WorldBox[] {
     if (e.kind !== 'block' || !e.doorways?.length || !blockTakesDoorways(e)) continue;
     if ((dyn ??= dynamicBlockIds(map)).has(e.id)) continue;
     let own = doorwayTrimBoxes.get(e);
-    if (!own) doorwayTrimBoxes.set(e, (own = blockDoorwayPieces(e).trim.map((p) => ({ ...runPieceBox(e, p), kind: 'trim' as const, sourceId: e.id, ...(p.surface ? { surface: p.surface } : {}) }))));
+    if (!own) {
+      const dressed = dressingOf(e.material);
+      own = blockDoorwayPieces(e).trim.map((p) => {
+        const surface = p.surface ?? dressed;
+        return { ...runPieceBox(e, p), kind: 'trim' as const, sourceId: e.id, ...(surface ? { surface } : {}) };
+      });
+      doorwayTrimBoxes.set(e, own);
+    }
     for (const b of own) out.push(b);
   }
   return out;

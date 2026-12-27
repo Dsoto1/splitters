@@ -218,7 +218,7 @@ Every base-theme change goes through one dialog: Map settings, "Use theme", and 
 
 It has three buttons:
 - **Change** applies the change.
-- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. (Not kept: the frames of doors and windows in built walls, which are always in the theme's trim; the dialog says so.)
+- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. (Not kept: the frames of doors and windows in built walls, which are in the theme's trim; the dialog says so. A wall whose finish names a dressing of its own keeps its frames under every theme: Collegiate Rubble, `dressing` in content/materials.json.)
 - **Cancel** puts the select back.
 
 Change and Keep current look are each one undo step. A change where nothing would differ skips the dialog: an empty map, say, or a theme with the same materials.
@@ -352,7 +352,9 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
     whose two differ keeps the one it shows most (by area: a slab its top, a wall its sides); the dialog says how many.
     Exact would need per-face block paint (a format change, e.g. with Phase 5's).
     **Not kept either: the frames of doors and windows in built walls** (posts, voussoirs, soffits: `blockDoorwayTrim`).
-    They are always in the theme's trim, whatever the wall is painted, and no block or copy has a field for another.
+    They are in the theme's trim, whatever the wall is painted, and no block or copy has a field for another. (Since
+    2026-12-27 a finish can name what its walls' openings are dressed with, `dressing` in content/materials.json, read by
+    `dressingOf`; Collegiate Rubble names Collegiate Trim. Such frames never follow the theme.)
     `ThemeChangeImpact.framesFollow` tells when a map has some and the two themes' trims differ; the dialog's note and the
     toasts then say so (2026-12-23). Keeping them needs a field, so a format step.
   - `paintLayers.test.ts`: the counts on a scene and on the coverage map match a real change face by face; Keep
