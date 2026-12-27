@@ -50,6 +50,7 @@ import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
 import { boxLevels } from './surfaceBoxes.ts';
 import { RenderGate } from './renderGate.ts';
+import { installShortPassLists } from './passLists.ts';
 import { isSmallThing } from './editorParts.ts';
 import { VIEW_COVER_IDS, labelFits, type ScreenRect } from './viewLabels.ts';
 
@@ -217,6 +218,8 @@ export class EditorView {
   constructor(engine: AbstractEngine) {
     // A material's dirty mark walks only the meshes it is drawn on (content/freshMaterials.ts), as in a match.
     installMaterialWalk();
+    // A Test's render passes leave nothing on this scene's meshes (passLists.ts).
+    installShortPassLists();
     this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.16, 0.18, 0.21, 1);
     applyWorldGrade(this.scene, { vignette: false });
