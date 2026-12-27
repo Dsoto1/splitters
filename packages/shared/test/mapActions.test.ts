@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
 const FIX = join(__dirname, 'fixtures/steps');
@@ -576,6 +577,26 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.step({ op: 'pathlength', find: { path: 'cobble', near: [-30, 10] }, length: 12 })).toContain(p.id);
       m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]] });
       expect(m.doc.paths!.at(-1)).toMatchObject({ width: 3, style: 'dirt', points: [[-50, 0, 0], [-50, 0, 9]] });
+    });
+
+    it("draws each kind the Paths pane offers (`kind`): a route is the vehicles' guide line, not drawn and not laid; without one it is a road", () => {
+      const m = withPath();
+      const said = m.step({ op: 'path', kind: 'route', points: [[-30, 10], [-20, 14], [-5, 10]] });
+      const route = m.doc.paths!.at(-1)!;
+      expect(route).toEqual({ id: expect.stringMatching(/^route_\w{10}$/), points: [[-30, 0, 10], [-20, 0, 14], [-5, 0, 10]], closed: false, uses: ['route'], width: 3, style: 'dirt', lay: false });
+      expect(said).toBe(`${route.id}: route, 3 m wide, ${Math.round(pathGeometry(route).length * 100) / 100} m long, its start open, its end open`);
+      expect(vehicleGuides(m.doc.paths).map((g) => g.half)).toEqual([0]); // (path_a and path_b are walks of 3 m: too narrow for a car to follow)
+      m.step({ op: 'path', kind: 'race', points: [[0, 60], [60, 60], [60, 100]] });
+      const track = m.doc.paths!.at(-1)!;
+      expect(track).toMatchObject({ uses: ['road', 'race'], closed: true, width: 12, style: 'asphalt', lay: true });
+      m.step({ op: 'path', kind: 'river', width: 4, points: [[-60, -60], [-60, -90]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['river'], width: 4, style: 'gravel' });
+      const doc = m.doc;
+      expect(() => m.step({ op: 'path', kind: 'race', points: [[0, 0], [9, 0]] })).toThrow(`the map has its track already (${track.id}): the Paths tool opens that one`);
+      expect(() => m.step({ op: 'path', kind: 'canal', points: [[0, 0], [9, 0]] })).toThrow('no kind of path canal (road, race, route, river)');
+      expect(m.doc).toBe(doc);
+      m.step({ op: 'path', kind: 'road', points: [[-50, 0], [-50, 9]] });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 3, lay: true });
     });
 
     it('draws a path to another one: its end stays where it is told, and the answer names the one it is joined to', () => {
