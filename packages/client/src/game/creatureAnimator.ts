@@ -32,7 +32,7 @@ type Loop = 'idle' | 'walk' | 'run';
  * motion and speeds the idle up, attacks lunge, hits jolt, and death drops the
  * body to the ground and rolls it over; all of this runs on the scene's clock,
  * so a body left lying as a corpse finishes falling on its own. Creatures
- * carry no weapon and are never ragdolled.
+ * carry no weapon (a player's or bot's in a creature skin does, put away as it dies) and are never ragdolled.
  */
 export class CreatureAnimator {
   private readonly weights = new Map<Loop, number>([
@@ -124,6 +124,8 @@ export class CreatureAnimator {
     weapon.parent = this.ch.root.parent ?? null;
     weapon.rotationQuaternion = Quaternion.Identity();
     weapon.scaling.setAll(1);
+    // (Its file in only after the death: not drawn over the body either, DEATH-POSE.)
+    if (this.dead) weapon.setEnabled(false);
     this.placeWeapon();
   }
 
@@ -287,6 +289,9 @@ export class CreatureAnimator {
   private die(): void {
     this.dead = true;
     this.overlay = null;
+    // The gun goes as a character's does (CharacterAnimator.die): it stayed in the air at chest height over the fallen
+    // body for as long as that lay there (DEATH-POSE).
+    this.weapon?.setEnabled(false);
     const d = this.ch.clips.get('death');
     for (const g of this.ch.clips.values()) if (g !== d && g.isPlaying) g.stop();
     if (d) {
@@ -302,6 +307,7 @@ export class CreatureAnimator {
 
   private revive(): void {
     this.dead = false;
+    this.weapon?.setEnabled(true);
     this.deathAt = -1;
     this.ch.clips.get('death')?.stop();
     for (const c of this.weights.keys()) this.weights.set(c, c === 'idle' ? 1 : 0);
