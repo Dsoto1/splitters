@@ -8,7 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: a prop in a set piece of your own can be replaced in every copy at once (the piece's card, Props in it). There and in Replace all, the size Fit inside makes the new prop nowhere larger than the old one.
-- The wooden beam over the Overgrown Ruins, a piece of the jungle kit, looks like dark weathered wood. It came out as a black plate.
+- The wooden beams of the jungle kit look like dark weathered wood: over the Overgrown Ruins and under the ceilings of the Beamed Colonnade and the Carved Temple. They came out black.
 - MapMaker: a tile's card offers paint only for the surfaces the tile shows; before, most tiles listed walls, pillars or trim they don't have, and a stairwell's rails were missing.
 - MapMaker: publishing an older copy of an official map really puts it live; before, it said "Published" while the game went on with its newer version.
 - MapMaker: a house whose basement you drew first takes no plinth, like one with a dug basement; before, the base was laid under the basement and its doors stood in the air.
