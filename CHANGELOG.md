@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a list tapped right after typing a value stays open, and what is picked in it is saved beside the value; before, it shut at once.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
@@ -79,6 +80,8 @@ made only on a commit that passed CI on a check branch.
 - Gunsmith on a phone: the gun stays at the top of the screen while you go through its places and what fits there.
 - A page of the menu that didn't load (Characters, the Armory, Story, Change Mode, the list of keys in Options) has a Try again button that brings it, and your place in the menu with it.
 - Parts of Match Setup that didn't load say so and can be asked for again: the Bots window, Story's sectors, the combat rules; so do a couch player's list of sights and the search on your network. Before, they stayed empty or loaded for ever.
+- The main menu has a new look: a painting of the character you play as (Balam's where they have none), one list to walk, Quick Match's choices in the list's own place, and at the right one press starts what you played last again, or the featured map; it says mode, map, size and how good the bots are before you press.
+- Characters and the Armory are one entry, Collection; the Armory is its second tab. P opens it from the main menu; your profile is the card at the upper right, or Y on a controller.
 - Story has a new look, the Rift Atlas: a sector's missions stand along a path over the open one's own map, and beside it what the mission is, when in the day it begins, whom a win unlocks and how good the bots are, which you pick there. LIST VIEW has every sector, the Recovery log what you have won; a mission still sealed no longer gives its name away.
 - Story says the size a mission is really played at on your device; before, it named the campaign's own numbers and waves that nobody plays.
 - The kill feed's small pictures show every weapon whole (17 were cut off at the top and bottom), and shields from their front.
@@ -394,7 +397,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Bomb, Hostage Rescue and Elimination: the line at a round's end says what decided it (defused, exploded, rescued, time), and at half the new round's line says which side you are on now.
 - Fixed: Breakthrough: the announcer says "Attackers win" when the attackers break through (it always said "Defenders win" in a one-round match).
 - Fixed: Capture the Flag and Fort Wars: carrying their flag while yours is away, the screen says to get yours back first instead of "Take it home!".
-- Phones held upright: the main menu scrolls, so the featured map's Play, Rules and Edit buttons can be reached.
+- Phones held upright: the main menu scrolls, so everything on it can be reached.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: with several players on one screen on Low and Medium, each view has its own softly darkened edge, the same for everyone; one edge lay over the whole screen, so every view was darker on its outer side.
