@@ -9,6 +9,7 @@ import { mapTeams } from '../sim/npc.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { freshCopies, type MapItems } from './copyItems.ts';
 import { addGroupsCommand, copiedGroups } from './groups.ts';
+import { moveCarriers, putCopiesDown, putDown, seatedThere } from './moveThings.ts';
 import { checkLayout, normalizeYaw, placementCells, type Selection } from './operations.ts';
 
 /**
@@ -319,27 +320,24 @@ export function mirrorCommand(
     setPieces.push(r);
   }
   const swap = opts.copy && opts.swapTeams ? teamSwap(doc) : undefined;
-  const entities = items.entities.map((e) => mirrorEntity(e, m, swap));
+  const flipped = items.entities.map((e) => mirrorEntity(e, m, swap));
   const swapped = swap ? items.entities.filter((e) => swapsTeam(e, swap)).length : 0;
+  const there = seatedThere(doc, setPieces, library);
   if (!opts.copy) {
-    const check = checkLayout(doc, { tiles, setPieces }, [], catalog, library);
+    const check = checkLayout(doc, { tiles, setPieces: there }, [], catalog, library);
     if (!check.ok) return { error: check.reason };
-    return {
-      command: {
-        kind: 'batch',
-        commands: [
-          { kind: 'updateTiles', before: items.tiles, after: tiles },
-          { kind: 'updateEntities', before: items.entities, after: entities },
-          { kind: 'updateSetPieces', before: items.setPieces, after: setPieces },
-        ],
-      },
-      selection: sel,
-      swapped,
-    };
+    const tilesOver: EditCommand = { kind: 'updateTiles', before: items.tiles, after: tiles };
+    const piecesOver: EditCommand = { kind: 'updateSetPieces', before: items.setPieces, after: there };
+    // (On a slope each stands over there as it stood here: moveThings.ts.)
+    const stood = putDown(doc, items.entities, flipped, () => moveCarriers(doc, sel, catalog, library, { kind: 'batch', commands: [tilesOver, piecesOver] }));
+    const entitiesOver: EditCommand = { kind: 'updateEntities', before: items.entities, after: stood };
+    return { command: { kind: 'batch', commands: [tilesOver, entitiesOver, piecesOver] }, selection: sel, swapped };
   }
-  const copies = freshCopies({ tiles, entities, setPieces });
+  const over: MapItems = { tiles, entities: flipped, setPieces: there };
+  const copies = freshCopies(over);
   const check = checkLayout(doc, { tiles: copies.tiles, setPieces: copies.setPieces }, [], catalog, library);
   if (!check.ok) return { error: `the mirrored copy ${check.reason}` };
+  putCopiesDown(doc, sel, items, [{ there: over, copies }], catalog, library);
   const add: EditCommand = { kind: 'batch', commands: [{ kind: 'addTiles', tiles: copies.tiles }, { kind: 'addEntities', entities: copies.entities }, { kind: 'addSetPieces', setPieces: copies.setPieces }] };
   const groups = addGroupsCommand(applyCommand(doc, add), copiedGroups(doc.groups, copies.idMap));
   return {
@@ -528,7 +526,9 @@ export function mirrorHalfCommand(
   if (other) return { error: `the ${OTHER_HALF[half]} half has ${other} thing${other === 1 ? '' : 's'} on it already: delete ${other === 1 ? 'it' : 'them'} first, or select what to mirror and mirror the selection` };
   const swapTeams = opts.swapTeams ?? true;
   const things = from.tiles.length + from.entities.length + (from.setPieces?.length ?? 0);
-  const r = things ? mirrorCommand(doc, from, plane, { copy: true, swapTeams }, catalog, library) : null;
+  // (The ground first, where it is mirrored too: what is mirrored stands on it.)
+  const terrain = opts.ground && doc.terrain ? mirrorTerrainHalf(doc.terrain, m, half) : doc.terrain;
+  const r = things ? mirrorCommand(terrain === doc.terrain ? doc : { ...doc, terrain }, from, plane, { copy: true, swapTeams }, catalog, library) : null;
   if (r && 'error' in r) return r;
   const commands: EditCommand[] = r ? [r.command] : [];
   const swap = swapTeams ? teamSwap(doc) : undefined;
@@ -536,7 +536,6 @@ export function mirrorHalfCommand(
   if (newHints.length) commands.push({ kind: 'setBotHints', before: doc.botHints ?? null, after: [...(doc.botHints ?? []), ...newHints] });
   const newPaths = paths.from.map((p) => mirrorPathCopy(p, m));
   if (newPaths.length) commands.push({ kind: 'setPaths', before: doc.paths ?? null, after: [...(doc.paths ?? []), ...newPaths] });
-  const terrain = opts.ground && doc.terrain ? mirrorTerrainHalf(doc.terrain, m, half) : doc.terrain;
   if (terrain !== doc.terrain) commands.push({ kind: 'setTerrain', before: doc.terrain, after: terrain });
   if (!commands.length) return { error: `the ${half} half is empty: nothing to mirror` };
   const swappedHints = swap ? hints.from.filter((h) => h.team && swap(h.team) !== h.team).length : 0;

@@ -1,10 +1,11 @@
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { boxBounds, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
-import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
+import { expandSetPieces, piecesFor, snapYaw, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { MapEntity, type MapDocument } from '../map/schema.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import { hangingLadders } from '../map/ladderFeet.ts';
+import { doorSills, STEP_THERE } from '../map/doorSills.ts';
 import { isRetiredItem } from '../sim/items.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import type { EditCommand } from './commands.ts';
@@ -15,8 +16,8 @@ import { fitGroundToSelectionCommand, GROUND_FIT_BLEND } from './groundFit.ts';
 /**
  * One-click fixes for the map's checks (MapMaker phase 0: beside click-to-locate in the issues list), for the problems
  * with one obvious answer: spawn points spread out over the floors and ground, a health pickup where the fighting is,
- * floating props bedded in, a ladder's foot set on the floor, pickups of an item taken out of the game removed. Each is one
- * undo step, and the issue goes once the checks run again.
+ * floating props bedded in, a ladder's foot set on the floor, a step before a door that can't be walked through, pickups of
+ * an item taken out of the game removed. Each is one undo step, and the issue goes once the checks run again.
  */
 
 /** Room a player needs over a standing place (m). */
@@ -111,6 +112,36 @@ export function addHealthPickupCommand(doc: MapDocument, catalog: TileCatalog = 
   return { command: { kind: 'addEntities', entities: [entity] }, at: best };
 }
 
+/**
+ * The step put before a door: as wide as a door (m), and its top this far under the floor, so up onto it and up from it
+ * are a step each for people and bots (one level with the floor lets no bot in), and no bump stands out where the ground
+ * comes up to the floor.
+ */
+const DOORSTEP = { wide: 3, high: 0.4, deep: 1, under: 0.2 };
+
+/** A step before every door and opening of a building where the floors draw the ground down along the wall, too low to walk in (map/doorSills.ts). */
+export function doorstepsCommand(doc: MapDocument, placement: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; added: number } | { error: string } {
+  const lowAt = (d: MapDocument) => doorSills(d, expandSetPieces(d, library, catalog), piecesFor(d, library), catalog).filter((s) => s.placement === placement && s.step?.dip);
+  const low = lowAt(doc);
+  if (!low.length) return { error: 'its doors can be walked through already' };
+  const cm = (v: number) => Math.round(v * 100) / 100;
+  const entities = low.map(({ step }) => {
+    const { out, edge, floor } = step!;
+    const at = edge + DOORSTEP.deep / 2;
+    return MapEntity.parse({
+      id: newId('block'),
+      kind: 'block',
+      name: 'Doorstep',
+      position: [cm(out.x + out.dx * at), cm(floor - DOORSTEP.under - DOORSTEP.high), cm(out.z + out.dz * at)],
+      yaw: snapYaw(Math.atan2(out.dx, out.dz)),
+      size: [DOORSTEP.wide, DOORSTEP.high, DOORSTEP.deep],
+      material: 'core.pbr_concrete',
+    });
+  });
+  if (lowAt({ ...doc, entities: [...doc.entities, ...entities] }).length) return { error: 'one step is not enough there: add steps by hand' };
+  return { command: { kind: 'addEntities', entities }, added: entities.length };
+}
+
 /** The one-click fix for an issue (null: none), with its button's label. */
 export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' | 'message' | 'targetId'>, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { label: string; run: () => { command: EditCommand; note: string } | { error: string } } | null {
   const spawns = doc.entities.filter((e) => e.kind === 'spawn');
@@ -144,9 +175,20 @@ export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' |
     };
   }
   if (issue.code === 'structure.door_sill') {
-    // The building's id leads the message (map/doorSills.ts): the existing Fit ground, to that building, one undo step.
+    // The building's id leads the message (map/doorSills.ts): the existing Fit ground, to that building, one undo step;
+    // where the floors draw the ground down along its wall, Fit ground can't help and a step does.
     const id = issue.message.split(':')[0]!;
     if (!doc.setPieces?.some((p) => p.id === id)) return null;
+    if (issue.message.endsWith(STEP_THERE)) {
+      return {
+        label: 'Put a step there',
+        run: () => {
+          const r = doorstepsCommand(doc, id, catalog, library);
+          return 'error' in r ? r : { command: r.command, note: r.added === 1 ? 'Put a step before the door' : `Put a step before each of its ${r.added} doors` };
+        },
+      };
+    }
+    if (/: add steps$/.test(issue.message)) return null;
     return {
       label: 'Fit ground to it',
       run: () => {

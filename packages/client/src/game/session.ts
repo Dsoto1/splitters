@@ -145,6 +145,7 @@ import {
   mapTerrainMesh,
   environmentShapes,
   mountDamageState,
+  rulesForAgain,
   rulesForTravel,
   rulesFromSetup,
   type MatchSetup,
@@ -2854,8 +2855,8 @@ export class GameSession {
     }
     const live = t.liveRules() ?? this.rules;
     if (!live) return;
-    // A new match there: the rules the host saved for the next match go along.
-    const next = rulesForTravel(withPending(live, s.pending), map, s.fill, mode, s.teamSize);
+    // A new match there: the rules the host saved for the next match go along. (`again`: this one once more, just as it was.)
+    const next = again ? rulesForAgain(live, s.pending, s.fill) : rulesForTravel(withPending(live, s.pending), map, s.fill, mode, s.teamSize);
     t.notice(travelNotice(map.metadata.name, next.rules.mode));
     this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) }, again };
     window.setTimeout(() => this.exit('travel'), 1200);
