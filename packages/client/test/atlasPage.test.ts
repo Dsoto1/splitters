@@ -92,6 +92,17 @@ describe('a sector’s missions', () => {
     expect(pictures().some((i) => i.src.includes(M3))).toBe(false);
   });
 
+  it('whom a win unlocks is named in full; three and more in smaller letters, so that the button under them stays whole', () => {
+    open(winning(M1, M2));
+    const who = $('.t-prize');
+    expect(words(who).split(',').length).toBeGreaterThan(2);
+    for (const id of SECTOR.rewards) expect(words(who)).toContain(`Someone ${id}`);
+    expect(who.classList.contains('many')).toBe(true);
+    $('#story-mission-1').click();
+    expect(words($('.t-prize')).split(',')).toHaveLength(1);
+    expect($('.t-prize').classList.contains('many')).toBe(false);
+  });
+
   it('one press starts one match, with the difficulty shown, however often it is pressed while the map loads', async () => {
     let done: () => void = () => undefined;
     launch.mockReturnValue(new Promise((r) => (done = r)));

@@ -96,6 +96,12 @@
 #menu .tt-design .t-prize > span:last-child { min-width: 0; display: grid; gap: calc(var(--u) * 5.4); padding-top: calc(var(--u) * 3.4); }
 #menu .tt-design .t-prize small { font: 600 max(var(--d-min), calc(var(--u) * 15.4)) / 1 var(--d-mono); letter-spacing: 0.055em; text-transform: uppercase; color: var(--d-cyan); }
 #menu .tt-design .t-prize b { font: italic 900 calc(var(--u) * 27) / 1.05 var(--d-cond); text-transform: uppercase; }
+/* (Three names and more, at a sector's end: smaller, and the room of the objective's second line is theirs, so that the button under them stays whole.) */
+@media (min-width: 680px) and (min-height: 560px) {
+  #menu .tt-design .t-prize.many b { font-size: max(var(--d-min), calc(var(--u) * 18.5)); line-height: 1.12; }
+  #menu .tt-design .t-prize.many .t-faces img + img { margin-left: calc(var(--u) * -24); }
+  #menu .tt-design .t-panel:has(.many) .t-say { min-height: 0; }
+}
 /* (However much stands over it, a little air.) */
 #menu .tt-design .t-do > :has(+ .t-start) { margin-bottom: calc(var(--u) * 18); }
 #menu .tt-design .t-start { flex: none; justify-content: space-between; margin-top: auto; height: max(var(--d-hit), calc(var(--u) * 63)); padding: 0 calc(var(--u) * 24.6) 0 calc(var(--u) * 23.6); }
@@ -226,6 +232,7 @@
   html.touch #menu .tt-design .t-stop::after { content: ''; position: absolute; inset: -4px -4px -8px; }
   #menu .tt-design .t-links { left: 13px; right: 13px; bottom: auto; top: 354.5px; height: auto; justify-content: space-around; gap: 8px; }
   #menu .tt-design .t-links .d-link { gap: 8.5px; min-height: 44px; font-size: 13.4px; letter-spacing: 0.108em; }
+  #menu .tt-design .t-links .d-link:focus-visible, :root[data-input='pad'] #menu .tt-design .t-links .d-link:focus { outline-offset: -3px; } /* (the panel begins right under them) */
   #menu .tt-design .t-links .d-link svg { width: 13.5px; height: 13.5px; }
   #menu .tt-design #story-back svg { width: 15.6px; height: 15.6px; }
   #menu .tt-design .t-panel { --d-cut: 13px; position: relative; left: auto; top: auto; width: auto; min-height: 0; max-height: none; overflow: visible; padding: 21px 17px 16.5px; background: linear-gradient(180deg, var(--d-cyan) 4.6px, transparent 0), rgb(20 25 40 / 0.96); }
