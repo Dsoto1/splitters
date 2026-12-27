@@ -32261,11 +32261,17 @@ async function armorypageFlow(browser) {
   }
   {
     // The decoder of the characters' textures, for the first worker that starts (client content/ktx2Workers.ts): nobody showed any more after that, and the crash panel opened.
+    // Then what the workers fetch themselves, for a second: the body's own files were here by then, so it wasn't made again, and nobody came until another one was picked.
     let asked = 0;
-    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(/\/ktx2\/babylon\.ktx2Decoder\.js/, (route) => (asked++ ? route.continue() : route.abort())));
+    let since = 0;
+    let missed = 0;
+    const page = await open({ width: 1280, height: 720 }, {}, (p) => p.route(/\/ktx2\//, (route) => {
+      const away = /babylon\.ktx2Decoder/.test(route.request().url()) ? asked++ === 0 : Date.now() - (since ||= Date.now()) < 1000 && ++missed > 0;
+      return away ? route.abort() : route.continue();
+    }));
     await page.click('#nav-characters');
     const there = await page.waitForFunction(() => ((b) => b?.look === 'core.aztecjaguar' && b.meshes.some((m) => m.visibility > 0.5))(window.__front.scene.body), null, { timeout: T(30000) }).then(() => true, () => false);
-    check(there && asked === 2, `the textures' decoder missing as the connection goes away for a moment: it is asked for again (${asked} times in all) and your character stands there (${there})`);
+    check(there && asked === 2 && missed > 0, `the textures' decoder missing as the connection goes away for a moment, then the files its workers fetch: it is asked for again (${asked} times in all), so are they (${missed} missed), and your character stands there (${there})`);
     await page.context().close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
