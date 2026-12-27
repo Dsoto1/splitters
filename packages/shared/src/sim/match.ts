@@ -127,7 +127,7 @@ import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
 import { blockOBox, oboxAabb } from './scenarioDefs.ts';
 import { wishOf } from './barrels.ts';
-import { liftLinks } from './movers.ts';
+import { inTheAir, liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
 import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
@@ -4616,8 +4616,8 @@ export class Match {
           m.aimPitch = c.pitch;
         }
       } else {
-        // Standing on a moving platform: go where it goes.
-        const ridden = zipBefore === undefined ? this.scenario.carry(c.move.pos) : null;
+        // Standing on a moving platform, or in the air inside a moving car: go where it goes.
+        const ridden = zipBefore === undefined ? this.scenario.carry(c.move.pos, inTheAir(c.move)) : null;
         if (ridden) c.move = { ...c.move, pos: ridden };
         // In the way of a train: run over.
         else if (this.scenario.strike(c.move.pos, PLAYER.radius * c.size, PLAYER.height * c.size) > 0) {

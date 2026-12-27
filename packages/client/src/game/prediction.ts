@@ -8,6 +8,7 @@ import {
   shotSpreadDir,
   SHOT_TRIGGER,
   inHand,
+  inTheAir,
   SHIELD_RAISE_MOVE,
   raisableShield,
   CLASS_DEFS,
@@ -273,7 +274,7 @@ export class LocalPlayer {
    * Moving platforms (map movers): put their colliders where they are at a
    * tick and carry feet standing on them, exactly as the server does.
    */
-  platforms: { poseAt(tick: number): void; carry(feet: Vec3, tick: number): Vec3 | null } | null = null;
+  platforms: { poseAt(tick: number): void; carry(feet: Vec3, tick: number, airborne: boolean): Vec3 | null } | null = null;
   /** The map's portals, and whether one (entity index) is switched on (replicated scenario state): crossings are predicted like the server's. */
   portals: Portal[] = [];
   portalOn: (entity: number) => boolean = () => true;
@@ -887,7 +888,7 @@ export class LocalPlayer {
     if (this.platforms) {
       // The server moves platforms, then riders, then everyone's own movement (Match.step).
       this.platforms.poseAt(tick);
-      const ridden = this.platforms.carry(state.pos, tick);
+      const ridden = this.platforms.carry(state.pos, tick, inTheAir(state));
       if (ridden) state = { ...state, pos: ridden };
     }
     // Held in ice: still where the block holds them (Match.step).
