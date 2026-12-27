@@ -1,0 +1,44 @@
+[
+ {
+  "from": "prop.hm_toilet",
+  "model": "kit.washroom.toilet",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.toilet",
+  "model": "kit.washroom.toilet_long",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_bathroom_sink",
+  "model": "kit.washroom.basin",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_shower",
+  "model": "kit.washroom.shower",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_kitchen_sink",
+  "model": "kit.washroom.kitchen_sink",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.bathtub",
+  "model": "kit.washroom.bathtub",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.hm_bathtub",
+  "model": "kit.washroom.bathtub_long",
+  "variant": 0,
+  "scale": 1
+ }
+]
