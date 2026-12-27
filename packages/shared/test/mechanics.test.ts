@@ -527,7 +527,7 @@ describe('extended arsenal', () => {
     expect((match as unknown as { projectiles: unknown[] }).projectiles.length).toBe(0);
   });
 
-  it('a Gravity Inverter lifts the one who laid it too', () => {
+  it('a Gravity Inverter leaves the one who laid it on the ground (owner, 2026-12-27)', () => {
     const { match, d, a, aim } = duel([[20, 0, 4]], 'core.pistol');
     a.throwable = { kind: 'inverter', count: 1 };
     d.run(2, () => aim({ pitch: -0.4, buttons: BUTTON_THROW }));
@@ -535,8 +535,8 @@ describe('extended arsenal', () => {
     const mine = (match as unknown as { projectiles: { pos: { x: number; z: number } }[] }).projectiles[0]!;
     a.move = { pos: { x: mine.pos.x, y: 0, z: mine.pos.z }, velY: 0, grounded: true };
     const ev = d.run(30, () => aim());
-    expect(ev.some((e) => e.e === 'float' && e.t.includes(a.slot))).toBe(true);
-    expect(a.move.pos.y).toBeGreaterThan(1);
+    expect(ev.some((e) => e.e === 'float')).toBe(false);
+    expect(a.move.pos.y).toBeLessThan(0.1);
   });
 
   it('planted mines pop when shot: a Proximity Mine goes off, a Gravity Inverter breaks and lifts no one', () => {

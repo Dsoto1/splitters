@@ -12836,11 +12836,12 @@
      "visual": "inverter",
      "mine": {
       "armSeconds": 1.2,
-      "triggerRadius": 1.4
+      "triggerRadius": 0.7
      },
      "float": {
       "seconds": 2,
-      "height": 4
+      "height": 4,
+      "radius": 4
      },
      "shootable": true
     },

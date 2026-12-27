@@ -214,10 +214,11 @@ export interface ProjectileSpec {
    */
   mine?: { armSeconds: number; triggerRadius: number };
   /**
-   * A Gravity Inverter (with `mine`): instead of going off, it lifts whoever steps on it, the one who laid it too, for
-   * `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns still fire; then they drop.
+   * A Gravity Inverter (with `mine`): an enemy stepping on it sets off a burst that lifts every enemy within `radius` m
+   * on its floor and in its sight (Match.lift) for `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns
+   * still fire; then they drop.
    */
-  float?: { seconds: number; height: number };
+  float?: { seconds: number; height: number; radius: number };
   /**
    * A Rewind Mine (with `mine`): instead of going off, it sends whoever steps on it, the one who laid it too, back to
    * where they were `seconds` ago with the health of then (Match.rewind; the memory is REWIND_SECONDS long). `each`: how

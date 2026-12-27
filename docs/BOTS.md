@@ -24,7 +24,7 @@ a cheap score:
 - used in the last 3 s: up to −20, fading (enough to break ties, not to send anyone nearer an enemy);
 - fresh deaths: each player an enemy downed within 12 m in the last 10 s costs up to 18 (less with distance and
   age; at most twice that however many fell there): whoever killed them may still be watching;
-- an armed mine that would go off under whoever starts there (anybody's Gravity Inverter or Rewind Mine; a Proximity Mine of a side
+- an armed mine that would go off under whoever starts there (anybody's Rewind Mine; a Gravity Inverter or a Proximity Mine of a side
   they fight): −35, once however many cover it, as much as one enemy who sees the place. Never a ban: with every point
   covered the choice is what it would be without mines (`spawnMines.test.ts`);
 - team modes on shared spawns: +6 for each living teammate out of a fight (not hurt for 4 s) within 25 m, up to
@@ -1185,6 +1185,10 @@ now see "Past Proximity Mines" below.)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
 sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
+(Since 27 December 2026 an Inverter waits for an enemy's foot: the match gives a bot its own side's with no reach at all,
+so it walks over them, neither stepping round, waiting nor shooting. What follows about its own side's holds for the
+Rewind Mine. An enemy's is as near as its trigger, 0.7 m: going round one a bot still passes through its burst, which
+only goes off under somebody.)
 - **Stepping round:** a bot stops short of a Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`), armed or
   still arming (standing on one as it arms lifts you too), when it is its own side's, or an enemy's it has noticed
   (`noteMines` at each decision: in sight within 15 m, or within 2.5 m whatever the sight line; in a fight, one in sight

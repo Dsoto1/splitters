@@ -958,14 +958,18 @@ const chest = (p: Vec3): Vec3 => ({ x: p.x, y: p.y + CHEST, z: p.z });
 /** A planted shootable mine's hit sphere (Match.shootMines): its radius, and its middle above where it sits. */
 const MINE_HIT_RADIUS = 0.25;
 const MINE_HIT_LIFT = 0.1;
-/** Feet `feet` on a floor mine at `at` (a Gravity Inverter): within `r` across, its top a little under them to their knees. */
+/** Feet `feet` on a floor mine at `at` (a Gravity Inverter, a Rewind Mine): within `r` across, its top a little under them to their knees. */
 const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
-/** Mines that go off for anyone who steps on them, whoever laid them: the Gravity Inverter and the Rewind Mine. */
-const forAnyone = (spec: Projectile['spec']): boolean => !!(spec.float || spec.rewind);
+/** Mines that hurt nobody and go off under a foot: the Gravity Inverter (an enemy's) and the Rewind Mine (anyone's). */
+const underfoot = (spec: Projectile['spec']): boolean => !!(spec.float || spec.rewind);
+/** A Gravity Inverter's floor: whom its burst lifts stand at most this much above or below it (m; a storey is 3 or more). */
+const LIFT_FLOOR = 1.5;
+/** Its burst leaves from this far over it (m): over a kerb, not over a wall. */
+const LIFT_FROM = 0.4;
 /** Whether someone with their feet at `feet` is within a lying mine's trigger: a Gravity Inverter's or a Rewind Mine's to step on, a Proximity Mine's round the chest. */
 const standsOn = (p: Pick<Projectile, 'pos' | 'spec'>, feet: Vec3): boolean => {
   const r = p.spec.mine?.triggerRadius ?? 0;
-  return forAnyone(p.spec) ? onMine(feet, p.pos, r) : distance(chest(feet), p.pos) <= r;
+  return underfoot(p.spec) ? onMine(feet, p.pos, r) : distance(chest(feet), p.pos) <= r;
 };
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
@@ -6085,10 +6089,9 @@ export class Match {
         // An armed mine waits for an enemy (or its fuse).
         const armed = this.tick >= (p.armAt ?? 0);
         if (spec.float) {
-          // A Gravity Inverter: anyone stepping on it once armed, the one who laid it too.
-          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && standsOn(p, c.move.pos)) : [];
-          if (on.length) {
-            this.lift(p, on);
+          // A Gravity Inverter: an enemy it can lift stepping on it once armed. (Its side walks over it.)
+          if (armed && this.actors().some((c) => standsOn(p, c.move.pos) && this.liftable(by, c))) {
+            this.lift(p, by);
             continue;
           }
           if (--p.ticksLeft > 0) keep.push(p);
@@ -6680,12 +6683,28 @@ export class Match {
   }
 
   /**
-   * A Gravity Inverter goes off under `on` (stepProjectiles): each floats up for its `float.seconds` to about its
-   * `float.height` (MoveEnv `float`; jump and sprint masked in applyInputs), then drops; a float already running starts over.
+   * Whether a Gravity Inverter of `by`'s can lift `c`: somebody they fight, on foot (no vehicle, ice or zipline), and not
+   * under spawn protection.
    */
-  private lift(p: Projectile, on: readonly Combatant[]): void {
+  private liftable(by: Combatant, c: Combatant): boolean {
+    return c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && this.hostile(by, c) && !this.shielded(c);
+  }
+
+  /**
+   * A Gravity Inverter of `by`'s goes off (stepProjectiles): its burst reaches `float.radius` m across the floor it lies on
+   * (LIFT_FLOOR) and stops at walls and floors. Each enemy in it floats up for `float.seconds` to about `float.height`
+   * (MoveEnv `float`; jump and sprint masked in applyInputs), then drops.
+   */
+  private lift(p: Projectile, by: Combatant): void {
     const f = p.spec.float!;
     const total = Math.round(f.seconds * TICK_RATE);
+    const from = { x: p.pos.x, y: p.pos.y + LIFT_FROM, z: p.pos.z };
+    const on = this.actors().filter((c) => {
+      const at = c.move.pos;
+      if (!this.liftable(by, c) || Math.abs(at.y - p.pos.y) > LIFT_FLOOR || horizontalDistance(at, p.pos) > f.radius) return false;
+      // (Whoever stands on it is lifted whatever is between: the device itself may lie against a step.)
+      return standsOn(p, at) || this.physics.lineOfSight(from, chest(at));
+    });
     for (const c of on) {
       c.float = { t: 0, total, height: f.height };
       // Off the ground now: no step-down snapping them back onto it.
@@ -6721,7 +6740,7 @@ export class Match {
     const out: ArmedMine[] = [];
     for (const p of this.projectiles) {
       const r = p.spec.mine?.triggerRadius;
-      if (!p.stuck || r === undefined || p.popped || forAnyone(p.spec) || this.tick < (p.armAt ?? 0)) continue;
+      if (!p.stuck || r === undefined || p.popped || underfoot(p.spec) || this.tick < (p.armAt ?? 0)) continue;
       out.push({ id: p.id, pos: p.pos, reach: r, blast: p.spec.splashRadius, by: this.firedBy(p), min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
     }
     return out;
@@ -6734,17 +6753,17 @@ export class Match {
 
   /**
    * Which places are on an armed mine for `c` (SpawnChoice.mined), by the rule that sets it off (stepProjectiles): a
-   * Gravity Inverter or a Rewind Mine for anyone, a Proximity Mine for whoever its side fights. Undefined with none about.
+   * Rewind Mine for anyone, a Gravity Inverter or a Proximity Mine for whoever its side fights. Undefined with none about.
    */
   private minedFor(c: Combatant): ((feet: Vec3) => boolean) | undefined {
-    const live = this.projectiles.filter((p) => p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && this.tick >= (p.armAt ?? 0) && (forAnyone(p.spec) || (this.firedBy(p) !== c && this.hostile(this.firedBy(p), c))));
+    const live = this.projectiles.filter((p) => p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && this.tick >= (p.armAt ?? 0) && (p.spec.rewind || (this.firedBy(p) !== c && this.hostile(this.firedBy(p), c))));
     return live.length ? (feet) => live.some((p) => standsOn(p, feet)) : undefined;
   }
 
   /** Gravity Inverters and Rewind Mines planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
   private plantedMines(): Projectile[] {
     const out: Projectile[] = [];
-    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && forAnyone(p.spec)) out.push(p);
+    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && underfoot(p.spec)) out.push(p);
     return out;
   }
 
@@ -6757,12 +6776,14 @@ export class Match {
     return planted.map((p) => {
       // The side it was laid for, whoever has its layer's slot now (BT04-P).
       const by = this.firedBy(p);
+      const ours = by === c || !this.hostile(by, c);
       return {
         id: p.id,
         pos: p.pos,
-        reach: p.spec.mine!.triggerRadius,
+        // (Its own side's Inverter never goes off for it: no reach at all, not even its own body's width, so it walks over.)
+        reach: ours && p.spec.float ? -PLAYER.radius : p.spec.mine!.triggerRadius,
         armed: this.tick >= (p.armAt ?? 0),
-        ours: by === c || !this.hostile(by, c),
+        ours,
         shootable: !!p.spec.shootable,
         lifts: !!p.spec.float,
         ...(p.spec.rewind ? { rewinds: true, own: by === c } : {}),

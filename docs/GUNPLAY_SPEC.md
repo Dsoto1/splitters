@@ -3485,8 +3485,13 @@ content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 2 of them, 
 weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projectile fields, `float { seconds, height }`
 (`{ 2, 4 }`) and `shootable`.
 
-- **The lift** (sim `match.ts` `lift`): once armed (1.2 s after it stops), anyone whose feet come within 1.4 m of it,
-  the one who laid it too, floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
+- **Who and whom** (owner, 27 December 2026; `inverterRules.test.ts`): once armed (1.2 s after it stops) it waits for an
+  enemy's foot within 0.7 m (`mine.triggerRadius`); its layer and their side walk over it, and somebody under spawn
+  protection, in a vehicle, in ice or on a zipline doesn't set it off. Its burst is a circle 8 m across (`float.radius` 4),
+  one MapMaker tile, and lifts every enemy in it who stands within 1.5 m of its height (the same floor) with a clear line
+  from 0.4 m over it to their chest: walls and floors stop it, a kerb doesn't. (Until then anybody within 1.4 m set it
+  off, its layer too, and only they were lifted.)
+- **The lift** (sim `match.ts` `lift`): each floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
   gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
   nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall (no fall damage
   from 4 m). Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
@@ -3501,7 +3506,9 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 - **The look** (client `view.ts`): the cube on its base; once armed, 22 bits of grit and small stones (1-8 cm, mostly
   small) rise off the ground over its first second and hang over its reach, bobbing and drifting round. Nothing else marks
   it: the standing amber ring and Binbun's lift over it went on the owner's word (2026-12-27), and with them the one lasting
-  effect each armed mine held; going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
+  effect each armed mine held; going off, a soft amber ring spreads over the ground to the burst's edge in 0.65 s, 36 small stones jump
+  off the ground inside it, and each floater rolls slowly up to 8 degrees either way about the waist (`floatRoll`: the model
+  others see; your camera, your aim and the shapes shots are tested against stay upright) and is wrapped in a faint amber
   column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
   few sparks. Nothing bright and nothing that flickers. Its own sounds (a low knock and a glassy shimmer through the
   lift; shot, the knock higher): docs/AUDIO.md, "Group 1's own sounds", as for the other three group 1 kinds.

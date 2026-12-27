@@ -365,6 +365,41 @@ function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void 
   }
   mesh.thinInstanceBufferUpdated('matrix');
 }
+/** Its burst's stones, off the ground all over its reach: how many, how high the highest goes (m), and the burst's time (ms). */
+const BURST_CHUNKS = 36;
+const BURST_UP = 1.1;
+const BURST_MS = 650;
+/** A burst's stones, `f` (0..1) through it: each up and down once, from its own place in the circle of `reach` m, small by the end. */
+function burstChunks(mesh: Mesh, seed: number, reach: number, f: number): void {
+  const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < BURST_CHUNKS; i++) {
+    const a = (i / BURST_CHUNKS) * Math.PI * 2 * 5 + rnd();
+    const r = reach * Math.sqrt((i + 0.5) / BURST_CHUNKS);
+    const top = BURST_UP * (0.4 + rnd() * 0.6);
+    const size = (0.02 + rnd() ** 2 * 0.07) * Math.min(1, (1 - f) * 4);
+    const turn = rnd() * Math.PI * 2 + f * 5;
+    CHUNK_P.set(Math.cos(a) * r, 4 * top * f * (1 - f), Math.sin(a) * r);
+    CHUNK_S.set(size, size * 0.7, size);
+    Quaternion.RotationYawPitchRollToRef(turn, turn * 0.6, 0, CHUNK_Q);
+    Matrix.ComposeToRef(CHUNK_S, CHUNK_Q, CHUNK_P, CHUNK_M);
+    CHUNK_M.copyToArray(buf, 16 * i);
+  }
+  mesh.thinInstanceBufferUpdated('matrix');
+}
+/** How far a lifted body rolls either way (rad, about 8 degrees), and once round in how long (ms). */
+const FLOAT_ROLL = 0.14;
+const FLOAT_ROLL_MS = 1900;
+/**
+ * How a lifted body lies in the air, `t` ms into a lift of `ttl`: [forward, sideways] (rad), a slow roll eased in and out.
+ * The model alone: the camera, the aim and the shapes shots are tested against stay upright.
+ */
+export function floatRoll(t: number, ttl: number, slot: number): readonly [number, number] {
+  if (t <= 0 || t >= ttl) return [0, 0];
+  const k = FLOAT_ROLL * Math.min(1, t / 500, (ttl - t) / 400);
+  const a = (t / FLOAT_ROLL_MS) * Math.PI * 2 + slot * 2.4;
+  return [Math.sin(a) * k, Math.cos(a) * k];
+}
 /** How strong a floater's column is drawn (a faint wrap, never bright). */
 const FLOAT_COLUMN_ALPHA = 0.06;
 const THROWN_KINDS: ReadonlyMap<string, ThrowableKind> = new Map(Object.values(THROWABLE_DEFS).flatMap((t) => (t.view && !t.view.handOnly && t.kind !== 'mine' ? [[t.projectile.visual, t.kind]] : [])));
@@ -3057,11 +3092,29 @@ export class GameView {
 
   /** Gravity Inverters drawn going off (the flicker check's `inverter` moment counts them). */
   floatLifts = 0;
+  /** Who a Gravity Inverter has in the air, by slot: since when and for how long (ms), for their roll (floatRoll). */
+  private readonly floating = new Map<number, { born: number; ttl: number }>();
+
+  /** Rolls a lifted body about its middle, a metre up, so the feet swing and it stays where it is. */
+  private rollFloating(a: Avatar, slot: number, yaw: number, now: number): void {
+    const f = this.floating.get(slot);
+    if (!f) return;
+    if (!a.alive) return void this.floating.delete(slot);
+    const [x, z] = floatRoll(now - f.born, f.ttl, slot);
+    a.root.rotation.x = x;
+    a.root.rotation.z = z;
+    if (now - f.born >= f.ttl) return void this.floating.delete(slot);
+    // Where the roll takes the point a metre up its spine, taken back out of its place.
+    const side = -Math.sin(z);
+    const fore = Math.cos(z) * Math.sin(x);
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    a.root.position.addInPlaceFromFloats(-(side * c + fore * s), 1 - Math.cos(z) * Math.cos(x), -(fore * c - side * s));
+  }
 
   /**
-   * A Gravity Inverter went off at `at` (its `float` event): a soft amber ring spreads over the ground from it, and each
-   * lifted player in `slots` is wrapped in a faint amber column that follows them up and down for `ms` (eased in, faded
-   * out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
+   * A Gravity Inverter went off at `at` (its `float` event): a soft amber ring spreads over the ground from it to the
+   * burst's edge (`float.radius`), stones jump off the ground inside, and each lifted player in `slots` rolls a little
+   * (floatRoll) in a faint amber column that follows them up and down for `ms` (eased in, faded out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
    * nothing that flickers (Reduce flashing changes nothing here; the sparks are fewer with it).
    */
   floatLift(at: Vec3, slots: readonly number[], ms: number, pop = false): void {
@@ -3071,11 +3124,13 @@ export class GameView {
     ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
     ring.isPickable = false;
     ring.position.set(at.x, at.y + 0.04, at.z);
-    const reach = pop ? 1.2 : 3;
+    // (The ring is 1 m across at a scale of 1.)
+    const edge = THROWABLE_DEFS.inverter.projectile.float!.radius;
+    const reach = pop ? 1.2 : edge * 2 - 0.3;
     this.effects.push({
       mesh: ring,
       born: now,
-      ttl: pop ? 350 : 650,
+      ttl: pop ? 350 : BURST_MS,
       // (Its material is the one kept for the scene: projMat; a fresh one without stream effects, freed with it.)
       shared: STREAM_FX,
       update: (f) => {
@@ -3088,7 +3143,19 @@ export class GameView {
       this.impacts.sparkBurst(at, reduceFlashing() ? 4 : 10, 3);
       return;
     }
+    const stones = CreateIcoSphere('floatStones', { radius: 1, subdivisions: 1, flat: true }, this.scene);
+    stones.material = this.projMat('inverterChunkMat', INVERTER_CHUNK);
+    stones.isPickable = false;
+    stones.alwaysSelectAsActiveMesh = true;
+    const matrices = new Float32Array(16 * BURST_CHUNKS);
+    stones.metadata = { castsNoShadow: true, matrices };
+    stones.thinInstanceSetBuffer('matrix', matrices, 16, false);
+    stones.position.set(at.x, at.y - 0.06, at.z);
+    const seed = Math.round(Math.abs(at.x * 73 + at.z * 179) * 100) >>> 0;
+    burstChunks(stones, seed, edge, 0);
+    this.effects.push({ mesh: stones, born: now, ttl: BURST_MS, shared: STREAM_FX, update: (f) => burstChunks(stones, seed, edge, f) });
     for (const slot of slots) {
+      this.floating.set(slot, { born: now, ttl: ms });
       const column = CreateCylinder('floatColumn', { diameter: 1.1, height: 2.3, tessellation: 20, cap: 0 }, this.scene);
       column.material = this.projMat('floatColumnMat', FLOAT_AMBER, 0.7);
       column.isPickable = false;
@@ -5672,6 +5739,7 @@ export class GameView {
         const glide = chute === CHUTE_GLIDER;
         a.root.rotation.x = glide ? 1.1 : 0;
         if (glide) a.root.position.set(a.root.position.x - Math.sin(p.yaw) * 0.9, a.root.position.y + 0.8, a.root.position.z - Math.cos(p.yaw) * 0.9);
+        else if (this.floating.size) this.rollFloating(a, p.slot, p.yaw, now);
       }
       // Roulette: a team-colour outline (its Teams variant) and a jackpot's steady gold glow.
       if (this.auraOf) this.applyAura(a, p.alive ? this.auraOf(p.slot) : null);
