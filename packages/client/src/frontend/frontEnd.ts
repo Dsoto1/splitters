@@ -2134,7 +2134,8 @@ export class FrontEnd {
       const favs = new Set(this.browse.favs);
       const kind = this.browse.kind;
       const listed = this.listedMaps();
-      const n = filters();
+      // (The sign counts what only its window holds: Favourites and Recent stand over the maps in plain sight.)
+      const n = filters() - (this.mapTab === 'favs' || this.mapTab === 'recent' ? 1 : 0);
       filter.classList.toggle('on', n > 0);
       filter.setAttribute('aria-label', n ? `Filter maps: ${n} on` : 'Filter maps');
       filter.title = `Filter maps${n ? ` (${n} on)` : ''}: collections, your lists, game modes, categories and sort (${keyFor('menuFilter')})`;

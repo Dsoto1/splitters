@@ -533,6 +533,9 @@ it('All, Favourites and Recent stand over the maps with how many each has; a pre
   favs.click();
   expect([lists(), tiles(), body.querySelector('#map-count')!.textContent]).toEqual([['All4', 'Favourites1*', 'Recent2'], ['neon_spire'], '1 of 4']);
   expect([page.activeElement === favs, at('favs') === favs, favs.getAttribute('aria-label')]).toEqual([true, true, 'Favourites: 1 map']);
+  // (The filter's sign counts what only its window holds: this list stands in plain sight.)
+  const sign = () => [body.querySelector('#map-filter')!.getAttribute('aria-label'), body.querySelector('#map-filter')!.classList.contains('on')];
+  expect(sign()).toEqual(['Filter maps', false]);
   // (A list as they were played, newest first, whatever the sort.)
   at('recent').click();
   expect(tiles()).toEqual(['old_quarry', 'sandgate']);
@@ -552,6 +555,10 @@ it('All, Favourites and Recent stand over the maps with how many each has; a pre
   expect([lists(), body.querySelector('.d-seek')!.hidden]).toEqual([['All4', 'Favourites2', 'Recent2'], true]);
   at('recent').click();
   expect([menu.browse.kind, lists(), tiles().length, body.querySelector('.d-seek')!.hidden]).toEqual(['custom', ['All4', 'Favourites2', 'Recent2*'], 2, false]);
+  // (Mine and the modes ticked are the window's alone.)
+  Object.assign(menu, { mapTab: 'mine', browse: { ...menu.browse, modes: ['core.tdm'] } });
+  body.replaceChildren(menu.arcade() as El);
+  expect(sign()).toEqual(['Filter maps: 2 on', true]);
 });
 
 it('LB and RB step the lists over the maps: from a map or a list the ring goes to the first one listed, from elsewhere it stays', () => {
