@@ -630,7 +630,6 @@ export class GameSession {
   /** Last known health fraction of every player and NPC, for the target bar. */
   private readonly hp = new Map<number, number>();
   private rules: MatchRules | null = null;
-  /** Your recent kills (ms), for the multi-kill rhythm of the kill marker. */
   /** Out of play: the kill cam, following someone and the free camera (spectatorCam.ts). */
   private readonly specCam = new SpectatorCam();
   /** Your trigger and sprint before each input goes out (triggerLatch.ts). */

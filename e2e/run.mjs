@@ -18777,20 +18777,34 @@ async function arsenalFlow(browser) {
   const foamGone = await page.waitForFunction(`(${foamCells})() === 0`, null, { timeout: T(8000) }).then(() => true, () => false);
   check(foamStands && foamDrawn && foamGone, `the Barrier Foam Cannon's wall is drawn as foam where it lands and gone once shot to pieces (${foamStands}, ${foamDrawn}, ${foamGone})`);
   // The EMP: the trigger held, its ring shuts at the muzzle; let go full, its orb is drawn flying and its burst where it ends.
-  const emp0 = await page.evaluate(() => {
+  // (Its whole flight, three seconds, has to lie open: rock 2.9 m on or a bot right in front ended it in 0.13 s or less,
+  // all of it between two frames of a slow page, and the orb was never drawn: 0 of 8 from either start, 2026-12-27.)
+  await page.evaluate(() => {
     window.__orbSeen = false;
     window.__cs.view.scene.onBeforeRenderObservable.add(() => (window.__orbSeen ||= [...window.__cs.view.projectiles.values()].some((p) => p.node.getChildMeshes().some((x) => /^pulseCore/.test(x.name)))));
     window.__give('core.emp');
-    // (Up into the sky: it flies its three seconds. At the ground its whole flight fell between two frames of a slow page.)
-    window.__cs.input.pitch = 0.5;
+  });
+  // (In hand on the page too before the trigger: pressed sooner, the gun before it fires there, and nothing charges.)
+  await page.waitForFunction(() => window.__cs.local.weapon?.id === 'core.emp', null, { timeout: T(12000) }).catch(() => {});
+  const sky = await sim(page, (m, me) => {
+    for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
+      const yaw = me.yaw + (i * Math.PI) / 8;
+      const flat = Math.cos(pitch);
+      if (!m.physics.raycastHit(m.eyeOf(me), { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+    }
+    return null;
+  });
+  const emp0 = await page.evaluate((sky) => {
+    Object.assign(window.__cs.input, sky);
     window.__autoInput = { buttons: 2 };
     return window.__cs.view.empFx.counts.bursts;
-  });
+  }, sky ?? {});
   const empFull = await page.waitForFunction(() => (window.__cs.local.windNow ?? 0) >= 1, null, { timeout: T(12000) }).then(() => true, () => false);
+  const empRoom = await simWait(page, (m, me) => !m.combatants().some((c) => c.alive && m.canHurt(me, c) && Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z) < 4), null, T(20000));
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   const empBurst = await page.waitForFunction((n) => window.__cs.view.empFx.counts.bursts > n, emp0, { timeout: T(12000) }).then(() => true, () => false);
   const empOrb = await page.evaluate(() => window.__orbSeen);
-  check(empFull && empOrb && empBurst, `the EMP charges, its orb is drawn flying and its burst where it ends (${empFull}, ${empOrb}, ${empBurst})`);
+  check(empFull && empOrb && empBurst, `the EMP charges, its orb is drawn flying and its burst where it ends (${empFull}, ${empOrb}, ${empBurst}; open sky ${JSON.stringify(sky)}, nobody close ${empRoom})`);
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);
