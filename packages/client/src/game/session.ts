@@ -146,6 +146,7 @@ import {
   mapTerrainMesh,
   environmentShapes,
   mountDamageState,
+  rulesForAgain,
   rulesForTravel,
   rulesFromSetup,
   type MatchSetup,
@@ -1193,7 +1194,7 @@ export class GameSession {
     this.hud.categoryKeys = CATEGORY_ACTIONS.map((a) => hintKey(a));
     this.sfx = new SessionAudio(opts.audio, () => this.slot);
     this.view.onRewindTick = (at, first) => this.sfx.rewindTick(at, first);
-    this.sfx.shielded = this.guarded;
+    this.sfx.shielded = (slot) => (slot === this.slot ? (this.localStatus & FX_PROTECTED) !== 0 : this.guarded(slot));
     // A teammate's sounds caption as friendly (co-op: every player); free-for-all and NPCs are anyone else's.
     this.captions = new SoundCaptions(opts.audio, this.relationOf(() => this.slot), undefined, undefined, { self: () => this.slot });
     if (testMode()) this.captions.log = [];
@@ -2851,8 +2852,8 @@ export class GameSession {
     }
     const live = t.liveRules() ?? this.rules;
     if (!live) return;
-    // A new match there: the rules the host saved for the next match go along.
-    const next = rulesForTravel(withPending(live, s.pending), map, s.fill, mode, s.teamSize);
+    // A new match there: the rules the host saved for the next match go along. (`again`: this one once more, just as it was.)
+    const next = again ? rulesForAgain(live, s.pending, s.fill) : rulesForTravel(withPending(live, s.pending), map, s.fill, mode, s.teamSize);
     t.notice(travelNotice(map.metadata.name, next.rules.mode));
     this.travel = { host: { map, rules: next.rules, fill: next.fill, skill: s.skill, botSet: s.mapBots ? null : (s.botSet ?? null) }, again };
     window.setTimeout(() => this.exit('travel'), 1200);

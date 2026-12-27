@@ -1624,7 +1624,7 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
 - **A hit under spawn protection looks like one on a raised shield** (2026-12-27; `game/hitLook.ts`, by `hitKind.ts`'s
   rule): no blood, and the strike's sparks for rounds and projectile landings (a blade sparks on neither), in every view
   of a split screen.
-  Decided as the message is read, not as the round lands. The flesh sound and the flinch are as they were.
+  Decided as the message is read, not as the round lands. The sound goes with it (below); the flinch is as it was.
 - **Spawn protection keeps an enemy's hit off altogether** (owner, 2026-12-27; `Match.spared`): no shove (stopping power,
   knockback, blasts, the Repulsion Cannon, a kick, Disc Arena's disc, an enemy's
   vehicle, their Overdrive's bump), freeze, chill, slow, burn or poison. As before: one's
@@ -1633,6 +1633,11 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
 - **Overdrive** takes no damage either: a hit on it shows the ring (`hitMarks.ts` `blockedSlots`); its sound and look are a body's.
 - Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`, `hitLook.test.ts`, `hitLookInFlight.test.ts`;
   the match: `packages/shared/test/spawnProtectionRule.test.ts`.
+
+**What everyone near hears** of a hit follows the same rule (`SessionAudio.strikeShield`): the face of a raised shield
+gives its plate or hide, and somebody under spawn protection (you too) a field's short crackle (`impact.energy`, 3 to
+4 dB under a hit on a body), for a round, a thrown blade, a blade in the hand and a fist alike. Flesh is heard only where
+something was hurt.
 
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
 and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised

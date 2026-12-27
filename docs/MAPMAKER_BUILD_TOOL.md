@@ -555,6 +555,11 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
 - `unique`: Make unique on a linked copy, named by `id` or `find` (where several copies of one piece stand, `at` says which):
   it gets a structure of its own, and the steps after it for that copy change it alone (docs/STRUCTURE_DESIGNER.md 6). The only
   copy of a structure, and a map with 64 set pieces of its own, are refused.
+- `repeat` (docs/MAPMAKER_BLOCKS.md 1.2): a wall's opening again, or things so many times one way. With `edge` ([x, y, side],
+  and `level`) and `how`: `every` or `second` (each free bay of its wall, or every second one counted from it), `opposite`
+  (straight across, those like it along the wall too) or `above` (the storeys above). With `id`, `find`, `ids` or `findAll`,
+  `side` (N, E, S, W) and `times` (1 to 24): that many copies, each touching the one before it. It says how many went in, and
+  what stopped it when the room ran out.
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

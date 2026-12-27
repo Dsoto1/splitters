@@ -43,7 +43,7 @@
 /* ---- the portraits */
 #menu .tt-design .char-grid {
   position: relative; z-index: 1; flex: 1; min-height: 0; box-sizing: border-box; width: calc(var(--c-list) + 8px); margin: calc(var(--u) * 20.55 - 4px) -4px -4px; padding: 4px;
-  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; border: 0; border-radius: 0; background: none;
+  overflow: hidden auto; overscroll-behavior-y: contain; scrollbar-width: none; border: 0; border-radius: 0; background: none;
 }
 #menu .tt-design .char-grid::-webkit-scrollbar { display: none; }
 #menu .tt-design .char-sec + .char-sec { margin: 0; }
@@ -247,7 +247,7 @@ html.touch #menu .collection.tt-design :is(.d-back, .d-who) { outline-offset: -2
 /* (On its side a finger's chips would fill the height: one row of them, that slides.) */
 @media (min-width: 680px) and (max-height: 559.98px) {
   #menu .tt-design .c-main { --c-bars: 45px; } /* (no footer) */
-  html.touch #menu .tt-design .c-variants:not([hidden]) { flex-wrap: nowrap; width: calc(100% + 30px); box-sizing: border-box; margin: 6px -27px 0 -3px; padding: 3px 27px 3px 3px; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; }
+  html.touch #menu .tt-design .c-variants:not([hidden]) { flex-wrap: nowrap; width: calc(100% + 30px); box-sizing: border-box; margin: 6px -27px 0 -3px; padding: 3px 27px 3px 3px; overflow: auto hidden; scrollbar-width: none; }
   /* (Where more follow, the next one looks out from the row's end; characterCard.ts sets the two classes.) */
   html.touch #menu .tt-design .c-variants:is(.before, .after) { mask-image: linear-gradient(90deg, var(--c-from, #000), #000 10px calc(100% - 27px), var(--c-to, #000)); }
   html.touch #menu .tt-design .c-variants.before { --c-from: transparent; }
@@ -323,7 +323,7 @@ html.touch #menu .collection.tt-design :is(.d-back, .d-who) { outline-offset: -2
   #menu .tt-design :is(.char-tile, .char-unknown) { --c-cut: 14px; aspect-ratio: 116.7 / 101.5; }
   #menu .tt-design .char-tile :is(.chosen-badge, .lock-badge) { width: calc(var(--t) * 35.3); height: calc(var(--t) * 29.3); clip-path: polygon(0 0, 100% 0, 100% 100%, 35% 100%); }
   #menu .tt-design .chosen-badge::after { width: calc(var(--t) * 15.6); height: calc(var(--t) * 7); translate: -44% calc(-50% - var(--t) * 2); }
-  #menu .tt-design .char-grid { height: calc(var(--c-tile) * 101.5 / 116.7 * 4 + var(--c-row) * 3 + 8px); margin-top: -2.75px; overscroll-behavior: auto; }
+  #menu .tt-design .char-grid { height: calc(var(--c-tile) * 101.5 / 116.7 * 4 + var(--c-row) * 3 + 8px); margin-top: -2.75px; overscroll-behavior-y: auto; }
   #menu .tt-design .char-sec-head { padding: 12px 0 8px; font-size: 13.2px; }
   #menu .tt-design .c-name, #menu .tt-design .char-unknown span { bottom: calc(var(--t) * 7.8); font-size: max(12px, calc(var(--t) * 17.5)); letter-spacing: 0.047em; }
   #menu .tt-design .char-tile.previewing { --c-line: 3px; }

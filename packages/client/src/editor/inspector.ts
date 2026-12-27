@@ -71,6 +71,7 @@ import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { offeredTiles } from './paletteCatalog.ts';
+import { thingsRepeatRow } from './repeatRows.ts';
 import { replaceRows } from './replaceRows.ts';
 import { quickFacings } from './quickFacings.ts';
 import { buildPartsSection, groundFitSection, settleNames } from './groundFitPanel.ts';
@@ -242,6 +243,8 @@ export class Inspector {
     mirrorMore.id = 'ed-insp-mirror-dialog';
     buttons.append(button('Duplicate', () => this.app.edits.duplicate()), mirrorMore, button('Delete', () => this.app.edits.deleteSelection()), button('Focus (F)', () => this.app.focusSelection()));
     el.append(buttons);
+    // Repeat beside Duplicate: not on a part of a building, nor on a building in the Structure Designer (all it holds is one structure).
+    if (!part && !boxParts && !(this.app.designer.on && (tiles.length || pieces.length))) el.append(thingsRepeatRow(this.app));
     if (doc.terrain && entities.some((id) => doc.entities.find((x) => x.id === id)?.kind === 'prop')) {
       const settle = button(settleNames(this.app.selCount()).props, () => this.app.edits.settleProps(entities));
       settle.id = 'ed-settle';

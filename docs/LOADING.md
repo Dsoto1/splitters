@@ -27,7 +27,7 @@ Measured with a module-size dump of the 0.3.0 build (sizes before minifying):
   build time with the same `loadMap` / `playableModes` the menu used to run on
   every map at startup (`src/mapIndex.ts`). A card's plan draws once its map is
   in; the setup panel shows "Loading …" for the moment a map takes. The home
-  screen's featured map loads alongside the engine.
+  screen's featured map loads alongside the engine; its painting (`public/art/characters/`, about 150 kB) with its page.
 - **Map content** (`client/src/mapContent.ts`, through `mapContentLoader.ts`):
   the tile tables (`map/catalog.ts` and the Style Pack pieces in
   `packTiles*.ts`), the prop table (`content/props.generated.ts`) and what
