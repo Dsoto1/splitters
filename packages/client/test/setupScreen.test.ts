@@ -322,6 +322,8 @@ it('the modes the map plays are one press each under the one picked, in the same
   const three = row(['core.forts', 'core.ctf', 'core.tdm'], 'core.ctf')!;
   const [tdm, ctf, forts] = three.children as El[];
   expect([tdm!.getAttribute('aria-label'), ctf!.classList.contains('on'), forts!.getAttribute('aria-label')]).toEqual(['TDM: Team Deathmatch', true, 'Forts: Fort Wars, locked: Win 3 Capture the Flag matches']);
+  // (A finger's tap picks: only what is locked says more to it.)
+  expect([tdm!.dataset.tipTouch, forts!.dataset.tipTouch]).toEqual(['none', undefined]);
   ctf!.click();
   forts!.click();
   expect([setMode.mock.calls, setStatus.mock.calls]).toEqual([[], [['Win 3 Capture the Flag matches to unlock Fort Wars.']]]);

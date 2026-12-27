@@ -187,6 +187,8 @@ function modesRow(p: SetupParts): HTMLElement[] {
     const b = el('button', { type: 'button', class: `d-chip${m.on ? ' on' : ''}${m.lock ? ' locked' : ''}`, id: `setup-mode-${m.mode.replace('core.', '')}` }, m.lock ? sign('lock') : modeSign(m.mode), short);
     b.dataset.mode = m.mode;
     b.dataset.tip = m.tip;
+    // (What each is about stands under All modes; a locked one says to a finger too why.)
+    if (!m.lock) b.dataset.tipTouch = 'none';
     b.setAttribute('aria-pressed', String(m.on));
     b.setAttribute('aria-label', `${short === name ? name : `${short}: ${name}`}${m.lock ? `, locked: ${m.lock}` : ''}`);
     b.addEventListener('click', m.pick);
