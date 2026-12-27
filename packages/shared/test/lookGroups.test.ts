@@ -156,6 +156,8 @@ describe("Character Select's groups", () => {
     expect(v).toHaveLength(11);
     expect(v[0]!.id).toBe('core.chimp');
     expect(new Set(v.map((l) => l.variant)).size).toBe(11);
+    // Each one's label is its name without his (Swat Team Ziggy's was Chester once, from the name before the owner's).
+    for (const l of v.slice(1)) expect(`${l.variant} Ziggy`).toBe(l.name);
     // From any of its looks, the same list; a look with none has none.
     expect(lookVariants(CORE_LOOKS, 'core.chimp_roman').map((l) => l.id)).toEqual(v.map((l) => l.id));
     expect(lookVariants(CORE_LOOKS, 'core.dale')).toEqual([]);

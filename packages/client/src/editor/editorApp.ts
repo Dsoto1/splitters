@@ -1009,11 +1009,10 @@ export class EditorApp {
     this.view.seeThroughKey = id;
     this.levelsShown = '';
     this.refresh(true);
-    const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
     this.setSelection({ tiles: [], entities: [], setPieces: [id] });
     this.setLevel(p.z, true);
     this.buildTool();
-    this.toast(`Editing in place: ${def.displayName} · every change goes to all ${n} linked cop${n === 1 ? 'y' : 'ies'} · Done (Esc)`);
+    this.toast(this.inPlaceHint());
     this.inspector.renderInspector();
   }
 
@@ -1045,13 +1044,13 @@ export class EditorApp {
     if (p) this.toast(`Done editing in place: ${mirroredWords(this.doc, this.pieceDef(p.piece)?.displayName ?? p.piece)}`, true);
   }
 
-  /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)", or '' when not. */
+  /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)" (one alone: "the only copy"), or '' when not. */
   inPlaceHint(): string {
     const p = this.inPlace ? this.placementOf(this.inPlace) : undefined;
     const def = p && this.pieceDef(p.piece);
     if (!p || !def) return '';
     const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
-    return `Editing in place: ${def.displayName} · every change goes to all ${n} linked cop${n === 1 ? 'y' : 'ies'} · Done (Esc)`;
+    return `Editing in place: ${def.displayName} · ${n === 1 ? 'the only copy' : `every change goes to all ${n} linked copies`} · Done (Esc)`;
   }
 
   /** The Build tool's last part (Shift+O and the Parts tab start from it). */

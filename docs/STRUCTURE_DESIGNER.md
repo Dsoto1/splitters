@@ -214,7 +214,28 @@ inspector as disabled buttons until then.
   - After an edit or a Save, the changed copies' outlines stay lit for about 1.5 s and fade: a steady outline, no
     flash, under Reduce flashing as without it (CLAUDE.md, "Accessibility").
   - The outliner groups the copies under the structure's name; the library card says "3 on this map · rev 3".
-- **A change to one copy only** is phase 4 (section 10). Until then the inspector says so in one line.
+- **Make unique** (landing 2 of docs/MAPMAKER_BLOCKS.md; `structures.ts` `makeUniqueCommand`), on the card of a copy that
+  has others: this copy gets a structure of its own, and from then on a change to it changes nothing else. By itself it
+  changes nothing one sees or runs into, on no copy and no neighbour.
+  - **It is named after the old one,** the next number free on the map and in your library: Hall bay 2,
+    `local.hall_bay_2`; from Hall bay 2 it counts on to 3.
+  - **What the copy held of its own is the structure's:** its style, Materials, paint and left-out parts. The copy keeps its
+    id, place, turn, mirror, seat, ground, height, options, breakable walls and group, and its place in the map's order (so a
+    wall it shares with a neighbour is drawn by the same one of the two). One thing stays with the copy: where folding in a
+    left-out part or a floor painted in part would give the lights and props behind it other numbers, that paint and those
+    parts stay with it by number, as they are, because logic names a light by its number (fixed names come with landing 3).
+    On a building saved by older rules and not edited since, all of it stays with the copy: such a building is drawn as it
+    was until its next edit.
+  - **It is rev 1,** as after a structure's first Save. It must have a rev: that is what makes a building a placed copy, so a
+    room drawn beside it still doesn't join it. And your library has no structure of that name, so no Update is offered.
+  - The other copies and their structure aren't touched. Where one is left alone it is what the last copy of a structure has
+    always been: one drawn on the map and never saved takes in a room drawn beside it again.
+  - **Refused** when the map holds 64 set pieces of its own already. The only copy of a structure has a line there instead of
+    the button. A mirrored or turned copy is cut loose like any other and stays mirrored or turned. While a copy is edited in
+    place the edit goes on, on its own structure. The designer has no such button: its scratch map holds the structure
+    itself, not a copy of it.
+  - Steps for a list: `{ "op": "unique", "id": "<the copy>" }` (docs/MAPMAKER_BUILD_TOOL.md).
+- **A change to one copy that stays linked** (Only this copy) is still to come (section 10).
 
 ## 7. Map data (format v61)
 
@@ -307,7 +328,7 @@ The phase 1 gates stay and cover the designer and placing (`pnpm perf:mapmaker`,
 - **Per-copy changes:** an opening, a style or material, a prop on one copy only, kept with the copy as overrides on its
   placement (v60's `overrides` gains `edges` and `things`), with the change-all-or-only-this prompt once per edit and a
   dot plus Reset on what differs.
-- **Make unique** (cuts a copy loose to its own `local.*` id) and **Explode** (a copy back into loose parts).
+- **Make unique**: built, section 6. **Explode** (a copy back into loose parts).
 - **Per-copy styles** (with phase 3's styles), repeat rules (the chapel's matching sides), MapMaker prop groups and
   room fit-outs, the linked-copies badge on the palette card, a structure inside a structure.
 
