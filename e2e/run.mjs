@@ -16890,7 +16890,7 @@ async function teamKillCheck(page) {
       feed: line,
       bursts: seen.fx.filter((f) => f === 'streak').length,
       inARow: seen.msgs.some((t) => /in a row|kill streak/i.test(t)),
-      marker: seen.marker || document.getElementById('hitmarker').classList.contains('kill'),
+      marker: seen.marker || document.getElementById('killmarker').classList.contains('on'),
       lifeKills: window.__cs.lifeKills.get(window.__cs.slot) ?? 0,
     };
   }, shot.slot);

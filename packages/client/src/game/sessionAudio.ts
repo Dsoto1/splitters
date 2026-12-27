@@ -19,7 +19,6 @@ import { perfOn } from './perfSwitches.ts';
 import { ArmorBreakWatch } from './armorBreak.ts';
 import { HitCues } from './hitCues.ts';
 import { blowKind, hitKind, type HitKind } from './hitKind.ts';
-import { showArmorBreak } from './crosshair.ts';
 import type { RoomSize } from '../audio/roomEcho.ts';
 
 /** Metres walked per footstep. */
@@ -713,12 +712,6 @@ export class SessionAudio {
   }
 
   /**
-   * Your round broke someone's armour, shown: the crosshair's armour-break marker (crosshair.ts showArmorBreak). Here
-   * beside its sound because this is where the pairing is made; the session may point it elsewhere (a seat's own HUD).
-   */
-  onArmorBreak: () => void = showArmorBreak;
-
-  /**
    * Your round broke someone's armour (GUNPLAY_SPEC §21), by sound: the armour clank an octave down and louder with a
    * dry crack over it, on top of the hit's own clank (both in-house synthesised sounds already in content/sounds.json:
    * no new audio). Not placed in the world: it is your hit's confirmation, like the hit sounds.
@@ -726,8 +719,6 @@ export class SessionAudio {
   private armorBroke(who = this.mine): void {
     this.audio.play('ui.hit.armor', { rate: 0.55, gain: 1.2, ...who.from() });
     this.audio.play('glass.crack', { rate: 1.25, gain: 0.6, ...who.from() });
-    // (The crosshair's marker is the first player's; a further player's round tells by sound.)
-    if (who === this.mine) this.onArmorBreak();
   }
 
   /**
