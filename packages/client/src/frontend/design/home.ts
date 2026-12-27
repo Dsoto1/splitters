@@ -209,8 +209,8 @@ export function home(o: HomeOptions): HomePage {
   const star = el('p', { class: 'h-star' }, el('small', { textContent: 'Featured' }), el('b', { textContent: o.art.name }));
   star.style.setProperty('--h-letters', String(o.art.name.length));
   const art = paint(o.art.src);
-  // (Nobody is there to be named.)
-  art.addEventListener('error', () => star.remove(), { once: true });
+  // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
+  art.addEventListener('error', () => (star.remove(), art.remove()), { once: true });
   direct.addEventListener('click', () => o.direct.act());
 
   const noteOf = (n: HomeNote): HTMLElement => {

@@ -296,6 +296,7 @@ describe('who plays, the match one press away, what is said once', () => {
     expect($('.h-art img') === first).toBe(true);
     first.dispatch('error');
     expect(body.querySelector('.h-star')).toBeNull();
+    expect(body.querySelector('.h-art img')).toBeNull();
     open();
     expect($('.h-art img') === first).toBe(false);
     expect(words($('.h-star'))).toBe('FeaturedBalam Nightclaw');
