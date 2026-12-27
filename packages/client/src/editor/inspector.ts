@@ -31,7 +31,6 @@ import {
   levelName,
   modelBudget,
   moverGroupOf,
-  paintCommand,
   piecesFor,
   replacePropsCommand,
   resolveSurface,
@@ -317,11 +316,8 @@ export class Inspector {
     // Structure paint's own "Apply to", shared: a change here is a change there.
     const scope = document.createElement('select');
     scope.id = 'ed-insp-scope';
-    for (const [v, label] of [['surface', 'This surface'], ['sameType', 'Same piece type'], ['level', 'Whole level'], ['all', 'Whole map']] as const) scope.append(new Option(label, v, false, v === this.app.paint.paintScope));
-    scope.addEventListener('change', () => {
-      this.app.paint.paintScope = scope.value as PaintScope;
-      $<HTMLSelectElement>('ed-scope').value = scope.value;
-    });
+    for (const [v, label] of [['surface', 'This surface'], ['sameType', 'Same piece type'], ['level', 'Whole level'], ['all', 'Whole map'], ['finish', 'Every surface with this finish']] as const) scope.append(new Option(label, v, false, v === this.app.paint.paintScope));
+    scope.addEventListener('change', () => this.app.paint.setScope(scope.value as PaintScope));
     el.append(row('Apply to', scope));
     // What this tile shows paint on, no more (a platform has no walls), and what is painted already, so it can be taken off.
     const shown = tileSlots(doc, t);
@@ -576,7 +572,7 @@ export class Inspector {
     tint.value = current?.tint ?? '#ffffff';
     tint.disabled = !current;
     tint.title = 'Tint';
-    const apply = (style: SurfaceStyle | null) => this.app.run(`Paint ${SURFACE_SLOT_LABELS[slot].toLowerCase()}`, paintCommand(this.app.doc, t.id, slot, style, this.app.paint.paintScope));
+    const apply = (style: SurfaceStyle | null) => this.app.paint.paintTile(t, slot, style);
     mat.addEventListener('change', () => apply(mat.value ? { material: mat.value, tint: current?.tint ?? null } : null));
     tint.addEventListener('change', () => current && apply({ material: current.material, tint: tint.value.toLowerCase() }));
     const wrap = document.createElement('div');

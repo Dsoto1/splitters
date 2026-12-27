@@ -41,12 +41,11 @@ beforeAll(async () => {
       body,
       footer: { dataset: {} },
       footerHints: new El('div'),
-      scene: { setLook: none, setShot: none, cover: none, setLoadBar: none },
+      live: { scene: { setLook: none, setShot: none, cover: none, setLoadBar: none }, portraits: { get: () => Promise.resolve('') } },
       starting: { leave: none },
       screenGone: new AbortController(),
       followSkill: none,
       maps: campaign.sectors.flatMap((s) => s.maps).map((m) => ({ key: m.map, metadata: { id: m.map, name: m.map, recommendedPlayers: { min: 2, max: 16 } }, modes: ['core.tdm'] })),
-      portraits: { get: () => Promise.resolve('') },
       storyKept: atlasKept(),
       look: 'ash',
     });

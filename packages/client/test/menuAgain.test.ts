@@ -69,8 +69,7 @@ function menu(): Front {
     status: new El('p'),
     footer: { dataset: {} },
     footerHints: new El('div'),
-    scene: { setLook: none, setShot: none, cover: none, setLoadBar: none, resetSpin: none },
-    portraits: { get: () => Promise.resolve('') },
+    live: { scene: { setLook: none, setShot: none, cover: none, setLoadBar: none, resetSpin: none }, portraits: { get: () => Promise.resolve('') } },
     maps: [{ key: 'sandgate', metadata: { name: 'Sandgate' }, modes: ['core.tdm'] }],
     starting: { leave: none },
     screenGone: new AbortController(),
@@ -294,4 +293,24 @@ describe('what a page loaded anew would lose', () => {
     f.show();
     expect(f.screen).toBe('home');
   });
+});
+
+// (Its two files may still be on their way when Home stands: main.ts, SCENERY_MS.)
+it.each([
+  ['Characters', 'characters', 'Every character'],
+  ['the Armory', 'armory', 'Every weapon'],
+] as const)('%s opened before what draws the figure is there: Loading…, and it opens by itself once that has come', async (_, screen, there) => {
+  const front = menu() as Front & { live: unknown; scenery: Promise<unknown> };
+  const scenery = front.live;
+  let come: () => void = none;
+  Object.assign(front, { live: null, scenery: new Promise((r) => (come = () => r(scenery))).then((s) => (front.live = s)) });
+  front.go(screen);
+  await settled();
+  expect(says()).toContain('Loading…');
+  expect(says()).not.toContain(there);
+  expect(button()).toBeNull();
+  come();
+  await settled();
+  expect(says()).toContain(there);
+  expect(says()).not.toContain('Loading…');
 });
