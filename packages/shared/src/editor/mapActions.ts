@@ -1038,7 +1038,11 @@ export class MapActions {
         if (style !== undefined && !PATH_STYLES.includes(style)) throw new Error(`no path style ${String(style)} (${PATH_STYLES.join(', ')})`);
         const width = s.width === undefined ? undefined : Number(s.width);
         if (width !== undefined && !(width >= 0.5 && width <= 30)) throw new Error('a path is 0.5 to 30 m wide');
-        const p = this.path(this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind));
+        if (s.lay !== undefined && typeof s.lay !== 'boolean') throw new Error(`a path's lay is true or false, not ${String(s.lay)}`);
+        const drawn = this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind);
+        // `lay: false`: the pane's "Lay into the ground" unticked, so that a trodden way leaves the ground beside a thing as it is.
+        if (s.lay === false && this.path(drawn).lay) this.setPath('Lay path on top', drawn, { ...this.path(drawn), lay: false });
+        const p = this.path(drawn);
         const end = (i: number): string => {
           const to = pathEndJoin(this.doc.paths!, p, i);
           return to ? `joined to ${to.on.id}` : 'open';

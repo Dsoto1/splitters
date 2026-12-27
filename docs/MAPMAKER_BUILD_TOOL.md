@@ -517,7 +517,9 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   clicks draw it: the first two make the path, each one after adds a point at its end, on the ground as shown by then. The
   answer gives its id, its length and which paths its ends are joined to (`open`: none). `kind` is the pane's "New path is a":
   `road` (if not said), `race` (the track, one a map), `route` (a guide line for bots at the wheel and NPCs, never drawn) or
-  `river`; with a kind `style` may be left out (its own). Refused: a point within a metre of
+  `river`; with a kind `style` may be left out (its own). `lay: false` unticks the pane's "Lay into the ground": it is drawn
+  on the ground as that is, nothing levelled under it or beside it (a trodden way that ends at a thing standing there).
+  Refused: a point within a metre of
   an earlier one of its own (a click there takes hold of that one). Later steps find it by its style and place (`find`).
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or

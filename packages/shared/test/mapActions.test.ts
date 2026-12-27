@@ -582,6 +582,21 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 3, lay: true });
     });
 
+    it('draws a path without laying it into the ground (`lay: false`, the pane\'s box unticked): the ground stays as it is', () => {
+      const m = new MapActions({ ...withPath().doc, terrain: newTerrain(128, 2) });
+      m.step({ op: 'raise', points: [[-30, 20]], radius: 8, hold: 1500 });
+      const before = m.shownGround()!;
+      const points = [[-42, 20], [-30, 20], [-18, 20]];
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points, lay: false });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 1.5, lay: false });
+      expect(m.history).toEqual(['Terrain raise', 'Draw path', 'Add path point', 'Lay path on top']);
+      expect(m.shownGround()!.heights).toEqual(before.heights);
+      // Laid, the same path takes the top off the mound it crosses.
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points: points.map(([x, z]) => [x!, z! + 0.1]) });
+      expect(terrainHeightAt(m.shownGround()!, -30, 20)!).toBeLessThan(terrainHeightAt(before, -30, 20)! - 0.05);
+      expect(() => m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]], lay: 'no' })).toThrow("a path's lay is true or false, not no");
+    });
+
     it('draws a path to another one: its end stays where it is told, and the answer names the one it is joined to', () => {
       const m = withPath();
       // (40 cm short of the edge of path_b, 3 m wide, and 20 cm over it: both are drawn joined. A metre and a half off is a gap.)
