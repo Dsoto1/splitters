@@ -1776,6 +1776,34 @@
         }
       ]
     },
+    "dive.bubbles": {
+      "synth": "bubbles",
+      "gain": 0.34,
+      "range": "near",
+      "jitter": 0.1,
+      "variants": 4
+    },
+    "dive.strain": {
+      "synth": "strain",
+      "gain": 0.5,
+      "range": "near",
+      "jitter": 0.06,
+      "variants": 3
+    },
+    "dive.gasp": {
+      "synth": "gasp",
+      "gain": 0.62,
+      "range": "near",
+      "jitter": 0.05,
+      "variants": 2
+    },
+    "dive.breath": {
+      "synth": "breath",
+      "gain": 0.3,
+      "range": "near",
+      "jitter": 0.06,
+      "variants": 3
+    },
     "glass.crack": {
       "synth": "crack",
       "gain": 0.55,

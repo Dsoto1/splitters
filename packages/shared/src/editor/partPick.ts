@@ -6,7 +6,7 @@
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { MapDocument } from '../map/schema.ts';
-import { BAY, bayKey, ceilingBays, edgeAt, gridEdgeOf, mapBayAt, mapBayCentre, mapBayCornerAt, mapBayEdgeAt, parseBay, stairBays, stairwells } from './building.ts';
+import { BAY, bayKey, ceilingBays, edgeAt, gridEdgeOf, mapBayAt, mapBayCentre, mapBayCornerAt, mapBayEdgeAt, openingEdge, parseBay, stairBays, stairwells } from './building.ts';
 import { buildingAt, buildingsOn, eraseCommand, mirroredAt, postAt, sideToFrame, toMap, type EraseTarget, type MapEdge, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 
@@ -25,7 +25,8 @@ export function edgeStyleAt(doc: MapDocument, edge: MapEdge, level: number, libr
     if (!hit) continue;
     const own = sideToFrame(hit.b.placement, s);
     const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.b.placement.mirror && (own === 'E' || own === 'W') ? opposite[own] : own);
-    const style = edgeAt(hit.storey, new Set(hit.storey.bays), g).style;
+    const bays = new Set(hit.storey.bays);
+    const style = edgeAt(hit.storey, bays, openingEdge(hit.storey, bays, g)).style;
     return style === 'none' ? null : style;
   }
   return null;

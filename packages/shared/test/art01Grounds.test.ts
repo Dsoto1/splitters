@@ -72,7 +72,8 @@ describe('ART01: Rippled Sand in the library', () => {
     expect(CORE_MATERIALS.slice(LIBRARY_BEFORE, LIBRARY_BEFORE + 5).map((m) => m.id)).toEqual([...ADDED, 'core.jade_band', 'core.lapis_fan']);
     expect(PATTERN_IDS.slice(PATTERNS_BEFORE, PATTERNS_BEFORE + 5)).toEqual(['ripples', 'clay', 'silt', 'stepped_band', 'fan_tile']);
     expect(isGroundMaterial(ID)).toBe(true);
-    expect(GROUND_MATERIALS.slice(-3)).toEqual(ADDED);
+    // (What came later stands behind them.)
+    expect(GROUND_MATERIALS.slice(GROUND_MATERIALS.indexOf(ID)).slice(0, 3)).toEqual(ADDED);
   });
 
   it('plays as sand: the surface type and ballistic class of Desert Sand, and the sand behaviour kind', () => {
@@ -90,8 +91,9 @@ describe('ART01: Rippled Sand in the library', () => {
 
   it('moves nothing that was there: every earlier ground keeps its place, every Ground theme its base and order', () => {
     const ground = CORE_MATERIALS.filter((m) => m.category === 'Ground').map((m) => m.id);
-    expect(ground).toEqual([...GROUNDS_BEFORE, ...ADDED]);
-    expect(GROUND_THEMES.map((g) => [g.id, g.base])).toEqual(THEMES_BEFORE.map(([id, base]) => [id, base]));
+    // Later grounds and Ground themes come after these, never between them.
+    expect(ground.slice(0, GROUNDS_BEFORE.length + ADDED.length)).toEqual([...GROUNDS_BEFORE, ...ADDED]);
+    expect(GROUND_THEMES.slice(0, THEMES_BEFORE.length).map((g) => [g.id, g.base])).toEqual(THEMES_BEFORE.map(([id, base]) => [id, base]));
     for (const [id, , grounds] of THEMES_BEFORE) {
       const now = GROUND_THEMES.find((g) => g.id === id)!.grounds;
       expect(now.slice(0, grounds.length), id).toEqual(grounds);

@@ -237,7 +237,10 @@ describe('the Build tool', () => {
     expect(openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'wide')).toEqual({ error: expect.stringMatching(/Too wide for one bay/) });
     doc = run(doc, openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'wide', true));
     expect(edges()).toMatchObject({ '0,0:S': { style: 'wide', anchor: 'corner' }, '2,0:N': 'window' });
-    doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [0, 0], side: 'E' } }, 0));
+    const inner = { kind: 'edge', edge: { bay: [0, 0], side: 'E' } } as const;
+    doc = run(doc, eraseCommand(doc, inner, 0));
+    expect(edges()?.['0,0:E']).toBe('wall');
+    doc = run(doc, eraseCommand(doc, inner, 0));
     expect(edges()?.['0,0:E']).toBeUndefined();
     // An outer wall erased is left open.
     doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [2, 0], side: 'E' } }, 0));
