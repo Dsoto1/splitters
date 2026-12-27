@@ -3,7 +3,7 @@ import { it } from 'vitest'; import { loadMap } from '@tiletrigger/shared';
 import { MapSounds, CLOCK } from '../src/game/mapSounds.ts';
 import { voiceToSteal } from '../src/audio/audio.ts';
 const say = (...a: unknown[]) => appendFileSync('/dev/stdout', a.join(' ') + '\n');
-const map = (loadMap(JSON.parse(readFileSync('../../../maps/st_johns.json','utf8')), undefined, { played: true }) as any).map;
+const map = (loadMap(JSON.parse(readFileSync('maps/st_johns.json','utf8')), undefined, { played: true }) as any).map;
 const rnd = (s:number)=>()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
 const spots = map.entities.filter((e:any)=>e.kind==='spawn'||e.kind==='spawnPoint'||/spawn/i.test(e.kind)).map((e:any)=>e.position);
 it('counts', () => {
