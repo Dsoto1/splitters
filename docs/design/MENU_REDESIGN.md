@@ -529,7 +529,7 @@ Home. One walks all of it with the d-pad too. An Enter still held from the page 
 | The chosen station, 110 tip to tip, a halo of 10 round it; the others 66 | | |
 | Their plates: number and state, the name in 900 italic (a sealed one has none) | under them | from 620; 470; 528 |
 | RECOVERY LOG, LIST VIEW | from 61; from 264 | 773–794 |
-| The panel, 463 × 642 | 1084–1547 | 152–794 |
+| The panel, 464 × 643 | 1083–1547 | 150–794 |
 | In it: DISPATCH and the mission's number, BOSS MAP on a sector's last, the sun's sign; name; mode / size / hour; OBJECTIVE; DIFFICULTY; what a win unlocks; START MISSION | 1119–1512 | 200–760 |
 
 **The way takes one to nine missions:** three stand as drawn, others along the same curve (`stations`), the first and the last in the same places; the dashes run through all of them.
@@ -537,9 +537,9 @@ A mission chosen changes the panel, the station and the map behind; the page sta
 
 ### The pictures behind the missions
 
-Every map of the campaign has a picture of 1280 × 720 for this page alone, `packages/client/public/maps/story/<id>.webp`: the view of its card's picture, sharp enough for a whole window. The page loads it when its
-mission is the chosen one, never ahead and never a sealed one's; where it can't be had, the card's stands in. After a map of the campaign has changed, one command a map takes all of its pictures anew, the card's
-and this one, from a build with the changed map in it:
+Every map of the campaign has a picture of 1280 × 720 for this page alone, `packages/client/public/maps/story/<id>.webp`: sharp enough for a whole window, and of a dark map as a longer exposure takes it. The page
+loads it when its mission is the chosen one, never ahead and never a sealed one's; where it can't be had, the card's stands in. After a map of the campaign has changed, one command a map takes all of its pictures
+anew, the card's and this one, in one view, from a build with the changed map in it:
 
 ```
 pnpm build
@@ -550,7 +550,9 @@ node tools/content/capture-map-shots.mjs http://localhost:4799 step_temple
 ```
 
 Any other map the same way, by its id. It writes over the files of before (`<id>` alone names them, no version), and they land with the map's change. `SHOT_OUT=<dir>` puts them elsewhere, to look at first. The
-view is the map's own card shot where it has one (MapMaker → Map properties → Card shot), else the tool's choice. `pnpm content:check` fails while a map of the campaign has none.
+view is the map's own card shot where it has one (MapMaker → Map properties → Card shot), else the best of the three the tool draws; `SHOT_CANDIDATES=<dir>` shows all three, `SHOT_PICK=<n>` keeps one by its
+number. These were taken so, their best ones being two roofs and a room: `SHOT_PICK=2` for `express_lobby` and `glasswork_office` (the street), `SHOT_PICK=1` for `halcyon_station` (the station among the stars).
+`pnpm content:check` fails while a map of the campaign has none.
 
 ### Story at the sizes the pictures don't show
 
@@ -748,7 +750,7 @@ work of the page's main thread, the middle of five times.
 |---|---|---|---|
 | Characters | 767.0 → 761.3 kB | script 12.9 kB, sheet 6.9 kB (6.9 of the script and all of the sheet are the Armory's too) | a painting 143 to 150 kB, a painted portrait 17 to 20 kB |
 | The Armory | 761.3 → 763.1 kB | with those, script 14.3 kB, sheet 3.5 kB; the Gunsmith 2.1 and 0.5 kB more | a tile about 5.9 kB, the ones in view alone |
-| Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, @@K |
+| Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, 26 to 99 kB |
 
 ## Tried on the real page
 

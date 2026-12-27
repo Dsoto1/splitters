@@ -21603,6 +21603,8 @@ async function storyFlow(browser) {
   const told = await page.evaluate(([html, names]) => names.filter((n) => html.includes(n) || document.querySelector('.screen.story').outerHTML.includes(n)), [first.says, [...sealed, 'vinefall_sanctum', 'step_temple', 'Cold Cells']]);
   check(first.stations === '1:next,2:locked,3:locked' && first.launches === 'story-launch-jungle_steps' && !told.length && /Win mission 1 first/.test(first.says), `Story opens the Rift Atlas on the first sector: its first mission open, the others sealed with the word how they open and nothing of what they are (${JSON.stringify({ ...first, says: undefined, told })})`);
   const promised = (await page.textContent('.t-prize b'))?.trim();
+  const behind = await page.waitForFunction(() => { const i = document.querySelector('.t-scene img'); return i?.naturalWidth > 0 && `${i.src.split('/').slice(-3).join('/')} ${i.naturalWidth} x ${i.naturalHeight}`; }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+  check(behind === 'maps/story/jungle_steps.webp 1280 x 720', `behind the open mission stands its map's own picture (${behind})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-atlas.png`, timeout: T(60000) }).catch(() => {});
   await page.click('#story-back');
   await page.waitForSelector('.t-card');
@@ -21778,7 +21780,9 @@ async function storyFlow(browser) {
     if (skill) await page.click(`#story-skill-${skill}`);
     const open = await page.evaluate((id) => {
       const b = document.getElementById(`story-launch-${id}`);
-      const was = b?.textContent ?? null;
+      // (All of the button in the panel, however many names stand over it.)
+      const r = b?.getBoundingClientRect();
+      const was = { says: b?.textContent ?? null, whole: !!r && b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 4)), names: document.querySelector('.t-prize b')?.textContent.split(',').length ?? 0 };
       b?.click();
       return was;
     }, map);
@@ -21792,7 +21796,7 @@ async function storyFlow(browser) {
     await page.keyboard.press('Enter');
     return { open, run, version, end, back: (await isBack())?.focus ?? null };
   };
-  const line = (m) => `${m.open} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
+  const line = (m) => `${m.open.says} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
   const second = await mission('vinefall_sanctum', 5, 'normal');
   check(
     line(second) === 'Start mission vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
@@ -21805,6 +21809,7 @@ async function storyFlow(browser) {
     line(third) === 'Start mission step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
     `the third mission likewise; its win repairs the sector, unlocks its last characters and leads to the other sectors (${JSON.stringify({ ...third, sectors: whole.story?.sectors })})`,
   );
+  check(second.open.whole && third.open.whole && third.open.names > 2, `START MISSION is whole in its panel, with the one name a win unlocks over it and with all of a sector's end (${JSON.stringify([second.open, third.open])})`);
   // All of it after a reload, in Story and for hosting.
   const jadeRow = async () => {
     await page.click('#nav-play');
