@@ -61,13 +61,44 @@ async function send(map: MapDocument): Promise<PublishedEntry> {
 }
 
 /**
+ * What is in an official map's place: what the hub has there now, past what this page or the browser kept, the version
+ * built into the site, and the one the next follows (shared map/slot.ts slotRelease). With no answer nothing goes: which
+ * version is the newest isn't known then (the page's own list, hubPublishedMaps, reads as empty).
+ */
+async function inThePlace(slot: string) {
+  const [{ maps }, kept, builtIn] = await Promise.all([
+    call('maps', { cache: 'no-store' }).then((r) => r.json() as Promise<{ maps: PublishedEntry[] }>),
+    mapVersions(slot),
+    builtInRecordOf(slot),
+  ]);
+  const now = maps.find((m) => m.id === slot);
+  return { now, builtIn, newest: slotRelease(builtIn, now?.release, kept) };
+}
+
+/** The map the hub has there already (its answer to the last press was lost, say) stays the version it is. */
+function sameVersion(next: MapDocument, now: PublishedEntry | undefined): MapDocument {
+  const made = next.metadata.release!;
+  if (now?.hash === made.contentHash && now.release?.mapId === made.mapId) Object.assign(made, { versionId: now.release.versionId, revision: now.release.revision });
+  return next;
+}
+
+/**
  * Publish a map, stamped first (map/identity.ts: the same map ID, the next revision and a new version ID when the
  * content changed), so the published file records the version it is and the nightly workflow brings that record into
  * the repository: the site, hosts and the workflow then agree on which version is newer (shared publishedChoice.ts).
- * Returns the hub's entry and the stamped map (the editor keeps its release block, as after an export).
+ * An official map open from an older copy (its file, a save from before) counts on from the newest version, not from its
+ * own: the game goes on with a newer one it has. Returns the hub's entry and the stamped map (the editor keeps its
+ * release block, as after an export).
  */
 export async function publishMap(unstamped: MapDocument): Promise<PublishedEntry & { stamped: MapDocument }> {
-  const stamped = stampMapRelease(unstamped);
+  let stamped = stampMapRelease(unstamped);
+  const { id } = unstamped.metadata;
+  if (await builtInRecordOf(id)) {
+    const { now, builtIn, newest } = await inThePlace(id);
+    const { mapId, revision, contentHash } = stamped.metadata.release!;
+    // (The version built in, sent as it is, stays that one.)
+    if (newest && contentHash !== builtIn!.hash && (mapId !== newest.mapId || revision <= newest.revision)) stamped = sameVersion(intoSlot(unstamped, { id, release: newest }), now);
+  }
   return { ...(await send(stamped)), stamped };
 }
 
@@ -76,19 +107,8 @@ export async function publishMap(unstamped: MapDocument): Promise<PublishedEntry
  * and is the version after its newest, built in or published. `map` stays as it is, its ID and its own versions too.
  */
 export async function publishInPlace(map: MapDocument, slot: string): Promise<PublishedEntry> {
-  // What the hub has now, past what this page or the browser kept. With no answer nothing goes: which version is the
-  // newest isn't known then (the page's own list, hubPublishedMaps, reads as empty).
-  const [{ maps }, kept, builtIn] = await Promise.all([
-    call('maps', { cache: 'no-store' }).then((r) => r.json() as Promise<{ maps: PublishedEntry[] }>),
-    mapVersions(slot),
-    builtInRecordOf(slot),
-  ]);
-  const now = maps.find((m) => m.id === slot);
-  const next = intoSlot(map, { id: slot, release: slotRelease(builtIn, now?.release, kept) });
-  // The map the hub has there already (its answer to the last press was lost, say) stays the version it is.
-  const made = next.metadata.release!;
-  if (now?.hash === made.contentHash && now.release?.mapId === made.mapId) Object.assign(made, { versionId: now.release.versionId, revision: now.release.revision });
-  return send(next);
+  const { now, newest } = await inThePlace(slot);
+  return send(sameVersion(intoSlot(map, { id: slot, release: newest }), now));
 }
 
 export async function mapVersions(id: string): Promise<PublishedVersion[]> {

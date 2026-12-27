@@ -532,6 +532,33 @@ itself. `init()` forgets a failed start so the next route tries it again. Tests:
 `packages/client/test/routeGuard.test.ts`, e2e `crashreport` (its route
 recovery part).
 
+### When a page of the menu doesn't load (CHUNK-AGAIN, 2026-12-26)
+
+Characters, the Armory, Story, Change Mode and Options' list of keys are files of their own, fetched after the menu is
+up; Profile waits for the weapon table. Where one doesn't come, its place says so in a sentence, with one button, **Try
+again** (`client/src/frontend/menuAgain.ts`; Change Mode's in a small window over Match Setup). It has the focus where
+nothing else has, so Enter and a controller's A press it; an Enter held down since the page was opened doesn't. Out of
+view (the list of keys stands under a page of sliders) it takes no focus. Every one of these places keeps its way back.
+
+- A press asks for the file again. A newer browser fetches it anew (Chromium 159 does), and the page opens in place.
+- A browser that keeps a failed import for as long as the page lives (Chromium 141 does) can't have it that way: the
+  game is loaded anew, and its menu opens the same page (`placeBefore`, read once by `FrontEnd.show`).
+- Nothing loads anew by itself, nor while the site doesn't answer: offline a reload would lose the page, so it stays
+  and says there is no connection yet.
+
+A reload loses only what stands in memory, and what matters of it comes back with the page (`FrontEnd.place`): where
+Back leads, Story's sector, Options' section, Match Setup's tab and its map list's search, list and category, Host
+online, Spectate and Even teams, the Collection's searches and the weapon shown, and the players on this screen. The
+setup, your look and name, loadouts, stars and options are saved as they change, and the sign-in and the party are the
+tab's. Not kept: open folds, how far a list was scrolled, a character looked at but not equipped, the music's place, and
+a setup on a community map when the hub answers only after the menu is up (as on any visit). What would start something
+else from the address (an invite played before) goes from it.
+
+A page's stylesheet that failed is asked for again before the page's next load (`game/styleRetry.ts`, shared with the
+match's own files): Vite asks for each once, so a second try used to bring the page without its look.
+
+Tests: `packages/client/test/menuAgain.test.ts`, e2e `armorypage` (its last part).
+
 ## Starting a match
 
 What a player sees from Start match (or MapMaker's Test) to the fight (owner, 2026-11-18: "stage the loading process

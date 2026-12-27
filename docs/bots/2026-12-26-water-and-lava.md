@@ -44,6 +44,26 @@ can't be compared, as different machines played the two rows.
 **The lake where it began,** Norman Shores, King of the Hill, six matches of five minutes with 32 bots, a match: stuck 188 before, 49 now; in the water
 31 and 9.5; seconds in the water 654 and 222; drowned 20 and none; kills 149 and 162. No trapped bot was traded for a drowned one.
 
+## On the exact join: 240 matches once more
+
+The repairs went to main joined with lane B's gameplay round 14 (7bb89f255). On that exact code 240 matches were played again, on the 40 maps that
+water, ladders or towers touch, seeds 1 and 2, three minutes each, beside the same matches of the main before it:
+
+| 240 matches | Main before | The join |
+|---|---:|---:|
+| Stuck, times a bot-minute | 0.93 | **0.75** |
+| ... King of the Hill | 1.34 | **0.72** |
+| ... Team Deathmatch | 0.82 | 0.88 |
+| The worst bot of a match, stuck times | 9.8 | 8.3 |
+| Kills a minute | 32.5 | 32.8 |
+| Flags brought home, flags taken | 79, 345 | 73, 368 |
+| Deaths within 3 s of a start | 406 | 408 |
+
+**One map got clearly worse, Pharaoh's Reach in Team Deathmatch** (two matches): stuck 67 to 185, kills 149 to 91. Its river is deep and joins the
+two halves; a bot in a fight across it went in for its enemy, turned back for air's sake at the edge, and went in again. Every limit over the whole row
+held all the same: a row is looked at map by map, kills too. The mend is `wip/bots-beside-20261226` 2672c50c2 (docs/BOTS.md, "The water's edge"): over six
+matches stuck 188 before the water batch, 434 with it, 184 with the mend; kills 399, 321, 421.
+
 ## The eight bots stuck 40 times or more
 
 | Place | Times | Since when |

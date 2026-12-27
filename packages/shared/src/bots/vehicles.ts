@@ -167,8 +167,8 @@ export function routeFits(physics: FitPhysics, path: readonly Vec3[], halfWidth:
   return runFit(routeFitsSteps(physics, path, halfWidth, skip, upTo, hull));
 }
 
-/** routeFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). */
-export function* routeFitsSteps(physics: FitPhysics, path: readonly Vec3[], halfWidth: number, skip = 4, upTo = Infinity, hull?: { height: number; reach: number }): Generator<void, boolean, void> {
+/** routeFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` is told where on the route there was no room. */
+export function* routeFitsSteps(physics: FitPhysics, path: readonly Vec3[], halfWidth: number, skip = 4, upTo = Infinity, hull?: { height: number; reach: number }, shut?: { at?: Vec3 }): Generator<void, boolean, void> {
   const down = { x: 0, y: -1, z: 0 };
   // The ground along the route's line (for the hull's reach: the highest ground under it).
   const line: { along: number; ground: number }[] = [];
@@ -226,7 +226,10 @@ export function* routeFitsSteps(physics: FitPhysics, path: readonly Vec3[], half
         prev = ground;
         return true;
       });
-      if (!fits) return false;
+      if (!fits) {
+        if (shut) shut.at = { x: a.x + (b.x - a.x) * t, y: prev, z: a.z + (b.z - a.z) * t };
+        return false;
+      }
       yield;
     }
     along += len;
@@ -272,8 +275,8 @@ export function hullFits(physics: FitPhysics, path: readonly Vec3[], hull: { hal
   return runFit(hullFitsSteps(physics, path, hull, skip, upTo));
 }
 
-/** hullFits a footprint at a time (it yields after each): for a check spread over ticks (FitCheck). */
-export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull: { half: readonly [number, number, number]; height: number }, skip = 4, upTo = Infinity): Generator<void, boolean, void> {
+/** hullFits a footprint at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` as in routeFitsSteps. */
+export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull: { half: readonly [number, number, number]; height: number }, skip = 4, upTo = Infinity, shut?: { at?: Vec3 }): Generator<void, boolean, void> {
   const down = { x: 0, y: -1, z: 0 };
   const [hx, , hz] = hull.half;
   const ground = (x: number, y: number, z: number): number => {
@@ -321,7 +324,10 @@ export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull:
       if (i + 1 < headings.length && len - d < hz) yaws.push(headings[i + 1]!, midAngle(headings[i]!, headings[i + 1]!));
       const was = open;
       open = HULL_SHIFTS.map((k, j) => (was[j] || was[j - 1] === true || was[j + 1] === true) && yaws.every((yaw) => fitsAt(x, y, z, yaw, k)));
-      if (!open.includes(true)) return false;
+      if (!open.includes(true)) {
+        if (shut) shut.at = { x, y, z };
+        return false;
+      }
       yield;
     }
     along += len;
@@ -348,15 +354,15 @@ export function vehicleRouteFits(physics: FitPhysics, m: Pick<MountView, 'routeH
   return runFit(vehicleRouteFitsSteps(physics, m, path, upTo));
 }
 
-/** vehicleRouteFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). */
-export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity): Generator<void, boolean, void> {
+/** vehicleRouteFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` as in routeFitsSteps. */
+export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity, shut?: { at?: Vec3 }): Generator<void, boolean, void> {
   if (!m.routeHalfWidth || !m.half) return true;
   const long = Math.max(m.half[0], m.half[2]);
   const wide = Math.min(m.half[0], m.half[2]);
   const skip = long + wide + 0.5;
-  if (!(yield* routeFitsSteps(physics, path, m.routeHalfWidth, skip, upTo, { height: m.half[1] * 2, reach: long }))) return false;
+  if (!(yield* routeFitsSteps(physics, path, m.routeHalfWidth, skip, upTo, { height: m.half[1] * 2, reach: long }, shut))) return false;
   // The footprint at its routeFit share across (as routeHalfWidth), its whole length along.
-  return yield* hullFitsSteps(physics, path, { half: [m.routeHalfWidth, m.half[1], long], height: m.half[1] * 2 }, skip, upTo);
+  return yield* hullFitsSteps(physics, path, { half: [m.routeHalfWidth, m.half[1], long], height: m.half[1] * 2 }, skip, upTo, shut);
 }
 
 /**
@@ -368,6 +374,8 @@ export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, '
 export class FitCheck {
   /** Physics calls it has made so far. */
   calls = 0;
+  /** Where on the route there was no room for it, once it has answered no. */
+  readonly shut: { at?: Vec3 } = {};
   private readonly steps: Generator<void, boolean, void>;
 
   constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity) {
@@ -381,7 +389,7 @@ export class FitCheck {
         return physics.raycastHit(origin, dir, max);
       },
     };
-    this.steps = vehicleRouteFitsSteps(counted, m, path, upTo);
+    this.steps = vehicleRouteFitsSteps(counted, m, path, upTo, this.shut);
   }
 
   /** On until `allowance` more physics calls are spent (finishing the sample it is on): the answer, or undefined. */

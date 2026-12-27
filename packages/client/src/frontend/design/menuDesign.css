@@ -412,6 +412,7 @@
 #menu .tt-design .d-window .d-chip.on small { color: inherit; }
 #menu .tt-design .d-window .d-note { margin-top: calc(var(--u) * 10); }
 #menu .tt-design .d-window .d-sec + .d-note { margin-top: 0; }
+#menu .tt-design .d-late { width: min(calc(var(--u) * 640), 100vw - 24px); max-width: none; height: max-content; margin: auto; }
 #menu .tt-design .d-filters-window { width: min(calc(var(--u) * 1120), 100vw - 24px); max-width: none; max-height: calc(100vh - 24px); margin: auto; }
 #menu .tt-design .d-filters-window .d-checks { grid-template-columns: repeat(auto-fill, minmax(max(150px, calc(var(--u) * 230)), 1fr)); }
 #menu .tt-design .d-pick { display: grid; gap: calc(var(--u) * 8); }

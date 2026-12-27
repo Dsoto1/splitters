@@ -1,5 +1,5 @@
 {
-  "$comment": "Free-standing warning signs (tools/content/kit/factory.mjs): a hazard board on a post and a weighted base, a folding A-frame floor sign, a banded post marker. One family the size of the Kenney warning post it replaces, colliding as its box. Paint on sheet steel: nothing glows or blinks. The traffic cones (tools/content/kit/yard.mjs) are the sizes of the two Kenney cones they replace and, like them, have no collision (`collide: \"none\"`). The tower clock face (tools/content/kit/school.mjs, `clockface`; St. Jasper's step 6) hangs on a wall like the boards (its back on −z, its foot the ring's foot) and collides as nothing; its hands are fixed (nothing moves, glows or blinks).",
+  "$comment": "Free-standing warning signs (tools/content/kit/factory.mjs): a hazard board on a post and a weighted base, a folding A-frame floor sign, a banded post marker. One family the size of the Kenney warning post it replaces, colliding as its box. Paint on sheet steel: nothing glows or blinks. The traffic cones (tools/content/kit/yard.mjs) are the sizes of the two Kenney cones they replace and, like them, have no collision (`collide: \"none\"`). The tower clock face (tools/content/kit/school.mjs, `clockface`; St. Jasper's step 6) hangs on a wall like the boards (its back on −z, its foot the ring's foot) and collides as nothing; its hands are fixed (nothing moves, glows or blinks). The gateway sign (tools/content/kit/campus.mjs, `gatewaysign`; the owner's gate to St. Jasper's parade field) is a bow of iron between two piers of the map's own: a lintel to look at, no collision.",
   "type": "sign",
   "props": [
     {
@@ -410,6 +410,63 @@
             "metal": "#c9a23a",
             "silver": "#dcdcd4",
             "board": "#3b2618"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.sign.gateway",
+      "displayName": "Gateway Sign",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 84, the owner's gate of 2026-12-26): a bowed iron sign to go between two gate piers that stand 4.2 m apart. Its lower edge is 2.35 m over the ground at the ends and 2.8 m in the middle; gilt letters on a dark plate, the same way round on both faces, our own crest on its middle. The words are the look's (a place of the game's own, no real name). Collides as nothing: the piers are the map's."
+      },
+      "size": [
+        4.6,
+        3.8,
+        0.12
+      ],
+      "collide": "none",
+      "bounds": "within",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "gatewaysign",
+        "half": 2.1,
+        "foot": 2.35,
+        "rise": 0.45,
+        "deep": 0.4,
+        "crest": [
+          0.46,
+          0.56
+        ]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 30
+        },
+        {
+          "distance": 90
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "parade_field",
+          "seed": 59901,
+          "look": {
+            "iron": "#1f2123",
+            "plate": "#2a2d30",
+            "field": "#4b2a84",
+            "metal": "#d0a544",
+            "silver": "#dcdcd4"
+          },
+          "set": {
+            "words": "PARADE FIELD"
           }
         }
       ]

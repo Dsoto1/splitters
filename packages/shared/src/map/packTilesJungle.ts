@@ -181,6 +181,8 @@ const SLAB = 'mossy_stone';
 const INLAY = 'temple_inlay';
 const ROOTS = 'root_cover';
 const PLANK = 'mossy_planks';
+/** Old beams: the planks' wood under this tint, the darkest wood of a tile that still shows its grain (dark oak under a dark tint came out black). */
+const OLD_BEAM = '#a09684';
 const SAND = 'temple_sandstone';
 const THATCH = 'palm_thatch';
 const ROCK = 'pbr_jungle_rock';
@@ -315,7 +317,7 @@ function templeHall(): Box[] {
     out.push(stone(b(x - 0.45, 0, -1.65, x + 0.45, 0.4, -0.75), '#b0b098'), carved(b(x - 0.32, 0.4, -1.52, x + 0.32, 3.75, -0.88)), trim(x - 0.42, 3.3, -1.62, x + 0.42, 3.5, -0.78, GOLD, '#b89038'));
   }
   // The beamed ceiling (beams across, clear of the stair).
-  for (let x = -2.6; x < X1 - 0.6; x += 2.0) out.push(trim(x - 0.15, 3.4, Z0 + T, x + 0.15, 3.75, 0.9, 'oak_beam', '#5a4a38'));
+  for (let x = -2.6; x < X1 - 0.6; x += 2.0) out.push(trim(x - 0.15, 3.4, Z0 + T, x + 0.15, 3.75, 0.9, PLANK, OLD_BEAM));
   // The altar at the east end, a gold bowl on it; inlay before it.
   out.push(stone(b(9.6, 0, -1.6, 11.2, 1.0, 0.6), '#c8c0a0'), trim(9.55, 0.95, -1.65, 11.25, 1.05, 0.65, GOLD, '#c8a040'), trim(10.0, 1.05, -0.9, 10.8, 1.25, -0.1, GOLD, '#d8b048'));
   out.push(trim(6.0, 0, -3.4, 9.4, 0.02, 0.6, INLAY));
@@ -489,8 +491,8 @@ function otherTiles(): TileDefinition[] {
         return [stone(b(x - 0.55, 0, z - 0.55, x + 0.55, 0.45, z + 0.55), '#b0b098'), carved(b(x - 0.4, 0.45, z - 0.4, x + 0.4, 3.4, z + 0.4))];
       }),
       // Two great beams north to south on the columns, joists across them, planks on top.
-      ...[-3.4, 3.4].map((x) => paint(b(x - 0.35, 3.0, -4, x + 0.35, 3.6, 4), 'oak_beam', '#5a4a38')),
-      ...Array.from({ length: 6 }, (_, i) => trim(-3.05, 3.35, -3.5 + i * 1.4 - 0.12, 3.05, 3.6, -3.5 + i * 1.4 + 0.12, 'oak_beam', '#6a5642')),
+      ...[-3.4, 3.4].map((x) => paint(b(x - 0.35, 3.0, -4, x + 0.35, 3.6, 4), PLANK, OLD_BEAM)),
+      ...Array.from({ length: 6 }, (_, i) => trim(-3.05, 3.35, -3.5 + i * 1.4 - 0.12, 3.05, 3.6, -3.5 + i * 1.4 + 0.12, PLANK, '#b4a994')),
       plank(b(-4, 3.6, -4, 4, 4.0, 4)),
       ...vines('x', -1.2, -2.8, 2.8, 3.35, 51, 4, 0.06).filter((v) => v.min[1] > 1.2),
       trim(-4, 0, -4, 4, 0.02, 4, SLAB),
@@ -743,7 +745,7 @@ function otherTiles(): TileDefinition[] {
       carved(b(2.35, 0.4, -2.65, 3.05, 2.6, -1.95)),
       stone(tilted(0.6, 0.4, -1.8, [1.6, 0.8, 0.8], { yaw: 0.5 }), '#b8b8a0'),
       // An overgrown beam from the west wall to the north wall's high end, vines and roots.
-      paint(tilted(-2.3, 3.3, 1.2, [3.6, 0.35, 0.35], { yaw: -0.7, kind: 'trim' }), 'oak_beam', '#5a5a40'),
+      paint(tilted(-2.3, 3.3, 1.2, [3.6, 0.35, 0.35], { yaw: -0.7, kind: 'trim' }), PLANK, OLD_BEAM),
       ...vines('x', 1.25, -3.0, -1.6, 3.2, 81, 3, 0.08),
       bark(tilted(-2.6, 0.3, 2.4, [2.4, 0.4, 0.5], { yaw: 0.8, roll: 0.15, kind: 'trim' })),
       bark(tilted(-3.2, 0.3, -2.4, [0.4, 0.35, 2.2], { yaw: 0.3, kind: 'trim' })),

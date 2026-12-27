@@ -243,4 +243,20 @@ describe('a lazy chunk\'s failed stylesheet asked for again (M01-css-retry)', ()
     expect(page.links('/assets/deathRecapExtra-AA.css')).toHaveLength(1);
     expect(s.recorded()).toBe(0);
   });
+
+  it('a page of the menu waits for every one that failed: its sheets are shared among several (menuAgain.ts)', async () => {
+    const page = new FakePage();
+    const s = styleRetry(page, STYLE_RETRY_WAIT_MS, isFake);
+    expect(s.retry(null)).toBeNull();
+    page.addSheet('/assets/collectionFrame-DmEP0FdQ.css').settle('error');
+    page.addSheet('/assets/armoryPage-DTdAwArE.css').settle('error');
+    let ready = false;
+    void s.retry(null)!.then(() => (ready = true));
+    page.links('/assets/armoryPage-DTdAwArE.css')[0]!.settle('load');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ready).toBe(false);
+    page.links('/assets/collectionFrame-DmEP0FdQ.css')[0]!.settle('load');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ready).toBe(true);
+  });
 });

@@ -47,3 +47,38 @@ describe('the volcano scenery (Map properties → Scenery: Hills and a volcano)'
     expect(scene.lights.length).toBe(0);
   });
 });
+
+describe('snow on the distant mountains (backdrop.ts ridge)', () => {
+  /** The ridge's colours, one row of columns round the map for each point of its profile (foot, shoulder, crest …). */
+  function ridge(scenery: 'mountains' | 'peaks', id: string): number[][] {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    const map: MapDocument = makeMap([{ id: 'tile_1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+    map.metadata.id = id;
+    map.terrain = newTerrain(160, 2, [0, 0], 'dirt');
+    map.backdrop = { sky: 'clear', scenery, ground: 'dirt', haze: 0.4 };
+    new BackdropVisuals(scene, styler(scene)).build(map, buildMapGeometry(map));
+    // (The first ridge built is the far one, with the snow; the hills before it have none.)
+    const mesh = scene.meshes.find((m) => m.name === 'backdrop_ridge')!;
+    const c = mesh.getVerticesData('color')!;
+    const points = 6;
+    return Array.from({ length: points }, (_, k) => Array.from({ length: c.length / 4 / points }, (_, i) => c[(i * points + k) * 4]!));
+  }
+
+  it('thins out along the crest: no column is white beside one that is bare', () => {
+    for (const scenery of ['mountains', 'peaks'] as const) for (const id of ['one', 'two', 'three', 'four']) {
+      const rows = ridge(scenery, id);
+      let step = 0;
+      for (const row of rows) for (let i = 1; i < row.length; i++) step = Math.max(step, Math.abs(row[i]! - row[i - 1]!));
+      expect(step, `${scenery} ${id}`).toBeLessThan(0.12);
+    }
+  });
+
+  it('still caps what stands well over the snow line, and leaves what lies well under it bare', () => {
+    const crest = ridge('mountains', 'one')[3]!;
+    expect(Math.max(...crest)).toBeGreaterThan(0.85);
+    expect(Math.min(...crest)).toBeLessThan(0.6);
+    for (const v of ridge('mountains', 'one')[0]!) expect(v).toBeLessThan(0.45);
+  });
+});
