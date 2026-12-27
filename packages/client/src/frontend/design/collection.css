@@ -213,7 +213,7 @@
 html.touch #menu .tt-design .c-keys { display: none; }
 
 /* ---- Wide screens, from about 1920 across: ten in a row (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side; the painting is
-   as large as leaves its face clear of it (the five begin at 15 to 23% of theirs, Rio's beak first), and who is shown stands under the list. */
+   as large as leaves its face clear of it (they begin at 14 to 27% of theirs, Pilot Ziggy's goggles first), and who is shown stands under the list. */
 @media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px) {
   #menu .tt-design .c-main { --c-n: 10; --c-list: min(calc(100vw * 0.62 - (100vw - min(100vw, var(--u) * 1600)) / 2 - var(--u) * 55), calc(var(--u) * 1240)); --c-gap: calc(var(--u) * 9); --c-row: calc(var(--u) * 9); }
   #menu .tt-design .c-art { left: auto; bottom: auto; width: min(100%, 44vw); aspect-ratio: 985 / 750; }

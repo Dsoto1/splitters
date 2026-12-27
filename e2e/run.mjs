@@ -11813,7 +11813,7 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      // (The five paintings' faces begin at 15 to 23% of the picture from its left, Rio's beak first.)
+      // (The paintings' faces begin at 14 to 27% of the picture from its left, Pilot Ziggy's goggles first.)
       const art = document.querySelector('.c-art').getBoundingClientRect();
       const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
       return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
