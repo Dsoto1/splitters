@@ -20,6 +20,19 @@ versions don't play together any more.
 On Diamond Park a person walking in from x 16, z -21 towards 15, -11.6 stuck in the ditch before the first step (15.1, -16.9)
 and had to jump; with it they walk through. St. Jasper's ways change by at most 2.8 m.
 
+**Bots on those three** (lane A's lead, 27 December): matches of 180 s, the same seeds without it and with it.
+
+| Map, mode | Pairs | Seconds stuck | Kills | Falls |
+|---|---|---|---|---|
+| Diamond Park, Team Deathmatch | 4 | 341 → 311 | 383 → 434 | 0 → 2 |
+| Diamond Park, Capture the Flag | 4 | 334 → 251 | 656 → 804 | 4 → 2 |
+| Cinder Foundry, Team Deathmatch | 4 | 210 → 151 | 166 → 177 | 20 → 20 |
+| Iron Coast, Capture the Flag | 4 | 273 → 241 | 1,004 → 1,090 | 14 → 8 |
+| Iron Coast, Team Deathmatch | 12 | 794 → 800 | 1,704 → 1,653 | 30 → 14 |
+
+Iron Coast's deathmatch had 510 → 400 kills over its first four pairs, so eight more were played: 1,194 → 1,253. Over twelve
+the difference is chance. Deaths from falls: 2 without it, 1 with it, both on Cinder Foundry.
+
 ## What is wrong
 
 The ground bends only at its own points, 1.25 to 3 m apart. A point under a floor goes down under the slab, 52 cm for most
