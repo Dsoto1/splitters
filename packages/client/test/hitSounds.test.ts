@@ -221,6 +221,52 @@ describe('where a round stops on a shield, everyone hears the shield', () => {
   });
 });
 
+describe('a hit on somebody under spawn protection does nothing, and sounds like it', () => {
+  const world = (p: Played[]) => p.filter((x) => x.id.startsWith('impact.') || x.id === 'knife.hit');
+  /** Slot 3 is protected (and you, when `me`). */
+  const guard = (me = false, poses?: RemotePose[]) => {
+    const r = rig(poses);
+    r.sfx.shielded = (s) => s === 3 || (me && s === ME);
+    return r;
+  };
+  const field = [{ id: 'impact.energy', at: { x: 5, y: 1.2, z: 3 }, gain: 1 }];
+
+  it('a field\'s crackle where it landed, once a blast, for everyone near; never flesh, a head or a thud', () => {
+    const { say } = guard();
+    expect(world(say(0, shot(5, [3, 3, 3], { z: [0, 1, 2] })))).toEqual(field);
+    expect(world(say(100, landed(5, 3, { z: 1 })))).toEqual(field);
+    expect(world(say(200, { e: 'land', s: 5, w: 'core.rifle', from: [0, 1.6, 0], to: at, hit: 3 } as GameEvent))).toEqual(field);
+    // Yours pings as well, as off a raised shield.
+    expect(ids(say(300, shot(ME, [3])))).toEqual(['impact.energy', 'ui.hit.armor', 'ui.hit.head']);
+  });
+
+  it('a blade and a fist, too', () => {
+    const { say } = guard();
+    expect(ids(world(say(0, { e: 'melee', s: 5, hit: 3 })))).toEqual(['impact.energy']);
+    expect(ids(world(say(0, { e: 'melee', s: ME, hit: 3 })))).toEqual(['impact.energy']);
+    expect(ids(world(say(0, { e: 'melee', s: 5, hit: 3, u: 1 })))).toEqual(['impact.energy', 'impact.thud']);
+  });
+
+  it('whoever stands beside them, or once it is over, is flesh', () => {
+    const { sfx, say } = guard();
+    expect(ids(world(say(0, shot(5, [3, 4])))).sort()).toEqual(['impact.body', 'impact.energy', 'impact.thud']);
+    sfx.shielded = nobody;
+    expect(ids(world(say(100, shot(5, [3]))))).toEqual(['impact.body', 'impact.thud']);
+  });
+
+  it('the shield they hold up is still its plate', () => {
+    const { say } = guard(false, [pose(ME, { x: 0, z: 0 }), pose(3, { shield: RIOT }), pose(5)]);
+    expect(ids(world(say(0, shot(5, [3, 3], { z: [0, 4] }))))).toEqual(['impact.metal']);
+    expect(ids(world(say(0, { e: 'melee', s: 5, hit: 3, bl: 1 })))).toEqual(['impact.metal']);
+  });
+
+  it('on your own: yours, not placed in the world', () => {
+    const p = world(guard(true).say(0, shot(5, [ME])));
+    expect(ids(p)).toEqual(['impact.energy']);
+    expect(p[0]!.at).toBeUndefined();
+  });
+});
+
 describe('each player on a shared screen', () => {
   it('hears their own hits, said from where they stand, and nobody the other\'s', () => {
     const { sfx, say } = rig();

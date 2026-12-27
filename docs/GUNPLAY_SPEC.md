@@ -1623,8 +1623,14 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
   check has the marks in rapid fire, 15 hits a second (`hitmarks`, `hitsplit`; docs/LOOK.md).
 - **A hit under spawn protection looks like one on a raised shield** (2026-12-27; `game/hitLook.ts`, by `hitKind.ts`'s
   rule): the strike's sparks and no blood, for rounds, projectile landings and blades, in every view of a split screen.
-  Decided as the message is read, not as the round lands. The flesh sound, the flinch and the shove are as they were.
+  Decided as the message is read, not as the round lands. The sound goes with it (below); the flinch and the shove
+  are as they were.
 - Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`, `hitLook.test.ts`, `hitLookInFlight.test.ts`.
+
+**What everyone near hears** of a hit follows the same rule (`SessionAudio.strikeShield`): the face of a raised shield
+gives its plate or hide, and somebody under spawn protection (you too) a field's short crackle (`impact.energy`, 3 to
+4 dB under a hit on a body), for a round, a thrown blade, a blade in the hand and a fist alike. Flesh is heard only where
+something was hurt.
 
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
 and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised
