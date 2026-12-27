@@ -51,12 +51,13 @@ export function classPhoto(m, x0, x1, y0, y1, z, who, year, level) {
     for (let i = 0; i < n; i++) {
       const x = a + ((b - a) * (i + 0.5)) / n + r.range(-0.004, 0.004);
       const up = r.range(-0.006, 0.008);
-      const zz = z + 0.005 + k * 0.002;
+      // (Each beside the next a little further out: shoulders that overlap in one plane would flicker.)
+      const zz = z + 0.005 + k * 0.003 + ((level > 0 ? i >> 1 : i) % 2) * 0.0007;
       const coat = mix3(dark, wall, r.next() * 0.18);
       const base = Math.max(lo, y - s * 0.95);
       if (level > 0) {
-        if (i % 2 === 0) plate(m, x - s * 0.42, base, x + s * 0.42 + (b - a) / n, y + s * 0.1, zz, coat);
-        plate(m, x - s * 0.17, y + s * 0.1, x + s * 0.17, y + s * 0.62, zz + 0.001, light);
+        if (i % 2 === 0) plate(m, x - s * 0.42, base, Math.min(b, x + s * 0.42 + (b - a) / n), y + s * 0.1, zz, coat);
+        plate(m, x - s * 0.17, y + s * 0.1, x + s * 0.17, y + s * 0.62, z + 0.0065 + k * 0.003 + (i % 2) * 0.0007, light);
         continue;
       }
       poly(m, [[x - s * 0.44, base], [x + s * 0.44, base], [x + s * 0.4, y + up], [x + s * 0.15, y + s * 0.16 + up], [x - s * 0.15, y + s * 0.16 + up], [x - s * 0.4, y + up]], zz, coat);

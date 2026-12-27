@@ -1366,14 +1366,15 @@ export function trophyCaseMesh(seed, size, g, look, level) {
   }
   // The display: lining at the back and sides, its floor and two shelves.
   quadN(m, [-X + 0.05, baseH, -Z + 0.04], [X - 0.05, baseH, -Z + 0.04], [X - 0.05, h - 0.12, -Z + 0.04], [-X + 0.05, h - 0.12, -Z + 0.04], [0, 0, 1], lining);
-  box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, []);
-  box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, []);
+  box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, ['ny', 'py']);
+  box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, ['ny', 'py']);
   const shelves = [baseH, baseH + (h - baseH - 0.12) * 0.36, baseH + (h - baseH - 0.12) * 0.68];
   for (const y of shelves.slice(1)) box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []);
   // The front: a frame and glazing bars.
-  const fz = Z - 0.02;
-  for (const x of [-X + 0.03, 0, X - 0.03]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, []);
-  box(m, [-X, baseH, fz - 0.02], [X, baseH + 0.05, fz + 0.02], tone, []);
+  // (A little inside the sides' own faces: in one plane with them it would flicker.)
+  const [fz, fx] = [Z - 0.024, X - 0.034];
+  for (const x of [-fx, 0, fx]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, ['ny', 'py']);
+  box(m, [-X + 0.004, baseH, fz - 0.018], [X - 0.004, baseH + 0.05, fz + 0.018], tone, ['ny']);
   // Cups and shields on each shelf.
   for (const [si, y] of shelves.entries()) {
     const n = level === 0 ? 4 : 2;
