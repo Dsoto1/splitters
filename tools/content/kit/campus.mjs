@@ -17,6 +17,7 @@ import { woodTone } from './crate.mjs';
 import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
 import { clockFaceMesh } from './school.mjs';
+import { face, stencil, stencilWidth } from './wear.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -1990,8 +1991,35 @@ export function poolLanesMesh(seed, size, g, look, level) {
   const cols = (look.colours ?? '#d33b2c,#f2f0ea,#2a5bd7').split(',').map((c) => hex(c.trim()));
   const endC = hex(look.ends ?? '#d33b2c');
   const ropeY = h - 0.06;
+  // A pool with a shallow end (`g.ends`): its floor rises toward −x, and steps lead out there. The marks follow that floor.
+  const ends = g.ends ?? null;
+  if (ends) {
+    const mark = hex(look.mark ?? '#7a2730');
+    const { from, to, rise, steps } = ends;
+    const lay = (x0, y0, x1, y1, z0, z1, c) => quadN(m, [x0, y0 + 0.006, z0], [x1, y1 + 0.006, z0], [x1, y1 + 0.006, z1], [x0, y0 + 0.006, z1], [y0 > y1 ? 0.13 : 0, 1, 0], c);
+    const top = steps[0][0] + 0.7;
+    for (let i = 0; i < lanes; i++) {
+      const z = -Z + lw * (i + 0.5);
+      lay(from, 0, X - 2, 0, z - 0.12, z + 0.12, stripe);
+      lay(to, rise, from, 0, z - 0.12, z + 0.12, stripe);
+      lay(top, rise, to, rise, z - 0.12, z + 0.12, stripe);
+      if (level >= 2) continue;
+      lay(X - 2.5, 0.001, X - 1.5, 0.001, z - 0.5, z + 0.5, stripe);
+      const fx = X - 0.003;
+      quadN(m, [fx, 0.3, z - 0.12], [fx, 0.3, z + 0.12], [fx, h - 0.3, z + 0.12], [fx, h - 0.3, z - 0.12], [-1, 0, 0], stripe);
+      quadN(m, [fx, h - 0.75, z - 0.5], [fx, h - 0.75, z + 0.5], [fx, h - 0.55, z + 0.5], [fx, h - 0.55, z - 0.5], [-1, 0, 0], stripe);
+    }
+    // Where the floor begins to fall away, a broad band across; where it is level again, a narrow one.
+    lay(to, rise + 0.004, to + 0.3, rise + 0.004, -Z, Z, mark);
+    lay(from, 0.004, from + 0.12, 0.004, -Z, Z, mark);
+    // Every step has an edge: 6 cm of its tread, 10 cm of its rise.
+    for (const [x, y] of steps) {
+      lay(x - 0.06, y, x + 0.004, y, -Z, Z, mark);
+      quadN(m, [x + 0.004, y - 0.1, -Z], [x + 0.004, y - 0.1, Z], [x + 0.004, y + 0.006, Z], [x + 0.004, y + 0.006, -Z], [1, 0, 0], mark);
+    }
+  }
   // Lane lines on the floor: a stripe down the middle of each lane, a T near each end; targets on the end walls.
-  for (let i = 0; i < lanes; i++) {
+  for (let i = 0; i < (ends ? 0 : lanes); i++) {
     const z = -Z + lw * (i + 0.5);
     floorPoly(m, [[-X + 2, z - 0.12], [X - 2, z - 0.12], [X - 2, z + 0.12], [-X + 2, z + 0.12]], 0.005, stripe);
     if (level >= 2) continue;
@@ -2004,13 +2032,16 @@ export function poolLanesMesh(seed, size, g, look, level) {
     }
   }
   // The ropes between lanes: a square section 0.1 m across, banded in colour along x.
-  const band = level === 0 ? 0.5 : 2;
+  const band = level === 0 ? (ends ? 1 : 0.5) : 2;
   for (let i = 1; i < lanes; i++) {
     const z = -Z + lw * i;
-    const n = Math.max(2, Math.round(w / band));
+    // (With a shallow end they stop before its steps.)
+    const foot = ends ? ends.steps[0][0] + 0.1 : -X;
+    const long = X - foot;
+    const n = Math.max(2, Math.round(long / band));
     for (let k = 0; k < n; k++) {
-      const x0 = -X + (w * k) / n;
-      const x1 = -X + (w * (k + 1)) / n;
+      const x0 = foot + (long * k) / n;
+      const x1 = foot + (long * (k + 1)) / n;
       const near = Math.min(Math.abs(x0 + X), Math.abs(X - x1)) < 5;
       const c = near ? endC : cols[k % cols.length];
       const t = 0.05;
@@ -2018,6 +2049,12 @@ export function poolLanesMesh(seed, size, g, look, level) {
       quadN(m, [x0, ropeY - t, z + t], [x1, ropeY - t, z + t], [x1, ropeY + t, z + t], [x0, ropeY + t, z + t], [0, 0, 1], c);
       quadN(m, [x0, ropeY - t, z - t], [x1, ropeY - t, z - t], [x1, ropeY + t, z - t], [x0, ropeY + t, z - t], [0, 0, -1], c);
       if (level === 0) quadN(m, [x0, ropeY - t, z - t], [x1, ropeY - t, z - t], [x1, ropeY - t, z + t], [x0, ropeY - t, z + t], [0, -1, 0], scale3(c, 0.7));
+    }
+    // (Its shallow end closed, and held by a steel post on the floor.)
+    if (ends && level < 2) {
+      const steel = hex('#c9ccd0');
+      quadN(m, [foot, ropeY - 0.05, z - 0.05], [foot, ropeY - 0.05, z + 0.05], [foot, ropeY + 0.05, z + 0.05], [foot, ropeY + 0.05, z - 0.05], [-1, 0, 0], steel);
+      bar(m, [foot - 0.03, ends.rise, z], [foot - 0.03, h - 0.01, z], 0.05, steel);
     }
   }
   void seed;
@@ -2036,7 +2073,7 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * the mezzanine, the locker rooms and the pool's matches): one family of fittings, each variant a different thing
  * (`g.item`), all drawn inside the family's size [w, h, d] standing on y = 0, a wall piece's back on −z. Nothing
  * collides (the set pieces lay a block where a body should stop: a locker bank, a diving board). Our own shapes and
- * colours: no writing, no school's or maker's mark; the banner carries the game's own crest.
+ * colours: no writing but a pool's depth, no school's or maker's mark; the banner carries the game's own crest.
  *
  * Items: `lockers` (a bank of eight lockers 3.6 m long, 1.95 m tall, 0.45 m deep at the back); `dumbbells` (a two-tier
  * rack of dumbbell pairs, a plate tree); `bench_press` (a padded bench along z, uprights at −z with a loaded bar);
@@ -2046,6 +2083,7 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * facing +z); `diving_board` (a springboard along +x on its stand, its foot at −x); `banner` (a hanging banner with our
  * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back); `showers` (two
  * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside);
+ * `depth_mark` (a row of tiles in a pool's deck with its depth, read walking toward +z);
  * `wall_banner` (a cloth banner in folds on a pole at a wall, plain colours: `kit.wall.banner`).
  */
 export function fittingsMesh(seed, size, g, look, level) {
@@ -2205,6 +2243,21 @@ export function fittingsMesh(seed, size, g, look, level) {
       box(m, [cx - 0.27, 0.6, -0.4], [cx + 0.27, 0.62, 0.3], white, ['py', 'ny']);
       bar(m, [cx - 0.2, 0.55, 0.32], [cx + 0.2, 0.55, 0.32], 0.03, hex('#c9ccd0'));
       quadN(m, [cx - 0.15, 0.2, 0.204], [cx + 0.15, 0.2, 0.204], [cx + 0.15, 0.45, 0.204], [cx - 0.15, 0.45, 0.204], [0, 0, 1], hex(look.plate ?? '#4b2a84'));
+    }
+    return m;
+  }
+  if (item === 'depth_mark') {
+    // A row of glazed tiles let into the deck along the water, a word and the depth on it (`g.text`), to be read by whoever
+    // walks toward the water (+z).
+    const L = Math.min(w, 3.6) / 2;
+    const D = 0.17;
+    quadN(m, [-L, 0.006, -D], [L, 0.006, -D], [L, 0.006, D], [-L, 0.006, D], [0, 1, 0], hex(look.body ?? '#23407a'));
+    if (level === 0) for (const s of [-1, 1]) quadN(m, [-L, 0.008, s * D - 0.012], [L, 0.008, s * D - 0.012], [L, 0.008, s * D + 0.012], [-L, 0.008, s * D + 0.012], [0, 1, 0], hex(look.edge ?? '#f2f4f2'));
+    if (level < 2) {
+      const tall = 0.2;
+      const ink = hex(look.letters ?? '#f2f4f2');
+      const F = face([-stencilWidth(g.text, tall) / 2, 0.008, -tall / 2], [1, 0, 0], [0, 0, 1], [0, 1, 0], stencilWidth(g.text, tall), tall, () => ink);
+      stencil(m, F, g.text, 0, 0, tall, ink, 0, () => 1, 0);
     }
     return m;
   }
