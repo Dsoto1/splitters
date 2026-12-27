@@ -69,9 +69,9 @@ steppers. Rows out of use (47 of the presses) took no finger or mouse before and
 | Today | Now |
 |---|---|
 | **The maps** | |
-| `#map-search` | on the CHOOSE MAP line, opened by its sign `#map-find` |
+| `#map-search` | the open field on the CHOOSE MAP line |
 | `#map-filter`, `#map-filter-dialog`, `#map-sort`, `#map-cats`, `#mf-clear`, `#mf-done`; `.view-btn` | the sign `#map-filter` and its window; Order and View are chips there (`#map-sort-…`, `#map-view-…`), a mode's tick is `#map-mode-…` |
-| `#map-collection`, `#map-coll-now`, `#map-kinds`, `#map-tabs` (Mine, Favourites, Recent, Community) | the Filter window's first two parts, Collection (`#map-kind-…`) and Your lists (`#map-tab-…`) |
+| `#map-collection`, `#map-coll-now`, `#map-kinds`, `#map-tabs` (Mine, Favourites, Recent, Community) | All, Favourites and Recent over the maps (`#map-list-…`); all of them in the Filter window's first two parts, Collection (`#map-kind-…`) and Your lists (`#map-tab-…`) |
 | `#map-cards`, `.map-card`, `.card-fav` | the grid under the line; the star shows on hover, focus and when set |
 | `#arcade-map` (hidden), `#arcade-map-pick`, `#setup-sheet-toggle` | gone: the maps stand beside the setup, or over it on a phone, and nothing slides up any more |
 | `#setup-peek-start` | the slim bar at the lower edge of a phone held upright, while Start Match is out of view |
@@ -81,11 +81,11 @@ steppers. Rows out of use (47 of the presses) took no finger or mouse before and
 | `#setup-fit` | a mark on the picture, only when the setup isn't a plain fit; it opens the sheet at `#setup-fit-list` |
 | `#setup-fit-details`, `#setup-fit-list-fix-size` | gone; the fixes in the list are `#setup-fit-fix-…` |
 | **Match setup** | |
-| `#arcade-modes`, `#arcade-mode-…` | on the page behind CHANGE MODE (`#change-mode` opens `#mode-browser`): a press on a mode only looks at it, `#mode-take` takes it (below, *What Change Mode does*) |
+| `#arcade-modes`, `#arcade-mode-…` | those the map plays under the mode's name (`#setup-modes`, `#setup-mode-…`), one press each; all thirteen on the page behind ALL MODES (`#change-mode` opens `#mode-browser`): a press on a mode only looks at it, `#mode-take` takes it (below, *What Change Mode does*) |
 | `#arcade-score…`, `#arcade-minutes…`; `#setup-limits-reset` | the first row; "Back to 120 · 15 min" under it when they were set by hand |
 | `#arcade-team-count…`, `#arcade-per-team…`, `#arcade-bots…` | the row under TEAMS & PLAYERS |
 | `#setup-sizes` | the six sizes, `#setup-size-…`. `#setup-sizes-custom` is gone: with a size of one's own none is lit |
-| `#arcade-assign`, `#arcade-even` | Your team, Even teams, as chips |
+| `#arcade-assign`, `#arcade-even` | Your team, as chips; Even teams, a box on its line (on a phone held upright chips on a line of their own) |
 | `#arcade-team-stopped`, `#arcade-bots-stopped` | under the sizes, when a limit stopped a change |
 | `#arcade-team-sum`, `#arcade-team-total`, `#arcade-players-sum` | "16 SLOTS" beside the heading, 8V8 on the big picture |
 | `#arcade-bots-line` | under BOT ROSTER in Bots & AI |
@@ -277,10 +277,10 @@ The card is `#1f2839`, its picture 419 high, whole down to 60 % of that and gone
 
 ### What Change Mode does
 
-A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to CHANGE MODE):
+A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to ALL MODES, which said CHANGE MODE until 27 December):
 
 - **Looking is not taking.** A press, a tap or the arrow keys light a mode; the card says what it is. Back, Escape and a controller's B leave
-  everything as it was, the focus on CHANGE MODE and the page where it was scrolled. MATCH SETUP, Enter or A on the lit mode, and on a phone
+  everything as it was, the focus on ALL MODES and the page where it was scrolled. MATCH SETUP, Enter or A on the lit mode, and on a phone
   the slim bar take it. It opens on the setup's own mode, which can always be kept.
 - **All thirteen modes are always there**, as in the picture, also those the map picked can't play: the card says so, and which map the match
   moves to. (The pause menu's Host tab goes on by the older rule and leaves those out.)
@@ -331,6 +331,66 @@ chosen card's line 4 (its corner 22.6 × 16).
 
 The picture shows three size chips, "16 max" and Per team at its limit: that is what that device may play, so ours says what the player's own
 device holds.
+
+## Match Setup since 27 December: four things one press away
+
+The owner's choice (27 Dec 2026) from the mock-up in `2026-12-24-match-setup-hybrid/`, whose pictures are the drawing for them. Where this section and the approved pictures of 23 December
+differ, this section holds; everything else on the page is as those draw it. Pictures of the real page: `match-setup-2026-12-27/`.
+
+| What | On the page |
+|---|---|
+| 1. The player's lists and the search, over the maps | All, Favourites and Recent on CHOOSE MAP's line (`#map-list-all`, `#map-list-favs`, `#map-list-recent`), each with how many maps it would list now, after the filter and the search; then the search, an open field (`#map-search`); then the sign of the Filter window. Mine, Community, the collections, the order, and grid or list stay in that window. While Story's sectors are listed none of the three is lit and there is no search; each of them leads back to the maps. |
+| 2. The modes the map plays | A row under the mode's name (`#setup-modes`, `#setup-mode-…`), one press each, in Change Mode's order on every map. ALL MODES on the mode's own line (`#change-mode`; CHANGE MODE before) opens that page with all thirteen, what each is about and why one can't be played. One still to unlock has a padlock for its sign, says how it opens when it is pressed, and changes nothing. A map with a single mode has no row. A finger's tap picks a mode and shows no card about it, which would lie over the others (`data-tip-touch="none"`, `frontend/tooltip.ts`); the mouse, the keyboard and a controller get the card. |
+| 3. Even teams | A box on the line of Your team (`#arcade-even`), under it at the right where the two don't fit side by side. On a phone held upright two chips on a line of their own, as drawn. |
+| 4. What Start Match starts | Under 8V8 / SANDGATE who plays, how good the bots are, the score and the time: "You + 15 bots · Normal · First to 120 · 15 min"; as a spectator "You watch 16 bots"; a mission says its length. A phone held upright leaves the skill out. |
+
+**Keys:** LB and RB step All, Favourites, Recent (before: the collections, which X, the Filter window, still has); the ring goes to the first map listed, or to the list's own button where it has none. Q and E step the modes in the row's
+order. Coming into the row of modes from above or below, the ring stands on the mode picked.
+
+| Part, desktop (units of 1600 × 900) | Across | Down |
+|---|---|---|
+| CHOOSE MAP; ALL, FAVOURITES, RECENT (700 at 17.6, 0.05 em; 5 between) | 55–166; 177–248, 253–397, 402–494 | 494–531 |
+| The search (its sign from 516, its word from 541); the filter's sign | 505–715; 726–745 | 494–531; 503–521 |
+| The modes: as wide as their words ask for, 7 between, over the whole width (up to six of them at most 150 each) | 819–1517 | 279–324 |
+| Team score and Time limit; TEAMS & PLAYERS; Teams and Per team; the sizes | 819–1157, 1179–1517; 819–1517 | 344–391; 412–432; 446–493; 508–553 |
+| Your team; Even teams' box and its word | 819–1362; 1382–1517 | 570–617; 581–606 |
+| Start Match's second line (Barlow 600 at 16.5) | ends at 1452 | 743–759 |
+
+| Part, phone (390 wide, plain pixels) | Across | Down |
+|---|---|---|
+| CHOOSE MAP; the filter's sign; how many | 12–84; 305–319; 335–378 | 291–304 |
+| ALL, FAVOURITES, RECENT; the search | 12–56, 62–144, 150–210; 216–378 | 312–356 |
+| The modes: with ten five a row, 5 between, each one's sign over its name | 23–367 | 676–726, 731–781 |
+| Your team; Even teams | 23–367 | 1036–1081; 1087–1132 |
+| Start Match's second line, without the skill | 183–356 | 1224–1238 |
+
+**At other sizes:**
+
+| Size | What changes |
+|---|---|
+| Under 1024 px wide and at least 560 high, and every phone held upright | The lists and the search have a line of their own under CHOOSE MAP, without numbers; how many are listed stands at the end of CHOOSE MAP's line, as drawn. |
+| A phone on its side, a small and low window | The lists and the search stand in CHOOSE MAP's place. The modes are one line of names that scrolls sideways and fades at an end where there are more, so that the score and the time stay in view under it. |
+| The panel narrow (a window under 1024 px, to a finger under 1280) | The modes in columns, each one's sign over its name; from seven on in two rows; up to six in threes under 340 px and from 680 to 759 px. |
+| Two narrow columns, 680 to 1023 px | Start Match is higher: size and map beside its word, the rest on a line under both, over its whole width. |
+| Nine and ten modes (nine maps today) | On the desktop their names alone, without signs, on one line. |
+
+**Presses to a running match**, Start counted; each way begins on the page with Runway Nine and Team Deathmatch. The two last columns were counted by a script that pressed the real buttons of both
+pages and looked at the end whether the right match had started; the first is the mock-up's count (`2026-12-24-match-setup-hybrid/README.md`, which says how it counts):
+
+| | | Before the redesign | Until 27 December | Now |
+|---|---|---|---|---|
+| **Mouse** | another mode (Capture the Flag) | 2 | 4 | **2** |
+|  | a favourite map | 3 | 5 | **3** |
+|  | a map played lately | 3 | 5 | **3** |
+|  | a saved setup | 3 | 3 | **3** |
+| **Phone** | another mode (Capture the Flag) | 3 | 4 and a swipe | **2** |
+|  | a favourite map | 3 | 5 | **3** |
+|  | a map played lately | 3 | 5 | **3** |
+|  | a saved setup | 4 | 3 and a swipe | **3 and a swipe** |
+| **Controller** | another mode (Capture the Flag) | 6 | 7 | **7** |
+|  | a favourite map | 9 | 13 | **3** |
+|  | a map played lately | 12 | 16 | **5** |
+|  | a saved setup | 6 | 6 | **6** |
 
 ## Change Mode, phone (390 wide, plain pixels)
 
@@ -724,7 +784,7 @@ pictures once more at 03:47 UTC, on the last build with main merged in: the same
 
 On Match Setup as it stands (desktop):
 
-- **CHOOSE MAP's line** has two more signs before the count, search and filter: every map of the game is listed under it, not nine.
+- **CHOOSE MAP's line** has the player's lists, the search and the filter's sign: every map of the game is listed under it, not nine (*Match Setup since 27 December*, above).
 - **While the map just picked is on its way** its picture, name and creator stand there at once and "Loading …" in the setup's place, nothing of
   the last map; Start Match can be pressed. The setup comes back where it was scrolled, and on a phone the page keeps its length meanwhile, so
   that the tile stays under the finger.
