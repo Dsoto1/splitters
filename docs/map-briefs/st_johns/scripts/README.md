@@ -119,6 +119,7 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `course-move.mjs` | writes step 79 from the maps before step 41 and after step 42 | `node course-move.mjs <before> <after> <list out> ['{"line":[[x,y],[x,y]],…}']` | 1 s |
 | `samebag.py` | what differs between two map files, whatever the order | `python3 samebag.py a.json b.json` | 1 s |
 | `phone.sh` | draws, triangles and materials of 34 views on Low at a phone's size, map beside map | build once: `cd <tree>/packages/client && node node_modules/vite/bin/vite.js build --outDir <build>`; then `phone.sh <build> <port> <out folder> today=<map> new=<map>` | build 4 min and 1.3 GB; 8 min a map |
+| `phone-probe.mjs` | a phone's page with 64 players standing still: draws, triangles and materials of the views you name (and from all fixed starts), textures on the card, files and megabytes fetched | `PLACES=places.json VIEWS=views.json STARTS=1 node --experimental-transform-types --no-warnings phone-probe.mjs <built client> out.json [pictures' folder]`; forms at the top of the file | 2 min a map, 4 with all starts |
 
 `dist-swap.py` (used by `phone.sh`) puts another map into a finished build; `phone-table.py` lays the results side by side. The
 counts are exact; frame times from this kind of machine say nothing about a phone.
