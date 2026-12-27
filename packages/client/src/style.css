@@ -3247,6 +3247,9 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #hud.hud-compact:has(#vehicle-hp:not([hidden])) #powerups { bottom: max(166px, calc(var(--corner) + 104px)); }
 @media (max-height: 600px) {
   #hud.hud-compact #powerups { bottom: calc(var(--corner) + 42px); font-size: 12px; line-height: 14px; gap: 0; }
+  /* (A small quarter: right over the rounds, so that a line as wide as the view, a class with its ability and the class to
+     come, passes under the crosshair.) */
+  #hud.hud-quads #powerups { bottom: calc(var(--corner) + 32px); }
 }
 /* (Down, or watching: the box about your death and the one about whom you watch reach over here, and nothing of these runs for
    someone out of play.) */
