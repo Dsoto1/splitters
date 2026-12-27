@@ -19,7 +19,7 @@ import { currentFrameCap, loadRenderScale } from './game/graphicsSettings.ts';
 import { watchDisplayScale } from './game/displayScale.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
-import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, ownEntry, type ArcadeMap } from './frontend/frontEnd.ts';
+import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, ownEntry, type ArcadeMap, type Scenery } from './frontend/frontEnd.ts';
 import type { MenuScene } from './frontend/menuScene.ts';
 import { ownMapEntry } from './frontend/ownMaps.ts';
 import { suggestedBots } from './frontend/quickPlay.ts';
@@ -107,6 +107,9 @@ type Mode = 'menu' | 'editor' | 'game';
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** `p`, or nothing after `ms`: waits that must never hold the app back for long. */
 const capped = (p: Promise<unknown>, ms: number): Promise<unknown> => Promise.race([p.catch(() => undefined), wait(ms)]);
+
+/** How long Home waits for the files of the 3D scene behind it and of what draws portraits, which other pages show. */
+const SCENERY_MS = 8000;
 
 /**
  * The UI fonts, fetched alongside the engine so the first menu draws in them
@@ -403,7 +406,9 @@ class App {
       const featured = maps.find((m) => m.key === 'sandgate') ?? maps[0];
       // The menu scene and the portraits (the characters and their animation code, docs/LOADING.md "The budget") are
       // fetched alongside the engine, not in the menu's first JS.
-      const [created, , , { MenuScene }, { PortraitRenderer }] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), loadFonts(), featured && capped(featured.load(), 5000), import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
+      // Home needs neither: files that neither come nor fail (a connection gone quiet) hold it back for SCENERY_MS, no longer for ever; the pages that show them wait for them then.
+      const files = Promise.all([import('./frontend/menuScene.ts'), import('./frontend/portraits.ts')]);
+      const [created, came] = await Promise.all([createEngine($<HTMLCanvasElement>('view')), Promise.race([files, wait(SCENERY_MS)]), loadFonts(), featured && capped(featured.load(), 5000)]);
       this.engine = created.engine;
       // The render scale, owned in one place (displayScale.ts, GPT audit DS01): the setting on this screen's pixel
       // ratio under a split match's cap, applied again on every resize, pixel-ratio change and new setting.
@@ -413,8 +418,10 @@ class App {
       this.canvas = created.canvas;
       watchGlContext(created.canvas);
       if (created.note) console.info(created.note);
-      this.menuScene = new MenuScene(this.engine);
-      this.portraits = new PortraitRenderer(this.engine);
+      const make = ([{ MenuScene }, { PortraitRenderer }]: Awaited<typeof files>): Scenery => ({ scene: (this.menuScene = new MenuScene(this.engine)), portraits: (this.portraits = new PortraitRenderer(this.engine)) });
+      const live = came ? make(came) : null;
+      const scenery = live ? Promise.resolve(live) : files.then(make);
+      if (!live) void scenery.then(({ scene }) => this.mode === 'menu' && revealWhenReady(capped(scene.ready(), 2500)), () => undefined);
       setWeaponIconSource(new ModelThumbnails(this.engine));
       this.front = new FrontEnd($('menu'), maps, {
         openEditor: () => void this.openEditor(),
@@ -437,7 +444,7 @@ class App {
         mapEditKind: (key) => this.mapEditKind(key),
         editMap: (key) => void this.editMap(key),
         placeCanvas: (host) => this.placeCanvas(host),
-      }, this.menuScene, this.portraits, audio, params);
+      }, live, scenery, audio, params);
       this.engine.runRenderLoop(() => this.frame());
     })().catch((e: unknown) => {
       // (Retry on the route's panel tries again: routeGuard.ts.)
@@ -500,17 +507,17 @@ class App {
     if (after) return after();
     // Only the first visit has anything to wait for: coming back, the menu scene is already loaded.
     if (!this.ready) {
-      const shown = this.init().then(() => capped(this.menuScene!.ready(), 2500));
+      const shown = this.init().then(() => this.menuScene && capped(this.menuScene.ready(), 2500));
       revealWhenReady(shown);
-      // The start-up loading screen stays until the menu, your character and the pictures it shows first are in.
+      // The start-up loading screen stays until Home, your character and the pictures it shows first are in. (Home
+      // stands on a painting: the scene with your character goes on loading behind it, for the pages that show it.)
       const steps = [
         bootStep('the game', this.init()),
         bootStep('fonts', document.fonts ? document.fonts.ready.then(() => undefined) : Promise.resolve()),
-        bootStep('the menu', this.init().then(() => capped(this.menuScene!.ready(), 8000))),
-        bootStep('your character', this.init().then(() => capped(this.portraits!.get(this.front!.look).then(preloadImage), 8000))),
-        bootStep('characters', capped(Promise.all(Object.values(SHIPPED_PORTRAITS).map((f) => preloadImage(`${import.meta.env.BASE_URL}portraits/${f}`))), 8000)),
-        // The home screen's featured map shows its full picture; Match Setup's first cards their small ones.
-        bootStep('maps', capped(Promise.all([...['sandgate', 'canyon', 'st_johns'].map((id) => preloadImage(shippedPicture(id))), ...MAP_INDEX.filter((e) => !isUnlistedMap(e.key)).slice(0, 12).map((e) => preloadImage(shippedCardPicture(e.key)))]), 6000)),
+        bootStep('the menu', this.init().then(() => capped(preloadImage(this.front!.homeArt().src), 8000))),
+        bootStep('your character', this.init().then(() => this.portraits && capped(this.portraits.get(this.front!.look).then(preloadImage), 8000))),
+        // Home's match one press away shows its full picture; Match Setup's first cards their small ones.
+        bootStep('maps', capped(Promise.all([preloadImage(shippedPicture('sandgate')), ...MAP_INDEX.filter((e) => !isUnlistedMap(e.key)).slice(0, 12).map((e) => preloadImage(shippedCardPicture(e.key)))]), 6000)),
       ];
       void Promise.allSettled(steps).then(() => requestAnimationFrame(() => finishBoot()));
       // Once the menu is up and the page idle, fetch what Play needs (the match code and the map it opens on).
@@ -554,16 +561,31 @@ class App {
   private prefetchPlay(): void {
     void this.front?.preloadCurrentMap();
     const code = loadMatchCode();
-    void code.catch(() => undefined);
-    if (!perfOn('playpreload') || !this.front) return;
-    void Promise.all([code, this.front.preloadPlay()]).then(([m, next]) => {
+    const play = !perfOn('playpreload') || !this.front ? code : Promise.all([code, this.front.preloadPlay()]).then(([m, next]) => {
       if (!next || this.mode !== 'menu') return;
       m.prewarmSimWorker({ map: next.map, rules: next.rules });
       return m.prefetchMatchModels(next.map, next.rules).then((models) => {
         // Browser tests: what the preload did (e2e oneplay).
         if (TEST) (window as unknown as { __playPreload: unknown }).__playPreload = { map: next.key, mode: next.mode, models };
       });
-    }).catch(() => undefined);
+    });
+    void play.catch(() => undefined).then(() => this.prefetchPortraits());
+  }
+
+  /**
+   * Everyone's portrait into the browser's cache, for the pages that show them all: after what Play needs, and three at a
+   * time, so one that a page asks for itself comes before the rest. The menu gone, or one of them not coming, ends it: a
+   * page asks for what it shows whether it was fetched here or not.
+   */
+  private async prefetchPortraits(): Promise<void> {
+    const files = Object.values(SHIPPED_PORTRAITS);
+    const some = async () => {
+      for (let f = files.shift(); f && this.mode === 'menu'; f = files.shift()) {
+        const r = await fetch(`${import.meta.env.BASE_URL}portraits/${f}`, { priority: 'low' } as RequestInit);
+        await r.arrayBuffer();
+      }
+    };
+    await Promise.all([some(), some(), some()]).catch(() => (files.length = 0));
   }
 
   /**

@@ -254,10 +254,12 @@ export class CharacterLibrary {
   private loadUrl(url: string, rootUrl: string): Promise<AssetContainer> {
     // A match's characters download before its other models (loadOrder.ts).
     // A failed file is tried again (retryLoad.ts) before the body is drawn without it.
-    const byUrl = () => retrying(() => (this.order ? this.order.first((bytesIn) => LoadAssetContainerAsync(url, this.scene, { ...GLB, onProgress: (e) => e.lengthComputable && e.loaded >= e.total && bytesIn() })) : LoadAssetContainerAsync(url, this.scene, GLB)), () => !this.scene.isDisposed);
+    const again = (load: () => Promise<AssetContainer>) => retrying(load, () => !this.scene.isDisposed);
+    const byUrl = () => again(() => (this.order ? this.order.first((bytesIn) => LoadAssetContainerAsync(url, this.scene, { ...GLB, onProgress: (e) => e.lengthComputable && e.loaded >= e.total && bytesIn() })) : LoadAssetContainerAsync(url, this.scene, GLB)));
     if (!this.fetcher) return byUrl();
     return this.fetcher.get(url, 'now').then(
-      (buf) => (this.fetcher?.take(url), LoadAssetContainerAsync(new Uint8Array(buf), this.scene, { ...GLB, rootUrl })),
+      // (Its bytes are here, but what decodes its textures is fetched apart and may not have come: ktx2Workers.ts.)
+      (buf) => (this.fetcher?.take(url), again(() => LoadAssetContainerAsync(new Uint8Array(buf), this.scene, { ...GLB, rootUrl }))),
       byUrl,
     );
   }

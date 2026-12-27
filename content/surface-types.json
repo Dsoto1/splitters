@@ -24,6 +24,7 @@
     { "id": "fabric", "name": "Fabric (canvas, carpet, tents)", "ballistic": "drywall", "impact": { "decal": "hole", "debris": ["dust"], "sound": "soft" }, "footstep": "soft" },
     { "id": "plastic", "name": "Plastic", "ballistic": "drywall", "impact": { "decal": "hole", "debris": ["dust", "chips"], "sound": "hard" }, "footstep": "hard" },
     { "id": "armor", "name": "Armour plate (vaults, bulletproof glass)", "ballistic": "armor", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
+    { "id": "cast_iron", "name": "Cast iron (posts no round gets through, and none glances off)", "ballistic": "energy", "impact": { "decal": "hole", "debris": ["dust", "sparks"], "sound": "metal" }, "footstep": "metal" },
     { "id": "energy", "name": "Energy (force fields)", "ballistic": "energy", "impact": { "decal": "none", "debris": ["sparks"], "sound": "none" } }
   ],
   "guess": {

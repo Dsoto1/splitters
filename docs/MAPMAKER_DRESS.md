@@ -182,7 +182,7 @@ the upper storey drawn solid and the guides hidden for the picture.*
 
 | Word today | What it is | Stored | Where the player meets it |
 | --- | --- | --- | --- |
-| Structure theme (36), Ground theme (10) | the map's base | the map | two chips on the top bar, which open the Map card's Look |
+| Structure theme (36), Ground theme (11) | the map's base | the map | two chips on the top bar, which open the Map card's Look |
 | Style Pack (14) | the pieces that go with a look: tiles, props, gameplay pieces | nowhere (a palette filter) | the palette's picker ("This map's themes") |
 | Look (15 shipped; "My looks", up to 32 a map) | materials by role, plus a door, a glass and a facade kind | on each placed copy (`pack`) | the card's Look row; Save as my look… |
 | Materials | one role changed ("all its stone") | on the copy (`overrides.roles`) | the card's Materials rows |

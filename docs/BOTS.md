@@ -180,6 +180,8 @@ into the open shaft. And one whose way only led *past* a lift waited for it as w
 where that is the ride's far end. King of the Hill on Express Lobby (six lifts, the hills up on the mezzanines, the one map with fall damage), four three-minute
 matches: falls of over 3 m into a shaft 95 → 14, health lost in them 844 → 426, kills 398 → 413, the hills' seconds 361 → 370; waiting takes as long as before (24 and
 26 % of the time alive). Twice the patience was tried and left out: 7 falls, but the hills' seconds down to 336. `botPerches.test.ts`, "a lift that is somewhere else".
+Both lift rules together, five maps in nine rows (two seeds, three minutes each): falls into a shaft 118 → 30, kills 1,841 → 1,812; and a fast lift, which used to run
+over whoever jumped in it or stood beside it, killed nobody any more (20 of 778 deaths before, 0 of 717 after).
 
 **A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
 the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
@@ -1274,6 +1276,48 @@ laying an Inverter. Seeing an enemy's Inverter (`noteMines`) and looking at a pl
 Measured on the full scorecard (368 matches, docs/core-feel/2026-12-22-bot-own-eye/README.md): every limit held, and small,
 standard and large bots are as strong as before.
 
+## Eyes and hulls (December 2026)
+A round passes the box of an open vehicle to the riders on it (`Match.openHull`); a bot's eyes stopped at that box, its
+own ride's and the other one's. Three vehicles have boxes taller than their crews' eyes, so those crews saw nobody and
+nobody saw them. Counted from 32 directions, 8 to 38 m away, before the mend:
+
+| Vehicle | Its driver seen from the ground, standing / crouched | What its seats see |
+|---|---|---|
+| Gunship | 0 / 0 % | pilot and both door gunners 0 % |
+| Armored Rover | 0 / 0 % | driver and five passengers 0 % |
+| Troop Truck | 0 / 0 % | the two in the cab 0 %, the others all |
+| Hauler | 12 / 0 % | driver 7 % |
+| Gun Jeep | 57 / 7 % | driver and passenger 63 % of the standing, 9 % of the crouched |
+
+All other vehicles: 92 to 100 %. The five stand on 7, 5, 3, 8 and 13 maps.
+
+**The rule now:** a sight line (and the check that a round would arrive) leaves out both riders' own open hulls and no
+others: `CombatantView.hull`, set by `Match.openRide`; `PhysicsWorld.lineOfSight`, `botShotHit` and `botShotLine` take the two
+colliders. Someone behind a third vehicle stays hidden, and the Tank stays shut. Two faults beside it went with it: a rider
+with nobody to shoot at looks the way its seat faces (the Gunship's door gunners looked ahead, past the end of their own
+guns' arcs), and a bot no longer lies in wait, or goes round, for someone it is looking at (`BotBrain.inView`): it weighed an
+enemy just seen and not yet taken in as one it had lost, and in a minute and a half of Market Town 13 of 18 ambushes began
+with the enemy in full view. Tests: `botHullSight.test.ts` (17, 13 of them red on the old rules), `botNotice.test.ts`.
+
+**Whole matches,** twelve maps with such vehicles, Team Deathmatch, 16 bots, 150 s, seeds 1 and 2 on
+all and 3 and 4 on eight:
+
+| | Before | After |
+|---|---|---|
+| Drivers aboard, and how much of it they see an enemy | 3,520 s, 15 % | 3,395 s, 22 % |
+| Gunners | 698 s, 17 % | 483 s, 28 % |
+| Passengers | 360 s, 20 % | 431 s, 20 % |
+| Hits from seats, of rounds fired | 228 of 2,084 | 297 of 2,641 |
+| Kills from seats | 48 | 81 |
+| Killed aboard | 16 | 31 |
+| All kills | 1,328 | 1,348 |
+
+By map the kills go both ways (Riot Junction 171 → 150, Capitol Mall 88 → 119). Bots stood stuck longer in these matches
+(1,259 → 1,537 s), all of it on Express Lobby, which has no such vehicle; four more seeds in two modes there gave 2,498 and
+2,531 s, so that was chance. Kills on Express Lobby rose in the first seeds (93 → 114) and fell in the further ones
+(495 → 447): not explained. Bots aboard now see out and are seen: twice as many die there, nearly twice as many kill from there.
+Drivers who got out with their target near: 117 and 129, about one in three both times, so the rule for getting out stays.
+
 ## Scored choices (Bot AI Phase B)
 
 With nobody in sight, a bot chooses what to do next by score (`bots/choices.ts`, a pure function the brain feeds about
@@ -2014,6 +2058,11 @@ Saltmarsh Harbor). After 8 s with its head under it now holds jump (`upForAir`) 
 hull leaves no air it goes on along the bed until it is out from under, and beside one it keeps a body's width off the edge as it rises (one pressed
 against boards with jump held can't move sideways either). `botUpForAir.test.ts`. A body breathes at its own eyes (`Match.stepLiquid`,
 `breath.test.ts`): counted at a standard body's, a large one drowned with its head out of the water.
+**Since air comes back gradually** (2026-12-27, docs/AUDIO.md "Under water"): a bot goes by the match's own count of its air
+(`BotView.breath`), not by a clock of its own; 8 s used, it swims up, and it treads water at the top till no more than 2 s are missing (one gulp and down
+again drowned it on the second dive). It doesn't crouch or lie down where that would put its eyes under. Seven water maps, two seeds, two
+minutes each, before and after: nobody drowned in either, the most air any bot used 9.7 → 9.6 s; five maps played the very same matches,
+Norman Shores 19 → 15 kills, Primeval Park 83 → 80.
 
 **Ways out of a lake** (BED-EXITS, 2026-12-26). A body walks up 50°, the navmesh ends at about 37°: where a lake's banks lie between, no route left its bed, and a
 bot that fell in stayed there (Norman Shores). `nav/bedExits.ts` walks a body from the bed's edges straight out with the real movement as the map's links are made; where it

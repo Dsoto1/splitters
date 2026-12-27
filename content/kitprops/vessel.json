@@ -1,0 +1,129 @@
+{
+  "$comment": "Vessels (tools/content/kit/vessel.mjs; the camp and vessel kit, 2026-12-27): thrown clay with a foot and a lip, and a coopered barrel. Each has the size, the collision boxes, the bullet class and the health of the old piece it is made to take over from (docs/coordination/2026-12-27-camp-kit.md). Painted bands are plain teeth and rings of our own: no people's or maker's marks.",
+  "type": "vessel",
+  "props": [
+    {
+      "id": "kit.vessel.urn",
+      "displayName": "Clay Urn",
+      "category": "Desert City",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a wheel-thrown storage urn with a foot, a round belly, two strap handles and a turned lip; raw clay with a painted band, glazed to below the shoulder, or burnished dark. Stops a round as stone would and breaks at 25, as the old urn did."
+      },
+      "size": [0.639, 0.8, 0.639],
+      "surface": "concrete",
+      "detail": "concrete",
+      "breakable": { "health": 25, "debris": "#8a5638" },
+      "generator": {
+        "kind": "pot",
+        "segments": [24, 12, 8],
+        "profile": [[0.68, 0], [0.7, 0.03], [0.65, 0.055], [0.86, 0.13], [0.98, 0.24], [1, 0.35], [0.96, 0.47], [0.87, 0.58], [0.7, 0.69], [0.6, 0.76], [0.57, 0.82], [0.62, 0.89], [0.77, 0.955], [0.76, 1]],
+        "rows": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "middle": [[0.68, 0], [0.9, 0.15], [1, 0.35], [0.87, 0.58], [0.6, 0.76], [0.57, 0.84], [0.77, 0.955], [0.76, 1]],
+        "far": [[0.98, 0.24], [0.87, 0.58], [0.57, 0.84]],
+        "inside": [[0.65, 1], [0.54, 0.91], [0.51, 0.84], [0.52, 0.76]],
+        "band": [0.58, 0.761],
+        "rings": [0.63, 0.79],
+        "creases": [0.03],
+        "handles": [[0.86, 0.56], [0.58, 0.88], 0.18],
+        "boxes": [[-0.32, 0, -0.32, 0.32, 0.5, 0.32], [-0.25, 0.4, -0.25, 0.25, 0.8, 0.25]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 36 }],
+      "variants": [
+        { "index": 0, "name": "clay", "seed": 62001, "look": { "clay": "#a8653f", "kiln": "#c08a5c", "slip": "#dcc9a0", "paint": "#4a2a1c", "clouds": 0.55, "worn": 0.3 } },
+        { "index": 1, "name": "glazed", "seed": 62002, "look": { "clay": "#b89468", "kiln": "#9a7448", "glaze": "#2f6a58", "dip": 0.4, "clouds": 0.5, "worn": 0.45 } },
+        { "index": 2, "name": "dark", "seed": 62003, "look": { "clay": "#3f3631", "kiln": "#6a4a38", "clouds": 0.4, "slip": "#51453d", "paint": "#241e1b", "rings": true, "worn": 0.25 } }
+      ]
+    },
+    {
+      "id": "kit.vessel.urn_broken",
+      "displayName": "Broken Clay Urn",
+      "category": "Desert City",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the Clay Urn after a fall, its rim broken off in a jagged line from high on one side to low on the other, shards inside. It stands for good and collides as its walls, as the old broken urn did."
+      },
+      "size": [0.698, 0.6, 0.698],
+      "surface": "concrete",
+      "detail": "concrete",
+      "generator": {
+        "kind": "brokenpot",
+        "segments": [24, 12, 8],
+        "profile": [[0.68, 0], [0.7, 0.035], [0.66, 0.065], [0.86, 0.16], [0.97, 0.3], [1, 0.44], [0.98, 0.58], [0.93, 0.7], [0.84, 0.84], [0.72, 1.02]],
+        "rows": [1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "wall": 0.024,
+        "high": 1,
+        "low": 0.6,
+        "band": [0.579, 0.841],
+        "shards": 5,
+        "boxes": [[-0.324, 0, -0.324, 0.324, 0.1, 0.324], [-0.314, 0.1, -0.349, 0.15, 0.4, -0.15], [0.15, 0.1, -0.314, 0.349, 0.6, 0.314], [-0.349, 0.1, -0.15, -0.15, 0.373, 0.314], [-0.314, 0.1, 0.15, 0.15, 0.4, 0.349], [-0.15, 0.3, -0.342, 0.15, 0.561, -0.16], [-0.15, 0.3, 0.159, 0.15, 0.562, 0.342]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 36 }],
+      "variants": [
+        { "index": 0, "name": "clay", "seed": 62011, "look": { "clay": "#a8653f", "kiln": "#c08a5c", "slip": "#dcc9a0", "paint": "#4a2a1c", "clouds": 0.55, "edge": "#c98f63", "held": "#5a4632" } },
+        { "index": 1, "name": "glazed", "seed": 62012, "look": { "clay": "#b89468", "kiln": "#9a7448", "glaze": "#2f6a58", "dip": 0.3, "clouds": 0.5, "edge": "#d2b187", "held": "#4c4a3a" } },
+        { "index": 2, "name": "dark", "seed": 62013, "look": { "clay": "#3f3631", "kiln": "#6a4a38", "clouds": 0.4, "edge": "#8a5a42", "held": "#3a3430" } }
+      ]
+    },
+    {
+      "id": "kit.vessel.vase",
+      "displayName": "Tall Vase",
+      "category": "Desert City",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a broad-shouldered vase on a narrow foot with a wide flared mouth. Stops a round as stone would and breaks at 20, as the old vase did."
+      },
+      "size": [0.775, 0.9, 0.775],
+      "surface": "concrete",
+      "detail": "concrete",
+      "breakable": { "health": 20, "debris": "#8a5638" },
+      "generator": {
+        "kind": "pot",
+        "segments": [20, 12, 8],
+        "profile": [[0.47, 0], [0.445, 0.05], [0.79, 0.205], [0.965, 0.355], [0.985, 0.5], [0.83, 0.67], [0.69, 0.75], [0.595, 0.82], [0.635, 0.9], [0.84, 0.985]],
+        "rows": 1,
+        "sparse": [0, 1, 11, 12],
+        "lip": 2,
+        "middle": [[0.46, 0], [0.74, 0.17], [1, 0.46], [0.84, 0.67], [0.6, 0.82], [0.85, 0.97], [0.84, 1]],
+        "far": [[0.95, 0.34], [0.84, 0.67], [0.6, 0.84]],
+        "inside": [[0.75, 1], [0.58, 0.92], [0.55, 0.77]],
+        "band": [0.67, 0.821],
+        "rings": [0.7, 0.84]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 36 }],
+      "variants": [
+        { "index": 0, "name": "clay", "seed": 62021, "look": { "clay": "#9a5a3a", "kiln": "#b87f55", "slip": "#d6c39c", "paint": "#5a2f20", "clouds": 0.5, "worn": 0.3 } },
+        { "index": 1, "name": "glazed", "seed": 62022, "look": { "clay": "#a98a63", "kiln": "#8a6a46", "glaze": "#2d5877", "dip": 0.24, "clouds": 0.5, "worn": 0.4 } },
+        { "index": 2, "name": "dark", "seed": 62023, "look": { "clay": "#38322f", "kiln": "#5c4436", "clouds": 0.45, "slip": "#4a3f39", "paint": "#211c1a", "rings": true, "worn": 0.2 } }
+      ]
+    },
+    {
+      "id": "kit.vessel.barrel",
+      "displayName": "Oak Cask",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a coopered cask, sixteen staves with a seam between any two, four hoops, a head of planks set down inside the staves, a bung. The bullet class (thin metal) and the health of 40 are the old barrel's own, and it collides as the same two crossed boxes."
+      },
+      "size": [0.978, 0.9, 0.978],
+      "surface": "sheet_metal",
+      "detail": "wood",
+      "breakable": { "health": 40, "debris": "#8a5a32" },
+      "generator": {
+        "kind": "barrel",
+        "staves": 16,
+        "bends": [0, 0.36, 0.64, 1],
+        "belly": 0.16,
+        "hoops": [[0.06, 0.055], [0.27, 0.05], [0.73, 0.05], [0.94, 0.055]],
+        "planks": 6,
+        "boxes": [[-0.4, 0, -0.489, 0.4, 0.9, 0.489], [-0.489, 0, -0.3, 0.489, 0.9, 0.3]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 62031, "look": { "wood": "#a9794a", "dark": "#6b4526", "iron": "#46484a", "rust": 0.35, "wet": 0.35 } },
+        { "index": 1, "name": "dark", "seed": 62032, "look": { "wood": "#6d4a30", "dark": "#3a281c", "iron": "#38393b", "rust": 0.25, "wet": 0.5 } },
+        { "index": 2, "name": "grey", "seed": 62033, "look": { "wood": "#8f8574", "dark": "#5d5449", "iron": "#6a4a38", "rust": 0.9, "wet": 0.6 } }
+      ]
+    }
+  ]
+}

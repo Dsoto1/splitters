@@ -1,0 +1,131 @@
+{
+  "$comment": "The tomb (tools/content/kit/tomb.mjs; the camp and vessel kit, 2026-12-27): coins, a sack of them, candles, a skull. Each has the size of the old piece it is made to take over from, and nobody collides with it, as before (docs/coordination/2026-12-27-camp-kit.md). The coins carry no head, no letters and no country's mark; the candles are out.",
+  "type": "tomb",
+  "props": [
+    {
+      "id": "kit.tomb.coins",
+      "displayName": "Stacked Coins",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": { "1": "First version: three uneven stacks of plain coins and a few that slid off. Nobody collides with it." },
+      "size": [0.432, 0.3, 0.429],
+      "collide": "none",
+      "surface": "metal",
+      "detail": "metal",
+      "generator": {
+        "kind": "coins",
+        "coin": [0.068, 0.025],
+        "stacks": [[0.055, -0.06, 12], [-0.085, -0.03, 8], [0.01, 0.085, 6]],
+        "lying": [[0.147, 0.06, false], [-0.147, -0.146, false], [-0.13, 0.13, false], [0.12, 0.146, false], [-0.2155, 0.03, true], [0.147, -0.146, false], [-0.02, -0.146, false]],
+        "loose": 7
+      },
+      "lods": [{ "distance": 0 }, { "distance": 9 }, { "distance": 25 }],
+      "variants": [
+        { "index": 0, "name": "gold", "seed": 62201, "look": { "metal": "#d8a93c", "worn": "#8a6420", "mixed": "#c9c4b4" } },
+        { "index": 1, "name": "silver", "seed": 62202, "look": { "metal": "#c4c6c4", "worn": "#6e7273" } },
+        { "index": 2, "name": "copper", "seed": 62203, "look": { "metal": "#b56e43", "worn": "#5e3a26", "mixed": "#6f8f78" } }
+      ]
+    },
+    {
+      "id": "kit.tomb.coin_bag",
+      "displayName": "Burst Sack of Coins",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a sack on its side, tied at the neck, its coins run out before it. Nobody collides with it." },
+      "size": [1.543, 0.4, 0.776],
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": { "kind": "coinbag", "coin": [0.055, 0.012], "coins": 17 },
+      "lods": [{ "distance": 0 }, { "distance": 12 }, { "distance": 32 }],
+      "variants": [
+        { "index": 0, "name": "sackcloth", "seed": 62211, "look": { "cloth": "#a08660", "dirt": "#5a4630", "rope": "#7a5f3a", "metal": "#d8a93c", "worn": "#8a6420" } },
+        { "index": 1, "name": "leather", "seed": 62212, "look": { "cloth": "#6b4630", "dirt": "#38251a", "rope": "#a88d5e", "metal": "#c4c6c4", "worn": "#6e7273" } }
+      ]
+    },
+    {
+      "id": "kit.tomb.coffin",
+      "displayName": "Plank Coffin",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a coffin of boards with iron on its corners, a bevelled lid with battens across its boards, rope handles; its head lies towards -z, as the old one's. The bullet class (concrete) and the health of 40 are the old coffin's own, and it collides as the same two boxes. No cross, no name, no mark." },
+      "size": [1.059, 0.6, 1.547],
+      "surface": "concrete",
+      "detail": "wood",
+      "breakable": { "health": 40, "debris": "#5a3a24" },
+      "generator": {
+        "kind": "coffin",
+        "side": [[0.235, -0.7735], [0.5295, -0.27], [0.215, 0.7735]],
+        "panel": [0.11, 0.562],
+        "board": 0.075,
+        "battens": [-0.36, 0.06, 0.47],
+        "handles": [0.24, 0.72],
+        "boxes": [[-0.35, 0, -0.773, 0.35, 0.6, 0.773], [-0.53, 0, -0.6, 0.53, 0.6, 0.4]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 62241, "look": { "wood": "#8a6440", "dark": "#553820", "iron": "#4a4640", "rope": "#a88d5e" } },
+        { "index": 1, "name": "pine", "seed": 62242, "look": { "wood": "#b89a6c", "dark": "#8a6a44", "iron": "#5a534a", "rope": "#b49a6a" } },
+        { "index": 2, "name": "black", "seed": 62243, "look": { "wood": "#2e2a28", "dark": "#1c1917", "iron": "#8d7440", "rope": "#7a6a50" } }
+      ]
+    },
+    {
+      "id": "kit.tomb.chest",
+      "displayName": "Strongbox",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a planked chest with a round lid, iron bands over it, a hasp and a padlock, its front towards +z as the old one's. The bullet class (concrete) is the old chest's own, it doesn't break, and it collides as its whole size, as before." },
+      "size": [1.05, 0.8, 0.733],
+      "surface": "concrete",
+      "detail": "wood",
+      "generator": { "kind": "chest", "boards": 4, "staves": 8, "bands": [[0.3, 0.032, true], [0.489, 0.036, false]] },
+      "lods": [{ "distance": 0 }, { "distance": 14 }, { "distance": 40 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 62244, "look": { "wood": "#8a6440", "dark": "#523620", "iron": "#4b4d50", "rust": 0.3, "lock": "#a8853f" } },
+        { "index": 1, "name": "dark", "seed": 62245, "look": { "wood": "#5b3a26", "dark": "#33211a", "iron": "#8f7434", "rust": 0.1, "lock": "#c9a552" } },
+        { "index": 2, "name": "weathered", "seed": 62246, "look": { "wood": "#8f8574", "dark": "#5d5449", "iron": "#5a4438", "rust": 0.9, "lock": "#6f6a5c" } }
+      ]
+    },
+    {
+      "id": "kit.tomb.skull",
+      "displayName": "Old Skull",
+      "category": "Dark Dungeon",
+      "assetVersion": 1,
+      "notes": { "1": "First version: a skull without its lower jaw, resting on its teeth. Nobody collides with it." },
+      "size": [0.261, 0.2, 0.19],
+      "collide": "none",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "skull",
+        "rows": [[0, -0.078, 0.119, 0.05], [0.021, -0.098, 0.131, 0.058], [0.043, -0.112, 0.126, 0.066], [0.059, -0.121, 0.116, 0.088], [0.076, -0.127, 0.112, 0.0945], [0.093, -0.13, 0.108, 0.095], [0.11, -0.1305, 0.11, 0.095], [0.128, -0.1305, 0.113, 0.0935], [0.152, -0.122, 0.095, 0.088], [0.177, -0.1, 0.064, 0.068], [0.192, -0.066, 0.028, 0.042]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 8 }, { "distance": 22 }],
+      "variants": [
+        { "index": 0, "name": "bone", "seed": 62221, "look": { "bone": "#d9cdb0", "stain": "#7a5f40" } },
+        { "index": 1, "name": "dark", "seed": 62222, "look": { "bone": "#9a876a", "stain": "#4a3826" } }
+      ]
+    },
+    {
+      "id": "kit.tomb.candles",
+      "displayName": "Burned-down Candles",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": { "1": "First version: seven candles of uneven height in one pool of wax, their wicks out, as the old ones' were. Nobody collides with it." },
+      "size": [0.581, 0.4, 0.556],
+      "collide": "none",
+      "surface": "plastic",
+      "detail": "plastic",
+      "generator": {
+        "kind": "candles",
+        "candles": [[-0.03, -0.02, 0.066, 0.392], [0.12, 0.09, 0.058, 0.29], [-0.16, 0.09, 0.054, 0.23], [0.1, -0.14, 0.052, 0.255], [-0.13, -0.15, 0.048, 0.15], [0.21, -0.03, 0.043, 0.12], [0.0, 0.2, 0.046, 0.175]]
+      },
+      "lods": [{ "distance": 0 }, { "distance": 10 }, { "distance": 28 }],
+      "variants": [
+        { "index": 0, "name": "tallow", "seed": 62231, "look": { "wax": "#e6dcc2", "old": "#b39a6c" } },
+        { "index": 1, "name": "beeswax", "seed": 62232, "look": { "wax": "#d9a94a", "old": "#8a5f22" } },
+        { "index": 2, "name": "red", "seed": 62233, "look": { "wax": "#a83428", "old": "#5e1e18" } }
+      ]
+    }
+  ]
+}

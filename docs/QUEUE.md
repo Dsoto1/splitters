@@ -1529,6 +1529,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-27** `check/next10-20261227` (green 38e8450a, run 52156288553 on check/next10-20261227), landed alone by CI (autoland) for splitters lead.
 - **2026-12-27** `check/next9-20261227` (green 8b4bc6d0, run 52133593933 on check/next9-20261227), landed alone by CI (autoland) for splitters22 (lane B). (A creature's gun falls with it; spawn protection's rule; Overdrive's gold ring; bots with the EMP; lane A's drivers and lifts.)
 - **2026-12-27** `check/next7-20261227` (green 50588a1c, run 52126868565 on check/next7-20261227), landed alone by CI (autoland) for splitters lead.
 - **2026-12-27** `check/next6-20261227` (green 8ebf108e, run 52087706474 on check/next6-20261227), landed alone by CI (autoland) for splitters lead. (Home, the menu's first page as drawn, with three faults on a phone held sideways mended; LIST-STAYS-OPEN, a MapMaker list tapped right after typing a number shut at once.)

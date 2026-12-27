@@ -13,20 +13,21 @@ import type { GameView as View } from '../src/game/view.ts';
 // The files come from public/ on disk. `refuse`: how many more times a file is refused, as Babylon's loader says it;
 // `asked`: every request; `waits`: the pauses asked for (none is waited out).
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const onDisk = (url: string) => url.replace(/\?.*$/, '').replace(/^\//, '');
 const { refuse, asked, waits } = vi.hoisted(() => ({ refuse: new Map<string, number>(), asked: [] as string[], waits: [] as number[] }));
 vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
   const real = (await orig()) as typeof import('@babylonjs/core/Loading/sceneLoader');
   return {
     ...real,
-    LoadAssetContainerAsync: async (src: string, scene: Scene, opts: object) => {
-      const file = src.replace(/\?.*$/, '').replace(/^\//, '');
+    LoadAssetContainerAsync: async (src: string | Uint8Array, scene: Scene, opts: object) => {
+      const file = typeof src === 'string' ? onDisk(src) : 'bytes';
       asked.push(file);
       const left = refuse.get(file) ?? 0;
       if (left > 0) {
         refuse.set(file, left - 1);
         throw new RuntimeError(`Unable to load from ${file}`, ErrorCodes.SceneLoaderError);
       }
-      return real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + file)), scene, opts);
+      return real.LoadAssetContainerAsync(typeof src === 'string' ? new Uint8Array(readFileSync(PUBLIC + file)) : src, scene, opts);
     },
   };
 });
@@ -163,6 +164,15 @@ describe('a character whose model file is refused', () => {
     expect(counts().skeletons).toBe(before.skeletons + 1);
     away(a);
     expect(counts()).toEqual(before);
+  });
+
+  it('is tried again from bytes that were fetched ahead (Characters)', async () => {
+    // (What decodes its textures comes apart, content/ktx2Workers.ts: with that missing a body whose files were all here failed for good.)
+    lib.fetcher = { get: async (url: string) => readFileSync(PUBLIC + onDisk(url)), take: () => null } as never;
+    refuse.set('bytes', 1);
+    const ch = await lib.create({ look: WHOLE.id }, 'ahead').finally(() => (lib.fetcher = null));
+    expect(waits).toEqual([1500]);
+    ch.dispose();
   });
 
   it("a creature's file is tried again like any other, and forgotten when it fails: the next one asks", async () => {
