@@ -18649,17 +18649,7 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   });
   // On: one shot, one number over the bot (the pistol's 24 at 4 m), on screen.
   await page.evaluate(() => localStorage.setItem('tiletrigger.damageNumbers', '1'));
-  // The page stands still for a second as the shot goes out: a match says a hit for 8 ticks only, and what the page got
-  // too late comes merged into one snapshot (snapshotMerge.ts), which lost it ("shown [], health lost 19" on a slow page).
-  await page.evaluate(() => requestAnimationFrame(() => {
-    window.__autoInput = { buttons: 2 };
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const from = performance.now();
-      while (performance.now() - from < 1000);
-    }));
-  }));
-  const hit = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 3);
-  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  const hit = await holdUntil(page, 2, (m, _me, t) => m.actor(t.slot).health < 100, target, 3);
   // Shown, and placed over the bot by a frame (hidden until then).
   await page.waitForFunction(() => window.__dmg.placed.length > 0, null, { timeout: T(10000) }).catch(() => {});
   const nums = await page.evaluate(() => window.__dmg.added);
@@ -18667,6 +18657,28 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   // (Character stats can soften a bot's hits: the number is what its health lost.)
   const lost = await sim(page, (m, _me, t) => String(Math.round(100 - m.actor(t.slot).health)), target);
   check(hit && nums.includes(lost) && !!placed && placed.text === lost && placed.onScreen && placed.w > 0, `damage numbers (on): the pistol's hit floats its damage over the bot (shown ${JSON.stringify(nums)}, health lost ${lost}, ${JSON.stringify(placed)})`);
+  // A hit while the page stands still: the match says it for 8 ticks only, and what the page got too late comes merged
+  // into one snapshot (snapshotMerge.ts), which lost it. Dealt half a second on, with the page still for two.
+  await page.evaluate(() => (window.__dmg.added = []));
+  await sim(page, (m, me, t) => {
+    const at = { ...m.actor(t.slot).move.pos };
+    const due = m.tick + 30;
+    const step = m.step;
+    m.step = function (...a) {
+      const r = step.apply(this, a);
+      if (this.tick >= due) {
+        delete m.step;
+        this.noteDealt(me, 77, 0, at, t.slot);
+      }
+      return r;
+    };
+  }, target);
+  await page.evaluate(() => {
+    const from = performance.now();
+    while (performance.now() - from < 2000);
+  });
+  const late = await page.waitForFunction(() => window.__dmg.added.includes('77'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(late, `damage numbers (on): a hit while the page stands still shows its number after it (${JSON.stringify(await page.evaluate(() => window.__dmg.added))})`);
   // Off (the default): the next hit shows nothing once the last number has gone.
   await page.evaluate(() => localStorage.setItem('tiletrigger.damageNumbers', '0'));
   await page.waitForFunction(() => window.__cs.damageNumbers.shown().length === 0, null, { timeout: T(5000) }).catch(() => {});
