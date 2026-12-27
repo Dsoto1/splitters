@@ -1198,10 +1198,12 @@ async function mapmakerRecoveryFlow(browser) {
   };
   await openBig();
   // (Its models in: their pictures are what fills a phone.)
-  await page.waitForFunction(() => window.__editor.view.models.containers.size > 5 && window.__editor.view.scene.textures.length > 40, null, { timeout: T(30000) });
+  await page.waitForFunction(() => window.__editor.view.models.containers.size >= 20 && window.__editor.view.scene.textures.length >= 30 && window.__editor.view.scene.meshes.length > 250, null, { timeout: T(30000) });
   // What is drawn with a material or a picture that is gone: none, now or on the way back in.
-  const stale = () => page.evaluate(() => {
-    const { scene } = window.__editor.view, mats = new Set([...scene.materials, ...scene.multiMaterials]), pictures = new Set(scene.textures);
+  // (A pickup wears the material of its model's file, which stands in no list of the scene's.)
+  const stale = () => page.evaluate(async () => {
+    const { scene, models } = window.__editor.view, files = await Promise.all([...models.containers.values()].map((p) => p.catch(() => null)));
+    const mats = new Set([...scene.materials, ...scene.multiMaterials, ...files.flatMap((c) => c?.materials ?? [])]), pictures = new Set([...scene.textures, ...files.flatMap((c) => c?.textures ?? [])]);
     return scene.meshes.filter((m) => m.isEnabled() && m.material && (!mats.has(m.material) || m.material.getActiveTextures().some((x) => x.getScene() === scene && !pictures.has(x)))).map((m) => m.name);
   });
   const shown = await page.evaluate(() => {
@@ -1214,13 +1216,14 @@ async function mapmakerRecoveryFlow(browser) {
   await page.click('#ed-quit-discard', { timeout: T(3000) }).catch(() => {});
   await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(20000) });
   const cdp = await context.newCDPSession(page);
+  // (Pictures that stay: the sky's, the ground's, the icons, and the bark and rock every plant wears.)
   let left = null;
   for (let k = 0; k < 20 && left?.map !== false; k++) {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     await cdp.send('HeapProfiler.collectGarbage');
-    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, textures: window.__editor.view.scene.textures.length, models: window.__editor.view.models.containers.size, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
+    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, textures: window.__editor.view.scene.textures.length, models: window.__editor.view.models.containers.size, signs: window.__editor.view.scene.textures.filter((t) => /^ed_site_/.test(t.name)).length, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
   }
-  check(!left.map && left.meshes < shown.meshes / 4 && left.textures < shown.textures / 2 && !left.models && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory, its models and pictures too (${JSON.stringify(shown)}, now ${JSON.stringify(left)})`);
+  check(!left.map && left.meshes < shown.meshes / 4 && left.textures < shown.textures * 0.65 && !left.models && !left.signs && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory, its models and pictures too (${JSON.stringify(shown)}, now ${JSON.stringify(left)})`);
   check(await page.evaluate(() => !sessionStorage.getItem('tiletrigger.editorResume')), 'and a reload from the menu opens the menu, not MapMaker');
   await page.evaluate(() => window.__front.hooks.openEditor());
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(20000) });
