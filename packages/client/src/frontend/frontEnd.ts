@@ -1005,7 +1005,7 @@ export class FrontEnd {
       }
     }
     // (Into the modes' row it comes on the mode picked, as onto the maps on the map picked.)
-    const row = dir === 'up' || dir === 'down' ? to?.closest('.d-modes') : null;
+    const row = dir === 'up' || dir === 'down' ? to?.closest('.d-plays') : null;
     if (row && !row.contains(from)) to = row.querySelector<HTMLElement>('.on') ?? to;
     if (to) this.padFocus(to);
   }

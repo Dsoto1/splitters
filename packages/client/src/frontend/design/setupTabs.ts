@@ -181,7 +181,7 @@ function modesRow(p: SetupParts): HTMLElement[] {
   const plays = [...p.modes].sort((a, b) => modeOrder(a.mode) - modeOrder(b.mode));
   if (plays.length < 2) return [];
   // (`few`: they needn't fill the line; `names`: too many for their signs beside them on one line.)
-  const row = el('div', { class: `d-chips d-modes${plays.length <= 6 ? ' few' : plays.length > 8 ? ' names' : ''}`, id: 'setup-modes', role: 'group' }, ...plays.map((m) => {
+  const row = el('div', { class: `d-chips d-plays${plays.length <= 6 ? ' few' : plays.length > 8 ? ' names' : ''}`, id: 'setup-modes', role: 'group' }, ...plays.map((m) => {
     const short = MODE_SHORT[m.mode];
     const name = MODE_LABELS[m.mode];
     const b = el('button', { type: 'button', class: `d-chip${m.on ? ' on' : ''}${m.lock ? ' locked' : ''}`, id: `setup-mode-${m.mode.replace('core.', '')}` }, m.lock ? sign('lock') : modeSign(m.mode), short);
@@ -318,12 +318,10 @@ export function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
 
 /** Start match, and what it starts: 8v8 / Sandgate, You + 15 bots · Normal · First to 120 · 15 min. Where it can't be started (a map or mode still to unlock) the line over the foot's button says why. */
 export function startButton(f: FootParts, w: Starts, id = 'arcade-start'): HTMLButtonElement {
-  const about = el(
-    'span',
-    {},
-    el('span', { class: 'd-on' }, w.size, el('i', { textContent: '/' }), w.map),
-    el('span', { class: 'd-sum' }, `${w.who} · `, ...(w.skill ? [el('span', { class: 'd-skill', textContent: `${w.skill} · ` })] : []), w.ends.join(' · ')),
-  );
+  // (Each part stays whole: a narrow button breaks its line between two of them.)
+  const parts = [{ text: w.who }, ...(w.skill ? [{ text: w.skill, cls: 'd-skill' }] : []), ...w.ends.map((text) => ({ text }))];
+  const sum = parts.flatMap(({ text, cls = '' }: { text: string; cls?: string }, i) => (i < parts.length - 1 ? [el('span', { class: cls, textContent: `${text} ·` }), ' '] : [el('span', { class: cls, textContent: text })]));
+  const about = el('span', {}, el('span', { class: 'd-on' }, w.size, el('i', { textContent: '/' }), w.map), el('span', { class: 'd-sum' }, ...sum));
   const start = mainButton('Start match', about, f.start.press, { id, tip: f.start.tip });
   if (f.refused) {
     start.classList.add('off');

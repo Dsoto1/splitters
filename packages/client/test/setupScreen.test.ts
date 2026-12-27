@@ -87,9 +87,14 @@ it('visits to Match Setup leave nothing listening for a turned phone, and a turn
     front.go('home');
     front.go('play');
   }
-  expect(listening(media, 'change')).toBe(1);
+  // (Two follow the window: the setup of a turned phone, and how many words the search's field has room for.)
+  expect(listening(media, 'change')).toBe(2);
+  const asks = () => (view.root.querySelector('#map-search') as HTMLInputElement).placeholder;
+  expect(asks()).toBe('Search maps');
+  Object.assign(media, { matches: true });
   media.dispatchEvent(new Event('change'));
-  expect(redraw).toHaveBeenCalledTimes(1);
+  Object.assign(media, { matches: false });
+  expect([redraw.mock.calls.length, asks()]).toEqual([1, 'Search']);
   front.go('home');
   expect(listening(media, 'change')).toBe(0);
 });

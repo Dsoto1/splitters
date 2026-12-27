@@ -13,6 +13,9 @@ import { botsWords, setupFoot, setupTabs, startButton, starts, UPRIGHT, type Bes
  * fills the list of maps; the pause menu's Host tab draws the same parts its own way.
  */
 
+/** Where the search's field has room for one word (the modes a map plays stand in columns there too: menuDesign.css). */
+const BRIEF = '(max-width: 1023.98px), (max-width: 1279.98px) and (pointer: coarse)';
+
 export interface MatchSetupOptions extends HeaderOptions {
   character: { name: string; picture: Promise<string>; open(): void };
   tabs: readonly { id: SetupTab; label: string; pane: string }[];
@@ -180,9 +183,11 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
 
   // (A phone turned, a window made as narrow as one: what stands in the first tab and what stands under it change places.)
   const narrow = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
-  const hint = () => (search.placeholder = narrow?.matches ? 'Search' : 'Search maps');
+  narrow?.addEventListener('change', () => o.redraw(), { signal: o.gone });
+  const brief = typeof matchMedia === 'function' ? matchMedia(BRIEF) : null;
+  const hint = () => (search.placeholder = brief?.matches ? 'Search' : 'Search maps');
   hint();
-  narrow?.addEventListener('change', () => (hint(), o.redraw()), { signal: o.gone });
+  brief?.addEventListener('change', hint, { signal: o.gone });
 
   return {
     root,
@@ -233,7 +238,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       sheet.refresh(p, besides.about);
 
       const parts = setupTabs(p, besides, state);
-      const along = body.querySelector('.d-modes')?.scrollLeft ?? 0;
+      const along = body.querySelector('.d-plays')?.scrollLeft ?? 0;
       body.replaceChildren(
         ...o.tabs.map((t) => {
           const pane = el('div', { class: `setup-pane pane-${t.id}`, id: t.pane, role: 'tabpanel', hidden: t.id !== o.tab() }, ...parts.panes[t.id]);
@@ -249,7 +254,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         under.replaceChildren(parts.more);
         if (under.parentElement !== panel.parentElement) panel.after(under);
       } else under.remove();
-      const still = () => ((body.scrollTop = o.scroll.at()), more(), inLine(body.querySelector('.d-modes'), along));
+      const still = () => ((body.scrollTop = o.scroll.at()), more(), inLine(body.querySelector('.d-plays'), along));
       if (panel.isConnected) still();
       else requestAnimationFrame(still);
     },
