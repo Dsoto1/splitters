@@ -5,10 +5,20 @@ For lane A, who own `packages/shared/src/map/settle.ts`, from the campus session
 
 **Taken** with map format 80 (27 December 2026, lawn-edges-main.patch). Tried again there, on all 50 maps with ground of their
 own: the ground made a second time is the same; of 7,675 ways between starts, on the bots' mesh, none is lost before or after.
-202 are more than a metre longer or shorter: mostly shorter, on Diamond Park (77 of 270 by more than 5 m: into the sunken paths
-in the middle, which a person couldn't enter there without a jump either), Cinder Foundry (18) and Iron Coast (22); St.
-Jasper's by at most 2.8 m. Two equal builds with it, on Iron Maw, six walks: host and guest agree to the millimetre, no
-correction (docs/verify/2026-12-27-only-this-copy says how that was tried). Two different versions don't play together any more.
+202 are more than a metre longer or shorter (152 shorter, 50 longer). Two equal builds with it, on Iron Maw, six walks: host and
+guest agree to the millimetre, no correction (docs/verify/2026-12-27-only-this-copy says how that was tried). Two different
+versions don't play together any more.
+
+**Three maps play otherwise with it,** should their rows move in the bots' scorecard.
+
+| Map | Ways more than 5 m longer or shorter | What changes |
+|---|---|---|
+| Diamond Park | 77 of 270: 76 shorter, by up to 62 m; one longer, 6.5 m | a ditch along a floor's edge closed the sunken paths in the middle; they are ways now |
+| Cinder Foundry | 18 of 160, all shorter, by up to 19 m | a nearer way across the yard |
+| Iron Coast | 22 of 480: 3 shorter, by up to 28 m; 19 longer, by up to 16 m | nothing is closed: at two places (44.5, -41 and 33.6, -34) bots jump down the edge about 5 m further along; otherwise the search picks another way |
+
+On Diamond Park a person walking in from x 16, z -21 towards 15, -11.6 stuck in the ditch before the first step (15.1, -16.9)
+and had to jump; with it they walk through. St. Jasper's ways change by at most 2.8 m.
 
 ## What is wrong
 
