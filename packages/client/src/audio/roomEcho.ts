@@ -9,6 +9,8 @@ import type { Vec3 } from '@tiletrigger/shared';
 
 /** The two room echoes (AudioSystem's convolvers): a room, an office, a corridor; or a hall, a gym, a hangar. */
 export type RoomSize = 'small' | 'large';
+/** Every echo there is: the two rooms', and outdoors a street's and the hills' (far gunfire: audio/surroundings.ts). */
+export type EchoPlace = RoomSize | 'street' | 'hills';
 
 /**
  * A room as the probe measured it: `height`, the roof's (or the floor above's) height over the point; `span`, how far

@@ -10,6 +10,7 @@ import type { RemotePose } from './interpolation.ts';
 import { activeSoundIds } from './loopAudio.ts';
 import { shieldWearSound } from './shieldWear.ts';
 import { ExplosionVoice } from '../audio/explosionLayers.ts';
+import { FAR_TAKE_IDS, FarShots, farGunFor } from '../audio/farShots.ts';
 import { smallSplash, splashSpecOf } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -65,7 +66,7 @@ const weaponDef = (id: string) => CORE_WEAPONS[id];
 /** Shotgun pellets that each make an impact sound (the rest would only add mush). */
 const MAX_IMPACTS_PER_SHOT = 2;
 
-/** Every sound a weapon plays: its shot, its second trigger's, its reload, its pump or bolt, its own blast and hit; and a throwable's blast. */
+/** Every sound a weapon plays: its shot, near and from afar, its second trigger's, its reload, its pump or bolt, its own blast and hit; and a throwable's blast. */
 export function weaponSoundIds(): Set<string> {
   const out = new Set<string>();
   for (const def of Object.values(CORE_WEAPONS)) {
@@ -83,6 +84,8 @@ export function weaponSoundIds(): Set<string> {
   for (const id of Object.values(FOAM_SOUNDS)) out.add(id);
   for (const id of Object.values(REWIND_SOUNDS)) out.add(id);
   for (const id of Object.values(EMP_SOUNDS)) out.add(id);
+  // A firearm heard from afar (audio/farShots.ts).
+  for (const id of FAR_TAKE_IDS) out.add(id);
   out.add(BOLT_LEAP_SOUND);
   // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
   for (const id of activeSoundIds()) out.add(id);
@@ -297,6 +300,11 @@ export class SessionAudio {
    */
   roomAt: (at: Vec3) => RoomSize | null = () => null;
 
+  /** What a gun outdoors at `at` echoes off: a street's house fronts, hills, or nothing (audio/surroundings.ts, from the view's level). */
+  outsideAt: (at: Vec3) => 'open' | 'street' | 'hills' = () => 'open';
+
+  /** Everyone else's gunfire: as late, as dull and as far off as they are (audio/farShots.ts). */
+  private readonly far: FarShots;
   /** Layered explosions (audio/explosionLayers.ts): picks each blast's recordings. */
   private readonly boom = new ExplosionVoice();
   /** Small splashes heard per shooter, a stream's merged. */
@@ -314,6 +322,7 @@ export class SessionAudio {
     // (On a shared screen the first player's own sounds say where they were made too, so the other players' captions
     // tell them; with one player they are the listener's, as ever.)
     this.mine = new OwnSounds(localSlot, () => (this.seats.length ? this.myHead() : undefined));
+    this.far = new FarShots(audio, (at) => this.roomAt(at), (at) => this.outsideAt(at));
     this.wind = new WindAudio({ play: (id, o) => audio.play(id as SoundId, o), loop: (id, o) => (typeof audio.loop === 'function' ? audio.loop(id, o) : null) });
     this.announcer = new Announcer(this.voiceOut, localSlot);
     // Its lines load once the game's sounds are in, when the page is idle (never on the match's way in).
@@ -350,8 +359,9 @@ export class SessionAudio {
     }
   }
 
-  /** Every frame: the announcer says what's waiting once the last line is done. */
+  /** Every frame: the gunfire heard by now, and the announcer says what's waiting once the last line is done. */
   tick(now: number): void {
+    this.far.tick(now);
     // Wind-ups and charges (windAudio.ts): every local player's and everyone else's this frame.
     this.wind.update(this.winders);
     this.winders = [];
@@ -364,8 +374,9 @@ export class SessionAudio {
     this.audio.play(ours ? 'cue.chime' : 'cue.buzzer', { gain: 0.6 });
   }
 
-  /** A new match (or rejoining): every announcer on the screen forgets the last one's counts. */
+  /** A new match (or rejoining): every announcer on the screen forgets the last one's counts, and its gunfire is over. */
   resetAnnouncers(): void {
+    this.far.clear();
     this.announcer.reset();
     for (const s of this.seats) s.announcer?.reset();
   }
@@ -376,6 +387,7 @@ export class SessionAudio {
   }
 
   setMap(doc: MapDocument): void {
+    this.far.clear();
     this.entities = doc.entities;
     this.doc = doc;
     // Electric fences hum: the border's, and placed ones that are always on.
@@ -701,14 +713,8 @@ export class SessionAudio {
       case 'shot': {
         const shooter = local(ev.s);
         const mine = !!shooter;
-        // Own shots already played from prediction. A second trigger that launches something sounds like a launcher.
-        const altLaunch = ev.alt && getWeapon(ev.w).alt?.kind === 'projectile' && getWeapon(ev.w).alt?.ammo === 'own';
-        // A melee weapon's own barrel (the Battle Axe's blunderbuss) has its own report.
-        const own = ev.alt ? getWeapon(ev.w).view.altShot : undefined;
-        if (!mine && own) this.audio.play(own.sound as SoundId, { at: tuple(ev.from), rate: own.rate ?? 1, gain: 1.15, by: ev.s, caption: 'fire.shot' });
-        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot', ...(ev.alt ? {} : shotVoice(attachmentModsFor(getWeapon(ev.w), ev.s))), ...(ev.alt ? {} : chargeVoice(ev.c)) });
-        const cycle = getWeapon(ev.w).view.cycle;
-        if (!mine && cycle) this.audio.play(cycle.sound as SoundId, { at: tuple(ev.from), delay: cycle.at, by: ev.s, caption: 'fire.cycle' });
+        // (Own shots already played from prediction.)
+        if (!mine) this.report(ev, now);
         // A round that passes close by your head (not yours, not one that hit you) whizzes past: one per shot.
         // (A shared screen: by any local player's head but the shooter's own.)
         const by = this.whizz(ev, me, poseOf);
@@ -1092,6 +1098,39 @@ export class SessionAudio {
       case 'spawn':
         break;
     }
+  }
+
+  /** Someone else's gun going off (`now`, ms), and its pump or bolt after it: as they are heard from where they are (audio/farShots.ts). */
+  private report(ev: Extract<GameEvent, { e: 'shot' }>, now: number): void {
+    const def = getWeapon(ev.w);
+    const r = this.far.next;
+    r.x = ev.from[0];
+    r.y = ev.from[1];
+    r.z = ev.from[2];
+    r.by = ev.s;
+    r.caption = 'fire.shot';
+    r.after = 0;
+    // A melee weapon's own barrel (the Battle Axe's blunderbuss) has its own report; a second trigger that launches
+    // something sounds like a launcher.
+    const own = ev.alt ? def.view.altShot : undefined;
+    r.id = own ? own.sound : ev.alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(ev.w);
+    const mods = ev.alt ? null : attachmentModsFor(def, ev.s);
+    const charge = ev.alt ? null : chargeVoice(ev.c);
+    r.gain = own ? 1.15 : (charge?.gain ?? mods?.loud ?? 1);
+    r.rate = own ? (own.rate ?? 1) : (charge?.rate ?? 1);
+    r.muffle = !!mods?.muffled;
+    r.reach = mods?.heard ?? 1;
+    r.far = farGunFor(def, r.id);
+    this.far.shot(now);
+    const cycle = def.view.cycle;
+    if (!cycle) return;
+    r.id = cycle.sound;
+    r.caption = 'fire.cycle';
+    r.after = cycle.at;
+    r.gain = r.rate = r.reach = 1;
+    r.muffle = false;
+    r.far = null;
+    this.far.shot(now);
   }
 
   /**

@@ -3,7 +3,7 @@ import soundManifest from '../../../../content/sounds.json';
 import { SYNTH_RATE, synthesize, type SynthRecipe } from './synth.ts';
 import { versioned } from '../assetUrl.ts';
 
-import { echoShareOf, ROOM, type RoomSize } from './roomEcho.ts';
+import { echoShareOf, ROOM, type EchoPlace, type RoomSize } from './roomEcho.ts';
 import { heardAs, nearestEar, type Ear } from './ears.ts';
 
 export const SOUND_BASE = `${import.meta.env.BASE_URL}sounds/`;
@@ -41,6 +41,8 @@ const MAX_VOICES_PER_SOUND = 6;
 const MAX_VOICES = 40;
 /** Seconds a voice cut to make room fades over. */
 const STEAL_FADE = 0.015;
+/** Seconds a far shot's ring takes to give way to the same shooter's next (PlayOptions.chain). */
+const CHAIN_FADE = 0.12;
 
 /** A world copy of a gun's report longer than this (s) is let ring less the farther it is (worldTail). */
 export const WORLD_TAIL_FROM = 0.6;
@@ -66,6 +68,8 @@ interface Voice {
   own: boolean;
   /** Metres from the listener when it started (0: your own). */
   dist: number;
+  /** Whose ring it is (PlayOptions.chain), until their next one takes over. */
+  chain?: number | undefined;
   /**
    * Split screen: heard by another player (their ear's number, audio/ears.ts), with its panner and where it is in the
    * world: it is put again each frame, as the players move and turn (AudioSystem.setEars).
@@ -93,27 +97,36 @@ export interface VoiceSlot {
  * - a world sound replaces the farthest world voice of the same sound, or of any sound when every voice is in use,
  *   and is dropped instead when it is farther than all of those (a distant shot never silences a near one).
  */
-export function voiceToSteal(voices: readonly VoiceSlot[], id: string, own: boolean, dist: number): { index: number; drop: boolean } {
-  const pick = (ok: (v: VoiceSlot) => boolean, best: (a: VoiceSlot, b: VoiceSlot) => boolean): number => {
-    let at = -1;
-    for (let i = 0; i < voices.length; i++) if (ok(voices[i]!) && (at < 0 || best(voices[i]!, voices[at]!))) at = i;
-    return at;
-  };
-  const oldest = (a: VoiceSlot, b: VoiceSlot) => a.started < b.started;
-  const farthest = (a: VoiceSlot, b: VoiceSlot) => a.dist > b.dist || (a.dist === b.dist && a.started < b.started);
+export function voiceToSteal(voices: readonly VoiceSlot[], id: string, own: boolean, dist: number): Readonly<{ index: number; drop: boolean }> {
   let same = 0;
-  for (const v of voices) if (v.id === id && v.own === own) same++;
-  if (same >= MAX_VOICES_PER_SOUND) {
-    const i = own ? pick((v) => v.id === id && v.own, oldest) : pick((v) => v.id === id && !v.own, farthest);
-    if (!own && voices[i]!.dist <= dist) return { index: -1, drop: true };
-    return { index: i, drop: false };
+  // Of this sound: your oldest, or the world's farthest. Of all: the world's farthest, and the oldest.
+  let ofSame = -1;
+  let world = -1;
+  let oldest = -1;
+  for (let i = 0; i < voices.length; i++) {
+    const v = voices[i]!;
+    if (v.id === id && v.own === own) {
+      same++;
+      if (ofSame < 0 || (own ? v.started < voices[ofSame]!.started : farther(v, voices[ofSame]!))) ofSame = i;
+    }
+    if (!v.own && (world < 0 || farther(v, voices[world]!))) world = i;
+    if (oldest < 0 || v.started < voices[oldest]!.started) oldest = i;
   }
-  if (voices.length < MAX_VOICES) return { index: -1, drop: false };
-  const world = pick((v) => !v.own, farthest);
-  if (world >= 0 && (own || voices[world]!.dist > dist)) return { index: world, drop: false };
-  if (!own) return { index: -1, drop: true };
-  return { index: pick(() => true, oldest), drop: false };
+  if (same >= MAX_VOICES_PER_SOUND) return !own && voices[ofSame]!.dist <= dist ? steal(-1, true) : steal(ofSame);
+  if (voices.length < MAX_VOICES) return steal(-1);
+  if (world >= 0 && (own || voices[world]!.dist > dist)) return steal(world);
+  return own ? steal(oldest) : steal(-1, true);
 }
+
+/** voiceToSteal's answer, reused: read before the next is asked for (it is asked for every sound: nothing is allocated). */
+const STEAL = { index: -1, drop: false };
+function steal(index: number, drop = false): typeof STEAL {
+  STEAL.index = index;
+  STEAL.drop = drop;
+  return STEAL;
+}
+/** Of two world voices, whether `a` gives way before `b`: the farther, and of two as far the older. */
+const farther = (a: VoiceSlot, b: VoiceSlot): boolean => a.dist > b.dist || (a.dist === b.dist && a.started < b.started);
 
 export interface PlayOptions {
   /** World position; omit for a non-positional (first-person / UI) sound. */
@@ -149,8 +162,12 @@ export interface PlayOptions {
    * `roomEcho` hook decides (every shot, step and impact under a roof; audio/roomEcho.ts). 0: none.
    */
   echo?: number;
-  /** Which room echo `echo` goes to (default small). */
-  room?: RoomSize;
+  /** Which echo `echo` goes to (default a small room's); outdoors the street's or the hills' (audio/farShots.ts). */
+  room?: EchoPlace;
+  /** A gun's report heard whole however far it is (worldTail): a far recording is all tail. */
+  ring?: boolean;
+  /** Whose far shot this is (a player slot): it takes over from the ring of their last one, so a burst rings out once, after its last shot. */
+  chain?: number | undefined;
   /** Seconds into the recording to start from (a take whose hit comes a little in). */
   offset?: number;
   /**
@@ -161,43 +178,69 @@ export interface PlayOptions {
   heardAt?: Vec3;
 }
 
-/** The two room echoes' shapes (echoImpulse): a room's (the blasts' echo since 2026-11-29) and a hall's. */
-export const ECHO_SHAPES: Readonly<Record<RoomSize, { seconds: number; early: readonly (readonly [number, number])[]; onset: number; darken: number }>> = {
+export interface EchoShape {
+  seconds: number;
+  /** Single reflections off near walls: [ms, level]. */
+  early: readonly (readonly [number, number])[];
+  /** Seconds the diffuse tail takes to build up. */
+  onset: number;
+  /** How dull the tail is as it starts and as it dies (0: as bright as the shot, toward 1: a rumble). */
+  dark?: number;
+  darken: number;
+  /** Whole returns, thrown back by something far off: [ms, level, ms to build up, ms to die away]. */
+  returns?: readonly (readonly [number, number, number, number])[];
+  /** The diffuse tail between them. */
+  tail?: number;
+}
+
+/** The echoes' shapes (echoImpulse): a room's (the blasts' echo since 2026-11-29), a hall's, and outdoors a street's and the hills' (far gunfire). */
+export const ECHO_SHAPES: Readonly<Record<EchoPlace, EchoShape>> = {
   // Near walls: early reflections 11-53 ms, a 0.6 s tail.
   small: { seconds: 0.6, early: [[11, 0.7], [23, 0.5], [37, 0.42], [53, 0.3]], onset: 0.012, darken: 0 },
   // Far walls and a high ceiling: sparse early reflections 29-131 ms, a 1.8 s tail that loses its top end as it dies.
   large: { seconds: 1.8, early: [[29, 0.45], [47, 0.38], [71, 0.33], [97, 0.28], [131, 0.22]], onset: 0.03, darken: 0.85 },
+  // House fronts either side: a slap off the nearest, then the next ones down the street, 90-330 ms, over a thin tail.
+  street: { seconds: 1.1, early: [], onset: 0.06, dark: 0.2, darken: 0.75, returns: [[90, 1, 1, 9], [148, 0.62, 2, 13], [212, 0.45, 3, 18], [330, 0.26, 4, 26]], tail: 0.18 },
+  // Hillsides far off: one after another, 250-1,250 ms, each a dull swell, rolling into each other.
+  hills: { seconds: 2.6, early: [], onset: 0.35, dark: 0.86, darken: 0.97, returns: [[250, 0.8, 25, 70], [430, 1, 35, 95], [690, 0.7, 45, 130], [1250, 0.45, 60, 190]], tail: 0.22 },
 };
 
-/** The energy (sum of squares, one ear) of the small echo's impulse: the large one is scaled to it, so a send means as much in either room. */
+/** The energy (sum of squares, one ear) of the small echo's impulse: the others are scaled to it, so a send means as much in any of them. */
 let smallEnergy = 0;
 
 /**
- * A room echo's impulse (one buffer per room for the app, made once): early reflections and a diffuse tail,
- * stereo-decorrelated, falling 60 dB. Deterministic (a fixed seed). `room` small is the blasts' echo as it was; large
- * is a hall's, carrying the same energy (ECHO_SHAPES).
+ * An echo's impulse (one buffer per place for the app, made once): early reflections or whole returns, and a diffuse
+ * tail, stereo-decorrelated, falling 60 dB. Deterministic (a fixed seed). `place` small is the blasts' echo as it was;
+ * the others carry the same energy (ECHO_SHAPES).
  */
-export function echoImpulse(rate: number, seconds?: number, room: RoomSize = 'small'): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
-  const shape = ECHO_SHAPES[room];
+export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = 'small'): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  const shape = ECHO_SHAPES[place];
   const n = Math.round(rate * (seconds ?? shape.seconds));
   const out: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] = [new Float32Array(n), new Float32Array(n)];
-  let seed = room === 'small' ? 0x2545f491 : 0x6a09e667;
+  let seed = place === 'small' ? 0x2545f491 : 0x6a09e667;
   const rnd = () => {
     seed ^= seed << 13;
     seed ^= seed >>> 17;
     seed ^= seed << 5;
     return ((seed >>> 0) / 4294967296) * 2 - 1;
   };
+  const dark = shape.dark ?? 0;
   for (let c = 0; c < 2; c++) {
     const ch = out[c]!;
     let lp = 0;
     for (let i = 0; i < n; i++) {
       const v = rnd();
       // A hall's tail darkens as it dies (air takes the top end first): a one-pole low-pass closing over the tail.
-      const k = shape.darken * (i / n);
+      const k = dark + (shape.darken - dark) * (i / n);
       lp = lp * k + v * (1 - k);
-      const s = shape.darken ? lp / Math.sqrt(Math.max(0.05, (1 - k) / (1 + k))) : v;
-      ch[i] = s * Math.exp((-6.9 * i) / n) * 0.35 * Math.min(1, i / (rate * shape.onset));
+      const s = shape.darken ? lp / Math.sqrt(Math.max(0.01, (1 - k) / (1 + k))) : v;
+      let level = Math.exp((-6.9 * i) / n) * 0.35 * (shape.tail ?? 1) * Math.min(1, i / (rate * shape.onset));
+      if (shape.returns) {
+        // (Each a little later in one ear than in the other.)
+        const ms = (i / rate) * 1000 - c * 4;
+        for (const [at, g, rise, fall] of shape.returns) if (ms > at) level += g * 0.35 * Math.min(1, (ms - at) / rise) * Math.exp((at - ms) / fall);
+      }
+      ch[i] = s * level;
     }
     // Early reflections off the walls, a little apart in each ear.
     for (const [ms, g] of shape.early) {
@@ -205,7 +248,7 @@ export function echoImpulse(rate: number, seconds?: number, room: RoomSize = 'sm
       if (at < n) ch[at] = ch[at]! + g * (c ? -1 : 1);
     }
   }
-  if (room === 'large' && seconds === undefined) {
+  if (place !== 'small' && seconds === undefined) {
     if (!smallEnergy) {
       const [l] = echoImpulse(rate, undefined, 'small');
       for (const v of l) smallEnergy += v * v;
@@ -216,6 +259,19 @@ export function echoImpulse(rate: number, seconds?: number, room: RoomSize = 'sm
     for (const ch of out) for (let i = 0; i < n; i++) ch[i] = ch[i]! * k;
   }
   return out;
+}
+
+/** The RMS of a recording's loudest 50 ms: how loud a report sounds (a click in it, or its long tail, doesn't count). */
+export function loudest(samples: Float32Array, rate: number): number {
+  const n = Math.max(1, Math.round(rate * 0.05));
+  let sum = 0;
+  let most = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sum += samples[i]! * samples[i]!;
+    if (i >= n) sum -= samples[i - n]! * samples[i - n]!;
+    if (sum > most) most = sum;
+  }
+  return Math.sqrt(most / n);
 }
 
 /** A looping sound (AudioSystem.loop): a fire's crackle, a gas hiss, an engine, a map's ambience bed. */
@@ -240,6 +296,8 @@ export type SoundHook = (id: string, at: Vec3 | undefined, dist: number, cull: n
 
 /** Where a sound another player hears is put for the listener (heardAs), reused: read before the next is asked for. */
 const PLACE: Vec3 = { x: 0, y: 0, z: 0 };
+/** A sound played with no options. */
+const PLAIN: PlayOptions = {};
 
 /**
  * Game audio on the Web Audio API. Sound buffers are loaded once and shared by
@@ -283,15 +341,18 @@ export class AudioSystem {
   private musicVolume = 0.5;
   private announcerVolume = 1;
   private musicBus: GainNode | null = null;
-  /** The room echoes (convolvers into the master), small and large: one each for the app (audio/roomEcho.ts). */
-  private readonly echoBus: Record<RoomSize, AudioNode | null> = { small: null, large: null };
+  /** The echoes (convolvers into the master), one each for the app: a small and a large room (audio/roomEcho.ts), a street and hills (far gunfire; made when first asked for). */
+  private readonly echoBus: Record<EchoPlace, AudioNode | null> = { small: null, large: null, street: null, hills: null };
+  private readonly echoAsked = new Set<EchoPlace>();
   /**
    * Interiors (audio/roomEcho.ts): the echo a sound takes when its PlayOptions don't say, from its id and where it is
    * (undefined: yours, at the listener); null for none. Set by the match (SessionAudio); null: no echo.
    */
   roomEcho: ((id: string, at: Vec3 | undefined) => RoomSize | null) | null = null;
-  /** Sounds sent to each room echo (tests, the e2e flow). */
-  readonly echoStats: Record<RoomSize, number> = { small: 0, large: 0 };
+  /** Sounds sent to each echo (tests, the e2e flow). */
+  readonly echoStats: Record<EchoPlace, number> = { small: 0, large: 0, street: 0, hills: 0 };
+  /** How loud each sound is (`loudness`), once asked for. */
+  private readonly loud = new Map<string, number>();
   private announcerBus: GainNode | null = null;
   /** The owner's announcer lines, decoded (audio/announcer.ts loads them, with a match: not in the menu's first JS). */
   readonly voice = new Map<VoiceLine, AudioBuffer>();
@@ -323,23 +384,36 @@ export class AudioSystem {
       this.announcerBus = this.ctx.createGain();
       this.announcerBus.gain.value = this.announcerVolume;
       this.announcerBus.connect(this.master);
-      if (typeof this.ctx.createConvolver === 'function') {
-        for (const room of ['small', 'large'] as const) {
-          const conv = this.ctx.createConvolver();
-          const [l, r] = echoImpulse(this.ctx.sampleRate, undefined, room);
-          const ir = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
-          ir.copyToChannel(l, 0);
-          ir.copyToChannel(r, 1);
-          conv.normalize = false;
-          conv.buffer = ir;
-          conv.connect(this.master);
-          this.echoBus[room] = conv;
-        }
-      }
+      this.makeEcho('small');
+      this.makeEcho('large');
       void this.load();
       for (const f of this.unlockListeners.splice(0)) f();
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  private makeEcho(place: EchoPlace): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || typeof ctx.createConvolver !== 'function') return;
+    const conv = ctx.createConvolver();
+    const [l, r] = echoImpulse(ctx.sampleRate, undefined, place);
+    const ir = ctx.createBuffer(2, l.length, ctx.sampleRate);
+    ir.copyToChannel(l, 0);
+    ir.copyToChannel(r, 1);
+    conv.normalize = false;
+    conv.buffer = ir;
+    conv.connect(this.master);
+    this.echoBus[place] = conv;
+  }
+
+  /** A place's echo (null: none yet). The rooms' are there from the start; the street's and the hills' are made after the frame that first asks for one, a few ms once. */
+  private echoOf(place: EchoPlace): AudioNode | null {
+    const bus = this.echoBus[place];
+    if (!bus && this.ctx && (place === 'street' || place === 'hills') && !this.echoAsked.has(place)) {
+      this.echoAsked.add(place);
+      setTimeout(() => this.makeEcho(place), 0);
+    }
+    return bus;
   }
 
   /** Run `f` once audio is unlocked (now, if it already is): the music starts on the first click or key. */
@@ -408,6 +482,24 @@ export class AudioSystem {
   /** A sound's length in seconds (its first variant), or null if it isn't loaded. */
   duration(id: SoundId): number | null {
     return this.buffers.get(id)?.[0]?.duration ?? null;
+  }
+
+  /** How loud a sound is: its loudest 50 ms (its variants' mean) times its gain; 0 until it is loaded. */
+  loudness(id: string): number {
+    const known = this.loud.get(id);
+    if (known !== undefined) return known;
+    const list = this.buffers.get(id);
+    if (!list?.length || typeof list[0]!.getChannelData !== 'function') return 0;
+    let sum = 0;
+    for (const b of list) sum += loudest(b.getChannelData(0), b.sampleRate);
+    const v = (sum / list.length) * (SOUNDS[id]?.gain ?? 1);
+    this.loud.set(id, v);
+    return v;
+  }
+
+  /** One-shot voices in use (of MAX_VOICES). */
+  get voiceCount(): number {
+    return this.voices.length;
   }
 
   /** Number of sounds this page loads: every sound but the lazy ones, plus the lazy ones wanted. */
@@ -575,17 +667,17 @@ export class AudioSystem {
     return ear ? this.others[ear - 1]!.pos : this.earAt;
   }
 
-  play(id: SoundId, opts: PlayOptions = {}): void {
+  play(id: SoundId, opts: PlayOptions = PLAIN): void {
     const def = SOUNDS[id];
     if (!def) return;
-    const base = RANGES[def.range ?? 'mid'];
-    const range = opts.reach !== undefined && opts.reach !== 1 ? { ...base, cull: base.cull * opts.reach } : base;
+    const range = RANGES[def.range ?? 'mid'];
+    const cull = range.cull * (opts.reach ?? 1);
     const at = opts.at;
     // Sound captions are the first player's, by their own distance (a further player's own sound: from where they stand).
     const told = at ?? opts.heardAt;
     const first = told ? Math.hypot(told.x - this.earAt.x, told.y - this.earAt.y, told.z - this.earAt.z) : 0;
     // Captions hear what you would: within range, before the mixer's checks (a muted or locked context still captions).
-    this.tell(opts.caption ?? id, told, first, range.cull, opts.by);
+    this.tell(opts.caption ?? id, told, first, cull, opts.by);
     // Split screen: the player nearest to it hears it (setEars).
     const near = at && this.others.length ? nearestEar(at, this.earAt, this.others) : null;
     const dist = near ? near.dist : at ? first : 0;
@@ -593,10 +685,18 @@ export class AudioSystem {
     const master = this.master;
     const list = this.buffers.get(id);
     if (!ctx || !master || ctx.state !== 'running' || !list?.length) return;
-    if (dist > range.cull) {
+    if (dist > cull) {
       this.stats.culled++;
       return;
     }
+    // The voice limits, asked before anything is made for it: a sound that gives way costs nothing.
+    const own = !at;
+    const { index, drop } = voiceToSteal(this.voices, id, own, dist);
+    if (drop) {
+      this.stats.dropped++;
+      return;
+    }
+    if (index >= 0) this.stop(this.voices[index]!);
 
     const src = ctx.createBufferSource();
     const buffer = list[Math.floor(Math.random() * list.length)]!;
@@ -628,7 +728,7 @@ export class AudioSystem {
         distanceModel: 'inverse',
         refDistance: range.ref,
         rolloffFactor: range.rolloff,
-        maxDistance: range.cull,
+        maxDistance: cull,
         positionX: p.x,
         positionY: p.y,
         positionZ: -p.z,
@@ -647,7 +747,7 @@ export class AudioSystem {
     tail.connect(opts.announcer && this.announcerBus ? this.announcerBus : master);
     let send: GainNode | null = null;
     let echo = opts.echo ?? 0;
-    let room: RoomSize = opts.room ?? 'small';
+    let room: EchoPlace = opts.room ?? 'small';
     if (opts.echo === undefined && this.roomEcho && !opts.announcer) {
       const share = echoShareOf(id);
       const r = share > 0 ? this.roomEcho(id, told) : null;
@@ -656,7 +756,7 @@ export class AudioSystem {
         echo = ROOM.send[r] * share;
       }
     }
-    const bus = echo > 0 ? this.echoBus[room] : null;
+    const bus = echo > 0 ? this.echoOf(room) : null;
     if (bus) {
       send = ctx.createGain();
       send.gain.value = Math.min(1, echo);
@@ -665,22 +765,16 @@ export class AudioSystem {
       this.echoStats[room]++;
     }
 
-    const own = !at;
-    const steal = voiceToSteal(this.voices, id, own, dist);
-    if (steal.drop) {
-      src.disconnect();
-      tail.disconnect();
-      send?.disconnect();
-      this.stats.dropped++;
-      return;
-    }
-    if (steal.index >= 0) this.stop(this.voices[steal.index]!);
     const when = ctx.currentTime + Math.max(0, opts.delay ?? 0);
     const voice: Voice = { id, src, started: when, gain, own, dist };
     if (hearer && placed && at) {
       voice.ear = near!.ear;
       voice.panner = placed;
       voice.at = { x: at.x, y: at.y, z: at.z };
+    }
+    if (opts.chain !== undefined) {
+      for (const v of this.voices) if (v.chain === opts.chain) this.handOver(v, when);
+      voice.chain = opts.chain;
     }
     this.voices.push(voice);
     src.onended = () => {
@@ -693,9 +787,9 @@ export class AudioSystem {
     src.start(when, Math.max(0, Math.min(buffer.duration * 0.5, opts.offset ?? 0)));
     // A far world copy of a long gun report rings shorter (worldTail): faded over its last quarter, then stopped,
     // which frees its voice.
-    if (at && id.startsWith('fire.')) {
+    if (at && !opts.ring && id.startsWith('fire.')) {
       const full = buffer.duration / src.playbackRate.value;
-      const keep = worldTail(full, dist, range.cull);
+      const keep = worldTail(full, dist, cull);
       if (keep < full) {
         const g = gain.gain.value;
         gain.gain.setValueAtTime(g, when + keep * 0.75);
@@ -704,6 +798,16 @@ export class AudioSystem {
       }
     }
     this.stats.played++;
+  }
+
+  /** Its shooter fired again: a far shot's ring fades out as the new one starts (`when`). */
+  private handOver(v: Voice, when: number): void {
+    v.chain = undefined;
+    const t = Math.max(when, v.started);
+    const g = v.gain!.gain;
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0, t + CHAIN_FADE);
+    v.src.stop(t + CHAIN_FADE);
   }
 
   private stop(v: Voice): void {
