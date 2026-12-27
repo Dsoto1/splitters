@@ -1,0 +1,36 @@
+# How each part comes out again
+
+27 December 2026, St. Jasper's helper session (lane A). For the two landing candidates: a) `wip/stj-rooms-20261226` (planting, west door, camp and vessel kit), b) `wip/stj-grounds-20261226` (a, the looks, the street lamps, the lit glass, the cannon, the refectory's banners).
+
+**In short:** every part comes out with an ordinary commit on top, no history rewritten. What is only on the map comes out by laying the other steps again; tried for each, about 20 seconds.
+
+## Why the map isn't simply reverted
+
+Each step stamps the map's version, its content hash and its date into the same lines. So `git revert` of a step is clean only for the newest one; for an older one it stops in `maps/st_johns.json`. The steps are lists, and laid again with the same seeds they give the same map: all six on main's map give the branch's map exactly, but for the stamp.
+
+`SEED=<seed> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map> <copy> <list>`, one after the other, the lists in docs/map-briefs/st_johns, from the map of main as it was before the landing:
+
+| Step | Seed | List |
+|---|---|---|
+| 86, planting | 244 | `steps-86-course-planting.json` |
+| 87, west door | 245 | `steps-87-harlan-pryce-west-door.json` |
+| 88, stone | 246 | `steps-88-stone.json` |
+| 89, lawn | 247 | `steps-89-lawn.json` |
+| 90, chapel | 248 | `steps-90-chapel.json` |
+| 92, street lamps | 250 | `steps-92-street-lamps.json` |
+
+## Tried, on throwaway copies
+
+| Out | Laid again | What differs from the whole map | Loads |
+|---|---|---|---|
+| the planting | 87, 88, 89, 90, 92 | 122 things and 3 paths fewer, 24 older ones back, 3 as before | yes, no error, the two remarks it always had |
+| the west door | 86, 88, 89, 90, 92 | 81 things and 3 paths fewer, 7 back, 2 paths and one wing as before | the same |
+| the looks | 86, 87, 92 | 97 blocks and props, 11 set pieces, 3 structures and the ground wear what they wore | the same |
+| the street lamps | 86, 87, 88, 89, 90 | the 20 old lamps back in place of ours | the same |
+
+## The rest
+
+- **The west door's choice in the hall's piece** (`content/setpieces/campus.json`) may stay when the door goes: nobody uses it then.
+- **The camp and vessel kit** is one merge: `git revert -m 1 <merge>`, then `pnpm content:rebuild` for the tables and the palette's pictures. No map and no old id uses it.
+- **The cannon, the banner lamps' and globes' glass, the posts' iron, the refectory's banners** are commits of their own (54f4f80c1 with 4decec697; 6e462503b; 0d1e513af; 5816ee930). Reverted, each needs `pnpm content:rebuild` as well. In the generated files a revert can stop at a neighbour's line; the generators write them anew.
+- **The three street lamps** go only after step 92 is out of the map.
