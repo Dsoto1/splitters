@@ -1156,12 +1156,15 @@ changed (damage, spread, recoil, timing), nor the sim or the protocol; `game/sco
 
 - **Sway and breath** (as before, now data). Through a magnified optic the aim drifts in a slow figure of eight, and
   the drift moves the real aim: `sway` 0.0035 rad (0.2°), the same angle at every zoom. **Shift** (which sprints
-  otherwise; never while aiming) or a controller's sprint button holds your breath on a meter of its own, not on sprint
+  otherwise; never while aiming) or a controller's L3, for as long as it is down (it starts no sprint then; over the shoulder
+  it swaps the side instead), holds your breath on a meter of its own, not on sprint
   stamina: the drift shrinks to `swayHeld` 0.12 of its size for `breathSeconds` 3.5 s; run out and it grows to
   `swaySpent` 2.2 × until the meter is back to `readyAt` 0.5 (2 s; a full refill takes `recoverSeconds` 4 s, scoped
   or not). New: the drift's size **eases** between the three (`settle` 0.15 s) where it used to jump, which moved the
   aim by up to a quarter degree in one frame when the breath was taken and far more when it ran out; the meter's label
-  reads "Out of breath" in red while spent (steady, no blinking); a controller can hold breath.
+  reads "Out of breath" in red while spent (steady, no blinking) and names the player's own key. Every player at one
+  screen has the sway, the breath and the eye box, each their own (`game/scopeHold.ts`; until 2026-12-27 only the first
+  did).
 - **Zoom steps** on the mouse wheel while scoped (`steps`: shares of the gun's own aimed field of view; the first is
   always 1, the zoom the gun comes up at; unchanged from before, now data): Sniper Rifle 3.95× → 8.87×, Railgun
   3.13× → 7.08×, Marksman Rifle 2.19× → 5.04× (`[1, 0.45]`). The Battle Rifle's tube has one zoom (3.5×). The

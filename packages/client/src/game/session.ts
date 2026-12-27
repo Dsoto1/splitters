@@ -52,7 +52,6 @@ import {
   builtInLook,
   viewDirection,
   thirdPersonCamera,
-  angleDelta,
   type ZoneSnapshot,
   BUTTON_FIRE,
   BUTTON_MELEE,
@@ -299,7 +298,8 @@ import { Tutorial, setTutorialState } from './tutorial.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { OPTIC_IN, OPTIC_OUT, opticFrame } from './opticView.ts';
 import { holdoverFor } from './holdover.ts';
-import { EYE_BOX, SCOPE_FEEL, type EyeBox, freshBreath, freshEyeBox, stepBreath, stepEyeBox, stepZoom, swayAt, zoomSteps } from './scopeFeel.ts';
+import { stepZoom, zoomSteps } from './scopeFeel.ts';
+import { ScopeHold } from './scopeHold.ts';
 import type { GlintSource } from './scopeGlint.ts';
 import { plantHintFor } from './plantHint.ts';
 import { markerSetting } from './crosshair.ts';
@@ -1085,9 +1085,8 @@ export class GameSession {
   private lastCorrections = 0;
   private correctionsPerSec = 0;
   private bytesInAt = 0;
-  /** Scope sway state and breath (1 full). */
-  private sway = { x: 0, y: 0, t: 0 };
-  private readonly breath = freshBreath();
+  /** Your scope: its sway, your breath and its shadow (each other player here has their own: seatPlayer.ts). */
+  private readonly scopeHold = new ScopeHold();
   /** Smoothed eye height above the feet (crouching and prone lower it). */
   private eyeOffset: number | null = null;
   /** First-person roll riding a zipline (eased in and out). */
@@ -1808,29 +1807,6 @@ export class GameSession {
   private rejected = false;
 
   /**
-   * Scoped sway (scopeFeel.ts; its numbers are content/optics.json `feel`): the sights drift in a slow figure of
-   * eight, and the drift moves your real aim. Holding Shift steadies it while your breath lasts; run out and it sways
-   * harder until you've recovered. The drift's size eases between the three, so the aim never jumps.
-   */
-  private updateScopeSway(dt: number, zoomed: boolean): void {
-    stepBreath(this.breath, dt, this.input.holdingBreath, zoomed);
-    this.hud.setBreath(this.breath.level, this.breath.spent);
-    if (!zoomed) {
-      this.sway = { x: 0, y: 0, t: 0 };
-      return;
-    }
-    const amp = SCOPE_FEEL.sway * this.breath.size;
-    const at = swayAt((this.sway.t += dt));
-    const x = at.x * amp;
-    const y = at.y * amp;
-    // Apply only the change, so your own aiming adds on top.
-    this.input.yaw += x - this.sway.x;
-    this.input.pitch += y - this.sway.y;
-    this.sway.x = x;
-    this.sway.y = y;
-  }
-
-  /**
    * Sniper glints (scopeFeel.ts GLINT, scopeGlint.ts): the other players who aim through a sniper scope, as the host
    * says (PlayerSnapshot.zm, people and bots alike), seen from the camera. A host older than the field never says it:
    * nobody glints there (nothing tells such a host from one where nobody is scoped, and no glint is better than a
@@ -1848,35 +1824,6 @@ export class GameSession {
     }
     this.view.glints.update(dt, this.view.cameraPosition(), this.fov, sources);
   }
-
-  /** The scope's shadow (scopeFeel.ts EYE_BOX): where its clear picture sits on the glass, and the view it last saw. */
-  private eyeBox: EyeBox = { rx: 0, ry: 0, x: 0, y: 0 };
-  private eyeBoxLast: { yaw: number; pitch: number; ry: number; rp: number } | null = null;
-
-  /**
-   * The eye box this frame: the shadow slides with your own turning, against the gun's kick and a little with the
-   * sway, and settles when the view is steady (and while you hold your breath: the sway it follows is small then).
-   * `aimed`: the view with its recoil (prediction's aimAngles).
-   */
-  private updateEyeBox(dt: number, scoped: boolean, fov: number, aimed: { yaw: number; pitch: number } | null): void {
-    if (!scoped || !aimed) {
-      this.eyeBoxLast = null;
-      return;
-    }
-    const [ry, rp] = [aimed.yaw - this.input.yaw, aimed.pitch - this.input.pitch];
-    const last = this.eyeBoxLast;
-    // Coming up to the eye: the shadow starts off the middle and opens.
-    if (!last) this.eyeBox = freshEyeBox(reduceFlashing());
-    const turn = last ? { x: angleDelta(last.yaw, this.input.yaw) - (this.sway.x - this.swayShown.x), y: this.input.pitch - last.pitch - (this.sway.y - this.swayShown.y) } : { x: 0, y: 0 };
-    const kick = last ? { x: ry - last.ry, y: rp - last.rp } : { x: 0, y: 0 };
-    this.eyeBoxLast = { yaw: this.input.yaw, pitch: this.input.pitch, ry, rp };
-    this.swayShown = { x: this.sway.x, y: this.sway.y };
-    const calm = reduceFlashing();
-    const dir = SCOPE_FEEL.sway > 0 ? { x: this.sway.x / SCOPE_FEEL.sway, y: this.sway.y / SCOPE_FEEL.sway } : { x: 0, y: 0 };
-    const e = stepEyeBox(this.eyeBox, dt, turn, kick, fov, dir, calm);
-    this.hud.setEyeBox(e.x, e.y, (calm ? EYE_BOX.calm : EYE_BOX.normal).dark);
-  }
-  private swayShown = { x: 0, y: 0 };
 
   /**
    * Aim assist (Options → Controls, the player's strength; the host's rule caps it: game/aimAssist.ts): when an enemy
@@ -3540,7 +3487,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, shoulder: () => ({ left: this.shoulder.left, at: this.local?.shoulder, known: this.knowsShoulder }), tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), heldOverlay: () => this.held.overlay(), held: this.held, floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, shoulder: () => ({ left: this.shoulder.left, at: this.local?.shoulder, known: this.knowsShoulder }), tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.scopeHold.breath }, eyeBox: { ...this.scopeHold.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), heldOverlay: () => this.held.overlay(), held: this.held, floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -6200,8 +6147,8 @@ export class GameSession {
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, this.others.length ? shorterHalfTan(fov, this.view.viewAspect) : Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
       this.hud.setAds(this.thirdPerson ? 0 : this.adsAmount * (1 - this.opticBlend), !!weapon && !opticFor(weapon));
-      this.updateScopeSway(dt, this.scopedNow);
-      this.updateEyeBox(dt, this.scopedNow && !this.thirdPerson, fov, local.alive ? local.aimAngles(this.input.yaw, this.input.pitch) : null);
+      this.scopeHold.step(dt, this.scopedNow, this.input, this.hud);
+      this.scopeHold.stepEyeBox(dt, fov, this.scopedNow && !this.thirdPerson && local.alive ? local.aimAngles(this.input.yaw, this.input.pitch) : null, reduceFlashing(), this.input, this.hud);
       this.hud.setHealth(local.health, local.armor, local.alive);
       this.updateHoldAndWarning(local);
       // Took damage since last frame: flash, pointing at the latest shot or blast near you.

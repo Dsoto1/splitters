@@ -30174,6 +30174,26 @@ async function splitscreen11Flow(browser) {
     played.looks = played.slots.map((s) => lookBy[s] ?? null);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-portraits.png` });
     check(played.looks.length === 4 && new Set(played.looks).size === 4 && played.portraits.every((p, i) => !!p && !!played.looks[i] && p === `${played.looks[i]}.webp`), `Start match: the four play their own characters, each portrait in their own view's HUD (${JSON.stringify(played)})`);
+    // Their scopes are the first player's (docs/GUNPLAY_SPEC.md section 15): each drifts, and L3 held steadies it on a breath
+    // of their own, standing still too.
+    await holdBots(page);
+    await splitPlay(page);
+    await sim(page, (m, me, slots) => { for (const s of slots) m.holdOnSpawn(m.slots[s], 'core.sniper'); }, played.slots.slice(1));
+    const pads = (button, on, which = [0, 1, 2]) => page.evaluate(([button, on, which]) => { for (const p of which) window.__pads[p].buttons[button] = { pressed: on, touched: on, value: on ? 1 : 0 }; }, [button, on, which]);
+    const scopes = () => page.evaluate(() => window.__couch.seats.map(({ seat }, i) => {
+      const el = document.querySelectorAll('#hud')[i + 1].querySelector('#scope');
+      return { up: !el.hidden, yaw: seat.input.yaw, breath: parseInt(el.style.getPropertyValue('--breath') || '100'), says: el.querySelector('#scope-breath .hold').textContent };
+    }));
+    await pads(6, true);
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].slice(1).every((h) => !h.querySelector('#scope').hidden), null, { timeout: T(20000) }).catch(() => {});
+    const [aimed, drifted] = [await scopes(), await page.waitForFunction((was) => { const now = window.__couch.seats.map(({ seat }) => seat.input.yaw); return now.every((y, i) => Math.abs(y - was[i]) > 0.0005) && now; }, (await scopes()).map((s) => s.yaw), { timeout: T(20000) }).then(() => true, () => false)];
+    // (The third player's controller alone keeps its breath.)
+    await pads(10, true, [0, 2]);
+    await page.waitForFunction(() => [1, 3].every((i) => parseInt(document.querySelectorAll('#hud')[i].querySelector('#scope').style.getPropertyValue('--breath') || '100') < 80), null, { timeout: T(20000) }).catch(() => {});
+    const steady = await scopes();
+    await pads(10, false);
+    await pads(6, false);
+    check(aimed.every((s) => s.up && s.says === 'L3: hold breath') && drifted && steady[0].breath < 80 && steady[2].breath < 80 && steady[1].breath === 100, `three players with controllers aim Sniper Rifles: each scope drifts and names their own button, and L3 held spends the breath of the two who hold it (${JSON.stringify({ aimed, drifted, steady })})`);
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }

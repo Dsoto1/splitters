@@ -33,6 +33,7 @@ import { SEAT_COLORS } from './couch.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { holdoverFor } from './holdover.ts';
 import { opticFor } from './optics.ts';
+import { ScopeHold } from './scopeHold.ts';
 import { shorterHalfTan } from './viewsProbe.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
@@ -211,6 +212,8 @@ export class SeatPlayer {
   readonly shoulder: Shoulder;
   private tpClose = false;
   private tpAim: { yaw: number; pitch: number } | null = null;
+  /** Their scope: its sway, their breath and its shadow. */
+  readonly scopeHold = new ScopeHold();
   /** What a toggled aim lets go on: the weapon held and whether they sit (as the first player's: session.ts aimState). */
   private aimState = '';
   /** A hold to use in progress (sim/holdUse.ts): its ring runs on between snapshots by the clock. */
@@ -997,6 +1000,7 @@ export class SeatPlayer {
     // (The second trigger raises a shield, as the first player's: session.ts.)
     input.altTrigger = input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee') || (!!shieldy && !!raisableShield(local.weapon ?? undefined, shieldy));
     input.swapTriggers = !input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
+    input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
 
     view.setViewmodel(weapon);
     view.refreshOptics();
@@ -1022,6 +1026,9 @@ export class SeatPlayer {
 
     // The first player's scope (session.ts): its own reticle, and the distance marks for this view's shape.
     hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, shorterHalfTan(fov, view.viewAspect)) : [], (zoomed && opticFor(weapon!, this.slot)?.kind.reticle) || 'fine');
+    // It sways, steadies and shades as the first player's does, with their own breath.
+    this.scopeHold.step(dt, zoomed, input, hud);
+    this.scopeHold.stepEyeBox(dt, fov, zoomed && !this.thirdPerson ? local.aimAngles(input.yaw, input.pitch) : null, reduceFlashing(), input, hud);
     // Their worn shield's health and the key that plants it, as the first player's (session.ts).
     const worn = weapon?.offhand && shieldy ? weapon : shield;
     hud.setShield(worn?.guard?.health ? worn.displayName : null, this.shieldLeft ?? 100);

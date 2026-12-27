@@ -25,7 +25,7 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey, ownKey } from './keyBindings.ts';
+import { PAD_HINTS, hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
@@ -1290,11 +1290,17 @@ export class Hud {
     if (cross) setStyle(cross, 'opacity', this.optic.hidden ? opacityText(1 - amount * 1.6) : '0');
   }
 
-  /** Breath meter under the scope (spent: it has to recover before you can hold again). */
-  setBreath(breath: number, spent: boolean): void {
+  /**
+   * Breath meter under the scope (spent: it has to recover before you can hold again), with the key that holds it: this
+   * player's own, none where a controller's L3 swaps the shoulder instead (`overShoulder`: input.ts).
+   */
+  setBreath(breath: number, spent: boolean, overShoulder: boolean): void {
+    const key = this.keyOf('sprint');
+    const label = overShoulder && key === PAD_HINTS.sprint ? '' : `${key}: hold breath`;
     for (const el of [this.scope, this.optic]) {
       if (el.hidden) continue;
       el.style.setProperty('--breath', `${Math.round(breath * 100)}%`);
+      setText(el.querySelector<HTMLElement>('.hold')!, label);
       el.classList.toggle('spent', spent);
     }
   }
