@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - MapMaker: a list tapped right after typing a value stays open, and what is picked in it is saved beside the value; before, it shut at once.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
