@@ -1358,6 +1358,16 @@ export class EditorView {
     this.retiredCount = 0;
   }
 
+  /** The map is gone (EditorApp.leave): the previews of what was to be placed go too, and with them every model loaded here. */
+  dropModels(): void {
+    this.disposePieceGhost();
+    for (const n of this.entityGhost?.nodes ?? []) disposePropNode(n);
+    this.entityGhost = null;
+    if (this.propGhost) disposePropNode(this.propGhost.node);
+    this.propGhost = null;
+    this.models.clear();
+  }
+
   /**
    * The lamp of a kept marker or a preview, if it has one, leaves the lights, and comes back as it was when that is shown again.
    * Switching its node off is not enough: the clustered container (scenarioVisuals.ts) never asks whether a light is
