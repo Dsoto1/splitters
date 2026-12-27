@@ -2833,9 +2833,9 @@ export function instanceRigidParts(roots: readonly TransformNode[], scene: Scene
     src.position.y = -10000;
     src.freezeWorldMatrix();
     const copies: InstancedMesh[] = [];
-    // Where its instances are and whether they show, as a hash: the static shadow cache keeps the source (and so every
-    // copy) in its cached depth while none moves, as it kept each door's parts before (shadowCache.ts).
-    src.metadata = { instancesVersion: () => instancesHash(copies) };
+    // Its instances by name: the static shadow cache keeps the source (and so every copy) in a cascade's cached depth
+    // while none of those that stand in it moves (stillCasters.ts).
+    src.metadata = { stillCopies: copies };
     for (const m of list) {
       const inst = src.createInstance(m.name);
       copies.push(inst);
@@ -2852,18 +2852,6 @@ export function instanceRigidParts(roots: readonly TransformNode[], scene: Scene
     sources.push(src);
   }
   return sources;
-}
-
-/** A hash of instances' world matrices (to a tenth of a millimetre) and whether each is drawn. */
-export function instancesHash(copies: readonly InstancedMesh[]): number {
-  let h = 17;
-  for (const c of copies) {
-    if (c.isDisposed()) continue;
-    h = (Math.imul(h, 31) + (c.isEnabled() && c.isVisible ? 1 : 2)) | 0;
-    const w = c.getWorldMatrix().m;
-    for (let k = 0; k < 16; k++) h = (Math.imul(h, 31) + Math.round(w[k]! * 10000)) | 0;
-  }
-  return h;
 }
 
 /** A part's shape and material as a key: the same vertices, normals, UVs and triangles (hashed) and the same material. */

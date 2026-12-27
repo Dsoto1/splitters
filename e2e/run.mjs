@@ -1085,6 +1085,16 @@ async function editorFlow(browser) {
   await page.click('#ed-quit-discard');
   await page.waitForFunction(() => document.getElementById('editor').hidden && !document.getElementById('menu').hidden, null, { timeout: T(10000) });
   check(!(await page.waitForFunction((id) => !window.__editor.draftIds().includes(id), id, { timeout: T(10000) }).then(() => false, () => true)), 'Quit without saving returns to the menu and drops the draft');
+  // A match from the menu after MapMaker plays without MapMaker's page in the document, as TEST does (it stayed: ~23,000
+  // hidden elements every restyle walked, all match long); back in MapMaker it is there again, below.
+  await page.click('#nav-play');
+  await page.waitForSelector('#arcade-start', { timeout: T(30000) });
+  await page.click('#arcade-start');
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting', null, { timeout: T(60000) });
+  const inMatch = await page.evaluate(() => ({ all: document.getElementsByTagName('*').length, editor: document.getElementById('editor').getElementsByTagName('*').length }));
+  check(inMatch.editor === 0 && inMatch.all < 5000, `a match from the menu after MapMaker plays without MapMaker's page in the document (${JSON.stringify(inMatch)})`);
+  await page.evaluate(() => document.getElementById('exitmatch').click());
+  await page.waitForFunction(() => !document.getElementById('menu').hidden && !!document.getElementById('nav-mapmaker'), null, { timeout: T(20000) });
   await page.click('#nav-mapmaker');
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(15000) });
   d = await doc();
@@ -11915,7 +11925,7 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      // (The five paintings' faces begin at 15 to 23% of the picture from its left, Rio's beak first.)
+      // (The paintings' faces begin at 14 to 27% of the picture from its left, Pilot Ziggy's goggles first.)
       const art = document.querySelector('.c-art').getBoundingClientRect();
       const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
       return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
@@ -12166,6 +12176,20 @@ async function offlineFlow(browser) {
   await page.click('#map-tab-favs');
   const favOff = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
   check(favNone.cards === 0 && /No favourites yet/.test(favNone.empty) && favNone.on === 'favs' && favOff === all.length, `Favourites with none starred says so; pressed again, every map (${JSON.stringify({ favNone, favOff })})`);
+  // The same lists stand over the maps, one press each (docs/design/MENU_REDESIGN.md, "Match Setup"): each says how many it
+  // has, a map starred is on Favourites at once, and the button pressed keeps the focus.
+  await page.click('#mf-done');
+  const listsNow = () => page.evaluate(() => ({ says: [...document.querySelectorAll('#map-lists button')].map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), focus: document.activeElement?.id ?? '', filter: document.getElementById('map-filter')?.getAttribute('aria-label') }));
+  const lists0 = await listsNow();
+  const starred = lists0.cards[1];
+  await page.click(`#map-cards .map-card[data-map="${starred}"] .card-fav`);
+  await page.click('#map-list-favs');
+  const listsFavs = await listsNow();
+  await page.click(`#map-cards .map-card[data-map="${starred}"] .card-fav`);
+  await page.click('#map-list-all');
+  const lists1 = await listsNow();
+  check(lists0.says.join() === `All${all.length}*,Favourites0,Recent0` && listsFavs.says.join() === `All${all.length},Favourites1*,Recent0` && listsFavs.cards.join() === starred && listsFavs.focus === 'map-list-favs' && listsFavs.filter === 'Filter maps' && lists1.says.join() === lists0.says.join() && lists1.cards.length === all.length, `All, Favourites and Recent stand over the maps with how many each has: a star and a press list the map starred (${JSON.stringify([lists0.says, listsFavs, lists1.says])})`);
+  await openFilter();
   // The categories (one per map; shared map/categories.ts), in the Filter window: a tab lists its maps, its count on it;
   // the five counts add up to All maps'; Custom (your own and community maps) holds no built-in map.
   const catTabs = await page.$$eval('#map-cats [data-cat]', (b) => b.map((x) => x.dataset.cat));
@@ -12193,7 +12217,7 @@ async function offlineFlow(browser) {
     await page.waitForFunction((k) => document.querySelector('#map-kinds .on')?.dataset.kind === k && (k !== 'story' || document.querySelector('#map-cards .sector-row')), k, { timeout: T(10000) });
     const window_ = await page.evaluate(() => ({ n: Number(document.querySelector('#map-kinds .on small')?.textContent), now: document.querySelector('#map-kinds .on')?.textContent, tabs: !!document.getElementById('map-tabs')?.offsetParent, done: document.getElementById('mf-done')?.textContent }));
     await page.click('#mf-done');
-    return { ...window_, ...(await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: document.getElementById('map-count')?.textContent, find: !!document.getElementById('map-find')?.offsetParent, filter: !!document.getElementById('map-filter')?.offsetParent }))) };
+    return { ...window_, ...(await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: document.getElementById('map-count')?.textContent, find: !!document.getElementById('map-search')?.offsetParent, filter: !!document.getElementById('map-filter')?.offsetParent }))) };
   };
   const arenas = await kindCards('arenas');
   const arcadeK = await kindCards('arcade');
@@ -12206,8 +12230,7 @@ async function offlineFlow(browser) {
   check(kindTabs.join() === 'custom*,story,arenas,arcade,battlegrounds' && arenas.cards.length + arcadeK.cards.length + grounds.cards.length === all.length && customK.cards.length === all.length && /All/.test(customK.now ?? ''), `Collection: All · Story · Arenas · Arcade · Battlegrounds (All first); the three split every map, All holds them all (${JSON.stringify({ kindTabs, arenas: arenas.cards.length, arcade: arcadeK.cards.length, grounds: grounds.cards.length, all: all.length, now: customK.now })})`);
   check(arenas.cards.includes('sandgate') && !arenas.cards.includes('st_johns') && grounds.cards.includes('st_johns') && arcadeK.cards.includes('grid_rings') && arenas.n === arenas.cards.length && arenas.count === `${arenas.n} of ${all.length}` && arenas.tabs && arenas.find && customK.tabs, `Arenas, Arcade and Battlegrounds by the rule, their counts in the window and over the maps; Mine, Favourites, Recent, search and Filter narrow any collection (${JSON.stringify({ arenas: arenas.n, count: arenas.count, arcade: arcadeK.cards })})`);
   check(storyK.filter && !storyK.tabs && !storyK.find && storyK.done === 'Show the sectors' && rowsK.length >= 3 && rowsK.every((r) => r.maps >= 1 && r.unknown >= 1) && rowsK[0].id === 'setup-sector-jade_empire', `Story lists a row per sector: its maps, then an Unknown tile; the lists, the modes and the search step aside (${JSON.stringify(rowsK)})`);
-  // Search: a field on the heading's line, opened by its sign.
-  await page.click('#map-find');
+  // Search: a field over the maps, always there.
   await page.fill('#map-search', 'sandg');
   const found = await page.$$eval('#map-cards .map-card', (cs) => cs.map((c) => c.dataset.map));
   check(found.includes('sandgate') && found.length < 4, `searching finds the map by name (${found.join(', ')})`);
@@ -12224,24 +12247,21 @@ async function offlineFlow(browser) {
   await page.keyboard.press('Escape');
   const hint = await page.evaluate(() => { const b = document.getElementById('map-filter'); return b?.dataset.tip ?? b?.title ?? ''; });
   check(!typed.dialog && typed.value === 'f' && byKey && once === 1 && /^Filter maps.*\(F\)/.test(hint), `F opens Filter (once, not while typing in the search box), and its sign says so (${JSON.stringify({ typed, byKey, once, hint })})`);
-  // One line over the maps: Choose map, the search's and the filter's signs, how many are listed; with the search open its
-  // field too, at 1280 × 720 and on a wide screen (the owner's 1670 × 941).
+  // One line over the maps: Choose map, the player's lists with how many each has, the search, the filter's sign, at
+  // 1280 × 720 and on a wide screen (the owner's 1670 × 941).
   const sizeWas = page.viewportSize();
-  const barAt = async () => {
-    await page.click('#map-find');
-    const open = await page.evaluate(() => {
-      const els = [...document.querySelectorAll('#map-bar h4, #map-search, #map-find, #map-filter, #map-count')];
+  const barAt = () =>
+    page.evaluate(() => {
+      // (The filter's sign, not its button: that one reaches past the sign on every side, for a press.)
+      const els = [...document.querySelectorAll('#map-bar h4, #map-lists button, #map-search, #map-filter svg')];
       const middles = els.map((e) => ((r) => r.top + r.height / 2)(e.getBoundingClientRect()));
       const bar = document.getElementById('map-bar').getBoundingClientRect();
       return { width: innerWidth, n: els.length, apart: Math.round(Math.max(...middles) - Math.min(...middles)), inside: els.every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= bar.left - 1 && r.right <= bar.right + 1; }), columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
     });
-    await page.click('#map-find');
-    return open;
-  };
   const bar1280 = await barAt();
   await page.setViewportSize({ width: 1670, height: 941 });
   const bar = await barAt();
-  check([bar1280, bar].every((b) => b.n === 5 && b.apart <= 6 && b.inside && b.columns === 3), `the map list's controls are one line, every one in view, at 1280 × 720 and 1670 × 941 (three maps a row) (${JSON.stringify({ bar1280, bar })})`);
+  check([bar1280, bar].every((b) => b.n === 6 && b.apart <= 6 && b.inside && b.columns === 3), `the map list's controls are one line, every one in view, at 1280 × 720 and 1670 × 941 (three maps a row) (${JSON.stringify({ bar1280, bar })})`);
   if (sizeWas) await page.setViewportSize(sizeWas);
   // Match Setup's panel (docs/design/MENU_REDESIGN.md): four tabs; the first keeps the mode and what wins (score, time) in
   // view after taking a mode, with the sizes in one press worked out for the map; the variants stand under them; Party
@@ -12267,6 +12287,15 @@ async function offlineFlow(browser) {
     };
   });
   check(top.mode === `core.${nextMode}` && top.row === (nextMode === 'tdm' ? 'Team Deathmatch' : 'Deathmatch') && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
+  // The modes the map plays, one press each under the one picked: the one pressed is picked and lit, and keeps the focus; the
+  // Start button says at once what it starts.
+  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: window.__front.currentMap().modes.length, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
+  const modes0 = await modesNow();
+  await page.click(`#setup-mode-${nextMode === 'tdm' ? 'deathmatch' : 'tdm'}`);
+  const modes1 = await modesNow();
+  await page.click(`#setup-mode-${nextMode}`);
+  const modes2 = await modesNow();
+  check(modes0.row.length === modes0.plays && modes0.lines === 1 && modes0.row.includes(`core.${nextMode}*`) && modes1.mode !== modes0.mode && modes1.row.includes(`${modes1.mode}*`) && modes1.focus === `setup-mode-${modes1.mode.replace('core.', '')}` && modes2.mode === modes0.mode && /bots? · .* · First to \d+ · /.test(modes1.start) && modes1.start !== modes0.start, `every mode the map plays is one press away, in one line (Change Mode was open before), and Start says what it starts (${JSON.stringify([modes0, modes1.row.filter((m) => m.endsWith('*')), modes1.focus, modes1.start])})`);
   // A tab stays open across a redraw (a setting changed in it), and the tabs show their chips and cards.
   await setupTab(page, 'bots');
   const skillWas = await page.evaluate(() => {
@@ -13197,6 +13226,25 @@ async function iphoneFlow(browser) {
   await doubleTap(200, 200);
   await page.evaluate(() => new Promise((r) => setTimeout(r, 400))); // wait-ok: a double-tap zoom animates over a few hundred ms
   check((await scale()) === 1, `a double tap on the menu doesn't zoom (scale ${await scale()})`);
+  // Held upright in the app on its Home Screen: the clock lies over the window's top, the home bar over its foot. Every page begins under the one, the new ones end over the other, and nothing passes behind the clock.
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const upright = [];
+  for (const [screen, there] of [['home', '.h-nav'], ['characters', '.char-grid'], ['armory', '#armory-info'], ['story', '.t-panel'], ['play', '#arcade-start'], ['play', '#mode-browser .d-tiles'], ['options', '.options h2'], ['profile', '.profile h2'], ['online', '.online h2']]) {
+    await page.evaluate(([screen, there]) => (there.startsWith('#mode-browser') ? document.getElementById('change-mode').click() : window.__front.go(screen)), [screen, there]);
+    await page.waitForSelector(`#menu ${there}`, { state: 'attached', timeout: T(20000) });
+    upright.push(await page.evaluate((there) => {
+      const at = document.querySelector('#mode-browser[open]') ?? document.querySelector('#menu .screens > .screen');
+      const lines = (q) => [...at.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      const top = Math.min(...lines(':is(.d-head, .screen-head) :is(button, img, b, small, h2)').map((r) => Math.round(r.top)));
+      at.scrollTop = at.scrollHeight;
+      // (A link in the footer is a finger's 44 px high in a line of 42.)
+      return at.matches('.tt-design, #mode-browser') ? { there, top, foot: Math.max(...lines('.d-footer :is(span, a, button)').map((r) => Math.round(r.bottom))) - 1, clear: document.elementFromPoint(195, 24) === at } : { there, top };
+    }, there));
+  }
+  check(upright.every((u) => u.top >= 47 && u.top < 200 && (!u.foot || (u.foot > 700 && u.foot <= 844 - 34 && u.clear))) && upright.filter((u) => u.foot).length === 6, `in the app held upright every page of the menu stands between the clock and the home bar (${JSON.stringify(upright)})`);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 47, right: 47, bottom: 21 } });
+  await page.setViewportSize(IPHONE_SIDEWAYS);
 
   // A solo match: its controls, buttons and screens.
   await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=1&sim=main&leaveprompt=1`);
@@ -13459,9 +13507,9 @@ async function mobileMenus(browser) {
         const cols = cards.filter((r) => Math.abs(r.top - cards[0].top) < 2).length;
         const setup = document.getElementById('match-setup').getBoundingClientRect();
         const seen = (id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; };
-        return { cols, first: seen('setup-map-name') && seen('map-find') && seen('map-filter') && cards[0].top < innerHeight, spill: document.getElementById('map-cards').scrollWidth > document.getElementById('map-cards').clientWidth + 1, beside: setup.left >= list.right - 1, under: setup.top >= list.bottom - 1 };
+        return { cols, first: seen('setup-map-name') && seen('map-lists') && seen('map-search') && seen('map-filter') && cards[0].top < innerHeight, spill: document.getElementById('map-cards').scrollWidth > document.getElementById('map-cards').clientWidth + 1, beside: setup.left >= list.right - 1, under: setup.top >= list.bottom - 1 };
       });
-      check(grid.first && grid.cols === 3 && !grid.spill && start && (upright ? grid.under : grid.beside), `${label}: Pick a map shows the map picked and the maps under it, three a row, search and filter over them, the setup ${upright ? 'under' : 'beside'} them, and Start match (${JSON.stringify({ ...grid, start })})`);
+      check(grid.first && grid.cols === 3 && !grid.spill && start && (upright ? grid.under : grid.beside), `${label}: Pick a map shows the map picked and the maps under it, three a row, the lists, the search and the filter over them, the setup ${upright ? 'under' : 'beside'} them, and Start match (${JSON.stringify({ ...grid, start })})`);
       const other = await page.$$eval('#map-cards .map-card:not(.on)', (cs) => cs[0]?.dataset.map);
       await page.tap(`#map-cards .map-card[data-map="${other}"]`);
       const picked = await page.waitForFunction((k) => window.__front.setup.map === k && document.querySelector(`#map-cards .map-card[data-map="${k}"]`)?.classList.contains('on') && document.getElementById('setup-map-name').textContent === document.querySelector(`#map-cards .map-card[data-map="${k}"] b`).textContent && !!document.getElementById('change-mode'), other, { timeout: T(20000) }).then(() => true, () => false);
@@ -13485,8 +13533,23 @@ async function mobileMenus(browser) {
         check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
       } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
-      // A finger pulled to the right over the maps: the browser's own way back, which the page refuses.
-      check(await pullStays(page, '#map-cards'), `${label}: a finger pulled to the right over the maps doesn't leave the game`);
+      // A finger pulled to the right over the maps, or over the line of modes at its first: the browser's own way back, which the page refuses.
+      const stays = [await pullStays(page, '#map-cards'), await pullStays(page, '#setup-modes')];
+      check(stays.every(Boolean), `${label}: a finger pulled to the right over the maps or the modes doesn't leave the game (${stays.join(', ')})`);
+      // (By where a finger is taken: the name under the modes answers above its letters too, so the two share the room between them.)
+      const short = await page.evaluate(() => {
+        const takes = (e) => {
+          e.scrollIntoView({ block: 'center', inline: 'center' });
+          const r = e.getBoundingClientRect();
+          const mine = (d) => e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + d));
+          let [up, down] = [0, 0];
+          while (up < 40 && mine(-up - 1)) up++;
+          while (down < 40 && mine(down + 1)) down++;
+          return mine(0) ? up + down + 1 : 0;
+        };
+        return [...document.querySelectorAll('#setup-modes button, #setup-modes + .d-pair :is([role="note"], button)')].map((e) => [e.id || e.textContent, takes(e)]).filter(([, n]) => n < 40);
+      });
+      check(short.length === 0, `${label}: the modes, the names under them and their steppers each take 40 px of a finger's height (${JSON.stringify(short)})`);
       // Character Select (frontend/design/collection.ts): upright a page that scrolls as a whole, on its side two columns beside each other.
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
@@ -16742,6 +16805,17 @@ async function teamsFlow(browser) {
   await page.click('#nav-play');
   await until(async () => (await setupSides(page)).map((t) => t.size).join('v') === '2v2v2v2v2v2v12', T(30000));
   // Bots & AI tab → your bots: a built-in set (Knights vs Space Crew: knights on the first team, the space crew on the second).
+  await setupTab(page, 'bots');
+  await page.click('#arcade-botset');
+  await page.waitForSelector('#bot-manager', { timeout: T(5000) });
+  // (The keys stay with the window: on the set it was started from, and after a press on its empty ground. Lost to the page, Esc left Match Setup with the window still standing.)
+  await page.focus('#bm-from');
+  await page.selectOption('#bm-from', 'p:knights_vs_space');
+  const keys = await page.evaluate(() => document.activeElement?.id);
+  await page.click('#bot-manager .bm-panel', { position: { x: 5, y: 5 } });
+  await page.keyboard.press('Escape');
+  const escaped = await page.evaluate(() => ({ window: !!document.getElementById('bot-manager'), setup: !!document.getElementById('arcade-start') }));
+  check(keys === 'bm-from' && !escaped.window && escaped.setup, `the Bots window keeps the keys, and Esc closes it alone (${keys}, ${JSON.stringify(escaped)})`);
   await setupTab(page, 'bots');
   await page.click('#arcade-botset');
   await page.waitForSelector('#bot-manager', { timeout: T(5000) });
@@ -30199,6 +30273,43 @@ async function splitscreen11Flow(browser) {
     played.looks = played.slots.map((s) => lookBy[s] ?? null);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-portraits.png` });
     check(played.looks.length === 4 && new Set(played.looks).size === 4 && played.portraits.every((p, i) => !!p && !!played.looks[i] && p === `${played.looks[i]}.webp`), `Start match: the four play their own characters, each portrait in their own view's HUD (${JSON.stringify(played)})`);
+    // Their scopes are the first player's (docs/GUNPLAY_SPEC.md section 15): each drifts, and L3 held steadies it on a breath
+    // of their own, standing still too.
+    await holdBots(page);
+    await splitPlay(page);
+    await sim(page, (m, me, slots) => { for (const s of slots) m.holdOnSpawn(m.slots[s], 'core.sniper'); }, played.slots.slice(1));
+    const pads = (button, on, which = [0, 1, 2]) => page.evaluate(([button, on, which]) => { for (const p of which) window.__pads[p].buttons[button] = { pressed: on, touched: on, value: on ? 1 : 0 }; }, [button, on, which]);
+    const scopes = () => page.evaluate(() => window.__couch.seats.map(({ seat }, i) => {
+      const el = document.querySelectorAll('#hud')[i + 1].querySelector('#scope');
+      return { up: !el.hidden, yaw: seat.input.yaw, breath: parseInt(el.style.getPropertyValue('--breath') || '100'), says: el.querySelector('#scope-breath .hold').textContent };
+    }));
+    await pads(6, true);
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].slice(1).every((h) => !h.querySelector('#scope').hidden), null, { timeout: T(20000) }).catch(() => {});
+    const [aimed, drifted] = [await scopes(), await page.waitForFunction((was) => { const now = window.__couch.seats.map(({ seat }) => seat.input.yaw); return now.every((y, i) => Math.abs(y - was[i]) > 0.0005) && now; }, (await scopes()).map((s) => s.yaw), { timeout: T(20000) }).then(() => true, () => false)];
+    // (The third player's controller alone keeps its breath.)
+    await pads(10, true, [0, 2]);
+    await page.waitForFunction(() => [1, 3].every((i) => parseInt(document.querySelectorAll('#hud')[i].querySelector('#scope').style.getPropertyValue('--breath') || '100') < 80), null, { timeout: T(20000) }).catch(() => {});
+    const steady = await scopes();
+    await pads(10, false);
+    await pads(6, false);
+    check(aimed.every((s) => s.up && s.says === 'L3: hold breath') && drifted && steady[0].breath < 80 && steady[2].breath < 80 && steady[1].breath === 100, `three players with controllers aim Sniper Rifles: each scope drifts and names their own button, and L3 held spends the breath of the two who hold it (${JSON.stringify({ aimed, drifted, steady })})`);
+    // And their optics: the Battle Rifle's own scope, a 2x optic picked for the Assault Rifle, and a third with its irons.
+    // The world at the optic's zoom, its glass inside their own view, and no aim dot over the optic's mark.
+    await page.evaluate(() => window.__cs.transport.sendOptics({ 'core.rifle': 'x2' }, window.__couch.seats[1].seat.index));
+    await sim(page, (m, me, [a, b, c]) => { m.holdOnSpawn(m.slots[a], 'core.battle_rifle'); m.holdOnSpawn(m.slots[b], 'core.rifle'); m.holdOnSpawn(m.slots[c], 'core.rifle'); }, played.slots.slice(1));
+    await page.waitForFunction(() => ['core.battle_rifle', 'core.rifle', 'core.rifle'].every((id, i) => { const l = window.__couch.seats[i].seat.local; return l.weapon?.id === id && l.raiseTicks === 0; }) && !!window.__cs.view.seats[2].viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody'), null, { timeout: T(20000) }).catch(() => {});
+    await pads(6, true);
+    const glasses = () => page.evaluate(() => window.__couch.seats.map((_, i) => {
+      const hud = document.querySelectorAll('#hud')[i + 1];
+      const el = hud.querySelector('#optic');
+      const lens = el.querySelector('.lens').getBoundingClientRect();
+      return { up: !el.hidden, mark: el.dataset.reticle ?? null, says: el.querySelector('#optic-breath .hold').textContent, share: el.hidden ? 0 : +(lens.height / hud.getBoundingClientRect().height).toFixed(2), dot: +(hud.querySelector('#reddot')?.style.opacity || 0), zoom: +(Math.tan(1.35 / 2) / Math.tan(window.__cs.view.seats[i + 1].camera.fov / 2)).toFixed(2) };
+    }));
+    await page.waitForFunction(() => { const v = window.__cs.view.seats; return v[1].opticBlend === 1 && v[2].opticBlend === 1 && Math.abs(v[3].camera.fov - 1.35 * 0.72) < 0.003; }, null, { timeout: T(20000) }).catch(() => {});
+    const seen = await glasses();
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-optics.png` });
+    await pads(6, false);
+    check(seen[0].up && seen[0].zoom > 1.9 && seen[1].up && seen[1].mark === 'chevron' && Math.abs(seen[1].zoom - 2) < 0.05 && seen.slice(0, 2).every((g) => Math.abs(g.share - 0.62) < 0.02 && g.dot === 0 && g.says === 'L3: hold breath') && !seen[2].up && seen[2].dot === 0 && seen[2].zoom < 1.6, `each of them looks through the optic of their own gun, sized to their own view (${JSON.stringify(seen)})`);
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
@@ -30696,13 +30807,19 @@ async function couchHuds(browser, n, looks) {
         const ground = over(everyone.filter(([k]) => !/crosshair/.test(k)).concat(everyone.filter(([k]) => /crosshair/.test(k)))).filter((x) => /map line|powerups|#message on \d crosshair/.test(x) && !/powerups on \d powerups/.test(x))
           // (A quarter of a small window: for its few seconds a message stands in front of them: style.css.)
           .filter((x) => !(innerHeight <= 600 && huds.length > 2 && /#message on \d powerups/.test(x)));
-        done({ timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
+        // A mode's longest message, two rows of a small quarter: clear of each one's health and rounds.
+        seats.forEach((s) => s.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 5));
+        const long = over(huds.flatMap((h, i) => ['#message', '#vitals', '#ammo', '#minimap'].map((q) => [`${i + 1} ${q}`, rect(h.querySelector(q))]))).filter((x) => /#message/.test(x));
+        // (A name it does lie on stands behind it, never over its words.)
+        huds.forEach((h, i) => { const [m, t] = [h.querySelector('#message'), h.querySelector('.seat-tag')]; const z = (e) => Number(getComputedStyle(e).zIndex) || 0; if (t && hit(rect(m), rect(t)) && z(t) >= z(m)) long.push(`${i + 1} .seat-tag over #message`); });
+        done({ long, timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
       };
       requestAnimationFrame(look);
     }), { w, line: LINE });
     if (pics) await page.screenshot({ path: `${pics}/couchhuds-${n}-${w}${layout === 'side' ? '-side' : ''}.png` });
     check(r.timer === 1 && r.goal === 1 && r.whole && r.shared && r.small.length === 0, `${name}: the map's countdown and its line stand once, for everyone, and can be read whole (${JSON.stringify({ countdowns: r.timer, lines: r.goal, whole: r.whole, shared: r.shared, small: r.small })})`);
     check(r.ground.length === 0 && r.inView, `${name}: the countdown, the line and each one's own seconds lie on nothing (${r.ground.join('; ')})`);
+    check(r.long.length === 0, `${name}: a mode's longest message covers nobody's health, rounds or map (${r.long.join('; ')})`);
     // Out until the next round, whom they watch, and the box about their death: put up as the game puts them, read at once.
     const down = await page.evaluate(() => {
       const box = document.createElement('div');
@@ -31502,19 +31619,24 @@ async function padsetupFlow(browser) {
   await press(B.y);
   const fav = await page.evaluate(() => document.activeElement.closest('.map-card')?.querySelector('.card-fav')?.getAttribute('aria-pressed'));
   check(chosen === held.map && fav === 'true', `A picks the focused map and Y stars it (${chosen}, star ${fav})`);
-  // RB / LB step the collections (All · Story · Arenas · …); RT the settings' tabs.
-  const coll = () => page.evaluate(() => window.__front.browse.kind);
+  // RB / LB step the lists over the maps (All, Favourites, Recent: the map just starred is the one on Favourites), the ring on
+  // the first map listed, on the list's button where it has none; X opens the Filter window with the collections, B shuts it; RT the settings' tabs.
+  const list = () => page.evaluate(() => ({ on: document.querySelector('#map-lists .on')?.dataset.list, maps: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), ring: document.activeElement?.closest('.map-card')?.dataset.map ?? null, at: document.activeElement?.id ?? '' }));
   await press(B.rb);
-  const cat1 = await coll();
+  const list1 = await list();
   await press(B.rb);
-  const cat2 = await coll();
+  const list2 = await list();
   await press(B.lb);
   await press(B.lb);
-  const cat0 = await coll();
+  const list0 = await list();
+  await press(B.x);
+  const kinds = await page.waitForSelector('#map-filter-dialog[open] #map-kind-arenas', { timeout: T(5000) }).then(() => true, () => false);
+  await press(B.b);
+  const shut = await page.waitForFunction(() => !document.getElementById('map-filter-dialog'), null, { timeout: T(5000) }).then(() => true, () => false);
   await press(B.rt);
   const tab = await page.evaluate(() => document.querySelector('#setup-tabs .on')?.dataset.tab);
   await press(B.lt);
-  check(cat1 === 'story' && cat2 === 'arenas' && cat0 === 'custom' && tab === 'bots', `RB / LB step the collections (${cat1}, ${cat2}, back to ${cat0}) and RT the settings' tabs (${tab})`);
+  check(list1.on === 'favs' && list1.maps.join() === chosen && list1.ring === chosen && list2.on === 'recent' && list2.maps.length === 0 && list2.at === 'map-list-recent' && list0.on === 'all' && list0.maps.length > 20 && list0.ring === list0.maps[0] && kinds && shut && tab === 'bots', `RB / LB step All, Favourites and Recent (nothing played yet: the ring is on the list itself), ${JSON.stringify([list1, list2, list0.on, list0.ring])}, X opens the collections (${kinds}, ${shut}) and RT the settings' tabs (${tab})`);
   // Right off the grid's edge into the settings; a stepper takes left and right; left off the settings back to the grid.
   await press(B.down);
   for (let i = 0; i < 6 && !(await focus()).id.startsWith('setup') && !(await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.right);
@@ -31532,6 +31654,15 @@ async function padsetupFlow(browser) {
   for (let i = 0; i < 8 && (await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.left);
   const back = await focus();
   check(inPanel && s1 > s0 && s2 === s0 && stayed === 'arcade-score' && !!back.map, `right off the grid goes into the settings; a stepper takes right and left (${s0} → ${s1} → ${s2}, the ring on ${stayed}); left goes back to the grid (${back.map ?? JSON.stringify(back)})`);
+  // Down from the mode picked the ring comes into the row of modes on the one that is lit; right and A pick the next.
+  await page.evaluate(() => document.getElementById('change-mode').focus());
+  await press(B.down);
+  const onMode = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id, next: document.querySelector('#setup-modes .on')?.nextElementSibling?.id }));
+  await press(B.right);
+  await press(B.a);
+  const took = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id }));
+  check(onMode.id === onMode.on && took.id === onMode.next && took.on === onMode.next, `the ring comes into the modes on the one picked; A picks the one it stands on and it stays there (${JSON.stringify({ onMode, took })})`);
+  await page.evaluate(() => document.querySelector('#map-cards .map-card').focus());
   // The right stick scrolls the grid.
   const sc0 = await page.evaluate(() => document.getElementById('map-cards').scrollTop);
   await page.evaluate(() => (window.__pad.axes[3] = 1));
@@ -32639,7 +32770,6 @@ async function armorypageFlow(browser) {
     };
     const setUp = () => page.evaluate(() => ({ online: !!document.getElementById('arcade-host')?.classList.contains('on'), search: document.getElementById('map-search')?.value ?? null }));
     await page.evaluate(() => window.__front.go('play'));
-    await page.click('#map-find');
     await page.fill('#map-search', 'sand');
     await page.click('#arcade-host');
     const before = await setUp();
@@ -33444,7 +33574,6 @@ async function unlocksFlow(browser) {
   /** Pantry Raid's card in Match Setup (found by search): locked or not, and what its padlock says. */
   const mapCard = async () => {
     await page.click('#nav-play');
-    await page.click('#map-find');
     await page.fill('#map-search', 'Pantry');
     const card = await page.waitForFunction(() => {
       const c = document.querySelector('#map-cards .map-card[data-map="pantry_raid"]');
@@ -33787,9 +33916,11 @@ async function firstlaunchFlow(browser) {
     }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => 0);
     const early = ahead.size;
     codeFree();
-    const everyone = readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').match(/\.webp\?v=/g).length;
+    // (Not the painted characters': their tile there is a square of the painting.)
+    const painted = JSON.parse(readFileSync(new URL('../content/character-art.json', import.meta.url), 'utf8')).looks;
+    const everyone = [...readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').matchAll(/'([^']+)': '[^']*\.webp\?v=/g)].filter(([, look]) => !painted[look] || painted[look].held).length;
     const all = await until(async () => ahead.size === everyone, T(60000));
-    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and everyone's are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
+    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and the rest of those it shows are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
     await context.close();
   }
   {

@@ -207,7 +207,7 @@ export class InputState {
   /** A spectator control was used (a pick, the camera toggle, Y): the session sends it as activity. */
   private specUsed = false;
   /** Gamepad state from the last frame: sticks, and which buttons were down (for presses). */
-  private pad = { move: { x: 0, y: 0 }, fire: false, zoom: false, sprint: false, jump: false, use: false, leanL: false, leanR: false, back: false, alt: false, prev: [] as boolean[] };
+  private pad = { move: { x: 0, y: 0 }, fire: false, zoom: false, sprint: false, breath: false, jump: false, use: false, leanL: false, leanR: false, back: false, alt: false, prev: [] as boolean[] };
   /**
    * The d-pad's left and right, each press told apart where it began: pressed while aiming it is a lean (held, until let
    * go or the aim ends; never a weapon switch); pressed otherwise it is a weapon switch, made when let go, unless the
@@ -792,7 +792,7 @@ export class InputState {
     this.padRebase = true;
     const p = this.pad;
     p.move = { x: 0, y: 0 };
-    p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
+    p.fire = p.zoom = p.sprint = p.breath = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
     this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = this.padR3At = 0;
     this.dpadAlt = false;
   }
@@ -839,9 +839,12 @@ export class InputState {
     this.aimLatch.cancel();
   }
 
-  /** The sprint key (Shift by default), or a controller's sprint button: through a scope it holds your breath (it sprints otherwise). */
+  /**
+   * The sprint key (Shift by default), or a controller's L3 while it is down: through a scope it holds your breath. (On a
+   * controller sprint is a toggle that a still stick ends, so it can't stand for this: standing is when you'd want it.)
+   */
   get holdingBreath(): boolean {
-    return this.active('sprint') || this.pad.sprint;
+    return this.active('sprint') || this.pad.breath;
   }
 
   /**
@@ -926,7 +929,7 @@ export class InputState {
     this.padId ??= pad?.id ?? null;
     if (!pad || this.padRebase) {
       p.move = { x: 0, y: 0 };
-      p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
+      p.fire = p.zoom = p.sprint = p.breath = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
       this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = this.padR3At = 0;
     this.dpadAlt = false;
       // (Its next reading is a fresh start: nothing it held then counts as pressed or let go.)
@@ -988,7 +991,7 @@ export class InputState {
       if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
       if (pressed(PAD.a)) this.chooseClass(this.classCursor);
       else if (pressed(PAD.b)) this.classMenu = false;
-      p.jump = p.use = p.leanL = p.leanR = this.dpadAlt = false;
+      p.breath = p.jump = p.use = p.leanL = p.leanR = this.dpadAlt = false;
       this.padR3At = 0;
       p.prev = down;
       return;
@@ -1006,15 +1009,18 @@ export class InputState {
       if (pressed(PAD.y)) this.specToggle = true;
       p.sprint = !!down[PAD.l3];
       if (down.some(Boolean) || lx || ly || rx || ry) this.specUsed = true;
-      p.leanL = p.leanR = this.dpadAlt = false;
+      p.breath = p.leanL = p.leanR = this.dpadAlt = false;
       this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padR3At = 0;
       p.prev = down;
       return;
     }
     const aimHeldNow = this.altTrigger || combatPrefs().aim === 'hold' ? p.zoom || this.active('aim') : this.aimShown;
+    // Through a scope L3 holds your breath while it is down, and starts no sprint.
+    const steady = this.breathScope && aimHeldNow && !(this.overShoulder && !this.inVehicle);
+    p.breath = steady && !!down[PAD.l3];
     // L3 sprints; on foot in third person, pressed while aiming (LT held or toggled), it swaps the camera's shoulder.
     if (pressed(PAD.l3) && this.overShoulder && !this.inVehicle && aimHeldNow) this.onAction.get('shoulder')?.();
-    else if (pressed(PAD.l3)) {
+    else if (pressed(PAD.l3) && !steady) {
       p.sprint = !p.sprint;
       if (p.sprint) this.sprintPressed();
     }
