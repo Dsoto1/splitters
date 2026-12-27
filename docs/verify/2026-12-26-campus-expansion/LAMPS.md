@@ -25,10 +25,22 @@
 
 Such a run with players is only good to about 15 draws, because they stand elsewhere each time; the still views say more. Fewer, because all 20 lamps share one material now, where the two old kinds had one each. The still views were counted on a trial copy before steps 88 to 90.
 
+## What a shot does to a lamp post
+
+As before no round gets through one of the six posts. New: a round that only grazes it can glance off (chance 0.6, as from any other plate), and a hit leaves a hole and a metal sound, where the old post showed and sounded nothing. The old one was a force field by an accident of its name; the lead decided on 27 December, 07:59 UTC, that ours stays plate (`armor`). The street lanterns take a round exactly as the old ones did.
+
+## The banner lamps and the globes
+
+Since the same day (the lead's yes, 07:59 UTC) the glass of the ten banner lamps and the two globes on the gate piers at (66, −8.5) shines by the same switch. Nothing on the map changed for it, only the two pieces. **No other map shows them,** so no other map changes.
+
+Filmed at that gate as above, 12 m off, two lamps and both globes in view: the glass goes from 0.14 to 0.40 in brightness in 24 steps, none larger than 0.013 and none back; it takes 0.5 % of the picture. There the ground lights up with it, because the globes have a light each: the whole picture rises by a tenth over the six seconds, by at most 0.0007 a step.
+
+Four places at noon, dusk and night, before over after: [High](lamps-gate-high.jpg), [Low](lamps-gate-low.jpg). By day nothing differs. At dusk and at night the lamps and the globes shine, also from 80 m, where they were grey before.
+
 ## What still doesn't shine
 
 - **The ground stays dark.** The glass glows, but none of the street lamps or the banner lamps has a light in it, before or after. The list that would give them one (`draft-lamps.json`, 28 lights) is held. With it the map would have 253 of its 256 lights.
-- **Ten banner lamps and the two globes on the gate piers at (66, −8.5)** keep their plain glass; the globes do have a light in them. They are our own pieces, so the same switch could light them; nobody has asked for it yet.
+- **Indoors** the hanging lanterns and the bowl chandeliers keep their plain glass, day and night. The rooms have their own lights.
 
 ## Checked
 
