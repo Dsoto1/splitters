@@ -58,9 +58,13 @@ import {
   mountOf,
   noHeadway,
   rideFor,
+  aimAlong,
   bumpedInto,
+  circlesRound,
   nextPoint,
+  onFootprint,
   openWay,
+  roomTo,
   steer,
   turretFor,
   vehicleFor,
@@ -649,6 +653,8 @@ const FIT_AHEAD = 80;
 const NARROW_TRIES = 5;
 const NARROW_TRIES_ON = 2;
 const NARROW_CLEAR = 1;
+/** How long (s) a driver leaves the roads alone after one led it into something. */
+const OFF_ROAD_SECONDS = 10;
 const NARROW_KEPT = 12;
 /** A goal the vehicle can't get all the way to (in a building) is driven to the narrow place of, if at most this far (m) is left on foot from there. */
 const WALK_ON = 30;
@@ -1524,11 +1530,13 @@ export class BotBrain {
   private boardedFit: { index: number; at: Vec3; goal: Vec3; route: Vec3[]; line?: Vec3[]; gone: number; tick: number } | null = null;
   /**
    * What stood in the way of the vehicle it means to drive, or drives (FitCheck.shut, bumpedInto): its ways keep off it
-   * (driveWay). `tries`: the ways round that came of the check under way.
+   * (driveWay). `r0`: by how much at first; `of`: the parked vehicle that is (its index); `tries`: the ways round that came of the check under way.
    */
-  private narrow: { index: number; discs: { pos: Vec3; r: number }[]; tries: number } | null = null;
+  private narrow: { index: number; discs: { pos: Vec3; r: number; r0: number; of?: number }[]; tries: number } | null = null;
   /** At the wheel: how far (`at`) it can drive towards the goal `of`, the rest on foot (driveShort). */
   private driveEnd: { at: Vec3; of: Vec3 } | null = null;
+  /** No road is followed before this tick: one led it into something. */
+  private offRoad = 0;
   /**
    * At the wheel, a new route's fit still being checked (GPT audit S04: over ticks on the tick's fit allowance, as
    * boarding's fitCheck, instead of thousands of rays and boxes in one tick). At a refresh it keeps to the route it has
@@ -6217,7 +6225,7 @@ export class BotBrain {
       // over as many ticks as it takes (fix 8: the tick's share of physics calls; carryOnFit), not all at once.
       if (route) {
         this.narrow = null;
-        this.fitCheck = { check: new FitCheck(view.physics, v, route), index: v.index, at: { ...v.pos }, goal: { ...goal }, route, gone: view.nav.goneVersion, until: view.tick + TICK_RATE * FIT_CHECK_SECONDS };
+        this.fitCheck = { check: new FitCheck(view.physics, v, route, Infinity, mounts), index: v.index, at: { ...v.pos }, goal: { ...goal }, route, gone: view.nav.goneVersion, until: view.tick + TICK_RATE * FIT_CHECK_SECONDS };
         this.carryOnFit(view);
         return;
       }
@@ -6259,7 +6267,7 @@ export class BotBrain {
     if (!fits) {
       const round = this.roundNarrow(view, m, f.goal, f.check.shut.at);
       if (round) {
-        this.fitCheck = { ...f, check: new FitCheck(view.physics, m, round), route: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
+        this.fitCheck = { ...f, check: new FitCheck(view.physics, m, round, Infinity, view.mounts), route: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
         return;
       }
       // (Not a give-up: another goal may give it a route that fits. Looked at again in NO_FIT_SECONDS.)
@@ -6283,8 +6291,7 @@ export class BotBrain {
    */
   private roundNarrow(view: BotWorldView, m: MountView, goal: Vec3, at: Vec3 | undefined, most = NARROW_TRIES): Vec3[] | null {
     if (!at || (this.narrow?.index === m.index && this.narrow.tries >= most)) return null;
-    // (Afloat it was looked for at the water's height: the ways run on the bed.)
-    this.keepOff(m, m.afloat ? { ...at, y: view.nav.groundAt(at) ?? at.y } : at).tries++;
+    this.keepOff(view, m, at).tries++;
     view.nav.spendLongSearch();
     const way = this.driveWay(view, m, goal, true);
     return way && way.length > 1 && pathLength(way) <= horizontalDistance(m.pos, goal) * DRIVE_DETOUR ? way : null;
@@ -6294,13 +6301,18 @@ export class BotBrain {
    * `m`'s ways keep off what stands at `at` from now on (driveWay): by its half width, and further each time it is the
    * same thing again (a long hull swings over what its middle goes round).
    */
-  private keepOff(m: MountView, at: Vec3): { discs: { pos: Vec3; r: number }[]; tries: number } {
+  private keepOff(view: BotWorldView, m: MountView, at: Vec3): NonNullable<BotBrain['narrow']> {
     if (this.narrow?.index !== m.index) this.narrow = { index: m.index, discs: [], tries: 0 };
     const { discs } = this.narrow;
-    const again = discs.find((d) => distance(d.pos, at) < NARROW_CLEAR);
-    if (again) again.r = Math.min(again.r + NARROW_CLEAR, Math.max(again.r, (m.half?.[2] ?? 0) + NARROW_CLEAR));
-    else discs.push({ pos: at, r: (m.routeHalfWidth ?? 0) + NARROW_CLEAR });
-    if (discs.length > NARROW_KEPT) discs.shift();
+    const room = (m.routeHalfWidth ?? 0) + NARROW_CLEAR;
+    // A parked vehicle is gone round whole (by places on it, each of its corners took a try).
+    const parked = view.mounts?.find((o) => o.index !== m.index && (o.alive || o.wreck) && (o.speed ?? 0) < 1 && onFootprint(o, at, 0.5));
+    const again = discs.filter((d) => (parked ? d.of === parked.index : d.of === undefined && distance(d.pos, at) < NARROW_CLEAR));
+    const swing = Math.max(0, (m.half?.[2] ?? 0) - (m.routeHalfWidth ?? 0));
+    for (const d of again) d.r = Math.min(d.r + NARROW_CLEAR, d.r0 + swing);
+    // (Afloat it was looked for at the water's height: the ways run on the bed.)
+    if (!again.length) for (const d of parked ? circlesRound(parked, room) : [{ pos: at, r: room }]) discs.push({ ...d, r0: d.r, pos: m.afloat ? { ...d.pos, y: view.nav.groundAt(d.pos) ?? d.pos.y } : d.pos, ...(parked ? { of: parked.index } : {}) });
+    while (discs.length > NARROW_KEPT) discs.shift();
     return this.narrow;
   }
 
@@ -6310,7 +6322,7 @@ export class BotBrain {
    * (It went for its route's last point as the crow flies, into the next thing.)
    */
   private markBump(view: BotWorldView, m: MountView): void {
-    this.keepOff(m, bumpedInto(view.physics, m));
+    this.keepOff(view, m, bumpedInto(view.physics, m));
     this.drive.bumped = true;
   }
 
@@ -6406,7 +6418,7 @@ export class BotBrain {
     // back at full speed on Iron Maw's ramps).
     const off = !f.entry && !!this.path[this.pathIndex] && !this.openTo(view, m, this.path[this.pathIndex]!);
     const round = f.entry || part || off ? this.roundNarrow(view, m, f.goal, f.check.shut.at, f.entry ? NARROW_TRIES : NARROW_TRIES_ON) : null;
-    if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS, short };
+    if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD, view.mounts), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS, short };
     else if (short) {
       this.settleRoute(short.way, true, null, tick);
       this.goal = { ...short.way[short.way.length - 1]! };
@@ -6515,15 +6527,17 @@ export class BotBrain {
           // in, or none found last time) it holds where it is till the check ends (an unchecked route is never driven),
           // then takes the route, or, not fitting, one round the narrow place, or gets out (routeTooNarrow).
           const entry = this.path.length < 2;
-          this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD), mount: m.index, next, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS, entry };
+          this.mountedFit = { check: new FitCheck(view.physics, m, fitPath, FIT_AHEAD, view.mounts), mount: m.index, next, goal: { ...goal }, resupply: resupply ? { ...resupply } : null, at: { ...m.pos }, gone: view.nav.goneVersion, until: tick + TICK_RATE * FIT_CHECK_SECONDS, entry };
         }
       }
       if (this.mountedFit) this.carryOnMountedFit(view, m, tick);
       // Look ahead along the route.
-      if (this.path.length > 1) this.pathIndex = nextPoint(this.path, this.pathIndex, m, (to) => this.openTo(view, m, to));
+      if (this.path.length > 1) this.pathIndex = nextPoint(this.path, this.pathIndex, m, (to) => this.openTo(view, m, to), (to) => roomTo(view.physics, m, to));
       // A route or road running our way (not for boats): drive along it, a point ahead on the line.
-      const guided = view.guides?.length && !m.floats ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
-      const aimPt = guided?.aim ?? this.roundOnWater(view, m, this.path[this.pathIndex] ?? goal, tick) ?? this.path[this.pathIndex] ?? goal;
+      const guided = view.guides?.length && !m.floats && tick >= this.offRoad ? followGuide(view.guides, m.pos, m.yaw, goal, m.speed ?? 0) : null;
+      const off = guided?.aim ?? this.roundOnWater(view, m, this.path[this.pathIndex] ?? goal, tick);
+      const along = off || !this.path[this.pathIndex] ? null : aimAlong(this.path, this.pathIndex, m, (to) => roomTo(view.physics, m, to));
+      const aimPt = off ?? along?.to ?? goal;
       // Holding for the first route's check (mountedFit.entry): still, and not counted as stuck or as getting nowhere.
       const holding = !!this.mountedFit?.entry;
       if (holding) {
@@ -6533,7 +6547,7 @@ export class BotBrain {
         this.driveLeft = { left: Infinity, tick };
       }
       const backOuts = this.drive.unstick;
-      let ctl = holding ? { forward: 0, right: 0 } : steer(this.drive, tick, m, aimPt, left);
+      let ctl = holding ? { forward: 0, right: 0 } : steer(this.drive, tick, m, aimPt, left, along?.keep);
       // Stopped by an EMP: it waits for the power, not stuck and not getting nowhere (steer's watch starts again after).
       const waiting = !!m.stopped;
       // Its speed hint: off the throttle above it.
@@ -6562,7 +6576,11 @@ export class BotBrain {
       }
       forward = ctl.forward;
       right = ctl.right;
-      if (this.drive.unstick > backOuts && m.routeHalfWidth && !m.afloat) this.markBump(view, m);
+      if (this.drive.unstick > backOuts && m.routeHalfWidth && !m.afloat) {
+        this.markBump(view, m);
+        // (A road's line knows nothing of what stands on it: one of Iron Maw's goes into a hall, beside its door.)
+        if (guided) this.offRoad = tick + TICK_RATE * OFF_ROAD_SECONDS;
+      }
       if (!fireAt) {
         const a = Math.atan2(aimPt.x - m.pos.x, aimPt.z - m.pos.z);
         this.turnToward(a, 0);

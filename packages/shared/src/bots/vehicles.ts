@@ -203,6 +203,30 @@ export function blockedAt(physics: FitPhysics, center: Vec3, half: Vec3, yaw = 0
   return at((right.from + right.to) / 2, (ahead.from + ahead.to) / 2);
 }
 
+/**
+ * Circles that cover the footprint of `m` and `room` m round it, in a row along its longer side: what a way keeps off
+ * that goes round a parked vehicle (NavWorld.findPathClear).
+ */
+export function circlesRound(m: Pick<MountView, 'pos' | 'yaw' | 'half'>, room: number): { pos: Vec3; r: number }[] {
+  const [hx, , hz] = m.half ?? [0, 0, 0];
+  const along = m.yaw + (hx > hz ? Math.PI / 2 : 0);
+  const r = Math.min(hx, hz) + room;
+  const reach = Math.abs(hx - hz);
+  const n = Math.ceil((reach * 2) / r);
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const d = n ? reach * ((2 * i) / n - 1) : 0;
+    return { pos: { x: m.pos.x + Math.sin(along) * d, y: m.pos.y, z: m.pos.z + Math.cos(along) * d }, r };
+  });
+}
+
+/** Is `at` on the footprint of `m`, or within `near` m of it, on its level? */
+export function onFootprint(m: Pick<MountView, 'pos' | 'yaw' | 'half'>, at: Vec3, near: number): boolean {
+  if (!m.half || Math.abs(at.y - m.pos.y) > 2) return false;
+  const [dx, dz] = [at.x - m.pos.x, at.z - m.pos.z];
+  const [s, c] = [Math.sin(m.yaw), Math.cos(m.yaw)];
+  return Math.abs(dx * c - dz * s) <= m.half[0] + near && Math.abs(dx * s + dz * c) <= m.half[2] + near;
+}
+
 /** Up to this far (m) ahead of its nose, and from this high (over what a hull rides up), a vehicle that is stuck looks for what stopped it. */
 const BUMP_AHEAD = 0.8;
 const BUMP_LOW = 0.3;
@@ -319,7 +343,7 @@ function runFit(steps: Generator<void, boolean, void>): boolean {
 export type FitPhysics = {
   /** `yaw` (hullFits) turns the box about the vertical; absent, it is upright and square to the axes. */
   boxClear(center: Vec3, half: Vec3, skip?: RAPIER.Collider, levelOnly?: boolean, yaw?: number): boolean;
-  raycastHit(origin: Vec3, dir: Vec3, max: number): { dist: number } | null;
+  raycastHit(origin: Vec3, dir: Vec3, max: number): { dist: number; handle?: number } | null;
   /** What its rays pass through while set (PhysicsWorld.shotSkip). */
   shotSkip?: RAPIER.Collider | null;
 };
@@ -542,8 +566,13 @@ export class FitCheck {
   readonly shut: Shut = {};
   private readonly steps: Generator<void, boolean, void>;
 
-  constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half' | 'body'> & Partial<Pick<MountView, 'pos' | 'afloat'>>, path: readonly Vec3[], upTo = Infinity) {
+  /** `others`: the mounts standing about (its own may be among them). */
+  constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half' | 'body'> & Partial<Pick<MountView, 'pos' | 'afloat'>>, path: readonly Vec3[], upTo = Infinity, others: readonly Pick<MountView, 'pos' | 'body'>[] = []) {
     const world = withoutOwn(physics, m);
+    // The ground under a parked vehicle is what it stands on. (A ray from above met its roof: for the hull's sweep that
+    // was a hill to drive over, and ways led straight through whatever is under 2.5 m high.)
+    const standing = new Map<number | undefined, number>();
+    for (const o of others) if (o.body) standing.set(o.body.handle, o.pos.y);
     // (Afloat, the water is its ground: along the bed, metres under its hull, every bank and wreck was a narrow place.)
     const level = m.afloat && m.pos ? m.pos.y : -Infinity;
     const counted: FitPhysics = {
@@ -553,8 +582,10 @@ export class FitCheck {
       },
       raycastHit: (origin, dir, max) => {
         this.calls++;
-        const hit = world.raycastHit(origin, dir, max);
+        let hit = world.raycastHit(origin, dir, max);
         const water = dir.y < -0.99 ? Math.max(0, origin.y - level) : Infinity;
+        const under = standing.get(hit?.handle);
+        if (under !== undefined) hit = { dist: origin.y - under };
         return water <= max && water < (hit?.dist ?? Infinity) ? { dist: water } : hit;
       },
     };
@@ -694,7 +725,26 @@ export function openWay(physics: Pick<FitPhysics, 'raycastHit'>, m: Pick<MountVi
   );
 }
 
-/** A driver goes on to its way's next point within this far (m) of one, and past those it has overshot looks this far (m) along the way, for a leg on its own level (within this height, m). */
+/** Straight from where `m` is to `to`, is there room for its hull (its middle and both sides, over what it rides up; ROOM_AHEAD m at most)? */
+export function roomTo(all: FitPhysics, m: Pick<MountView, 'pos' | 'half' | 'routeHalfWidth' | 'afloat' | 'body'>, to: Vec3): boolean {
+  const physics = withoutOwn(all, m);
+  const [dx, dy, dz] = [to.x - m.pos.x, m.afloat ? 0 : to.y - m.pos.y, to.z - m.pos.z];
+  const flat = Math.hypot(dx, dz);
+  if (flat < 0.1) return true;
+  const far = Math.hypot(flat, dy);
+  const dir = { x: dx / far, y: dy / far, z: dz / far };
+  const wide = (m.routeHalfWidth ?? m.half?.[0] ?? 0.6) + 0.2;
+  return [-wide, 0, wide].every((s) => !physics.raycastHit({ x: m.pos.x + (dz / flat) * s, y: m.pos.y + ROOM_UP, z: m.pos.z - (dx / flat) * s }, dir, Math.min(far, ROOM_AHEAD)));
+}
+const ROOM_UP = 0.9;
+const ROOM_AHEAD = 20;
+
+/**
+ * A driver goes on to its way's next point within POINT_AT m of one, or within POINT_NEAR m where it has room straight to
+ * the next (it cut every corner by 6 m: round a parked car those are a metre apart, and it drove into the car). Past
+ * those it has overshot it looks PASS_AHEAD m along the way, for a leg on its own level (within PASS_LEVEL m of height).
+ */
+const POINT_AT = 2;
 const POINT_NEAR = 6;
 const PASS_AHEAD = 40;
 const PASS_LEVEL = 2;
@@ -702,13 +752,14 @@ const PASS_LEVEL = 2;
 /**
  * The point of `way` the driver of `m` steers for, `at` being the one it did: past each it has come near, and past those
  * it has overshot, on to the leg it is nearest to by now, where nothing stands between (`open`: from here to there). (A
- * Speeder that went by a corner at 24 m/s turned back for it, and circled it, 40 m on.)
+ * Speeder that went by a corner at 24 m/s turned back for it, and circled it, 40 m on.) `room`: has its hull room
+ * straight from here to there (roomTo)?
  */
-export function nextPoint(way: readonly Vec3[], at: number, m: Pick<MountView, 'pos' | 'afloat'>, open: (to: Vec3) => boolean): number {
+export function nextPoint(way: readonly Vec3[], at: number, m: Pick<MountView, 'pos' | 'afloat'>, open: (to: Vec3) => boolean, room: (to: Vec3) => boolean): number {
   const { pos } = m;
   const last = way.length - 1;
   let i = at;
-  while (i < last && horizontalDistance(pos, way[i]!) < POINT_NEAR) i++;
+  while (i < last && (horizontalDistance(pos, way[i]!) < POINT_AT || (horizontalDistance(pos, way[i]!) < POINT_NEAR && room(way[i + 1]!)))) i++;
   if (i >= last) return i;
   let best = { leg: i, off: horizontalDistance(pos, way[i]!) - 1, foot: null as Vec3 | null };
   let along = 0;
@@ -722,7 +773,47 @@ export function nextPoint(way: readonly Vec3[], at: number, m: Pick<MountView, '
     if (off < best.off && Math.abs((m.afloat ? Math.max(foot.y, pos.y) : foot.y) - pos.y) < PASS_LEVEL) best = { leg, off, foot };
     along += len;
   }
-  return best.foot && open(best.foot) ? best.leg : i;
+  return best.foot && open(best.foot) && room(best.foot) ? best.leg : i;
+}
+
+/** A driver looks this far ahead along its way (s of its speed, and at least and at most so many m), and nearer (halves of it) where its hull has no room straight to there. */
+const LOOK_SECONDS = 0.7;
+const LOOK_LEAST = 6;
+const LOOK_MOST = 18;
+
+/**
+ * Where the driver of `m` steers for, `at` being the point of `way` it is on the way to (nextPoint): a place on the way
+ * itself, ahead of the one it is beside, so it comes back to the line that was looked at for its hull. (It steered for
+ * the point from wherever it was: off to the side after its turn at the start, a sled cut across to the corner behind a
+ * parked truck at 23 m/s, and hit the truck.) `room`: has its hull room straight from here to there (roomTo)? `keep`:
+ * the speed (m/s) it keeps to: it goes as fast as it has room to look ahead (a hover bike at 31 m/s turns in 13 m, and
+ * went into what stood beyond the bend).
+ */
+export function aimAlong(way: readonly Vec3[], at: number, m: Pick<MountView, 'pos' | 'speed'>, room: (to: Vec3) => boolean): { to: Vec3; keep: number } {
+  const to = way[at]!;
+  const from = way[at - 1];
+  if (!from) return { to, keep: Infinity };
+  const len = horizontalDistance(from, to);
+  const done = len > 1e-6 ? clamp(((m.pos.x - from.x) * (to.x - from.x) + (m.pos.z - from.z) * (to.z - from.z)) / len, 0, len) : 0;
+  const ahead = (d: number): Vec3 => {
+    let left = done + d;
+    for (let i = at; i < way.length; i++) {
+      const [a, b] = [way[i - 1]!, way[i]!];
+      const l = horizontalDistance(a, b);
+      if (left <= l || i === way.length - 1) {
+        const t = l > 1e-6 ? Math.min(1, left / l) : 1;
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+      }
+      left -= l;
+    }
+    return to;
+  };
+  const look = clamp((m.speed ?? 0) * LOOK_SECONDS, LOOK_LEAST, LOOK_MOST);
+  for (const share of [1, 0.5, 0.25]) {
+    const p = ahead(look * share);
+    if (share < 0.5 || room(p)) return { to: p, keep: share === 1 ? Infinity : Math.max(LOOK_LEAST, look * share) / LOOK_SECONDS };
+  }
+  return { to, keep: Infinity };
 }
 
 /** Driving state kept by the brain while at the wheel. */
@@ -750,13 +841,13 @@ export const freshDrive = (): DriveState => ({ slow: 0, reverseUntil: 0, unstick
 
 /**
  * Steering toward the next route point: throttle down for sharp turns and
- * near the end. Stuck (next to no movement for STUCK_SLOW_TICKS, or under
+ * near the end, the brake above `keep` m/s (aimAlong). Stuck (next to no movement for STUCK_SLOW_TICKS, or under
  * STUCK_MIN_PROGRESS m of headway over STUCK_WINDOW_TICKS): back out for
  * RECOVER_TICKS, steering the other way. Stuck again within
  * RECOVER_GRACE_TICKS of that (or MAX_RECOVERIES used up): `st.stuck` is set
  * and it stops trying (the driver gets out).
  */
-export function steer(st: DriveState, tick: number, m: MountView, aim: Vec3, distLeft: number): { forward: number; right: number } {
+export function steer(st: DriveState, tick: number, m: MountView, aim: Vec3, distLeft: number, keep = Infinity): { forward: number; right: number } {
   const pos = m.pos;
   const err = angleDelta(m.yaw, Math.atan2(aim.x - pos.x, aim.z - pos.z));
   if (st.stuck) return { forward: 0, right: 0 };
@@ -800,6 +891,8 @@ export function steer(st: DriveState, tick: number, m: MountView, aim: Vec3, dis
   // Tracks (pivots) turn on the spot for a sharp turn rather than circling round it.
   let forward = Math.abs(err) > 1.4 ? (m.pivots ? 0 : 0.35) : Math.abs(err) > 0.7 ? 0.6 : 1;
   if (distLeft < 25) forward = Math.min(forward, 0.5);
+  const over = (m.speed ?? 0) - keep;
+  if (over > 0) forward = over > 2 ? -1 : 0;
   return { forward, right };
 }
 
