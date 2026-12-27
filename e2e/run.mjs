@@ -26543,7 +26543,8 @@ async function crashreportFlow(browser) {
   check(thanked && got.length === 1 && got[0].sig === look?.sent.sig && !/Crashy|crashy@|trigger\.example/.test(JSON.stringify(got)), `Send posts it and the hub keeps it, scrubbed (${JSON.stringify(got).slice(0, 300)})`);
   const said = await panelText();
   check(!!got[0]?.id && said?.includes(`#${got[0].id}`), `after Send the card shows the kept report's code, #${got[0]?.id} (${said})`);
-  await page.click('#crash-panel button');
+  // (Sent, it goes by itself after 6 s, crashPanel.ts: on a slow machine before Playwright has pressed Close.)
+  await page.evaluate(() => document.querySelector('#crash-panel button')?.click());
   await page.waitForFunction(() => !document.getElementById('crash-panel'), null, { timeout: T(5000) });
   // The same break again: not offered a second time.
   await breakWith('e2e break: Crashy McTest at https://trigger.example/assets/deep/main-abc12345.js:1:2 (crashy@example.com)');
