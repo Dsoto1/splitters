@@ -3,6 +3,7 @@ import {
   addSetPieceDefCommand,
   applyCommand,
   buildMapGeometry,
+  builtInSetPieces,
   getProp,
   groupOf,
   isPropGroup,
@@ -11,10 +12,12 @@ import {
   newMapDocument,
   newTerrain,
   placePropGroupCommand,
+  placeSetPieceCommand,
   propFrame,
   propGroupBack,
   propGroupFrame,
   propGroupFromSelection,
+  propGroupUnknown,
   SetPieceDefinition,
   standDrop,
   standWhere,
@@ -253,6 +256,15 @@ describe('placing a group', () => {
     expect(back.ok).toBe(true);
   });
 
+  it('refuses one that holds what this version of the game doesn’t have: the map couldn’t be played', () => {
+    const odd = { ...SINK_ROW, parts: [...SINK_ROW.parts, { kind: 'prop' as const, model: 'prop.never_made', position: [0, 0, 1] as [number, number, number], yaw: 0, scale: 1, solid: true, tint: null }] };
+    expect(propGroupUnknown(SINK_ROW)).toBeNull();
+    expect(propGroupUnknown(odd)).toBe('this version of the game doesn’t have prop.never_made');
+    expect(placePropGroupCommand(room(), odd, { position: [0, 0, 0], yaw: 0 })).toEqual({ error: 'this version of the game doesn’t have prop.never_made' });
+    // (Its card still says how large it is.)
+    expect(propGroupFrame(odd).w).toBeGreaterThan(1);
+  });
+
   it('refuses the group that would be the map’s 257th: the map couldn’t be opened again', () => {
     const doc = room();
     const full: MapDocument = { ...doc, groups: Array.from({ length: 256 }, (_, i) => ({ id: `group_${i}`, members: [`a${i}aa`, `b${i}bb`] })) };
@@ -342,5 +354,43 @@ describe('saving a selection as a group', () => {
     const doc = room();
     const c = addSetPieceDefCommand(doc, SINK_ROW);
     expect(c).toEqual({ error: expect.stringMatching(/prop group/) });
+  });
+});
+
+describe('the prop groups we ship (content/setpieces/groups.json)', () => {
+  const shipped = [...builtInSetPieces().pieces.values()].filter(isPropGroup);
+  const boxOf = (e: MapEntity) => {
+    if (e.kind !== 'prop') throw new Error(e.kind);
+    const at = footprint(e);
+    const [xs, zs] = [at.map((p) => p[0]), at.map((p) => p[1])];
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), y0: e.position[1], y1: e.position[1] + getProp(e.model)!.size[1] * e.scale };
+  };
+
+  it('there are some, each of two things or more, all of them kit pieces of ours', () => {
+    expect(shipped.length).toBeGreaterThanOrEqual(7);
+    for (const d of shipped) {
+      expect(d.parts.length, d.id).toBeGreaterThanOrEqual(2);
+      for (const p of d.parts) expect(p.kind === 'prop' && p.model.startsWith('kit.'), `${d.id}: ${p.kind === 'prop' ? p.model : p.kind}`).toBe(true);
+    }
+  });
+
+  it.each(shipped.map((d) => [d.displayName, d] as const))('%s: put down at a wall nothing of it stands in the wall, in the floor or in another of its things', (_, def) => {
+    const boxes = buildMapGeometry(room());
+    const s = standWhere(boxes, [0, 0, 3.4], propGroupFrame(def), { turn: 0 });
+    expect(s.against).toContain('N');
+    const { things } = placed(room(), s, def);
+    const at = things.map(boxOf);
+    expect(Math.max(...at.map((b) => b.z1))).toBeLessThan(INNER);
+    // (Something of it is at the wall: its back is the side saved as its back.)
+    expect(Math.max(...at.map((b) => b.z1))).toBeGreaterThan(INNER - 0.01);
+    expect(Math.min(...at.map((b) => b.y0))).toBeGreaterThanOrEqual(0);
+    at.forEach((a, i) => at.slice(i + 1).forEach((b, k) => {
+      const deep = Math.min(Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0), Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+      expect(deep, `${def.displayName}: ${i} and ${i + 1 + k}`).toBeLessThan(0.02);
+    }));
+  });
+
+  it('none can be placed as a set piece', () => {
+    for (const d of shipped) expect(placeSetPieceCommand(room(), d.id, 5, 5, 0)).toEqual({ error: expect.stringMatching(/prop group/) });
   });
 });

@@ -7,6 +7,7 @@
 import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
+import { coreMaterials } from '../map/materials.ts';
 import { envHalfSize, yawXZ, type WorldBox } from '../map/geometry.ts';
 import { SetPieceDefinition, type MapDocument, type MapEntity, type MapGroup, type PropEntity } from '../map/schema.ts';
 import { checkSetPieceDefinition } from '../map/setPieceCheck.ts';
@@ -134,6 +135,12 @@ export function propGroupThere(
   return putPastedDown(opts.view ?? expandSetPieces(doc, library, catalog).map, things, there, stood, at.position[1], new Map(), catalog);
 }
 
+/** What a group holds that this version of the game doesn't have (a file from a newer one, or changed by hand), in words; null: nothing. */
+export function propGroupUnknown(def: SetPieceDefinition): string | null {
+  const unknown = def.parts.flatMap((p) => (p.kind === 'prop' && !getProp(p.model) ? [p.model] : p.kind === 'block' && typeof p.material === 'string' && !coreMaterials.get(p.material) ? [p.material] : []));
+  return unknown.length ? `this version of the game doesn’t have ${[...new Set(unknown)].join(', ')}` : null;
+}
+
 /**
  * Put a group down (propGroupThere): its things, ordinary ones with ids of their own, and a group of its name round them,
  * in one undo step. `at`: its middle on the floor, and its turn (wallStand.ts standWhere).
@@ -145,6 +152,8 @@ export function placePropGroupCommand(
   opts: { settle?: boolean; view?: MapDocument; library?: SetPieceLibrary; catalog?: TileCatalog } = {},
 ): { command: EditCommand; selection: Selection; group: MapGroup } | { error: string } {
   if ((doc.groups?.length ?? 0) >= MAX_MAP_GROUPS) return { error: GROUPS_FULL };
+  const unknown = propGroupUnknown(def);
+  if (unknown) return { error: unknown };
   const there = propGroupThere(doc, def, at, opts);
   if (there.length < 2) return { error: `${def.displayName} holds fewer than two things` };
   const old = oldPackIn(there);

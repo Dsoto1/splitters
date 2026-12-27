@@ -26,6 +26,7 @@ import {
   styleGroups,
   isBuilding,
   isPropGroup,
+  propGroupUnknown,
   buildingSize,
   buildingDefinition,
   renameBuildingCommand,
@@ -1105,6 +1106,7 @@ export class SetPieceTools {
     const r = await importSetPieceFile(file);
     // CL01: a full library takes no more and drops nothing; what didn't fit is counted, first in the note.
     const done = saveImportedSetPieces(r.defs, r.total, r.problems, (def) => {
+      if (isPropGroup(def)) return propGroupUnknown(def);
       const missing = checkSetPieceDefinition(def, { packs: this.app.setPieceLib.packs }).filter((p) => / is not a /.test(p));
       return missing[0] ?? null;
     });
