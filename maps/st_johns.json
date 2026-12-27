@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_xehcihbodtodnh4t",
-      "revision": 171,
-      "contentHash": "sha256:7df3b3eb4807770ae732b57b34716ed0851fba2485179719872509172d0572f5",
+      "versionId": "v_s3eqm55tyyetvgyx",
+      "revision": 172,
+      "contentHash": "sha256:cd8eda198bbea070bd3abc7ad26129c063d4c4dd081763b92d31b4e69dedb38b",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T18:37:28.838Z"
+      "releasedAt": "2026-12-27T19:10:42.420Z"
     },
     "category": "modern"
   },
@@ -32224,18 +32224,18 @@
     },
     {
       "id": "block_gu5leceo76",
-      "kind": "block",
       "position": [
         35.7,
         12,
         -48
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.6,
         3.03,
         6.2
       ],
+      "yaw": 0,
       "material": "core.pbr_collegiate_rubble",
       "tint": "#c8cad2",
       "behaviour": "solid",
@@ -32246,18 +32246,18 @@
     },
     {
       "id": "block_97t1fh7hwo",
-      "kind": "block",
       "position": [
         35.95,
         12,
         -44.6
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.9,
         3.03,
         0.62
       ],
+      "yaw": 0,
       "material": "core.pbr_collegiate_rubble",
       "tint": "#fffaed",
       "behaviour": "solid",
@@ -32268,18 +32268,18 @@
     },
     {
       "id": "block_svzzzdnn5t",
-      "kind": "block",
       "position": [
         35.95,
         12,
         -51.4
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.9,
         3.03,
         0.62
       ],
+      "yaw": 0,
       "material": "core.pbr_collegiate_rubble",
       "tint": "#fffaed",
       "behaviour": "solid",
@@ -37445,7 +37445,8 @@
       "overrides": {
         "options": {
           "entry": "street",
-          "fit": "matches"
+          "fit": "matches",
+          "depth": "ends"
         }
       }
     },

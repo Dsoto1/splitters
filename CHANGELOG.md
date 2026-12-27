@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - St. Jasper's Military Academy: a straight brick walk leads from the avenue to the chapel's steps, with a pale edge, stone benches, planted beds and an oak on either side.
 - St. Jasper's Military Academy: a stone lookout stands on DeVarne Hall's roof before the Gate Tower, with steps on three sides and low battlements for cover.
+- St. Jasper's Military Academy: the pool has a shallow north end with wide steps out and a deep end under the diving board, both marked in tiles on the deck.
 - MapMaker: the Pool Hall can have a shallow and a deep end (Depth), with wide steps out, a ladder at the deep end and the depths in tiles on the deck.
 - MapMaker: the Roof Lookout is a new set piece for a flat roof, three steps up to a shallow platform before pointed arches, with low battlements.
 - St. Jasper's Military Academy: the stair beside Harlan Pryce Hall's lounge reaches the wall, without the empty gap behind it.

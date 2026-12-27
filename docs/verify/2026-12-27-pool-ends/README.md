@@ -6,12 +6,12 @@
 
 - **South, by the street door, it stays 1.4 m deep.** The diving board is there, a pair of starting blocks now too, and a ladder.
 - **North it is 0.7 m,** with wide steps out over the pool's whole width. A gentle slope joins the two.
-- **From anywhere in the water one now walks out,** without a jump, in 5.6 seconds at most. Today that never works.
+- **From anywhere in the water one now walks out,** without a jump, in 5.6 seconds at most. Before, that never worked.
 - **It is an option of the pool piece** ("Depth: Shallow and deep ends"). Every other map with this pool stays as it is.
 
-**Nothing is on the map yet.** Pictures and numbers come from a copy.
+**On the map since step 98** (27 December). The pictures and the draws below come from the copy; the pool on the map is the same, part for part (57 parts), and nothing else on the map moved.
 
-![Today and on the copy](sheet-pool.jpg)
+![Before and with the two ends](sheet-pool.jpg)
 
 ## What it is
 
@@ -28,9 +28,9 @@
 
 ## Ways out
 
-Three body sizes, from every free metre of the pool's floor (220 places each), first today, then with the two ends:
+Three body sizes, from every free metre of the pool's floor (220 places each), first before, then with the two ends:
 
-| How | Today | With the ends |
+| How | Before | With the ends |
 |---|---|---|
 | Walking north, no jump at all | from none | from all; middle 2.9 s, longest 5.6 s |
 | Swimming north, jump held | from all; middle 2.9 s, longest 5.4 s | from all; longest 5.4 s |
@@ -43,8 +43,8 @@ The two missing ones: the standard body, swimming straight at the ladder from th
 
 ## Bots
 
-- All 1,888 ways on the map keep their length.
-- **No bot takes a short cut through the water:** 94 places on the deck, to and from every start, flag and hill, the street door and each other, 11,233 ways, none of them wet. The same as today.
+- All 1,888 ways on the map keep their length (counted again on the placed map; the 41 starts are free for all three sizes, no traps).
+- **No bot takes a short cut through the water:** 94 places on the deck, to and from every start, flag and hill, the street door and each other, 11,233 ways, none of them wet. The same as before.
 - In the piece's own test, a small row of halls, a bot does cut a corner of the shallow end, up to its knees. The test allows that and nothing deeper.
 
 ## What it costs
@@ -67,7 +67,7 @@ That is about one draw more on High and nothing on the other two. (The academy d
 
 ## What I still see
 
-- **On Low the water is darker,** as it is today, and shows the floor less clearly. There the tiles on the deck and the white floor carry it.
+- **On Low the water is darker,** as it was before, and shows the floor less clearly. There the tiles on the deck and the white floor carry it.
 
 ## Not tried
 
@@ -77,5 +77,6 @@ That is about one draw more on High and nothing on the other two. (The academy d
 
 ## Files
 
-- [draft-pool-ends.json](../../map-briefs/st_johns/draft-pool-ends.json), SEED=257: one step, the option.
+- [steps-98-pool-ends.json](../../map-briefs/st_johns/steps-98-pool-ends.json), SEED=257: one step, the option.
+- `packages/shared/test/botPoolLadder.test.ts` follows the ladder to its new side: a bot from its foot is up on the deck, and one from each of three places in the water, the shallow end among them.
 - The piece: `content/setpieces/campus.json` (`setpiece.pool_hall`), one new look of Pool Lanes and two of Gym and Pool Fittings; no new kind of prop.
