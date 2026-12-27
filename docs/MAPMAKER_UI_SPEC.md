@@ -221,6 +221,12 @@ Implement selection controller and synchronized highlight across 3D viewport, ou
   its red preview, now with the same set-piece library), the arrow-key nudges, the rotate ring, the quick facings, and
   the inspector's X / Height / Z, Facing (things) and X / Y / Level (tiles, set pieces), ids `ed-insp-x|y|z|facing`.
   Behaviour change: things carried by a tile drag are re-bedded on the terrain like a drag of things alone.
+  **One rule for where things stand** (27 December 2026; shared `editor/moveThings.ts`), for moving, turning several,
+  mirroring, Duplicate, Repeat and Paste on a map with ground: a prop near the ground is bedded where it lands, or stands
+  on the floor there; a pickup, a player start and the like keep their height over the ground, a sunk rock its depth; what
+  stands on, hangs on or lights something that goes along goes up or down with that. Blocks, liquids, movers, doors,
+  buttons, ladders and portals keep the height they have, and so does what hangs in the air or stands on what stays. A
+  copy to the clipboard notes how each thing stood (`stood`), so it stands so on the map it is pasted into.
 - **The QUEUE bug, confirmed then fixed**: on the base build the e2e check typed X = 10.123456 and kept it unrounded, left
   a crate on a 1-in-10 slope 1 m into the ground (5.82 where a nudge gives 6.82), and moved a mover without its lift and
   barrel. All three now behave like the nudge.

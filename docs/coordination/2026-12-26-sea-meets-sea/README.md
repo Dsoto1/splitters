@@ -1,5 +1,17 @@
 # SEA-MEETS-SEA: the trial as it stands (26 December, paused until the lead writes)
 
+## As it stands, 27 December (trial `proto/sea-meets-sea` 85c7b20aa; paused for TREE-LIGHT)
+
+![Norman Shores, main and trial, Medium and High](norman-shores-2.jpg)
+
+Newer than the text below. The outside sea has the colour of the map's own water it meets (its tint; MapMaker draws it anew when that changes), no shallows where that water is already deep, that water's haze close by and the engine's from 150 to 500 m, and waves that lean 0.1 to the eye (0.22 before).
+
+- **Better on every view of Norman Shores:** the seam is faint, High's strip of foam is gone, the sun's glitter stays.
+- **Not right yet:** the outside sea reflects only the sky, not the far trees or hills. At eye level it is a pale sheet before the dark tree line (High "water" and "along" most). A larger lean darkens it but brings the seam back; reflecting the shore would need more than this shader has.
+- **Trees standing in the water** (seen from above) are as on main, but plainer to see on the lighter water: FOREST-OVER-WATER.
+- **Not done:** the other three maps' pictures of this version looked at only on Medium at neighbouring leans; High and clear sky taken in part; Low equality, cost, two seats, turning and WebGPU not run. No shipped map has a sea outside without water of its own near it: only four maps have a sea side.
+
+
 Branch `proto/sea-meets-sea` 36d0d48ac (on main 7ae144523), switch `?perfoff=seasky`. Not ready for the owner: right on Iron Coast, **wrong on Norman Shores**.
 
 **What it does (Medium and High):** the sea outside reflects the same sky as the map's own water, takes that water's colour, light and tone curve near the eye (200 m, passing into the engine's by 900 m), and is cut round the map's water.

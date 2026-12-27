@@ -5,7 +5,10 @@ import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
-import { applyCrosshair, applyHitmarker } from './crosshair.ts';
+import { applyCrosshair, applyHitmarker, ARMOR_BREAK_MS } from './crosshair.ts';
+import type { GameEvent } from '@tiletrigger/shared';
+import type { HitKind } from './hitKind.ts';
+import { HitMarks } from './hitMarks.ts';
 import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
@@ -140,8 +143,10 @@ export class Hud {
     if (this.emp.out) this.minimap.update(0, 0, 0, []);
   }
   private clearHit(): void {
-    clearTimeout(this.hitTimer);
-    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield', 'kill');
+    for (const t of [this.hitTimer, this.killTimer, this.breakTimer]) clearTimeout(t);
+    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield');
+    this.killmarker.classList.remove('on');
+    this.breakmarker.classList.remove('on');
   }
   /** The two sides in Team Deathmatch; null in other modes. */
   private teams: readonly Faction[] | null = null;
@@ -170,6 +175,8 @@ export class Hud {
   private coop = false;
   private readonly perf = this.$('perf');
   private readonly hitmarker = this.$('hitmarker');
+  private readonly killmarker = this.$('killmarker');
+  private readonly breakmarker = this.$('armor-break');
   private readonly armor = this.$('armor');
   private readonly weaponName = this.$('weapon-name');
   private readonly ammoCount = this.$('ammo-count');
@@ -198,6 +205,8 @@ export class Hud {
   /** At the end of a match: where the map rotation goes next ("Next map: Diamond Park (Capture the Flag)"), on the scoreboard. */
   nextMap = '';
   private hitTimer?: number;
+  private killTimer?: number;
+  private breakTimer?: number;
   /** Classes: each player's class (CLASS_IDS index), from snapshots; and lines about your own class and power disc. */
   private classes = new Map<number, number>();
   private statusLines: { text: string; color: string }[] = [];
@@ -206,6 +215,7 @@ export class Hud {
   show(): void {
     applyCrosshair();
     applyHitmarker();
+    this.marks.clear();
     this.root.classList.remove('only-loading');
     this.root.hidden = false;
   }
@@ -1546,23 +1556,48 @@ export class Hud {
     this.marker.querySelector('span')!.textContent = `${Math.round(at.dist)} m`;
   }
 
+  /** This player's hits, killings and broken armour, from the match's events (hitMarks.ts); drawn when their message is read (settleHits). */
+  private readonly marks = new HitMarks();
+  /** An event of the match, for the player in slot `me` (every player on the screen has a HUD of their own). */
+  hitEvent(ev: GameEvent, me: number, guarded: (slot: number) => boolean): void {
+    this.marks.event(ev, me, guarded);
+  }
+  /** A message of the match is read to its end: its marks, at once. */
+  settleHits(now: number): void {
+    const m = this.marks.take(now);
+    if (!m) return;
+    if (m.kill) this.killConfirm(m.kill);
+    // (The armour's brackets come apart: not the whole ones under them.)
+    if (m.broke) this.armorBreak();
+    if (m.hit && !(m.broke && m.hit === 'armor')) this.hit(m.hit);
+  }
+
   /**
-   * Hit confirmation on the crosshair, told apart by shape (GUNPLAY_SPEC §21):
-   * a diamond for a body hit, a bigger red one for the head, a blue square
-   * when armor soaked it, a ring when a spawn-protected target's shield took it. `true` / `false` are head / body (older callers).
+   * Hit confirmation on the crosshair, told apart by shape (GUNPLAY_SPEC §21): white ticks for the body, with an amber
+   * chevron for a head, blue corner brackets for armour, a gold ring when a shield took it. The last kill's X fades by
+   * itself (killConfirm): no hit waits for it.
    */
-  hit(kind: 'body' | 'head' | 'armor' | 'shield' | boolean = 'body'): void {
+  hit(kind: HitKind = 'body'): void {
     if (this.emp.out) return;
-    const k = kind === true ? 'head' : kind === false ? 'body' : kind;
-    // A kill marker still showing wins over the hit that caused it.
-    if (this.hitmarker.classList.contains('kill')) return;
-    // Restart the pop animation on every hit.
-    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield');
-    void this.hitmarker.offsetWidth;
-    this.hitmarker.classList.add('on');
-    if (k !== 'body') this.hitmarker.classList.add(k);
+    const el = this.hitmarker;
+    // Restart the pop animation on every hit. (It keeps its kind as it fades: an armour mark must not go out as ticks.)
+    el.classList.remove('on', 'head', 'armor', 'shield');
+    void el.offsetWidth;
+    el.classList.add('on');
+    if (kind !== 'body') el.classList.add(kind);
     clearTimeout(this.hitTimer);
-    this.hitTimer = window.setTimeout(() => this.hitmarker.classList.remove('on', 'head', 'armor', 'shield'), k === 'head' ? 220 : 140);
+    this.hitTimer = window.setTimeout(() => el.classList.remove('on'), kind === 'head' ? 220 : 140);
+  }
+
+  /** A round of theirs broke someone's armour: the brackets part outward (style.css `#armor-break`; calm: they stay put). */
+  armorBreak(): void {
+    if (this.emp.out) return;
+    this.hitmarker.classList.remove('on', 'armor');
+    this.breakmarker.classList.remove('on');
+    void this.breakmarker.offsetWidth;
+    this.breakmarker.classList.add('on');
+    clearTimeout(this.breakTimer);
+    this.breakTimer = window.setTimeout(() => this.breakmarker.classList.remove('on'), ARMOR_BREAK_MS);
   }
 
   /**
@@ -1584,15 +1619,16 @@ export class Hud {
   private assistEl: HTMLElement | null = null;
   private assistTimer = 0;
 
-  /** Kill confirmation: a sharp X that punches in, bigger and brighter with each kill in a row (`multi`, from 1). */
+  /** Kill confirmation: a red X that goes outward as it fades, bigger with each kill in a row (`multi`, from 1). Its own element: hits show over it. */
   killConfirm(multi: number): void {
     if (this.emp.out) return;
-    this.hitmarker.classList.remove('on', 'head', 'armor', 'shield', 'kill');
-    void this.hitmarker.offsetWidth;
-    this.hitmarker.dataset.multi = String(Math.min(4, Math.max(1, multi)));
-    this.hitmarker.classList.add('on', 'kill');
-    clearTimeout(this.hitTimer);
-    this.hitTimer = window.setTimeout(() => this.hitmarker.classList.remove('on', 'kill'), 380 + Math.min(3, multi - 1) * 60);
+    const el = this.killmarker;
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.dataset.multi = String(Math.min(4, Math.max(1, multi)));
+    el.classList.add('on');
+    clearTimeout(this.killTimer);
+    this.killTimer = window.setTimeout(() => el.classList.remove('on'), 380 + Math.min(3, multi - 1) * 60);
   }
 
   /**

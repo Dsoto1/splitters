@@ -15,7 +15,7 @@
 | Active sounds, grenade bounces, ambience beds | **Freesound CC0 recordings** (sound pass 2) | `loop.*` (fire, gas, smoke, gravity pull, flare) while a zone or a burning flare lasts; `bounce.*` by surface; `ambience.*`, a quiet bed per map |
 | Near misses | **Freesound CC0 recordings** (sound pass 3, [below](#near-misses-2026-12-27)) | `bullet.crack`, `bullet.flyby`: a round going by your head; `bullet.snap`, `bullet.thup`, `bullet.ricochet`: one landing beside you |
 | Impacts, bodies, footsteps, landing | Kenney Impact Sounds (CC0) | bullet hits on walls, deaths, concrete footsteps, the low thud under body hits |
-| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md) |
+| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md). Under spawn protection none of them: `impact.energy` ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md) §21) |
 | Reload, weapon raise, knife hits, ammo/weapon pickups | Kenney RPG Audio (CC0) | metal click/latch, belt handling, knife slices, coins |
 | Hits you land | synthesised (`hitmark`, `hithead`, `hitarmor` recipes) | a tick for the body, a chime for the head, a clank for armour, and a hollow ping off a shield (the other two at other speeds); one sound a shot, none under a kill ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md), section 21) |
 | Kill confirm, health pickup | Kenney Interface Sounds (CC0) | |
