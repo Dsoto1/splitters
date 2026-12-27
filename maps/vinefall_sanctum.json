@@ -39,11 +39,11 @@
     },
     "release": {
       "mapId": "m_cpceivtk65fhl5yg",
-      "versionId": "v_3htyk2c4nhmkqfrw",
-      "revision": 4,
-      "contentHash": "sha256:17e78da3f9ddeffd47977f9a33220a3695386c5eb10e9a3459d217510a5c5a28",
+      "versionId": "v_jvsb3fqdp5ezfrai",
+      "revision": 5,
+      "contentHash": "sha256:83a844f179cefd4f8732f8d374e53ee7eb1e5c7a17134746877f5c9ad2fd4b4e",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T21:33:10.078Z"
+      "releasedAt": "2026-12-27T00:10:36.523Z"
     },
     "category": "historic"
   },
@@ -9407,9 +9407,9 @@
             -0.27
           ],
           "kind": "prop",
-          "model": "prop.rn_urn",
+          "model": "prop.dc_vase",
           "yaw": 0.3,
-          "scale": 1.41,
+          "scale": 1.02,
           "solid": true,
           "tint": null
         },
@@ -9420,9 +9420,9 @@
             0.458
           ],
           "kind": "prop",
-          "model": "prop.rn_urn_broken",
+          "model": "prop.dc_jars",
           "yaw": -0.87,
-          "scale": 0.88,
+          "scale": 0.54,
           "solid": true,
           "tint": null
         },
@@ -9433,9 +9433,9 @@
             0.52
           ],
           "kind": "prop",
-          "model": "prop.pot",
+          "model": "prop.dc_jars",
           "yaw": 0.12,
-          "scale": 0.75,
+          "scale": 0.48,
           "solid": true,
           "tint": null
         },
@@ -9446,9 +9446,9 @@
             -0.34
           ],
           "kind": "prop",
-          "model": "prop.rn_urn",
+          "model": "prop.dc_vase",
           "yaw": -0.32,
-          "scale": 1.1,
+          "scale": 0.8,
           "solid": true,
           "tint": null
         },
@@ -9459,9 +9459,9 @@
             -0.28
           ],
           "kind": "prop",
-          "model": "prop.pot",
+          "model": "prop.dc_jars",
           "yaw": 1.22,
-          "scale": 0.88,
+          "scale": 0.56,
           "solid": true,
           "tint": null
         },
@@ -9472,9 +9472,9 @@
             0.523
           ],
           "kind": "prop",
-          "model": "prop.pot",
+          "model": "prop.dc_jars",
           "yaw": -0.08,
-          "scale": 1.07,
+          "scale": 0.68,
           "solid": true,
           "tint": null
         }

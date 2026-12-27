@@ -8,8 +8,11 @@ out at once, without waiting for a build. Your publish counts up from the map th
 | | The file | Its place in the list | In the game | Before you publish the file yourself |
 | --- | --- | --- | --- | --- |
 | 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | built in as revision 9 | Name "Cradle of Idols", Category "Historic" |
-| 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | built in as revision 4 | Name "Vinefall Sanctum" |
+| 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | built in as revision 5 | Name "Vinefall Sanctum" |
 | 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | built in as revision 7 | Name "Step Temple". Only from the older `StepTemple.json`: the three changes below first |
+
+The map in the game differs from your file in the props of the old packs (your rule of 22 December: nothing new from
+them): on Vinefall 18 vessels are in-house ones, in the same places and nowhere larger.
 
 For the owner, with the site open. Only the owner can do this. One map at a time. Each takes the place of the official map
 of today; Story, wins, unlocks and favourites stay with the place. The screen writes most buttons in capitals. The
