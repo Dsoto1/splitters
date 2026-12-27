@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BUTTON_FIRE, CORE_WEAPONS, DEFAULT_DEATHMATCH_RULES, WEAPONS_BY_SLOT, initPhysics, weaponCode, type GameEvent, type PlayerInput } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
+import type { AudioSystem } from '../src/audio/audio.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import { GameView } from '../src/game/view.ts';
 
@@ -39,11 +40,11 @@ function pull(id: string): Extract<GameEvent, { e: 'shot' }>[] {
 /** The sounds the page of the player in `slot` makes of them (`seat`: whose second player is in that slot). */
 function sounds(events: GameEvent[], slot: number, seat?: number): string[] {
   const plays: string[] = [];
-  const audio = new Proxy({}, { get: (_t, k) => (k === 'play' ? (id: string) => void plays.push(id) : () => undefined) });
-  const page = Object.create(SessionAudio.prototype) as SessionAudio;
-  const own = (s: number) => ({ slot: () => s, armorBreaks: { event: () => false }, from: () => ({}) });
-  Object.assign(page, { audio, seats: seat === undefined ? [] : [own(seat)], localSlot: () => slot, armorBreaks: { event: () => false }, localOf: (s: number) => (s === slot || s === seat ? own(s) : null) });
+  const audio = { play: (id: string) => void plays.push(id), speak: () => {}, duration: () => null } as unknown as AudioSystem;
+  const page = new SessionAudio(audio, () => slot);
+  if (seat !== undefined) page.seat(() => seat, () => undefined);
   for (const e of events) page.event(e, () => [], 0);
+  page.settle(0);
   return plays;
 }
 

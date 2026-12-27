@@ -14,6 +14,7 @@
  */
 import { blockDoorwayPieces } from '../map/blockDoorways.ts';
 import { groundPastBorder } from '../map/backdrop.ts';
+import { visibleFaces, type RenderFace } from '../map/faces.ts';
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { coreMaterials, coreThemes, dressingOf, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
 import { SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
@@ -67,14 +68,47 @@ const ordered = (slots: Iterable<SurfaceSlot>): SurfaceSlot[] => {
   return SURFACE_SLOTS.filter((s) => set.has(s));
 };
 
+/** A strip of floor narrower than this (m) is seen by nobody: a finish ends a millimetre short of the tile's edge. */
+const SEEN_WIDTH = 0.02;
+
+/**
+ * Whether anything is seen of the floor these boxes of a tile hold in its own paint. Under a finish that lies over all of it
+ * (a street, a lawn, ice) or a flight of steps nothing is, or strips a millimetre wide: 39 kinds of tile (LEVEL-FINISH).
+ */
+function floorSeen(boxes: readonly WorldBox[]): boolean {
+  const own = (b: WorldBox): boolean => b.kind === 'floor' && !b.surface && !b.paint && !b.roof;
+  return visibleFaces(boxes, (i) => own(boxes[i]!)).some((f) => f.normal[1] > 0.5 && widthOf(f.corners) >= SEEN_WIDTH);
+}
+
+/** How wide a drawn face is across its longest side (a rectangle's short side), m. */
+function widthOf(corners: RenderFace['corners']): number {
+  const [o] = corners;
+  let longest = 0;
+  const twice: [number, number, number] = [0, 0, 0];
+  corners.forEach((p, i) => {
+    const q = corners[(i + 1) % corners.length]!;
+    longest = Math.max(longest, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]));
+    const a = [p[0] - o![0], p[1] - o![1], p[2] - o![2]] as const;
+    const b = [q[0] - o![0], q[1] - o![1], q[2] - o![2]] as const;
+    twice[0] += a[1] * b[2] - a[2] * b[1];
+    twice[1] += a[2] * b[0] - a[0] * b[2];
+    twice[2] += a[0] * b[1] - a[1] * b[0];
+  });
+  return longest ? Math.hypot(...twice) / 2 / longest : 0;
+}
+
 /**
  * The surfaces of one of a map's tiles that anything shows, as it stands by itself (its walls, room options and upper
  * floors as they are), in SURFACE_SLOTS order: what its card in MapMaker offers paint for. Paint on any other of its
- * slots is on nothing: a platform has no walls, a room without pillars no "Pillar, cover or step".
+ * slots is on nothing: a platform has no walls, a room without pillars no "Pillar, cover or step", a street's own floor
+ * lies under its paving. (A roof's top with no paint of its own wears the floor's: there the floor stays.)
  */
 export function tileSlots(map: MapDocument, tile: TilePlacement): SurfaceSlot[] {
   const alone: MapDocument = { ...map, classicStructure: { ...map.classicStructure, tiles: [tile] }, entities: [], setPieces: [], terrain: null };
-  return ordered(drawnSlots(alone).get(tile.id) ?? []);
+  const boxes = [...buildMapGeometry(alone), ...buildMapDecor(alone)];
+  const slots = new Set(drawnSlots(alone, boxes).get(tile.id));
+  if (slots.has('floor') && !slots.has('roof') && !floorSeen(boxes)) slots.delete('floor');
+  return ordered(slots);
 }
 
 /** The look one slot of a drawn piece shows (a tile's surface, or a block's own material, else the theme's for that face). */

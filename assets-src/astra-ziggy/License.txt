@@ -1,0 +1,11 @@
+Tile Trigger character paintings: Pilot Ziggy and his variants
+
+Eleven paintings of the game's own character Ziggy, for the Characters page: Pilot Ziggy (core.chimp) and his ten variants.
+Astra (GPT) made them for the owner with OpenAI image generation, after the first five (assets-src/astra-character-art).
+The owner approved them on 2026-12-27.
+
+They belong to the Tile Trigger owner and ship as part of the game (licence "Owned" in content/character-art.json and
+the provenance ledger). Only what tools/content/character-art.mjs makes of them ships: a backdrop and a tile each. The
+paintings themselves (1672 x 941 PNG) are in the repository's history only, at commit
+d959f46593ddbe86fdcd32f62c0c6b4079a045a3, in docs/handoffs/ziggy (git fetch origin
+d959f46593ddbe86fdcd32f62c0c6b4079a045a3); content/character-art.json has the sha256 of each.

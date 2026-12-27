@@ -198,7 +198,7 @@ describe('AudioSystem: everything under a roof rings in its room', () => {
     expect(sent('echoLarge', mark)).toBe(false);
     sys.play('explosion', { at: inHall, echo: 0.4, room: 'large' });
     expect(sent('echoLarge', mark)).toBe(true);
-    expect(sys.echoStats).toEqual({ small: 1, large: 2 });
+    expect(sys.echoStats).toEqual({ small: 1, large: 2, street: 0, hills: 0 });
     // No hook (outside a match): nothing goes to an echo.
     sys.roomEcho = null;
     mark = edges.length;

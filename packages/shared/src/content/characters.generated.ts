@@ -128,7 +128,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.magmajuggernaut', 'Ignatius Slagg', 'male', 'meshy_magmajuggernaut', { size: 'large', group: 'legends', nameTheme: 'myth' }),
   w('core.tuxedocat', 'Sterling Purrcival', 'male', 'meshy_tuxedocat', { size: 'small', group: 'animals', nameTheme: 'cat' }),
   w('core.baboon', 'Rufus Baboom', 'male', 'meshy_baboon', { size: 'small', group: 'animals', sortAs: '04 Rufus Boomtown', nameTheme: 'monkey' }),
-  w('core.chimpanzee', 'Swat Team Ziggy', 'male', 'meshy_chimpanzee', { size: 'small', group: 'animals', sortAs: '08 Chester Knuckleby', variant: 'Chester', variantOf: 'core.chimp', nameTheme: 'monkey' }),
+  w('core.chimpanzee', 'Swat Team Ziggy', 'male', 'meshy_chimpanzee', { size: 'small', group: 'animals', sortAs: '08 Chester Knuckleby', variant: 'Swat Team', variantOf: 'core.chimp', nameTheme: 'monkey' }),
   w('core.crewalien', 'Blix Orrin', 'female', 'meshy_crewalien', { group: 'space', nameTheme: 'alien' }),
   w('core.crewpilot', 'Juno Hartwell', 'female', 'meshy_crewpilot', { group: 'space', collection: 'chrono', nameTheme: 'soldier' }),
   w('core.toysoldier', 'Cpl. Tinwhistle', 'male', 'meshy_toysoldier', { size: 'large', group: 'toys', nameTheme: 'soldier' }),

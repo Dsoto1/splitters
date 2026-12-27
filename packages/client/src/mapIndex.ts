@@ -11,7 +11,10 @@ import { publishedMapJson } from './publishedMaps.ts';
  */
 
 /** What a map card shows before the map itself has loaded. */
-export type MapMeta = Pick<MapDocument['metadata'], 'id' | 'name' | 'description' | 'author' | 'recommendedPlayers' | 'thumbnail' | 'tier' | 'category'>;
+export type MapMeta = Pick<MapDocument['metadata'], 'id' | 'name' | 'description' | 'author' | 'recommendedPlayers' | 'thumbnail' | 'tier' | 'category'> & {
+  /** Of a built-in map: the hour a match on it begins at (shared map/dayCycle.ts cycleStartHours); absent, by day; null, a map among the stars. */
+  hour?: number | null;
+};
 
 export interface MapIndexEntry {
   /** The file name without .json. */
