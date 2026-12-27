@@ -533,7 +533,8 @@ Home. One walks all of it with the d-pad too. An Enter still held from the page 
 | In it: DISPATCH and the mission's number, BOSS MAP on a sector's last, the sun's sign; name; mode / size / hour; OBJECTIVE; DIFFICULTY; what a win unlocks; START MISSION | 1119–1512 | 200–760 |
 
 **The way takes one to nine missions:** three stand as drawn, others along the same curve (`stations`), the first and the last in the same places; the dashes run through all of them.
-A mission chosen changes the panel, the station and the map behind; the page stays, and so does what is in focus.
+A mission chosen changes the panel, the station and the map behind; the page stays, and so does what is in focus. A win that unlocks three characters or more names them all: their names in 18.5 instead of 27, and
+the objective takes the room of the lines it has (START MISSION was cut at its foot under four names before).
 
 ### The pictures behind the missions
 
@@ -718,8 +719,8 @@ ring's behind the plinth. By choice:
 
 | Screen | Labels | Edges | The rest |
 |---|---|---|---|
-| Story, desktop | @@D | @@E | the words that differ, below; the character's picture, larger than the drawing's sign |
-| Story, phone | @@P | @@Q | the words that differ; the stations' small lettering at 12 px |
+| Story, desktop | 35 of 42 | 44 of 58 | the words that differ, below; the character's picture, larger than the drawing's sign |
+| Story, phone | 22 of 34 | 27 of 39 | the words that differ; the stations' small lettering at 12 px |
 
 By choice:
 
