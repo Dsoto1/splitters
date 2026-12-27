@@ -121,7 +121,8 @@ const DOORSTEP = { wide: 3, high: 0.4, deep: 1, under: 0.2 };
 
 /** A step before every door and opening of a building where the floors draw the ground down along the wall, too low to walk in (map/doorSills.ts). */
 export function doorstepsCommand(doc: MapDocument, placement: string, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; added: number } | { error: string } {
-  const low = doorSills(doc, expandSetPieces(doc, library, catalog), piecesFor(doc, library), catalog).filter((s) => s.placement === placement && s.step?.dip);
+  const lowAt = (d: MapDocument) => doorSills(d, expandSetPieces(d, library, catalog), piecesFor(d, library), catalog).filter((s) => s.placement === placement && s.step?.dip);
+  const low = lowAt(doc);
   if (!low.length) return { error: 'its doors can be walked through already' };
   const cm = (v: number) => Math.round(v * 100) / 100;
   const entities = low.map(({ step }) => {
@@ -137,6 +138,7 @@ export function doorstepsCommand(doc: MapDocument, placement: string, catalog: T
       material: 'core.pbr_concrete',
     });
   });
+  if (lowAt({ ...doc, entities: [...doc.entities, ...entities] }).length) return { error: 'one step is not enough there: add steps by hand' };
   return { command: { kind: 'addEntities', entities }, added: entities.length };
 }
 
@@ -186,6 +188,7 @@ export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' |
         },
       };
     }
+    if (/: add steps$/.test(issue.message)) return null;
     return {
       label: 'Fit ground to it',
       run: () => {

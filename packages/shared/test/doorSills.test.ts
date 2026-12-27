@@ -101,9 +101,11 @@ describe('doorway sills', () => {
     }
   });
 
+  /** A paving slab before the door, its top `cm` under the floor: the ground lies under it, however the lawn runs. */
+  const sunk = (d: MapDocument, cm: number): MapDocument => ({ ...d, entities: [...d.entities, { ...block([DOOR_X, -cm / 100 - 0.1, WALL_Z - 2], [4, 0.1, 4]), id: 'sunk' }] });
+
   it('its fix: a step before the door, one undo step; people and bots walk in, and the list is clear', () => {
-    for (const way of ['door', 'arch'] as const) {
-      const d = house({ cellar: true, way });
+    for (const d of [house({ cellar: true }), house({ cellar: true, way: 'arch' }), sunk(house(), 50)]) {
       expect(walkIn(d)).toEqual({ people: false, bots: false });
       const fix = issueFix(d, flagged(d)[0]!, coreCatalog, lib)!;
       expect(fix.label).toBe('Put a step there');
@@ -115,9 +117,17 @@ describe('doorway sills', () => {
       expect(flagged(after)).toEqual([]);
       expect(walkIn(after)).toEqual({ people: true, bots: true });
       expect(applyCommand(after, invertCommand(r.command)).entities).toEqual(d.entities);
-      expect(fix.run).not.toBe(issueFix(after, flagged(d)[0]!, coreCatalog, lib)!.run);
       expect(issueFix(after, flagged(d)[0]!, coreCatalog, lib)!.run()).toMatchObject({ error: 'its doors can be walked through already' });
     }
+  });
+
+  it('where one step is too few it says to add steps, and offers no button that would only pile them up', () => {
+    const d = sunk(house(), 90);
+    const said = flagged(d)[0]!;
+    expect(said.message).toMatch(/the step up to it is 90 cm, .*: add steps$/);
+    expect(issueFix(d, said, coreCatalog, lib)).toBeNull();
+    // Pressed all the same (the list drawn before the edit), it changes nothing.
+    expect(issueFix(d, { ...said, message: said.message.replace('add steps', 'put a step there') }, coreCatalog, lib)!.run()).toEqual({ error: 'one step is not enough there: add steps by hand' });
   });
 
   it('a door on a bank people walk in at is not named (it was, for the ground falling away further out); a steeper drop is, and Fit ground mends it', () => {

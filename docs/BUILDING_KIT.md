@@ -515,7 +515,8 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
      than 30 cm under: that named a door on a bank that people and bots walk in at, and was silent where a **cellar's**
      walls draw the lawn along the house down by some 40 cm (settle.ts `terrainUnderFloors` takes their tops for floors;
      points every 2 m or more). There Fit ground can't help, so the button is **Put a step there**: a block 3 m wide and 1 m
-     deep before each such door, its top 20 cm under the floor, which people and bots walk up. An opening with no door in it
+     deep before each such door, its top 20 cm under the floor, which people and bots walk up (more than 60 cm down one step
+     is too few: it says to add steps, and offers no button). An opening with no door in it
      is named for this too, only where the floors draw the ground down. Something tilted (a ramp) or a landing before the
      door isn't judged. Tried on 378 shapes of ground before a door: it says of each what the game does.
 

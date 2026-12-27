@@ -327,8 +327,10 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
   return out;
 }
 
-/** What the check's words end with where only a step before the door helps (editor/issueFixes.ts goes by it). */
+/** What the check's words end with where a step before the door is what helps (editor/issueFixes.ts goes by it). */
 export const STEP_THERE = 'put a step there';
+/** Up to so high a step up (m) one step in between mends it, its top 20 cm under the floor. */
+const ONE_STEP = 0.6;
 
 /** The checks' warnings for doorSills: one per door, naming its building (MapMaker shows the outliner's name for the id). */
 export function doorSillIssues(sills: readonly DoorSill[]): ValidationIssue[] {
@@ -339,6 +341,6 @@ export function doorSillIssues(sills: readonly DoorSill[]): ValidationIssue[] {
     if (!s.step) return issue(`a door is ${Math.round((s.top - s.sill) * 100)} cm under the ground outside it${why}: Fit ground to it, or clear the earth from the doorway`);
     const high = `${s.step.opening ? 'an opening' : 'a door'} can't be walked through: the step up to it is ${Math.round(s.step.up * 100)} cm, and without a jump a player gets up ${Math.round(SILL_UNDER * 100)} cm at most`;
     if (!s.step.dip) return issue(`${high}${why}: Fit ground to it, add steps, or lower it`);
-    return issue(`${high}. ${s.step.cellar ? 'The cellar draws the ground down along the wall' : 'The ground dips along the wall'}: ${STEP_THERE}`);
+    return issue(`${high}. ${s.step.cellar ? 'The cellar draws the ground down along the wall' : 'The ground dips along the wall'}: ${s.step.up <= ONE_STEP ? STEP_THERE : 'add steps'}`);
   });
 }
