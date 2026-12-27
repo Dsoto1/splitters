@@ -71,10 +71,6 @@ picture camera). An `hour` before noon works since 25 December, 15:36 UTC; befor
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in
 `buildMapGeometry`, these scripts add it.
 
-| `starts.mts` | can a body of each size stand at every fixed start and walk off | `… starts.mts <map>…` | 20 s a map |
-| `over.mts` | the drill course: over every obstacle on eleven lines, off the tower's deck, along the footpath through the gap | `OBST=… DROP=… PATHX=… … over.mts <map> <size>` (head of the script) | 15 s |
-| `sight.mts` | which of the fixed starts a player on the tower's deck sees (leaves hide nobody) | `… sight.mts <map>=<x,y,z of the deck> …` | 10 s a map |
-| `course-move.mjs` | writes the step list that moves course and tower as one, turned by quarters, from the maps before step 41 and after step 42 | `node course-move.mjs <before> <after> <list out> ['{"turn":90,…}']` | 1 s |
 
 ## 3. Ways and the bots' floor
 
@@ -111,6 +107,15 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `bars.mts` | the same as MapMaker's bars, with draws and size | `… bars.mts <tree> <map> …` | 5 s |
 | `kinds.mts` | how often each kind of prop stands on the map; with a pattern, where | `… kinds.mts <tree> <map> [pattern]` | 4 s |
 | `heights.mts` | does what a list sets down stand on its floor (`**` = no) | `… heights.mts <tree> <map> <list.json>` | 4 s |
+| `aisle.mts` | what the chapel's middle aisle lets people see: the line along it, who sees the start in it, how far one sees in from outdoors | `… aisle.mts <map> …` | 40 s a map |
+| `starts.mts` | can a body of each size stand at every fixed start and walk off | `… starts.mts <map>…` | 20 s a map |
+| `course.mts` | the drill course: over all twelve obstacles on eleven lines, along the balancing logs and over them from the side | `… course.mts <map> <old\|a> <size>` | 25 s |
+| `over.mts` | off the tower's deck, along the footpath through the course's gap (and single obstacles) | `OBST='[]' DROP='[-180.4,7.5,72.8,0]' PATHX=-138.9 … over.mts <map> <size>` | 15 s |
+| `sight.mts` | which of the fixed starts a player on the tower's deck sees (leaves hide nobody) | `… sight.mts <map>=0,-0.4,112` (how far the tower stands from its first place) | 10 s a map |
+| `drives.mts` | a bot at the wheel round the north-west junction, eight drives | `… drives.mts <map> <troop_buggy\|hauler\|speeder>` | 20 s |
+| `crossing.mts` | the one drive between the north road and the south-west, both ways, four seeds: does a bot set off, which way, how long; the walkers' way its check runs along, its narrowest place, and whether the ways by the road and through the course's gap are wide enough | `… crossing.mts <map> <troop_buggy\|hauler\|speeder> [seeds]` | 25 s |
+| `drives-home.mts` | a bot at the wheel of each vehicle from where it stands to 14 places | `… drives-home.mts <map>` | 3 min |
+| `course-move.mjs` | writes step 79 from the maps before step 41 and after step 42 | `node course-move.mjs <before> <after> <list out> ['{"line":[[x,y],[x,y]],…}']` | 1 s |
 | `samebag.py` | what differs between two map files, whatever the order | `python3 samebag.py a.json b.json` | 1 s |
 | `phone.sh` | draws, triangles and materials of 34 views on Low at a phone's size, map beside map | build once: `cd <tree>/packages/client && node node_modules/vite/bin/vite.js build --outDir <build>`; then `phone.sh <build> <port> <out folder> today=<map> new=<map>` | build 4 min and 1.3 GB; 8 min a map |
 
