@@ -16678,6 +16678,17 @@ async function teamsFlow(browser) {
   await setupTab(page, 'bots');
   await page.click('#arcade-botset');
   await page.waitForSelector('#bot-manager', { timeout: T(5000) });
+  // (The keys stay with the window: on the set it was started from, and after a press on its empty ground. Lost to the page, Esc left Match Setup with the window still standing.)
+  await page.focus('#bm-from');
+  await page.selectOption('#bm-from', 'p:knights_vs_space');
+  const keys = await page.evaluate(() => document.activeElement?.id);
+  await page.click('#bot-manager .bm-panel', { position: { x: 5, y: 5 } });
+  await page.keyboard.press('Escape');
+  const escaped = await page.evaluate(() => ({ window: !!document.getElementById('bot-manager'), setup: !!document.getElementById('arcade-start') }));
+  check(keys === 'bm-from' && !escaped.window && escaped.setup, `the Bots window keeps the keys, and Esc closes it alone (${keys}, ${JSON.stringify(escaped)})`);
+  await setupTab(page, 'bots');
+  await page.click('#arcade-botset');
+  await page.waitForSelector('#bot-manager', { timeout: T(5000) });
   await page.selectOption('#bm-from', 'p:knights_vs_space');
   const teamCol = await page.evaluate(() => ({ rows: document.querySelectorAll('#bm-table .bm-row:not(.bm-th)').length, team: document.getElementById('bm-team-0')?.selectedOptions[0]?.textContent, team6: document.getElementById('bm-team-6')?.selectedOptions[0]?.textContent }));
   await page.click('#bm-apply');

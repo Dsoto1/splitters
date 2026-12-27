@@ -401,6 +401,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
 - Fixed: on a phone, a finger pulled to the right in the menus or the pause menu no longer leaves the game; the browser took it for its way back.
 - Fixed: in the app on an iPhone's or iPad's Home Screen, held upright, the menus stand between the clock and the home bar; before, their header lay under the one and their last line under the other. With the phone on its side the Bots window keeps clear of the notch.
+- Fixed: Esc in the Bots window closes that window alone; after a press on its empty ground, Clear list or starting from a set, it left Match Setup and the window stayed.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: with several players on one screen on Low and Medium, each view has its own softly darkened edge, the same for everyone; one edge lay over the whole screen, so every view was darker on its outer side.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
