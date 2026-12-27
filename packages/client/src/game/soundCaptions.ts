@@ -45,7 +45,7 @@ export const CAPTION_RULES: readonly CaptionRule[] = [
   { prefix: 'explosion.debris', text: null, rank: 0 },
   { prefix: 'explosion.vehicle', text: null, rank: 0 },
   { prefix: 'explosion', text: 'Explosion', rank: 3 },
-  { prefix: 'bullet.flyby', text: 'Near miss', rank: 2 },
+  { prefix: 'bullet', text: 'Shots nearby', rank: 2 },
   { prefix: 'footstep', text: 'Footsteps', friend: null, steady: true, rank: 1 },
   { prefix: 'reload.', text: 'Reloading', friend: null, rank: 1 },
   { prefix: 'vehicle.engine', text: 'Vehicle', steady: true, rank: 1 },
