@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's.
+- Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's. Games opened before the update need their host to reload once.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
 - Fixed: MapMaker: Erase on a door or window in a wall inside a building puts the wall back; it took the wall out with it. A second Erase takes the wall.

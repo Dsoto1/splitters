@@ -151,6 +151,8 @@ export function resetCopyCommand(doc: MapDocument, id: string, which: readonly P
   if (JSON.stringify(next) === JSON.stringify(p)) return { error: 'This copy is as the others already' };
   const commands: EditCommand[] = [{ kind: 'updateSetPieces', before: [p], after: [next] }];
   let cur = applyCommand(doc, commands[0]!);
+  // (A mirrored copy shares no wall with the building beside it, buildingJoins.ts, and onlyThisCopy gives it none of its own.
+  // One that had them before it was turned over has them on its other side now: the neighbour's stay its own, with its own Reset.)
   for (const { z, key } of sides) {
     const other = p.mirror ? null : besideOwn(cur, p, z, key, library);
     if (!other) continue;
