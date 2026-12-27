@@ -321,8 +321,8 @@ function polyBoxes(g: NavGraph): Float32Array {
   return box;
 }
 
-/** Whether a way keeps out of `discs` (its first leg, out of one it starts in, aside). */
-function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
+/** Whether a way keeps out of `discs` (its first leg, out of one it starts in, aside). `ground(p)`: how high the ground is at a place of it. */
+function outside(p: readonly Vec3[], discs: readonly Disc[], ground: (p: Vec3) => number | undefined): boolean {
   for (let i = 1; i < p.length; i++) {
     const a = p[i - 1]!;
     const b = p[i]!;
@@ -331,9 +331,11 @@ function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
     const l2 = dx * dx + dz * dz || 1e-9;
     for (const d of discs) {
       const t = Math.max(0, Math.min(1, ((d.pos.x - a.x) * dx + (d.pos.z - a.z) * dz) / l2));
-      const y = Math.abs(b.y - a.y) > Math.max(2, Math.sqrt(l2)) ? Math.min(a.y, b.y) : a.y + (b.y - a.y) * t;
-      if (Math.abs(y - d.pos.y) > 1.5 || (i === 1 && hypot(a.x - d.pos.x, a.z - d.pos.z) < d.r)) continue;
-      if (hypot(a.x + dx * t - d.pos.x, a.z + dz * t - d.pos.z) < d.r) return false;
+      const at = { x: a.x + dx * t, y: Math.abs(b.y - a.y) > Math.max(2, Math.sqrt(l2)) ? Math.min(a.y, b.y) : a.y + (b.y - a.y) * t, z: a.z + dz * t };
+      if (hypot(at.x - d.pos.x, at.z - d.pos.z) >= d.r || (i === 1 && hypot(a.x - d.pos.x, a.z - d.pos.z) < d.r)) continue;
+      // (On another level: but a long leg runs through a dip well under the line from end to end.)
+      if (Math.abs(at.y - d.pos.y) > 1.5 && Math.abs((ground(at) ?? at.y) - d.pos.y) > 1.5) continue;
+      return false;
     }
   }
   return true;
@@ -946,11 +948,17 @@ export class NavWorld {
       this.closedKey = '';
       for (const [ref, f] of was) this.navMesh.setPolyFlags(ref, f);
     }
-    const way = p && outside(p, discs) ? p : null;
+    const way = p && outside(p, discs, this.groundAt) ? p : null;
     if (!between || (way && between !== 'shorter')) return way;
     const fine = this.wayBetween(a, b, discs, shut, open, agile, tall);
     return way && (!fine || pathLength(way) <= pathLength(fine)) ? way : fine;
   }
+
+  /** How high the navmesh is at `p`: the level nearest its height. */
+  private readonly groundAt = (p: Vec3): number | undefined => {
+    const on = this.query.findNearestPoly(p, { halfExtents: { x: 0.3, y: 5, z: 0.3 } });
+    return on.success && on.nearestRef ? on.nearestPoint.y : undefined;
+  };
 
   /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */
   private wayBetween(a: Vec3, b: Vec3, discs: readonly Disc[], shut: number, open: number, agile: boolean, tall: boolean): Vec3[] | null {
@@ -965,7 +973,7 @@ export class NavWorld {
     if (!way) return null;
     const filter = this.filterFor(shut, open, agile, tall);
     const straight = (from: Vec3, to: Vec3): boolean => {
-      if (Math.abs(to.y - from.y) >= 6 || !outside([from, to], discs)) return false;
+      if (Math.abs(to.y - from.y) >= 6 || !outside([from, to], discs, this.groundAt)) return false;
       const ref = this.query.findNearestPoly(from, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
       if (!ref.success || !ref.nearestRef) return false;
       const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, to, { filter });

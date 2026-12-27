@@ -84,8 +84,9 @@ export interface MountView {
   maxSpeed?: number;
   /** Vehicles: how fast it is going right now (m/s). */
   speed?: number;
-  /** Vehicles placed to ride on water: with no road route (or only a long way round) they head straight across. */
+  /** Vehicles placed to ride on water, and riding on it right now: with no road route (or only a long way round) they head straight across. */
   floats?: boolean;
+  afloat?: boolean;
   /** A human (or anyone friendly) has a claim: a human ally close by. */
   humanNear?: boolean;
   /** Hostile to us (an enemy is in it). */
@@ -200,24 +201,32 @@ export function blockedAt(physics: FitPhysics, center: Vec3, half: Vec3, yaw = 0
   return at((right.from + right.to) / 2, (ahead.from + ahead.to) / 2);
 }
 
-/** Ahead of its nose, this far (m) and from this high (over what a hull rides up), a vehicle that is stuck looks for what stopped it. */
+/** Up to this far (m) ahead of its nose, and from this high (over what a hull rides up), a vehicle that is stuck looks for what stopped it. */
 const BUMP_AHEAD = 0.8;
 const BUMP_LOW = 0.3;
 
-/** What vehicle `m`, stuck, has driven into: the thing before its nose, or its nose where nothing stands there (a kerb, another vehicle). */
+/**
+ * What vehicle `m`, stuck, has driven into: the thing in its front half (a Hauler's nose goes 1.8 m into a post before
+ * its body is stopped) or before its nose, or its nose where nothing stands there (a kerb, another vehicle).
+ */
 export function bumpedInto(all: FitPhysics, m: Pick<MountView, 'pos' | 'yaw' | 'half' | 'body'>): Vec3 {
   const physics = withoutOwn(all, m);
   const [hx, hy, hz] = m.half ?? [0.6, 0.6, 1.2];
   const nose = (d: number): Vec3 => ({ x: m.pos.x + Math.sin(m.yaw) * (hz + d), y: m.pos.y, z: m.pos.z + Math.cos(m.yaw) * (hz + d) });
-  const half = { x: hx + 0.1, y: (hy * 2 - BUMP_LOW) / 2, z: BUMP_AHEAD / 2 };
-  const center = { ...nose(BUMP_AHEAD / 2), y: m.pos.y + BUMP_LOW + half.y };
+  const half = { x: hx + 0.1, y: (hy * 2 - BUMP_LOW) / 2, z: (hz + BUMP_AHEAD) / 2 };
+  const center = { ...nose((BUMP_AHEAD - hz) / 2), y: m.pos.y + BUMP_LOW + half.y };
   return physics.boxClear(center, half, undefined, false, m.yaw) ? nose(0) : { ...blockedAt(physics, center, half, m.yaw), y: m.pos.y };
 }
 
-/** What a fit check says of the first place without room: `at` what is in the way there, `along` how far along the route (m) the vehicle's middle is then. */
+/**
+ * What a fit check says beside yes or no. Of the first place without room: `at` what is in the way there, `along` how far
+ * along the route (m) the vehicle's middle is then. Of a route it fits along: `line`, the way its hull takes, where that
+ * isn't the route's own (drivenLine).
+ */
 export interface Shut {
   at?: Vec3;
   along?: number;
+  line?: Vec3[];
 }
 
 /** routeFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` is told where there was no room. */
@@ -392,13 +401,18 @@ export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull:
   // The places off the line it can be at (HULL_SHIFTS' indices): any, to begin with.
   let open: boolean[] = HULL_SHIFTS.map(() => true);
   let along = 0;
+  const steps: HullStep[] = [];
+  const yes = (): boolean => {
+    if (shut) shut.line = drivenLine(path, lengths, steps);
+    return true;
+  };
   for (let i = 0; i < lengths.length; i++) {
     const a = path[i]!;
     const b = path[i + 1]!;
     const len = lengths[i]!;
     for (let d = 0; d < len; d += HULL_STEP) {
       if (along + d < skip) continue;
-      if (along + d > upTo) return true;
+      if (along + d > upTo) return yes();
       const t = d / len;
       const x = a.x + (b.x - a.x) * t;
       const y = a.y + (b.y - a.y) * t;
@@ -421,11 +435,66 @@ export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull:
         }
         return false;
       }
+      steps.push({ along: along + d, at: { x, y, z }, yaw: yaws[yaws.length - 1]!, open });
       yield;
     }
     along += len;
   }
-  return true;
+  return yes();
+}
+
+/** One footprint of hullFitsSteps: how far along the route (m), where on it, the heading its places are to the side of, and which of them (HULL_SHIFTS) it can be at. */
+interface HullStep {
+  along: number;
+  at: Vec3;
+  yaw: number;
+  open: boolean[];
+}
+
+/** A place beside one it can't be at is as good as one this much (m) further off the route (drivenLine): a driver doesn't keep to its line to the hand's breadth. */
+const EDGE_COST = 0.6;
+
+/**
+ * The way a hull takes along `path`, through the footprints of a check it passed: on the route where there is room, else
+ * as little beside it as leaves some (from one step to the next by one of HULL_SHIFTS). Undefined where that is the route
+ * itself. (A person's way passes 0.8 m from what it goes round. A driver kept to it, and scraped along or stuck on what
+ * the check had found it could get past a metre further out.)
+ */
+function drivenLine(path: readonly Vec3[], lengths: readonly number[], steps: readonly HullStep[]): Vec3[] | undefined {
+  const cost = (open: readonly boolean[], j: number): number => (open[j] ? Math.abs(HULL_SHIFTS[j]!) + (open[j - 1] === false ? EDGE_COST : 0) + (open[j + 1] === false ? EDGE_COST : 0) : Infinity);
+  // The cheapest way through the steps up to each, by the place it ends at; then back from the last.
+  const best: { cost: number; from: number }[][] = [];
+  for (const s of steps) {
+    const was = best[best.length - 1];
+    best.push(HULL_SHIFTS.map((_, j) => {
+      const from = was ? [j, j - 1, j + 1].filter((k) => was[k]).reduce((a, b) => (was[b]!.cost < was[a]!.cost ? b : a)) : j;
+      return { cost: cost(s.open, j) + (was ? was[from]!.cost : 0), from };
+    }));
+  }
+  const last = best[best.length - 1];
+  if (!last) return undefined;
+  const off: number[] = [];
+  let j = HULL_SHIFTS.map((_, k) => k).reduce((a, b) => (last[b]!.cost < last[a]!.cost ? b : a), HULL_SHIFTS.indexOf(0));
+  for (let i = steps.length - 1; i >= 0; i--) {
+    off[i] = HULL_SHIFTS[j]!;
+    j = best[i]![j]!.from;
+  }
+  if (off.every((k) => k === 0)) return undefined;
+  // The route's own corners where it is on it, and where it isn't its places beside it: where it leaves the route, changes its distance or turns, and where it is back.
+  const line: { along: number; at: Vec3 }[] = [];
+  let along = 0;
+  path.forEach((p, i) => {
+    along += i ? lengths[i - 1]! : 0;
+    const near = steps.findIndex((s) => Math.abs(s.along - along) < HULL_STEP);
+    if (near < 0 || off[near] === 0 || i === path.length - 1) line.push({ along, at: p });
+  });
+  steps.forEach((s, i) => {
+    const k = off[i]!;
+    const [before, after] = [off[i - 1] ?? k, off[i + 1] ?? k];
+    if (k === 0 ? before === 0 && after === 0 : before === k && after === k && steps[i - 1]?.yaw === s.yaw && steps[i + 1]?.yaw === s.yaw) return;
+    line.push({ along: s.along, at: { x: s.at.x + Math.cos(s.yaw) * k, y: s.at.y, z: s.at.z - Math.sin(s.yaw) * k } });
+  });
+  return line.sort((a, b) => a.along - b.along).map((p) => p.at);
 }
 
 /** Halfway between two headings (radians), the short way round. */
@@ -467,7 +536,7 @@ export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, '
 export class FitCheck {
   /** Physics calls it has made so far. */
   calls = 0;
-  /** Where there was no room for it, once it has answered no. */
+  /** Where there was no room for it, once it has answered no; the way it takes, once it has answered yes. */
   readonly shut: Shut = {};
   private readonly steps: Generator<void, boolean, void>;
 
@@ -602,6 +671,50 @@ export function rideFor(mounts: readonly MountView[], from: Vec3, self: number, 
     }
   }
   return best;
+}
+
+/**
+ * Does nothing stand between vehicle `m` and `to`, at the height it rides now? Rays from outside its own hull at its
+ * middle and sides, at its foot and near its top (a dock's deck stands on posts, with water under it).
+ */
+export function openWay(physics: Pick<FitPhysics, 'raycastHit'>, m: Pick<MountView, 'pos' | 'half'>, to: Vec3): boolean {
+  const [hx, hy, hz] = m.half ?? [0.6, 0.6, 1.2];
+  const wide = hx + 0.3;
+  const skip = Math.hypot(hx, hz) + 0.2;
+  const far = horizontalDistance(m.pos, to);
+  const dir = { x: (to.x - m.pos.x) / (far || 1), y: 0, z: (to.z - m.pos.z) / (far || 1) };
+  return far <= skip || [-wide, 0, wide].every((s) =>
+    [0.4, hy * 2 - 0.1].every((up) => !physics.raycastHit({ x: m.pos.x + dir.x * skip + dir.z * s, y: m.pos.y + up, z: m.pos.z + dir.z * skip - dir.x * s }, dir, far - skip)),
+  );
+}
+
+/** A driver goes on to its way's next point within this far (m) of one, and past those it has overshot looks this far (m) along the way, for a leg on its own level (within this height, m). */
+const POINT_NEAR = 6;
+const PASS_AHEAD = 40;
+const PASS_LEVEL = 2;
+
+/**
+ * The point of `way` a driver at `pos` steers for, `at` being the one it did: past each it has come near, and past those
+ * it has overshot, on to the leg it is nearest to by now, where nothing stands between (`open`: from `pos` to there). (A
+ * Speeder that went by a corner at 24 m/s turned back for it, and circled it, 40 m on.)
+ */
+export function nextPoint(way: readonly Vec3[], at: number, pos: Vec3, open: (to: Vec3) => boolean): number {
+  const last = way.length - 1;
+  let i = at;
+  while (i < last && horizontalDistance(pos, way[i]!) < POINT_NEAR) i++;
+  if (i >= last) return i;
+  let best = { leg: i, off: horizontalDistance(pos, way[i]!) - 1, foot: null as Vec3 | null };
+  let along = 0;
+  for (let leg = i + 1; leg <= last && along < PASS_AHEAD; leg++) {
+    const [a, b] = [way[leg - 1]!, way[leg]!];
+    const len = horizontalDistance(a, b);
+    const t = len > 1e-6 ? clamp(((pos.x - a.x) * (b.x - a.x) + (pos.z - a.z) * (b.z - a.z)) / (len * len), 0, 1) : 0;
+    const foot = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+    const off = horizontalDistance(pos, foot);
+    if (off < best.off && Math.abs(foot.y - pos.y) < PASS_LEVEL) best = { leg, off, foot };
+    along += len;
+  }
+  return best.foot && open(best.foot) ? best.leg : i;
 }
 
 /** Driving state kept by the brain while at the wheel. */
