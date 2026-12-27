@@ -17,7 +17,7 @@ const AXES = { x: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], y: [[0, 1, 0], [0, 0, 1], [
  * outside lies to the left (a rim towards more `along`, a front face towards the axis). Smooth round it, a crease at
  * every corner of the outline. `colour(p, n, row)`; `phase` turns it.
  */
-function turned(m, ax, o, rows, seg, colour, { phase = 0, to = Math.PI * 2 } = {}) {
+export function turned(m, ax, o, rows, seg, colour, { phase = 0, to = Math.PI * 2 } = {}) {
   const [A, U, V] = AXES[ax];
   const at = (a, r, t) => [0, 1, 2].map((k) => o[k] + A[k] * t + (U[k] * Math.cos(a) + V[k] * Math.sin(a)) * r);
   for (let i = 0; i + 1 < rows.length; i++) {
@@ -38,7 +38,7 @@ function turned(m, ax, o, rows, seg, colour, { phase = 0, to = Math.PI * 2 } = {
 }
 
 /** The colours both have: paint that chips and dulls, iron that rusts from the ground up, brass, planks. */
-function paints(seed, look) {
+export function paints(seed, look) {
   const [n1, n2] = [noise3(seed + 3), noise3(seed + 23)];
   const [iron, steel, paint, trim, brass, wood, dark] = ['iron', 'steel', 'paint', 'trim', 'brass', 'wood', 'dark'].map((k) => hex(look[k] ?? '#808080'));
   const rusty = (p, k) => clamp01((look.rust ?? 0.2) * k * (0.35 + 1.1 * n2(p[0] * 3.1, p[1] * 3.1, p[2] * 3.1) + 0.5 * n1(p[0] * 11, p[1] * 11, p[2] * 11)));
@@ -49,7 +49,7 @@ function paints(seed, look) {
 }
 
 /** Turns a finished piece half round: it is drawn with its front towards +z and stands with it towards -z. */
-function turnRound(m) {
+export function turnRound(m) {
   for (let i = 0; i < m.P.length; i += 3) for (const q of [m.P, m.N]) for (const k of [0, 2]) q[i + k] = -q[i + k];
   return m;
 }
@@ -58,7 +58,7 @@ function turnRound(m) {
  * A wheel on the axle at height `r`, its outer face towards `s` (±1 on x), `x0` to `x1` from the middle: a tyre, a rim,
  * spokes and a hub over a dark disc, or from afar a plain disc.
  */
-function wheel(m, s, x0, x1, z, r, c, level, { spokes = 0, turn = 0, weight = false } = {}) {
+export function wheel(m, s, x0, x1, z, r, c, level, { spokes = 0, turn = 0, weight = false } = {}) {
   const seg = [spokes ? 18 : 11, spokes ? 9 : 7, spokes ? 7 : 5][level];
   const o = [0, r, z];
   const down = { phase: Math.PI }; // (A corner at the bottom at every level: with few sides the wheel still reaches the rail, and nothing sinks.)
@@ -283,6 +283,62 @@ export function locomotiveMesh(seed, size, g, look, level) {
   return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
 }
 
+/** Side sills and end sills, a pair of beams down the middle and truss rods under them, of a wagon with its floor at `top`: `X` half its width, `E` half its length. */
+export function underframe(m, c, level, { X, E, top }) {
+  const near = level === 0;
+  for (const s of [-1, 1]) along(m, [0, 0, 1], () => box(m, [Math.min(s * X, s * (X - 0.12)), top - 0.34, -E + 0.01], [Math.max(s * X, s * (X - 0.12)), top - 0.07, E - 0.01], c.sill(1), near ? ['py'] : ['py', s > 0 ? 'nx' : 'px']));
+  for (const s of [-1, 1]) along(m, [1, 0, 0], () => box(m, [-X + 0.001, top - 0.4, Math.min(s * (E - 0.02), s * (E + 0.1))], [X - 0.001, top - 0.05, Math.max(s * (E - 0.02), s * (E + 0.1))], c.sill(0.92)));
+  if (level < 2) along(m, [0, 0, 1], () => box(m, [-0.3, top - 0.42, -E + 0.02], [0.3, top - 0.09, E - 0.02], c.sill(0.6), ['py', 'pz', 'nz']));
+  if (near) quadN(m, [-X + 0.1, top - 0.075, -E], [X - 0.1, top - 0.075, -E], [X - 0.1, top - 0.075, E], [-X + 0.1, top - 0.075, E], [0, -1, 0], c.plank(0.8, 0.45));
+  if (near) for (const x of [-0.85, 0.85]) {
+    const path = [[-2.95, top - 0.3], [-0.75, top - 0.62], [0.75, top - 0.62], [2.95, top - 0.3]];
+    tube(m, path.map(([z, y]) => [x, y, z]), 0.02, 4, c.steel(0.9), { flat: true });
+    for (const z of [-0.75, 0.75]) box(m, [x - 0.05, top - 0.6, z - 0.05], [x + 0.05, top - 0.07, z + 0.05], c.sill(0.7), ['py']);
+  }
+}
+
+/** Two trucks of four wheels: side frames with springs, axle boxes. `zs`: how far from the middle they stand. */
+export function trucks(m, c, level, zs = 2.15) {
+  const near = level === 0;
+  for (const t of [-1, 1]) {
+    const zc = t * zs;
+    if (level < 2) box(m, [-0.95, 0.5, zc - 0.16], [0.95, 0.72, zc + 0.16], c.iron(0.55), ['py']);
+    for (const s of [-1, 1]) {
+      for (const z of [zc - 0.52, zc + 0.52]) {
+        wheel(m, s, 0.78, 0.92, z, 0.38, c, level, {});
+        if (near) turned(m, 'x', [0, 0.38, z], s > 0 ? [[0.09, 0.9], [0.09, 1.16], [0, 1.16]] : [[0, -1.16], [0.09, -1.16], [0.09, -0.9]], 8, c.steel(0.8));
+      }
+      if (near) {
+        const f = (y0, y1, z0, z1) => box(m, [Math.min(s * 1.0, s * 1.08), y0, z0], [Math.max(s * 1.0, s * 1.08), y1, z1], c.iron(0.95));
+        f(0.55, 0.63, zc - 0.75, zc + 0.75);
+        f(0.24, 0.31, zc - 0.62, zc + 0.62);
+        for (const z of [zc - 0.52, zc + 0.52]) f(0.31, 0.55, z - 0.11, z + 0.11);
+        for (const z of [zc - 0.12, zc + 0.12]) turned(m, 'y', [s * 1.04, 0, z], [[0.07, 0.31], [0.088, 0.39], [0.07, 0.47], [0.088, 0.55]], 7, c.steel(0.75));
+      } else if (level === 1) box(m, [Math.min(s * 0.98, s * 1.08), 0.26, zc - 0.7], [Math.max(s * 0.98, s * 1.08), 0.62, zc + 0.7], c.iron(0.85), [s > 0 ? 'nx' : 'px']);
+    }
+  }
+}
+
+/** A coupler at each end, reaching to `D`. */
+export function couplers(m, c, level, { E, D }) {
+  const near = level === 0;
+  for (const s of [-1, 1]) {
+    if (level < 2) box(m, [-0.08, 0.79, Math.min(s * (E + 0.09), s * (D - 0.12))], [0.08, 0.94, Math.max(s * (E + 0.09), s * (D - 0.12))], c.iron(0.8), [s > 0 ? 'nz' : 'pz']);
+    if (level < 2) turned(m, 'y', [0, 0, s * (D - 0.12)], [[0, 0.75], [0.12, 0.75], [0.12, 0.99], [0, 0.99]], near ? 10 : 6, c.iron(0.95));
+  }
+}
+
+/** A brake wheel at height `by` on its staff, which stands at [x, y, z]. */
+export function brakeWheel(m, c, level, [bx, y0, bz], by) {
+  const near = level === 0;
+  bar(m, [bx, y0, bz], [bx, by - 0.01, bz], near ? 0.035 : 0.06, c.steel(0.9), { up: [0, 0, 1] });
+  if (near) {
+    turned(m, 'y', [bx, by, bz], [[0.17, -0.02], [0.2, -0.02], [0.2, 0.02], [0.17, 0.02], [0.17, -0.02]], 12, c.iron(1.1));
+    turned(m, 'y', [bx, by, bz], [[0.03, -0.03], [0.03, 0.03], [0, 0.03]], 6, c.iron(0.9));
+    for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2; bar(m, [bx + Math.cos(a) * 0.012, by, bz + Math.sin(a) * 0.012], [bx + Math.cos(a) * 0.18, by, bz + Math.sin(a) * 0.18], 0.022, c.iron(1)); }
+  } else turned(m, 'y', [bx, by, bz], [[0, -0.02], [0.2, -0.02], [0.2, 0.02], [0, 0.02]], 7, c.iron(1.1));
+}
+
 /**
  * A flat wagon: a deck of planks across two sills, stake pockets with four posts left in them, two trucks of four wheels.
  * `size` [over the posts, to their tops, over the couplers]; `g`: `deck` its top, `posts` the z of the posts, `boxes`.
@@ -306,16 +362,7 @@ export function flatwagonMesh(seed, size, g, look, level) {
     box(m, [-X - 0.04 + e0, top - 0.07 - (near ? 0 : 0.1), a], [X + 0.04 - e1, top - (near ? r.range(0, 0.014) : 0), b], c.plank(near ? r.range(0.05, 0.75) : 0.35, 1), near ? ['ny'] : ['ny']);
   });
   if (near) quadN(m, [-X, top - 0.066, -E], [X, top - 0.066, -E], [X, top - 0.066, E], [-X, top - 0.066, E], [0, 1, 0], c.black);
-  // Side sills and end sills, a pair of beams down the middle, truss rods under them.
-  for (const s of [-1, 1]) along(m, [0, 0, 1], () => box(m, [Math.min(s * X, s * (X - 0.12)), top - 0.34, -E + 0.01], [Math.max(s * X, s * (X - 0.12)), top - 0.07, E - 0.01], c.sill(1), near ? ['py'] : ['py', s > 0 ? 'nx' : 'px']));
-  for (const s of [-1, 1]) along(m, [1, 0, 0], () => box(m, [-X + 0.001, top - 0.4, Math.min(s * (E - 0.02), s * (E + 0.1))], [X - 0.001, top - 0.05, Math.max(s * (E - 0.02), s * (E + 0.1))], c.sill(0.92)));
-  if (level < 2) along(m, [0, 0, 1], () => box(m, [-0.3, top - 0.42, -E + 0.02], [0.3, top - 0.09, E - 0.02], c.sill(0.6), ['py', 'pz', 'nz']));
-  if (near) quadN(m, [-X + 0.1, top - 0.075, -E], [X - 0.1, top - 0.075, -E], [X - 0.1, top - 0.075, E], [-X + 0.1, top - 0.075, E], [0, -1, 0], c.plank(0.8, 0.45));
-  if (near) for (const x of [-0.85, 0.85]) {
-    const path = [[-2.95, top - 0.3], [-0.75, top - 0.62], [0.75, top - 0.62], [2.95, top - 0.3]];
-    tube(m, path.map(([z, y]) => [x, y, z]), 0.02, 4, c.steel(0.9), { flat: true });
-    for (const z of [-0.75, 0.75]) box(m, [x - 0.05, top - 0.6, z - 0.05], [x + 0.05, top - 0.07, z + 0.05], c.sill(0.7), ['py']);
-  }
+  underframe(m, c, level, { X, E, top });
   // Stake pockets along the sides; posts in four of them, and what they wear down on the deck's edge.
   for (const s of [-1, 1]) {
     if (near) for (const z of [-2.9, -1.0, 0, 1.0, 2.9]) box(m, [Math.min(s * X, s * (X + 0.075)), top - 0.31, z - 0.07], [Math.max(s * X, s * (X + 0.075)), top - 0.1, z + 0.07], c.iron(0.9), [s > 0 ? 'nx' : 'px']);
@@ -336,37 +383,8 @@ export function flatwagonMesh(seed, size, g, look, level) {
       if (near) for (const y of [top - 0.29, top - 0.14]) box(m, [Math.min(s * X, s * (W - 0.002)), y - 0.03, z - 0.11], [Math.max(s * X, s * (W - 0.002)), y + 0.03, z + 0.11], c.iron(1), [s > 0 ? 'nx' : 'px']);
     }
   }
-  // The trucks: side frames with springs, axle boxes, four wheels each.
-  for (const t of [-1, 1]) {
-    const zc = t * 2.15;
-    if (level < 2) box(m, [-0.95, 0.5, zc - 0.16], [0.95, 0.72, zc + 0.16], c.iron(0.55), ['py']);
-    for (const s of [-1, 1]) {
-      for (const z of [zc - 0.52, zc + 0.52]) {
-        wheel(m, s, 0.78, 0.92, z, 0.38, c, level, {});
-        if (near) turned(m, 'x', [0, 0.38, z], s > 0 ? [[0.09, 0.9], [0.09, 1.16], [0, 1.16]] : [[0, -1.16], [0.09, -1.16], [0.09, -0.9]], 8, c.steel(0.8));
-      }
-      if (near) {
-        const f = (y0, y1, z0, z1) => box(m, [Math.min(s * 1.0, s * 1.08), y0, z0], [Math.max(s * 1.0, s * 1.08), y1, z1], c.iron(0.95));
-        f(0.55, 0.63, zc - 0.75, zc + 0.75);
-        f(0.24, 0.31, zc - 0.62, zc + 0.62);
-        for (const z of [zc - 0.52, zc + 0.52]) f(0.31, 0.55, z - 0.11, z + 0.11);
-        for (const z of [zc - 0.12, zc + 0.12]) turned(m, 'y', [s * 1.04, 0, z], [[0.07, 0.31], [0.088, 0.39], [0.07, 0.47], [0.088, 0.55]], 7, c.steel(0.75));
-      } else if (level === 1) box(m, [Math.min(s * 0.98, s * 1.08), 0.26, zc - 0.7], [Math.max(s * 0.98, s * 1.08), 0.62, zc + 0.7], c.iron(0.85), [s > 0 ? 'nx' : 'px']);
-    }
-  }
-  // Couplers at both ends, a brake wheel on its staff at one corner.
-  for (const s of [-1, 1]) {
-    if (level < 2) box(m, [-0.08, 0.79, Math.min(s * (E + 0.09), s * (D - 0.12))], [0.08, 0.94, Math.max(s * (E + 0.09), s * (D - 0.12))], c.iron(0.8), [s > 0 ? 'nz' : 'pz']);
-    if (level < 2) turned(m, 'y', [0, 0, s * (D - 0.12)], [[0, 0.75], [0.12, 0.75], [0.12, 0.99], [0, 0.99]], near ? 10 : 6, c.iron(0.95));
-  }
-  if (level < 2) {
-    const [bx, bz, by] = [0.95, -E - 0.05, top + 0.72];
-    bar(m, [bx, top - 0.3, bz], [bx, by - 0.01, bz], near ? 0.035 : 0.06, c.steel(0.9), { up: [0, 0, 1] });
-    if (near) {
-      turned(m, 'y', [bx, by, bz], [[0.17, -0.02], [0.2, -0.02], [0.2, 0.02], [0.17, 0.02], [0.17, -0.02]], 12, c.iron(1.1));
-      turned(m, 'y', [bx, by, bz], [[0.03, -0.03], [0.03, 0.03], [0, 0.03]], 6, c.iron(0.9));
-      for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2; bar(m, [bx + Math.cos(a) * 0.012, by, bz + Math.sin(a) * 0.012], [bx + Math.cos(a) * 0.18, by, bz + Math.sin(a) * 0.18], 0.022, c.iron(1)); }
-    } else turned(m, 'y', [bx, by, bz], [[0, -0.02], [0.2, -0.02], [0.2, 0.02], [0, 0.02]], 7, c.iron(1.1));
-  }
+  trucks(m, c, level);
+  couplers(m, c, level, { E, D });
+  if (level < 2) brakeWheel(m, c, level, [0.95, top - 0.3, -E - 0.05], top + 0.72);
   return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
 }

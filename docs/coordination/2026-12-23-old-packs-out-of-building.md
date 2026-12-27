@@ -100,6 +100,10 @@ maps* counts the old piece's own placements in the 90 map files, not those insid
 
 ### 1. A steam locomotive and a flatbed wagon
 
+**Done, 28 December 2026** ([verify/2026-12-28-steam-train](../verify/2026-12-28-steam-train/README.md)): `kit.train.locomotive`
+and `kit.train.flatcar`, in the old ones' sizes, and the card is on the palette again; `RETIRED_CARDS` is gone. The table's
+other rows are still wanted. What follows is how the card built its train until then (trains on maps still are that).
+
 First, because a gameplay piece went with them: the **Steam Train** card is off the palette until we have both, and a test
 says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.test.ts). How the card builds a train
 (`mover:train`, packages/shared/src/editor/operations.ts), all along its facing, heights above the rails:
