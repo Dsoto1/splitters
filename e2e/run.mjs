@@ -18754,6 +18754,28 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   // (Character stats can soften a bot's hits: the number is what its health lost.)
   const lost = await sim(page, (m, _me, t) => String(Math.round(100 - m.actor(t.slot).health)), target);
   check(hit && nums.includes(lost) && !!placed && placed.text === lost && placed.onScreen && placed.w > 0, `damage numbers (on): the pistol's hit floats its damage over the bot (shown ${JSON.stringify(nums)}, health lost ${lost}, ${JSON.stringify(placed)})`);
+  // A hit while the page stands still: the match says it for 8 ticks only, and what the page got too late comes merged
+  // into one snapshot (snapshotMerge.ts), which lost it. Dealt half a second on, with the page still for two.
+  await page.evaluate(() => (window.__dmg.added = []));
+  await sim(page, (m, me, t) => {
+    const at = { ...m.actor(t.slot).move.pos };
+    const due = m.tick + 30;
+    const step = m.step;
+    m.step = function (...a) {
+      const r = step.apply(this, a);
+      if (this.tick >= due) {
+        delete m.step;
+        this.noteDealt(me, 77, 0, at, t.slot);
+      }
+      return r;
+    };
+  }, target);
+  await page.evaluate(() => {
+    const from = performance.now();
+    while (performance.now() - from < 2000);
+  });
+  const late = await page.waitForFunction(() => window.__dmg.added.includes('77'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(late, `damage numbers (on): a hit while the page stands still shows its number after it (${JSON.stringify(await page.evaluate(() => window.__dmg.added))})`);
   // Off (the default): the next hit shows nothing once the last number has gone.
   await page.evaluate(() => localStorage.setItem('tiletrigger.damageNumbers', '0'));
   await page.waitForFunction(() => window.__cs.damageNumbers.shown().length === 0, null, { timeout: T(5000) }).catch(() => {});
