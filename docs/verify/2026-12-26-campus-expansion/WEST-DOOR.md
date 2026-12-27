@@ -45,7 +45,7 @@ Planting and door together, on one map file.
 | Bots at the wheel round the junction by the course, eight drives | buggy, hauler and speeder 7 of 8 each, as before. The eighth, from the north road to the west road, still fails: without the lead's newer driver a bot gives up when the walkers' way is too narrow for its car |
 | Bots at the wheel from where the five vehicles stand to 14 places | 20 of 70 arrive within 30 s, before 19: the same and one more (the speeder to the pickup at (−110.5, −76)) |
 | Draws on High in a still scene, twelve views | from 1 fewer to 15 more; the dearest start (`spawn_2911`) 516 to 520, by the volleyball court 436 to 439, the road beside the course 181 to 196. Triangles the same within 2 % |
-| Unit tests | the two pieces' whole files (`setPiecesAcademy` 87, `setPiecesCampus` and five more 116) and the 32 other files that read this map (562 tests) green; types right |
+| Unit tests | the two pieces' whole files (`setPiecesAcademy` 87, `setPiecesCampus` and five more 116) green. With main (540ab05ab) merged in and the content rebuilt: the 35 other files that read this map, among them `zfight` (212 tests), `facesUpdate` (42) and `rebed` (3), 820 tests in all, green; content check and types right |
 
 ## The start by the hall's front
 
