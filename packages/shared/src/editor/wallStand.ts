@@ -150,7 +150,10 @@ function footOf(hit: SurfaceHit, dir: Vec3, boxes: readonly WorldBox[], ground: 
   return foot && hit.point.y - foot.y >= HIGH ? { x, y: foot.y, z } : null;
 }
 
-/** What is built among some boxes (no loose props), once per list: the pointer asks at every move. */
+/**
+ * What is built among some boxes (no loose props), once per list: the pointer asks at every move. No list is changed once
+ * it is made: an edit, an undo or another level makes a new one (client surfaceBoxes.ts, mapActions.ts surfaceBoxes).
+ */
 const builtOf = new WeakMap<readonly WorldBox[], readonly WorldBox[]>();
 function builtAmong(boxes: readonly WorldBox[]): readonly WorldBox[] {
   let built = builtOf.get(boxes);
