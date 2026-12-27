@@ -13456,6 +13456,9 @@ async function mobileMenus(browser) {
       await page.tap('#char-find');
       if (upright) {
         // The list runs on under the window's edge, where the slim bar stands: whoever is tapped there comes whole over it.
+        // (The bar comes a frame or more after the closed search has brought the stage back, lowBar in the client's
+        // design/parts.ts: measured before that, the lowest place to tap was the window's edge, where the bar then stood.)
+        await page.waitForFunction(() => document.getElementById('char-bar').getBoundingClientRect().height > 0, null, { timeout: T(5000) }).catch(() => undefined);
         const low = await page.evaluate(() => {
           const x = innerWidth / 2;
           const end = Math.min(document.querySelector('.char-grid').getBoundingClientRect().bottom, document.getElementById('char-bar').getBoundingClientRect().top || innerHeight);
