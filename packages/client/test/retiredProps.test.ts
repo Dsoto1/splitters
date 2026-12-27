@@ -117,7 +117,7 @@ const HOLD_OLD_PIECES: Record<string, string[]> = {
   'setpiece.pool_locker_wing': ['prop.hm_shower', 'prop.hm_toilet'],
   'setpiece.power_core_hall': ['prop.os_terminal'],
   'setpiece.reactor_room': ['prop.computer', 'prop.computer_bank', 'prop.computer_wide', 'prop.os_generator'],
-  'setpiece.refectory_bay': ['prop.dg_table_long', 'prop.hm_chandelier'],
+  'setpiece.refectory_bay': ['prop.dg_banner', 'prop.dg_table_long', 'prop.hm_chandelier'],
   'setpiece.server_vault': ['prop.computer', 'prop.computer_bank'],
 };
 

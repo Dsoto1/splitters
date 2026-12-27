@@ -1497,7 +1497,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'prop', model: 'kit.seat.bench', position: [0.3, 0, 7.4], yaw: 0, scale: 1, variant: 0, when: { furniture: 'benches', floor: 'level' } },
       { kind: 'prop', model: 'prop.hm_chandelier', position: [0.3, 2.5, 4], yaw: 0, scale: 1, unbreakable: true, when: { lights: 'iron' } },
       { kind: 'light', position: [0.3, 2.9, 4], fixture: 'none', color: '#ffdcae', intensity: 1, range: 11 },
-      { kind: 'prop', model: 'kit.wall.banner', position: [-2.4, 0.9, -3.43], yaw: 0, scale: 0.9, unbreakable: true, when: { walls: ['windows', 'door_south', 'door_north', 'doors', 'fire_north', 'fire_south', 'main_north'] } },
+      { kind: 'prop', model: 'prop.dg_banner', position: [-2.4, 0.9, -3.66], yaw: 0, scale: 0.9, unbreakable: true, when: { walls: ['windows', 'door_south', 'door_north', 'doors', 'fire_north', 'fire_south', 'main_north'] } },
       { kind: 'block', name: 'Hearth', position: [0, 0, 11.1], size: [3.2, 0.12, 1.3], material: 'core.pbr_flagstone', tint: '#7d776e', when: { walls: 'fire_north' } },
       { kind: 'block', name: 'Fireplace jamb', position: [-1.15, 0, 11.475], size: [0.45, 1.55, 0.55], material: { role: 'trim' }, when: { walls: 'fire_north' } },
       { kind: 'block', name: 'Fireplace jamb', position: [1.15, 0, 11.475], size: [0.45, 1.55, 0.55], material: { role: 'trim' }, when: { walls: 'fire_north' } },
