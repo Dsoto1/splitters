@@ -536,6 +536,48 @@ describe('who is shown', () => {
       vi.useRealTimers();
     }
   });
+  it('a tile whose picture fails asks for it again without a new visit: the square of the painting first, then the portrait', async () => {
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const said = vi.spyOn(console, 'warn').mockImplementation(none);
+    try {
+      open();
+      const pic = tile(BALAM).querySelector('.c-pic')!;
+      const img = pic.querySelector('img')! as unknown as HTMLImageElement;
+      const asked: string[] = [];
+      let line = false;
+      img.decode = () => (asked.push(img.src.replace(/^.*\//, '').replace(/\?.*$/, '')), line ? Promise.resolve() : Promise.reject(new Error('no line')));
+      for (const f of frames.splice(0)) f();
+      await vi.advanceTimersByTimeAsync(0);
+      const once = [`${BALAM}.tile.webp`, `portrait:${BALAM}`];
+      expect(asked).toEqual(once);
+      // The list doesn't wait for it.
+      expect(one('.char-grid').getAttribute('aria-busy')).toBeNull();
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(asked).toEqual([...once, ...once]);
+      line = true;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(asked).toEqual([...once, ...once, once[0]]);
+      expect(pic.classList.contains('art')).toBe(true);
+      // There: nothing more is asked for. And nothing is for a list that is gone.
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(asked).toHaveLength(5);
+      open();
+      const other = tile(BALAM).querySelector('img')! as unknown as HTMLImageElement;
+      let tries = 0;
+      other.decode = () => (tries++, Promise.reject(new Error('no line')));
+      for (const f of frames.splice(0)) f();
+      await vi.advanceTimersByTimeAsync(0);
+      ui!.leave();
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(tries).toBe(2);
+    } finally {
+      said.mockRestore();
+      vi.useRealTimers();
+      vi.stubGlobal('requestAnimationFrame', none);
+    }
+  });
   it('comes before the portraits out of view: those wait for it, however long the list', async () => {
     const frames: (() => void)[] = [];
     vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
