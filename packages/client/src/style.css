@@ -1289,7 +1289,7 @@ html.touch .char-fav { font-size: 16px; }
  * walls, none within 5 px of the aiming point. Body: four tight white ticks. Head: an amber chevron over them. Armour: blue
  * corner brackets. A shield: a gold ring. They pop in; with Reduce flashing on they are simply there.
  */
-#hitmarker[data-style='ticks'] { border: none; transform: none; width: 28px; height: 28px; margin: -14px 0 0 -14px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+#hitmarker[data-style='ticks'] { border: none; transform: none; width: 28px; height: 28px; margin: -14px 0 0 -14px; filter: drop-shadow(1px 0 0 rgba(0, 0, 0, 0.7)) drop-shadow(-1px 0 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.7)); }
 #hitmarker[data-style='ticks']::before, #hitmarker[data-style='ticks']::after { content: ''; position: absolute; left: 13px; top: 1px; width: 2px; height: 26px; background: linear-gradient(#fff 0 7px, transparent 7px 19px, #fff 19px); transform: rotate(45deg); }
 #hitmarker[data-style='ticks']::after { transform: rotate(-45deg); }
 #hitmarker[data-style='ticks'].on { animation: hit-pop 0.14s ease-out; }
@@ -1302,7 +1302,7 @@ html.calm #hitmarker[data-style='ticks'].on { animation: none; }
 #hitmarker[data-style='ticks'].armor { border: none; background: var(--brackets); background-repeat: no-repeat; }
 #hitmarker[data-style='ticks'].armor::before, #hitmarker[data-style='ticks'].armor::after { display: none; }
 /* A spawn-protected target's shield took it (no damage): a pale gold ring, round where every other marker is angular. */
-#hitmarker.shield, #hitmarker[data-style='ticks'].shield { transform: none; border: 2px solid #ffe08a; border-radius: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+#hitmarker.shield, #hitmarker[data-style='ticks'].shield { transform: none; border: 2px solid #ffe08a; border-radius: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
 #hitmarker[data-style='ticks'].shield::before, #hitmarker[data-style='ticks'].shield::after { display: none; }
 /* Kill confirmation, an element of its own under the hit marker, so that the next hit shows while it fades: a bigger red X
    that goes outward as it fades, its arms outside the ticks. Kills in a row make it bigger, hotter and last a little longer. */
