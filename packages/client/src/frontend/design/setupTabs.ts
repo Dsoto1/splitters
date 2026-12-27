@@ -1,7 +1,8 @@
-import { BOT_TYPES, MODE_LABELS } from '@tiletrigger/shared';
+import { BOT_TYPES, MODE_LABELS, peopleAndBots } from '@tiletrigger/shared';
 import type { FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
+import { MODE_SHORT } from '../modeIcons.ts';
 import { el, inert } from '../setupControls.ts';
-import { modeSign } from './modeSigns.ts';
+import { modeOrder, modeSign } from './modeSigns.ts';
 import { asChecks, asChips, asLink, asNote, asRow, asStep, box, chips, counted, fold, heading, link, mainButton, note, onOff, row, sign } from './parts.ts';
 import { roster, rosterEditor, type OpenCard } from './teams.ts';
 
@@ -17,6 +18,22 @@ export const sizeWords = (p: Pick<SetupParts, 'team' | 'coop' | 'sizes' | 'playe
   p.team ? (p.sizes.length <= 4 ? p.sizes.join('v') : many(p.sizes.length, 'team')) : !p.coop ? many(p.players, 'player') : p.players === 1 ? 'Solo' : `Squad of ${p.players}`;
 
 export const botsWords = (n: number): string => (n ? many(n, 'bot') : 'No bots');
+
+/** What Start match is about to start: how large and on what; under it who plays, how well the bots do, what ends it. */
+export interface Starts {
+  size: string;
+  map: string;
+  who: string;
+  /** (Left out on a phone held upright: menuDesign.css.) */
+  skill: string | null;
+  ends: readonly string[];
+}
+export function starts(p: Pick<SetupParts, 'team' | 'coop' | 'sizes' | 'players' | 'here' | 'goal'> & { map: { metadata: { name: string } }; bots: { skillLabel: string } }, watching = false): Starts {
+  const bots = Math.max(0, p.players - p.here);
+  // (Watching, a bot has your place.)
+  const who = watching && p.here === 1 ? `You watch ${many(p.players, 'bot')}` : peopleAndBots(p.here, bots);
+  return { size: sizeWords(p), map: p.map.metadata.name, who, skill: bots ? p.bots.skillLabel : null, ends: p.goal };
+}
 
 /** With random sides: what the bots counted for each team leave out, by how many play on this screen (the pause menu's Host tab says it too). */
 export const whereverYouLand = (here: number): string => `${here > 1 ? 'Fewer' : 'One less'} wherever you land`;
@@ -96,14 +113,14 @@ const upright = (): boolean => typeof matchMedia === 'function' && matchMedia(UP
 /** Match setup: the mode, what wins, who plays on which side (`drawn`); then, by name, the teams' cards, the mode's own numbers, its variants, who shares this screen (`rest`). */
 function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {
   const mode = MODE_LABELS[p.s.mode];
-  const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'Change mode', sign('on')));
-  change.setAttribute('aria-label', `Game mode: ${mode}. Change mode`);
+  const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'All modes', sign('on')));
+  change.setAttribute('aria-label', `Game mode: ${mode}. All modes`);
   change.setAttribute('aria-haspopup', 'dialog');
   for (const e of ['pointerenter', 'focus'] as const) change.addEventListener(e, modes.near);
   change.addEventListener('click', modes.open);
   const rows = (list: readonly { label: string; tip: string; control: HTMLElement }[]) => list.map((w) => row(w.label, w.control, { tip: w.tip }));
   const wins = rows(p.win.filter((w) => !w.own));
-  const out = [change, ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
+  const out = [change, ...modesRow(p), ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
   // Set by hand: the way back to what suits the match's size.
   if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
@@ -125,10 +142,11 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
       setEven(on);
       if (!on) document.getElementById('arcade-team-edit')?.scrollIntoView({ block: 'nearest' });
     };
-    out.push(
-      across('r-yours', row('Your team', chips(assign.options, assign.value, assign.set, 'arcade-assign'), { tip: assign.tip })),
-      across('r-even', row('Even teams', onOff(even, uneven, 'arcade-even'), { tip: 'Keep every team the same size: a bot added or taken away changes every team alike.' })),
-    );
+    const yours = row('Your team', chips(assign.options, assign.value, assign.set, 'arcade-assign'), { tip: assign.tip });
+    const tip = 'Keep every team the same size: a bot added or taken away changes every team alike.';
+    // (On a phone held upright they have a line each.)
+    if (upright()) out.push(across('r-yours', yours), across('r-even', row('Even teams', onOff(even, uneven, 'arcade-even'), { tip })));
+    else out.push(el('div', { class: 'r-yours r-both' }, yours, box('Even teams', even, uneven, { id: 'arcade-even', tip })));
   }
 
   const rest: [string, HTMLElement[]][] = [];
@@ -153,6 +171,33 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
     rest.push(['Split screen', [...couch.map(asNote), ...(sides.length ? [stack('', ...sides.map(side))] : [])]]);
   }
   return { drawn: out, rest };
+}
+
+/**
+ * The modes this map plays, in one press each and in the same order on every map (Change Mode's, which has all of the game's). One
+ * still to unlock has a padlock for its sign and says how when it is pressed. With one mode there is nothing to pick here.
+ */
+function modesRow(p: SetupParts): HTMLElement[] {
+  const plays = [...p.modes].sort((a, b) => modeOrder(a.mode) - modeOrder(b.mode));
+  if (plays.length < 2) return [];
+  // (`few`: they needn't fill the line; `names`: too many for their signs beside them on one line.)
+  const row = el('div', { class: `d-chips d-plays${plays.length <= 6 ? ' few' : plays.length > 8 ? ' names' : ''}`, id: 'setup-modes', role: 'group' }, ...plays.map((m) => {
+    const short = MODE_SHORT[m.mode];
+    const name = MODE_LABELS[m.mode];
+    const b = el('button', { type: 'button', class: `d-chip${m.on ? ' on' : ''}${m.lock ? ' locked' : ''}`, id: `setup-mode-${m.mode.replace('core.', '')}` }, m.lock ? sign('lock') : modeSign(m.mode), short);
+    b.dataset.mode = m.mode;
+    b.dataset.tip = m.tip;
+    // (What each is about stands under All modes; a locked one says to a finger too why.)
+    if (!m.lock) b.dataset.tipTouch = 'none';
+    b.setAttribute('aria-pressed', String(m.on));
+    b.setAttribute('aria-label', `${short === name ? name : `${short}: ${name}`}${m.lock ? `, locked: ${m.lock}` : ''}`);
+    b.addEventListener('click', m.pick);
+    return b;
+  }));
+  row.setAttribute('aria-label', 'Modes this map plays');
+  // (On a narrow panel they stand in columns: menuDesign.css.)
+  row.style.setProperty('--d-n', String(plays.length <= 6 ? 6 : Math.ceil(plays.length / 2)));
+  return [row];
 }
 
 /** The sizes in one press: six that fit this map and device, the map's own marked. */
@@ -273,9 +318,13 @@ export function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
   ];
 }
 
-/** Start match, on what: 8v8 / Sandgate. Where it can't be started (a map or mode still to unlock) the line over the foot's button says why. */
-export function startButton(f: FootParts, words: string, on: string, id = 'arcade-start'): HTMLButtonElement {
-  const start = mainButton('Start match', el('span', {}, words, el('i', { textContent: '/' }), on), f.start.press, { id, tip: f.start.tip });
+/** Start match, and what it starts: 8v8 / Sandgate, You + 15 bots · Normal · First to 120 · 15 min. Where it can't be started (a map or mode still to unlock) the line over the foot's button says why. */
+export function startButton(f: FootParts, w: Starts, id = 'arcade-start'): HTMLButtonElement {
+  // (Each part stays whole: a narrow button breaks its line between two of them.)
+  const parts = [{ text: w.who }, ...(w.skill ? [{ text: w.skill, cls: 'd-skill' }] : []), ...w.ends.map((text) => ({ text }))];
+  const sum = parts.flatMap(({ text, cls = '' }: { text: string; cls?: string }, i) => (i < parts.length - 1 ? [el('span', { class: cls, textContent: `${text} ·` }), ' '] : [el('span', { class: cls, textContent: text })]));
+  const about = el('span', {}, el('span', { class: 'd-on' }, w.size, el('i', { textContent: '/' }), w.map), el('span', { class: 'd-sum' }, ...sum));
+  const start = mainButton('Start match', about, f.start.press, { id, tip: f.start.tip });
   if (f.refused) {
     start.classList.add('off');
     start.setAttribute('aria-disabled', 'true');
@@ -285,7 +334,7 @@ export function startButton(f: FootParts, words: string, on: string, id = 'arcad
 }
 
 /** Where the match runs, whether you watch it, a line when there is something to say, and Start match. */
-export function setupFoot(f: FootParts, words: string, on: string): HTMLElement {
+export function setupFoot(f: FootParts, w: Starts): HTMLElement {
   const where = chips([['offline', 'Offline'], ['online', 'Host online', f.where.off]], f.online ? 'online' : 'offline', (v) => f.where.set(v === 'online'), 'arcade-where');
   const [offline, online] = [...where.children] as HTMLElement[];
   offline!.id = 'arcade-offline';
@@ -302,6 +351,6 @@ export function setupFoot(f: FootParts, words: string, on: string): HTMLElement 
     { class: 'd-foot' },
     el('div', { class: 'd-foot-row' }, where, watch),
     ...(say ? [el('p', { class: 'd-note d-say', id: say.id, role: say.role }, ...counted(say.text))] : []),
-    startButton(f, words, on),
+    startButton(f, w),
   );
 }
