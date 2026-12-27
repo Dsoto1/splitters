@@ -129,22 +129,30 @@ seaRaw = mix(seaRaw * ${body}.w, seaR, seaF) + finalSpecular;
     // are), lighter than the engine does: so does this near it, passing into the engine's far out, where it meets the sky.
     const varOf = (kind: string) => (wgsl ? 'var' : kind);
     const fog = wgsl ? 'uniforms.vFogColor' : 'vFogColor';
-    // (Haze as the engine shows it on everything else: put through the water's finish it lay as a band brighter than the sky.)
+    // (Haze close by as the map's water has it, through its finish, or that water's far edge shows as a line; further out as
+    // the engine shows it on everything else: through the water's finish it lay there as a band brighter than the sky.)
     const haze = wgsl ? `applyImageProcessing(vec4f(toLinearSpaceVec3(${fog}), 1.0)).rgb` : `applyImageProcessing(vec4(toLinearSpace(${fog}), 1.0)).rgb`;
+    const fin = (v: string) => `${v} = ${v} * 1.15;
+${v} = clamp((${v} * (2.51 * ${v} + 0.03)) / (${v} * (2.43 * ${v} + 0.59) + 0.14), ${v3}(0.0), ${v3}(1.0));`;
     const finish = `#ifdef SEASKY
 ${varOf('vec3')} seaC = seaRaw;
-#ifndef IMAGEPROCESSINGPOSTPROCESS
-seaC = seaC * 1.15;
-seaC = clamp((seaC * (2.51 * seaC + 0.03)) / (seaC * (2.43 * seaC + 0.59) + 0.14), ${v3}(0.0), ${v3}(1.0));
-#endif
+${let1} seaFar = distance(${eye}, ${at});
+${varOf('float')} seaClear = 1.0;
 #ifdef FOG
-#if defined(IMAGEPROCESSING) && !defined(IMAGEPROCESSINGPOSTPROCESS)
-seaC = mix(${haze}, seaC, CalcFogFactor());
+seaClear = CalcFogFactor();
+#endif
+#ifndef IMAGEPROCESSINGPOSTPROCESS
+${varOf('vec3')} seaNear = mix(${fog}, seaRaw, seaClear);
+${fin('seaNear')}
+${fin('seaC')}
+#if defined(FOG) && defined(IMAGEPROCESSING)
+seaC = mix(${haze}, seaC, seaClear);
+#endif
+seaC = mix(seaNear, seaC, smoothstep(${SEA_HAZED[0].toFixed(1)}, ${SEA_HAZED[1].toFixed(1)}, seaFar));
 #else
-seaC = mix(${fog}, seaC, CalcFogFactor());
+seaC = mix(${fog}, seaC, seaClear);
 #endif
-#endif
-color = ${wgsl ? 'vec4f' : 'vec4'}(mix(seaC, color.rgb, smoothstep(${own}.z, ${own}.w, distance(${eye}, ${at}))), color.a);
+color = ${wgsl ? 'vec4f' : 'vec4'}(mix(seaC, color.rgb, smoothstep(${own}.z, ${own}.w, seaFar)), color.a);
 #endif
 `;
     return {
@@ -174,6 +182,8 @@ const WATER_DEEP = WATER.scale(0.22).add(new Color3(0, 0.02, 0.05));
 const WATER_SHALLOW = Color3.Lerp(WATER, new Color3(0.75, 0.9, 0.92), 0.25);
 /** How far from the eye (m) the sea is finished like the map's water, and from where on like everything else. */
 const SEA_ALIKE = [200, 900] as const;
+/** And how far (m) its haze goes through that finish too, and from where on it is the engine's own. */
+const SEA_HAZED = [150, 500] as const;
 
 /** Whether the sea outside is drawn to match the map's own water: Medium and High (`?perfoff=seasky`: as before). */
 const matched = (): boolean => loadGraphicsQuality() !== 'low' && perfOn('seasky');
