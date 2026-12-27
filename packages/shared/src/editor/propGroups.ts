@@ -106,7 +106,7 @@ const NEUTRAL = newMapDocument('', new Date(0));
 /** How wide and deep a group is. */
 export const propGroupFrame = (def: SetPieceDefinition, library: SetPieceLibrary = builtInSetPieces(), catalog: TileCatalog = coreCatalog): StandFrame => made(def, NEUTRAL, library, catalog).frame;
 
-/** A group's things standing there, by ids of its own (the ghost's; placePropGroupCommand gives new ones). */
+/** A group's things about that point at the heights they were saved at, by ids of its own (placePropGroupCommand gives new ones). */
 export function propGroupAt(doc: MapDocument, def: SetPieceDefinition, at: { position: readonly [number, number, number]; yaw: number }, library: SetPieceLibrary = builtInSetPieces(), catalog: TileCatalog = coreCatalog): MapEntity[] {
   return made(def, doc, library, catalog).things.map((e): MapEntity => {
     const [x, z] = yawXZ(e.position[0], e.position[2], at.yaw);
@@ -117,24 +117,38 @@ export function propGroupAt(doc: MapDocument, def: SetPieceDefinition, at: { pos
 }
 
 /**
- * Put a group down: its things, ordinary ones with ids of their own, and a group of its name round them, in one undo step.
- * `at`: its middle on the floor, and its turn (wallStand.ts standWhere). On a map with ground what stands on the group's floor stands on the
- * ground or the floor under it there, what is on or at that goes along; `settle` off (on a table's top): all at its height.
+ * A group's things as they come to stand at `at`: as propGroupAt, and on a map with ground what stands on the group's
+ * floor stands on the ground or the floor under it there, what is on or at that goes along. `settle` off (on a table's
+ * top): all at its height. `view`: the map with its set pieces expanded, where one has it.
+ */
+export function propGroupThere(
+  doc: MapDocument,
+  def: SetPieceDefinition,
+  at: { position: readonly [number, number, number]; yaw: number },
+  opts: { settle?: boolean; view?: MapDocument; library?: SetPieceLibrary; catalog?: TileCatalog } = {},
+): MapEntity[] {
+  const [library, catalog] = [opts.library ?? builtInSetPieces(), opts.catalog ?? coreCatalog];
+  const there = propGroupAt(doc, def, at, library, catalog);
+  if (!doc.terrain || opts.settle === false) return there;
+  const { things, stood } = made(def, doc, library, catalog);
+  return putPastedDown(opts.view ?? expandSetPieces(doc, library, catalog).map, things, there, stood, at.position[1], new Map(), catalog);
+}
+
+/**
+ * Put a group down (propGroupThere): its things, ordinary ones with ids of their own, and a group of its name round them,
+ * in one undo step. `at`: its middle on the floor, and its turn (wallStand.ts standWhere).
  */
 export function placePropGroupCommand(
   doc: MapDocument,
   def: SetPieceDefinition,
   at: { position: readonly [number, number, number]; yaw: number },
-  opts: { settle?: boolean; library?: SetPieceLibrary; catalog?: TileCatalog } = {},
+  opts: { settle?: boolean; view?: MapDocument; library?: SetPieceLibrary; catalog?: TileCatalog } = {},
 ): { command: EditCommand; selection: Selection; group: MapGroup } | { error: string } {
-  const [library, catalog] = [opts.library ?? builtInSetPieces(), opts.catalog ?? coreCatalog];
   if ((doc.groups?.length ?? 0) >= MAX_MAP_GROUPS) return { error: GROUPS_FULL };
-  const { things, stood } = made(def, doc, library, catalog);
-  if (things.length < 2) return { error: `${def.displayName} holds fewer than two things` };
-  const old = oldPackIn(things);
+  const there = propGroupThere(doc, def, at, opts);
+  if (there.length < 2) return { error: `${def.displayName} holds fewer than two things` };
+  const old = oldPackIn(there);
   if (old) return { error: old };
-  let there = propGroupAt(doc, def, at, library, catalog);
-  if (doc.terrain && opts.settle !== false) there = putPastedDown(expandSetPieces(doc, library, catalog).map, things, there, stood, at.position[1], new Map(), catalog);
   const { entities } = freshCopies({ tiles: [], entities: there, setPieces: [] });
   const group: MapGroup = { id: newId('group'), name: def.displayName.slice(0, 40), members: entities.map((e) => e.id) };
   return {

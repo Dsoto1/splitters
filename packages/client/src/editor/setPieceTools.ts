@@ -25,6 +25,7 @@ import {
   isMyLook,
   styleGroups,
   isBuilding,
+  isPropGroup,
   buildingSize,
   buildingDefinition,
   renameBuildingCommand,
@@ -487,7 +488,8 @@ export class SetPieceTools {
     });
     this.structGrid.id = 'ed-structures';
     const families = new Map<string, SetPieceDefinition[]>();
-    for (const def of this.app.setPieceLib.pieces.values()) families.set(def.family, [...(families.get(def.family) ?? []), def]);
+    // (Prop groups have their cards in Dress → Props: propGroupTools.ts.)
+    for (const def of this.app.setPieceLib.pieces.values()) if (!isPropGroup(def)) families.set(def.family, [...(families.get(def.family) ?? []), def]);
     const order = [...families].sort(([a], [b]) => setPieceFamilyOrder(a) - setPieceFamilyOrder(b) || (a < b ? -1 : a > b ? 1 : 0));
     order.forEach(([family, defs], i) => {
       const grid = this.app.palette.group(pane, `setpieces:${family}`, setPieceFamilyLabel(family), { open: i < 2 });
@@ -546,6 +548,7 @@ export class SetPieceTools {
     this.myPieces = new Map(listSetPieces().map((s) => [s.def.id, s.def]));
     this.myPiecesRev++;
     this.renderMyPieces(true);
+    this.app.propGroups.render();
   }
 
   /** "My structures": the grid and what it was drawn for. */
@@ -690,7 +693,7 @@ export class SetPieceTools {
     const here = new Map((this.app.doc.setPieceDefs ?? []).map((d) => [d.id, d]));
     const inMap = [...here.values()].filter((d) => !this.myPieces.has(d.id));
     // A fixed piece of yours that this map has already: the card is this map's version, the one a click places here.
-    const mine = [...this.myPieces.values()].map((d) => (isBuilding(d) ? d : (here.get(d.id) ?? d)));
+    const mine = [...this.myPieces.values()].filter((d) => !isPropGroup(d)).map((d) => (isBuilding(d) ? d : (here.get(d.id) ?? d)));
     const key = `${this.myPiecesRev}|${mine.map((d) => (isBuilding(d) ? '' : this.versionOf(d))).join()}|${inMap.map((d) => `${d.id}:${JSON.stringify(d).length}`).join(',')}`;
     if (!force && key === this.mineKey) return;
     this.mineKey = key;

@@ -681,6 +681,7 @@ export class PaletteBuilder {
   buildPropPalette(): void {
     // Retired props (RETIRED_PROPS: the two old asset packs, and what our species and kit families replaced) have no card; maps placing them still load.
     const offered = new Map(offeredProps());
+    this.app.propGroups.buildPalette($('ed-props'));
     PROP_GROUPS.forEach((g, i) => {
       const grid = this.app.palette.group($('ed-props'), `props:${g.id}`, g.label, { open: i === 0 });
       for (const cat of g.categories) {
@@ -818,8 +819,8 @@ export class PaletteBuilder {
       const key = `style:${style ? `${style}:${JSON.stringify(lib.packs.get(style)?.roles ?? {}).length}` : `@${this.app.doc.classicStructure.theme}`}`;
       return this.app.thumbs.getMap(key, doc, models, size);
     }
-    if (kind === 'setpiece') {
-      const def = this.app.pieceDef(id);
+    if (kind === 'setpiece' || kind === 'propgroup') {
+      const def = kind === 'propgroup' ? this.app.propGroups.def(id) : this.app.pieceDef(id);
       if (!def) return null;
       const { doc, models } = this.setPieceThumbDoc(def);
       // A structure's saved thumbnail angle (Use this view for the thumbnail; docs/STRUCTURE_DESIGNER.md section 3):
@@ -828,7 +829,7 @@ export class PaletteBuilder {
       const dir = t ? ([-Math.sin(t.yaw) * Math.cos(t.pitch), -Math.sin(t.pitch), -Math.cos(t.yaw) * Math.cos(t.pitch)] as const) : undefined;
       // The player's pieces change as they save over them, or edit this map's version: the picture is keyed by their content.
       const version = def.building ? `${JSON.stringify(def).length}:${def.building.rev ?? 0}:${this.app.pieces.myPiecesRev}` : this.app.pieces.versionOf(def);
-      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${version}` : id, doc, models, size, dir);
+      return this.app.thumbs.getMap(id.startsWith('setpiece.') ? id : `${id}:${version}`, doc, models, size, dir);
     }
     return null;
   }

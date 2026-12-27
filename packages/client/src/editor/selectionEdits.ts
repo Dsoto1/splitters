@@ -90,6 +90,11 @@ export class SelectionEdits {
     } else if (this.app.tool.kind === 'spawn') {
       this.app.spawnYaw = normalizeYaw(this.app.spawnYaw + yawStep('spawn', fine));
       this.app.toast(deg(this.app.spawnYaw));
+    } else if (this.app.tool.kind === 'propgroup') {
+      // By a wall it stands in quarters from it; in the open Shift turns it by the finer step.
+      this.app.propGroups.turn = normalizeYaw(this.app.propGroups.turn + yawStep('block', fine));
+      this.app.toast(`${this.app.toolName(this.app.tool)} turned ${Math.round((this.app.propGroups.turn * 180) / Math.PI)}°`);
+      this.app.hover.updateHover();
     } else if (this.app.tool.kind === 'prop' || this.app.tool.kind === 'mount') {
       this.app.propYaw = normalizeYaw(this.app.propYaw + yawStep(this.app.tool.kind, fine));
       this.app.toast(deg(this.app.propYaw));
