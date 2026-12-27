@@ -1304,18 +1304,19 @@ all and 3 and 4 on eight:
 
 | | Before | After |
 |---|---|---|
-| Drivers aboard, and how much of it they see an enemy | 3,232 s, 14 % | 3,038 s, 20 % |
-| Gunners | 672 s, 16 % | 476 s, 27 % |
-| Passengers | 349 s, 19 % | 410 s, 19 % |
-| Hits from seats, of rounds fired | 228 of 2,001 | 291 of 2,469 |
-| Kills from seats | 40 | 62 |
-| Killed aboard | 15 | 24 |
-| All kills | 1,271 | 1,277 |
+| Drivers aboard, and how much of it they see an enemy | 3,520 s, 15 % | 3,395 s, 22 % |
+| Gunners | 698 s, 17 % | 483 s, 28 % |
+| Passengers | 360 s, 20 % | 431 s, 20 % |
+| Hits from seats, of rounds fired | 228 of 2,084 | 297 of 2,641 |
+| Kills from seats | 48 | 81 |
+| Killed aboard | 16 | 31 |
+| All kills | 1,328 | 1,348 |
 
 By map the kills go both ways (Riot Junction 171 → 150, Capitol Mall 88 → 119). Bots stood stuck longer in these matches
-(1,182 → 1,454 s), all of it on Express Lobby, which has no such vehicle; four more seeds in two modes there gave 2,498 and
+(1,259 → 1,537 s), all of it on Express Lobby, which has no such vehicle; four more seeds in two modes there gave 2,498 and
 2,531 s, so that was chance. Kills on Express Lobby rose in the first seeds (93 → 114) and fell in the further ones
-(495 → 447): not explained. Drivers who got out with their target near: 56 and 58, so the rule for getting out stays.
+(495 → 447): not explained. Bots aboard now see out and are seen: twice as many die there, nearly twice as many kill from there.
+Drivers who got out with their target near: 117 and 129, about one in three both times, so the rule for getting out stays.
 
 ## Scored choices (Bot AI Phase B)
 
