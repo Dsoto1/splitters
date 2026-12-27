@@ -267,6 +267,7 @@
 #menu .tt-design .d-keys { margin: calc(var(--u) * 3.94) 0 0 auto; display: flex; gap: calc(var(--u) * 29.44); font: 700 calc(var(--u) * 17.9) / 1 var(--d-cond); letter-spacing: 0.095em; text-transform: uppercase; color: #c7d2e1; }
 #menu .tt-design .d-keys > * { display: flex; align-items: center; gap: calc(var(--u) * 10.4); }
 #menu .tt-design .d-keys > :last-child { margin-right: calc(var(--u) * 1.6 - 0.095em); }
+#menu .tt-design .d-keys kbd.g-kbm { min-width: calc(var(--u) * 32.4 + var(--d-hair) * 2); justify-content: center; }
 #menu .tt-design .d-keys kbd { position: relative; top: calc(var(--d-low) * 0.55 - var(--u) * 1.97); box-sizing: border-box; min-width: 0; height: calc(var(--u) * 29 + var(--d-hair) * 2); margin: calc(var(--d-hair) * -1); padding: 0 calc(var(--u) * 8.06 - 1px + var(--d-hair)) calc(var(--d-low) * 0.23); display: inline-flex; align-items: center; border: 1px solid rgb(100 112 127 / var(--d-line)); border-bottom: 2px solid rgb(124 134 150 / var(--d-line)); border-radius: calc(var(--u) * 4); background: #172433; color: var(--d-text); font: 600 max(var(--d-min), calc(var(--u) * 15)) / 1 var(--d-mono); letter-spacing: 0; }
 :root:not([data-input='pad']) #menu .tt-design kbd.g-pad, :root[data-input='pad'] #menu .tt-design kbd.g-kbm { display: none; }
 

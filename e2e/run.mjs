@@ -33295,8 +33295,9 @@ async function firstlaunchFlow(browser) {
     await context.close();
   }
   // A first visit (P1, 2026-12-10): the same line offers Tutorial · 2 min and Not now, once, clear of the menu's
-  // entries and the match one press away, at 1280 x 720, 1024 x 600 and on a phone upright; Not now closes the line.
-  for (const [w, h, touch] of [[1280, 720, false], [1024, 600, false], [390, 844, true]]) {
+  // entries and the match one press away, its buttons inside it, at 1280 x 720, 1024 x 600, in a small square window and on a
+  // phone upright; Not now closes the line.
+  for (const [w, h, touch] of [[1280, 720, false], [1024, 600, false], [700, 700, false], [390, 844, true]]) {
     const label = `${w}x${h}`;
     const context = await browser.newContext({ viewport: { width: w, height: h }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
     await fresh(context);
@@ -33313,7 +33314,7 @@ async function firstlaunchFlow(browser) {
       const btns = ['first-run-start', 'first-run-dismiss'].map((id) => {
         const b = document.getElementById(id)?.getBoundingClientRect();
         const top = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-        return !!b && !!top && document.getElementById(id).contains(top);
+        return !!b && !!top && document.getElementById(id).contains(top) && b.left >= r.left && b.right <= r.right + 1;
       });
       return { text: n?.textContent ?? '', inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), stored: localStorage.getItem('tiletrigger.tutorial') };
     });
