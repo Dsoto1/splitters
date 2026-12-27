@@ -36,7 +36,7 @@ import type { MapStyler } from './mapMeshes.ts';
 import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
-import { buildCoast } from './borderCoast.ts';
+import { buildCoast, matched, seaAroundWater, seaReflectsSky } from './borderCoast.ts';
 import { cloudReady } from './game/cloudShadows.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 
@@ -568,7 +568,7 @@ export class BorderVisuals {
 
   /** The coast sides (borderCoast.ts): the shore carried on past the line, headlands and dunes, the forest only inland. */
   private async coast(ctx: Ctx, build: number): Promise<void> {
-    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, terrain: ctx.doc.terrain });
+    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, entities: ctx.doc.entities, terrain: ctx.doc.terrain });
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
@@ -581,6 +581,7 @@ export class BorderVisuals {
   private water(edges: BorderEdge[], ctx: Ctx): void {
     const beach = new Geo();
     const sea = new Geo();
+    const levels: number[] = [];
     const scale = this.styler.groundScale('sand');
     const dry = Color3.FromHexString(ctx.snowy ? '#b9bcc0' : '#dcc58f');
     const wet = Color3.FromHexString(ctx.snowy ? '#7d8288' : '#9c875c');
@@ -616,13 +617,18 @@ export class BorderVisuals {
       // The sea: a strip from the shallows to the horizon, overlapping at corners.
       const s = new Geo();
       const far = 2600;
+      // (No shallows where the map's own water carries on: it is deep there already.)
+      const near = own.length && matched() ? deep : shallow;
       for (const u of [u0 - far, u1 + far]) {
-        for (const [v, c] of [[6, shallow], [60, deep], [far, deep]] as const) {
+        for (const [v, c] of [[6, near], [60, deep], [far, deep]] as const) {
           const [x, z] = f.at(u, v);
           s.vert(x, sea0, z, c);
         }
       }
       s.grid(2, 3);
+      levels.push(sea0);
+      seaAroundWater(s, sea0, ctx.doc.entities);
+      s.uv = s.p.flatMap((_, k) => (k % 3 ? [] : [0, 0]));
       s.orient(new Vector3(0, 1, 0));
       sea.append(s);
     }
@@ -630,6 +636,7 @@ export class BorderVisuals {
     this.add(beach.mesh('border_beach', this.scene, sand));
     const water = this.material('sea', { spec: 0.6 });
     water.specularPower = 96;
+    seaReflectsSky(water, levels, ctx.doc.entities);
     this.add(sea.mesh('border_sea', this.scene, water));
   }
 }
@@ -670,13 +677,13 @@ function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
   return `${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${h}|${g}`;
 }
 
-/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level. */
+/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level, in its colour. */
 function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
   const shores = edges.filter((e) => e.style === 'water' || e.style === 'coast');
   if (!shores.length) return [];
   const over = (a: number, b: number, at: number, size: number) => Math.max(a, b) >= at - size / 2 - 1 && Math.min(a, b) <= at + size / 2 + 1;
   return doc.entities.flatMap((w) =>
-    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size] : [],
+    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size, w.tint ?? ''] : [],
   );
 }
 

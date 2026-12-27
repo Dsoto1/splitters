@@ -371,6 +371,20 @@ The border (cliffs, forest, skyline, fence, shore) is drawn again too, only when
 changed (`edgeKey` in `borderVisuals.ts`), or the map's own water at a shore (`seaKey`), and a forest when the land outside
 takes another shape (`landShape`: a stroke on another side can do that). Test: `packages/client/test/borderSculpt.test.ts`.
 
+### The sea outside
+
+Past a `water` or `coast` side the sea runs on to the horizon (`border_sea`, `border_coast_sea`). On Medium and High it is
+made to look like the map's own water that carries on into it (`SeaSkyPlugin` in `borderCoast.ts`; `?perfoff=seasky` for
+before): it reflects the backdrop's sky as that water does, in waves that lean 0.1 towards the eye, takes that water's
+tint, light and finish near the eye (to 200 m, passing into the engine's own by 900 m) and its haze (150 to 500 m), and
+has no light shallows where that water is deep already. It is also cut round that water (`seaAroundWater`): the two lay 2 cm
+apart, so on High the map's water took the other for a shore and foamed all over. On Low nothing changed, to the pixel.
+
+Known limits: it reflects the sky only, not hills or trees that stand behind it, so before a dark far shore it is a lighter
+sheet (Norman Shores); and a faint straight edge can stay where the two waters meet (Iron Coast, Shingle Point, Norman
+Shores). Tests: `packages/client/test/seaAroundWater.test.ts`, `borderSculpt.test.ts`. Measured, with pictures:
+docs/coordination/2026-12-26-sea-meets-sea.
+
 ### Lamps' tiles: no dark band at the view's edge
 
 Map lamps light a pixel only if the lamp mask says the lamp reaches that pixel's screen tile (Babylon's clustered
