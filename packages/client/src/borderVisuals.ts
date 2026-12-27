@@ -675,13 +675,13 @@ function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
   return `${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${h}|${g}`;
 }
 
-/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level. */
+/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level, in its colour. */
 function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
   const shores = edges.filter((e) => e.style === 'water' || e.style === 'coast');
   if (!shores.length) return [];
   const over = (a: number, b: number, at: number, size: number) => Math.max(a, b) >= at - size / 2 - 1 && Math.min(a, b) <= at + size / 2 + 1;
   return doc.entities.flatMap((w) =>
-    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size] : [],
+    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size, w.tint ?? ''] : [],
   );
 }
 
