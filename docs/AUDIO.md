@@ -438,6 +438,7 @@ Sound pass 3 (owner, 2026-11-29, approved again 2026-12-26): somebody else's gun
 - **Another recording.** Between 45 and 80 m the gun's own close recording gives way to a far one of its family, seven of the bundles' takes the game already had in its picker: light (`fire.smg.1`, `fire.smg.3`, `fire.pistol.2`), rifle (`fire.rifle.7`, `.9`), heavy (`fire.heavy.2`, `.3`); 38 kB in all, 27 kB more than a match loaded before. The heaviest rounds are the lowest. Beams, launchers and suppressed guns keep their own sound. The low-pass that dulls every sound with its distance stays as it was.
 - **What stands round it** (`audio/surroundings.ts`, `Surroundings`): a gun outdoors is in a street (house fronts on at least four of eight sides within 45 m), among hills (rising ground 30 to 160 m off on three of eight, or such scenery round the map) or on open ground. A street throws the shot back in slaps, hills roll it about, over open ground it dies away: two echoes beside the two rooms' (`ECHO_SHAPES`; our own code). Probed by a few rays on a grid of places and kept (14 to 80 µs a probe). By place: Market Town 86 % street, Serene City 93 %, Canyon and Coldwater Gulch all hills, St. Jasper's 87 % open and 13 % street. Under a roof the room's echo stays.
 - **A crowd.** A far burst rings out once, after its last round, not once a round (`chain`); with more than 28 voices sounding, a shot from between 45 and 80 m plays only the louder of its two recordings; a shot that would give way at once to nearer ones is never built. Twenty rifles firing 90 to 223 m off: 34 % of their shots are heard against 20.5 % before, the nearest four over 95 %; a gun with the trigger held takes at most 4 voices.
+- **Handed over early, not in the way early.** A shot goes to the mixer up to 50 ms before it is heard. Only voices that will still ring at that moment count against the limits, and one that gives way to it rings until then (`voiceToSteal`'s `when`): without that, near rifles in a crowd were cut short 70 times a minute instead of 61.
 
 ## Near misses (2026-12-27)
 
@@ -447,8 +448,24 @@ Sound pass 3, the owner's words: "sharper cracks for rifles and snipers, softer 
 - **Still in the air.** A round that hasn't landed when its shot is told is followed on along its line, with its drop, as far as you; one ray looks whether the level lets it (only for a round that would go by somebody on this screen).
 - **Landing beside you.** On top of the surface's own impact: within 4 m a **snap** (stone lower, metal, ice and glass higher, wood dull) or, in soft ground, a **thup**; within 6 m now and then a **ricochet** off metal (about every second round), sheet metal, stone and other hard ground, more often the flatter the round came in. At most a snap every 60 ms and a ricochet every 180 ms.
 - **On a shared screen** by any local player's head but the shooter's own, whoever it comes nearest to. Heads are where the eyes are: lying down, a round that would have hit you standing goes over.
-- **Takes** (Freesound, CC0; names in content/licenses/freesound-cc0.txt): 4 cracks, 4 whizzes, 3 snaps, 2 thups, 3 ricochets, 27 kB. The one recording from before (three rounds in a row) is out.
+- **Takes** (Freesound, CC0; names in content/licenses/freesound-cc0.txt): 4 cracks, 4 whizzes, 3 snaps, 2 thups, 3 ricochets, 30 kB. The one recording from before (three rounds in a row) is out.
 - **Caption:** "Shots nearby" for all of it, one line for a round's snap and its ricochet.
+
+### The crowd, before and after (2026-12-27)
+
+Two Team Deathmatches of 64 bots were recorded (a minute each, after 20 s) and played again through the engine as it was and as it is, with the bots in turn as the listener (16 of them; for a shared screen 8 pairs and 4 fours). A minute and listener:
+
+| | St. Jasper's (1,267 shots, nearly all rifles) | Market Town (796 shots, spears and lasers, close in) |
+|---|---|---|
+| Near reports heard (under 45 m) | 254 → 258 | 382 → 385 |
+| of them cut before their body was over | 61 → 64 | 26 → 31 |
+| Far reports heard | 652 → 644 | 177 → 175 |
+| Sounds that gave way unheard | 339 → 343 | 384 → 386 |
+| Voices in use, mean and 95 % (limit 40) | 12.0, 27 → 12.4, 28 | 23.7, 39 → 24.1, 39 |
+| Rounds going by or landing beside you | 18 → 50 | 17 → 18 |
+| Their caption (new lines; share of the time it is up) | 11 → 23; 16 % | 8 → 9; 5 % |
+
+Two and four players on one screen on St. Jasper's: near reports 481 → 485 and 626 → 629, cut short 123 → 125 and 183 → 187, voices 16.6 → 17.0 and 20.9 → 21.5. A shot's work on the main thread: the middle one 6 µs before and after, the slowest in a thousand 6.6 → 1.8 ms (it looked at the level at once for every one; now one place at a time). Short-lived memory: the mixer's own went down by 2 MB a minute, looking round for rooms, streets and lines of sight adds about 8 MB (100 kB a second in all).
 
 ## Interiors sound like interiors (2026-12-01)
 

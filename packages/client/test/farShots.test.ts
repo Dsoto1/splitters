@@ -323,6 +323,28 @@ describe('a gun heard from afar: the mixer', () => {
     expect(mean(share)).toBeGreaterThan(1.5 * mean(battle(dists, 4, true).share));
   });
 
+  it('a shot on its way silences nobody before it is heard, and nobody at all if they have rung out by then', () => {
+    const six = () => {
+      const m = mixer();
+      const rifle = (x: number, delay = 0) => m.sys.play('fire.rifle.ak74', { at: { x, y: 0, z: 0 }, delay });
+      for (let i = 0; i < 6; i++) rifle(20 + i);
+      return { ...m, rifle, ends: m.sources.map((s) => s.ends), all: [...m.sources] };
+    };
+    // A nearer seventh, heard in 40 ms: the farthest gives way to it, at that moment.
+    const a = six();
+    a.advance(0.1);
+    a.rifle(5, 0.04);
+    expect(a.all[5]!.ends).toBeGreaterThanOrEqual(0.14);
+    expect(a.all[5]!.ends).toBeLessThan(0.17);
+    expect(a.all.slice(0, 5).map((s) => s.ends)).toEqual(a.ends.slice(0, 5));
+    // All six are out by the time it is heard (0.45 s): nobody is cut.
+    const b = six();
+    b.advance(0.42);
+    b.rifle(5, 0.06);
+    expect(b.all.map((s) => s.ends)).toEqual(b.ends);
+    expect(b.sys.stats).toMatchObject({ played: 7, dropped: 0 });
+  });
+
   it('a sound that gives way to nearer ones makes nothing', () => {
     const { sys, made } = mixer();
     for (let i = 0; i < 6; i++) sys.play('fire.rifle.ak74', { at: { x: 10 + i, y: 0, z: 0 } });

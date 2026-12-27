@@ -62,6 +62,10 @@ interface Voice {
   id: string;
   src: AudioBufferSourceNode;
   started: number;
+  /** When it has rung out, on the audio clock. */
+  ends: number;
+  /** Its gain has a fade on the clock already (worldTail, handOver). */
+  fades?: boolean;
   /** Its gain node (a stolen voice fades out through it instead of clicking off). */
   gain?: GainNode;
   /** Your own (unpositioned: your shots, steps, reloads, the HUD): never cut to make room for the world's sounds. */
@@ -85,6 +89,8 @@ export interface VoiceSlot {
   own: boolean;
   dist: number;
   started: number;
+  /** When it has rung out, on the audio clock (a sound that starts after that needs no other's place). */
+  ends?: number;
 }
 
 /**
@@ -96,8 +102,11 @@ export interface VoiceSlot {
  * - your own sounds are only ever cut by your own (the oldest of the same sound past MAX_VOICES_PER_SOUND);
  * - a world sound replaces the farthest world voice of the same sound, or of any sound when every voice is in use,
  *   and is dropped instead when it is farther than all of those (a distant shot never silences a near one).
+ * `when`: the audio clock as the new sound starts. A shot is heard late by its distance (farShots.ts), so it is handed
+ * over a few hundredths of a second early: a voice that has rung out by then is no longer in its way.
  */
-export function voiceToSteal(voices: readonly VoiceSlot[], id: string, own: boolean, dist: number): Readonly<{ index: number; drop: boolean }> {
+export function voiceToSteal(voices: readonly VoiceSlot[], id: string, own: boolean, dist: number, when = 0): Readonly<{ index: number; drop: boolean }> {
+  let ringing = 0;
   let same = 0;
   // Of this sound: your oldest, or the world's farthest. Of all: the world's farthest, and the oldest.
   let ofSame = -1;
@@ -105,6 +114,8 @@ export function voiceToSteal(voices: readonly VoiceSlot[], id: string, own: bool
   let oldest = -1;
   for (let i = 0; i < voices.length; i++) {
     const v = voices[i]!;
+    if (v.ends !== undefined && v.ends <= when) continue;
+    ringing++;
     if (v.id === id && v.own === own) {
       same++;
       if (ofSame < 0 || (own ? v.started < voices[ofSame]!.started : farther(v, voices[ofSame]!))) ofSame = i;
@@ -113,7 +124,7 @@ export function voiceToSteal(voices: readonly VoiceSlot[], id: string, own: bool
     if (oldest < 0 || v.started < voices[oldest]!.started) oldest = i;
   }
   if (same >= MAX_VOICES_PER_SOUND) return !own && voices[ofSame]!.dist <= dist ? steal(-1, true) : steal(ofSame);
-  if (voices.length < MAX_VOICES) return steal(-1);
+  if (ringing < MAX_VOICES) return steal(-1);
   if (world >= 0 && (own || voices[world]!.dist > dist)) return steal(world);
   return own ? steal(oldest) : steal(-1, true);
 }
@@ -703,12 +714,13 @@ export class AudioSystem {
     }
     // The voice limits, asked before anything is made for it: a sound that gives way costs nothing.
     const own = !at;
-    const { index, drop } = voiceToSteal(this.voices, id, own, dist);
+    const when = ctx.currentTime + Math.max(0, opts.delay ?? 0);
+    const { index, drop } = voiceToSteal(this.voices, id, own, dist, when);
     if (drop) {
       this.stats.dropped++;
       return;
     }
-    if (index >= 0) this.stop(this.voices[index]!);
+    if (index >= 0) this.stop(this.voices[index]!, when);
 
     const src = ctx.createBufferSource();
     const buffer = list[Math.floor(Math.random() * list.length)]!;
@@ -777,8 +789,9 @@ export class AudioSystem {
       this.echoStats[room]++;
     }
 
-    const when = ctx.currentTime + Math.max(0, opts.delay ?? 0);
-    const voice: Voice = { id, src, started: when, gain, own, dist };
+    const offset = Math.max(0, Math.min(buffer.duration * 0.5, opts.offset ?? 0));
+    const full = buffer.duration / src.playbackRate.value;
+    const voice: Voice = { id, src, started: when, ends: when + full - offset / src.playbackRate.value, gain, own, dist };
     if (hearer && placed && at) {
       voice.ear = near!.ear;
       voice.panner = placed;
@@ -796,13 +809,14 @@ export class AudioSystem {
       tail.disconnect();
       send?.disconnect();
     };
-    src.start(when, Math.max(0, Math.min(buffer.duration * 0.5, opts.offset ?? 0)));
+    src.start(when, offset);
     // A far world copy of a long gun report rings shorter (worldTail): faded over its last quarter, then stopped,
     // which frees its voice.
     if (at && !opts.ring && id.startsWith('fire.')) {
-      const full = buffer.duration / src.playbackRate.value;
       const keep = worldTail(full, dist, cull);
       if (keep < full) {
+        voice.ends = when + keep;
+        voice.fades = true;
         const g = gain.gain.value;
         gain.gain.setValueAtTime(g, when + keep * 0.75);
         gain.gain.linearRampToValueAtTime(0, when + keep);
@@ -820,14 +834,18 @@ export class AudioSystem {
     g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(0, t + CHAIN_FADE);
     v.src.stop(t + CHAIN_FADE);
+    v.ends = t + CHAIN_FADE;
+    v.fades = true;
   }
 
-  private stop(v: Voice): void {
+  /** Cut `v` to make room for a sound that starts at `when`: it rings until then (one fading already goes now). */
+  private stop(v: Voice, when = 0): void {
     try {
       // A short fade, not a click: a cut voice dies away over STEAL_FADE seconds.
-      const t = this.ctx?.currentTime ?? 0;
+      const now = this.ctx?.currentTime ?? 0;
+      const t = v.fades ? now : Math.max(now, when);
       if (v.gain && this.ctx) {
-        v.gain.gain.cancelScheduledValues(t);
+        if (v.fades) v.gain.gain.cancelScheduledValues(t);
         v.gain.gain.setValueAtTime(v.gain.gain.value, t);
         v.gain.gain.linearRampToValueAtTime(0, t + STEAL_FADE);
         v.src.stop(Math.max(t, v.started) + STEAL_FADE);
