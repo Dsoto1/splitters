@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - St. Jasper's Military Academy: a straight brick walk leads from the avenue to the chapel's steps, with a pale edge, stone benches, planted beds and an oak on either side.
+- St. Jasper's Military Academy: the stair beside Harlan Pryce Hall's lounge reaches the wall, without the empty gap behind it.
 - St. Jasper's Military Academy: six mature trees stand on the green before Brennock Hall, and its north door has a brick threshold between two planted beds.
 - St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
 - MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day.
