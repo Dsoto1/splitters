@@ -204,7 +204,9 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
   #menu .tt-design .h-corner .d-icon { width: 44px; height: 44px; margin: 0 -6px; }
   #menu .tt-design .h-corner .d-icon svg { width: 19px; height: 19px; }
   #menu .tt-design .h-main { overflow: hidden auto; scrollbar-width: none; }
-  #menu .tt-design .h-in { min-height: 100%; height: auto; padding: 14px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); }
+  /* (Clear of a notch at either side and of the home bar.) */
+  #menu .home.tt-design { --h-left: max(14px, env(safe-area-inset-left)); --h-right: max(14px, env(safe-area-inset-right)); --h-foot: max(12px, env(safe-area-inset-bottom)); }
+  #menu .tt-design .h-in { min-height: 100%; height: auto; padding: 14px var(--h-right) max(8px, env(safe-area-inset-bottom)) var(--h-left); }
   #menu .tt-design .h-logo { width: 192px; margin-left: 3px; }
   #menu .tt-design .h-motto { margin: 7px 0 0 2px; font-size: max(var(--d-min), 11px); letter-spacing: 0.045em; }
   #menu .tt-design .h-nav { flex-flow: row wrap; width: 356px; margin-top: 11px; }
@@ -225,20 +227,20 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
       linear-gradient(0deg, rgb(3 13 24 / 0.75), transparent 110px),
       linear-gradient(90deg, rgb(3 17 30 / 0.96) 0, rgb(3 17 30 / 0.92) 470px, rgb(3 17 30 / 0.6) 580px, transparent 760px);
   }
-  #menu .tt-design .h-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; width: 500px; }
-  #menu .tt-design .h-choice { min-height: 44px; padding: 3px 8px; gap: 10px; }
+  #menu .tt-design .h-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; width: min(500px, 100% - 244px); } /* (over before the match) */
+  #menu .tt-design .h-choice { min-height: 44px; padding: 3px 6px 3px 8px; gap: 8px; }
   #menu .tt-design .h-choice > svg { width: 20px; height: 20px; }
   #menu .tt-design .h-choice b { font-size: 16px; letter-spacing: 0.035em; }
   #menu .tt-design .h-choice small { margin-top: 0; font-size: 12px; }
   #menu .tt-design .h-more { padding: 0 8px; gap: 0 16px; }
   #menu .tt-design .h-quick > .d-note { grid-column: 1 / -1; padding: 3px 8px 0; font-size: 12px; }
   /* (Beside the list; a long name begins further left, below the list's end, so that it is over before the match: a letter is 8.8 px at most.) */
-  #menu .tt-design .h-star { left: min(378px + max(14px, env(safe-area-inset-left)), 100% - max(14px, env(safe-area-inset-right)) - 256px - max(8, var(--h-letters, 1)) * 8.8px); bottom: 12px; height: 40px; padding: 4px 0 0 12px; box-shadow: inset 3px 0 0 var(--d-cyan); }
-  #menu .tt-design .h-star::before { bottom: -12px; } /* (to the window's edge: past it the list would scroll) */
+  #menu .tt-design .h-star { left: min(378px + var(--h-left), 100% - var(--h-right) - 256px - max(8, var(--h-letters, 1)) * 8.8px); bottom: var(--h-foot); height: 40px; padding: 4px 0 0 12px; box-shadow: inset 3px 0 0 var(--d-cyan); }
+  #menu .tt-design .h-star::before { bottom: calc(-1 * var(--h-foot)); } /* (to the window's edge: past it the list would scroll) */
   #menu .tt-design .h-star small { font-size: max(var(--d-min), 11px); letter-spacing: 0.03em; }
   #menu .tt-design .h-star b { margin-top: 3px; font-size: 18px; }
   #menu .tt-design.picking :is(.h-star, .h-note) { display: none; }
-  #menu .tt-design .h-card { right: max(14px, env(safe-area-inset-right)); bottom: 12px; width: 232px; height: 144px; }
+  #menu .tt-design .h-card { right: var(--h-right); bottom: var(--h-foot); width: 232px; height: 144px; }
   #menu .tt-design .h-card > .h-shot { height: 90px; }
   #menu .tt-design .h-tag { left: 12px; top: 33px; height: 20px; padding: 0 8px; gap: 7px; font-size: max(var(--d-min), 11px); }
   #menu .tt-design .h-tag svg { width: 11px; height: 11px; }
@@ -247,11 +249,17 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
   #menu .tt-design .h-start b { margin-right: 24px; font-size: 15.5px; }
   #menu .tt-design .h-start small { margin: 4px 24px 0 0; font-size: 12px; }
   #menu .tt-design .h-start svg { top: 8px; width: 15px; height: 17px; }
-  #menu .tt-design .h-note { left: calc(max(14px, env(safe-area-inset-left)) + 370px); right: calc(max(14px, env(safe-area-inset-right)) + 244px); bottom: 12px; padding: 9px 12px 9px 14px; box-shadow: inset 3px 0 0 var(--d-amber), inset 0 0 0 1px #2c3a4f; }
-  #menu .tt-design .h-note > p { margin-right: 20px; font-size: 12px; }
-  #menu .tt-design .h-acts { margin-top: 5px; gap: 2px 14px; }
-  #menu .tt-design .h-acts > span { gap: 2px 14px; }
+  /* What is said once is a line along the foot, the match over it: with a notch there is no room between the list and the match. */
+  #menu .tt-design.first-visit .h-card { bottom: calc(var(--h-foot) + 70px); }
+  /* (With Split Screen in it, for a controller, the list's last row reaches over that line: it begins below the list then.) */
+  #menu .tt-design.first-visit:has(#nav-split:not([hidden])) .h-in { padding-bottom: calc(var(--h-foot) + 70px); }
+  #menu .tt-design .h-note { left: auto; right: var(--h-right); bottom: var(--h-foot); display: flex; align-items: center; gap: 14px; width: min(560px, 100% - var(--h-left) - var(--h-right) - 186px); min-height: 62px; padding: 5px 14px 5px 16px; box-shadow: inset 3px 0 0 var(--d-amber), inset 0 0 0 1px #2c3a4f; }
+  #menu .tt-design .h-note > p { flex: 1; margin: 0; font-size: 12px; }
+  #menu .tt-design .h-note > .d-icon { position: static; margin: 0 -8px 0 -6px; }
+  #menu .tt-design :is(.h-acts, .h-acts > span) { flex: none; flex-wrap: nowrap; margin: 0; gap: 14px; }
   #menu .tt-design .h-acts .d-go { height: max(var(--d-hit), 32px); padding: 0 12px; font-size: 16px; }
+  /* (An iPhone's line about its Home Screen (phone.ts), once: under the header, over the match and what is said, not on them.) */
+  body:has(#menu .home.tt-design) #home-tip { left: auto; right: max(14px, env(safe-area-inset-right)); top: 50px; bottom: auto; transform: none; }
 }
 
 /* ================================================================ a window narrower than the page is drawn: the painting's sun comes nearer to the words at both sides, so its shade is wider and deeper */
