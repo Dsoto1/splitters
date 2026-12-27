@@ -27,7 +27,7 @@ Such a run with players is only good to about 15 draws, because they stand elsew
 
 ## What a shot does to a lamp post
 
-As before no round gets through one of the six posts. New: a round that only grazes it can glance off (chance 0.6, as from any other plate), and a hit leaves a hole and a metal sound, where the old post showed and sounded nothing. The old one was a force field by an accident of its name; the lead decided on 27 December, 07:59 UTC, that ours stays plate (`armor`). The street lanterns take a round exactly as the old ones did.
+What it did before: every round stops at one of the six posts, and none glances off. The new posts have a surface of their own for that, `cast_iron` (the lead's decision, 27 December, 09:32 UTC). Only the look and the sound of a hit change: plate's mark, sparks and ring, where the old post was drawn and sounded as concrete. Fired at, 486 rifle rounds a post, straight and grazing: [the pieces' page](../../coordination/2026-12-27-campus-lamps.md), section 2. The street lanterns take a round exactly as the old ones did.
 
 ## The banner lamps and the globes
 
@@ -44,15 +44,20 @@ Four places at noon, dusk and night, before over after: [High](lamps-gate-high.j
 
 ## Checked
 
+On the state with everything above in it: the lead's looks c1f79a711 (with main f6401ccbd), step 92, the glass of banner lamps and globes, the cannon, the refectory's banners, the posts' iron.
+
 | Check | Result |
 |---|---|
-| Typecheck, content rebuilt and checked | exit 0 |
-| Test files that read the maps (43) | 760 tests green |
-| `setPiecesAcademy`, `facesUpdate`, `zfight` | 341 green |
+| Content rebuilt and checked, typecheck | exit 0, exit 0 |
+| `setPiecesAcademy`, `facesUpdate`, `zfight` | 342 tests green |
+| Test files that read the maps (43) | 762 green |
+| Kit, far looks, set pieces in play, old pieces, coverage map (8 files) | 188 green |
+| Surfaces, impacts and holes, footsteps, lamps' glass, kit (28 files), with the posts' iron | 383 green |
+| Browser flows, one by one, on a build of it (before the posts' iron) | `editorpieces` (243 s), `editorenv` (279 s), `warmvariants2`, a fight on St. Jasper's on High (355 s), `flashing11` with its dusk (222 s): all green |
 | The map loads, with the two remarks it had before | yes |
 | Dusk filmed on the campus, Low, a picture every quarter of a second, a lamp 4 m off | the glass goes from 0.16 to 0.47 in brightness in 24 steps, none larger than 0.016 and none back; it takes 1 % of the picture, whose own brightness never moves by more than 0.0005 a step |
 
-The ways of bots, players and cars were not run again: the lamps stand where the old ones stood, with the same boxes. Not run here: the whole suite, the browser flows, prepush; a phone and a real graphics card were not tried.
+The ways of bots, players and cars were not run again: the lamps stand where the old ones stood, with the same boxes. Not run here: the whole suite, the other flows, prepush; a phone and a real graphics card were not tried.
 
 ## Looked at
 
