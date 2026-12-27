@@ -18,7 +18,7 @@
 | Asked for | Done |
 |---|---|
 | Lighten the dark recesses | A thin panel of pale dressed stone at the back of each arch, behind the forked bar |
-| Blend the stonework into the tower | Frames, copings and caps in the campus's own trim instead of a grey of their own; one narrow block at each end closes the slit between the lookout and the tower's corner turret, full height, in the wall's stone |
+| Blend the stonework into the tower | Frames and edges in the campus's own trim, the sloped copings in the same stone one shade calmer, instead of a grey of their own; one narrow block at each end closes the slit between the lookout and the tower's corner turret, full height, in the wall's stone |
 | Keep platform, crest, battlements | Untouched: same steps, same measures, same collision |
 
 ## Cover and return fire
@@ -73,7 +73,7 @@ Draws, nobody else on the map, one build with either map laid in, eight ways rou
 ## What I still see
 
 - The two small pale stones at the tower's corners are the parapet's own and stay.
-- On Low at noon the copings are the brightest thing on the roof.
+- On Low at noon the copings and the steps' edges are still the lightest things on the roof, but no longer white. The draws were counted before that last change of shade.
 
 ## Not tried
 
