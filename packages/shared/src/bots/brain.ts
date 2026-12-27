@@ -6677,11 +6677,13 @@ export class BotBrain {
       if (idle || m.health < 0.3 || flanked) leave = true;
       if (!fireAt) this.turnToward(m.yaw + (seat.facing ?? 0), 0);
     }
+    // Got in with an EMP in hand: a normal gun out, for from here it would stop what it rides in.
+    const swap = !seat.weapon && ctx.weapon?.projectile?.emp ? this.chooseWeapon(view, target) : 0;
     if (fireAt) {
       const sol = this.aim.solve(gunCtx, { slot: fireAt.slot, pos: this.aimPos(gunCtx.weapon, fireAt), stance: this.aimStance(gunCtx.weapon, fireAt) });
       this.turnToward(sol.yaw, sol.pitch);
       const cool = !seat.overheated && seat.heat < 0.85 && !(seat.weapon && m?.offFor);
-      if (cool && this.aim.trigger(gunCtx, sol, this.yaw, this.pitch, this.reacted(view, fireAt))) buttons |= BUTTON_FIRE;
+      if (cool && !swap && this.aim.trigger(gunCtx, sol, this.yaw, this.pitch, this.reacted(view, fireAt))) buttons |= BUTTON_FIRE;
     }
     if (m?.offFor) {
       this.deadSince = Math.min(this.deadSince, tick);
@@ -6695,7 +6697,7 @@ export class BotBrain {
     if (buttons & BUTTON_FIRE) this.rideFiredTick = tick;
     const incoming = tick - Math.max(this.underFireTick, this.hurtTick) < RIDE_DUCK;
     if (seat.ducks && incoming && tick - this.rideFiredTick > RIDE_DUCK_UP && !(buttons & BUTTON_USE)) buttons |= BUTTON_CROUCH;
-    return { seq, forward, right, yaw: this.yaw, pitch: this.pitch, buttons };
+    return { seq, forward, right, yaw: this.yaw, pitch: this.pitch, buttons, ...(swap ? { weapon: swap } : {}) };
   }
 
   private nextMountTick = 0;

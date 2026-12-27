@@ -44,10 +44,14 @@ for (const id of ids) for (const seed of seeds) {
   const damage = m.damage.bind(m);
   m.damage = (c: Any, n: number, by: Any, w: string, ...rest: Any[]) => {
     if (blast && w === EMP.id) {
-      blast.any = true;
+      if (c === by || c.faction !== blast.faction) blast.any = true;
+      const had = c.health + (c.armor ?? 0);
+      const done = damage(c, n, by, w, ...rest);
+      // (Of its own side: only who is hurt. With friendly fire off a burst does nothing to a teammate in its reach.)
       if (c === by) s.hitSelf++;
-      else if (c.faction === blast.faction) s.hitMates++;
-      else s.hitEnemies++;
+      else if (c.faction !== blast.faction) s.hitEnemies++;
+      else if (c.health + (c.armor ?? 0) < had) s.hitMates++;
+      return done;
     }
     return damage(c, n, by, w, ...rest);
   };

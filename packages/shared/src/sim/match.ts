@@ -3987,6 +3987,7 @@ export class Match {
       ...(m.wedged ? { wedged: true } : {}),
       ...(m.def.vehicle && this.stopped(m) && !(m.rigid && tippedOver(m.rigid)) ? { stopped: true } : {}),
       ...(this.stopped(m) ? { offFor: m.offUntil! - this.tick + 1 } : {}),
+      ...(m.route ? { carrier: true } : {}),
       ...(m.def.armour?.sealed ? { sealed: true } : {}),
       ...(m.def.armour && (m.def.armour.bullets ?? 1) < 0.5 ? { armoured: true } : {}),
       ...(m.def.bailHealth !== undefined ? { bailHealth: m.def.bailHealth } : {}),

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, TICK_RATE, getWeapon, initPhysics, weaponCode, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import type { Vec3 } from '../src/math.ts';
-import { empCharge, ownNearest, quitsDeadGun, type EmpView } from '../src/bots/empUse.ts';
+import { empCharge, empWorth, ownNearest, quitsDeadGun, type EmpView } from '../src/bots/empUse.ts';
 import type { CombatantView } from '../src/bots/brain.ts';
 import type { MountView } from '../src/bots/vehicles.ts';
 import { makeMap } from './helpers.ts';
@@ -133,6 +133,29 @@ describe('what it fires at', () => {
 });
 
 describe('never on its own', () => {
+  it("the plane that brings everybody in: an EMP does nothing to it, so it isn't worth one", () => {
+    const s = scene({ entities: [mount('gun_jeep', 30, 20)], foes: [v(50, 40)] });
+    s.board(s.foes[0]!);
+    const foe: CombatantView = { slot: s.foes[0]!.slot, pos: s.i.mounts[0].pos, alive: true, mounted: true } as Any;
+    const worth = () => {
+      const m: MountView = s.i.mountViews([])[0];
+      return empWorth({ tick: 0, self: { slot: s.bot.slot, pos: v(4, 20) } as Any, others: [foe], mounts: [m], physics: null as Any }, v(4, 20, 1.6), EMP, foe, m, () => true, false);
+    };
+    expect(worth()?.why).toBe('vehicle');
+    s.i.mounts[0].route = { points: [] };
+    expect(worth()).toBeNull();
+  });
+  it("riding along with it in hand: its rifle, never the EMP from its own side's vehicle", () => {
+    const s = scene({ entities: [mount('troop_buggy', 10, 20, { yaw: Math.PI / 2 })], mates: [v(50, 40)], foes: [v(32, 20)] });
+    s.board(s.mates[0]!);
+    arm(s.bot, 'core.emp', 'core.rifle');
+    s.board(s.bot);
+    expect(s.i.mounts[0].def.seats[s.bot.mount!.seat].role).toBe('passenger');
+    const { out, ev } = orbs(s, TICK_RATE * 5);
+    expect(out).toBe(0);
+    expect(s.bot.mount, 'still aboard').toBeDefined();
+    expect(ev.some((e) => e.e === 'shot' && e.s === s.bot.slot && e.w === 'core.rifle')).toBe(true);
+  });
   it('a teammate at the wheel beside it: a shorter charge spares them, or no shot at all', () => {
     for (const x of [26, 25, 24]) {
       const s = scene({ entities: [mount('gun_jeep', 30, 20), mount('gun_jeep', x, 20 + (x === 26 ? 2.5 : 4))], foes: [v(50, 40)], mates: [v(50, 4)] });
@@ -152,6 +175,21 @@ describe('never on its own', () => {
       });
       expect(ev.length).toBeGreaterThan(0);
     }
+  });
+  it('a vehicle end-on, the orb bursting on its nose well short of its middle: still not in its own burst', () => {
+    let fired = 0;
+    for (const [model, x, go] of [['gun_jeep', 14, 0], ['gun_jeep', 13, 0], ['gun_jeep', 16, 0], ['tank', 14, 1], ['tank', 18, 1]] as const) for (const seed of [1, 2, 3]) {
+      const s = scene({ seed, entities: [mount(model, x, 20, { yaw: -Math.PI / 2 })], foes: [v(50, 40)] });
+      s.board(s.foes[0]!);
+      s.held.set(s.foes[0]!, { forward: go, yaw: -Math.PI / 2 });
+      s.run(TICK_RATE * 6, (e) => {
+        for (const b of bursts(e)) expect(Math.hypot(b.p[0] - s.bot.move.pos.x, b.p[1] - 1.1 - s.bot.move.pos.y, b.p[2] - s.bot.move.pos.z), `${model} at ${x}, seed ${seed}`).toBeGreaterThan(b.r);
+        fired += bursts(e).length;
+        return false;
+      });
+      s.m.destroy();
+    }
+    expect(fired).toBeGreaterThan(8);
   });
   it('the nearest of its own counts, and the charge stays a metre short of it', () => {
     const chest = { x: 0, y: 1.1, z: 0 };

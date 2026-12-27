@@ -107,6 +107,8 @@ export interface MountView {
   stopped?: boolean;
   /** Anything an EMP has stopped, a turret too: ticks until its power is back. */
   offFor?: number;
+  /** The plane that brings everybody in: on its way whatever happens, no EMP stops it. */
+  carrier?: boolean;
   /** Its crew is shut in (MountArmour.sealed, the Tank): safe inside until it blows, and dead if still in when it does. */
   sealed?: boolean;
   /** Armoured (MountDef.armour taking under half of bullets' damage, the Tank): only what hurts vehicles wears it down. */

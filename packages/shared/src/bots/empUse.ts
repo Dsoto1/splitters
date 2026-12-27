@@ -22,6 +22,8 @@ export interface EmpPlan {
   /** Charge to let go at, and how far that burst reaches. */
   ticks: number;
   radius: number;
+  /** How far short of `at` (m) it may burst: on the near end of what it is fired at. */
+  short: number;
   /** Aim within this (m, across) of where it wants to point. */
   wide: number;
 }
@@ -56,6 +58,8 @@ const RANGE = { vehicle: 45, turret: 60, group: 35 };
 const LEAD_MAX = 12;
 /** Kept between a burst and whatever of its own must not be caught (m). */
 const SPARE = 1;
+/** The bot itself may walk this fast (m/s) after its own orb. */
+const WALK = 4;
 /** Off for longer than this still (ticks): stopped already. */
 const STILL_OFF = TICK_RATE;
 /** An idea is thought over once in this long (ticks); a missed one leaves it alone as long. */
@@ -99,6 +103,10 @@ export function ownNearest(view: EmpView, at: Vec3, flight = 0): number {
   return near;
 }
 
+/** As ownNearest, for an orb fired at `at` that may burst up to `short` m before it: nearer the shooter, who may be walking after it. */
+const clearOf = (view: EmpView, at: Vec3, flight: number, short: number): number =>
+  Math.min(ownNearest(view, at, flight), distance(at, { x: view.self.pos.x, y: view.self.pos.y + 1.1, z: view.self.pos.z }) - short - WALK * flight);
+
 /** The charge (ticks) whose burst reaches as far as it can without coming near `near` (m), and that reach; null: even a tap would. */
 export function empCharge(def: WeaponDefinition, near: number): { ticks: number; radius: number } | null {
   const max = def.charge!.maxTicks;
@@ -124,14 +132,16 @@ export function empWorth(view: EmpView, eye: Vec3, def: WeaponDefinition, target
   let key: number;
   let at: Vec3;
   let wide: number;
+  let short = 0.5;
   if (mount || target.object) {
     const m = mount ?? (view.mounts ?? view.hulls ?? []).find((x) => x.kind === 'sentry' && horizontalDistance(x.pos, target.pos) < 0.1);
-    if (!m?.alive || m.burning || (m.offFor ?? 0) > STILL_OFF) return null;
+    if (!m?.alive || m.burning || m.carrier || (m.offFor ?? 0) > STILL_OFF) return null;
     why = m.kind === 'vehicle' ? 'vehicle' : 'turret';
     if (dist > RANGE[why] || (dist / speed) * (m.speed ?? 0) > LEAD_MAX) return null;
     key = m.index;
     at = why === 'vehicle' ? vehicleAhead(m, eye, dist / speed) : { x: m.pos.x, y: m.pos.y + (m.half?.[1] ?? 0.8), z: m.pos.z };
     wide = Math.max(0.5, Math.min(m.half?.[0] ?? 0.5, m.half?.[2] ?? 0.5));
+    short = Math.max(m.half?.[0] ?? 0.5, m.half?.[2] ?? 0.5);
   } else {
     if (pressed || dist < GROUP_MIN || dist > RANGE.group) return null;
     let n = 1;
@@ -142,8 +152,8 @@ export function empWorth(view: EmpView, eye: Vec3, def: WeaponDefinition, target
     at = { x: target.pos.x, y: target.pos.y + 1.1, z: target.pos.z };
     wide = 0.4;
   }
-  const c = empCharge(def, ownNearest(view, at, dist / speed));
-  return c && { why, key, at, wide, ...c };
+  const c = empCharge(def, clearOf(view, at, dist / speed, short));
+  return c && { why, key, at, short, wide, ...c };
 }
 
 /** One bot's use of it: what it has in mind, its delay and judgement, and its finger on the trigger. */
@@ -227,7 +237,7 @@ export class EmpUse {
     // (Held longer than it meant to: the burst is as wide as the charge by now.)
     const wide = chargedEmp(def, this.charged).emp!.radius;
     // (Short of it, behind a wall or a post, it does nothing; led ahead of something moving, the two are apart.)
-    return d - to < p.radius * 0.6 && ownNearest(view, at, to / def.projectile!.speed) >= wide + SPARE / 2;
+    return d - to < p.radius * 0.6 && clearOf(view, at, to / def.projectile!.speed, hit && hit.dist < d ? 0 : p.short) >= wide + SPARE / 2;
   }
 }
 
