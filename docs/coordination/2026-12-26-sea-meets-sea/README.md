@@ -1,6 +1,46 @@
 # SEA-MEETS-SEA: the trial as it stands (26 December, paused until the lead writes)
 
-## As it stands, 27 December (trial `proto/sea-meets-sea` 85c7b20aa; paused for TREE-LIGHT)
+## Measured whole, 27 December evening (trial `proto/sea-meets-sea` 85c7b20aa, switch `?perfoff=seasky`)
+
+![Six places, old left, new right](sheet.jpg)
+
+All pictures: [High, four maps](high.jpg), [Medium, four maps](medium.jpg), [Norman Shores under a clear sky](norman-clear-sky.jpg). Low sun: Iron Coast, Norman Shores; overcast: Saltmarsh Harbor, Shingle Point. All looked at.
+
+**Better, on Medium and High, on all four maps:** the dark or turquoise band outside, High's white strips and the turquoise wedges at Saltmarsh Harbor are gone. The far end meets the sky without a pale band or a hard line.
+
+**Not right:**
+- **Norman Shores: the outside sea does not reflect the hills or the far trees,** only the sky. At eye level it is a pale sheet in front of a dark tree line (High "water" and "along" most; a clear sky does the same, darker). The far trees standing in the water are on main too, but show more on the lighter sea. That is what the lead asked to be right, and it is not.
+- A faint straight edge stays where the two waters meet: Iron Coast and Shingle Point from above, Shingle Point and Norman Shores from the water.
+
+**Cost** (software drawing, frozen frames, the reflection on and off in turn in one page, medians in ms; the cut of the sea is in both, so it is not in these numbers):
+
+| | headland | water | high | along |
+|---|---|---|---|---|
+| Iron Coast Medium | 574 → 572 | 233 → 249 | 353 → 368 | 296 → 300 |
+| Norman Shores Medium | 396 → 406 | 413 → 412 | 481 → 502 | 1018 → 1009 |
+| Iron Coast High | 1512 → 1526 | 1384 → 1391 | 1484 → 1508 | 1457 → 1453 |
+| Norman Shores High | 1581 → 1575 | 1603 → 1609 | 1680 → 1692 | 2044 → 2062 |
+| Iron Coast High, two seats | 646 → 658 | 652 → 640 | 652 → 662 | 4521 → 4501 |
+
+Medium: up to 7 % where the sea fills 40 % of the picture, otherwise within about 4 %. High: within 2 % either way, two seats too. The change touches 4 to 50 % of the picture.
+
+**Turning quickly** (30 pictures a second, 1.5 s, once round a second, or to and fro through 180° at 1.5 a second; the flicker measure, flashes a second / 10° field changes a second):
+
+| | round, old → new | to and fro, old → new |
+|---|---|---|
+| Iron Coast Medium, water | 7/19 → 3/7 | 6/20 → 2/14 |
+| Iron Coast High, water | 15/19 → 3/7 | 19/23 → 3/10 |
+| Norman Shores Medium, water | 2/7 → 2/7 | 0/15 → 0/13 |
+| Norman Shores High, water | 2/8 → **4/8** | 0/12 → 0/11 |
+| both maps, headland | the same | the same, field 11 → 10 once |
+
+Calmer or equal but for one: Norman Shores High, once round a second, 2 → 4. The picture is 2 to 10 % brighter on average (19 to 21 % at Iron Coast Medium's water). The measure takes the game's own picture; Reduce flashing was not set, and the sea does nothing different with it.
+
+**Low:** the outside sea has the same points and colours as on main on all four maps and the reflection is off; the pictures differ only because the waves stand at another moment. The same pictures with the waves held still are running.
+
+**Not run:** WebGPU, the regular flicker flows, any check run. 59 tests pass, types clean (on 85c7b20aa).
+
+## Earlier on 27 December (same trial, before the pictures were whole)
 
 ![Norman Shores, main and trial, Medium and High](norman-shores-2.jpg)
 
