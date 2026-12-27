@@ -139,3 +139,27 @@ On main 540ab05ab, built and played in a browser here (software drawing, so noth
 - Known and left as they are: one prop hangs 0.58 m over the ground on Vinefall; on Cradle and Step Temple six pairs of starts
   stand only 1.1 to 1.4 m apart.
 - Not checked: a real graphics card, the public site, a match with friends on the new maps.
+
+### Once more from Story's new page, as a new player (27 December 2026)
+
+On the site GitHub built from main 87d6aafb5 (`main-latest`), in a browser here (software drawing). Each mission started
+with START MISSION, lost once, won once; the ends were set, not played out.
+
+| | Cradle of Idols | Vinefall Sanctum | Step Temple |
+| --- | --- | --- | --- |
+| The page says · START MISSION plays | 6v6 · 6v6 | 10v12 · 10v12 | 14v14 · 14v14 |
+| Mode and bots, as the page says | Team Deathmatch, Easy | the same | the same |
+| Lost | "Mission lost", counted in the career, nothing unlocked, the mission stays open | the same | the same |
+| Won: characters promised · given | 1 · 1 | 1 · 1 | 4 · 4 |
+| Back to Story | the second mission open, its START MISSION in focus | the third open, in focus | 3 / 3 repaired, each mission with REPLAY MISSION and "Unlocked" |
+| After a reload | the same | the same | Story opens on the next sector; LIST VIEW has this one as Repaired, 3 / 3 won |
+
+- Replayed after that, Step Temple is 14v14 again; the win counts in the career and gives nothing twice.
+- The Recovery log has 3 missions, 1 sector and 6 characters. Match Setup has all three maps open. A new player reads
+  "Locked: Win Cradle of Idols in Story" on the first character's card; after the win it can be chosen.
+- No page error in any of it.
+- **One fault: PLAY AGAIN on the card after a match forgets the mission's size.** Vinefall is 12v12 instead of 10v12 and
+  Step Temple 6v6 instead of 14v14, after a loss and after a win alike (Cradle stays 6v6). START MISSION and REPLAY
+  MISSION are right, and the win counts either way. The cause is known (`changeMap` in the match page); the repair is
+  asked for.
+- Not checked: a real graphics card, a phone.
