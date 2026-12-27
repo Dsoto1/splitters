@@ -179,7 +179,7 @@ const SEA_SHINE = 0.85;
  * sides of its waves: they mirror the sky from higher up, and less of it. A dead flat one mirrored the bright strip at the
  * horizon whole, a white sheet right before dark hills. (So it never needs to know the hills: at this lean it looks over them.)
  */
-const SEA_WAVES = 0.22;
+const SEA_WAVES = 0.1;
 /** The sea outside's own colours, far from the land and along it. */
 const SEA_DEEP = Color3.FromHexString('#1f4f6b');
 const SEA_SHALLOW = Color3.FromHexString('#3f8a9c');
