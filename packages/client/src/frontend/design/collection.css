@@ -90,7 +90,8 @@
 #menu .tt-design .char-tile:is(:hover, :focus-visible) .char-fav, #menu .tt-design .char-fav.on, :root[data-input='pad'] #menu .tt-design .char-tile:focus .char-fav { opacity: 1; }
 #menu .tt-design .char-fav:hover { color: var(--d-cyan); }
 #menu .tt-design .char-fav.on { color: var(--d-amber); }
-#menu .tt-design .char-fav.on svg { fill: currentColor; }
+/* (Set, it is to be seen on any picture: dark round it, on a painted portrait's orange moon too.) */
+#menu .tt-design .char-fav.on svg { fill: currentColor; filter: drop-shadow(0 0 1px rgb(3 9 22)) drop-shadow(0 0 max(2px, calc(var(--t) * 4)) rgb(3 9 22)); }
 /* A place kept for someone the story brings. */
 #menu .tt-design .char-unknown { cursor: default; background: #0d1625; box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c-cut)), calc(100% - var(--c-cut)) 100%, 0 100%); color: #93a1b8; }
 #menu .tt-design .char-unknown b { position: absolute; inset: calc(var(--t) * 28) 0 auto; font: italic 900 calc(var(--t) * 66) / 1 var(--d-cond); }
