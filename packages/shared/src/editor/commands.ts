@@ -547,7 +547,7 @@ const DEEDS = new Set(
   (
     'Add Also Bake Build Carry Change Clear Close Colour Convert Create Cut Delete Dig Disable Draw Dress Drop Duplicate ' +
     'Edit Enable Erase Explode Face Fill Fit Flip Group Hang Hide Join Lay Make Mark Mirror Move Nudge Open Order Paint ' +
-    'Pair Paste Pin Place Promote Recolour Remove Rename Reorder Repaint Replace Reset Resize Restore Retake Reverse ' +
+    'Pair Paste Pin Place Promote Recolour Remove Rename Reorder Repaint Repeat Replace Reset Resize Restore Retake Reverse ' +
     'Rotate Save Set Settle Show Smooth Stop Swap Take Tint Turn Ungroup Unmark Update Use'
   ).split(' '),
 );

@@ -451,7 +451,6 @@ export class EntityInspector {
         choose('Arrives by', ENCOUNTER_ENTRANCES.map((k) => [k, entranceLabels[k]] as const), e.entrance ?? 'none', (v) => ({ entrance: v as EncounterEntrance }));
         if ((e.entrance ?? 'none') === 'none') number('Spawn radius (m)', e.radius, 0.5, (v) => ({ radius: clamp(v, 1, 16) }));
         if (e.entrance === 'vent') number('Vent height (m)', e.ventHeight ?? 3.5, 0.25, (v) => ({ ventHeight: clamp(v, 2, 12) }));
-        if ((e.entrance ?? 'none') !== 'none') number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         const orderLabels: Record<(typeof SQUAD_ORDERS)[number], string> = { hold: 'hold here', attack: 'hunt the enemy', defend: 'defend the target', patrol: 'patrol a route (or to the target and back)', follow: 'follow the players (allies)', roam: 'roam the whole map (wildlife, monsters)' };
         choose('Order', SQUAD_ORDERS.map((o) => [o, orderLabels[o]] as const), e.order, (v) => ({ order: v as typeof e.order }));
         if (e.order === 'patrol') {
@@ -496,7 +495,6 @@ export class EntityInspector {
       case 'flag': {
         const teams = mapTeams(doc, 2);
         choose('Team', teams.map((t) => [t.id, t.name] as const), e.team, (v) => ({ team: v }));
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         el.append(small('Capture the Flag: this team\'s flag stands here. Players bring the enemy flag to it to score, while their own flag is home. One base per team; put it somewhere the team can defend, off its spawn points.'));
         break;
       }
@@ -524,7 +522,6 @@ export class EntityInspector {
         // An area of light on the ground under it, in its colour (docs/MAPMAKER_SCENARIO.md, "Area of Light"): optional fields.
         choose('Area', [['', 'None'], ['glow', 'Glow'], ['rim', 'Rim'], ['pillar', 'Pillar of light'], ['ripple', 'Ripples'], ['lift', 'Lift']], e.area ?? '', (v) => ({ area: v ? (v as LightArea) : undefined }));
         rows('Area radius (m)');
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         toggle('Starts off', !!e.off, (v) => ({ off: v || undefined }));
         rows('Blinks per s (0 steady)');
         el.append(small('Logic can switch it on and off, change its colour, flash it or make it blink (alarms, trap tells, a cinema dimming).'));
@@ -579,7 +576,6 @@ export class EntityInspector {
         break;
       }
       case 'hostage':
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         el.append(small(`Hostage Rescue: a hostage waits here each round. Rescuers (the first team) press ${keyFor('use')} beside it and lead it to a Rescue Zone; rescuing half of them wins the round.`));
         break;
       case 'rescue':
@@ -626,14 +622,12 @@ export class EntityInspector {
         break;
       }
       case 'ladder':
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         number('Height (m)', e.height, 0.5, (v) => ({ height: Math.max(1, Math.min(24, v)) }));
         number('Width (m)', e.width, 0.1, (v) => ({ width: Math.max(0.5, Math.min(3, v)) }));
         choose('Look', LADDER_STYLES.map((st) => [st, LADDER_STYLE_LABELS[st]] as const), e.style ?? 'rungs', (v) => ({ style: v === 'rungs' ? undefined : (v as LadderStyle) }));
         el.append(small('Put its foot against a wall, facing out (R turns it). Players and bots walk into it to climb and jump to let go. 4 m reaches the next level.'));
         break;
       case 'pad':
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         number('Launch up (m/s)', e.power, 1, (v) => ({ power: Math.max(2, Math.min(40, v)) }));
         number('Push forward (m/s)', e.push, 1, (v) => ({ push: Math.max(0, Math.min(40, v)) }));
         el.append(small(`About ${((e.power * e.power) / (2 * 20)).toFixed(1)} m high and ${((e.push * 2 * e.power) / 20).toFixed(0)} m along, landing level. The arrows point the way it throws you.`));
@@ -641,7 +635,6 @@ export class EntityInspector {
       case 'portal': {
         const partner = doc.entities.find((o) => o.kind === 'portal' && o.pair === e.pair && o.id !== e.id);
         const crowd = doc.entities.filter((o) => o.kind === 'portal' && o.pair === e.pair).length;
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         number('Width (m)', e.size[0], 0.2, (v) => ({ size: [clamp(v, 1.2, 8), e.size[1]] }));
         number('Height (m)', e.size[1], 0.2, (v) => ({ size: [e.size[0], clamp(v, 2.2, 8)] }));
         {
@@ -690,7 +683,6 @@ export class EntityInspector {
           go.title = `Every ${RETIRED_MOUNT_NAMES[retired]} on the map${uses?.paths.length ? ", and the track's cars," : ''} in one undo step`;
           el.append(go);
         }
-        number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         const teams = mapTeams(doc, MAX_TEAMS);
         if (def.kind === 'sentry') choose('Team', [['', 'Nobody (shoots everyone)'] as const, ...teams.map((t) => [t.id, t.name] as const)], e.faction ?? '', (v) => ({ faction: v || null }));
         else {

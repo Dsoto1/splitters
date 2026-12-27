@@ -11,7 +11,7 @@ import { BUTTON_FIRE, DEFAULT_DEATHMATCH_RULES, MAX_ARMOR, PLAYER, getWeapon, in
 import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { ArmorBreakWatch } from '../src/game/armorBreak.ts';
-import { ARMOR_BREAK_MS, showArmorBreak } from '../src/game/crosshair.ts';
+import { ARMOR_BREAK_MS } from '../src/game/crosshair.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import type { AudioSystem } from '../src/audio/audio.ts';
 
@@ -108,25 +108,21 @@ describe('ArmorBreakWatch: which break was your round\'s', () => {
   });
 });
 
-describe('the shooter\'s armour-break sound and marker (SessionAudio)', () => {
+describe('the shooter\'s armour-break sound (SessionAudio; its marker: hitMarks.test.ts)', () => {
   function rig() {
     const played: { id: string; rate?: number; gain?: number; at?: unknown }[] = [];
     const audio = { play: (id: string, o: { rate?: number; gain?: number; at?: unknown } = {}) => void played.push({ id, ...o }), speak: () => {}, duration: () => null } as unknown as AudioSystem;
     const sfx = new SessionAudio(audio, () => ME);
-    const marker = vi.fn();
-    sfx.onArmorBreak = marker;
-    return { sfx, played, marker };
+    return { sfx, played };
   }
   const ids = (p: { id: string }[]) => p.map((x) => x.id);
 
-  it('plays its own sound (two in-house sounds already shipped, not placed in the world) and shows the marker, once', () => {
-    const { sfx, played, marker } = rig();
+  it('plays its own sound (two in-house sounds already shipped, not placed in the world) once', () => {
+    const { sfx, played } = rig();
     sfx.event(broke(3), () => [], 0, 100);
-    expect(marker).not.toHaveBeenCalled();
     sfx.event(shot(ME, [3], true), () => [], 0, 100);
     // (Told when the message is read to its end: hitCues.ts.)
     sfx.settle(0);
-    expect(marker).toHaveBeenCalledTimes(1);
     const low = played.find((p) => p.id === 'ui.hit.armor' && p.rate !== undefined && p.rate < 1);
     expect(low, 'the armour clank, pitched down').toBeDefined();
     expect(low!.at).toBeUndefined();
@@ -136,12 +132,11 @@ describe('the shooter\'s armour-break sound and marker (SessionAudio)', () => {
   });
 
   it('an ordinary hit on armour, and someone else\'s break, sound as before', () => {
-    const { sfx, played, marker } = rig();
+    const { sfx, played } = rig();
     sfx.event(shot(ME, [3], true), () => [], 0, 100);
     sfx.event(broke(4), () => [], 0, 100);
     sfx.event(shot(7, [4], true), () => [], 0, 100);
     sfx.settle(0);
-    expect(marker).not.toHaveBeenCalled();
     expect(ids(played)).not.toContain('glass.crack');
     expect(played.filter((p) => p.id === 'ui.hit.armor')).toEqual([{ id: 'ui.hit.armor', run: 0 }]);
   });
@@ -162,41 +157,13 @@ describe('the marker and the kill pulse on the crosshair', () => {
     vi.useRealTimers();
   });
 
-  it('showArmorBreak makes its own element beside the hit marker, restarts it on a second break and takes it down after its animation', () => {
-    vi.useFakeTimers();
-    const classes = new Set<string>();
-    const el = { id: '', offsetWidth: 0, setAttribute: () => {}, classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) } };
-    const placed: unknown[] = [];
-    let made = 0;
-    const byId: Record<string, unknown> = { hitmarker: { after: (e: typeof el) => (placed.push(e), (byId['armor-break'] = e)) } };
-    vi.stubGlobal('document', { getElementById: (id: string) => byId[id] ?? null, createElement: () => (made++, el) });
-    showArmorBreak();
-    expect(made).toBe(1);
-    expect(el.id).toBe('armor-break');
-    expect(placed).toEqual([el]);
-    expect(classes.has('on')).toBe(true);
-    vi.advanceTimersByTime(ARMOR_BREAK_MS - 20);
-    showArmorBreak();
-    expect(made).toBe(1);
-    vi.advanceTimersByTime(ARMOR_BREAK_MS - 20);
-    expect(classes.has('on')).toBe(true);
-    vi.advanceTimersByTime(40);
-    expect(classes.has('on')).toBe(false);
-  });
-
-  it('showArmorBreak does nothing without a page or a HUD', () => {
-    expect(() => showArmorBreak()).not.toThrow();
-    vi.stubGlobal('document', { getElementById: () => null, createElement: () => { throw new Error('no HUD: nothing to make'); } });
-    expect(() => showArmorBreak()).not.toThrow();
-  });
-
   it('style.css: small, on the crosshair only, and calmer with Reduce flashing on', () => {
     const css = readFileSync(fileURLToPath(new URL('../src/style.css', import.meta.url)), 'utf8');
     const frames = (name: string) => css.match(new RegExp(`@keyframes ${name} \\{(.*)\\}\\n`))?.[1] ?? '';
     const scales = (s: string) => [...s.matchAll(/scale\(([\d.]+)\)/g)].map((m) => Number(m[1]));
     // The kill pulse: the crosshair alone (never the gunner's reticle), from the kill marker's own class.
-    expect(css).toContain("#hud:has(> #hitmarker.kill:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill 0.32s ease-out; }");
-    expect(css).toContain("html.calm #hud:has(> #hitmarker.kill:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill-calm 0.5s ease-in-out; }");
+    expect(css).toContain("#hud:has(> #killmarker.on:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill 0.32s ease-out; }");
+    expect(css).toContain("html.calm #hud:has(> #killmarker.on:not([data-style='off'])) > #crosshair:not(.gunner) { animation: xh-kill-calm 0.5s ease-in-out; }");
     expect(Math.max(...scales(frames('xh-kill')))).toBeLessThanOrEqual(1.5);
     expect(frames('xh-kill')).toMatch(/brightness\(1\.\d+\)/);
     // Calm: a smaller, slower swell, no brightening, nothing that blinks.
@@ -209,5 +176,6 @@ describe('the marker and the kill pulse on the crosshair', () => {
     expect(new Set(scales(frames('armor-break-calm'))).size).toBe(1);
     expect(frames('armor-break-calm')).not.toMatch(/rotate/);
     expect(css).toContain("#hitmarker[data-style='off'] + #armor-break { display: none; }");
+    expect(readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8')).toMatch(/<div id="hitmarker"><i><\/i><\/div>\s*<div id="armor-break"/);
   });
 });

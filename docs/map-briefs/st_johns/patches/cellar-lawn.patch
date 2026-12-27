@@ -1,0 +1,234 @@
+CELLAR-LAWN: a house with a cellar can't be walked into (found 27 December 2026; lane A's helper for MapMaker).
+Made on wip/fixes-20261226-editor2 a12cf0b3d. Take it with: git apply docs/map-briefs/st_johns/patches/cellar-lawn.patch
+Applies to that branch, and to main once it has landed there. To main 3eb890453 too, without the door check's test:
+  git apply --exclude=packages/shared/test/doorSills.test.ts docs/map-briefs/st_johns/patches/cellar-lawn.patch
+It moves the ground on both sides of a match, so it rides the next map format step, with LAWN-EDGES. No map file changes.
+
+The cause: the walls of a cellar end right under the ground floor's slab, 50 cm down, and terrainUnderFloors takes them for
+floors, so it draws the lawn along the house down to 55 cm under the floor; and more than 3 m where a row of the ground's
+points runs through the middle of the wall (it is 50 cm thick), for a point under a floor goes down to the floor's underside.
+
+A house of the Build tool, 4 by 3 bays, a door in its south wall, walked in at in the game's simulation. The ground so far
+under the floor, 42 cm out from the wall, where a body stands that the door's edge stops (it gets up 41 cm, no more):
+
+  ground's points      cellar   Ground   before                after
+  every 1 m            no       as made  0.15, walks in        the same
+  every 1 m            no       Fit      0.05, walks in        the same
+  every 1 m            yes      as made  0.38, walks in        0.15, walks in
+  every 1 m            yes      Fit      0.34, walks in        0.05, walks in
+  every 2 m            no       as made  0.15, walks in        the same
+  every 2 m            no       Fit      0.06, walks in        the same
+  every 2 m            yes      as made  0.47, nobody gets in  0.15, walks in
+  every 2 m            yes      Fit      0.45, nobody gets in  0.06, walks in
+  every 2.5 m, a row in the wall   yes   3.35, nobody gets in  0.15, walks in
+  every 1.5 m, a row in the wall   yes   2.57, nobody gets in  0.15, walks in
+
+With it, the lawn round a house with a cellar is the lawn round one without, to the millimetre, on every grid tried.
+
+The cure: a building takes the earth out of its rooms by exact boxes already (structureGround.ts, basementCuts). What stands
+wholly inside such a box, a cellar's walls and its floor, pulls no ground down there (roomsDug in map/settle.ts). It mends a
+house against a hill too: a door upstairs that opens on to the hill, points every 2 m, lets nobody in today (the walls of the
+storey below draw the hill down, 0.47 under the floor) and does with it (0.15).
+
+This is not the cure first told of (whatever ends right under a floor pulls nothing): that one left the rows in the wall as
+they were, and moved 13 points on Iron Coast and 7 on St. Jasper's where there is no cellar at all.
+
+Shipped maps, all 50 with ground: one changes, by two points. St. Jasper's, by 10/67.5 and 10/70, up by 4.46 m: the pit of a
+stair between two storeys, where the earth is taken out all the same. The lawn beside its walls no longer falls away there.
+
+Tests: three in terrainFloors.test.ts, red without the cure. In doorSills.test.ts the two that a cellar's door and one upstairs
+against a hill are named turn round: one walks in there, and nothing is named. Run with it: the 16 test files that go by this ground and the eight
+that go over every map, 473 tests, all green.
+
+When it lands, put in the past what says that a cellar draws the lawn down: docs/BUILDING_KIT.md, "Doorway sills", point 2,
+and the head of map/doorSills.ts. A doorstep put there by the list's button may stay: its top then lies 5 cm under the lawn.
+
+With LAWN-EDGES: that patch alone brings the ditch back, for it lets the walls' tops cap the lawn a second time. Take
+lawn-edges-with-cellar.patch beside this one after it: the same cure, brought up to this branch, with the one join.
+
+diff --git a/packages/shared/src/map/settle.ts b/packages/shared/src/map/settle.ts
+index 9ab880038..fb97e2f37 100644
+--- a/packages/shared/src/map/settle.ts
++++ b/packages/shared/src/map/settle.ts
+@@ -8,7 +8,7 @@ import { withPathsLaid } from './paths.ts';
+ import { PLAYER } from '../sim/constants.ts';
+ import type { LightEntity, LightFixture, MapDocument, PropEntity } from './schema.ts';
+ import { terrainHeightAt, type TerrainData } from './terrain.ts';
+-import { groundCutAt, mapGroundBores, rememberTerrainCuts, shapeGroundAtBores, terrainCuts } from './groundBore.ts';
++import { groundCutAt, mapGroundBores, rememberTerrainCuts, shapeGroundAtBores, terrainCuts, type StructureGroundCuts } from './groundBore.ts';
+ 
+ /** What an environment tree stands on when settled on a slope: its trunk, not its crown's spread. */
+ const TRUNK_FOOTPRINT = [0.6, 0, 0.6] as const;
+@@ -569,6 +569,20 @@ function floorsOverGround(boxes: readonly WorldBox[], buried: ReadonlySet<string
+   return boxes.filter((b) => b.kind === 'floor' && !b.yaw && !b.pitch && !b.roll && !buried.has(b.sourceId)).sort((a, b) => b.max[1] - a.max[1]);
+ }
+ 
++/**
++ * Where a floor pulls no ground: in the rooms a building digs out (structureGround.ts: a cellar's, and those of a storey
++ * that a hill reaches into), for what stands wholly in the height taken out there. That is a cellar's walls and its
++ * floor: the earth round them is gone already, and their walls drew the lawn round the house down with them, into a ditch
++ * 40 cm deep (more than 3 m where a row of the ground's points runs through the wall), so nobody could step in at the door.
++ */
++function roomsDug(map: MapDocument): (b: WorldBox) => ((x: number, z: number) => boolean) | null {
++  const cuts = (map as StructureGroundCuts).basementCuts ?? [];
++  return (b) => {
++    const rooms = cuts.filter((c) => b.min[1] > c.min[1] - 0.01 && b.max[1] < c.max[1] + 0.01 && b.min[0] < c.max[0] && b.max[0] > c.min[0] && b.min[2] < c.max[2] && b.max[2] > c.min[2]);
++    return rooms.length ? (x, z) => rooms.some((c) => x > c.min[0] - 0.01 && x < c.max[0] + 0.01 && z > c.min[2] - 0.01 && z < c.max[2] + 0.01) : null;
++  };
++}
++
+ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] = buildMapGeometry(map), catalog: TileCatalog = coreCatalog): TerrainData | null {
+   if (!map.terrain) return map.terrain;
+   // Buried tunnels (groundBore.ts): the ground comes down at their mouths, and their own floors pull no ground under
+@@ -579,6 +593,7 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[]
+   const s = t.spacing;
+   const cm = (y: number) => Math.floor((y - t.baseY) * 100);
+   const floors = floorsOverGround(boxes, bores.tiles);
++  const dug = roomsDug(map);
+   // (A buried piece's own low parts are no steps to bring the ground up to.)
+   const foot = stepFootVertices(t, bores.tiles.size ? boxes.filter((b) => !bores.tiles.has(b.sourceId)) : boxes);
+   for (const b of floors) {
+@@ -587,11 +602,13 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[]
+     const c1 = Math.min(t.cols - 1, Math.floor((b.max[0] + 0.01 - t.origin[0]) / s));
+     const r0 = Math.max(0, Math.ceil((b.min[2] - 0.01 - t.origin[1]) / s));
+     const r1 = Math.min(t.rows - 1, Math.floor((b.max[2] + 0.01 - t.origin[1]) / s));
++    const inRoom = dug(b);
+     for (let r = r0; r <= r1; r++) {
+       const z = t.origin[1] + r * s;
+       const zEdge = z <= b.min[2] + 0.01 || z >= b.max[2] - 0.01;
+       for (let c = c0; c <= c1; c++) {
+         const x = t.origin[0] + c * s;
++        if (inRoom?.(x, z)) continue;
+         const edge = zEdge || x <= b.min[0] + 0.01 || x >= b.max[0] - 0.01;
+         const i = r * t.cols + c;
+         const h = (heights ?? t.heights)[i]!;
+diff --git a/packages/shared/test/doorSills.test.ts b/packages/shared/test/doorSills.test.ts
+index a17a1a394..5a6ab4f33 100644
+--- a/packages/shared/test/doorSills.test.ts
++++ b/packages/shared/test/doorSills.test.ts
+@@ -91,11 +91,12 @@ describe('doorway sills', () => {
+     }
+   });
+ 
+-  it('a cellar draws the lawn down along the wall, too low to walk in at the door above it: named, where it was silent, and only where it is so', () => {
+-    const said = flagged(house({ cellar: true }));
+-    expect(said).toHaveLength(1);
+-    expect(said[0]!.message).toMatch(/^\S+: a door can't be walked through: the step up to it is 4\d cm, and without a jump a player gets up 41 cm at most\. The cellar draws the ground down along the wall: put a step there$/);
+-    expect(flagged(house({ cellar: true, way: 'arch' }))[0]!.message).toMatch(/^\S+: an opening can't be walked through: .*: put a step there$/);
++  it('a cellar draws the lawn down no more: one walks in at the door above it, and nothing is named', () => {
++    for (const way of ['door', 'arch'] as const) {
++      expect(flagged(house({ cellar: true, way }))).toEqual([]);
++      expect(walkIn(house({ cellar: true, way }))).toEqual({ people: true, bots: true });
++    }
++    expect(flagged(sunk(house({ way: 'arch' }), 50))[0]!.message).toMatch(/^\S+: an opening can't be walked through: the step up to it is 50 cm, .*\. The ground dips along the wall: put a step there$/);
+     // Whatever the grid of the ground, with a cellar or without, its ground left or fitted: the check says what the game does.
+     for (const spacing of [1, 2, 4]) for (const cellar of [false, true]) for (const ground of [undefined, 'fit'] as const) {
+       const d = house({ cellar, spacing, ground });
+@@ -107,7 +108,7 @@ describe('doorway sills', () => {
+   const sunk = (d: MapDocument, cm: number): MapDocument => ({ ...d, entities: [...d.entities, { ...block([DOOR_X, -cm / 100 - 0.1, WALL_Z - 2], [4, 0.1, 4]), id: 'sunk' }] });
+ 
+   it('its fix: a step before the door, one undo step; people and bots walk in, and the list is clear', () => {
+-    for (const d of [house({ cellar: true }), house({ cellar: true, way: 'arch' }), sunk(house(), 50)]) {
++    for (const d of [sunk(house(), 50), sunk(house({ way: 'arch' }), 50)]) {
+       expect(walkIn(d)).toEqual({ people: false, bots: false });
+       const fix = issueFix(d, flagged(d)[0]!, coreCatalog, lib)!;
+       expect(fix.label).toBe('Put a step there');
+@@ -132,7 +133,7 @@ describe('doorway sills', () => {
+     expect(flagged(done(both, openingCommand(both, { bay: [1, 2], side: 'N' }, 0, 'door')))).toHaveLength(1);
+   });
+ 
+-  it('a door upstairs that opens on to a hill is read too: the walls under it draw the hill down as a cellar’s do; one over open air is a balcony’s', () => {
++  it('a door upstairs that opens on to a hill is walked in at: the walls under it draw the hill down no more; one over open air is a balcony’s', () => {
+     // Two storeys, the upper one's door in the north wall (z 8); the ground behind the house 15 cm under that floor, before it under the lower one.
+     const upstairs = (spacing: number, behind: number): MapDocument => {
+       const low = house({ spacing, cm: (z) => (z > 7.5 ? behind : -15) });
+@@ -140,16 +141,7 @@ describe('doorway sills', () => {
+       return done(d, openingCommand(d, { bay: [1, 2], side: 'N' }, 1, 'door'));
+     };
+     const door = { wall: 8, out: 1, floor: 4 };
+-    for (const spacing of [1, 2]) {
+-      const d = upstairs(spacing, 385);
+-      expect({ spacing, named: flagged(d).length > 0 }).toEqual({ spacing, named: !walkIn(d, door).people });
+-    }
+-    const d = upstairs(2, 385);
+-    expect(flagged(d)[0]!.message).toMatch(/the step up to it is 4\d cm, .*\. The ground dips along the wall: put a step there$/);
+-    const r = issueFix(d, flagged(d)[0]!, coreCatalog, lib)!.run();
+-    if ('error' in r) throw new Error(r.error);
+-    const after = applyCommand(d, r.command);
+-    expect([flagged(after), walkIn(after, door)]).toEqual([[], { people: true, bots: true }]);
++    for (const spacing of [1, 2]) expect([flagged(upstairs(spacing, 385)), walkIn(upstairs(spacing, 385), door)]).toEqual([[], { people: true, bots: true }]);
+     expect(flagged(upstairs(2, -15))).toEqual([]);
+   });
+ 
+diff --git a/packages/shared/test/terrainFloors.test.ts b/packages/shared/test/terrainFloors.test.ts
+index aab069a36..6a2b7af86 100644
+--- a/packages/shared/test/terrainFloors.test.ts
++++ b/packages/shared/test/terrainFloors.test.ts
+@@ -16,6 +16,7 @@ import {
+   newMapDocument,
+   newTerrain,
+   placeSetPieceCommand,
++  roomCommand,
+   rotateCommand,
+   rotateSetPieceCommand,
+   serializeMap,
+@@ -341,3 +342,59 @@ describe('Cut ground to floors (MapMaker fixes 2, item 9)', () => {
+     expect(cutGroundToFloorsCommand(buried, { tiles: [], entities: [] })).toEqual({ error: 'nothing selected' });
+   });
+ });
++
++describe('the lawn round a house with a cellar', () => {
++  /**
++   * A house of the Build tool, 4 by 3 bays (x -4 to 12, z -4 to 8), on open ground 15 cm under its floor, left as it is or
++   * fitted; `cellar`: how many bays its cellar reaches east, 4 of them under the house; `shift`: the ground's points moved so.
++   */
++  const house = ([spacing, shift]: readonly [number, number], cellar: number, ground?: 'fit'): MapDocument => {
++    const d0 = newMapDocument('Cellar');
++    let d: MapDocument = { ...d0, terrain: { ...newTerrain(96, spacing, [shift, shift]), baseY: -0.15 }, classicStructure: { ...d0.classicStructure, tiles: [] } };
++    const room = (bays: number, level: number) => {
++      const r = roomCommand(d, { x0: 0, y0: 0, x1: bays - 1, y1: 2 }, level);
++      if ('error' in r) throw new Error(r.error);
++      d = applyCommand(d, r.command);
++    };
++    room(4, 0);
++    if (cellar) room(cellar, -1);
++    return ground ? { ...d, setPieces: d.setPieces!.map((p) => ({ ...p, ground })) } : d;
++  };
++  const played = (d: MapDocument): TerrainData => withGroundAsPlayed(expandSetPieces(d, builtInSetPieces()).map).terrain!;
++  /** Points of the ground's surface every half metre round a house `east` metres long and in it, a hair off its outline either way. */
++  const seen = (t: TerrainData, east: number) => {
++    const out: { x: number; z: number; y: number; inside: boolean }[] = [];
++    for (let x = -10.02; x < east + 6; x += 0.52) for (let z = -10.02; z < 14; z += 0.52) out.push({ x, z, y: Math.round(terrainHeightAt(t, x, z)! * 1000) / 1000, inside: x > -4 && x < east && z > -4 && z < 8 });
++    return out;
++  };
++  /** Points 1, 2 and 4 m apart from the outline on; then with a row in the middle of the walls, which are 50 cm thick, and one along their inner face. */
++  const GRIDS = [[1, 0], [2, 0], [4, 0], [2.5, -1.25], [1.5, 0.75], [2.5, -1]] as const;
++
++  it('meets its walls as it does without the cellar, whose walls end right under the floor: they drew it down 40 cm all round, or more than 3 m, and nobody could step in at the door', () => {
++    for (const grid of GRIDS) {
++      for (const ground of [undefined, 'fit'] as const) {
++        const [plain, deep] = [0, 4].map((cellar) => seen(played(house(grid, cellar, ground)), 12)) as [ReturnType<typeof seen>, ReturnType<typeof seen>];
++        expect(deep.filter((p) => !p.inside), `${grid}, ${ground}`).toEqual(plain.filter((p) => !p.inside));
++        // None of it comes up through the floor.
++        expect(Math.max(...deep.filter((p) => p.inside).map((p) => p.y))).toBeLessThanOrEqual(-0.05);
++      }
++    }
++  });
++
++  it('nor does a cellar that reaches out from under the house draw it down, its own roof over it', () => {
++    for (const grid of GRIDS) {
++      const past = seen(played(house(grid, 6)), 20);
++      expect(past.filter((p) => !p.inside && p.y !== -0.15), `${grid}`).toEqual([]);
++      expect(Math.max(...past.filter((p) => p.inside).map((p) => p.y))).toBeLessThanOrEqual(-0.05);
++    }
++  });
++
++  it('a floor that is not in a dug room pulls the ground down as before: a sunken slab before the house', () => {
++    const d = house([2, 0], 4);
++    const slab: MapEntity = { id: 'sunk', kind: 'block', position: [2, -0.6, -8], yaw: 0, size: [4, 0.1, 4], material: 'core.pbr_concrete', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 };
++    const t = played({ ...d, entities: [...d.entities, slab] });
++    expect(terrainHeightAt(t, 2, -8)!).toBeLessThan(-0.6);
++    expect(terrainHeightAt(t, 2, -4.4)!).toBeLessThan(-0.15);
++    expect(terrainHeightAt(t, 10, -4.4)!).toBeCloseTo(-0.15, 5);
++  });
++});

@@ -19,7 +19,24 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
 - St. Jasper's Military Academy: trees and bushes stand round the obstacle course in loose groups, nothing hangs over it any more, and trodden ways lead to both halves and the red tower.
 - MapMaker: the three-floor Stair End Bay can have a double oak door under a round arch in its lobby, and the Stone Portal a gable on two piers with iron lanterns.
+- A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
+- Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
+- A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
+- A hit on somebody under spawn protection no longer sounds like flesh: everyone near hears a short crackle where it was stopped, and so do you when the protection is yours.
 - MapMaker: a list tapped right after typing a value stays open, and what is picked in it is saved beside the value; before, it shut at once.
+- MapMaker: a map with many lamps goes to another level quicker (St. Jasper's, one level up for the first time: 2.7 seconds instead of 4.5 on the machine it was measured on).
+- MapMaker: where a part can't be built, the card at the pointer gives the reason and no longer says "Release to build" or "Click to build" above it.
+- MapMaker's Problems list names a door of a building that nobody can walk in at because the step up to it is too high (over a cellar, whose walls draw the lawn down along the house, or upstairs against a hill), and puts a step before it with one press. A door on a bank that one does walk in at is no longer named.
+- MapMaker: Fit ground and Settle onto the ground go by the ground floor of a house with a cellar too. Before, Fit ground dug the lawn 4 m deep all round it, and Settle set the house a level up, on top of its cellar.
+- MapMaker: a ladder, flag, light, hostage, launch pad, portal, vehicle or squad shows one Facing field; it showed two.
+- MapMaker: behind the Name field of a thing stands its own number ("Ladder 3"); it said "Ladder 0" on every one.
+- Play again on the card after a match plays the same match once more: a Story mission keeps its size (10 against 12 came back as 12 against 12, 14 against 14 as 6 against 6), a Custom Match its uneven teams, team names and colours, lethality, ballistics and the hill's and the flag's times.
+- MapMaker's Problems list names a ladder whose head stands behind a rail or a wall, so that nobody can step onto it from above, and says where to leave an opening.
+- MapMaker: a building that you give another height, or whose ground you raise or lower, takes along what stands in it and hangs on it; before, its furniture stayed behind in the air or under the floor.
+- MapMaker: on a slope, what you move, turn, mirror, duplicate or paste stays together and on the ground: the crate on its table, the light at its lamp post, pickups and player starts. Before, they were left hanging in the air or inside the hill.
+- MapMaker: Repeat. A window or door on a building goes into every bay of its wall, every second one, the opposite side or the storeys above with one press, and what you select can be copied up to 24 times north, east, south or west, side by side.
+- New hit markers, told apart by shape: white ticks for a body hit, an amber chevron for the head, blue brackets for armour that part when it breaks, a gold ring for a shield, a red X for a kill. A hit just after a kill now shows at once, and in split screen every player has all of them, with the hit marker and crosshair you chose.
+- A shot or bolt on somebody under spawn protection sparks as on a raised shield; nothing draws blood from them, a blade neither.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
@@ -411,6 +428,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Capture the Flag and Fort Wars: carrying their flag while yours is away, the screen says to get yours back first instead of "Take it home!".
 - Phones held upright: the main menu scrolls, so everything on it can be reached.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
+- Fixed: on a phone, a finger pulled to the right in the menus or the pause menu no longer leaves the game; the browser took it for its way back.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: with several players on one screen on Low and Medium, each view has its own softly darkened edge, the same for everyone; one edge lay over the whole screen, so every view was darker on its outer side.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).

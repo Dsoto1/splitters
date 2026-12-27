@@ -9,6 +9,7 @@ import {
   invertCommand,
   newMapDocument,
   newTerrain,
+  roomCommand,
   settlePathOnGroundCommand,
   settleSelectionOnGroundCommand,
   settledPropY,
@@ -30,6 +31,41 @@ const ok = <T,>(r: T | { error: string }): T => {
   return r as T;
 };
 const ground = (d: MapDocument, x: number, z: number) => terrainHeightAt(d.terrain!, x, z)!;
+
+/** A house of the Build tool, 4 by 3 bays on Ground, with a cellar under all of it (`cellar`), on open ground 15 cm under its floor or on the slope. */
+function cellared(d: MapDocument, cellar = true): MapDocument {
+  const room = (doc: MapDocument, level: number) => applyCommand(doc, ok(roomCommand(doc, { x0: 0, y0: 0, x1: 3, y1: 2 }, level)).command);
+  const up = room({ ...d, classicStructure: { ...d.classicStructure, tiles: [] } }, 0);
+  return cellar ? room(up, -1) : up;
+}
+const flat = (): MapDocument => ({ ...newMapDocument('Fit'), terrain: { ...newTerrain(80, 2), baseY: -0.15 } });
+
+describe('a house with a cellar stands on the ground with its ground floor', () => {
+  const lowest = (d: MapDocument) => d.terrain!.baseY + Math.min(...d.terrain!.heights) / 100;
+  it('Fit ground brings the ground to that floor, as for one without: it dug the lawn round it down to the cellar’s floor, 4 m', () => {
+    for (const make of [flat, slope]) {
+      const [plain, deep] = [false, true].map((cellar) => {
+        const d = cellared(make(), cellar);
+        return applyCommand(d, ok(fitGroundToSelectionCommand(d, { tiles: [], entities: [], setPieces: [d.setPieces![0]!.id] })).command);
+      }) as [MapDocument, MapDocument];
+      expect(deep.terrain!.heights).toEqual(plain.terrain!.heights);
+    }
+    const d = cellared(flat());
+    expect(lowest(applyCommand(d, ok(fitGroundToSelectionCommand(d, { tiles: [], entities: [], setPieces: [d.setPieces![0]!.id] })).command))).toBeCloseTo(-0.15, 5);
+  });
+
+  it('Settle leaves it on its level: it took the house up one, its cellar onto the lawn', () => {
+    const d = cellared(flat());
+    expect(settleSelectionOnGroundCommand(d, { tiles: [], entities: [], setPieces: [d.setPieces![0]!.id] })).toMatchObject({ error: expect.stringMatching(/on the level nearest the ground already/) });
+  });
+
+  it('a cellar alone, no house over it, goes by itself as before', () => {
+    const d = { ...flat(), classicStructure: { ...flat().classicStructure, tiles: [] } };
+    const only = applyCommand(d, ok(roomCommand(d, { x0: 0, y0: 0, x1: 1, y1: 1 }, -1)).command);
+    const r = fitGroundToSelectionCommand(only, { tiles: [], entities: [], setPieces: [only.setPieces![0]!.id] });
+    expect('error' in r ? r.error : 'fits').toBe('fits');
+  });
+});
 
 describe('Fit ground to a build', () => {
   // A house of blocks on the slope: a slab 12 m square with its top at 2 m, and a wall along its west side.

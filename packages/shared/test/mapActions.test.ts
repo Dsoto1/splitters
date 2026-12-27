@@ -376,6 +376,30 @@ describe('MapActions', () => {
       expect(() => two.step({ op: 'unique', find: { model: 'prop.none', near: [0, 0] } })).toThrow();
     });
 
+    it('`repeat` makes a wall’s opening again along it, and copies what is named one way: as many as fit, and what is in the way', () => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [22, 21, 27, 22] });
+      m.step({ op: 'opening', edge: [22, 21, 'S'], style: 'window' });
+      m.step({ op: 'opening', edge: [24, 21, 'S'], style: 'door' });
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toBe('4 more, 1 kept');
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'opposite' })).toBe('5 more');
+      expect(Object.values(m.doc.setPieceDefs![0]!.building!.storeys[0]!.edges!).filter((e) => e === 'window')).toHaveLength(10);
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toThrow("Can't repeat: no bay of this wall is free for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'above' })).toThrow("Can't repeat: no storey above has plain wall for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'below' })).toThrow('repeat has no "below" (every, second, opposite, above)');
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'] })).toThrow('needs `how`');
+
+      const house = m.doc.setPieces![0]!;
+      expect(m.step({ op: 'repeat', id: house.id, side: 'E', times: 2 })).toBe('2 more to the east');
+      expect(m.doc.setPieces!.map((p) => [p.piece, p.x - house.x])).toEqual([0, 3, 6].map((x) => [house.piece, x]));
+      m.step({ op: 'delete', id: m.doc.setPieces![1]!.id });
+      expect(m.step({ op: 'repeat', find: { piece: house.piece, at: [house.x, house.y] }, side: 'E', times: 5 })).toMatch(/^1 more to the east, then no room: its footprint overlaps /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E', times: 1 })).toThrow(/^Can't repeat: there is no room for one more: /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'up', times: 1 })).toThrow('repeat goes N, E, S or W, not "up"');
+      expect(() => m.step({ op: 'repeat', id: 'nobody', side: 'E', times: 1 })).toThrow('nothing to repeat: nobody');
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E' })).toThrow('needs `times`');
+    });
+
     it('`seat` gives a piece without a tile a height too, and says why it can\'t snap one or lift one with rooms', () => {
       const m = onGround();
       const put = (piece: string, x: number) => {
