@@ -267,37 +267,6 @@
    "tint": "#e0dbcc"
   },
   {
-   "op": "place",
-   "what": "edging of the square, south",
-   "pick": "scenario:block:solid",
-   "x": -44.685,
-   "z": 51.66,
-   "pos": [
-    -44.685,
-    -0.32,
-    51.66
-   ],
-   "fields": {
-    "Width": 2.13,
-    "Thickness": 0.32,
-    "Depth": 0.28
-   }
-  },
-  {
-   "op": "paint",
-   "find": {
-    "kind": "block",
-    "near": [
-     -44.685,
-     51.66
-    ],
-    "r": 0.05
-   },
-   "surface": "solids",
-   "material": "core.collegiate_trim",
-   "tint": "#e0dbcc"
-  },
-  {
    "op": "note",
    "text": "Two low stone benches on either side, dark mulch and low shrubs behind them; nothing within 1.3 m of the start on the north side"
   },
