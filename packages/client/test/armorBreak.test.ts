@@ -124,6 +124,8 @@ describe('the shooter\'s armour-break sound and marker (SessionAudio)', () => {
     sfx.event(broke(3), () => [], 0, 100);
     expect(marker).not.toHaveBeenCalled();
     sfx.event(shot(ME, [3], true), () => [], 0, 100);
+    // (Told when the message is read to its end: hitCues.ts.)
+    sfx.settle(0);
     expect(marker).toHaveBeenCalledTimes(1);
     const low = played.find((p) => p.id === 'ui.hit.armor' && p.rate !== undefined && p.rate < 1);
     expect(low, 'the armour clank, pitched down').toBeDefined();
@@ -138,9 +140,10 @@ describe('the shooter\'s armour-break sound and marker (SessionAudio)', () => {
     sfx.event(shot(ME, [3], true), () => [], 0, 100);
     sfx.event(broke(4), () => [], 0, 100);
     sfx.event(shot(7, [4], true), () => [], 0, 100);
+    sfx.settle(0);
     expect(marker).not.toHaveBeenCalled();
     expect(ids(played)).not.toContain('glass.crack');
-    expect(played.filter((p) => p.id === 'ui.hit.armor')).toEqual([{ id: 'ui.hit.armor' }]);
+    expect(played.filter((p) => p.id === 'ui.hit.armor')).toEqual([{ id: 'ui.hit.armor', run: 0 }]);
   });
 
   it('both sounds are in the manifest, synthesised in-house (no file, nothing new to record in provenance)', () => {

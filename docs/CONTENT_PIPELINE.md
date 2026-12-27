@@ -1761,13 +1761,18 @@ count what it stores (a placement is one entry, at most 1024).
     a wall, blank sky or one material lose). Look at the pictures afterwards. Where the choice is poor, set
     the card camera in MapMaker: Map properties → **Card shot** (eye level by default, seen in the card's
     frame; stored as `metadata.cardCamera`, format v30), export the map, and the tool renders from it as is.
-    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera.)
+    (An older fixed camera, `metadata.thumbnailCamera`, is used when there is no card camera; `SHOT_CHOOSE=1` leaves both
+    out, for a map where a prop has come to stand before its own.)
   - **Card picture:** Match Setup's map cards show a small copy of the shot,
     `packages/client/public/maps/cards/<id>.webp` (480 × 270 WebP, about 10 KB; 674 KB for all 70 against 1.9 MB of
     shots), loaded lazily as a card nears the view. `node tools/content/map-cards.mjs` makes the missing or stale ones
     (`cards.lock.json` records each card's shot) and drops cards of maps no longer shipped; `pnpm content:check`
-    fails when a shipped map has no shot or no up-to-date card. **A new map:** capture its shot (above), then run
-    `map-cards.mjs`.
+    fails when a shipped map has no shot or no up-to-date card. **A new map:** capture its shot (above); the tool makes
+    the card at its end.
+  - **Story's picture:** a map of the Story campaign (`content/campaign.json`) has a larger one of the same view,
+    `packages/client/public/maps/story/<id>.webp` (1280 × 720 WebP, at most 160 KB), which Story's page alone loads,
+    behind the chosen mission. The same command takes it with the shot; `pnpm content:check` wants one for each map of
+    the campaign and nothing else there (`tools/content/story-maps.mjs`; docs/design/MENU_REDESIGN.md, "Story").
 - **Map categories** (map format v51; owner, 2026-11-24, "one tab per map"): MapMaker → Map properties → **Category**,
   one pick of Modern, Historic, Future & Space or Weird (shared `map/categories.ts`), stored as `metadata.category`.
   Match Setup lists the map under that tab only; Custom (your own and community maps) is worked out. v50's

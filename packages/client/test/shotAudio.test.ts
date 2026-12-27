@@ -84,6 +84,10 @@ describe('your own shots under a big match\'s sound', () => {
     expect(voiceToSteal(full, 'reload.start', true, 0)).toEqual({ index: full.length - 1, drop: false });
     expect(voiceToSteal(full, 'x', false, 10)).toEqual({ index: full.length - 1, drop: false });
     expect(voiceToSteal(full, 'x', false, 100)).toEqual({ index: -1, drop: true });
+    // One that has rung out by the time the new sound starts (`when`) is in nobody's way, and gives no place either.
+    const out = world.map((w, i) => ({ ...w, ends: i < 2 ? 1 : 2 }));
+    expect(voiceToSteal(out, 'fire.rifle', false, 220, 1)).toEqual({ index: -1, drop: false });
+    expect(voiceToSteal(out, 'fire.rifle', false, 40, 0.9)).toEqual({ index: 1, drop: false });
   });
 
   it('a slow frame\'s shots keep their ticks\' spacing (a 600-rpm rifle at 25 frames a second)', () => {

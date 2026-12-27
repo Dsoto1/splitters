@@ -21628,10 +21628,11 @@ async function fireteamsFlow(browser) {
 
 
 /**
- * Story (docs/CAMPAIGN.md): the main menu's Story opens the Operations Database (a card per sector, its status in
- * words, an Unknown tile beside each and no convergence named); a sector's maps open one at a time; Launch starts a
- * normal bot match on its first map with the map's own mode and size; the match lost changes nothing, won at its own
- * end it completes the map once and opens the next, to the third, which repairs the sector; with the map locks on
+ * Story (docs/CAMPAIGN.md; frontend/design/atlas.ts): the main menu's Story opens the Rift Atlas on the first sector, its
+ * first mission open, the others sealed with nothing of what they are; LIST VIEW has every sector, its status in words, an
+ * Unknown tile beside each and no convergence named; START MISSION plays a bot match on the mission's map with its own mode
+ * and size; the match lost changes nothing, won at its own end it completes the mission once and opens the next, to the
+ * third, which repairs the sector; by keys alone, and on phones both ways round; with the map locks on
  * (&maplocks=1; tests have them off), Match Setup won't host a map not yet won and Quick Play never picks one. The same
  * with versions the owner published in the three places, and with those taken down again.
  */
@@ -21649,24 +21650,34 @@ async function storyFlow(browser) {
   await page.evaluate(() => localStorage.removeItem('tiletrigger.campaign'));
   await menu();
   await page.click('#nav-story');
-  await page.waitForSelector('.story-rows');
+  await page.waitForSelector('#story-detail-jade_empire');
+  const stations = () => page.$$eval('.t-stop', (bs) => bs.map((b) => `${b.id.replace('story-mission-', '')}:${['next', 'done', 'locked'].find((c) => b.classList.contains(c))}`).join());
+  const launches = () => page.$$eval('.t-panel .t-start', (bs) => bs.map((b) => b.id).join());
+  const first = { stations: await stations(), launches: await launches(), says: await page.textContent('.screen.story') };
+  const sealed = await page.evaluate(() => ['vinefall_sanctum', 'step_temple'].map((id) => window.__front.maps.find((m) => m.key === id)?.metadata.name));
+  const told = await page.evaluate(([html, names]) => names.filter((n) => html.includes(n) || document.querySelector('.screen.story').outerHTML.includes(n)), [first.says, [...sealed, 'vinefall_sanctum', 'step_temple', 'Cold Cells']]);
+  check(first.stations === '1:next,2:locked,3:locked' && first.launches === 'story-launch-jungle_steps' && !told.length && /Win mission 1 first/.test(first.says), `Story opens the Rift Atlas on the first sector: its first mission open, the others sealed with the word how they open and nothing of what they are (${JSON.stringify({ ...first, says: undefined, told })})`);
+  const promised = (await page.textContent('.t-prize b'))?.trim();
+  const behind = await page.waitForFunction(() => { const i = document.querySelector('.t-scene img'); return i?.naturalWidth > 0 && `${i.src.split('/').slice(-3).join('/')} ${i.naturalWidth} x ${i.naturalHeight}`; }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+  check(behind === 'maps/story/jungle_steps.webp 1280 x 720', `behind the open mission stands its map's own picture (${behind})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-atlas.png`, timeout: T(60000) }).catch(() => {});
+  await page.click('#story-back');
+  await page.waitForSelector('.t-card');
   const db = await page.evaluate(() => ({
-    cards: [...document.querySelectorAll('.story-card')].map((c) => c.id),
-    status: [...document.querySelectorAll('.story-card .story-status')].map((s) => s.textContent),
+    cards: [...document.querySelectorAll('.t-card')].map((c) => c.id),
+    status: [...document.querySelectorAll('.t-card .story-status')].map((s) => s.textContent),
     unknown: document.querySelectorAll('.story-tile.unknown').length,
     known: document.querySelectorAll('.story-tile.known').length,
-    leaks: /Cold Cells/i.test(document.querySelector('.story-db').textContent),
+    leaks: /Cold Cells/i.test(document.querySelector('.screen.story').textContent),
   }));
-  check(db.cards.length === 3 && db.status.every((s) => /Available/.test(s)) && db.unknown === 3 && db.known === 0 && !db.leaks, `Story opens the Operations Database: 3 sectors, Available in words, an Unknown tile each, no convergence named (${JSON.stringify(db)})`);
+  check(db.cards.length === 3 && db.status.every((s) => /Available/.test(s)) && db.unknown === 3 && db.known === 0 && !db.leaks, `LIST VIEW has the three sectors, Available in words, an Unknown tile each, no convergence named (${JSON.stringify(db)})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-list.png`, timeout: T(60000) }).catch(() => {});
   await page.click('#story-sector-jade_empire');
   await page.waitForSelector('#story-detail-jade_empire');
-  const states = await page.$$eval('#story-detail-jade_empire .story-maps button', (bs) => bs.map((b) => `${b.id}:${b.disabled ? 'off' : 'on'}`));
-  check(states.join() === 'story-launch-jungle_steps:on,story-launch-vinefall_sanctum:off,story-launch-step_temple:off', `a sector's maps open one at a time (${states.join(', ')})`);
-  const promised = await page.$eval('#story-launch-jungle_steps', (b) => (/unlocks ([^·]+)/.exec(b.closest('li')?.querySelector('.story-unlock')?.textContent ?? '')?.[1] ?? '').trim());
   await page.click('#story-launch-jungle_steps');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
   const run = playing ? await page.evaluate(() => ({ ...window.__story, map: window.__cs.map, mode: window.__cs.rules().mode, plays: JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? 'null')?.plays ?? null })) : null;
-  check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `Launch plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
+  check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `START MISSION plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
   // A new player's first matches are against Easy bots wherever they start, and a Story stage counts (decision 17a).
   check(run?.skill === 'easy' && run.plays === 1, `a new player's Story stage is against Easy bots and counts as one of their first three matches (${JSON.stringify(run && { skill: run.skill, plays: run.plays })})`);
   // The match's own end decides it, played three times on the page to its final score (the host's End match): lost, it
@@ -21710,7 +21721,7 @@ async function storyFlow(browser) {
   check(!!card && !card.vote && card.next === 'Back to Story' && !card.ordinary && /^Mission lost.* 3.* 9$/.test(card.says) && card.focus === 'am-again' && waits > 60, `a Story match ends on its card, which says it was lost, with the score, and waits for you: Play again in focus, Back to Story beside it, no vote on other maps and no Next map (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
-  // The card of the win shows what the Story list promised, name and picture. (This one is a look of a character, which
+  // The card of the win shows what the mission's panel promised, name and picture. (This one is a look of a character, which
   // unlocks the character: the card showed that one's own name and picture, STORY-REWARD-NAME.)
   const onCard = await page.waitForFunction(() => {
     const el = document.getElementById('match-progress');
@@ -21718,7 +21729,7 @@ async function storyFlow(browser) {
     return cards.length ? cards.map((c) => ({ name: c.querySelector('b')?.textContent, pic: c.querySelector('img')?.getAttribute('src')?.split('/').pop() ?? '', first: c === el.querySelector('.mp-unlock') })) : null;
   }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => []);
   const promisedCard = onCard.find((c) => c.name === promised && c.pic.startsWith(`${saved?.characters?.[0]}.`));
-  check(!!promised && !!promisedCard?.first, `the card of the win begins with the look the Story list promised (${JSON.stringify({ promised, onCard })})`);
+  check(!!promised && !!promisedCard?.first, `the card of the win begins with the look the mission's panel promised (${JSON.stringify({ promised, onCard })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-won-card.png`, timeout: T(60000) }).catch(() => {});
   const again = playing && (await playOut(9, 3, 3, 'restart'));
   check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
@@ -21735,13 +21746,13 @@ async function storyFlow(browser) {
   check(watched === 'jungle_steps', `a Story match you only watch ends without a vote too, and the stage plays again (then: ${watched})`);
   await menu();
   await page.click('#nav-story');
-  await page.click('#story-sector-jade_empire');
   await page.waitForSelector('#story-detail-jade_empire');
-  const after = await page.evaluate(() => ({ status: document.querySelector('#story-detail-jade_empire .story-status')?.textContent, next: !document.querySelector('#story-launch-vinefall_sanctum').disabled, won: document.querySelector('#story-launch-jungle_steps').textContent }));
-  check(/In Progress/.test(after.status) && after.next && after.won === 'Replay', `the next map opens and the sector reads In Progress (${JSON.stringify(after)})`);
+  const after = { status: await page.textContent('#story-detail-jade_empire .story-status'), stations: await stations(), next: await launches() };
+  await page.click('#story-mission-1');
+  after.won = await page.textContent('#story-launch-jungle_steps');
+  check(after.status === '1 / 3 repaired' && after.stations === '1:done,2:next,3:locked' && after.next === 'story-launch-vinefall_sanctum' && after.won === 'Replay mission', `the next mission opens and is the one shown, the first can be played again (${JSON.stringify(after)})`);
   // Match Setup: the sector's second map is open in Story, but not won, so it can't be hosted yet; the first can.
   // (By the names the maps have: the flow asks for the sector's maps, not for what is on them.)
-  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.click('#nav-play');
   await page.waitForSelector('#map-cards');
@@ -21792,13 +21803,16 @@ async function storyFlow(browser) {
   await menu();
   const toSector = async () => {
     await page.click('#nav-story');
+    await page.click('#story-back');
     await page.click('#story-sector-jade_empire');
+    await page.waitForSelector('#story-detail-jade_empire');
   };
   const isBack = () =>
     page
       .waitForFunction(() => !document.getElementById('menu').hidden && document.querySelector('#story-detail-jade_empire') && /^story-/.test(document.activeElement?.id ?? '') && { focus: document.activeElement.id, home: !!document.querySelector('#menu .screen.home') }, null, { timeout: T(30000) })
       .then((h) => h.jsonValue(), () => null);
   await toSector();
+  await page.click('#story-mission-1');
   await page.click('#story-launch-jungle_steps');
   const onAgain = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
   const wonAgain = onAgain && (await playOut(9, 3, 4));
@@ -21809,18 +21823,21 @@ async function storyFlow(browser) {
   const fromCard = await isBack();
   check(!!wonAgain && /^Mission won.* 9.* 3$/.test(says) && main.focus === 'am-story' && main.first === 'am-story' && fromCard?.focus === 'story-launch-vinefall_sanctum' && !fromCard.home, `the card says how the mission ended; once won, Back to Story is first and in focus, and Enter opens its sector with the next mission in focus (${JSON.stringify({ says, main, fromCard })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-back.png`, timeout: T(60000) }).catch(() => {});
-  await page.evaluate(() => document.getElementById('story-launch-jungle_steps')?.click());
+  await page.click('#story-mission-1');
+  await page.click('#story-launch-jungle_steps');
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0, null, { timeout: T(120000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('exitmatch').click());
   const fromPause = await isBack();
   check(fromPause?.focus === 'story-launch-vinefall_sanctum' && !fromPause.home, `leaving a Story match from the pause menu does the same (${JSON.stringify(fromPause)})`);
   // The second and the third mission, played on from there: each with its own sides, against whatever bots (a win on any
   // difficulty counts), each win opening the next on the card's way back; after the third the sector is repaired.
-  const mission = async (map, nth, plays) => {
-    if (plays !== undefined) await page.evaluate((n) => localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ ...JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? '{}'), plays: n })), plays);
+  const mission = async (map, nth, skill) => {
+    if (skill) await page.click(`#story-skill-${skill}`);
     const open = await page.evaluate((id) => {
       const b = document.getElementById(`story-launch-${id}`);
-      const was = b && !b.disabled ? b.textContent : null;
+      // (All of the button in the panel, however many names stand over it.)
+      const r = b?.getBoundingClientRect();
+      const was = { says: b?.textContent ?? null, whole: !!r && b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 4)), names: document.querySelector('.t-prize b')?.textContent.split(',').length ?? 0 };
       b?.click();
       return was;
     }, map);
@@ -21834,19 +21851,20 @@ async function storyFlow(browser) {
     await page.keyboard.press('Enter');
     return { open, run, version, end, back: (await isBack())?.focus ?? null };
   };
-  const line = (m) => `${m.open} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
-  const second = await mission('vinefall_sanctum', 5, 3);
+  const line = (m) => `${m.open.says} ${m.run.map} ${m.run.mode} ${m.run.teams?.join(' v ')} ${m.run.skill}`;
+  const second = await mission('vinefall_sanctum', 5, 'normal');
   check(
-    line(second) === 'Launch vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
+    line(second) === 'Start mission vinefall_sanctum core.tdm 10 v 12 normal' && second.end.maps.join() === 'jade_empire/jungle_steps,jade_empire/vinefall_sanctum' && second.end.characters.includes('core.snakeshaman') && second.back === 'story-launch-step_temple',
     `the second mission plays with its own sides against Normal bots; its win unlocks its character and leads on to the third (${JSON.stringify(second)})`,
   );
   const JADE = ['core.aztecjaguar', 'core.basaltguardian', 'core.chimp_aztec', 'core.eagleclan', 'core.snakeshaman', 'core.sunpriest'];
-  const third = await mission('step_temple', 6, 0);
+  const third = await mission('step_temple', 6, 'easy');
   const whole = await kept();
   check(
-    line(third) === 'Launch step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
+    line(third) === 'Start mission step_temple core.tdm 14 v 14 easy' && third.end.maps.length === 3 && JADE.every((c) => third.end.characters.includes(c)) && whole.story?.sectors.join() === 'jade_empire' && third.back === 'story-back',
     `the third mission likewise; its win repairs the sector, unlocks its last characters and leads to the other sectors (${JSON.stringify({ ...third, sectors: whole.story?.sectors })})`,
   );
+  check(second.open.whole && third.open.whole && third.open.names > 2, `START MISSION is whole in its panel, with the one name a win unlocks over it and with all of a sector's end (${JSON.stringify([second.open, third.open])})`);
   // All of it after a reload, in Story and for hosting.
   const jadeRow = async () => {
     await page.click('#nav-play');
@@ -21858,16 +21876,26 @@ async function storyFlow(browser) {
     return page.evaluate(() => ({ maps: [...document.querySelectorAll('#setup-sector-jade_empire .map-card')].map((c) => `${c.dataset.map}:${c.classList.contains('locked') ? 'locked' : 'open'}`).join(), status: document.querySelector('#setup-sector-jade_empire .sector-status')?.textContent ?? '' }));
   };
   const jadePage = async () => {
-    await toSector();
+    await page.click('#nav-story');
+    await page.click('#story-back');
+    const status = await page.textContent('#story-sector-jade_empire .story-status');
+    await page.click('#story-sector-jade_empire');
     await page.waitForSelector('#story-detail-jade_empire');
-    return page.evaluate(() => ({ status: document.querySelector('#story-detail-jade_empire .story-status')?.textContent ?? '', maps: [...document.querySelectorAll('#story-detail-jade_empire .story-maps li')].map((l) => ({ name: l.querySelector('.story-map-text > b')?.textContent, button: l.querySelector('button')?.textContent, off: !!l.querySelector('button')?.disabled })) }));
+    const maps = [];
+    for (const n of [1, 2, 3]) {
+      await page.click(`#story-mission-${n}`);
+      maps.push(await page.evaluate(() => ({ name: document.querySelector('.t-name')?.textContent, button: document.querySelector('.t-panel .t-start')?.textContent })));
+    }
+    // (And the first one not won in view again, where there is one.)
+    await page.evaluate(() => document.querySelector('.t-stop.next')?.click());
+    return { status, maps };
   };
   await menu();
   const doneRow = await jadeRow();
   await menu();
   const donePage = await jadePage();
   check(
-    doneRow.maps === 'jungle_steps:open,vinefall_sanctum:open,step_temple:open' && /Repaired/.test(doneRow.status) && /Repaired/.test(donePage.status) && donePage.maps.every((m) => m.button === 'Replay' && !m.off),
+    doneRow.maps === 'jungle_steps:open,vinefall_sanctum:open,step_temple:open' && /Repaired/.test(doneRow.status) && /Repaired/.test(donePage.status) && donePage.maps.every((m) => m.button === 'Replay mission'),
     `after a reload the sector is Repaired, its three maps can be replayed and hosted (${JSON.stringify({ doneRow, donePage })})`,
   );
   // The owner's versions published in the three places (a hub that lists a next revision of each, marked Experimental),
@@ -21903,15 +21931,74 @@ async function storyFlow(browser) {
   const onNew = await mission('step_temple', 7);
   const newSave = (await kept()).story;
   check(
-    newPage.maps.map((m) => `${m.name}: ${m.button}`).join() === 'New Place 1: Replay,New Place 2: Replay,New Place 3: Launch' && onNew.version?.name === 'New Place 3' && onNew.version.tier === 'experimental' && /^Launch step_temple core\.tdm 14 v 14/.test(line(onNew)) && onNew.back === 'story-back' && newSave?.sectors.join() === 'jade_empire' && JADE.every((c) => newSave.characters.includes(c)),
+    newPage.maps.map((m) => `${m.name}: ${m.button}`).join() === 'New Place 1: Replay mission,New Place 2: Replay mission,New Place 3: Start mission' && onNew.version?.name === 'New Place 3' && onNew.version.tier === 'experimental' && /^Start mission step_temple core\.tdm 14 v 14/.test(line(onNew)) && onNew.back === 'story-back' && newSave?.sectors.join() === 'jade_empire' && JADE.every((c) => newSave.characters.includes(c)),
     `versions published in the three places, marked Experimental, take over the same missions: an older save's two wins stand, and the third won on the new map repairs the sector (${JSON.stringify({ newPage, onNew, newSave })})`,
   );
   published = false;
   await live(donePage.maps.map((m) => m.name));
   const oldPage = await jadePage();
   check(JSON.stringify(oldPage) === JSON.stringify(donePage), `taken down, the built-in maps are back and every win is kept (${JSON.stringify(oldPage)})`);
-  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  {
+    // The keys alone: Enter held since the main menu starts nothing, the arrows set the difficulty and the mission, Q / E the sector.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const keys = await context.newPage();
+    livePages.add(keys);
+    keys.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await keys.addInitScript(() => localStorage.setItem('tiletrigger.campaign', JSON.stringify({ maps: ['jade_empire/jungle_steps'] })));
+    await keys.goto(`${CLIENT}/?test=1&name=Tester&unlocks=1`);
+    await keys.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    for (let i = 0; i < 12 && (await keys.evaluate(() => document.querySelector('#menu .nav button.on')?.id)) !== 'nav-story'; i++) await keys.keyboard.press('ArrowDown');
+    for (let i = 0; i < 6; i++) {
+      await keys.keyboard.down('Enter');
+      await frames(keys, 4);
+    }
+    await keys.keyboard.up('Enter');
+    await keys.waitForSelector('.t-panel .t-start', { timeout: T(30000) });
+    const held = await keys.evaluate(() => ({ screen: window.__front.screen, match: !!window.__cs?.map }));
+    const at = () => keys.evaluate(() => ({ mission: document.querySelector('.t-stop.on')?.id, skill: document.querySelector('.t-skill.on')?.id, sector: document.querySelector('[id^="story-detail-"]')?.id, focus: document.activeElement?.id }));
+    const steps = [await at()];
+    for (const key of ['ArrowRight', 'ArrowUp', 'KeyE', 'KeyQ', 'ArrowDown']) {
+      await keys.keyboard.press(key);
+      steps.push(await at());
+    }
+    check(
+      held.screen === 'story' && !held.match && steps[0].mission === 'story-mission-2' && steps[0].skill === 'story-skill-easy' && steps[1].skill === 'story-skill-normal' && steps[2].mission === 'story-mission-1' && steps[3].sector !== steps[0].sector && steps[4].sector === steps[0].sector && steps[5].mission === 'story-mission-2',
+      `by keys: Enter held since the main menu opens Story and starts nothing; the arrows set difficulty and mission, E and Q the sector (${JSON.stringify({ held, steps })})`,
+    );
+    await context.close();
+  }
+  for (const [width, height] of [[390, 844], [844, 390], [320, 568]]) {
+    // A phone, both ways round: every station and what the mission is in reach, START MISSION in view without scrolling, nothing sideways.
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const phone = await context.newPage();
+    livePages.add(phone);
+    phone.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await phone.goto(`${CLIENT}/?test=1&name=Tester&unlocks=1`);
+    await phone.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await phone.tap('#nav-story');
+    await phone.waitForSelector('.t-panel .t-start', { timeout: T(30000) });
+    await frames(phone, 10);
+    if (process.env.E2E_SHOTS) await phone.screenshot({ path: `${process.env.E2E_SHOTS}/story-${width}x${height}.png`, timeout: T(60000) }).catch(() => {});
+    const seen = await phone.evaluate(() => {
+      const hit = (e) => { const r = e?.getBoundingClientRect(); return !!r?.width && r.bottom <= innerHeight + 1 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+      const start = [...document.querySelectorAll('.t-start')].some(hit);
+      const missed = [];
+      for (const e of document.querySelectorAll('.t-stop, .t-name, .t-facts, .t-say, .t-skill, .t-prize, #story-log, #story-back')) {
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect();
+        if (r.left < 0 || r.right > innerWidth + 1 || !hit(e)) missed.push(e.id || e.className);
+      }
+      return { start, missed, sideways: document.documentElement.scrollWidth > innerWidth };
+    });
+    await phone.tap('#story-back');
+    const list = await phone.waitForSelector('.t-card', { timeout: T(10000) }).then(() => true, () => false);
+    await phone.tap('#story-sector-lockdown');
+    const other = await phone.waitForSelector('#story-detail-lockdown', { timeout: T(10000) }).then(() => true, () => false);
+    check(seen.start && !seen.missed.length && !seen.sideways && list && other, `Story at ${width} x ${height}: START MISSION in view, every station and word in reach, LIST VIEW leads to another sector (${JSON.stringify({ ...seen, list, other })})`);
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
 /**
@@ -31355,7 +31442,7 @@ async function captionsFlow(browser) {
       const cs = getComputedStyle(rows[0]);
       return { rows: rows.length, text: rows.map((r) => r.textContent), inside: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight, backing: cs.backgroundColor };
     }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
-    check(!!drawn && drawn.rows >= 1 && drawn.rows <= 4 && drawn.inside && /rgba\(6, 9, 16, 0\.7/.test(drawn.backing) && drawn.text.some((t) => /Gunfire|Explosion|Grenade|Near miss|Footsteps/.test(t)), `${label}: the captions show (1-4 lines on a dark backing, inside the screen: ${JSON.stringify(drawn)})`);
+    check(!!drawn && drawn.rows >= 1 && drawn.rows <= 4 && drawn.inside && /rgba\(6, 9, 16, 0\.7/.test(drawn.backing) && drawn.text.some((t) => /Gunfire|Explosion|Grenade|Shots nearby|Footsteps/.test(t)), `${label}: the captions show (1-4 lines on a dark backing, inside the screen: ${JSON.stringify(drawn)})`);
     check(d.stats.renders <= Math.max(10, d.stats.kept), `${label}: drawn only when something changes, a few times a second (${JSON.stringify(d.stats)})`);
     if (shots) {
       // A picture takes seconds at deviceScaleFactor 2, longer than a caption lasts: a few of the real kinds of sound
