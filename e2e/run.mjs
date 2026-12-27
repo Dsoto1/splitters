@@ -5511,7 +5511,7 @@ async function editordressFlow(browser) {
  */
 async function editorstructureFlow(browser) {
   const shots = process.env.E2E_SHOTS;
-  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
   const page = await context.newPage();
   livePages.add(page);
   const errors = [];
@@ -6165,6 +6165,61 @@ async function editorstructureFlow(browser) {
     return ed.outliner.rows.filter((r) => r.type === 'level' && r.label.startsWith('⛓')).map((r) => `${r.label} (${r.count})`);
   });
   check(groupRows.includes('⛓ Gatehouse (3)'), `the outliner groups the copies under the structure (${groupRows.join(', ')})`);
+
+  // ---- Make unique: the first copy gets a structure of its own, and nothing looks different; a window put into it is on
+  // it alone; each is one undo step.
+  await page.evaluate(() => window.__editor.outliner.setOpen(false));
+  await select(first);
+  cs = await copies();
+  const shared = cs[1].piece;
+  const sharedDef = JSON.stringify(await def(shared));
+  const boxesNow = () => page.evaluate(() => window.__editor.mapBoxes().map((b) => JSON.stringify([b.kind, b.min, b.max, b.surface ?? null])).sort().join());
+  const boxes0 = await boxesNow();
+  await look([0, 6, -12], [6, cs[0].datum + 1, 0]);
+  await page.$eval('#ed-struct-unique', (b) => b.scrollIntoView({ block: 'center' }));
+  await shot('unique-before');
+  await press('#ed-struct-unique', 'Make unique on a copy\'s card');
+  cs = await copies();
+  const own = cs[0].piece;
+  const loose = await page.evaluate(() => ({ said: document.getElementById('ed-toast')?.textContent ?? '', linked: document.getElementById('ed-struct-linked')?.textContent ?? '', again: !!document.getElementById('ed-struct-unique'), line: [...document.querySelectorAll('#ed-inspector small')].some((x) => /The only copy: a change to it changes nothing else/.test(x.textContent)) }));
+  check(
+    cs[0].id === first && own !== shared && cs[1].piece === shared && cs[2].piece === shared && /^This copy is .+ now; 2 copies of .+ are as before$/.test(loose.said) && /1 copy/.test(loose.linked) && !loose.again && loose.line,
+    `Make unique: that copy has a structure of its own, the other two stay linked (${JSON.stringify({ pieces: cs.map((c) => c.piece), ...loose })})`,
+  );
+  check((await boxesNow()) === boxes0, 'by itself it changes nothing on the map');
+  await shot('unique-after');
+  // The middle of a plain wall on its south side (4 m bays; it stands unturned).
+  const plain = await page.evaluate((id) => {
+    const ed = window.__editor;
+    const p = ed.doc.setPieces.find((q) => q.id === id);
+    const st = ed.pieceDef(p.piece).building.storeys.find((q) => q.z === 0);
+    const bay = st.bays.map((k) => k.split(',').map(Number)).filter(([x, y]) => !st.bays.includes(`${x},${y - 1}`) && !st.edges?.[`${x},${y}:S`])[0];
+    return bay && p.rotation === 0 ? { x: 4 * (p.x * 2 + (p.bay?.[0] ?? 0) + bay[0]) - 2, z: 4 * (p.y * 2 + (p.bay?.[1] ?? 0) + bay[1]) - 4 } : null;
+  }, first);
+  check(!!plain, `it has a plain wall on the south (${JSON.stringify(plain)})`);
+  await page.click('#ed-struct-inplace');
+  await tool('opening', { style: 'window' });
+  await look([plain.x, cs[0].datum + 6, plain.z - 14], [plain.x, cs[0].datum + 1, plain.z]);
+  await settle();
+  const spot = await at(plain.x, cs[0].datum, plain.z + 0.4);
+  await page.mouse.move(spot.x, spot.y);
+  await settle();
+  const r9 = await rev();
+  await page.mouse.click(spot.x, spot.y);
+  const put = await changed(r9);
+  await settle();
+  const windows = (q) => (JSON.stringify(q?.building?.storeys ?? []).match(/window/g) ?? []).length;
+  const [had, has] = [windows(JSON.parse(sharedDef)), windows(await def(own))];
+  check(put && has === had + 1 && JSON.stringify(await def(shared)) === sharedDef, `a window put into it is on it alone (${had} → ${has} windows; the others' structure as it was: ${JSON.stringify(await def(shared)) === sharedDef})`);
+  await shot('unique-window');
+  await page.keyboard.press('Escape');
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('unique-all');
+  await page.keyboard.press('Control+KeyZ');
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  cs = await copies();
+  check(cs.every((c, i) => i > 2 || c.piece === shared) && !(await def(own)) && (await boxesNow()) === boxes0, `undone twice, all three are linked again (${JSON.stringify(cs.map((c) => c.piece))})`);
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();

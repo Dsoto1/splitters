@@ -1,13 +1,24 @@
 {
-  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the painting's own file.",
-  "pack": {
-    "id": "astra-character-art",
-    "title": "Tile Trigger character paintings",
-    "creator": "Astra (GPT), for the owner, with OpenAI image generation (chosen by the owner, 2026-12-23)",
-    "url": "https://github.com/Dsoto1/splitters/tree/266e8541860514ef26d56ae08dc5eadcc38b3431/docs/audits/gpt/menu-reference/portraits",
-    "license": "Owned",
-    "licenseFile": "assets-src/astra-character-art/License.txt",
-    "retrieved": "2026-12-23"
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the painting's own file; `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
+  "packs": {
+    "astra-character-art": {
+      "id": "astra-character-art",
+      "title": "Tile Trigger character paintings",
+      "creator": "Astra (GPT), for the owner, with OpenAI image generation (chosen by the owner, 2026-12-23)",
+      "url": "https://github.com/Dsoto1/splitters/tree/266e8541860514ef26d56ae08dc5eadcc38b3431/docs/audits/gpt/menu-reference/portraits",
+      "license": "Owned",
+      "licenseFile": "assets-src/astra-character-art/License.txt",
+      "retrieved": "2026-12-23"
+    },
+    "astra-ziggy": {
+      "id": "astra-ziggy",
+      "title": "Tile Trigger character paintings: Pilot Ziggy and his variants",
+      "creator": "Astra (GPT), for the owner, with OpenAI image generation (approved by the owner, 2026-12-27)",
+      "url": "https://github.com/Dsoto1/splitters/tree/d959f46593ddbe86fdcd32f62c0c6b4079a045a3/docs/handoffs/ziggy",
+      "license": "Owned",
+      "licenseFile": "assets-src/astra-ziggy/License.txt",
+      "retrieved": "2026-12-27"
+    }
   },
   "pictures": {
     "backdrop": { "width": 1672, "maxBytes": 150000 },
@@ -15,31 +26,113 @@
   },
   "looks": {
     "core.aztecjaguar": {
+      "pack": "astra-character-art",
       "sha256": "97c3d3e7b3f597027cc0b48dc4643822be038b3e8223b6ddca1b352dbdbf27ef",
       "grid": [64, 17, 335],
       "backdrop": [75.5, 26, 242],
       "phone": [77, 20, 230]
     },
     "core.crewpilot": {
+      "pack": "astra-character-art",
       "sha256": "46448da8538f0433af775e8c83b01b890eb5a7870e9e14b8d0c640082bdd55b9",
       "grid": [71.13, 0, 314],
       "backdrop": [89.44, 8.63, 215]
     },
     "core.crystalalien": {
+      "pack": "astra-character-art",
       "sha256": "50724228250b6afb7df375f26d43bd8a91a986a29d298b7e7bfa0ad5de9f279c",
       "grid": [63.62, 15.82, 308],
       "backdrop": [86.02, 30.27, 188]
     },
     "core.flamingo": {
+      "pack": "astra-character-art",
       "sha256": "07e5d3c6078b3d853945b57a4f710fc5cb40b5b9329b6225e7d039c8a589b7e6",
       "grid": [70.88, 0, 308],
       "backdrop": [94.42, 2.91, 194],
       "low": true
     },
     "core.t350": {
+      "pack": "astra-character-art",
       "sha256": "1e8b38c14d47f02fe924240c27b7a3c41e191983c98945e332a37c207d7346b9",
       "grid": [68.2, 9.18, 331],
       "backdrop": [90.35, 17.54, 198]
+    },
+    "core.chimp": {
+      "pack": "astra-ziggy",
+      "sha256": "a846108854bb8bc52c49a50e7daf3b966d1dc082470723b2c435748ba8c2b04d",
+      "grid": [71.39, 0, 295],
+      "backdrop": [89.51, 27.59, 210],
+      "phone": [92.39, 0.27, 215]
+    },
+    "core.chimpanzee": {
+      "pack": "astra-ziggy",
+      "sha256": "5d1af8e0e38a40d9f60bac2ef0accb6b18a4861805805120fcb7d8d235bde43c",
+      "grid": [69.35, 0, 304],
+      "backdrop": [90.38, 26.02, 198],
+      "phone": [94.1, 0, 201]
+    },
+    "core.chimp_aztec": {
+      "pack": "astra-ziggy",
+      "sha256": "14330f8d4ec761ee015e8b0f38f63d90b5a20cb6934d7ef1e8fceeee761a0fe9",
+      "grid": [77.2, 29.28, 291],
+      "backdrop": [100, 100, 163],
+      "phone": [100, 49.22, 175]
+    },
+    "core.chimp_cowboy": {
+      "pack": "astra-ziggy",
+      "sha256": "b09aadae435709c4a8273cc26349019bc36a2303ff03565fc786b6357169a4e9",
+      "grid": [71.5, 18.81, 290],
+      "backdrop": [99.51, 70.66, 179],
+      "phone": [100, 27.22, 189]
+    },
+    "core.chimp_cyber": {
+      "pack": "astra-ziggy",
+      "sha256": "0dc6b41fb2be500129151f5025b5d546baa20537ab84593aa6431d8296db95d6",
+      "grid": [74.83, 4.78, 293],
+      "backdrop": [100, 42.47, 186],
+      "phone": [100, 4.64, 192]
+    },
+    "core.chimp_disco": {
+      "pack": "astra-ziggy",
+      "sha256": "1eec14c604d67c68b57dde7b4676da5fc0b3112779798691fa644ade07f35ea5",
+      "grid": [76.05, 3.81, 283],
+      "backdrop": [100, 44.87, 181],
+      "phone": [100, 7.35, 196]
+    },
+    "core.chimp_egyptian": {
+      "pack": "astra-ziggy",
+      "sha256": "12605dbca6d1a91405c2c444558a18f23866938affa6d1461d90d24abb92cd49",
+      "grid": [73.42, 0, 294],
+      "backdrop": [98.4, 24.52, 189],
+      "phone": [100, 0, 193]
+    },
+    "core.chimp_ninja": {
+      "pack": "astra-ziggy",
+      "sha256": "fc746e70345a6722629fe7a0b06f134c7a85ccd71a830bbd9b0a1c989426f54c",
+      "grid": [57.25, 22.02, 279],
+      "backdrop": [76.15, 63.38, 186],
+      "phone": [79.17, 33.7, 194]
+    },
+    "core.chimp_roman": {
+      "pack": "astra-ziggy",
+      "sha256": "64f6a83805f3f00a8252a86734da9dd44014446c4cb8b1063cb46e557ed7416a",
+      "grid": [75.5, 12.4, 300],
+      "backdrop": [100, 47.5, 191],
+      "phone": [100, 17.16, 201]
+    },
+    "core.chimp_scrapper": {
+      "pack": "astra-ziggy",
+      "sha256": "589c6f176fcbbea049ea39e4c96a9933beb21a943f787c09499a675b696d156d",
+      "grid": [77.14, 0, 280],
+      "backdrop": [100, 43.79, 178],
+      "phone": [100, 0, 184]
+    },
+    "core.chimp_vietnam": {
+      "pack": "astra-ziggy",
+      "sha256": "eb643905c38a4bda5ec43aa9818419959e490b73ad31b6b44123b1858090aa3c",
+      "grid": [71.62, 3.75, 303],
+      "backdrop": [95.65, 34.99, 191],
+      "phone": [99.92, 0.82, 193]
     }
   }
 }
