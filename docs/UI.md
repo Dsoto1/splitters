@@ -29,13 +29,12 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
 ## Screens
 
 - **Front end** (`src/frontend/frontEnd.ts`) has these screens:
-  - **Home:** logo, slanted nav (Play, MapMaker, Online, Options), the **Profile entry** top right
-    (your character's portrait and name, your player name, Guest / ✓ Signed in / Pick a username; it
-    opens Profile, P or controller Y does too; signed out, an orange **Sign in** under it), featured map.
-  - **Bottom bar** (`hints()`): on Home the news and a Privacy link on the left; then the screen's key
+  - **Home** (`design/home.ts`; every measure and where each control went: `docs/design/MENU_REDESIGN.md`, "Home"): a painting, one list (Quick Match with its
+    choices in the list's place, Custom Match, Split Screen, Online, Story, Collection, MapMaker), at the right a match one press away (Play again, else the featured
+    map), top right Options and who plays (opens Profile, controller Y does too; signed out, **Sign in** beside it), in the footer the version, the news and Privacy.
+  - **Bottom bar** (`hints()`), on the screens the new design hasn't reached: the screen's key
     hints in three groups split by thin rules: getting about (Navigate or Back, Q / E), the screen's
-    actions (its main one last, in cyan: Select, Start, Choose), Fullscreen. Off Home the bar is all
-    hints, getting about on the left and the rest on the right. Every hint that stands for an action is a
+    actions (its main one last, in cyan: Select, Start, Choose), Fullscreen: getting about on the left and the rest on the right. Every hint that stands for an action is a
     button doing it; glyphs switch to the controller's once one is used. On a touch screen the hints are
     hidden, so off Home there is no bar (Back is top left on every screen).
   - **Profile:** one panel in sections: your character (portrait, name, group, **Change character** →
