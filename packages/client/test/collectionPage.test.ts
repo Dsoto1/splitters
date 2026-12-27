@@ -221,14 +221,18 @@ describe('who is shown', () => {
     expect(asked.armory).toHaveBeenLastCalledWith();
   });
 
-  it('you, in the header: painted, whoever is; everyone else as they always were', async () => {
+  it('you, in the header: painted, whoever is; everyone else as they always were, and so is somebody painted whose file does not come', async () => {
     const header = async (yours: string) => {
       open({ yours, player: { name: 'Player', level: 1, picture: Promise.resolve('the portrait'), open: none } });
       await settled();
-      return (one('.d-who img') as unknown as { src: string }).src;
+      return one('.d-who img') as El & { src: string };
     };
-    expect(await header(BALAM)).toContain(CHARACTER_ART[BALAM]!.tile);
-    expect(await header(ELDER)).toBe('the portrait');
+    expect((await header(ELDER)).src).toBe('the portrait');
+    const img = await header(BALAM);
+    expect(img.src).toContain(CHARACTER_ART[BALAM]!.tile);
+    img.dispatch('error');
+    await settled();
+    expect(img.src).toBe('the portrait');
   });
 
   it('a variant: its own name and words, the tile of its base lit, and the focus still on what was pressed', () => {
