@@ -7,12 +7,13 @@ import type { MapDocument, SetPieceDefinition, SetPiecePlacement } from './schem
 import { SET_PIECE_GRID, placePoint, placeYaw, type SetPieceExpansion } from './setPieces.ts';
 import { supportBoxes, supportUnder, terrainUnderFloors } from './settle.ts';
 import { SIDES } from './tileOptions.ts';
-import { hasBasement, plinthOf, structureDatum } from './structureGround.ts';
+import { plinthOf, structureDatum, structureFootprint } from './structureGround.ts';
 import { terrainHeightAt, type TerrainData } from './terrain.ts';
 import { pathGeometry } from './track.ts';
 import type { ValidationIssue } from './validate.ts';
-import { edgeAt, gridEdgeKey, gridEdgeOf, insideOf, parseBay, passable } from '../editor/building.ts';
-import { BAY } from '../editor/buildingShapes.ts';
+import { edgeAt, gridEdgeKey, gridEdgeOf, insideOf, isBuilding, parseBay, passable } from '../editor/building.ts';
+import { BAY, STOREY } from '../editor/buildingShapes.ts';
+import { standsAt } from '../editor/groundFloor.ts';
 
 /**
  * Doorway sills against the ground outside (feasibility review item 5, docs/reviews/2026-12-15-gpt-design-feasibility.md):
@@ -26,8 +27,9 @@ import { BAY } from '../editor/buildingShapes.ts';
  *   steps there, is more than SILL_UNDER. Read on the ground as played (settle.ts withGroundAsPlayed), for that is what
  *   one stands on: a cellar's walls draw the lawn along the house down by some 40 cm, which the laid ground doesn't show.
  *   (Until 2026-12-27 this was the laid ground 0.8 m out, over 30 cm down: silent about those doors, and naming one on a
- *   bank that people and bots walk in at.) An opening with no door in it (an arch, a wide one) is read for this too, but
- *   named only where the floors draw the ground down: a ledge over a drop is often meant.
+ *   bank that people and bots walk in at.) An opening with no door in it (an arch, a wide one) and a door of another
+ *   storey (one upstairs that opens on to a hill) are read for this too, but named only where the floors draw the ground
+ *   down: a ledge or a balcony over a drop is meant.
  * A warning: nothing is changed by the check itself.
  */
 
@@ -192,7 +194,7 @@ export interface DoorSill {
   };
 }
 
-/** A way into a building on its ground storey: a door, or an opening with none. */
+/** A way into a building: a door, or an opening with none. */
 interface WayIn {
   id: string;
   p: SetPiecePlacement;
@@ -203,11 +205,24 @@ interface WayIn {
   way: number;
   cellar: boolean;
   opening: boolean;
+  /** Not a door of its ground floor: named only where the floors draw the ground down. */
+  aside: boolean;
 }
 
-/** The openings with no door in them on a building's ground storey (not its sides left open: those are ledges as often as ways in). */
-function openings(p: SetPiecePlacement, def: SetPieceDefinition): WayIn[] {
-  const st = def.building?.storeys.find((q) => q.z === 0);
+/** Its ground floor, by the ground as made (editor/groundFloor.ts), and whether that is over a cellar; null for one on posts. */
+interface GroundFloor {
+  storey: number;
+  cellar: boolean;
+}
+function groundFloor(doc: MapDocument, p: SetPiecePlacement, def: SetPieceDefinition): GroundFloor | null {
+  if (!isBuilding(def)) return { storey: 0, cellar: false };
+  const { storey } = standsAt(doc.terrain, p, def);
+  return storey === null ? null : { storey, cellar: def.building.storeys.some((q) => q.z < storey && q.bays.length > 0) };
+}
+
+/** The openings with no door in them on a building's ground floor (not its sides left open: those are ledges as often as ways in). */
+function openings(p: SetPiecePlacement, def: SetPieceDefinition, on: GroundFloor): WayIn[] {
+  const st = def.building?.storeys.find((q) => q.z === on.storey);
   if (!st) return [];
   const bays = new Set(st.bays);
   const out = new Map<string, WayIn>();
@@ -219,15 +234,16 @@ function openings(p: SetPiecePlacement, def: SetPieceDefinition): WayIn[] {
       if (!inside || style === 'none' || style === 'door' || style === 'door_arched' || !passable(style)) continue;
       const across = ((e.o === 'h' ? e.y : e.x) - 1) * BAY - inside * 0.1;
       const along = ((e.o === 'h' ? e.x : e.y) - (corner ? 0 : 0.5)) * BAY;
-      const [x, y, z] = placePoint(p, def, e.o === 'h' ? [along, 0, across] : [across, 0, along]);
-      out.set(gridEdgeKey(e), { id: `${p.id}:${gridEdgeKey(e)}`, p, o: { x, y, z }, yaw: placeYaw(p, e.o === 'h' ? 0 : Math.PI / 2), way: y - plinthOf(def as Parameters<typeof plinthOf>[0]), cellar: hasBasement(def), opening: true });
+      const up = on.storey * STOREY;
+      const [x, y, z] = placePoint(p, def, e.o === 'h' ? [along, up, across] : [across, up, along]);
+      out.set(gridEdgeKey(e), { id: `${p.id}:${gridEdgeKey(e)}`, p, o: { x, y, z }, yaw: placeYaw(p, e.o === 'h' ? 0 : Math.PI / 2), way: y - plinthOf(def as Parameters<typeof plinthOf>[0]), cellar: on.cellar, opening: true, aside: true });
     }
   }
   return [...out.values()];
 }
 
 /**
- * Every ground-storey door of the map's buildings whose outside is off its sill: by more than SILL_OVER over it, or a step up of more than SILL_UNDER.
+ * Every door of the map's buildings whose outside is off its sill: by more than SILL_OVER over it (the ground storey's), or a step up of more than SILL_UNDER.
  * `played`: the map as expanded (`ex.map`: its terrain with the structure pads in); `ex` its expansion.
  */
 export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 'partOf' | 'footprints'>, pieces: ReadonlyMap<string, SetPieceDefinition>, catalog: TileCatalog = coreCatalog): DoorSill[] {
@@ -235,29 +251,53 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
   if (!played.terrain || !doc.setPieces?.length) return [];
   const { cellSize, levelHeight } = SET_PIECE_GRID;
   const byId = new Map(doc.setPieces.map((p) => [p.id, p]));
-  // Doors of buildings, at their copy's ground storey (not a balcony's, not a basement's).
+  const floors = new Map<string, GroundFloor | null>();
+  const groundFloorOf = (p: SetPiecePlacement, def: SetPieceDefinition): GroundFloor | null => {
+    let on = floors.get(p.id);
+    if (on === undefined) floors.set(p.id, (on = groundFloor(doc, p, def)));
+    return on;
+  };
+  // The buildings' doors.
   const found: WayIn[] = [];
   for (const e of played.entities) {
     if (e.kind !== 'door') continue;
     const p = byId.get(ex.partOf.get(e.id) ?? '');
     const def = p && pieces.get(p.piece);
     if (!p || !def) continue;
-    const datum = structureDatum(p);
-    if (Math.abs(e.position[1] - datum) > 0.5) continue;
-    found.push({ id: e.id, p, o: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, way: e.position[1] - plinthOf(def as Parameters<typeof plinthOf>[0]), cellar: hasBasement(def), opening: false });
+    const on = groundFloorOf(p, def);
+    const own = !!on && Math.abs(e.position[1] - structureDatum(p) - on.storey * levelHeight) <= 0.5;
+    found.push({ id: e.id, p, o: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, way: e.position[1] - (own ? plinthOf(def as Parameters<typeof plinthOf>[0]) : 0), cellar: own && on.cellar, opening: false, aside: !own });
   }
   for (const p of doc.setPieces) {
     const def = pieces.get(p.piece);
-    if (def?.building) found.push(...openings(p, def));
+    const on = def?.building ? groundFloorOf(p, def) : null;
+    if (def && on) found.push(...openings(p, def, on));
   }
   if (!found.length) return [];
-  // What is built round: every copy's cells (the set piece grid) and the map's own tiles (its grid).
+  // What is built round: every copy's cells (the set piece grid), the map's own tiles (its grid), and a building's own
+  // bays: they are half a cell, so its cells reach past its walls (with an odd number of bays a door in the far wall was
+  // taken for one between two rooms, and never read).
   const pieceCells = new Set<string>();
-  for (const cells of ex.footprints.values()) for (const [x, y, z] of cells) pieceCells.add(`${x},${y},${z}`);
+  const kitCells = new Set<string>();
+  for (const [id, cells] of ex.footprints) {
+    const drawn = !!pieces.get(byId.get(id)?.piece ?? '')?.building;
+    for (const c of cells) {
+      pieceCells.add(String(c));
+      if (!drawn) kitCells.add(String(c));
+    }
+  }
+  const rooms = doc.setPieces.flatMap((p) => {
+    const def = pieces.get(p.piece);
+    if (!def?.building) return [];
+    const { ground, basements, rooms: above } = structureFootprint(p, def as Parameters<typeof structureFootprint>[1]);
+    return [{ z: 0, rects: ground }, ...basements, ...above].map((q) => ({ level: p.z + q.z, rects: q.rects }));
+  });
   const tiles = buildOccupancy(doc, catalog).cells;
   const tileSize = doc.classicStructure.cellSize;
   const built = (x: number, z: number, level: number) =>
-    pieceCells.has(`${Math.round(x / cellSize)},${Math.round(z / cellSize)},${level}`) || tiles.has(`${Math.round(x / tileSize)},${Math.round(z / tileSize)},${level}`);
+    kitCells.has(`${Math.round(x / cellSize)},${Math.round(z / cellSize)},${level}`) ||
+    tiles.has(`${Math.round(x / tileSize)},${Math.round(z / tileSize)},${level}`) ||
+    rooms.some((q) => q.level === level && q.rects.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1));
   // A copy placed on an upper level, with something else built under it: where the ground lies most of a storey down, its
   // doors are an upper floor's, no sill.
   const overBuilt = (id: string) => {
@@ -284,7 +324,7 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
   const play = terrainUnderFloors(laid, boxesNear(buildMapGeometry(played, catalog), spots, 3 * ground.spacing + 2), catalog)!;
   const stands = boxesNear(supportBoxes(played), spots, 3);
   const out: DoorSill[] = [];
-  for (const { id, p, o, yaw, way, cellar, opening, side } of ways) {
+  for (const { id, p, o, yaw, way, cellar, opening, aside, side } of ways) {
     // The highest of three readings of the laid ground across the door's width.
     let high: { top: number; path: string | null; lift: number; at: [number, number] } | null = null;
     for (const u of ACROSS) {
@@ -305,7 +345,7 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
     }
     if (!high) continue;
     if (high.top - way > SILL_OVER) {
-      if (!opening) out.push({ door: id, placement: p.id, sill: way, top: high.top, path: high.path, lift: high.lift, at: high.at });
+      if (!aside) out.push({ door: id, placement: p.id, sill: way, top: high.top, path: high.path, lift: high.lift, at: high.at });
       continue;
     }
     // The step up to the door across its width: too high all along, or it isn't named.
@@ -321,7 +361,7 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
     const to = least.y + least.up;
     const made = terrainHeightAt(ground, ...least.at);
     const dip = made !== null && to - made <= SILL_UNDER + 0.005;
-    if ((opening && !dip) || (way - high.top > levelHeight - 1 && overBuilt(p.id))) continue;
+    if ((aside && !dip) || (way - high.top > levelHeight - 1 && overBuilt(p.id))) continue;
     out.push({ door: id, placement: p.id, sill: to, top: least.y, path: high.path, lift: high.lift, at: least.at, step: { up: least.up, floor: o.y, out: { x: o.x, z: o.z, dx, dz }, edge: least.edge, dip, cellar, opening } });
   }
   return out;

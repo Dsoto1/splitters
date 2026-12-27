@@ -1,0 +1,6 @@
+{
+ "$comment": "St. Jasper's step 89 (SEED=247): the lawns mown and light (STJ-LOOKS, approved 27 December 2026, 02:15 UTC). The Ground theme Lawn in Meadow's place: every cell nobody painted shows Mown Lawn (19,110 of 19,200), the plants stay as they are, and the land past the border goes on as the same lawn (map/backdrop.ts, groundPastBorder).",
+ "steps": [
+  {"op": "groundtheme", "value": "ground.lawn"}
+ ]
+}

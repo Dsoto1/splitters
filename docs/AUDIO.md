@@ -15,7 +15,7 @@
 | Active sounds, grenade bounces, ambience beds | **Freesound CC0 recordings** (sound pass 2) | `loop.*` (fire, gas, smoke, gravity pull, flare) while a zone or a burning flare lasts; `bounce.*` by surface; `ambience.*`, a quiet bed per map |
 | Near misses | **Freesound CC0 recordings** (sound pass 3, [below](#near-misses-2026-12-27)) | `bullet.crack`, `bullet.flyby`: a round going by your head; `bullet.snap`, `bullet.thup`, `bullet.ricochet`: one landing beside you |
 | Impacts, bodies, footsteps, landing | Kenney Impact Sounds (CC0) | bullet hits on walls, deaths, concrete footsteps, the low thud under body hits |
-| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md) |
+| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md). Under spawn protection none of them: `impact.energy` ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md) §21) |
 | Reload, weapon raise, knife hits, ammo/weapon pickups | Kenney RPG Audio (CC0) | metal click/latch, belt handling, knife slices, coins |
 | Hits you land | synthesised (`hitmark`, `hithead`, `hitarmor` recipes) | a tick for the body, a chime for the head, a clank for armour, and a hollow ping off a shield (the other two at other speeds); one sound a shot, none under a kill ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md), section 21) |
 | Kill confirm, health pickup | Kenney Interface Sounds (CC0) | |
@@ -491,6 +491,40 @@ QUEUE Features "Interiors sound like interiors" (owner, 2026-12-01: "a and b"; n
 Picked by measure (each candidate's 20 s windows: median level, the 0.5-2 kHz band's 99.5th percentile over its median for calls and clatter, the lows' for thumps): steady windows with no voices; the office hum and the hall are the steadiest (2-2.6 dB of mid transients), the hangar 3 dB, the cellar's drips 10-15 dB over a draught. Rejected: Freesound 454170 (a cellar room tone, mostly sub-bass rumble), 454335 (drips over near silence: no bed), 708021 and 474829 (office tones, near-duplicates of the pick), 451614 (a convention hall with clatter every few seconds), 848926 (a small hangar, swelling 20 dB). The previews stay outside the repo (`tools/content/freesound-fetch.mjs`). Swap by ear later (QUEUE "Pick engines and ambience beds by ear").
 
 **Hearing it**: on St. Jasper's walk from the quad into the refectory (the Campus bed fades and the Hall bed comes in over a second; a shot there rings for about a second and a half) or the offices (a short room echo). The tests: `packages/client/test/roomEcho.test.ts` (the room rule, which sounds ring, the fade, the cache, both impulses, AudioSystem routing to each echo, the bed crossfade), `roomProbe.test.ts` (St. Jasper's), `packages/shared/test/indoorAmbience.test.ts` (format v59, the command, the beds); the e2e flow `editorenv` (Indoors in Map properties, then in TEST a placed room: the probe, the beds fading in and out as the ear walks in and out, your shot into the small echo).
+
+## Under water (2026-12-27)
+Owner, 27 Dec 14:56 UTC (GPT's list, five campus approvals): "Build on drowning across the game. Show air only while
+submerged, recover it gradually, muffle sound, add bubbles and increasingly urgent breaths, give a subtle low-air warning and
+a gasp after a long dive." On every map with water deep enough; 15 s of air and 10 damage a second after it stay as they were.
+
+**The air** (`sim/liquids.ts` `stepBreath`): counted in ticks used. It goes with your eyes under water, wherever you look from (small,
+large, crouched, leaning), and comes back four times as fast with them out (`BREATH_BACK`: all of it in under 4 s; until then one gulp
+gave it all back). The host counts it, sends it in your own state (`br`) and hands it over with the match; your page counts the same
+way between two states (`prediction.ts`, `breathPrediction.test.ts`: equal for every input over a 200 ms link). A page whose host doesn't say
+`br` shows no meter.
+
+**On the HUD** (`game/dive.ts`, `hud.ts` `setAir`): the row "Air 12" with its bar in stamina's place, only while you are under and half a
+second after (treading water would make it flicker). Cyan, amber from 5 s left, red from 2 s, each change over 0.8 s. From 5 s a dark
+edge comes in slowly, 0.6 of the low-health one at most and drawn by it, so there is one edge, not two. Nothing blinks or jumps,
+with Reduce flashing on or off. In split screen each view has its own; in a quarter of the screen it takes armour's row.
+
+**What you hear:**
+- *The world muffled.* Each player's sounds go through a way of their own (`audio.ts` `earOut`); under water it lets through what is
+  below 520 Hz, turned over 0.12 s. In split screen the others hear on as before; the rooms' echoes, which all share, are muffled when
+  everybody is under. The menu, the announcer, messages, music and your own breath stay clear (`inside`).
+- *Bubbles* every 2.4 s, down to 0.8 s as the air goes; from 7 s used a *straining throat*, every 2.8 s down to 1 s. Up after 8 s or
+  more a *gasp* and three breaths that calm down; after 3.5 s a breath; after less nothing. Only the diver hears them.
+
+| Sound | Made of | Gain |
+|---|---|---|
+| `dive.bubbles` | a clutch of short rising tones, larger ones lower | 0.34 |
+| `dive.strain` | a closed throat: a low, wavering voice under noise | 0.5 |
+| `dive.gasp` | air drawn in fast through an open mouth | 0.62 |
+| `dive.breath` | a breath in and out | 0.3 |
+
+All four come from our own synthesiser (`synth.ts`, three to four variants each), so there is nothing to credit. Captions: "Running out of
+air", "Gasp for air". Tests: `dive.test.ts`, `breath.test.ts`, `breathPrediction.test.ts`; the flow `air` (one, two and four players). Not
+tried: real speakers, a phone.
 
 ## Group 1's own sounds (2026-12-15)
 

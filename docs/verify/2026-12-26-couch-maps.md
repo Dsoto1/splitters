@@ -62,6 +62,25 @@ Low, `step_temple`, heap after collecting (MB), a look about every 40 s:
 - One small thing found: the material of the second player's muzzle flash (`muzzleFlash2Mat`) stays, one for each leave. Too small to be the 5 MB.
 - High, start to after the second leave: `vinefall_sanctum` 290 to 417, `jungle_steps` 262 to 394, `step_temple` 291 to 395, `st_johns` 471 to 562. No run alone on High to set beside it, so whether that is play or joining is open.
 
+### The cause, and after the mend (2026-12-27, COUCH-LEAVE-KEEPS)
+
+`step_temple` (replacement version), bots held still, script heap in MB after a forced collection. The first number is one player before the first join, the rest follow each leave (or each stretch of the same kind with nobody coming).
+
+| | Alone | After each round |
+|---|---|---|
+| High, old code, joins and leaves | 286 | 324, 335, 344, 354, 363 |
+| High, old code, nobody comes (as many ticks) | 290 | 285, 286, 288, 287, 287 |
+| High, `wip/couch-leave-keeps` 84cbc813d | 292 | 280, 282, 285, 289, 290 |
+| The same, twelve rounds (78,000 ticks) | 268 | 280, 284, 286, 288, 289, 288, 288, 289, 291, 290, 290, 291 |
+| Low, old code | 245 | 256, 263, 270, 274, 279 |
+| Low, old code with the list let go from outside | 213 | 215, 216, 218, 218, 219 |
+
+- **Cause:** the marks on the ground (`splatDecals.ts`) list every mesh made since the last mark, and only the next mark emptied that list. With nobody hit, a guest's meshes stayed after they were disposed: 23.0 of the 28.5 MB of three rounds on High. The list began with the mark rehearsed under the loading screen, so it held meshes from the loading too: about 32 MB on Low, one player alone included.
+- **Mend:** the index and the list are let go once they are 2 s old, the age at which the next mark makes the index again anyway.
+- **What is left:** Babylon keeps on each mesh the drawing group it was last drawn in; after five rounds three groups of closed views were held only that way (4.3 MB), each until its meshes are drawn again. It levels off, so nothing is changed there.
+- The start alone differs from run to run (268 to 292 on High) and isn't compared.
+- Not measured: Low on the finished build, other maps, a fight with people coming and going, three or four players.
+
 ## Two alone on `step_temple`
 
 - **Nothing on the HUD helps find a last enemy.** The minimap shows enemies only during a radar sweep, and I found no mark for a lone enemy, in the code or the docs. During a sweep it works in both halves: each saw the other's dot, 69 m apart.

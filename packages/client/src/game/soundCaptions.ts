@@ -67,6 +67,10 @@ export const CAPTION_RULES: readonly CaptionRule[] = [
   { prefix: 'trap.warn', text: 'Warning beep', rank: 2 },
   { prefix: 'trap.', text: 'Trap', rank: 1 },
   { prefix: 'water.splash', text: 'Splash', rank: 0 },
+  // (Your own under water, game/dive.ts: the strain says what matters, the meter shows it.)
+  { prefix: 'dive.strain', text: 'Running out of air', global: true, own: true, steady: true, rank: 2 },
+  { prefix: 'dive.gasp', text: 'Gasp for air', global: true, own: true, rank: 0 },
+  { prefix: 'dive.', text: null, rank: 0 },
   // Sound pass 2: grenades knocking on the ground, and the loops of what burns or pulls while it lasts.
   { prefix: 'bounce', text: 'Grenade bounces', friend: 'Friendly grenade bounces', rank: 3 },
   { prefix: 'loop.fire', text: 'Fire burning', steady: true, rank: 1 },

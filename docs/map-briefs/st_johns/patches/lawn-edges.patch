@@ -1,3 +1,4 @@
+Its code applies to main up to b65b78b92 (17:53 UTC, 23 December 2026). For any later main take lawn-edges-main.patch, or cellar-lawn.patch and then lawn-edges-with-cellar.patch, all beside it.
 Made on main 7518fb984; applies to main up to 8db5f91c5 and to lane A's next round (6311a378f, in its check as 76defa2bd) as well: its eight files are the same in all of them. Replaces the withdrawn patch of 27b8725ae.
 What it does, what was measured and when it lands: LAWN_EDGES.md beside it. Take it with: git apply docs/map-briefs/st_johns/patches/lawn-edges.patch
 

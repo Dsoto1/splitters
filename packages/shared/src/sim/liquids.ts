@@ -75,6 +75,16 @@ export const LIQUID_SPECS: Record<Liquid, { swim: number; wade: number; dps: num
 export const SWIM_DEPTH = 1.0;
 /** Seconds you can stay under water before drowning starts (then 10 damage a second). */
 export const BREATH_SECONDS = 15;
+/** Air comes back this many times as fast as it goes, with your eyes out of the water: all of it in under 4 s. (Until 2026-12-27 one gulp at the surface gave it all back.) */
+export const BREATH_BACK = 4;
+
+/**
+ * One tick of air, counted in ticks of it used up (0: lungs full), so the match and the player's own page count it alike.
+ * It stops where drowning starts: a long time under is no longer to get back than a whole breath.
+ */
+export const stepBreath = (used: number, under: boolean): number => (under ? Math.min(BREATH_SECONDS * TICK_RATE + 1, used + 1) : Math.max(0, used - BREATH_BACK));
+/** Out of air: under water, this hurts. */
+export const outOfAir = (used: number): boolean => used > BREATH_SECONDS * TICK_RATE;
 
 /**
  * Jetpack fuel in whole units so the server and client prediction count it

@@ -501,8 +501,11 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
 - **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5; the step up, 2026-12-27).** Two things about
-  a building's door on its ground storey are a warning (`structure.door_sill`, naming the building, how far and the path
-  when one is the cause). Doors between two rooms, and doors onto another piece or tiles, aren't read.
+  a building's door on its ground floor are a warning (`structure.door_sill`, naming the building, how far and the path
+  when one is the cause). Doors between two rooms, and doors onto another piece or tiles, aren't read. Its ground floor
+  is the storey it stands on the ground with by the ground as made (`editor/groundFloor.ts`, which Fit ground, Settle
+  and the Plinth go by too): on a hill the floor drawn there, on an upper level; over a cellar the storey above it,
+  whichever was drawn first; none on posts over open ground.
   1. **Earth over the sill**: the laid ground outside (the structure pads in, then the paths laid; a drawn path's own lift
      is shown in the message but not tested) stands more than 5 cm over the way in (the sill, or the foot of a plinth's
      porch steps). The usual cause (the doorway diagnostic of 2026-12-16): a laid path's ground is its own height, an
@@ -516,13 +519,15 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
      walls draw the lawn along the house down by some 40 cm (settle.ts `terrainUnderFloors` takes their tops for floors;
      points every 2 m or more). There Fit ground can't help, so the button is **Put a step there**: a block 3 m wide and 1 m
      deep before each such door, its top 20 cm under the floor, which people and bots walk up (more than 60 cm down one step
-     is too few: it says to add steps, and offers no button). An opening with no door in it
-     is named for this too, only where the floors draw the ground down. Something tilted (a ramp) or a landing before the
-     door isn't judged. Tried on 378 shapes of ground before a door: it says of each what the game does.
+     is too few: it says to add steps, and offers no button). An opening with no door in it, and a door upstairs that opens
+     on to a hill (the walls of the storey below draw the hill down in the same way), are named for this too, only where the
+     floors draw the ground down. Something tilted (a ramp) or a landing before the door isn't judged. Tried on 378 shapes of
+     ground before a door: it says of each what the game does.
 
   Shipped maps, five doors: Iron Coast (a casemate's door over a bank, 1.04 m; the Cliff Casemate's and a cliff stair's three
-  buried 1 m) and The Spillway (the Power Core Hall's, 59 cm over the road). Nobody walks in at the two with a step up;
-  every other door that has ground before it is walked in at.
+  buried 1 m) and The Spillway (the Power Core Hall's, 59 cm over the road). Walked at in the simulation, every door of their
+  set pieces and buildings that has ground before it, 28: nobody gets in at the two with a step up, and at all the others one
+  does.
 - **A tunnel joins a building on any level (`map/geometry.ts` `tunnelJoins`, `tunnelEndsFace`).** A passage's end
   that meets a building (a Build tool building or hand-laid solid blocks) with a way through on the passage's centre
   line (a floor at the passage's own height within 0.3 m, and nothing solid from 0.35 to 1.85 m over it, 0.8 m wide)
@@ -1840,9 +1845,10 @@ small and exact.
   **Fit ground** changes the ground as made (the stored heights) and leaves the build where it is: under its footprint
   and one terrain cell round it the ground goes to the build's base (its lowest bottom; only the parts within a metre
   of that count, so a roof or an upper floor brings nothing up; a building's cellar is in the ground, not on it, so with
-  one it goes by its ground floor all the same), and from there it is eased back into the ground about
-  over **Blend** metres (6 by default, 0 to 40; where the ground is far above or below, the bank runs further, two
-  metres out for every metre of height, so it can be walked). It raises and lowers. A thin floor slab (1 m or less)
+  one it goes by its ground floor all the same, whichever of the two was drawn first; a house drawn on a hill, on an
+  upper level, goes by the floor that stands on the hill, not by the posts that run down inside it), and from there it
+  is eased back into the ground about over **Blend** metres (6 by default, 0 to 40; where the ground is far above or
+  below, the bank runs further, two metres out for every metre of height, so it can be walked). It raises and lowers. A thin floor slab (1 m or less)
   is the one exception (owner, 2026-11-13): a **foundation** slab, with a wall, block, tile or set piece part standing
   on its top (its bottom between the slab's bottom and 0.15 m over its top, rising at least 0.25 m over it, its middle
   over the slab; selected or not; props do not count), has the ground brought flush with its top; a **lone platform**,

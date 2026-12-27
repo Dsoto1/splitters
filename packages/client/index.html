@@ -102,7 +102,9 @@
     <div id="pause-dim" aria-hidden="true"></div>
     <div id="hud" hidden>
       <div id="crosshair"></div>
-      <div id="hitmarker"></div>
+      <div id="killmarker"></div>
+      <div id="hitmarker"><i></i></div>
+      <div id="armor-break" aria-hidden="true"></div>
       <div id="damage-numbers" aria-hidden="true"></div>
       <div id="spray-readout" hidden></div>
       <div id="hurt"><i></i></div>
@@ -171,6 +173,7 @@
         <div class="vit">
           <div class="vit-row hp"><b id="health"></b><div class="bar"><i id="health-bar"></i></div></div>
           <div class="vit-row ar"><b id="armor"></b><div class="bar"><i id="armor-bar"></i></div></div>
+          <div class="vit-row air" id="air-row"><b id="air"></b><div class="bar"><i id="air-bar"></i></div></div>
           <div class="vit-row st" id="stamina-row"><b id="stance"></b><div class="bar"><i id="stamina-bar"></i></div></div>
         </div>
       </div>
@@ -504,6 +507,7 @@
               <option value="sameType">Same piece type</option>
               <option value="level">Whole level</option>
               <option value="all">Whole map</option>
+              <option value="finish">Every surface with this finish</option>
             </select>
           </label>
           <label class="stack">On a set piece

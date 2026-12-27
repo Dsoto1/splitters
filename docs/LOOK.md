@@ -104,6 +104,41 @@ content/skies.json. Then review a city, an industrial, an interior and a snow ma
 above (the screenshots in the HANDOFF entry of 2026-11-04 were made that way) and regenerate the visual
 baselines (`pnpm e2e:baselines`).
 
+## What a colour shows as (St. Jasper's looks, 2026-12-27)
+
+A surface of the level is drawn as `min(1, light × tint + lift × tint) × its picture`, channel by channel, and the grade
+comes after. What a value ends up as on the screen (worked out from the shader and the grade, then checked against
+pictures: the same on Low, Medium and High):
+
+| Light × colour | .1 | .2 | .3 | .4 | .5 | .6 | .7 | .8 | .9 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| On the screen, of 255 | 7 | 23 | 45 | 74 | 106 | 136 | 162 | 183 | 199 | 211 |
+
+Four rules come of it, for whoever chooses a finish or its tint:
+
+- **Dark goes black.** Half the light on a picture of a middle tone lands near 45. A north wall in dark stone, a dark floor
+  under a roof or a dark board is nearly black however good its picture is. Look at the finish where it will stand.
+- **A tint only darkens.** A picture that is too dark needs a lighter one, or `gain` (content/textures.json, `adjust`).
+- **In strong light a mild tint does nothing.** Light × tint is cut off at 1 before the picture comes in, so where the light
+  is 1.5 (a floor in the sun or under lamps) a tint of .74 looks exactly like none. And the light isn't the same on every
+  setting: the chapel's floor gets 2.2 on Low, which draws no shadow of the roof, 1.5 on Medium and 1.6 on High, so a tint
+  dark enough for the first was dark brown on the others. Give such a surface a picture no brighter than it should look at full light, and
+  it is right on all of them (Worn Flagstones, `core.worn_flagstones`: Tiles143 with `gain` .74, .815, .9). Judge it in a
+  picture, never by its swatch.
+- **`shadeLift`** (content/materials.json, 0 to 0.5) adds that share of the tint to the light, so a finish still reads in
+  shade; in the sun it is cut off with the rest and changes little. Two finishes that belong together take the same lift, or
+  the one without it sinks into the other in shade: a wall and the stones round its openings (`dressing`,
+  docs/CONTENT_PIPELINE.md, "Materials and themes").
+
+### The lawn
+
+`core.mown_lawn` (Mown Lawn; ambientCG's Grass005) is a cut lawn at noon: in the sun it shows as 68, 91, 33, where
+`core.pbr_grass` (Grass004), a dark wild meadow, shows as 37, 57, 21. Its picture is taken with `gain` .96, .917, 1.18, which
+takes some yellow out. The Ground theme **Lawn** has it as its base and offers it first; Structure themes with gardens and
+campuses suit it.
+Plants stand on it as on any grass (behaviour kind `grass`), and the land past the border goes on in it when it is the
+ground most of the map's edge shows, also under a backdrop of the map's own (`groundPastBorder`, shared map/backdrop.ts).
+
 ## No flicker: coplanar faces (`visibleFaces`, packages/shared/src/map/faces.ts)
 
 Texture flicker on map geometry was z-fighting: two faces in the same plane (a floor slab's edge and the wall
@@ -400,6 +435,13 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   `underCover`; indoor ones stay on), eased over 6 s. The ambience bed turns to the night's crickets after 20:30 and back
   before 05:30 (`cricketsAt`, as map/ambience.ts reads a fixed time): the session makes the hour's bed, the old one
   fading out as the new fades in.
+- **Lamps' glass** (CAMPUS-LAMPS, 2026-12-27; `content/lampPanes.ts`). The glass of our own street lamps (`kit.lamp.post`,
+  `post_double`, `lantern_post`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
+  by day it is plain pale glass. Where the time stands still it is lit under a night, dusk or space sky, as the
+  backdrop's windows are, in MapMaker too. It is a glow of the material alone: it lights nothing round it (that is the
+  light entity a map maker stands in the lantern), it adds no lamp, and it stays on a phone on Low, where the map's lamps
+  are dropped. How a piece gets such glass: docs/CONTENT_PIPELINE.md, "Glass that shines at night". It comes on with the
+  outdoor lamps, so it is no new kind of bright moment (the flicker check's `dusk`). Unit test: client/test/lampPanes.test.ts.
 - **Night sight.** A character that sees in the dark (`seesInDark` in its manifest, the Character Manager's "Sees in the
   dark": By its type, Yes, No; by type robots, aliens and cats; Vex Scrapjaw is set Yes) sees the night lifted as it
   comes: the world grade's exposure up to x1.8 (x2.1 with Reduce flashing off) and a cool green-blue cast, following the
@@ -1327,7 +1369,7 @@ the scenes its moments need:
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
 | `flashing10` | status, bolts, barrels, oilfire | |
-| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk |
+| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off), mountseen (a bot at a Heavy MG Turret, its barrel ending 2.5 m in front of you) | dusk; and hitmarks (`marks`: hit markers of every kind, 15 a second with kills between them, the whole page as seen) |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashing14` | emp (an EMP charged at your own muzzle and fired in a dark room, three bursts in two seconds round and before you, halos over a turret and two mines, your own display out for a second) | rewind (Rewind Mines: a bot 3 m ahead sent back, then you 5 m back with the violet edge, one that finds no place, one shot). Measured 2026-12-25: 0 transitions a second, on and off; with the edge made a strong red over the whole view it fails (a red flash). One made white over the whole view does not fail here (one trip is one flash): the unit test `rewindLook.test.ts` keeps the tint weak; and `loadfade` (`cover`, loadingFadeScene): the loading screen's fade into the view of a white wall in the sun, the whole page as seen, held to the limits and to lines A and B with the setting on; and `pausefade` (`cover`, pauseFade): the pause menu opened and closed over the same wall, held to the same and to no frame with a third of the change beside the menu (a cut has all of it) |
@@ -1336,7 +1378,7 @@ the scenes its moments need:
 | `flashingSplit3` | | lowhealth, turns, in two views |
 | `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m), mountsplit (the first player at a Heavy MG Turret, the second in front of its barrel), rewindsplit (both players sent back twice each by Rewind Mines, in turn, out of the dark into a lit room) | |
 | `flashingSplit6` | | a second player sits down in a running match, leaves, and sits down again, on High on Iron Compound (`couch`, couchFlickerScene): every frame from the press on, over the whole screen and in each half, held to the limits and to lines A and B whatever the setting; and no frame may be blank |
-| `flashingSplit7` | empsplit, in two views (both players charge an EMP and fire it, two bursts between them, their displays out in turn) | |
+| `flashingSplit7` | empsplit, in two views (both players charge an EMP and fire it, two bursts between them, their displays out in turn); hitsplit (`marks`: the hit markers in rapid fire on both players' crosshairs) | |
 
 With the setting on, no single brightening or darkening within 0.25 s may take half of a player's own view by 0.4 of
 relative luminance or more with its bright end at 0.7 or brighter (A, a white-out), or 80 % of it by 0.25 or more (B, a
