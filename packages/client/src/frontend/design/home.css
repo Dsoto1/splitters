@@ -265,7 +265,7 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
   #menu .tt-design :is(.h-main, .h-page > .h-art) { --u: max(0.64px, min(100vw / 1000, 100vh / 1300)); }
   #menu .tt-design .h-page { --x: 0px; }
   #menu .tt-design .h-page > .h-art { inset: 0; }
-  #menu .tt-design .h-art img { object-position: 63% 0; }
+  #menu .tt-design .h-art img { object-position: 55% 0; } /* (clear of the lines under the list) */
   #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
   #menu .tt-design .h-star::before { content: none; }
   #menu .tt-design .h-note { left: calc(var(--u) * 67.6); }

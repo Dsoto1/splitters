@@ -37,6 +37,8 @@
 #menu .tt-design :is(button, input, select, summary, [tabindex]):focus { outline: none; }
 #menu .tt-design :is(button, input, select, summary, [tabindex]):focus-visible,
 :root[data-input='pad'] #menu .tt-design :is(button, input, select, summary, [tabindex]):focus { outline: 2px solid var(--d-cyan); outline-offset: 2px; }
+/* (On a touch screen no ring before the first arrow key, Tab or controller button: a page puts the focus on its first button as it opens, and a finger has no use for it. inputMode.ts.) */
+html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, select, summary, [tabindex]):focus-visible { outline-color: transparent; }
 #menu .tt-design :is(h2, h3, h4, p) { margin: 0; font: inherit; letter-spacing: inherit; }
 #menu .tt-design svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 #menu .tt-design .d-sign { overflow: visible; }
