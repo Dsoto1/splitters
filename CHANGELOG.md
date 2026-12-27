@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - Under spawn protection an enemy can no longer shove, freeze, slow, burn or poison you.
 - A hit that Overdrive blocks shows the gold ring, as a shield's does.
 - A shot, bolt or blade on somebody under spawn protection sparks as on a raised shield and draws no blood.
+- A shot or bolt on somebody under spawn protection sparks as on a raised shield; nothing draws blood from them, a blade neither.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.

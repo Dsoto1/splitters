@@ -57,3 +57,9 @@ A bolt with a puff of its own keeps it. Left as they were: the flesh sound and t
 in the match the shove, freeze, slow, burn and poison (the owner's).
 One gap, as the marks have it: in a big match a player far off is held back from some snapshots, and a hit on them in such a one
 is drawn as an ordinary hit.
+
+Seen in a real match (offline, Mercy Ward): `protected-hit.jpg`, one row each for a pistol round, a nail and a blade; left to
+right without and with protection 2 frames after it lands, then the same 6 frames after. (Drops on the floor beside a protected
+player are from the hit before.) With two players on the screen, the second shooting the first: ring and no blood under
+protection, ticks and blood without. `four-views.jpg`: the marks in one of four views of a 1280 × 720 screen, 640 × 360, at its real
+size: body, head; armour, its break; shield, kill. The aiming point stays clear in each.
