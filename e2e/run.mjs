@@ -33635,6 +33635,45 @@ async function firstlaunchFlow(browser) {
     await context.close();
   }
   {
+    // Files that neither come nor fail (a connection gone quiet) don't keep Home away for ever: those of the 3D scene and of the portraits get 8 s, and Characters, which shows both, waits for them.
+    // Come later still, they bring the scene and the portraits into the page that is up: nothing on it moves, and nothing starts again.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    let bring = () => undefined;
+    const quiet = new Promise((r) => (bring = r));
+    let held = 0;
+    let asked = 0;
+    await page.route(/\/(menuScene|portraits)-[^/]*\.js/, async (route) => {
+      held++;
+      asked ||= Date.now();
+      await quiet;
+      await route.continue().catch(() => undefined);
+    });
+    await page.goto(CLIENT);
+    const home = await page.waitForFunction(() => document.querySelector('.h-nav') && (document.getElementById('boot')?.classList.contains('done') ?? true), null, { timeout: T(20000) }).then(() => Date.now() - asked, () => 0);
+    const waits = home > 0 && (await page.click('#nav-characters').then(() => page.waitForFunction(() => document.querySelector('.collection .d-note')?.textContent === 'Loading…', null, { timeout: T(5000) })).then(() => true, () => false));
+    check(held >= 2 && home > 0 && home < 8000 + T(4000) && waits, `with the files of the 3D scene and the portraits not answering Home is there all the same after their 8 s (${home} ms, ${held} files held), and Characters waits for them (${waits})`);
+    if (home) {
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.h-nav', { timeout: T(5000) });
+      await page.evaluate(() => {
+        window.__was = window.__front;
+        window.__moved = 0;
+        new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__moved += e.value))).observe({ type: 'layout-shift' });
+      });
+    }
+    bring();
+    const late = home > 0 && (await page.waitForFunction(() => {
+      const { scene, look } = window.__front;
+      return scene?.look === look && scene.scene.transformNodes.some((n) => n.name.startsWith('menuHero_') && n.isEnabled()) && document.querySelector('.h-corner .d-pic img')?.naturalWidth > 0 && !document.getElementById('view').classList.contains('veiled');
+    }, null, { timeout: T(30000) }).then(() => page.evaluate(() => ({ same: window.__front === window.__was, moved: window.__moved, home: !!document.querySelector('.h-nav'), starting: !!document.getElementById('boot') })), () => null));
+    const stands = !!late && (await page.click('#nav-characters').then(() => page.waitForFunction(() => document.querySelector('.char-grid:not([aria-busy]) .char-tile img')?.naturalWidth > 0, null, { timeout: T(20000) })).then(() => true, () => false));
+    check(late && late.same && late.moved === 0 && late.home && !late.starting && stands, `the files come after all: your character stands behind Home, your portrait in its corner, nothing has moved or started again, and Characters opens (${JSON.stringify(late)}, ${stands})`);
+    await context.close();
+  }
+  {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     await fresh(context);
     const page = await context.newPage();

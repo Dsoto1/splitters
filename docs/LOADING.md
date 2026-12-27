@@ -504,6 +504,19 @@ the e2e flow `firstlaunch`: with every body and the match code held back the
 loading screen goes all the same, one portrait asked for, and Characters opened
 then shows those in view.
 
+Before Home there are the engine, the fonts (1.5 s at most), the featured map
+(5 s) and the files of the 3D scene and of what draws portraits (8 s,
+`SCENERY_MS`). Those files had no limit until 2026-12-27: where they neither
+came nor failed (a connection gone quiet; over HTTP/2 every request is on the
+same one) Home stayed away for as long as that lasted, with nothing but the
+line that it takes longer ("When a screen doesn't load" below). The menu had
+always been open to this, long before its loading screen changed; it showed in
+4 of 28 measured first visits. Now Home comes without them; Characters and the
+Armory say "Loading…" until they are there, and the scene fades in when it
+comes, with nothing on the page moving and nothing started twice. A file that
+fails says so at once, as before. Checked in `firstlaunch`, with both files
+held back past the limit and then let through.
+
 Measured on finished builds (2026-12-27; five first visits each, in turns,
 nothing kept in the browser, the line held to a speed; the middle one of five):
 
