@@ -660,7 +660,7 @@ The pictures: `home.jpg`, `home-mobile.jpg`. The code: `design/home.ts` (the pag
 ↑ ↓ walk the list and go round at its ends; Q / E and LB / RB go from the ways to play to the rest and back; the d-pad goes to the sides too. Enter and A press what is in focus; an Enter still held
 from the page before does nothing. O and the controller's Menu open Options.
 
-Where the painting doesn't come, the ground is navy and nobody is named; it is asked for again the next time Home opens.
+Where the painting doesn't come, Home stands on Balam's, with their name, and asks for the other again each time it opens; where that doesn't come either, the ground is navy and nobody is named.
 
 ### Home, desktop (units of 1600 × 900: left–right, top–bottom)
 

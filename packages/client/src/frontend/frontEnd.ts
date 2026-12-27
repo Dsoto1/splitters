@@ -157,7 +157,7 @@ import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import type { CollectionPage } from './design/collection.ts';
 import { HOME_ART } from './design/homeArt.generated.ts';
-import { home, type DirectMatch, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
+import { home, type DirectMatch, type HomeArt, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
 import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, openWindow, playerButton, sign, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { modeOrder } from './design/modeSigns.ts';
@@ -1225,11 +1225,10 @@ export class FrontEnd {
     { id: 'nav-mapmaker', label: 'MapMaker', sign: 'grid', tip: 'Make maps of your own', act: () => this.hooks.openEditor(), group: 'more' },
   ];
 
-  /** The painting Home stands on: the one of the character you play as, where they have one, else Balam's. */
-  homeArt(): { src: string; name: string; face: number; beside?: boolean } {
-    const look = HOME_ART[this.look] ? this.look : HOME_LOOK;
+  /** The painting Home stands on: the one of the character you play as, where they have one and it comes, else Balam's. */
+  homeArt(look = HOME_ART[this.look] ? this.look : HOME_LOOK): HomeArt {
     const { v, face, beside } = HOME_ART[look]!;
-    return { src: `${import.meta.env.BASE_URL}art/characters/${look}.webp?v=${v}`, name: this.lookName(look), face, beside };
+    return { src: `${import.meta.env.BASE_URL}art/characters/${look}.webp?v=${v}`, name: this.lookName(look), face, beside, ...(look === HOME_LOOK ? {} : { other: this.homeArt(HOME_LOOK) }) };
   }
 
   private home(): HTMLElement {

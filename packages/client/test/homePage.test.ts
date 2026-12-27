@@ -306,6 +306,34 @@ describe('who plays, the match one press away, what is said once', () => {
     expect(words($('.h-star'))).toBe('FeaturedBalam Nightclaw');
   });
 
+  it('the painting of who you play as that doesn’t come: Balam’s in its place, with their name, and never the empty ground again while it is asked for', () => {
+    const asked: El[] = [];
+    vi.stubGlobal('Image', class extends El {
+      constructor() {
+        super('img');
+        asked.push(this);
+      }
+    });
+    const art = { src: 'field-medic.webp', name: 'Field Medic', face: 60, beside: true, other: { src: 'balam-again.webp', name: 'Balam Nightclaw', face: 72 } };
+    const stands = () => [String($('.h-art img').src), words($('.h-star b')), $('.h-art').style['--h-face'], $('.h-art').classList.contains('h-beside')];
+    open({ art });
+    expect(stands()).toEqual(['field-medic.webp', 'Field Medic', '60', true]);
+    $('.h-art img').dispatch('error');
+    expect(stands()).toEqual(['balam-again.webp', 'Balam Nightclaw', '72', false]);
+    // Home drawn again: Balam's at once, and theirs asked for beside it; once it is there, the next Home has it.
+    open({ art });
+    expect(stands()).toEqual(['balam-again.webp', 'Balam Nightclaw', '72', false]);
+    expect(asked.map((i) => String(i.src))).toEqual(['field-medic.webp']);
+    asked[0]!.dispatch('load');
+    open({ art });
+    expect(stands()).toEqual(['field-medic.webp', 'Field Medic', '60', true]);
+    // Neither comes: nobody's name over the empty ground.
+    $('.h-art img').dispatch('error');
+    $('.h-art img').dispatch('error');
+    expect(body.querySelector('.h-art img')).toBeNull();
+    expect(body.querySelector('.h-star')).toBeNull();
+  });
+
   it('a first visit: the tutorial or not now, and then the painting’s name again', () => {
     open({ note: { label: 'New here?', text: 'New here? A short tutorial.', offer: { start: acts.tutorial, later: acts.later }, close: acts.closed } });
     expect(shown!.root.classList.contains('first-visit')).toBe(true);
