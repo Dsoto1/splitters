@@ -7,10 +7,34 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Bots aboard a Gunship, Armored Rover, Troop Truck, Hauler or Gun Jeep see the players round them and fire, and bots on the ground see who drives one: the vehicle's own hull used to hide each from the other.
+- A bot no longer crouches in wait for a player it is looking at.
+- Under water you see and hear your air: a meter only while you are down, the world muffled, bubbles and a throat that strains more as it runs low, a gasp when you come up late. Air comes back over a few seconds, not in one gulp.
 - A player or bot in a creature's skin (Cyclops, Oculus, Zombie and others) no longer leaves its gun standing in the air over the body when it dies.
 - A fast lift no longer kills whoever jumps in it on the way down or stands beside it as it goes by (Express Lobby's cabs, Iron Maw's platforms), and a jump in a moving lift or tram is a jump as on the ground.
 - Bots no longer walk on into the open shaft of a lift whose platform is away, and only those whose way takes the ride wait for one.
+- St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
+- MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day.
+- MapMaker: 23 new pieces of our own for camps, cellars and ruins, each in two to four looks: urns, a vase, a cask, a camp fire, tents and canvas shelters, a banner and an awning, a hand cart, a rowing boat, a chest, a coffin, candles, coins, a skull, logs and stumps, a lantern, a potted plant and a stone fountain.
+- St. Jasper's Military Academy: the stone of the halls and the chapel is a warm buff in the shade too, with pale stones round its doors and windows. Shaded sides were nearly black before.
+- St. Jasper's Military Academy: the lawns are mown and sunlit, on the campus and on the land around it.
+- St. Jasper's Military Academy: the chapel has a floor of worn flagstones, and its pews, roof boards and trusses are warm brown wood you can make out.
+- St. Jasper's Military Academy: the red rappelling tower is a faded barn red.
+- MapMaker: Mown Lawn is a new ground, the base of the new Ground theme Lawn, and the land past the border goes on in it.
+- MapMaker: Paint can change one finish for another wherever the map shows it (Apply to, Every surface with this finish), with one click and one undo.
+- St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
+- St. Jasper's Military Academy: trees and bushes stand round the obstacle course in loose groups, nothing hangs over it any more, and trodden ways lead to both halves and the red tower.
+- MapMaker: the three-floor Stair End Bay can have a double oak door under a round arch in its lobby, and the Stone Portal a gable on two piers with iron lanterns.
+- The menu is there sooner on a first visit: its loading screen waits for what Home shows, no longer for the 3D scene behind it or everyone's portraits.
+- The menu opens on a connection that goes quiet as it loads: files that only Characters and the Armory show no longer keep it away.
+- Fixed: MapMaker: Erase on a door or window in a wall inside a building puts the wall back; it took the wall out with it. A second Erase takes the wall.
+- MapMaker: Erase, a wall, no wall or another opening put on the right half of a wide window or arch changes it, as on its left half; before, nothing happened, and a gap could come out there later.
+- MapMaker's Problems list reads the front door of a house on a hill as well: one that lies under the earth, or too high to walk in at.
+- MapMaker: a house built on a hill gets its base and its steps with a Plinth; before, it went up with nothing under it and nobody could walk in.
+- MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house. While it is drawn, the card says that it stands on the ground there.
+- Juno, Rio, T-350 and Quartzanox have new paintings, each in a place of their own: a hangar, a neon street, a foundry and a crystal cave, in place of the same moon for all four.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
+- Characters: your character comes as soon as a connection that was away is back; until now the stage could stay empty until you picked another one.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
 - A hit on somebody under spawn protection no longer sounds like flesh: everyone near hears a short crackle where it was stopped, and so do you when the protection is yours.
@@ -31,7 +55,6 @@ made only on a commit that passed CI on a check branch.
 - Under spawn protection an enemy can no longer shove, freeze, slow, burn or poison you.
 - A hit that Overdrive blocks shows the gold ring, as a shield's does.
 - A shot or bolt on somebody under spawn protection sparks as on a raised shield; nothing draws blood from them, a blade neither.
-- Bots at the wheel find their way round what stands before them (a post, a flower bed, a parked car, a house) instead of getting out there and walking or driving into it, brake for a bend they can't see round, and drive up to a building before they go in. Afloat they no longer turn away from banks and wrecks deep under them.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.

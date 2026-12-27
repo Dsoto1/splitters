@@ -8,7 +8,7 @@
  * The designer edits the scratch map with the same shared commands as a map (editor/buildTool.ts); everything built on
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
-import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
+import { BAY, bayKey, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf, shiftBuilding } from './building.ts';
 import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, madeAnew, mergeCommand, onGroundOutside, mapThingsRaised, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
@@ -18,7 +18,7 @@ import { SET_PIECE_GRID, mirrorWidth, piecesFor, placePoint, placeYaw, snapYaw, 
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { rotateXZ } from '../map/geometry.ts';
 import { plinthOf, reseated, seatAt, structureDatum } from '../map/structureGround.ts';
-import { SET_PIECE_ROLES, SetPieceDefinition, type BuildingData, type BuildingEdge, type BuildingStorey, type MapDocument, type MapEntity, type Rotation, type SetPieceLookDef, type SetPiecePlacement } from '../map/schema.ts';
+import { SET_PIECE_ROLES, SetPieceDefinition, type BuildingData, type MapDocument, type MapEntity, type Rotation, type SetPieceLookDef, type SetPiecePlacement } from '../map/schema.ts';
 
 /** The scratch ground's least size (m): 16 bays a side (section 2). */
 export const DESIGN_GROUND = 64;
@@ -44,43 +44,6 @@ type Built = SetPieceDefinition & { building: BuildingData };
 type Thing = NonNullable<BuildingData['things']>[number];
 /** Props and lights: what a structure holds besides its parts (question 7). */
 type ThingEntity = Extract<MapEntity, { kind: 'prop' | 'light' }>;
-
-/** A building's bays, edges and stairs moved by whole bays (dx, dy) and storeys by dz. */
-export function shiftBuilding(b: BuildingData, dx: number, dy: number, dz = 0): BuildingData {
-  const bay = (k: string) => {
-    const [x, y] = parseBay(k);
-    return bayKey(x + dx, y + dy);
-  };
-  const storeys = b.storeys.map((s): BuildingStorey => {
-    const edges: Record<string, BuildingEdge> = {};
-    for (const [k, v] of Object.entries(s.edges ?? {})) {
-      const [at, side] = k.split(':') as [string, string];
-      edges[`${bay(at)}:${side}`] = v;
-    }
-    return {
-      ...s,
-      z: s.z + dz,
-      bays: s.bays.map(bay),
-      ...(s.edges ? { edges } : {}),
-      ...(s.stairs ? { stairs: s.stairs.map((st) => ({ ...st, bay: bay(st.bay) })) } : {}),
-      // (v62, free building) the bays with no floor, a ceiling by hand, a ceiling taken out.
-      ...(s.noFloor ? { noFloor: s.noFloor.map(bay) } : {}),
-      ...(s.ceiling ? { ceiling: s.ceiling.map(bay) } : {}),
-      ...(s.noCeiling ? { noCeiling: s.noCeiling.map(bay) } : {}),
-      ...(s.noSupports ? { noSupports: s.noSupports.map(bay) } : {}),
-      // (v75) decks and steps.
-      ...(s.decks ? { decks: s.decks.map((d) => ({ ...d, bay: bay(d.bay) })) } : {}),
-      // (v76) floor holes.
-      ...(s.holes ? { holes: s.holes.map((h) => ({ ...h, bay: bay(h.bay) })) } : {}),
-      // (v63) posts by corner (a corner's key is the bay it is the south-west corner of).
-      ...(s.posts ? { posts: Object.fromEntries(Object.entries(s.posts).map(([k, v]) => [bay(k), v])) } : {}),
-    };
-  });
-  // (v69) Its paint and parts left out, by address: they move with their bays and storeys.
-  const paint = b.paint ? Object.fromEntries(Object.entries(b.paint).map(([k, v]) => [shiftAddress(k, dx, dy, dz), v])) : undefined;
-  const hide = b.hide?.map((k) => shiftAddress(k, dx, dy, dz));
-  return { ...b, storeys, ...(paint ? { paint } : {}), ...(hide ? { hide } : {}) };
-}
 
 /** The south-west bay of a building's ground storey (its z 0; else of every storey): the structure's origin is there. */
 export function buildingOrigin(b: Pick<BuildingData, 'storeys'>): [number, number] {

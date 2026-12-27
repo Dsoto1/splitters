@@ -73,6 +73,34 @@ stops at the door. Fit ground, a raised lawn or a laid path didn't help; a step 
 
 ![The long building refused; what hangs and what floats, before and after Settle; the door over a cellar, before and after its step](by-hand.jpg)
 
+### The door warning on main
+
+Once more on main's own build after it landed there (`85e55854a`), the same house: a door on its south side, an arch on its
+east side, a cellar under both. A Test without bots, straight at the middle of each.
+
+- **Before:** the list names both (46 cm up, a player gets up 41); one stops 0.42 m outside the door, and outside the arch.
+- **"Put a step there"** puts a step before both at once and both lines go. Ctrl+Z takes both steps away and the lines are back;
+  Ctrl+Y puts them again.
+- **After:** one walks in at both, 6.3 m and 5.1 m past the wall. No page errors.
+
+![The list and the door before; the door and the arch with their steps; the walks in at each, before and after](door.jpg)
+
 ## Not tried
 
 A graphics card, touch, and a gamepad: this machine has none.
+
+## A house on a hill
+
+Afterwards, on the repair's own build beside main's (`87d6aafb5`): a plateau 40 m wide, its top 15 cm under Level 1; a house of
+4 by 3 bays drawn on it with the mouse, a door in its south wall; then the buttons of its card.
+
+| | Before | Now |
+|---|---|---|
+| **Fit ground** | the hill dug away under the house, 3.85 m deep | the ground 15 cm up to its floor |
+| **Settle** | the house 4 m up, off the hill | "it is on the level nearest the ground already" |
+| **Plinth, 1 m** | up a metre with nothing under it; in a Test one is stopped at the door | a base and steps; one walks in |
+
+Ctrl+Z puts each back. A room drawn against the house on its plinth joins it. No page errors. While such a house is drawn, the
+card now says "on the hill: it stands on the ground here" (it spoke of supports that nobody sees).
+
+![Fit ground, Settle, a Plinth and its door: before above, now below](hill.jpg)

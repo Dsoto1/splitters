@@ -1,7 +1,7 @@
 // The painted characters of the Characters page (docs/design/MENU_REDESIGN.md): from each painting named in
 // content/character-art.json one backdrop for the stage and one square tile for the grid, cut and sized as it says.
 //
-//   node tools/content/character-art.mjs <folder>   make the pictures from the paintings in it (<look>.png); a look whose painting isn't there keeps the pictures it has
+//   node tools/content/character-art.mjs <folder>   make the pictures from the paintings in it (<look>.png, or .webp where the hand-off has copies); a look whose painting isn't there keeps the pictures it has
 //   node tools/content/character-art.mjs            write the page's table again (from the manifest and the lock)
 //   node tools/content/character-art.mjs --check    fail when a look, a crop, a picture or the table isn't right (content:check)
 //
@@ -15,6 +15,8 @@
 //   for l in aztecjaguar crewpilot flamingo t350 crystalalien; do git show 266e854186:docs/audits/gpt/menu-reference/portraits/core.$l.png > <a folder>/core.$l.png; done
 //   git fetch origin d959f46593ddbe86fdcd32f62c0c6b4079a045a3     Ziggy's eleven
 //   git archive d959f46593 docs/handoffs/ziggy | tar -x --strip-components=3 -C <a folder>
+//   git fetch origin dce263d5744ac3653a9388b98b73411551f600ab     everyone else: full-size WebP copies (quality 94), read as they are; the sha256 is the copy's
+//   git archive dce263d574 docs/handoffs/character-portraits | tar -x --strip-components=3 -C <a folder>
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -125,9 +127,11 @@ ${lines.join('\n')}
 `;
 }
 
+/** A look's painting in a folder: the PNG, or the copy its hand-off has; none: undefined. */
+const paintingIn = (folder, look) => [`${look}.png`, `${look}.webp`].find((f) => existsSync(join(folder, f)));
+
 /** Make a painting's two pictures, under `out`; the lock's lines for them. */
-async function make(look, art, manifest, folder, out, title) {
-  const src = `${look}.png`;
+async function make(look, src, art, manifest, folder, out, title) {
   const data = readFileSync(join(folder, src));
   if (sha(data) !== art.sha256) throw new Error(`${join(folder, src)} isn't the painting the owner chose (its sha256 is another: content/character-art.json)`);
   const painting = sharp(data).removeAlpha();
@@ -157,7 +161,8 @@ export async function makePictures(manifest, lock, folder, out, nameOf) {
   mkdirSync(join(out, DIR), { recursive: true });
   const files = [];
   for (const [look, art] of Object.entries(manifest.looks)) {
-    if (existsSync(join(folder, `${look}.png`))) files.push(...(await make(look, art, manifest, folder, out, nameOf(look))));
+    const src = paintingIn(folder, look);
+    if (src) files.push(...(await make(look, src, art, manifest, folder, out, nameOf(look))));
     else files.push(...lock.files.filter((f) => f.file === fileOf(look, 'backdrop') || f.file === fileOf(look, 'tile')));
   }
   return files;

@@ -117,6 +117,8 @@ export interface CheckpointKit {
   j?: number;
   /** A glider. */
   gl?: 1;
+  /** Air used up under water, in ticks (absent: none). Older hosts ignore it. */
+  br?: number;
 }
 
 /**
@@ -513,6 +515,8 @@ function parseKit(v: unknown): CheckpointKit | null {
   const j = num(o.j, 0, 10_000);
   if (j !== null) kit.j = j;
   if (o.gl === 1) kit.gl = 1;
+  const br = int(o.br, 0, 10_000);
+  if (br) kit.br = br;
   return kit;
 }
 

@@ -8,11 +8,11 @@
   "roles": {
     "stone": {
       "material": "core.pbr_collegiate_rubble",
-      "tint": "#c8cad2"
+      "tint": "#fffaed"
     },
     "trim": {
-      "material": "core.stone_trim",
-      "tint": "#d8d3c6"
+      "material": "core.collegiate_trim",
+      "tint": "#e0dbcc"
     },
     "floor": {
       "material": "core.pbr_floorboards"
