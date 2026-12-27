@@ -31387,7 +31387,7 @@ async function captionsFlow(browser) {
       const cs = getComputedStyle(rows[0]);
       return { rows: rows.length, text: rows.map((r) => r.textContent), inside: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight, backing: cs.backgroundColor };
     }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
-    check(!!drawn && drawn.rows >= 1 && drawn.rows <= 4 && drawn.inside && /rgba\(6, 9, 16, 0\.7/.test(drawn.backing) && drawn.text.some((t) => /Gunfire|Explosion|Grenade|Near miss|Footsteps/.test(t)), `${label}: the captions show (1-4 lines on a dark backing, inside the screen: ${JSON.stringify(drawn)})`);
+    check(!!drawn && drawn.rows >= 1 && drawn.rows <= 4 && drawn.inside && /rgba\(6, 9, 16, 0\.7/.test(drawn.backing) && drawn.text.some((t) => /Gunfire|Explosion|Grenade|Shots nearby|Footsteps/.test(t)), `${label}: the captions show (1-4 lines on a dark backing, inside the screen: ${JSON.stringify(drawn)})`);
     check(d.stats.renders <= Math.max(10, d.stats.kept), `${label}: drawn only when something changes, a few times a second (${JSON.stringify(d.stats)})`);
     if (shots) {
       // A picture takes seconds at deviceScaleFactor 2, longer than a caption lasts: a few of the real kinds of sound
