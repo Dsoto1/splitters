@@ -49,7 +49,7 @@ import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
-import { groundCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
+import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
@@ -1195,6 +1195,14 @@ export class MapActions {
         if (!['fit', 'cut', 'none'].includes(g)) throw new Error(`ground has no "${String(g)}" (fit, cut, none)`);
         this.run('Ground', groundCommand(this.doc, id, g, this.placeLib));
         return `${id}: ground ${g}`;
+      }
+      case 'unique': {
+        // One linked copy cut loose: a structure of its own, for the steps after it that are for this copy only.
+        const id = this.buildingOf(target(), 'unique');
+        const r = makeUniqueCommand(this.doc, id, this.placeLib);
+        if ('error' in r) throw new Error(refusalWords('Make unique', r.error));
+        this.run('Make unique', r.command);
+        return `${id}: ${r.def.displayName} (${r.def.id})`;
       }
       default:
         throw new Error(`unknown step op "${s.op}"`);

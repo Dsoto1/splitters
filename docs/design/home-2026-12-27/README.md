@@ -15,7 +15,7 @@ No tablet was drawn. Ours beside the desktop's picture: [a tablet on its side](t
 
 ## What differs, and why
 
-- **The painting is the one of the character you play as**, where they have one (Balam, Juno, Rio, T-350, Quartzanox; Ziggy's eleven looks as they land), else Balam's: [on a desktop](other-paintings.jpg), [on a phone](other-paintings-phone.jpg).
+- **The painting is the one of the character you play as**, where they have one (Balam, Juno, Rio, T-350, Quartzanox, Ziggy in each of eleven looks), else Balam's: [on a desktop](other-paintings.jpg), [on a phone](other-paintings-phone.jpg).
 - **Options** left of the player, and in the footer the version, News and Privacy: the old page had them, the drawing leaves them out. Signed out, where one can sign in, Sign in stands there too.
 - **Split Screen only where two can play**: on a phone or a tablet without a controller the list is one entry shorter.
 - **The match one press away** is a FEATURED MAP until there is one to play again, and says how good the bots are where that isn't the usual ("8v8 · vs easy bots").

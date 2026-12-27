@@ -424,7 +424,7 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 
 | Size | What changes |
 |---|---|
-| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting is 44 % of the window wide, so that every painted face is clear of the list: the five begin at 15 to 23 % of their picture, Rio's beak first. Who is shown stands under the list in two columns, the words and what there is to do. |
+| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting is 44 % of the window wide, so that every painted face is clear of the list: they begin at 14 to 27 % of their picture, Pilot Ziggy's goggles first. Who is shown stands under the list in two columns, the words and what there is to do. |
 | 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, its painting 55 %; who is shown stands under the stage, a long name on two lines. |
 | 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height, its painting 58 % of the window. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
 | Under 680 px wide | The phone's page, down to 320. Under 350 px the tabs and the two signs stand closer; where the count still has no room, its word goes ("195"). Under 320 px (tried at 300 and 277) the turn signs keep inside the window instead of under the ring's middle, and the weapon's picture is smaller. |
@@ -433,8 +433,12 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 | Under 1024 px wide, with a mouse | Letters 11 px or more, but in the header and the footer. From 1024 on they are as drawn. |
 | A touch screen | Everything to press at least 44 px high (the two turn signs 40 across), lettering 12 px or more. Beside the list a drag turns the figure and the page doesn't scroll with it; on the phone's page a finger across turns, up or down scrolls. |
 
-**A painting for another look:** its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>` (its head says where
-the five are) and the content build. The figure, the words and the ten-across list follow by themselves; the test asks for each file, its size and its look.
+**A painting for another look:** its hand-off as a pack, its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>`
+(its head says where they are; a look whose painting isn't in the folder keeps its pictures) and the content build. The figure, the words and the ten-across list follow by
+themselves; the test asks for each file, its size and its look, and for where its face begins (`charSelectGrid.test.ts`).
+
+**Ziggy's eleven (27 Dec 2026)** came that way: Pilot Ziggy, the family's one tile in the list, and ten variants with a painting each. A variant's painting and figure
+are fetched ahead when the pointer or the focus rests on its name, as with the tiles, so that going from one to the next shows it at once.
 
 ## The Armory (the third landing)
 
@@ -877,7 +881,7 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | The page, Quick Match's choices, a first visit's note | 40 sizes from 320 × 640 to 3840 × 2160, phones on their side, tablets both ways | Everything in reach, nothing cut, nothing over anything else. |
 | The painting's name between the list and the match: all 234 characters' names | nine low windows, 680 × 360 to 1300 × 520 | At least 12 px between it and what stands beside it. |
 | The match's map: all 88 maps' names | 15 sizes, 360 × 640 to 2560 × 1080 | Each whole on one line, its letters 15 px high or more. |
-| Every word over each of the five paintings | desktop, phone both ways, tablets both ways, 690 × 570, 700 × 700, 1000 × 700 | At least 4.5 : 1. |
+| Every word over each of the sixteen paintings | desktop, a phone held upright, tablets both ways, 1000 × 700; over the first five also a phone on its side, 690 × 570 and 700 × 700 | At least 4.5 : 1. |
 | A fresh page on a touch screen | 390 × 844, 844 × 390 | Nothing is ringed as in focus until an arrow key, Tab or a controller button is pressed. |
 
 ### Characters, the page

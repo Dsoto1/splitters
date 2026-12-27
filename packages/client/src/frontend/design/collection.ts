@@ -81,6 +81,12 @@ export function collection(o: CollectionOptions): CollectionPage {
     else frame.bar.none();
   };
 
+  /** They may be next: their figure's files and their painting ahead. */
+  const soon = (look: string, near: string[] = []) => {
+    scene.prefetch(look, near);
+    stage.warm(look);
+  };
+
   const stage = new Stage({ scene, place: o.place, closeUp: (look, wanted) => o.portraits.still(look, wanted) });
   const list = characterList({
     sections: o.sections,
@@ -93,10 +99,7 @@ export function collection(o: CollectionOptions): CollectionPage {
       if (again && picked === look) o.equip(look);
       else show(look);
     },
-    soon(look, near) {
-      scene.prefetch(look, near);
-      stage.warm(look);
-    },
+    soon,
     finding: (on) => frame.finding(on),
     host: () => frame.root,
     painted: () => stage.painted,
@@ -110,14 +113,15 @@ export function collection(o: CollectionOptions): CollectionPage {
     open: o.open,
     match: o.match,
     look: show,
+    soon,
     equip: o.equip,
     armory: o.armory,
     host: () => frame.root,
     gone: o.gone,
   });
-  // (Someone painted is painted in the header too: the square the list shows them with.)
+  // (Someone painted is painted in the header too: the square the list shows them with; their portrait where that doesn't come, as there.)
   const painted = CHARACTER_ART[o.yours];
-  const you = painted ? { ...o.player, picture: Promise.resolve(artUrl(painted.tile)) } : o.player;
+  const you = painted ? { ...o.player, picture: Promise.resolve(artUrl(painted.tile)), or: o.player.picture } : o.player;
   const frame = collectionFrame({
     ...o,
     player: you,
