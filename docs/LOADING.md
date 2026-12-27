@@ -96,6 +96,10 @@ match starts with ("One-tap Play" below), three at a time and at low priority, a
 character's isn't among them: its tile there is a square of its painting. A page asks for the ones it shows itself, and
 they go ahead of the rest; one that didn't come here is asked for there. The portrait of the character you choose is
 fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not.
+Chosen quickly on a slow line it still comes seconds later (measured at 3 Mbit/s, 100 ms: 4.7 to 5.5 s after a choice made
+as soon as Characters was open, 0.5 s after looking at them for a moment): until then the corner and Match Setup's card show
+the square of their painting, which Characters had shown them with (`portrait` in design/parts.ts; not within the first
+0.1 s, so a portrait that is here already comes alone).
 
 ## Numbers
 
