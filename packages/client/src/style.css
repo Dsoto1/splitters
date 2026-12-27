@@ -102,36 +102,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 /* Under a notch or beside the home bar (viewport-fit=cover, index.html): the screens keep clear; the backdrop runs on. */
 #menu .screens > .screen { left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); }
 #menu .menu-footer { left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
-.logo { margin: 0; font: italic 700 clamp(44px, 6.2vw, 86px)/0.95 var(--font-display); letter-spacing: -0.01em; transform: skewX(-8deg); text-transform: uppercase; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.6)); user-select: none; }
-.logo .tile { white-space: pre;  background: linear-gradient(180deg, #ffffff 0 45%, #b8c6dd 55%, #e6f0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.logo .trigger { background: linear-gradient(180deg, #ffd27a 0 35%, #ff8a2a 60%, #ff4d2e); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.logo-sub { margin: 8px 0 0 6px; font: 700 15px var(--font-display); letter-spacing: 0.4em; color: #ffb35a; text-transform: uppercase; }
-/* The main menu (frontEnd.ts home): three groups, Play (the largest), Make and Collect, each under a small heading. */
-.nav { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; width: min(320px, 80vw); }
-.nav-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.nav-items { display: flex; flex-direction: column; gap: 8px; }
-.nav-head { margin: 0 0 0 2px; font: 700 11px/1.2 var(--font-display); letter-spacing: 0.28em; text-transform: uppercase; color: #ffb35a; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
-.nav button { display: flex; align-items: center; gap: 12px; text-align: left; font-size: 20px; letter-spacing: 0.08em; padding: 11px 16px; background: rgba(11, 15, 26, 0.72); border: 1px solid var(--line); clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%); }
-.nav button::before { content: ''; width: 7px; height: 7px; background: var(--muted); transform: rotate(45deg); flex: none; }
-.nav button.on, .nav button:focus-visible { background: linear-gradient(90deg, var(--cyan), rgba(0, 209, 255, 0.55)); color: #04121a; border-color: transparent; outline: none; }
-.nav button.on::before, .nav button:focus-visible::before { background: #04121a; }
-/* A line under each way to play saying what it is (P1): under the label, in plain case. */
-.nav button { flex-wrap: wrap; row-gap: 1px; }
-.nav button .nav-line { flex-basis: 100%; padding-left: 19px; font: 500 12px/1.3 var(--font-body); letter-spacing: 0.01em; text-transform: none; color: var(--muted); }
-.nav button.on .nav-line, .nav button:focus-visible .nav-line { color: #062230; }
-/* The main menu's top corner (frontEnd.ts profileEntry): Sign in (signed out), then Profile (your portrait, a dot for
-   the account's state) and Options (a cog) as icon buttons, the same size on every window so they never fall off. */
-.profile-entry { position: absolute; top: 26px; right: 36px; z-index: 2; display: flex; align-items: center; gap: 8px; }
-.corner-btn { position: relative; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; min-height: 0; padding: 0; background: var(--glass); color: var(--text); }
-.corner-btn:hover, .corner-btn:focus-visible { background: var(--glass); border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 10px 30px rgba(0, 0, 0, 0.35); outline: none; }
-.corner-btn svg { width: 28px; height: 28px; }
-.player-badge.corner-btn { padding: 3px; }
-.player-badge.corner-btn img { width: 100%; height: 100%; border-radius: 3px; border: 2px solid var(--orange); object-fit: cover; }
 .portrait-fallback { width: 52px; height: 52px; flex: none; border-radius: 4px; background: linear-gradient(160deg, var(--surface-3), var(--surface-1)); object-fit: cover; }
-/* The account's state on the portrait: grey a guest, green signed in, orange a username to pick. */
-.acct-dot { position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0b0f1a; background: var(--muted); }
-.acct-dot.in { background: var(--success); }
-.acct-dot.pick { background: var(--orange); }
 /* Account state chips (Profile entry, Profile). */
 .acct { flex: none; padding: 1px 6px; border-radius: 2px; font: 700 9px/1.5 var(--font-display); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; }
 .acct.guest { background: rgba(142, 162, 192, 0.2); color: var(--text); }
@@ -140,81 +111,26 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 /* Call to action (orange): Sign in. */
 button.cta { border-color: transparent; background: var(--orange); color: #241400; }
 button.cta:hover { background: #ffc46e; }
-.profile-entry .cta { height: 40px; padding: 0 14px; }
-.featured { position: absolute; right: 36px; bottom: 76px; width: min(360px, 40vw); padding: 0; overflow: hidden; }
-/* A phone upright: no room for the featured map beside the menu (it covered Quick Play); Quick Play's Pick a map and
-   Match Setup's picker show every map. */
-@media (max-width: 520px) and (orientation: portrait) {
-  .home .featured { display: none; }
-}
-.featured-pic { height: 170px; }
-.featured .meta { display: flex; gap: 12px; align-items: center; padding: 10px 14px 12px; }
-.featured .card-plan { width: 84px; height: 84px; }
-.featured .kicker { font: 700 11px var(--font-display); letter-spacing: 0.16em; color: var(--orange); text-transform: uppercase; }
-.featured h3 { margin: 2px 0 2px; font: 700 24px var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
-.featured p { margin: 0; color: var(--muted); font-size: 13px; }
-/* The featured card (front-end polish 2): the blurb, then the modes as tags apart from it, then Play and Rules…. */
-.featured { display: flex; flex-direction: column; text-align: left; }
-.featured .featured-blurb { margin: 2px 0 7px; font-size: 13px; line-height: 1.35; color: var(--text); opacity: 0.85; }
-.featured .featured-modes { flex-wrap: wrap; white-space: normal; }
-.featured-acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 12px; }
-.featured-acts .featured-play { flex: 1; font-size: 16px; padding: 9px 14px; }
-.featured-acts .featured-rules { flex: none; }
 /* Edit a copy in MapMaker (P5): on the featured card and the Custom match map's header; quiet beside Play. */
 .edit-map { flex: none; padding: 6px 10px; font: 600 12px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; background: transparent; border-color: rgba(142, 162, 192, 0.45); color: var(--text); white-space: nowrap; }
 .edit-map:hover { border-color: var(--cyan); color: var(--cyan); }
 .setup-title .edit-map { position: relative; z-index: 2; margin-left: 12px; padding: 3px 8px; font-size: 11px; vertical-align: middle; font-style: normal; }
-/* The profile badge: your portrait, then your name and Guest / Signed in (front-end polish 2). */
-.player-badge.corner-btn.with-name { width: auto; max-width: min(280px, 50vw); justify-content: flex-start; gap: 10px; padding: 3px 14px 3px 3px; }
-.player-badge .badge-pic { position: relative; flex: none; width: 46px; height: 46px; }
-.player-badge .badge-pic img { width: 100%; height: 100%; border-radius: 3px; border: 2px solid var(--orange); object-fit: cover; }
-.player-badge .badge-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
-.player-badge .badge-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.2 var(--font-display); letter-spacing: 0.03em; text-transform: none; color: var(--text); }
-.player-badge .badge-state { font: 700 10px/1.4 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.player-badge .badge-state.in { color: var(--success); }
-.player-badge .badge-state.pick { color: var(--orange); }
 .menu-footer { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 44px; background: rgba(8, 11, 19, 0.92); border-top: 1px solid var(--line); }
-.menu-footer .news { min-width: 0; padding: 4px 6px; background: none; border: 1px solid transparent; font: 400 14px var(--font-body); letter-spacing: 0; text-transform: none; text-align: left; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.menu-footer .news:hover, .menu-footer .news:focus-visible { background: none; border-color: var(--line); outline: none; }
-.menu-footer .news b { color: var(--orange); font: 700 13px var(--font-display); letter-spacing: 0.1em; margin-right: 8px; text-transform: none; }
-/* The news in full, a card over the bar (a click or tap on the line; Esc or a click elsewhere closes it). */
-.news-card { position: absolute; left: 36px; bottom: 54px; z-index: 5; width: min(460px, calc(100vw - 32px)); padding: 10px 14px 12px; border-left: 3px solid var(--orange); background: rgba(14, 20, 33, 0.97); }
-.news-card b { font: 700 12px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
-.news-card p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
-.menu-footer:not([data-screen='home']) .news-card { display: none; }
-.menu-footer .news { flex: 0 1 auto; min-width: 110px; }
-/* A narrower window: the arrows' Navigate hint steps aside so the news keeps a few words. */
-@media (max-width: 1180px) {
-  .menu-footer[data-screen='home'] .hint-group.moves > :first-child { display: none; }
-}
-/* The Play picker open: its entry stays marked, quietly, so only the picker's choice reads as selected. */
-.home.picking .nav button.on { background: rgba(0, 209, 255, 0.14); color: var(--text); border-color: rgba(0, 209, 255, 0.45); }
-.home.picking .nav button.on::before { background: var(--cyan); }
-.home.picking .nav button.on .nav-line { color: var(--muted); }
-/* Off the main menu the bar is all hints: getting about on the left, the screen's actions and fullscreen on the right. */
-.menu-footer:not([data-screen='home']) .news, .menu-footer:not([data-screen='home']) .footer-privacy { display: none; }
-.menu-footer .footer-privacy { flex: none; margin-right: auto; color: #c9d6ea; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
-.menu-footer .footer-privacy:hover, .menu-footer .footer-privacy:focus-visible { color: var(--text); }
-.menu-footer:not([data-screen='home']) .hintbar { flex: 1; }
-.menu-footer:not([data-screen='home']) .hint-group.moves { margin-right: auto; padding-left: 0; }
-.menu-footer:not([data-screen='home']) .hint-group.moves + .hint-group { border-left: 0; }
+/* The bar is all hints: getting about on the left, the screen's actions and fullscreen on the right. */
+.menu-footer .hintbar { flex: 1; }
+.menu-footer .hint-group.moves { margin-right: auto; padding-left: 0; }
+.menu-footer .hint-group.moves + .hint-group { border-left: 0; }
 .screen-head { display: flex; align-items: center; gap: 18px; }
 .screen-head h2 { margin: 0; font: italic 700 34px var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; }
 .screen-head h2 em { color: var(--cyan); font-style: italic; }
 /* A part of the menu that did not come (frontend/menuAgain.ts): the sentence, its button under it. */
 .late { display: grid; justify-items: start; gap: 14px; margin: 14px 0; }
 .late > p { margin: 0; }
-#menu-status { position: absolute; left: 44px; bottom: 56px; color: var(--error); font-weight: 600; min-height: 1.2em; }
+/* The menu's own line (frontEnd.ts setStatus): a panel over the page, Match Setup's sheet included; a tap closes it. */
+#menu-status { position: absolute; z-index: 41; left: 44px; bottom: 56px; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); min-height: 1.2em; margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; color: var(--error); font-weight: 600; line-height: 1.3; cursor: pointer; }
+#menu-status::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
 #menu-status:empty { display: none; }
 #menu-status.note { color: var(--muted); font-weight: 500; }
-/* Where it would lie over the page (a narrow or low window, and any screen but the main menu, all lists and panels) it's
-   a panel of its own over them, Match Setup's sheet included; a tap closes it (frontEnd.ts). */
-#menu-status:has(+ .menu-footer:not([data-screen='home'])) { z-index: 41; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; line-height: 1.3; cursor: pointer; }
-#menu-status:has(+ .menu-footer:not([data-screen='home']))::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
-@media (max-width: 1180px), (max-height: 600px) {
-  #menu-status { z-index: 41; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; line-height: 1.3; cursor: pointer; }
-  #menu-status::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
-}
 @media (max-width: 700px) {
   #menu-status { left: 16px; }
 }
@@ -299,46 +215,6 @@ button.cta:hover { background: #ffc46e; }
 .map-thumbs .map-thumb { flex: none; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 3px; }
 .map-thumbs .map-thumb.plan { aspect-ratio: 1; }
 .card-pic { flex: none; width: 100%; aspect-ratio: 16 / 9; }
-.featured .meta-text { flex: 1; min-width: 0; }
-/* Main menu: the Play picker over the menu (frontEnd.ts quickPanel). Only the highlighted entry looks selected: Play
-   and the old Quick Play no longer carry a standing cyan outline (front-end polish 2). */
-/* Play: the menu's first entry, a little larger. */
-.nav #nav-go { grid-column: 1 / -1; font-size: 24px; font-weight: 700; padding-top: 10px; padding-bottom: 10px; }
-.quick-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: min(560px, calc(100vw - 32px)); padding: 16px 18px 14px; border-top: 3px solid var(--cyan); }
-.quick-play .qp-head { display: flex; align-items: center; }
-.quick-play h3 { margin: 0; font: italic 700 26px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
-.quick-play .qp-close { margin-left: auto; padding: 4px 10px; }
-.quick-play .qp-sub { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
-.quick-play .qp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.quick-play .qp-mode { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 14px 12px; text-align: left; text-transform: none; letter-spacing: 0; background: rgba(11, 15, 26, 0.72); }
-.quick-play .qp-mode svg { width: 28px; height: 28px; color: var(--cyan); }
-.quick-play .qp-mode b { font: 700 18px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
-.quick-play .qp-mode small { font: 500 13px var(--font-body); color: var(--muted); }
-.quick-play .qp-mode:focus-visible, .quick-play .qp-mode:hover { outline: none; border-color: var(--cyan); background: rgba(0, 209, 255, 0.14); }
-.quick-play .qp-last { position: absolute; top: 10px; right: 10px; padding: 1px 6px; border-radius: 3px; background: rgba(0, 209, 255, 0.16); color: var(--cyan); font: 700 10px var(--font-display); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; }
-.quick-play .qp-modes { grid-template-columns: 1fr 1fr 1fr; }
-/* Again (the mode and map played last) and Pick map and rules… are whole rows: an icon, the name, a line. */
-.quick-play .qp-again, .quick-play .qp-pick { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
-.quick-play .qp-again > :first-child, .quick-play .qp-pick > :first-child { grid-row: span 2; }
-.quick-play .qp-again { border-color: rgba(0, 209, 255, 0.4); }
-.quick-play .qp-map { color: var(--text) !important; opacity: 0.85; }
-/* The match's size ("12v12 · 24 players"; T02). */
-.quick-play .qp-size { color: var(--cyan) !important; font-weight: 600 !important; }
-.quick-play .qp-pick-icon { font-size: 26px; line-height: 28px; color: var(--cyan); }
-/* Solid over the menu (the featured map's words and the hero showed through). */
-.quick-play, .quick-play.panel { background: rgb(14, 20, 33); }
-/* A phone upright: one choice a row (icon, name, line), every one reachable. */
-@media (max-width: 520px) {
-  .quick-play .qp-modes { grid-template-columns: 1fr; gap: 6px; }
-  .quick-play .qp-mode { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; align-items: center; padding: 8px 12px; }
-  .quick-play .qp-mode > :first-child { grid-row: span 3; }
-  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) > :first-child { grid-row: span 4; }
-  .quick-play .qp-mode b { font-size: 16px; }
-  .quick-play .qp-mode small { font-size: 12px; }
-}
-.quick-play .qp-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
-.quick-play .qp-link { padding: 6px 10px; background: transparent; color: var(--muted); font-size: 12px; }
-.quick-play .qp-link:hover, .quick-play .qp-link:focus-visible { color: var(--text); outline: none; border-color: var(--cyan); }
 .card-plan { flex: none; width: 64px; height: 64px; }
 .map-card .meta { display: flex; gap: 10px; align-items: center; height: 76px; padding: 0 8px 0 12px; }
 .map-card .meta-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -1139,7 +1015,7 @@ html.touch .char-fav { font-size: 16px; }
 #pause .pause-title { margin: 0; font: italic 700 28px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
 #pause .pause-context { margin: 0; color: var(--muted); font: 600 13px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
 #pause .pause-tabs { margin: 8px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-#pause .pause-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+#pause .pause-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 2px; }
 #pause .pause-sec { display: flex; flex-direction: column; gap: 10px; }
 #pause .pause-sec[hidden] { display: none; }
 #pause .pause-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1687,8 +1563,6 @@ img.wicon.large { height: 26px; margin: 0 6px 0 0; }
 .mode-marker.edge { transform: translate(-50%, -50%); }
 .mode-marker.edge i { display: block; width: 0; height: 0; margin: 0 auto 2px; border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 14px solid currentColor; }
 
-.logo-version { margin: 2px 0 0; font: 500 12px var(--font-display); letter-spacing: 0.14em; opacity: 0.6; }
-
 /* Gunner's reticle on vehicle and turret guns: a wide ring with ticks and a centre dot; the ring fills red with heat. */
 #crosshair.gunner { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: conic-gradient(rgba(255, 70, 50, 0.55) calc(var(--heat, 0) * 1%), transparent 0); -webkit-mask: radial-gradient(circle, transparent 28px, #000 29px, #000 31px, transparent 32px); mask: radial-gradient(circle, transparent 28px, #000 29px, #000 31px, transparent 32px); }
 #crosshair.gunner::before { left: 31px; top: -6px; width: 2px; height: 76px; background: linear-gradient(var(--xh) 0 14px, transparent 14px 62px, var(--xh) 62px); }
@@ -1825,7 +1699,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 /* Options' tabs with scroll arrows (stripArrows.ts) where they run sideways (phones); a column elsewhere. */
 .opt-layout > .strip-arrows { display: contents; }
 .opt-layout > .strip-arrows > .strip-arrow { display: none; }
-.opt-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 24px; }
+.opt-body { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: 18px 28px 24px; }
 .opt-title { margin: 0 0 4px; font: italic 700 22px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); }
 .opt-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: 28px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .opt-label span { display: block; font: 700 14px var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
@@ -2023,7 +1897,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-head { flex: none; margin: 0 2px 8px; font: 600 13px var(--font-display); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-body { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--sb-cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); gap: 10px 14px; overflow: hidden; }
 /* Free-for-all and co-op: the whole list scrolls as one (columns stay aligned). */
-.sb-ffa .sb-body, .sb-coop .sb-body { overflow-y: auto; overscroll-behavior: contain; align-items: start; gap: 0 14px; }
+.sb-ffa .sb-body, .sb-coop .sb-body { overflow-y: auto; overscroll-behavior-y: contain; align-items: start; gap: 0 14px; }
 .sb-group { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .sb-group:not(.sb-col) { border-top: 3px solid var(--team, var(--cyan)); background: rgba(11, 15, 26, 0.45); }
 .sb-ghead { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 8px 3px; }
@@ -2034,7 +1908,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-join.pending { background: color-mix(in srgb, var(--team) 26%, transparent); color: var(--text); }
 .sb-join[hidden] { display: none; }
 .sb-gscore.lead::before { content: '▲ '; font-size: 0.5em; vertical-align: middle; color: var(--warning); }
-.sb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.sb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
 .sb-ffa .sb-list, .sb-coop .sb-list, .sb-ffa .sb-group, .sb-coop .sb-group { overflow: visible; }
 .sb-row { display: grid; grid-template-columns: var(--sb-tpl); align-items: center; column-gap: 6px; height: var(--sb-row); padding: 0 8px; font-size: var(--sb-font); line-height: var(--sb-row); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .sb-row > span { overflow: hidden; text-overflow: ellipsis; }
@@ -2180,7 +2054,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .bot-manager button.link { background: none; border: 0; padding: 4px 6px; color: var(--muted); text-decoration: underline; text-transform: none; letter-spacing: 0; font: 500 13px var(--font-body); }
 .bot-manager button.link:hover { color: var(--text); }
 .bot-manager .bm-note { margin: -4px 0 0; color: var(--muted); font: 500 13px var(--font-body); }
-.bot-manager .bm-table { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 3px; background: rgba(5, 9, 18, 0.55); }
+.bot-manager .bm-table { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior-y: contain; border: 1px solid var(--line); border-radius: 3px; background: rgba(5, 9, 18, 0.55); }
 .bot-manager .bm-row { display: grid; grid-template-columns: 26px 150px minmax(110px, 1fr) 92px 96px 110px 128px; align-items: center; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
 .bot-manager .bm-row.teams { grid-template-columns: 26px 150px minmax(110px, 1fr) 92px 96px 112px 110px 128px; }
 .bot-manager .bm-row:focus-within { background: rgba(0, 209, 255, 0.06); }
@@ -2203,7 +2077,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .bot-manager .bm-pick-wrap { position: absolute; left: 16px; right: 16px; z-index: 2; display: flex; flex-direction: column; gap: 6px; max-height: 330px; padding: 10px; background: var(--slate); border: 1px solid rgba(0, 209, 255, 0.5); border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
 .bot-manager .bm-pick-head { display: flex; align-items: baseline; gap: 10px; }
 .bot-manager .bm-pick-head small { color: var(--muted); }
-.bot-manager .bm-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.bot-manager .bm-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior-y: contain; }
 .bot-manager .bm-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; text-transform: none; letter-spacing: 0; font: 500 11px var(--font-body); background: var(--surface-1); }
 .bot-manager .bm-tile .bm-face { width: 60px; height: 60px; }
 .bot-manager .bm-tile.on { border-color: var(--cyan); background: rgba(0, 209, 255, 0.14); }
@@ -2329,7 +2203,9 @@ html.touch { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 /* No double-tap zoom anywhere (touch-action isn't inherited, and Safari zooms where it's missing); every element's own
    touch-action wins over this (:where has no weight): the controls' none, the lists' scrolling. phone.ts does the rest. */
 :where(html.touch) :where(*) { touch-action: manipulation; }
-html.touch body { overscroll-behavior: none; }
+/* A finger pulled to the right is the browser's own way back, off the game. The page refuses it here, and no box inside may
+   have an overscroll-behavior of its own sideways: Chrome then asks neither and goes back (touchPull.test.ts). */
+html.touch, html.touch body { overscroll-behavior: none; }
 html.touch #view { touch-action: none; }
 html.touch button, html.touch select, html.touch .tab { min-height: 40px; }
 html.touch input[type='range'] { min-height: 32px; }
@@ -2618,43 +2494,7 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .bind-row { grid-template-columns: 1fr; }
   .bind-keys .key-bind { flex: 1; min-width: 0; }
 }
-/* A phone sideways (and other short windows, ~412 px tall): the home screen's buttons all fit above the footer. */
 @media (max-height: 520px) {
-  #menu .screen.home { padding: 14px 24px 56px; }
-  .logo { font-size: clamp(30px, 5vw, 44px); }
-  .logo-sub { margin-top: 4px; font-size: 11px; }
-  .featured { right: 20px; bottom: 56px; width: min(300px, 38vw); }
-  .featured-pic { height: 110px; }
-  .featured .card-plan { display: none; }
-  .featured h3 { font-size: 18px; }
-  .featured p { display: none; }
-  .profile-entry { top: 10px; right: 20px; gap: 6px; }
-  .corner-btn, html.touch .corner-btn { width: 42px; height: 42px; min-height: 0; }
-  .corner-btn svg { width: 24px; height: 24px; }
-  .player-badge .badge-pic { width: 34px; height: 34px; }
-  .player-badge .badge-name { font-size: 13px; }
-  .player-badge .badge-state { font-size: 9px; }
-  .profile-entry .cta { height: 34px; padding: 0 12px; font-size: 12px; }
-  .quick-play { padding: 10px 12px; }
-  .quick-play h3 { font-size: 20px; }
-  .quick-play .qp-sub { margin: 4px 0 8px; font-size: 12px; }
-  .quick-play .qp-mode { padding: 10px; }
-  /* Landscape and short: every card on one row (a second row ran off a 360 px tall phone). */
-  .quick-play { width: min(720px, calc(100vw - 32px)); }
-  .quick-play .qp-modes { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-  .quick-play .qp-foot { margin-top: 8px; }
-  /* A phone sideways (360 px tall): the modes' names and maps only, the sub line gone; it scrolls if still too tall. */
-  .quick-play { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
-  .quick-play .qp-sub { display: none; }
-  .quick-play .qp-head { margin-bottom: 8px; }
-  .quick-play .qp-mode { gap: 2px; padding: 8px 10px; }
-  .quick-play .qp-mode svg { width: 22px; height: 22px; }
-  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map):not(.qp-size) { display: none; }
-  .quick-play .qp-pick-icon { font-size: 20px; line-height: 22px; }
-  .quick-play .qp-modes { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .quick-play .qp-mode b { font-size: 15px; }
-  .quick-play .qp-pick small { display: none; }
-  .quick-play .qp-foot { margin-top: 6px; }
   .menu-footer { padding: 0 20px; }
   #menu .screen.profile { padding: 10px 20px 52px; }
   .screen.profile .screen-head h2 { font-size: 22px; }
@@ -2663,17 +2503,12 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .prof-char > img { width: 64px; height: 64px; }
   .menu-footer .hintbar { display: none; }
 }
-/* Phones sideways under ~420 px tall (an S25+ at 832 × 384): the menu's last button (Options) ran under the news bar. */
-@media (max-height: 420px) {
-  #menu .screen.home { padding-top: 8px; }
-  .logo { font-size: clamp(26px, 4.4vw, 36px); }
-}
 /* No keyboard on a phone: the key hints in the pause menu and footer say nothing there. */
 html.touch .menu-footer .hintbar, html.touch .pause-foot .hint { display: none; }
 /* The pause menu's foot is buttons (Resume, Tabs, Fullscreen): on a phone they keep their words, not the key caps. */
 html.touch #pause-hints kbd { display: none; }
-/* So off the main menu (no news there) a phone has no bottom bar at all: Back is at the top of every screen. */
-html.touch .menu-footer:not([data-screen='home']) { display: none; }
+/* A phone has no bottom bar at all: Back is at the top of every screen. */
+html.touch .menu-footer { display: none; }
 html.touch #menu .screen.profile { padding-bottom: 14px; }
 
 /* Touch, while watching (dead or spectating): previous / next player, camera, Join. */
@@ -2965,100 +2800,8 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #ed-palette .locked > :not(.lock-badge) { opacity: 0.45; filter: grayscale(1); }
 #ed-palette .locked .lock-badge { left: 2px; right: 2px; bottom: 2px; padding: 1px 3px; font-size: 9px; }
 
-/* A first launch's line (firstLaunch.ts): small, steady, under the menu's entries; never a flash. */
-.setup-note { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 6px 8px 6px 12px; background: rgba(11, 15, 26, 0.86); border: 1px solid var(--line); border-left: 3px solid var(--cyan); font-size: 13px; color: var(--text); }
-.setup-note span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.setup-note button { flex: none; min-height: 28px; padding: 2px 8px; font-size: 12px; background: transparent; border: 1px solid var(--line); color: var(--text); }
-.setup-note .setup-note-close { min-width: 28px; }
-/* The first visit: the tutorial offered once on the same line (P1), Tutorial · 2 min (primary) and Not now. */
-.setup-note .first-run { display: flex; gap: 6px; flex: none; }
-.setup-note .first-run button.primary { background: var(--cyan); color: #06121b; border-color: transparent; }
-.setup-note.with-offer { border-left-color: var(--orange); }
-/* Under the menu's entries on the left, clear of the featured map on the right. */
-@media (min-width: 521px) and (min-height: 521px) {
-  .setup-note { left: 44px; transform: none; bottom: 56px; max-width: calc(100% - min(360px, 40vw) - 112px); }
-}
-/* A phone upright: the line along the bottom, wrapping, its buttons a row under the words. */
-@media (max-width: 520px) and (orientation: portrait) {
-  .setup-note { left: 16px; right: 16px; transform: none; flex-wrap: wrap; max-width: none; background: rgba(14, 20, 33, 0.97); }
-  .setup-note span.setup-note-text { white-space: normal; flex-basis: 100%; }
-  .setup-note button { min-height: 36px; }
-}
-/* A short screen (a phone sideways): under the menu's entries on the left, clear of the featured map. */
-@media (max-height: 520px) {
-  .setup-note { left: calc(16px + env(safe-area-inset-left)); transform: none; bottom: 44px; max-width: min(340px, 46vw); padding: 4px 6px 4px 10px; gap: 6px; font-size: 11px; }
-  .setup-note span { white-space: normal; }
-  .setup-note button { min-height: 26px; padding: 2px 6px; font-size: 10px; }
-}
 
 
-/* The main menu's Make and Collect groups: quieter entries under the ways to play. */
-.nav button.minor { font-size: 16px; padding: 8px 16px; background: rgba(11, 15, 26, 0.55); }
-.nav-make .nav-items, .nav-collect .nav-items { gap: 5px; }
-/* The highlighted one keeps the highlight: the quieter background above outranked `.on`'s, leaving its dark text on dark (fix batch 2026-12-01). */
-.nav button.minor.on, .nav button.minor:focus-visible { background: linear-gradient(90deg, var(--cyan), rgba(0, 209, 255, 0.55)); }
-/* A short window (521-760 px, a laptop browser): the groups closer together, so Collect stays above the footer bar. */
-@media (max-height: 760px) and (min-height: 521px) {
-  .nav { margin-top: 10px; gap: 8px; }
-  .nav-group { gap: 4px; }
-  .nav-items { gap: 5px; }
-  .nav button { padding-top: 5px; padding-bottom: 5px; }
-  .nav button.minor { padding-top: 5px; padding-bottom: 5px; }
-}
-/* (Five ways to play since Split screen, 2026-12-12: Characters and Armory share a row, so the first visit's line
-   still fits under the menu.) */
-@media (max-height: 760px) and (min-height: 621px) {
-  .nav-collect .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-  .nav-collect .nav-items button.minor { font-size: 13px; letter-spacing: 0.03em; padding-left: 10px; padding-right: 6px; white-space: nowrap; }
-}
-@media (max-height: 620px) and (min-height: 521px) {
-  .nav { margin-top: 8px; gap: 6px; }
-  .nav-items { gap: 3px; }
-  .nav button { padding-top: 5px; padding-bottom: 5px; }
-  .nav button.minor { padding-top: 3px; padding-bottom: 3px; }
-  .nav #nav-go { font-size: 20px; padding-top: 6px; padding-bottom: 6px; }
-}
-/* Short windows (a small laptop browser, a phone held sideways): Make and Collect side by side on one row under Play
-   (MapMaker | Characters, Armory), a smaller logo, and the tutorial's offer in the featured map's place. */
-@media (max-height: 620px) {
-  .nav { display: grid; grid-template-columns: 1fr 2fr; gap: 6px 4px; }
-  .nav-play { grid-column: 1 / -1; }
-  .nav-collect .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .nav button.minor, html.touch .nav button.minor { justify-content: center; font-size: 13px; letter-spacing: 0.02em; padding: 4px 4px; min-height: 30px; clip-path: none; }
-  .nav button.minor::before { display: none; }
-}
-@media (max-height: 620px) and (min-height: 521px) {
-  .logo { font-size: clamp(40px, 5vw, 60px); }
-  .logo-sub { margin-top: 4px; font-size: 12px; }
-}
-/* Shorter (a phone held sideways): Play's five in two columns as well, so every entry fits above the bottom bar. */
-@media (max-height: 520px) {
-  .nav { margin-top: 10px; width: min(360px, 46vw); }
-  .nav-group { gap: 3px; }
-  .nav-head { font-size: 9px; letter-spacing: 0.2em; }
-  .nav-play .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .nav-play .nav-items #nav-go { grid-column: auto; }
-  .nav button, html.touch .nav button { min-height: 34px; font-size: 14px; letter-spacing: 0.04em; padding: 4px 10px; gap: 8px; }
-  .nav button.minor, html.touch .nav button.minor { font-size: 12px; }
-  /* (Half a row beside Story; the lines under the entries stay, smaller.) */
-  .nav #nav-go { font-size: inherit; padding-top: 4px; padding-bottom: 4px; }
-  .nav button .nav-line { padding-left: 15px; font-size: 10px; }
-}
-@media (max-height: 420px) {
-  .nav { margin-top: 6px; }
-  .nav button, html.touch .nav button { min-height: 32px; }
-  .nav button.minor, html.touch .nav button.minor { min-height: 30px; }
-}
-/* A phone upright: the logo under the corner's buttons, Make and Collect on one row, and the tutorial's offer a solid
-   card along the bottom (Not now and it's gone). */
-@media (max-width: 520px) and (orientation: portrait) {
-  #menu .screen.home { padding-top: 84px; }
-  .nav { display: grid; grid-template-columns: 1fr 2fr; gap: 12px 4px; margin-top: 24px; }
-  .nav-play { grid-column: 1 / -1; }
-  .nav-collect .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .nav button.minor, html.touch .nav button.minor { justify-content: center; font-size: 13px; letter-spacing: 0.02em; padding: 4px 4px; clip-path: none; }
-  .nav button.minor::before { display: none; }
-}
 
 /* Split screen (docs/SPLIT_SCREEN.md): each player's HUD lives in their view's box. A further seat's HUD is a copy of
    the page's; what the screen shows once for everyone (the score bar, the board, loading, the map) stays in the first. */
@@ -3587,20 +3330,9 @@ html.touch.tc-left #hud.hud-side.hud-seat > .seat-role { max-width: 87px; paddin
 .couch-pick-name { min-height: 1.2em; font: 600 15px/1.2 var(--font-display); }
 .couch-line .couch-change { padding: 0; border: 0; background: none; color: var(--cyan); text-transform: none; letter-spacing: 0; font: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 640px) { .couch-grid { grid-template-columns: 1fr; } .couch-card { min-height: 0; } }
-/* Front-end polish (1), phones (the player's menus, 2026-12-10). Upright: the tagline on one line, the menu's buttons
-   solid over the character, the featured map in the column under the menu (it was hidden), titles on one line beside
-   Back. */
+/* Phones upright (the player's menus, 2026-12-10): titles on one line beside Back. */
 @media (max-width: 520px) and (orientation: portrait) {
-  .logo-sub { font-size: 11px; letter-spacing: 0.2em; white-space: nowrap; }
-  .nav button { background: rgba(11, 15, 26, 0.95); }
-  .home:not(.picking) .nav button.on, .home:not(.picking) .nav button:focus-visible { background: linear-gradient(90deg, var(--cyan), #0a8fb0); }
   #menu .screen-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .home .featured { display: flex; position: static; width: auto; margin: 14px 0 0; }
-  /* (Not while the first visit's line is up: it sits where the card would.) */
-  #menu:has(#setup-note) .home .featured { display: none; }
-  .home .featured .featured-pic { height: 120px; }
-  /* Its buttons are below the fold here: the page scrolls to them. */
-  #menu .screen.home { overflow: hidden auto; }
   /* (No room for the key hints; a touch screen never has them.) */
   .menu-footer .hintbar { display: none; }
   #menu .screen-head h2 { white-space: nowrap; font-size: clamp(18px, 6.2vw, 26px); }
