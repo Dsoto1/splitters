@@ -320,6 +320,7 @@ import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
+import { grazeOf, lineClear } from '../audio/nearMiss.ts';
 import { Surroundings } from '../audio/surroundings.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
@@ -1689,6 +1690,10 @@ export class GameSession {
     // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
     this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
     this.sfx.outsideAt = (at) => this.surroundings.at(at, performance.now());
+    // Near misses (audio/nearMiss.ts): whether the level lets a round come as far as somebody's head, and how flat one struck.
+    const level = (from: Vec3, dir: Vec3, max: number) => this.view.raycastLevel(from, dir, max);
+    this.sfx.clearLine = (from, to) => lineClear(level, from, to);
+    this.sfx.grazeAt = (from, to) => grazeOf(level, from, to);
     this.opts.audio.roomEcho = (_id, at) => {
       if (!at) return this.listenerRoom.size;
       // (Near the ear that hears it: on a shared screen, the nearest local player's.)

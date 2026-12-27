@@ -261,19 +261,19 @@ describe("the second player's own sounds play centred", () => {
     expect(played).toEqual([]);
   });
 
-  it('a round whizzes by either local player\'s head, never by the head of whoever fired it', () => {
+  it('a round goes by either local player\'s head, never by the head of whoever fired it', () => {
     const { played, sfx } = heard();
     const poses = () => [pose(0, 0, 0), pose(5, 50, 0)];
     // Someone's round passes the second player's head (their eye: 1.6 m up) on its way.
     const eye = 1.6;
     sfx.event(shot(7, null, [50.5, eye, -20], [50.5, eye, 30]), poses, 0);
-    expect(played.find((p) => p.id === 'bullet.flyby')?.opts.at).toMatchObject({ x: 50.5 });
-    // The second player's own rounds don't whizz by themselves, but do by the first player.
+    expect(played.find((p) => p.id === 'bullet.crack')?.opts.at).toMatchObject({ x: 50.5 });
+    // The second player's own rounds don't crack past themselves, but do past the first player.
     played.length = 0;
     sfx.event(shot(5, null, [50, eye, 0.3], [50, eye, 30]), poses, 0);
-    expect(played.some((p) => p.id === 'bullet.flyby')).toBe(false);
-    sfx.event(shot(5, null, [-20, eye, 0.5], [30, eye, 0.5]), poses, 0);
-    expect(played.find((p) => p.id === 'bullet.flyby')?.opts.at).toMatchObject({ z: 0.5 });
+    expect(played.some((p) => p.id === 'bullet.crack')).toBe(false);
+    sfx.event(shot(5, null, [-20, eye, 0.5], [30, eye, 0.5]), poses, 100);
+    expect(played.find((p) => p.id === 'bullet.crack')?.opts.at).toMatchObject({ z: 0.5 });
   });
 
   it('reloads, the empty click and the heartbeat are their own; once they leave, they are someone else again', () => {

@@ -1,4 +1,4 @@
-import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, weaponByCode } from '@tiletrigger/shared';
+import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, STANCES, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, weaponByCode } from '@tiletrigger/shared';
 import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
@@ -11,6 +11,7 @@ import { activeSoundIds } from './loopAudio.ts';
 import { shieldWearSound } from './shieldWear.ts';
 import { ExplosionVoice } from '../audio/explosionLayers.ts';
 import { FAR_TAKE_IDS, FarShots, farGunFor } from '../audio/farShots.ts';
+import { NearMiss, type Head } from '../audio/nearMiss.ts';
 import type { Outside } from '../audio/surroundings.ts';
 import { smallSplash, splashSpecOf } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
@@ -134,27 +135,6 @@ const tuple = (p: readonly number[]): Vec3 => ({ x: p[0]!, y: p[1]!, z: p[2]! })
  */
 /** How often an arc sentry's locked arc is heard (ms): its hits come ten a second. */
 const ARC_SOUND_MS = 300;
-
-/** A round passing within this of your head (metres) whizzes by. */
-const FLYBY_NEAR = 1.6;
-/** ...and only once it is this far from the gun (the report covers a round that close). */
-const FLYBY_FROM_GUN = 4;
-
-/**
- * Where a round from `from` to `to` passes closest to `ear`, when that is near enough to whizz by (FLYBY_NEAR) and far
- * enough from the gun (FLYBY_FROM_GUN) and short of where it struck; else null.
- */
-export function flybyPoint(from: Vec3, to: Vec3, ear: Vec3): Vec3 | null {
-  const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
-  const len2 = dx * dx + dy * dy + dz * dz;
-  if (len2 < 1e-6) return null;
-  const t = ((ear.x - from.x) * dx + (ear.y - from.y) * dy + (ear.z - from.z) * dz) / len2;
-  if (t <= 0 || t >= 1) return null;
-  const p = { x: from.x + dx * t, y: from.y + dy * t, z: from.z + dz * t };
-  if (Math.hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z) > FLYBY_NEAR) return null;
-  if (Math.sqrt(len2) * t < FLYBY_FROM_GUN) return null;
-  return p;
-}
 
 /**
  * One local player's own sounds' memory (steps and landings, reload and weapon cues, dry fire, kills in a row): the
@@ -304,8 +284,17 @@ export class SessionAudio {
   /** What a gun outdoors at `at` echoes off: a street's house fronts, hills, or nothing (audio/surroundings.ts, from the view's level). */
   outsideAt: (at: Vec3) => Outside = () => 'open';
 
+  /** Whether the level leaves the straight line between two places free (a round still in the air on its way past somebody). */
+  clearLine: (from: Vec3, to: Vec3) => boolean = () => true;
+
+  /** How flat a round from `from` struck the level at `to`: 0 straight on, 1 along the surface (a ricochet's odds). */
+  grazeAt: (from: Vec3, to: Vec3) => number = () => 0.5;
+
   /** Everyone else's gunfire: as late, as dull and as far off as they are (audio/farShots.ts). */
   private readonly far: FarShots;
+  /** Rounds going by a head on this screen, or landing close to it (audio/nearMiss.ts), and those heads (kept, filled in for each shot). */
+  private readonly near: NearMiss;
+  private readonly heads: Head[] = [];
   /** Layered explosions (audio/explosionLayers.ts): picks each blast's recordings. */
   private readonly boom = new ExplosionVoice();
   /** Small splashes heard per shooter, a stream's merged. */
@@ -324,6 +313,7 @@ export class SessionAudio {
     // tell them; with one player they are the listener's, as ever.)
     this.mine = new OwnSounds(localSlot, () => (this.seats.length ? this.myHead() : undefined));
     this.far = new FarShots(audio, (at) => this.roomAt(at), (at) => this.outsideAt(at));
+    this.near = new NearMiss(audio, (from, to) => this.clearLine(from, to), (from, to) => this.grazeAt(from, to));
     this.wind = new WindAudio({ play: (id, o) => audio.play(id as SoundId, o), loop: (id, o) => (typeof audio.loop === 'function' ? audio.loop(id, o) : null) });
     this.announcer = new Announcer(this.voiceOut, localSlot);
     // Its lines load once the game's sounds are in, when the page is idle (never on the match's way in).
@@ -378,6 +368,7 @@ export class SessionAudio {
   /** A new match (or rejoining): every announcer on the screen forgets the last one's counts, and its gunfire is over. */
   resetAnnouncers(): void {
     this.far.clear();
+    this.near.clearAll();
     this.announcer.reset();
     for (const s of this.seats) s.announcer?.reset();
   }
@@ -389,6 +380,7 @@ export class SessionAudio {
 
   setMap(doc: MapDocument): void {
     this.far.clear();
+    this.near.clearAll();
     this.audio.prepareOutside?.();
     this.entities = doc.entities;
     this.doc = doc;
@@ -717,15 +709,15 @@ export class SessionAudio {
         const mine = !!shooter;
         // (Own shots already played from prediction.)
         if (!mine) this.report(ev, now);
-        // A round that passes close by your head (not yours, not one that hit you) whizzes past: one per shot.
+        const def = getWeapon(ev.w);
+        // A round that goes close by your head (not yours, not one that hit you) cracks or whizzes past: one per shot.
         // (A shared screen: by any local player's head but the shooter's own.)
-        const by = this.whizz(ev, me, poseOf);
-        if (by) this.audio.play('bullet.flyby', { at: by });
+        const heads = this.headsNow(poses(), me);
+        this.near.shot(ev, def, this.heads, heads, now);
         let impacts = 0;
         // The weapon's own hit sound (none unless picked), on top of the surface's.
         const ownHit = impactSoundOf(ev.w);
         // Bodies: one meaty hit per victim (a shotgun blast is one big hit, not nine little ones), heavier for big damage.
-        const def = getWeapon(ev.w);
         const perVictim = new Map<number, { at: Tuple3; pellets: number; head: boolean }>();
         ev.to.forEach((to, i) => {
           // Rounds still in the air sound where they land (their impact event).
@@ -739,7 +731,10 @@ export class SessionAudio {
           if (impacts >= MAX_IMPACTS_PER_SHOT) return;
           impacts++;
           const sound = this.worldImpact(tuple(ev.from), tuple(to));
-          if (sound) this.audio.play(sound, { at: tuple(to) });
+          if (sound) {
+            this.audio.play(sound, { at: tuple(to) });
+            this.near.landed(sound, ev.s, ev.from, to, def, this.heads, heads, now, !!ev.alt);
+          }
           if (ownHit) this.audio.play(ownHit, { at: tuple(to) });
         });
         for (const [victim, v] of perVictim) {
@@ -764,7 +759,10 @@ export class SessionAudio {
           this.audio.play('impact.thud', { at, gain: 0.8, ...struck?.from() });
         } else {
           const sound = this.worldImpact(tuple(ev.from), tuple(ev.to));
-          if (sound) this.audio.play(sound, { at: tuple(ev.to) });
+          if (sound) {
+            this.audio.play(sound, { at: tuple(ev.to) });
+            this.near.landed(sound, ev.s, ev.from, ev.to, def, this.heads, this.headsNow(poses(), me), now);
+          }
           const ownHit = impactSoundOf(ev.w);
           if (ownHit) this.audio.play(ownHit, { at: tuple(ev.to) });
         }
@@ -1135,23 +1133,21 @@ export class SessionAudio {
     this.far.shot(now);
   }
 
-  /**
-   * Where a shot's round whizzes by a head on this screen (flybyPoint): yours, or on a shared screen any local
-   * player's, but never the shooter's own, nor a round that hit them. The first found: one whizz a shot.
-   */
-  private whizz(ev: Extract<GameEvent, { e: 'shot' }>, me: number, poseOf: (slot: number) => Vec3 | undefined): Vec3 | null {
-    const heads = this.seats.length ? [me, ...this.seats.map((s) => s.slot())] : [me];
-    for (const slot of heads) {
-      if (slot === ev.s || (slot < 0 && slot !== me)) continue;
-      const ear = poseOf(slot);
-      if (!ear) continue;
-      for (let i = 0; i < ev.to.length; i++) {
-        if (ev.hit[i] === slot) continue;
-        const by = flybyPoint(tuple(ev.from), tuple(ev.to[i]!), ear);
-        if (by) return by;
-      }
+  /** The heads on this screen, alive, into `heads`: yours, and on a shared one every local player's; how many. */
+  private headsNow(poses: readonly RemotePose[], me: number): number {
+    let n = 0;
+    for (let i = 0; i < poses.length; i++) {
+      const p = poses[i]!;
+      if (!p.alive || !this.localOf(p.slot, me)) continue;
+      const h = (this.heads[n] ??= { slot: 0, x: 0, y: 0, z: 0, feet: 0 });
+      n++;
+      h.slot = p.slot;
+      h.x = p.x;
+      h.y = p.y + STANCES[p.stance === 1 || p.stance === 2 ? p.stance : 0].eye;
+      h.z = p.z;
+      h.feet = p.y;
     }
-    return null;
+    return n;
   }
 
   /**

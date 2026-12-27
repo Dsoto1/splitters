@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
+- Rounds that only just miss you crack past your head (rifles, snipers, machine guns) or whizz by (pistols, SMGs, shotguns), louder the closer they come, and one that lands beside you snaps, thuds or sings off. Sound captions call all of them "Shots nearby".
 - The box that says who downed you goes away when you are back in play even if you went down and came back while the game was behind another tab or window (before, it could stay up for the whole next life).
 - A map marked Experimental keeps its one card in the map lists when the owner publishes a new version of it; before, a second card for the same map stood beside it.
 - MapMaker: a room that joins the structure you are editing in place to a building beside it goes into that structure every time; before, your copy could vanish into the other building.
