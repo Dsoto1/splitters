@@ -6,9 +6,10 @@
       "id": "kit.lamp.post_banner",
       "displayName": "Lamp Post with Banner",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 4): a black lamp post 4.5 m tall, a lantern head, an arm at 3.3 m reaching +x with a banner of two colours and a chevron (plain colours, no mark). Collides as the post only."
+        "1": "First version (St. Jasper's step 4): a black lamp post 4.5 m tall, a lantern head, an arm at 3.3 m reaching +x with a banner of two colours and a chevron (plain colours, no mark). Collides as the post only.",
+        "2": "Its lantern's glass shines from dusk to dawn (`panes`; CAMPUS-LAMPS, 27 December 2026), as the street lamps' does; from far off the lantern has its own shape. Look only."
       },
       "size": [
         1.6,
@@ -18,6 +19,7 @@
       "bounds": "within",
       "surface": "metal",
       "detail": "painted_metal",
+      "panes": "#ffbf78",
       "generator": {
         "kind": "bannerpost",
         "base": 0.6,

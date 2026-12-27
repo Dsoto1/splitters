@@ -361,9 +361,10 @@
       "id": "kit.wall.pier_lamp",
       "displayName": "Fieldstone Gate Pier with Lamp",
       "category": "Fences & Walls",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 4): the Fieldstone Gate Pier with a round globe in an iron cage on its cap, 2.6 m to the finial. Nothing in it glows: stand a light by the globe. Collides as the pier and a box round the lamp."
+        "1": "First version (St. Jasper's step 4): the Fieldstone Gate Pier with a round globe in an iron cage on its cap, 2.6 m to the finial. Nothing in it glows: stand a light by the globe. Collides as the pier and a box round the lamp.",
+        "2": "The globe shines from dusk to dawn (`panes`; CAMPUS-LAMPS, 27 December 2026), as the street lamps' glass does. Look only."
       },
       "size": [
         1,
@@ -373,6 +374,7 @@
       "bounds": "within",
       "surface": "stone",
       "detail": "stone",
+      "panes": "#ffbf78",
       "generator": {
         "kind": "pier",
         "pier": 1.6,

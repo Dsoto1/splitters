@@ -41,6 +41,8 @@ How it works is in docs/LOOK.md ("Lamps' glass") and docs/CONTENT_PIPELINE.md ("
 - **Reduce flashing.** Nothing blinks: a test plays an hour round dusk and finds no step larger than its share of the six seconds, and no change after. It is the same moment as the outdoor lamps, which the flicker check already has (`dusk`, flow `flashing11`).
 - **It costs one material for all lamps**, whatever their paint, also when a lamp's file comes later than the others.
 
+**Two older lamps of ours shine the same way** since 27 December 2026 (the lead's yes, 07:59 UTC): the Lamp Post with Banner and the globe of the Fieldstone Gate Pier with Lamp. Size, collision and the look by day are as before, but for the panes' slightly brighter middle. From far off (past 70 and 60 m) both have a lantern of their own now, where the banner lamp was a bare post and the globe part of a rough block; without it they would go dark there. The globe has stone's finish, so it is a second material. **On other maps nothing changes:** only St. Jasper's has these two pieces, eight banner lamps (ten with steps 86 and 87) and two globes.
+
 ## 4. The pictures
 
 - [The three lamps](2026-12-27-campus-lamps/sheet-lamps.jpg), old against new at noon, dusk and night, on High.
