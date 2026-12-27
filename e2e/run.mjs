@@ -11507,12 +11507,13 @@ async function editorSetPieceChecks(browser) {
     return g && { ok: g.ok, reason: g.reason, blocked: g.blocked, at: [g.placement.x, g.placement.y, g.placement.z], rotation: g.placement.rotation, mirror: g.placement.mirror, pack: g.placement.pack ?? null, shown: !!node?.isEnabled() && meshes.length > 0, seeThrough: meshes.length > 0 && meshes.every((m) => m.visibility < 1 && !m.isPickable), tip: document.getElementById('ed-tip').className, tipText: document.getElementById('ed-tip').textContent };
   });
 
-  // The tab: every shipped piece, grouped by family, pictured from the set pieces' atlas; search finds them by name.
+  // The tab: every shipped piece but the prop groups, grouped by family, pictured from the set pieces' atlas; search finds them by name.
   await page.click('#ed-pal-tabs [data-pane="setpieces"]');
   await page.waitForFunction(() => document.querySelector('#ed-setpieces .thumb.atlas .spr'), null, { timeout: T(30000) }).catch(() => {});
   const tab = await page.evaluate(() => ({
     cards: document.querySelectorAll('#ed-setpieces .sp-btn[data-tool^="setpiece:setpiece."]').length,
-    shipped: window.__editor.setPieceLib.pieces.size,
+    // (The prop groups have their cards in Dress → Props: editorPropGroupChecks.)
+    shipped: [...window.__editor.setPieceLib.pieces.values()].filter((d) => d.family !== 'groups').length,
     groups: [...document.querySelectorAll('#ed-setpieces .ed-group .ttl')].map((t) => t.textContent),
     atlas: document.querySelector('#ed-setpieces .thumb.atlas')?.dataset.atlas,
   }));
