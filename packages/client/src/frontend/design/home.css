@@ -6,7 +6,7 @@
 /* ---- the painting, and the shade that carries the words: from the left, from the top, from the foot (`--x`: where the page's own left edge is) */
 #menu .tt-design .h-page { --x: max(0px, 50% - var(--u) * 800); background: var(--d-navy); }
 #menu .tt-design .h-page::before { content: none; }
-#menu .tt-design .h-page > .h-art { position: absolute; inset: 0 0 calc(var(--u) * 64); overflow: hidden; }
+#menu .tt-design .h-page > .h-art { position: absolute; inset: 0 0 calc(var(--u) * 64 + env(safe-area-inset-bottom)); overflow: hidden; }
 #menu .tt-design .h-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: min(50%, var(--h-right)) 7.6%; }
 /* (The painting far enough left for the whole face to be in the window: its end, --h-face in % of the painting, at the window's right edge.) */
 #menu .tt-design .h-art { --h-right: calc(var(--h-face) * 1% + (100 - var(--h-face)) * 1vw); }
