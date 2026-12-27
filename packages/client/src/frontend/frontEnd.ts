@@ -156,7 +156,7 @@ import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import type { CollectionPage } from './design/collection.ts';
-import { CHARACTER_ART } from './design/characterArt.generated.ts';
+import { HOME_ART } from './design/homeArt.generated.ts';
 import { home, type DirectMatch, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
 import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, openWindow, playerButton, sign, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
@@ -1227,9 +1227,9 @@ export class FrontEnd {
 
   /** The painting Home stands on: the one of the character you play as, where they have one, else Balam's. */
   homeArt(): { src: string; name: string; face: number; beside?: boolean } {
-    const face = CHARACTER_ART[this.look] ? this.look : HOME_LOOK;
-    const art = CHARACTER_ART[face]!;
-    return { src: `${import.meta.env.BASE_URL}art/characters/${art.backdrop}`, name: this.lookName(face), face: art.face, beside: art.beside };
+    const look = HOME_ART[this.look] ? this.look : HOME_LOOK;
+    const { v, face, beside } = HOME_ART[look]!;
+    return { src: `${import.meta.env.BASE_URL}art/characters/${look}.webp?v=${v}`, name: this.lookName(look), face, beside };
   }
 
   private home(): HTMLElement {

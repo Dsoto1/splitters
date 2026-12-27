@@ -135,11 +135,11 @@ const CONTENT_LEDGERS = /^content\/(provenance|meshy\.lock)\.json$/;
 /** Whether a path is a character's own file (CHARACTER_MANIFEST, CHARACTER_BUILT). */
 export const isCharacterPath = (p) => CHARACTER_MANIFEST.test(p) || CHARACTER_BUILT.test(p);
 /**
- * The painted characters (tools/content/character-art.mjs): their crops, the pictures made from them and the table of
- * those. Only the Characters page shows them, so a new painting runs the flows that go through its portraits; the
+ * The painted characters (tools/content/character-art.mjs): their crops, the pictures made from them and the two tables
+ * of those. Only the Characters page shows them, so a new painting runs the flows that go through its portraits; the
  * provenance list, which such a change always writes to as well, counts as part of it (as with a character above).
  */
-const CHARACTER_ART = /^content\/character-art(\.lock)?\.json$|^packages\/client\/(public\/art\/characters\/|src\/frontend\/design\/characterArt\.generated\.ts$)/;
+const CHARACTER_ART = /^content\/character-art(\.lock)?\.json$|^packages\/client\/(public\/art\/characters\/|src\/frontend\/design\/(home|character)Art\.generated\.ts$)/;
 /** The flows that go through the Characters page (`characters` stands one figure on it, for their legs alone). */
 const CHARACTERS_PAGE_FLOWS = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson'];
 

@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_ART } from '../../../packages/client/src/frontend/design/characterArt.generated.ts';
+import { HOME_ART } from '../../../packages/client/src/frontend/design/homeArt.generated.ts';
 import { SHIPPED_PORTRAITS } from '../../../packages/client/src/frontend/portraitIndex.ts';
-import { BOXES, QUALITY, artProblems, cropOf, fileOf, makePictures, renderTable, shown } from '../character-art.mjs';
+import { BOXES, QUALITY, artProblems, cropOf, fileOf, makePictures, renderTables, shown } from '../character-art.mjs';
 import { readManifests } from '../character-manifests.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -25,8 +26,8 @@ describe('the painted characters', () => {
     // (By hand-off: Balam, left of the first five; Ziggy and his ten variants; everyone else, the other four's second versions among them.)
     expect(Object.keys(manifest.packs).map((pack) => looks.filter((l) => manifest.looks[l].pack === pack).length)).toEqual([1, 11, 214]);
     expect(artProblems(manifest, lock, readManifests())).toEqual([]);
-    expect(Object.keys(CHARACTER_ART).sort()).toEqual([...looks].sort());
-    expect(readFileSync(join(ROOT, 'packages/client/src/frontend/design/characterArt.generated.ts'), 'utf8')).toBe(renderTable(manifest, lock));
+    for (const table of [HOME_ART, CHARACTER_ART]) expect(Object.keys(table).sort()).toEqual([...looks].sort());
+    for (const [file, text] of Object.entries(renderTables(manifest, lock))) expect(readFileSync(join(ROOT, 'packages/client/src/frontend/design', file), 'utf8'), file).toBe(text);
   });
 
   it('that are held back say why, and keep their portrait', () => {
@@ -151,7 +152,7 @@ describe('a hand-off', () => {
     const manifest = { packs: { one: {} }, pictures: { backdrop: { width: 640, maxBytes: 90000 }, tile }, looks: { 'core.new': art, 'core.later': { ...art, held: 'why it waits' } } };
     const files = await makePictures(manifest, { files: [] }, folder, folder, (look) => look);
     expect(files.map((f) => f.file)).toEqual([fileOf('core.new', 'backdrop'), fileOf('core.new', 'tile')]);
-    expect(renderTable(manifest, { files })).not.toContain('core.later');
+    expect(Object.values(renderTables(manifest, { files })).join()).not.toContain('core.later');
     const who = ['core.new', 'core.later'].map((look) => ({ look, use: 'player' }));
     expect(artProblems(manifest, { files }, who)).toEqual([]);
     // (Taken back after its pictures were made: they go.)
