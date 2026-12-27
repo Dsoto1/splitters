@@ -28,3 +28,5 @@ Trees and bushes have a limit of their own (1,137 of 4,000 with the west door's)
 ## Looked at
 
 Nine places before and after, 15:00: [High](planting-high.jpg), and one on [Low](two-wishes-low.jpg).
+
+**The dark patch in the first sheet** (straight edges, on the lawn under the first group's big oak, seen from 118 m up) came from the picture tool; no player can see it. The engine splits the sun's shadows, 120 m of them, once, as shares of the camera's near and far planes. The game's cameras look 4,000 m far. The tool gave its camera 2,000 m, so every shadow box reached half as far as the light looked, and past about 70 m the edge of the last one was smeared over the ground. With the game's own 4,000 m the same picture is right (`page-camera.js`). All nine pairs were taken again that way, the first from 100 m, so that nothing in it lies past the shadows' end.

@@ -1,7 +1,7 @@
 // studio.mjs <base url>: one browser that photographs a map from fixed places. STUDIO=<folder> holds request-1.json, request-2.json …:
 // { "map": <map file>, "out": <picture folder>, "hour": 15, "w": 1200, "h": 675, "views": [{ "name", "eye": [x,y,z], "at": [x,y,z], "fov": 1.0 }] }.
 // It takes them in order and waits for the next; a file named "stop" ends it when the next request isn't there. A request for the map
-// that is open keeps the page ("fresh": true loads it again). GRAPHICS=high|low. A view may hold "probe": a line of JavaScript, run in the page after the picture; its result is printed.
+// that is open keeps the page ("fresh": true loads it again). GRAPHICS=high|low. "query": "&perfoff=shadowcache" adds a switch to the page's address. A view may hold "probe": a line of JavaScript, run in the page after the picture; its result is printed.
 import { readFileSync, mkdirSync, existsSync, writeFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright');
@@ -25,11 +25,11 @@ for (let n = Number(process.env.START ?? 1); ; n++) {
   await new Promise((r) => setTimeout(r, 200)); const q = JSON.parse(src(f)); const t0 = Date.now(), el = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s';
   mkdirSync(q.out, { recursive: true });
   try {
-    const key = `${q.map} ${statSync(q.map).mtimeMs} ${q.hour ?? 15} ${q.w ?? 1200}x${q.h ?? 675}`;
+    const key = `${q.query ?? ''} ${q.map} ${statSync(q.map).mtimeMs} ${q.hour ?? 15} ${q.w ?? 1200}x${q.h ?? 675}`;
     if (!page || key !== open || q.fresh) {
     if (page) await page.close(); page = null; open = '';
     text = JSON.stringify(JSON.parse(src(q.map))); page = await ctx.newPage(); page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
-    await page.goto(`${base}/?offline=${id}&test=1`, { timeout: 180000 });
+    await page.goto(`${base}/?offline=${id}&test=1${q.query ?? ''}`, { timeout: 180000 });
     await page.waitForFunction(() => window.__match && window.__cs?.view?.scene && window.__cs?.local?.inventory?.size > 0, null, { timeout: 240000 });
     await page.waitForFunction(() => window.__cs.view.scene.isReady() && window.__cs.view.scene.getFrameId() > 8, null, { timeout: 200000 }).catch(() => console.log('not all ready', el()));
     await page.waitForFunction(() => window.__cs.phase() !== 'waiting', null, { timeout: 200000 }).catch(() => console.log('still waiting', el()));
