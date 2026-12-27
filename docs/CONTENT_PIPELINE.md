@@ -1812,12 +1812,12 @@ count what it stores (a placement is one entry, at most 1024).
 
 ### Painted characters (the Characters page)
 
-Sixteen looks have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
+Forty-four looks have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
 manifest, with its licence text in `assets-src/<pack>/`): Balam (`astra-character-art`, five paintings; the owner chose them on 2026-12-23), Ziggy with his ten
-variants (`astra-ziggy`; approved on 2026-12-27), and Juno, Rio, T-350 and Quartzanox (`astra-paintings`; the whole set approved on 2026-12-27): the second
-versions of these four, because the first ones all stood before Balam's moon. Astra (GPT) made them for the owner with OpenAI image generation. The paintings
-themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186, d959f46593 and dce263d574; a hand-off's branch is never
-merged). The third hand-off holds full-size WebP copies (quality 94) in place of the PNGs: they are read as they are, and the sha256 on the list is the copy's.
+variants (`astra-ziggy`; approved on 2026-12-27), and 32 of everyone else (`astra-paintings`; the whole set approved on 2026-12-27), the second versions of Juno,
+Rio, T-350 and Quartzanox among them, because the first ones all stood before Balam's moon. Astra (GPT) made them for the owner with OpenAI image generation. The
+paintings themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186, d959f46593 and dce263d574; a hand-off's branch is
+never merged). The third hand-off holds full-size WebP copies (quality 94) in place of the PNGs: they are read as they are, and the sha256 on the list is the copy's.
 Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
 - `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
@@ -1829,6 +1829,9 @@ Everyone else has their portrait, and a dim close-up of their model behind them;
   header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
   `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+- The figure stands on the right in all of them, clear of Home's list and of the grid's edge on the stage. A painting with its figure at the left gets
+  `mirror: true`: every picture made of it is turned round, and its crops are those of the turned one. Look at it at full size first, for anything that reads
+  wrong then (letters, flags, emblems); with something written on it, it can't be used so. `content:check` names a painting whose face is at the left.
 - `pnpm content:check` fails for a look that isn't in play, a crop that shows past the painting's edge, a picture made from
   another painting or crop, or one over its size.
 

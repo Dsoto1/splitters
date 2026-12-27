@@ -64,8 +64,8 @@ export interface HomeOptions {
   entries: readonly HomeEntry[];
   /** Which one is lit, kept while the menu is open. */
   kept: { at: number };
-  /** The painting behind it all, and whose it is. */
-  art: { src: string; name: string };
+  /** The painting behind it all, whose it is, and where their face ends in it (% across; a narrow window shows it at least so far); `beside`: on an upright phone the face would be under the title, so it is moved beside it. */
+  art: { src: string; name: string; face: number; beside?: boolean };
   player(): PlayerOptions;
   /** Their account: in a word, where one plays ("Playing locally") and whether it still wants something from them. */
   account(): { text: string; place: string; wants: boolean };
@@ -209,6 +209,8 @@ export function home(o: HomeOptions): HomePage {
   const star = el('p', { class: 'h-star' }, el('small', { textContent: 'Featured' }), el('b', { textContent: o.art.name }));
   star.style.setProperty('--h-letters', String(o.art.name.length));
   const art = paint(o.art.src);
+  const behind = el('div', { class: `h-art${o.art.beside ? ' h-beside' : ''}`, ariaHidden: 'true' }, art);
+  behind.style.setProperty('--h-face', String(o.art.face));
   // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
   art.addEventListener('error', () => (star.remove(), art.remove()), { once: true });
   direct.addEventListener('click', () => o.direct.act());
@@ -246,7 +248,7 @@ export function home(o: HomeOptions): HomePage {
     el(
       'div',
       { class: 'd-page h-page' },
-      el('div', { class: 'h-art', ariaHidden: 'true' }, art),
+      behind,
       el('header', { class: 'd-head h-head' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-mark' }, el('img', { src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: '' })), corner())),
       el(
         'main',

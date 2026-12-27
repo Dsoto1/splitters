@@ -21,7 +21,7 @@ const hash = (data) => createHash('sha256').update(data).digest('hex');
 describe('the painted characters', () => {
   it('are characters in play, each with a backdrop and a tile of the painting the owner chose', () => {
     // (By hand-off: Balam, left of the first five; Ziggy and his ten variants; everyone else, the other four's second versions among them.)
-    expect(Object.keys(manifest.packs).map((pack) => looks.filter((l) => manifest.looks[l].pack === pack).length)).toEqual([1, 11, 4]);
+    expect(Object.keys(manifest.packs).map((pack) => looks.filter((l) => manifest.looks[l].pack === pack).length)).toEqual([1, 11, 32]);
     expect(artProblems(manifest, lock, readManifests())).toEqual([]);
     expect(Object.keys(CHARACTER_ART).sort()).toEqual([...looks].sort());
     expect(readFileSync(join(ROOT, 'packages/client/src/frontend/design/characterArt.generated.ts'), 'utf8')).toBe(renderTable(manifest, lock));
@@ -87,6 +87,12 @@ describe('a crop', () => {
     // Too small for its box: the page would show past the painting.
     expect(say({ backdrop: [50, 50, 120] })).toEqual([expect.stringMatching(/`backdrop` reaches past the painting's edge/)]);
     expect(say({ phone: [50, 50, 99] })).toEqual([expect.stringMatching(/`phone` reaches past/)]);
+    // A face at the left, where Home has its list: the painting is to be turned round.
+    const left = { files: its.files.map((f) => (f.crop ? { ...f, crop: [10, 11.4, 335] } : f)) };
+    expect(say({ grid: [10, 11.4, 335] }, left)).toEqual([expect.stringMatching(/its face is 22 % across, under Home's list: say "mirror": true/)]);
+    // Its pictures are made anew for that, and only then right.
+    expect(say({ mirror: true })).toEqual([expect.stringMatching(/its backdrop isn't made from this painting/), expect.stringMatching(/its tile isn't made from this painting/)]);
+    expect(say({ mirror: true }, { files: its.files.map((f) => ({ ...f, mirror: true })) })).toEqual([]);
     expect(say({}, its, [])).toEqual([expect.stringMatching(/no character in play has this look/)]);
     expect(say({}, its, [{ ...who[0], status: 'queued' }])).toHaveLength(1);
     expect(say({}, lock).every((p) => /but not in content\/character-art\.json/.test(p))).toBe(true);
@@ -121,6 +127,20 @@ describe('a hand-off', () => {
   it("of full-size WebP copies is read as it is: the hash on the list is that file's", async () => {
     const { files } = await handOff(4, { backdrop: { width: 640, maxBytes: 90000 }, tile }, 'webp');
     expect(files.slice(2).map((f) => [f.src, f.width])).toEqual([['core.new.webp', 640], ['core.new.webp', 64]]);
+  });
+
+  it('a painting with its figure at the left comes the other way round, in both pictures; its crops are for the turned one', async () => {
+    // Red at the left, blue at the right: turned round, a tile cut from the left edge is blue.
+    const folder = mkdtempSync(join(tmpdir(), 'art-'));
+    const half = (background) => sharp({ create: { width: 320, height: 360, channels: 3, background } }).png().toBuffer();
+    const painting = await sharp({ create: { width: 640, height: 360, channels: 3, background: '#000' } }).composite([{ input: await half('#f00'), left: 0, top: 0 }, { input: await half('#00f'), left: 320, top: 0 }]).png().toBuffer();
+    writeFileSync(join(folder, 'core.new.png'), painting);
+    const manifest = { packs: { one: {} }, pictures: { backdrop: { width: 640, maxBytes: 90000 }, tile }, looks: { 'core.new': { pack: 'one', sha256: hash(painting), mirror: true, grid: [0, 50, 300], backdrop: [50, 50, 200] } } };
+    const out = mkdtempSync(join(tmpdir(), 'art-out-'));
+    const files = await makePictures(manifest, { files: [] }, folder, out, (look) => look);
+    expect(files.map((f) => f.mirror)).toEqual([true, true]);
+    const at = async (kind, x) => [...(await sharp(join(out, fileOf('core.new', kind))).extract({ left: x, top: 20, width: 1, height: 1 }).raw().toBuffer())].map((v) => (v > 128 ? 1 : 0));
+    expect([await at('backdrop', 100), await at('backdrop', 540), await at('tile', 20)]).toEqual([[0, 0, 1], [1, 0, 0], [0, 0, 1]]);
   });
 
   it('a painting too full of detail for its bytes the usual way is packed tightly, as well as fits; one that fits in neither is said', async () => {
