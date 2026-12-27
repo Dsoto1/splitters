@@ -26,7 +26,7 @@ function designing() {
   const map = new EditHistory(newMapDocument('a map'));
   const said: string[] = [];
   const pieces = stub({ myLooks: new Map(), myPieces: new Map(), loadMyPieces: () => void (pieces.myPieces = new Map(listSetPieces().map((s) => [s.def.id, s.def]))) });
-  const app = stub({ history: map, selection: { tiles: [], entities: [] }, level: 0, inPlace: null, placeLib: builtInSetPieces(), pieces, setPartPick: () => undefined, toast: (t: string) => void said.push(t) } as unknown as App);
+  const app = stub({ history: map, selection: { tiles: [], entities: [] }, level: 0, inPlace: null, placeLib: builtInSetPieces(), pieces, setPartPick: () => undefined, undoStep: EditorApp.prototype.undoStep, toast: (t: string) => void said.push(t) } as unknown as App);
   Object.defineProperty(app, 'doc', { get: () => app.history.doc });
   const designer = new StructureDesigner(app);
   designer.open(null);
