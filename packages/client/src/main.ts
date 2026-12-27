@@ -49,6 +49,7 @@ import { watchCalm } from './game/reduceFlashing.ts';
 import { hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
 import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
 import { guardRoute, isCurrentRoute } from './routeGuard.ts';
+import { CHARACTER_ART } from './frontend/design/characterArt.generated.ts';
 import { SHIPPED_PORTRAITS } from './frontend/portraitIndex.ts';
 import { shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
 import { joinParty, myParty, rememberJoin } from './game/party.ts';
@@ -573,12 +574,13 @@ class App {
   }
 
   /**
-   * Everyone's portrait into the browser's cache, for the pages that show them all: after what Play needs, and three at a
-   * time, so one that a page asks for itself comes before the rest. The menu gone, or one of them not coming, ends it: a
-   * page asks for what it shows whether it was fetched here or not.
+   * The portraits Characters shows into the browser's cache (everyone's but the painted ones', whose tile there is a
+   * square of their painting): after what Play needs, and three at a time, so one that a page asks for itself comes
+   * before the rest. The menu gone, or one of them not coming, ends it: a page asks for what it shows whether it was
+   * fetched here or not.
    */
   private async prefetchPortraits(): Promise<void> {
-    const files = Object.values(SHIPPED_PORTRAITS);
+    const files = Object.entries(SHIPPED_PORTRAITS).flatMap(([look, file]) => (CHARACTER_ART[look] ? [] : [file]));
     const some = async () => {
       for (let f = files.shift(); f && this.mode === 'menu'; f = files.shift()) {
         const r = await fetch(`${import.meta.env.BASE_URL}portraits/${f}`, { priority: 'low' } as RequestInit);

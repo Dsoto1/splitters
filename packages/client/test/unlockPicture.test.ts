@@ -39,7 +39,7 @@ vi.stubGlobal('document', { createElement: (t: string) => new El(t) });
 const icon = vi.hoisted(() => ({ make: (() => null) as () => unknown }));
 vi.mock('../src/frontend/weaponIcons.ts', () => ({ weaponIcon: () => icon.make() }));
 vi.mock('../src/frontend/modeIcons.ts', () => ({ modeIcon: () => new El('svg') }));
-const { packPictureKey, unlockPicture } = await import('../src/game/unlockPicture.ts');
+const { packPictureKey, portraitsFirst, unlockPicture } = await import('../src/game/unlockPicture.ts');
 const picture = (kind: 'weapon' | 'character', id: string, portrait?: () => Promise<string>) => unlockPicture(kind, id, portrait) as unknown as El;
 
 afterEach(() => void (icon.make = () => null));
@@ -64,6 +64,32 @@ describe("an unlock's picture that doesn't load", () => {
     const box = picture('character', 'core.usgrunt');
     box.children[0]!.dispatchEvent(new Event('error'));
     expect([box.children.length, box.text]).toEqual([0, 'C']);
+  });
+});
+
+// On 3 Mbit/s a painted squad mate's place in the squad list was empty for 5 s: their portrait, no longer fetched by the menu, came behind every body.
+describe('the portraits of the squad list', () => {
+  const who = (slot: number, look: string, team: string | null) => ({ slot, look, team });
+  const asked = (players: ReturnType<typeof who>[], seats: number[]) => {
+    const made: El[] = [];
+    vi.stubGlobal('document', { createElement: (t: string) => (made.push(new El(t)), made.at(-1)) });
+    portraitsFirst(players, seats);
+    vi.stubGlobal('document', { createElement: (t: string) => new El(t) });
+    return made.map((e) => `${e.src.replace(/^.*portraits\/|\.webp.*$/g, '')} ${(e as unknown as HTMLImageElement).fetchPriority}`);
+  };
+
+  it("are asked for ahead of other files, each once: your side's, and the other seat's in split screen", () => {
+    const players = [who(0, 'core.abe', 'red'), who(1, 'core.knight', 'red'), who(2, 'core.cheetah', 'blue'), who(3, 'core.knight', 'red'), who(4, 'nobody', 'red')];
+    expect(asked(players, [])).toEqual([]);
+    expect(asked(players, [0])).toEqual(['core.abe high', 'core.knight high']);
+    expect(asked(players, [0, 2])).toEqual(['core.cheetah high']);
+    expect(asked([who(0, 'core.usgrunt', null), who(1, 'core.chimp', null)], [0])).toEqual([]);
+  });
+
+  it("are asked for before the bodies when the match's players are known", () => {
+    const session = readFileSync(new URL('../src/game/session.ts', import.meta.url), 'utf8');
+    const roster = session.slice(session.indexOf("case 'roster':"), session.indexOf("case 'snapshot': {"));
+    expect(roster).toMatch(/portraitsFirst\([^;]*;\s*for \(const p of msg\.players\) this\.view\.characters\.preload/);
   });
 });
 

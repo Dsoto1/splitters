@@ -21,6 +21,10 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Roof Lookout is a new set piece for a flat roof, three steps up to a shallow platform before pointed arches, with low battlements.
 - St. Jasper's Military Academy: the stair beside Harlan Pryce Hall's lounge reaches the wall, without the empty gap behind it.
 - St. Jasper's Military Academy: six mature trees stand on the green before Brennock Hall, and its north door has a brick threshold between two planted beds.
+- 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+- On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
+- A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
+- A chapel and an indoor pool sound like one: a shot rings on for three seconds under a stone vault, and slaps bright between a pool hall's tiles.
 - Bots aboard a Gunship, Armored Rover, Troop Truck, Hauler or Gun Jeep see the players round them and fire, and bots on the ground see who drives one: the vehicle's own hull used to hide each from the other.
 - A bot no longer crouches in wait for a player it is looking at.
 - Under water you see and hear your air: a meter only while you are down, the world muffled, bubbles and a throat that strains more as it runs low, a gasp when you come up late. Air comes back over a few seconds, not in one gulp.
@@ -141,6 +145,7 @@ made only on a commit that passed CI on a check branch.
 - Gunsmith on a phone: the gun stays at the top of the screen while you go through its places and what fits there.
 - A page of the menu that didn't load (Characters, the Armory, Story, Change Mode, the list of keys in Options) has a Try again button that brings it, and your place in the menu with it.
 - Parts of Match Setup that didn't load say so and can be asked for again: the Bots window, Story's sectors, the combat rules; so do a couch player's list of sights and the search on your network. Before, they stayed empty or loaded for ever.
+- Match Setup (Custom Match) has more things one press away: All, Favourites, Recent and the search stand over the maps, every mode the map plays is a button under the mode's name, Even teams is a box beside Your team, and Start Match says who plays, how good the bots are, the score and the time. On a controller LB / RB step All, Favourites and Recent.
 - The main menu has a new look: a painting of the character you play as (Balam's where they have none), one list to walk, Quick Match's choices in the list's own place, and at the right one press starts what you played last again, or the featured map; it says mode, map, size and how good the bots are before you press.
 - Characters and the Armory are one entry, Collection; the Armory is its second tab. P opens it from the main menu; your profile is the card at the upper right, or Y on a controller.
 - Story has a new look, the Rift Atlas: a sector's missions stand along a path over the open one's own map, and beside it what the mission is, when in the day it begins, whom a win unlocks and how good the bots are, which you pick there. LIST VIEW has every sector, the Recovery log what you have won; a mission still sealed no longer gives its name away.
@@ -462,6 +467,8 @@ made only on a commit that passed CI on a check branch.
 - Phones held upright: the main menu scrolls, so everything on it can be reached.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
 - Fixed: on a phone, a finger pulled to the right in the menus or the pause menu no longer leaves the game; the browser took it for its way back.
+- Fixed: in the app on an iPhone's or iPad's Home Screen, held upright, the menus stand between the clock and the home bar; before, their header lay under the one and their last line under the other. With the phone on its side the Bots window keeps clear of the notch.
+- Fixed: Esc in the Bots window closes that window alone; after a press on its empty ground, Clear list or starting from a set, it left Match Setup and the window stayed.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: with several players on one screen on Low and Medium, each view has its own softly darkened edge, the same for everyone; one edge lay over the whole screen, so every view was darker on its outer side.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).

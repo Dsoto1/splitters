@@ -14,7 +14,7 @@ import './modeBrowser.css';
  * beside them the one looked at: what one does in it and how it is won, how many maps play it, how it opens while it is locked,
  * and what becomes of the map picked where that one can't play it. A page of Match Setup, not a screen of its own: it lies over
  * it as a window does, so Back, Escape and a controller's B leave everything as it was; only its main button takes the mode.
- * Loaded as the pointer or the focus comes to Change mode (frontEnd.ts, changeMode).
+ * Loaded as the pointer or the focus comes to All modes (frontEnd.ts, changeMode).
  */
 
 /** What a mode is about, in the picture's order. */
@@ -226,7 +226,7 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
     const off = !takes(m);
     const moves = !off && map && map !== o.map ? map.metadata.name : '';
     take.setAttribute('aria-label', `Match setup with ${MODE_LABELS[m.mode]}${moves ? ` on ${moves}` : ''}`);
-    const again = el('button', { type: 'button', class: 'd-start', id: 'mode-peek-take' }, el('b', { textContent: 'Match setup' }), el('span', {}, MODE_LABELS[m.mode], ...(moves ? [el('i', { textContent: '/' }), moves] : [])));
+    const again = el('button', { type: 'button', class: 'd-start', id: 'mode-peek-take' }, el('b', { textContent: 'Match setup' }), el('span', {}, el('span', {}, MODE_LABELS[m.mode], ...(moves ? [el('i', { textContent: '/' }), moves] : []))));
     // (It can't be taken: the card says why.)
     again.addEventListener('click', () => (off ? take.scrollIntoView({ block: 'end' }) : choose()));
     for (const b of [take, again]) {
