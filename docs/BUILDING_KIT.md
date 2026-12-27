@@ -105,7 +105,8 @@ is still there; this says where each one is now.
   problem has one obvious answer (`editor/issueFixes.ts`): Add N spawns spread out (on clear floors and walkable
   ground, furthest from each other and those there, facing the middle), Add a health pickup (where the spawns' middle
   is), Settle them on the ground (floating props), Set its foot on the floor (a ladder that hangs more than 0.75 m over
-  what is in front of it, too high to walk onto; in deep water a swimmer's feet count; `map/ladderFeet.ts`). Each one undo step.
+  what is in front of it, too high to walk onto; in deep water a swimmer's feet count; `map/ladderFeet.ts`), Put a step
+  there (a door nobody can walk in at, its cellar drawing the lawn down along the wall: "Doorway sills" below). Each one undo step.
 - **Undo history**: right-click Undo (or ⋯ → Undo history…, or Ctrl+K) lists the last 20 steps by name, newest first;
   a click undoes back to before that step (Redo brings them back). It takes no room on the top bar.
 - **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (on wide windows; the top bar tightens before anything is cut), and
@@ -499,17 +500,29 @@ Pieces made for MAP 21 and the Sandfall Colosseum (docs/SET_PIECES_PLAN.md, "As 
   a portal, a Dead End or another piece goes there. Validation names each such end (`tunnel.mouth_buried`: "closed
   with a plain face for now"). No shipped map has one; open ground pieces with a bore (the Arena Corner's gate) are
   never capped.
-- **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5).** A building's door on its ground
-  storey whose laid ground outside (the structure pads in, then the paths laid; a drawn path's own lift is shown in
-  the message but not tested), stands more than 5 cm over the way in (the sill, or the foot of a plinth's porch steps), or
-  lies more than a step (0.3 m) under it, is a warning (`structure.door_sill`, naming the building, how far and the
-  path when one is the cause), with a one-click **Fit ground to it** (the existing Fit ground, one undo step). Doors
-  between two rooms, and doors onto another piece or tiles, aren't read. The usual cause (the doorway diagnostic of
-  2026-12-16): a laid path's ground is its own height, an average along 24 m of it, laid after the pad, so a path up
-  or down a slope meets a Fit building's sill 10-16 cm off; a lone path on flat ground stands 1 cm under the sill, an
-  overlap 2 cm over, planks 7 cm over, which is why the lift isn't tested. A 15 cm lip onto a building's base reads as meant, so only a drop past a step
-  is flagged. Shipped maps: Iron Coast (a casemate's doors over a bank, the Cliff Casemate's and a cliff stair's buried
-  1 m) and The Spillway (the Power Core Hall's door 75 cm over the road).
+- **Doorway sills (`map/doorSills.ts`, 2026-12-16; feasibility review item 5; the step up, 2026-12-27).** Two things about
+  a building's door on its ground storey are a warning (`structure.door_sill`, naming the building, how far and the path
+  when one is the cause). Doors between two rooms, and doors onto another piece or tiles, aren't read.
+  1. **Earth over the sill**: the laid ground outside (the structure pads in, then the paths laid; a drawn path's own lift
+     is shown in the message but not tested) stands more than 5 cm over the way in (the sill, or the foot of a plinth's
+     porch steps). The usual cause (the doorway diagnostic of 2026-12-16): a laid path's ground is its own height, an
+     average along 24 m of it, laid after the pad, so a path up or down a slope meets a Fit building's sill 10-16 cm off; a
+     lone path on flat ground stands 1 cm under the sill, an overlap 2 cm over, planks 7 cm over, which is why the lift
+     isn't tested. One click: **Fit ground to it** (the existing Fit ground, one undo step).
+  2. **A step up that lets nobody in**: from what one stands on right before the door, the ground *as played* or steps
+     built there, to its floor is more than 41 cm. A body gets up 41 cm at a door without a jump and is stopped at 42
+     (measured in the game's simulation; `doorSills.test.ts` holds the two together). It was the laid ground 0.8 m out, more
+     than 30 cm under: that named a door on a bank that people and bots walk in at, and was silent where a **cellar's**
+     walls draw the lawn along the house down by some 40 cm (settle.ts `terrainUnderFloors` takes their tops for floors;
+     points every 2 m or more). There Fit ground can't help, so the button is **Put a step there**: a block 3 m wide and 1 m
+     deep before each such door, its top 20 cm under the floor, which people and bots walk up (more than 60 cm down one step
+     is too few: it says to add steps, and offers no button). An opening with no door in it
+     is named for this too, only where the floors draw the ground down. Something tilted (a ramp) or a landing before the
+     door isn't judged. Tried on 378 shapes of ground before a door: it says of each what the game does.
+
+  Shipped maps, five doors: Iron Coast (a casemate's door over a bank, 1.04 m; the Cliff Casemate's and a cliff stair's three
+  buried 1 m) and The Spillway (the Power Core Hall's, 59 cm over the road). Nobody walks in at the two with a step up;
+  every other door that has ground before it is walked in at.
 - **A tunnel joins a building on any level (`map/geometry.ts` `tunnelJoins`, `tunnelEndsFace`).** A passage's end
   that meets a building (a Build tool building or hand-laid solid blocks) with a way through on the passage's centre
   line (a floor at the passage's own height within 0.3 m, and nothing solid from 0.35 to 1.85 m over it, 0.8 m wide)
