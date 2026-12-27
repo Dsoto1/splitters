@@ -36,7 +36,7 @@ import type { MapStyler } from './mapMeshes.ts';
 import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
-import { buildCoast, seaAroundWater, seaReflectsSky } from './borderCoast.ts';
+import { buildCoast, matched, seaAroundWater, seaReflectsSky } from './borderCoast.ts';
 import { cloudReady } from './game/cloudShadows.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 
@@ -617,8 +617,10 @@ export class BorderVisuals {
       // The sea: a strip from the shallows to the horizon, overlapping at corners.
       const s = new Geo();
       const far = 2600;
+      // (No shallows where the map's own water carries on: it is deep there already.)
+      const near = own.length && matched() ? deep : shallow;
       for (const u of [u0 - far, u1 + far]) {
-        for (const [v, c] of [[6, shallow], [60, deep], [far, deep]] as const) {
+        for (const [v, c] of [[6, near], [60, deep], [far, deep]] as const) {
           const [x, z] = f.at(u, v);
           s.vert(x, sea0, z, c);
         }

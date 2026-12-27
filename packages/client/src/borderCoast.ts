@@ -191,7 +191,7 @@ const SEA_ALIKE = [200, 900] as const;
 const SEA_HAZED = [150, 500] as const;
 
 /** Whether the sea outside is drawn to match the map's own water: Medium and High (`?perfoff=seasky`: as before). */
-const matched = (): boolean => loadGraphicsQuality() !== 'low' && perfOn('seasky');
+export const matched = (): boolean => loadGraphicsQuality() !== 'low' && perfOn('seasky');
 
 type Water = Extract<MapDocument['entities'][number], { kind: 'water' }>;
 /** The map's own waters that carry on past the line into the sea outside (at `level`). */
