@@ -217,7 +217,10 @@ export function atlas(o: AtlasOptions): AtlasPage {
       ),
       el('div', { class: 't-do' }, el('h4', { class: 't-head', textContent: 'Difficulty' }), levels, ...why, ...prize, real),
     );
-    bar.show(start(m, 'story-again'), real);
+    // (The slim bar says which: on a phone the briefing is below the rows.)
+    const slim = start(m, 'story-again');
+    slim.querySelector('b')!.textContent = `${m.state === 'done' ? 'Replay' : 'Start'} ${nameOf(m.map)}`;
+    bar.show(slim, real);
   };
 
   const drawAtlas = () => {
@@ -292,9 +295,11 @@ export function atlas(o: AtlasOptions): AtlasPage {
   const walk = (dir: Dir) => {
     const at = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
     const can = [...root.querySelectorAll<HTMLElement>('button')].filter((b) => b.tabIndex >= 0 && b.getClientRects().length > 0);
-    const from = at?.getBoundingClientRect();
+    // (Nothing in focus yet: from the chosen one, so that the first press moves.)
+    const chosen = byId(cardId(place, mission.n));
+    const from = (at ?? chosen)?.getBoundingClientRect();
     const i = from ? nextInDirection(from, can.map((b) => b.getBoundingClientRect()), dir) : null;
-    const to = from ? (i === null ? null : can[i]!) : (byId(cardId(place, mission.n)) ?? can[0] ?? null);
+    const to = i !== null ? can[i]! : at ? null : (chosen ?? can[0] ?? null);
     to?.focus({ preventScroll: true });
     // (A mission reached is the chosen one; a sealed one is only looked at.)
     for (const p of all) for (const m of p.missions) if (to?.id === cardId(p, m.n)) choose(p, m);

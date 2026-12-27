@@ -84,13 +84,15 @@ export function sectorRows(o: RowsOptions): HTMLElement {
   return el(
     'div',
     { class: `t-lanes by-${o.unlocks}` },
-    ...rows.map((r) => {
+    ...rows.map((r, i) => {
       const p = r.place;
+      // (A line at the left joins a convergence to those of its two that stand next to it.)
+      const ties = r.of.length ? [i > 0 && r.of.includes(rows[i - 1]!.place.id) ? ' up' : '', r.of.includes(rows[i + 1]?.place.id ?? '') ? ' down' : ''].join('') : '';
       const lane = el(
         'section',
-        { class: `t-lane${r.of.length ? ' conv' : ''}${p === o.at.place ? ' on' : ''}`, id: r.of.length ? `story-conv-${p.id}` : `story-sector-${p.id}`, ariaLabel: `${p.name}, ${p.won} of ${p.missions.length} won` },
-        el('div', { class: 't-lane-head' }, emblem(p.kind), el('small', { textContent: p.era }), el('b', { textContent: p.name }), el('span', { class: 'story-status', textContent: `${p.won} / ${p.missions.length} ${r.of.length ? 'won' : 'repaired'}` })),
-        el('div', { class: 't-cards' }, ...p.missions.map((m) => card(p, m))),
+        { class: `t-lane${r.of.length ? ' conv' : ''}${ties}${p === o.at.place ? ' on' : ''}`, id: r.of.length ? `story-conv-${p.id}` : `story-sector-${p.id}`, ariaLabel: `${p.name}, ${p.won} of ${p.missions.length} won` },
+        el('div', { class: 't-lane-head' }, emblem(p.kind), el('small', { textContent: p.era }), el('b', { textContent: p.name }), el('span', { class: 'story-status' }, `${p.won} / ${p.missions.length} `, el('i', { textContent: r.of.length ? 'won' : 'repaired' }))),
+        el('div', { class: `t-cards${p.missions.length === 1 ? ' one' : ''}` }, ...p.missions.map((m) => card(p, m))),
         el('div', { class: 't-end' }, ...end(r)),
       );
       lane.dataset.place = p.id;

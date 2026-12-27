@@ -284,14 +284,17 @@
 #menu .tt-design .t-lanes { box-sizing: border-box; height: 100%; padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 14); display: grid; grid-auto-rows: minmax(min-content, 1fr); gap: calc(var(--u) * 13); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2f4a63 transparent; }
 #menu .tt-design .t-lane { position: relative; min-width: 0; display: grid; grid-template-columns: calc(var(--u) * 186) minmax(0, 1fr) calc(var(--u) * 150); gap: calc(var(--u) * 12); }
 #menu .tt-design .t-lanes.by-end .t-lane { grid-template-columns: calc(var(--u) * 186) minmax(0, 1fr) calc(var(--u) * 190); }
-#menu .tt-design .t-lane-head { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 7); padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 8) calc(var(--u) * 14); background: linear-gradient(90deg, rgb(54 66 84 / 0.9) calc(var(--u) * 3), transparent 0), rgb(18 24 40 / 0.9); }
+#menu .tt-design .t-lane-head { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 5); padding: calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 6) calc(var(--u) * 14); background: linear-gradient(90deg, rgb(54 66 84 / 0.9) calc(var(--u) * 3), transparent 0), rgb(18 24 40 / 0.9); }
 #menu .tt-design .t-lane.on .t-lane-head { background: linear-gradient(90deg, var(--d-cyan) calc(var(--u) * 4), transparent 0), rgb(18 24 40 / 0.9); }
-#menu .tt-design .t-lane-head .t-emblem { width: calc(var(--u) * 44); height: calc(var(--u) * 44); margin: 0; }
+#menu .tt-design .t-lane-head .t-emblem { width: calc(var(--u) * 38); height: calc(var(--u) * 38); margin: 0; }
 #menu .tt-design .t-lane-head small { font: 700 max(var(--d-min), calc(var(--u) * 15.4)) / 1.1 var(--d-cond); letter-spacing: 0.09em; text-transform: uppercase; color: var(--d-amber); }
-#menu .tt-design .t-lane-head b { font: 700 calc(var(--u) * 25) / 1.02 var(--d-cond); letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+#menu .tt-design .t-lane-head b { font: 700 calc(var(--u) * 22.6) / 1.02 var(--d-cond); letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: break-word; }
+#menu .tt-design .t-lane-head .story-status i { font-style: normal; }
 #menu .tt-design .t-lane-head .story-status { padding: 0; border: 0; background: none; font: 600 max(var(--d-min), calc(var(--u) * 15)) / 1.1 var(--d-mono); text-transform: uppercase; color: var(--d-quiet); }
 #menu .tt-design .t-cards { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: calc(var(--u) * 12); }
-#menu .tt-design .t-mission { position: relative; min-width: 0; min-height: calc(var(--u) * 138); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--u) * 11) calc(var(--u) * 12); text-align: left; background: #121828; }
+/* (A single mission has the row to itself.) */
+#menu .tt-design .t-cards.one .t-mission { grid-column: 1 / -1; }
+#menu .tt-design .t-mission { position: relative; min-width: 0; min-height: calc(var(--u) * 124); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--u) * 11) calc(var(--u) * 12); text-align: left; background: #121828; }
 #menu .tt-design .t-mission > :not(img) { position: relative; z-index: 1; }
 #menu .tt-design .t-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #menu .tt-design .t-mission:has(.t-shot)::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(4 12 22 / 0.8), rgb(4 12 22 / 0.12) 36%, rgb(4 12 22 / 0.2) 48%, rgb(4 12 22 / 0.9) 82%); }
@@ -313,7 +316,7 @@
 #menu .tt-design .t-mission > .t-faces { position: absolute; right: calc(var(--u) * 9); top: calc(var(--u) * 9); }
 #menu .tt-design :is(.t-mission, .t-earned) .t-faces img { width: calc(var(--u) * 42); height: calc(var(--u) * 42); }
 #menu .tt-design .t-mission .t-faces img + img { margin-left: calc(var(--u) * -12); }
-#menu .tt-design .t-faces.to-come img { filter: grayscale(1) brightness(0.62); }
+#menu .tt-design .t-faces.to-come img { filter: grayscale(1) brightness(0.85); }
 #menu .tt-design .t-faces i { align-self: center; margin-left: calc(var(--u) * 5); font: 700 max(var(--d-min), calc(var(--u) * 16)) / 1 var(--d-mono); }
 #menu .tt-design .t-end { min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
 #menu .tt-design :is(.t-unknown, .t-led) { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 5); padding: calc(var(--u) * 6); text-align: center; color: var(--d-quiet); background: rgb(14 20 34 / 0.78); outline: 1px dashed rgb(94 110 134 / 0.7); outline-offset: -1px; }
@@ -328,9 +331,16 @@
 #menu .tt-design .t-earned .t-faces { flex-wrap: wrap; gap: calc(var(--u) * 5); }
 #menu .tt-design .t-earned .t-faces :is(img, i) { box-sizing: border-box; width: calc(var(--u) * 38); height: calc(var(--u) * 38); margin: 0; }
 #menu .tt-design .t-earned .t-faces i { display: grid; place-items: center; font-style: normal; color: #6d7c92; outline: 1px dashed rgb(94 110 134 / 0.7); outline-offset: -1px; }
+/* (At the row's end the unlocks need the room: Unknown is one line there.) */
+#menu .tt-design .by-end :is(.t-unknown, .t-led:not(.of)) { flex-direction: row; gap: calc(var(--u) * 9); }
+#menu .tt-design .by-end .t-unknown small { display: none; }
+#menu .tt-design .by-end .t-unknown b { font-size: calc(var(--u) * 26); }
+#menu .tt-design .by-end :is(.t-unknown, .t-led) span { font-size: max(var(--d-min), calc(var(--u) * 16.6)); letter-spacing: 0.03em; }
 /* A convergence found: joined to the two rows it came from. */
 #menu .tt-design .t-lane.conv .t-lane-head { background: linear-gradient(90deg, var(--d-cyan) calc(var(--u) * 3), transparent 0), linear-gradient(90deg, #17364b, rgb(18 24 40 / 0.92)); }
-#menu .tt-design .t-lane.conv::before { content: ''; position: absolute; left: calc(var(--u) * -11); top: calc(var(--u) * -52); bottom: calc(var(--u) * -52); width: calc(var(--u) * 7); border: solid var(--d-cyan); border-width: max(1px, calc(var(--u) * 2)) 0 max(1px, calc(var(--u) * 2)) max(1px, calc(var(--u) * 2)); opacity: 0.75; pointer-events: none; }
+#menu .tt-design .t-lane:is(.up, .down)::before { content: ''; position: absolute; left: calc(var(--u) * -11); top: 50%; bottom: 50%; width: calc(var(--u) * 7); border: solid var(--d-cyan); border-width: 0 0 0 max(1px, calc(var(--u) * 2)); opacity: 0.75; pointer-events: none; }
+#menu .tt-design .t-lane.up::before { top: calc(var(--u) * -52); border-top-width: max(1px, calc(var(--u) * 2)); }
+#menu .tt-design .t-lane.down::before { bottom: calc(var(--u) * -52); border-bottom-width: max(1px, calc(var(--u) * 2)); }
 @media (max-width: 679.98px) {
   #menu .tt-design .d-page:has(.t-rowed) > .t-scene { inset: 0; height: auto; }
   #menu .tt-design .t-in.t-rowed { padding: 16px 13px 18px; }
@@ -344,7 +354,8 @@
   #menu .tt-design .t-lane-head .t-emblem { grid-row: 1 / 3; width: 30px; height: 30px; }
   #menu .tt-design .t-lane-head small { font-size: 12px; }
   #menu .tt-design .t-lane-head b { grid-area: 2 / 2; font-size: 17px; }
-  #menu .tt-design .t-lane-head .story-status { grid-area: 1 / 3 / 3; font-size: 12px; text-align: right; max-width: 70px; }
+  #menu .tt-design .t-lane-head .story-status { grid-area: 1 / 3 / 3; font-size: 12px; text-align: right; }
+  #menu .tt-design .t-lane-head .story-status i { display: none; }
   #menu .tt-design .t-cards { grid-area: 2 / 1 / 2 / 3; gap: 7px; }
   #menu .tt-design .t-mission { min-height: 96px; padding: 7px 7px 8px; }
   #menu .tt-design .t-state { gap: 6px; font-size: 12px; letter-spacing: -0.02em; }
@@ -364,10 +375,16 @@
   #menu .tt-design :is(.t-unknown, .t-led) span { font-size: 12.5px; }
   #menu .tt-design .t-unknown small { display: none; }
   #menu .tt-design .t-led span { max-width: 84px; }
-  #menu .tt-design .by-end .t-unknown span { display: none; }
   #menu .tt-design .t-earned { padding: 3px 6px; gap: 0; align-content: center; }
   #menu .tt-design .t-earned small { display: none; }
   #menu .tt-design .t-earned .t-faces { flex-wrap: nowrap; gap: 3px; }
   #menu .tt-design .t-earned .t-faces :is(img, i) { width: 26px; height: 26px; }
-  #menu .tt-design .t-lane.conv::before { left: -7px; top: -60px; bottom: -40px; width: 5px; }
+  #menu .tt-design .t-lane.up::before { left: -7px; top: -60px; width: 5px; }
+  #menu .tt-design .t-lane.down::before { left: -7px; bottom: -40px; width: 5px; }
+  /* (The unlocks together: a line of their own under the cards.) */
+  #menu .tt-design .t-lanes.by-end .t-lane { grid-template-columns: minmax(0, 1fr); }
+  #menu .tt-design .by-end .t-cards { grid-area: auto; }
+  #menu .tt-design .by-end .t-end { min-height: 40px; }
+  #menu .tt-design .by-end .t-end > :not(.t-earned) { flex: 1; }
+  #menu .tt-design .by-end .t-led span { max-width: none; }
 }
