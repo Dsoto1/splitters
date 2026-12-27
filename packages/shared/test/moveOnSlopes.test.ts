@@ -23,6 +23,7 @@ import {
   structureDatum,
   terrainHeightAt,
   transformCommand,
+  withStructuresReseated,
   type EditCommand,
   type MapDocument,
   type MapEntity,
@@ -236,6 +237,36 @@ describe('turned, mirrored and copied on a slope', () => {
       const after = applyCommand(doc, r.command);
       expect(rises(after, r.selection.setPieces![0]!)).toBeGreaterThan(1.5);
       check(after, r.selection.setPieces![0]!, r.selection.entities);
+    }
+  });
+});
+
+describe('a house that goes up or down', () => {
+  /** A house of four bays by two that snaps to flat ground: a bale on its floor with a crate on it, a lamp under its ceiling, a sign on its wall outside, and a bush beside it. */
+  const home = (): MapDocument => {
+    const flat: MapDocument = { ...hill(), terrain: newTerrain(96, 2) };
+    const room = applyCommand(flat, ok(roomCommand(flat, { x0: 0, y0: 0, x1: 3, y1: 1 }, 0)).command);
+    const seated = applyCommand(room, cmd(seatCommand(room, room.setPieces![0]!.id, { mode: 'snap', at: 'average' })));
+    expect(structureDatum(seated.setPieces![0]!)).toBe(0);
+    return { ...seated, entities: [prop('desk', 'prop.straw_bale', 4, 0, 2), prop('book', 'prop.ammo_crate', 4, high('prop.straw_bale'), 2), light('lamp', 8, 3.2, 3), prop('sign', 'prop.mv_shop_sign', 4, 2.2, 4.3), prop('bush', 'prop.straw_bale', 4, -0.03, 14)] };
+  };
+
+  it('given a height of its own it takes what is in it along, and what hangs on it', () => {
+    const doc = home();
+    const id = doc.setPieces![0]!.id;
+    const up = applyCommand(doc, cmd(seatCommand(doc, id, { mode: 'free' }, 3)));
+    expect(rose(doc, up)).toEqual({ desk: 3, book: 3, lamp: 3, sign: 3, bush: 0 });
+    // Back on the ground.
+    expect(rose(doc, applyCommand(up, cmd(seatCommand(up, id, { mode: 'snap', at: 'average' }))))).toEqual({ desk: 0, book: 0, lamp: 0, sign: 0, bush: 0 });
+  });
+
+  it('and so it does when the ground is raised or lowered under it', () => {
+    const doc = home();
+    for (const by of [2, -1.5]) {
+      const terrain = { ...doc.terrain!, heights: doc.terrain!.heights.map((h) => h + by * 100) };
+      const now = applyCommand(doc, withStructuresReseated(doc, { kind: 'setTerrain', before: doc.terrain, after: terrain }));
+      expect(structureDatum(now.setPieces![0]!)).toBe(by);
+      expect(rose(doc, now)).toEqual({ desk: by, book: by, lamp: by, sign: by, bush: 0 });
     }
   });
 });
