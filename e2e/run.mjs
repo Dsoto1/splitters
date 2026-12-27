@@ -5511,7 +5511,7 @@ async function editordressFlow(browser) {
  */
 async function editorstructureFlow(browser) {
   const shots = process.env.E2E_SHOTS;
-  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
   const page = await context.newPage();
   livePages.add(page);
   const errors = [];
