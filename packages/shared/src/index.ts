@@ -173,6 +173,7 @@ export * from './editor/wallCard.ts';
 export * from './editor/adapting.ts';
 export { LADDER_MAX_STOREYS, ROOF_PITCH, boardEnds, roofRise, roofShape, sameExitKinds, slopeSlab, socketBays, stairExits, stairJoins, stairLayout } from './editor/buildingShapes.ts';
 export * from './editor/structures.ts';
+export * from './editor/repeat.ts';
 export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
 export * from './map/doorSills.ts';
