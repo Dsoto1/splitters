@@ -177,8 +177,11 @@ function fitted(rects: readonly DressRect[], boxes: readonly WorldBox[], y: numb
   return rects.map((r) => ({ x0: move(r, false, r.x0, 1), z0: move(r, true, r.z0, 1), x1: move(r, false, r.x1, -1), z1: move(r, true, r.z1, -1) })).filter((r) => r.x1 - r.x0 > 0.5 && r.z1 - r.z0 > 0.5);
 }
 
-/** What a room offers Dress room: its floor (`rects`, on its walls' lines or near them, standing at `y`), read from what is built round it. */
-export function readRoom(map: MapDocument, rects: readonly DressRect[], y: number, geometry: readonly WorldBox[] = buildMapGeometry(map)): DressSpace {
+/**
+ * What a room offers Dress room: its floor (`rects`, on its walls' lines or near them, standing at `y`), read from what is built
+ * round it. `drawn`: a rectangle someone drew: a side where the floor just carries on is no way in to keep clear.
+ */
+export function readRoom(map: MapDocument, rects: readonly DressRect[], y: number, geometry: readonly WorldBox[] = buildMapGeometry(map), drawn = false): DressSpace {
   const boxes = near(geometry, rects, y);
   const floor = fitted(rects, boxes, y);
   const walls: DressWall[] = [];
@@ -199,6 +202,7 @@ export function readRoom(map: MapDocument, rects: readonly DressRect[], y: numbe
       // A way in where one can walk on beyond it, past the wall's thickness; else the edge of a drop, or a window.
       const beyond = r.of === 'gap' && [0.3, 0.5, 0.7].some((k) => [0.9, 1.3].some((far) => floorAt(map, boxes, ...placeOn(s, r.a0 + (r.a1 - r.a0) * k, far), y, true) !== null));
       const [x, z] = placeOn(s, mid, 0);
+      if (drawn && beyond && parts.length === 1) return;
       openings.push({ x, z, nx, nz, width: r.a1 - r.a0, kind: beyond ? 'door' : 'window' });
     });
   }
@@ -236,4 +240,38 @@ export function builtRoomAt(map: MapDocument, at: { x: number; y: number; z: num
     else rects.push(bay);
   }
   return { rects, y };
+}
+
+/** A room is at least so wide, and at most (metres). */
+const [LEAST, MOST] = [2, 32];
+/** Something upright this long is a wall, not a pillar or a cupboard. */
+const LONG = 1.5;
+
+/** Why a rectangle drawn at height `y` is no room to dress, in words (null: it is one). It may stop short of the walls or lie over them. */
+export function whyNoRoom(map: MapDocument, rect: DressRect, y: number, geometry: readonly WorldBox[] = buildMapGeometry(map)): string | null {
+  const [w, d] = [rect.x1 - rect.x0, rect.z1 - rect.z0];
+  if (Math.min(w, d) < LEAST) return `it is too small: a room is at least ${LEAST} m each way`;
+  if (Math.max(w, d) > MOST) return `it is too large: a room is at most ${MOST} m each way`;
+  const boxes = near(geometry, [rect], y);
+  const grid = (r: DressRect) => {
+    const out: [number, number][] = [];
+    const [nx, nz] = [Math.max(2, Math.round((r.x1 - r.x0) / 0.25)), Math.max(2, Math.round((r.z1 - r.z0) / 0.25))];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) out.push([r.x0 + ((i + 0.5) * (r.x1 - r.x0)) / nx, r.z0 + ((j + 0.5) * (r.z1 - r.z0)) / nz]);
+    return out;
+  };
+  const bare = (at: readonly (readonly [number, number])[]) => at.filter(([x, z]) => floorAt(map, boxes, x, z, y) === null).length;
+  const whole = grid(rect);
+  if (bare(whole) > whole.length * 0.9) return 'there is no floor there';
+  // Upright, from the knee past the eye, long, and in the room rather than at its edge.
+  const [floor] = fitted([rect], boxes, y);
+  const room = floor ?? rect;
+  const inIt = (b: WorldBox) => {
+    if (!solid(b) || !standsAt(b, y + EYE) || !standsAt(b, y + KNEE) || Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) < LONG) return false;
+    for (let x = room.x0 + 0.2; x < room.x1 - 0.2; x += 0.1) for (let z = room.z0 + 0.2; z < room.z1 - 0.2; z += 0.1) if (covers(b, x, z)) return true;
+    return false;
+  };
+  if (boxes.some(inIt)) return 'a wall runs through it: draw it inside one room';
+  const cells = grid(room);
+  if (bare(cells) > 3) return 'there is no floor in part of it: a stairwell, or the edge of the storey';
+  return null;
 }
