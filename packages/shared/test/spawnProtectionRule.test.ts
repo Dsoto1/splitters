@@ -71,6 +71,7 @@ const SHOVES: [string, number, (s: Scene) => number][] = [
   ['a blast beside them', 4, (s) => { s.i.splash(p(11), 5, 60, 20, s.by, 'core.disc_launcher', 1, 10); return Math.hypot(s.hit.move.vx ?? 0, s.hit.move.vz ?? 0); }],
   ['the Repulsion Cannon', 4, (s) => { s.arm('core.repulsion'); s.i.coneBlast(s.by, getWeapon('core.repulsion'), getWeapon('core.repulsion').cone, s.i.eyeOf(s.by), { x: 1, y: 0, z: 0 }); return Math.hypot(s.hit.move.vx ?? 0, s.hit.move.vz ?? 0); }],
   ["Disc Arena's disc", 4, (s) => { const spec = getWeapon('core.arena_disc').projectile!; s.hit.spawnedAt = -10_000; s.i.discHit(s.hit, { spec, owner: s.by.slot, by: s.by, side: s.by.faction, weapon: 'core.arena_disc', age: 1 }, { x: 1, y: 0, z: 0 }); return Math.hypot(s.hit.move.vx ?? 0, s.hit.move.vz ?? 0); }],
+  ['an enemy in Overdrive running into them', 0.6, (s) => { s.by.power.overdrive = 600; s.i.overdriveBump(s.by); return Math.max(s.hit.move.vx ?? 0, s.hit.move.velY); }],
 ];
 type State = keyof typeof none;
 const STATES: [string, State, number, (s: Scene) => typeof none][] = [
@@ -106,6 +107,47 @@ describe("under spawn protection an enemy's hit", () => {
     s.i.zones.length = 0;
     s.i.projectiles.length = 0;
     expect(fire(s, 30, 0).had).toEqual(none);
+  });
+});
+
+describe('run over', () => {
+  /** An enemy's jeep, `driver` at its wheel, on top of them at speed. */
+  const ram = (on: boolean, driver: 'enemy' | 'nobody') => {
+    const s = scene({ entities: [mount('gun_jeep', 20, 16)] });
+    const jeep = s.i.mounts[0];
+    if (driver === 'enemy') {
+      s.by.move = { pos: { x: 21, y: 0, z: 16 }, velY: 0, grounded: true };
+      expect(s.i.enterMount(s.by)).toBe(true);
+    }
+    s.hit.move = { pos: { x: jeep.pos.x, y: jeep.pos.y, z: jeep.pos.z + 2 }, velY: 0, grounded: true };
+    jeep.speed = 12;
+    if (on) s.protect();
+    s.i.runOver(jeep, driver === 'enemy' ? s.by : null);
+    return { v: Math.hypot(s.hit.move.vx ?? 0, s.hit.move.vz ?? 0), up: s.hit.move.velY, health: s.hit.health };
+  };
+  it("by an enemy: thrown and hurt without protection, neither with it", () => {
+    expect(ram(false, 'enemy').v).toBeGreaterThan(3);
+    expect(ram(false, 'enemy').health).toBeLessThan(100);
+    expect(ram(true, 'enemy')).toEqual({ v: 0, up: 0, health: 100 });
+  });
+  it('by a vehicle with nobody at the wheel: as before', () => {
+    expect(ram(true, 'nobody')).toEqual(ram(false, 'nobody'));
+    expect(ram(true, 'nobody').v).toBeGreaterThan(3);
+  });
+});
+
+describe('an enemy in Overdrive against them', () => {
+  it('no bump is told or credited, and the first touch after protection bumps', () => {
+    const s = scene({ apart: 0.6 });
+    s.by.power.overdrive = 600;
+    s.protect();
+    s.i.pendingEvents.length = 0;
+    s.i.overdriveBump(s.by);
+    expect(s.i.pendingEvents).toEqual([]);
+    expect(s.hit.knockedBy ?? null).toBeNull();
+    s.hit.shieldUntil = 0;
+    s.i.overdriveBump(s.by);
+    expect(s.i.pendingEvents.some((e: Any) => e.e === 'knock')).toBe(true);
   });
 });
 

@@ -1625,9 +1625,10 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
   rule): the strike's sparks and no blood, for rounds, projectile landings and blades, in every view of a split screen.
   Decided as the message is read, not as the round lands. The flesh sound and the flinch are as they were.
 - **Spawn protection keeps an enemy's hit off altogether** (owner, 2026-12-27; `Match.spared`): no shove (stopping power,
-  knockback, blasts, the Repulsion Cannon, a kick, Disc Arena's disc), freeze, chill, slow, burn or poison. As before: one's
+  knockback, blasts, the Repulsion Cannon, a kick, Disc Arena's disc, an enemy's
+  vehicle, their Overdrive's bump), freeze, chill, slow, burn or poison. As before: one's
   own blast, a teammate's, the surroundings', how long it lasts and what ends it, and what else an enemy can do (the
-  harpoon's reel, a singularity's pull, the Inverter's lift, foam, being run over, Overdrive's bump).
+  harpoon's reel, a singularity's pull, the Inverter's lift, foam).
 - **Overdrive** takes no damage either: a hit on it shows the ring (`hitMarks.ts` `blockedSlots`); its sound and look are a body's.
 - Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`, `hitLook.test.ts`, `hitLookInFlight.test.ts`;
   the match: `packages/shared/test/spawnProtectionRule.test.ts`.

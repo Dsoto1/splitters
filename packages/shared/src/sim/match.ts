@@ -5430,13 +5430,13 @@ export class Match {
 
   /**
    * Overdrive: an enemy you run into is knocked back and up for a little damage (once a second each); a fall soon
-   * after is your kill, as for a disc's knock. Nobody in Overdrive themselves, in a vehicle, or just spawned.
+   * after is your kill, as for a disc's knock. Nobody in Overdrive themselves, in a vehicle, or under spawn protection.
    */
   private overdriveBump(c: Combatant): void {
     const p = c.move.pos;
     const reach = PLAYER.radius * c.size;
     for (const o of this.actors()) {
-      if (o === c || !o.alive || o.mount || o.power.overdrive > 0 || !this.hostile(c, o)) continue;
+      if (o === c || !o.alive || o.mount || o.power.overdrive > 0 || !this.hostile(c, o) || this.spared(o, c)) continue;
       if (this.tick - o.bumpedAt < OVERDRIVE_KNOCK_EVERY_TICKS) continue;
       const q = o.move.pos;
       const dx = q.x - p.x;
@@ -8367,7 +8367,7 @@ export class Match {
       // Teammates only with friendly fire on (canHurt): then it is a team kill like any other.
       if (driver && driver !== c && !this.canHurt(driver, c)) continue;
       m.runOver.set(c.slot, this.tick + 30);
-      this.push(c, { x: dir.x + (lx >= 0 ? 1 : -1) * Math.cos(m.yaw) * 0.6, y: 0.4, z: dir.z - (lx >= 0 ? 1 : -1) * Math.sin(m.yaw) * 0.6 }, Math.abs(m.speed) * 0.8);
+      if (!this.spared(c, driver)) this.push(c, { x: dir.x + (lx >= 0 ? 1 : -1) * Math.cos(m.yaw) * 0.6, y: 0.4, z: dir.z - (lx >= 0 ? 1 : -1) * Math.sin(m.yaw) * 0.6 }, Math.abs(m.speed) * 0.8);
       this.damage(c, Math.abs(m.speed) * 5, driver, 'core.roadkill');
       this.pendingEvents.push({ e: 'crash', p: tuple(chest(c.move.pos)), n: Math.min(1, Math.abs(m.speed) / 40) });
     }
@@ -9730,8 +9730,8 @@ export class Match {
   }
 
   /**
-   * Whether spawn protection keeps what `by`'s hit brings besides damage off `c` (owner, 2026-12-27): an enemy's shoves,
-   * freeze, slow, burn and poison. Not their own (rocket jumps), a teammate's or the surroundings' (`by` null).
+   * Whether spawn protection keeps what `by`'s hit brings besides damage off `c` (owner, 2026-12-27): an enemy's shoves
+   * (their vehicle's and their Overdrive's too), freeze, slow, burn and poison. Not their own (rocket jumps), a teammate's or the surroundings' (`by` null).
    */
   private spared(c: Combatant, by: Combatant | null): boolean {
     return !!by && by !== c && this.shielded(c) && this.hostile(by, c);
