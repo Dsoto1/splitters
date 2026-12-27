@@ -2,7 +2,7 @@
 
 27 December 2026, lane A, St. Jasper's helper session; order: lane A's lead, 07:59 UTC. Built in-house; nothing bought, downloaded or generated. No old id points at either piece here.
 
-**In short:** the last two kinds from the old packs on St. Jasper's each have a piece of ours. The cannon is new, with the old one's size, boxes and cover; it stands on no map yet. The refectory's four banners are ours now, and one can see them: the old ones hung inside the wall.
+**In short:** the last two kinds from the old packs on St. Jasper's each have a piece of ours. The cannon is new, with the old one's size, boxes and cover; since step 93 it stands on St. Jasper's in place of the two old ones. The refectory's four banners are ours now, and one can see them: the old ones hung inside the wall.
 
 ## 1. The cannon
 
@@ -22,7 +22,9 @@ Measured with `tools/content/compare-pieces.mts --pairs docs/coordination/2026-1
 
 The one flag: 0.01 m² (a hand's breadth square) between the stepped cheeks and the barrel lets a round past where the old block did not. Everything else a player, a bot or a round meets is the same.
 
-**Where the old one stands** (map files, 27 December): Citadel 4, Serene City 2, St. Jasper's 2. The two on St. Jasper's, by the chapel and west of the parade field, stay as they are here; the old flagpole's spot stays empty until the owner answers.
+**Where the old one stands** (map files, 27 December): Citadel 4, Serene City 2, St. Jasper's 2. The two on St. Jasper's, on the chapel's lawn and west of the parade field, are ours since step 93 (lane A's lead, 11:51 UTC): the same spots, turn and scale (1.1). The old flagpole's spot stays empty until the owner answers.
+
+**What a shot meets there, old against new, at that scale:** the same four boxes and the same class; a rifle's round is stopped on 1.63 m² instead of 1.65, a submachine gun's on 1.73 instead of 1.71, a precision rifle's on 1.46 instead of 1.47. Somebody standing on it stands as high. The one flag is the gap named above.
 
 [Old beside new](2026-12-27-cannon-and-banner/sheet-cannon.jpg), High and Low: from the front, from behind, from above, from 30 and 100 m, and on Low from 130 m. All opened and looked at. The pictures changed one thing: from above, the two lighter versions let the ground shine through beside the barrel, because the far cheek had no inner side; it has one now (12 triangles).
 

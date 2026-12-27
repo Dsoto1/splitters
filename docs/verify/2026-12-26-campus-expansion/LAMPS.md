@@ -6,7 +6,7 @@
 
 - **14 Street Lanterns** for the Lantern Posts: the north street, the parade walk, the walks round the lawns.
 - **6 Cast-Iron Lamp Posts** for the Lamp Posts: the east road and the north-east gate.
-- **From the old packs there now stand** only the two cannons. The four banners in the refectory's bays, which hung inside the wall, are ours since the same day and hang on it ([cannon and banner](../../coordination/2026-12-27-cannon-and-banner.md)). Everything else of the 21 old kinds is gone.
+- **From the old packs nothing stands on the campus any more.** The last two pieces, the cannons, are ours since step 93, the same day, on the same spots. The four banners in the refectory's bays, which hung inside the wall, are ours since the same day and hang on it ([cannon and banner](../../coordination/2026-12-27-cannon-and-banner.md)). Everything else of the 21 old kinds is gone.
 
 ## Measured
 
