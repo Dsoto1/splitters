@@ -799,7 +799,6 @@ On Match Setup as it stands (desktop):
 - **On the large picture** the name and the size share one line: the size takes what it needs ("48 PLAYERS"), a name too long for the rest ends in dots before it.
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
 - **The character card** has the short name they have in Characters (`design/shortNames.ts`: "Balam", "Cyber Lion"), in one line; the whole name is its tooltip and is read out. The card grows with the name, up to the title; past that the name ends in dots.
-  On a phone and in narrow columns the card grows with the name, up to the title; what has no room ends in dots.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).
 - **Heights are rounded by the browser.** A line of text, a picture and a sign start on a whole pixel, so the same place can round one way at
   one window size and the other way at the next. The offsets in `menuDesign.css` (most of them in `--d-low`) were fitted so that at
