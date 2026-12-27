@@ -13401,8 +13401,9 @@ async function mobileMenus(browser) {
         check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
       } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
-      // A finger pulled to the right over the maps: the browser's own way back, which the page refuses.
-      check(await pullStays(page, '#map-cards'), `${label}: a finger pulled to the right over the maps doesn't leave the game`);
+      // A finger pulled to the right over the maps, or over the line of modes at its first: the browser's own way back, which the page refuses.
+      const stays = [await pullStays(page, '#map-cards'), await pullStays(page, '#setup-modes')];
+      check(stays.every(Boolean), `${label}: a finger pulled to the right over the maps or the modes doesn't leave the game (${stays.join(', ')})`);
       // Character Select (frontend/design/collection.ts): upright a page that scrolls as a whole, on its side two columns beside each other.
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
