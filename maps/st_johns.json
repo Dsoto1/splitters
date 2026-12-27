@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_kqqci7uqoqtvav3a",
-      "revision": 165,
-      "contentHash": "sha256:a7e5e3791a753c74afca2e18f1d8beb23bef49646313e78cf636d0c66edebc68",
+      "versionId": "v_avsagqdunzkrg4d5",
+      "revision": 166,
+      "contentHash": "sha256:fba5602a7d3a2df64d2d89e9c9ae3ec842dc0f228a7b0e8118e9ab5696b74730",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-27T05:53:15.396Z"
+      "releasedAt": "2026-12-27T06:09:02.543Z"
     },
     "category": "modern"
   },
@@ -7324,7 +7324,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_npjb0ya355",
@@ -7338,7 +7339,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_2do71i9tk7",
@@ -7352,7 +7354,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_5wlw1j497q",
@@ -7366,7 +7369,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_s4qwyjd2fr",
@@ -7380,7 +7384,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_vq27oei4zq",
@@ -7394,7 +7399,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_7nuexrbdek",
@@ -7408,7 +7414,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_ju4lu34c0e",
@@ -7422,7 +7429,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_hc4s5pq77f",
@@ -7436,7 +7444,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_quscpketrl",
@@ -7450,7 +7459,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_yprqu8ksb8",
@@ -7464,7 +7474,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "prop_txiya114l8",
@@ -7478,7 +7489,8 @@
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 1
     },
     {
       "id": "block_e8hrnkrnjd",
