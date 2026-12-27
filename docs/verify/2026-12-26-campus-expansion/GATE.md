@@ -36,8 +36,8 @@
 | Bots' ways | 1,888 of 1,888; at most 15.5 m longer, 18.6 m shorter; to a flag at most 4.9 m longer |
 | Free height under the sign | 2.35 m at its ends, 2.8 m in the middle; the large body stands 2.12 m |
 | The map against the copy the owner saw | the same in everything but the sign, which is now its own piece |
-| Draws on High | from the start that looks straight at the gate (`spawn_2899`), 64 players: 501 before, 503 with it, limit 650. The sign's own share and the dearest start are still being counted |
-| Tests | types and content check: exit 0 on 6aa0b323b. The unit tests are still running |
+| Draws on High | with 64 players, limit 650: 501 before and 503 with it from the start that looks straight at the gate (`spawn_2899`), 608 and 603 from the dearest (`spawn_2911`). One such run is only good to about 15 draws, because the players stand elsewhere each time. In a still scene without players, five views: 4 fewer to 3 more with the gate; the sign itself costs none, it is drawn together with the other painted metal there |
+| Tests | types and content check: exit 0. Unit tests on a trial merge with the train that carries the chapel and the move (3db98ea1b): 1,055 files green with 12,533 tests; one file was red, the shared kit test, which lists the pieces nobody collides with and didn't know the sign. It is on the list now, 104 of 104. The three big files are still running |
 
 ## Vehicles
 
