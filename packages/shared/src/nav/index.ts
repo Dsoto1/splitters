@@ -12,7 +12,7 @@ import { mapZiplines, ziplineClearanceIssues, ziplineLinks } from '../sim/ziplin
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { topAt, type Aabb, type OBox } from '../sim/scenarioDefs.ts';
 import { simProfile } from '../sim/profile.ts';
-import { horizontalDistance, hypot } from '../math.ts';
+import { horizontalDistance, hypot, pathLength } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
 import { knownNavIssue } from './auditKnown.ts';
 import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
@@ -920,9 +920,11 @@ export class NavWorld {
    * findPath with the ground within each of `discs` closed for this one search (an enemy's mines): the shortest way that
    * keeps off every polygon that comes that near one; where that finds none, the way between the discs inside those
    * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it. `between` false: not
-   * that second search, up to 30 ms on a big map (null then means none found, not that there is none).
+   * that second search, up to 30 ms on a big map (null then means none found, not that there is none); 'shorter': that
+   * one too, and the shorter way of the two (on a lawn, one polygon from path to path, closing whole ones made 79 m of
+   * the 32 round a flagpole).
    */
-  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false, between = true): Vec3[] | null {
+  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false, between: boolean | 'shorter' = true): Vec3[] | null {
     const ext = { x: 2, y: 3, z: 2 };
     const s = this.query.findNearestPoly(a, { halfExtents: ext }).nearestRef;
     const e = this.query.findNearestPoly(b, { halfExtents: ext }).nearestRef;
@@ -944,8 +946,10 @@ export class NavWorld {
       this.closedKey = '';
       for (const [ref, f] of was) this.navMesh.setPolyFlags(ref, f);
     }
-    if (p && outside(p, discs)) return p;
-    return between ? this.wayBetween(a, b, discs, shut, open, agile, tall) : null;
+    const way = p && outside(p, discs) ? p : null;
+    if (!between || (way && between !== 'shorter')) return way;
+    const fine = this.wayBetween(a, b, discs, shut, open, agile, tall);
+    return way && (!fine || pathLength(way) <= pathLength(fine)) ? way : fine;
   }
 
   /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */

@@ -1,3 +1,4 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
 import { angleDelta, clamp, horizontalDistance, type Vec3 } from '../math.ts';
 import { enterReach, type SeatRole } from '../sim/mounts.ts';
 import type { WeaponDefinition } from '../sim/weapons.ts';
@@ -97,6 +98,8 @@ export interface MountView {
   reversing?: boolean;
   /** Collision box half extents (getting in near the hull, not just its centre: enterReach). Absent: its centre only. */
   half?: readonly [number, number, number];
+  /** Its own collider: it isn't in its own way (withoutOwn). */
+  body?: RAPIER.Collider;
   /** Wedged where it stands (driven and going nowhere: the match's MountRt.wedged): nobody takes it till it is got out. */
   wedged?: boolean;
   /** A vehicle an EMP has stopped (sim/emp.ts), the right way up: it stands by order, so who sits in it waits. */
@@ -167,8 +170,58 @@ export function routeFits(physics: FitPhysics, path: readonly Vec3[], halfWidth:
   return runFit(routeFitsSteps(physics, path, halfWidth, skip, upTo, hull));
 }
 
-/** routeFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` is told where on the route there was no room. */
-export function* routeFitsSteps(physics: FitPhysics, path: readonly Vec3[], halfWidth: number, skip = 4, upTo = Infinity, hull?: { height: number; reach: number }, shut?: { at?: Vec3 }): Generator<void, boolean, void> {
+/** How closely (m, half width) `blockedAt` finds what is in a box. */
+const BLOCK_FOUND = 0.25;
+
+/**
+ * What stands in the box `half` round `center` (turned by `yaw`), as near its middle line as it comes: halved across and
+ * along till it is found. The place itself, for a way that keeps off it (Shut.at): the middle of the footprint that
+ * didn't fit is up to a hull's length short of it, and beside it. (A Hauler's driver at St. Jasper's kept off three such
+ * places on the lawn and drove for the same three trunks each time.)
+ */
+export function blockedAt(physics: FitPhysics, center: Vec3, half: Vec3, yaw = 0): Vec3 {
+  const s = Math.sin(yaw);
+  const c = Math.cos(yaw);
+  const right = { from: -half.x, to: half.x };
+  const ahead = { from: -half.z, to: half.z };
+  const at = (r: number, f: number): Vec3 => ({ x: center.x + r * c + f * s, y: center.y, z: center.z - r * s + f * c });
+  const clear = (r: { from: number; to: number }, f: { from: number; to: number }) =>
+    physics.boxClear(at((r.from + r.to) / 2, (f.from + f.to) / 2), { x: (r.to - r.from) / 2, y: half.y, z: (f.to - f.from) / 2 }, undefined, false, yaw);
+  while (right.to - right.from > BLOCK_FOUND * 2 || ahead.to - ahead.from > BLOCK_FOUND * 2) {
+    const wide = right.to - right.from >= ahead.to - ahead.from;
+    const cut = wide ? right : ahead;
+    const mid = (cut.from + cut.to) / 2;
+    // The half nearer the middle first; with nothing in it, it is in the other.
+    const low = { from: cut.from, to: mid };
+    const high = { from: mid, to: cut.to };
+    const [first, other] = Math.abs(cut.from) <= Math.abs(cut.to) ? [low, high] : [high, low];
+    Object.assign(cut, clear(wide ? first : right, wide ? ahead : first) ? other : first);
+  }
+  return at((right.from + right.to) / 2, (ahead.from + ahead.to) / 2);
+}
+
+/** Ahead of its nose, this far (m) and from this high (over what a hull rides up), a vehicle that is stuck looks for what stopped it. */
+const BUMP_AHEAD = 0.8;
+const BUMP_LOW = 0.3;
+
+/** What vehicle `m`, stuck, has driven into: the thing before its nose, or its nose where nothing stands there (a kerb, another vehicle). */
+export function bumpedInto(all: FitPhysics, m: Pick<MountView, 'pos' | 'yaw' | 'half' | 'body'>): Vec3 {
+  const physics = withoutOwn(all, m);
+  const [hx, hy, hz] = m.half ?? [0.6, 0.6, 1.2];
+  const nose = (d: number): Vec3 => ({ x: m.pos.x + Math.sin(m.yaw) * (hz + d), y: m.pos.y, z: m.pos.z + Math.cos(m.yaw) * (hz + d) });
+  const half = { x: hx + 0.1, y: (hy * 2 - BUMP_LOW) / 2, z: BUMP_AHEAD / 2 };
+  const center = { ...nose(BUMP_AHEAD / 2), y: m.pos.y + BUMP_LOW + half.y };
+  return physics.boxClear(center, half, undefined, false, m.yaw) ? nose(0) : { ...blockedAt(physics, center, half, m.yaw), y: m.pos.y };
+}
+
+/** What a fit check says of the first place without room: `at` what is in the way there, `along` how far along the route (m) the vehicle's middle is then. */
+export interface Shut {
+  at?: Vec3;
+  along?: number;
+}
+
+/** routeFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` is told where there was no room. */
+export function* routeFitsSteps(physics: FitPhysics, path: readonly Vec3[], halfWidth: number, skip = 4, upTo = Infinity, hull?: { height: number; reach: number }, shut?: Shut): Generator<void, boolean, void> {
   const down = { x: 0, y: -1, z: 0 };
   // The ground along the route's line (for the hull's reach: the highest ground under it).
   const line: { along: number; ground: number }[] = [];
@@ -211,23 +264,30 @@ export function* routeFitsSteps(physics: FitPhysics, path: readonly Vec3[], half
       if (along + d < skip) continue;
       if (along + d > upTo) return true;
       const t = d / len;
-      const fits = FIT_SHIFTS.some((k) => {
+      const boxAt = (k: number) => {
         const x = a.x + (b.x - a.x) * t + sx * k;
         const z = a.z + (b.z - a.z) * t + sz * k;
         // Down from a little over the ground so far (under a roof the vehicle stands beneath, over the hill ahead).
         const y = Math.max(prev, a.y + (b.y - a.y) * t) + FIT_PROBE;
         const hit = physics.raycastHit({ x, y, z }, down, FIT_PROBE + 4);
         const ground = hit ? y - hit.dist : a.y + (b.y - a.y) * t;
-        if (ground > prev + FIT_STEP_UP) return false;
         // From 0.9 m over the ground (over the steps and sills it rides up) to 1.9, or to the hull's top.
         const bottom = ground + FIT_LIFT - FIT_HALF_HEIGHT;
         const top = Math.max(bottom + 2 * FIT_HALF_HEIGHT, hull ? highest(along + d, ground) + hull.height - FIT_HULL_SLACK : 0);
-        if (!physics.boxClear({ x, y: (bottom + top) / 2, z }, { x: halfWidth, y: (top - bottom) / 2, z: halfWidth })) return false;
-        prev = ground;
+        return { ground, center: { x, y: (bottom + top) / 2, z }, half: { x: halfWidth, y: (top - bottom) / 2, z: halfWidth } };
+      };
+      const fits = FIT_SHIFTS.some((k) => {
+        const box = boxAt(k);
+        if (box.ground > prev + FIT_STEP_UP || !physics.boxClear(box.center, box.half)) return false;
+        prev = box.ground;
         return true;
       });
       if (!fits) {
-        if (shut) shut.at = { x: a.x + (b.x - a.x) * t, y: prev, z: a.z + (b.z - a.z) * t };
+        if (shut) {
+          const box = boxAt(0);
+          const at = box.ground > prev + FIT_STEP_UP || physics.boxClear(box.center, box.half) ? box.center : blockedAt(physics, box.center, box.half);
+          Object.assign(shut, { at: { ...at, y: prev }, along: along + d });
+        }
         return false;
       }
       yield;
@@ -247,9 +307,30 @@ function runFit(steps: Generator<void, boolean, void>): boolean {
 
 export type FitPhysics = {
   /** `yaw` (hullFits) turns the box about the vertical; absent, it is upright and square to the axes. */
-  boxClear(center: Vec3, half: Vec3, skip?: undefined, levelOnly?: boolean, yaw?: number): boolean;
+  boxClear(center: Vec3, half: Vec3, skip?: RAPIER.Collider, levelOnly?: boolean, yaw?: number): boolean;
   raycastHit(origin: Vec3, dir: Vec3, max: number): { dist: number } | null;
+  /** What its rays pass through while set (PhysicsWorld.shotSkip). */
+  shotSkip?: RAPIER.Collider | null;
 };
+
+/**
+ * `physics` as vehicle `m` finds it: without itself. A check runs over some ticks while the vehicle drives on, into the
+ * first metres it looks at: a Hauler at speed found no room before its own nose, at every look.
+ */
+export function withoutOwn(physics: FitPhysics, m: Pick<MountView, 'body'>): FitPhysics {
+  const own = m.body;
+  if (!own) return physics;
+  return {
+    boxClear: (center, half, _skip, levelOnly, yaw) => physics.boxClear(center, half, own, levelOnly, yaw),
+    raycastHit: (origin, dir, max) => {
+      const was = physics.shotSkip;
+      physics.shotSkip = own;
+      const hit = physics.raycastHit(origin, dir, max);
+      physics.shotSkip = was ?? null;
+      return hit;
+    },
+  };
+}
 
 /** The hull's sweep (hullFits): a footprint every this many metres along the route (under its length: a doorway's depth can't fall between two). */
 const HULL_STEP = 0.75;
@@ -276,7 +357,7 @@ export function hullFits(physics: FitPhysics, path: readonly Vec3[], hull: { hal
 }
 
 /** hullFits a footprint at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` as in routeFitsSteps. */
-export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull: { half: readonly [number, number, number]; height: number }, skip = 4, upTo = Infinity, shut?: { at?: Vec3 }): Generator<void, boolean, void> {
+export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull: { half: readonly [number, number, number]; height: number }, skip = 4, upTo = Infinity, shut?: Shut): Generator<void, boolean, void> {
   const down = { x: 0, y: -1, z: 0 };
   const [hx, , hz] = hull.half;
   const ground = (x: number, y: number, z: number): number => {
@@ -293,7 +374,7 @@ export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull:
     lengths.push(Math.hypot(b.x - a.x, b.z - a.z));
     headings.push(Math.atan2(b.x - a.x, b.z - a.z));
   }
-  const fitsAt = (x: number, y: number, z: number, yaw: number, k: number): boolean => {
+  const boxAt = (x: number, y: number, z: number, yaw: number, k: number): { center: Vec3; half: Vec3 } | null => {
     const s = Math.sin(yaw);
     const c = Math.cos(yaw);
     // Right of the heading is (cos, -sin); forward is (sin, cos).
@@ -302,8 +383,11 @@ export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull:
     const top = Math.max(ground(px, y, pz), ground(px + s * hz, y, pz + c * hz), ground(px - s * hz, y, pz - c * hz));
     const bottom = top + HULL_LIFT;
     const roof = top + hull.height - FIT_HULL_SLACK;
-    if (roof <= bottom) return true;
-    return physics.boxClear({ x: px, y: (bottom + roof) / 2, z: pz }, { x: hx, y: (roof - bottom) / 2, z: hz }, undefined, false, yaw);
+    return roof <= bottom ? null : { center: { x: px, y: (bottom + roof) / 2, z: pz }, half: { x: hx, y: (roof - bottom) / 2, z: hz } };
+  };
+  const fitsAt = (x: number, y: number, z: number, yaw: number, k: number): boolean => {
+    const box = boxAt(x, y, z, yaw, k);
+    return !box || physics.boxClear(box.center, box.half, undefined, false, yaw);
   };
   // The places off the line it can be at (HULL_SHIFTS' indices): any, to begin with.
   let open: boolean[] = HULL_SHIFTS.map(() => true);
@@ -325,7 +409,16 @@ export function* hullFitsSteps(physics: FitPhysics, path: readonly Vec3[], hull:
       const was = open;
       open = HULL_SHIFTS.map((k, j) => (was[j] || was[j - 1] === true || was[j + 1] === true) && yaws.every((yaw) => fitsAt(x, y, z, yaw, k)));
       if (!open.includes(true)) {
-        if (shut) shut.at = { x, y, z };
+        if (shut) {
+          // What is in the footprint nearest the line (they may all be clear but out of reach from the last one).
+          Object.assign(shut, { at: { x, y, z }, along: along + d });
+          for (const [k, yaw] of [...HULL_SHIFTS].sort((p, q) => Math.abs(p) - Math.abs(q)).flatMap((k) => yaws.map((yaw) => [k, yaw] as const))) {
+            if (fitsAt(x, y, z, yaw, k)) continue;
+            const box = boxAt(x, y, z, yaw, k)!;
+            shut.at = { ...blockedAt(physics, box.center, box.half, yaw), y };
+            break;
+          }
+        }
         return false;
       }
       yield;
@@ -355,7 +448,7 @@ export function vehicleRouteFits(physics: FitPhysics, m: Pick<MountView, 'routeH
 }
 
 /** vehicleRouteFits a sample at a time (it yields after each): for a check spread over ticks (FitCheck). `shut` as in routeFitsSteps. */
-export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity, shut?: { at?: Vec3 }): Generator<void, boolean, void> {
+export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity, shut?: Shut): Generator<void, boolean, void> {
   if (!m.routeHalfWidth || !m.half) return true;
   const long = Math.max(m.half[0], m.half[2]);
   const wide = Math.min(m.half[0], m.half[2]);
@@ -374,19 +467,20 @@ export function* vehicleRouteFitsSteps(physics: FitPhysics, m: Pick<MountView, '
 export class FitCheck {
   /** Physics calls it has made so far. */
   calls = 0;
-  /** Where on the route there was no room for it, once it has answered no. */
-  readonly shut: { at?: Vec3 } = {};
+  /** Where there was no room for it, once it has answered no. */
+  readonly shut: Shut = {};
   private readonly steps: Generator<void, boolean, void>;
 
-  constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half'>, path: readonly Vec3[], upTo = Infinity) {
+  constructor(physics: FitPhysics, m: Pick<MountView, 'routeHalfWidth' | 'half' | 'body'>, path: readonly Vec3[], upTo = Infinity) {
+    const world = withoutOwn(physics, m);
     const counted: FitPhysics = {
       boxClear: (center, half, skip, levelOnly, yaw) => {
         this.calls++;
-        return physics.boxClear(center, half, skip, levelOnly, yaw);
+        return world.boxClear(center, half, skip, levelOnly, yaw);
       },
       raycastHit: (origin, dir, max) => {
         this.calls++;
-        return physics.raycastHit(origin, dir, max);
+        return world.raycastHit(origin, dir, max);
       },
     };
     this.steps = vehicleRouteFitsSteps(counted, m, path, upTo, this.shut);
@@ -517,6 +611,8 @@ export interface DriveState {
   reverseUntil: number;
   /** Times it had to back out. */
   unstick: number;
+  /** Backing out of something its way led into: once it is out, its driver looks for a way round that (BotBrain.markBump). */
+  bumped: boolean;
   last: Vec3 | null;
   /** Its heading at the last look: turning on the spot (tracks) is not standing still. */
   lastYaw?: number;
@@ -529,7 +625,7 @@ export interface DriveState {
   tick: number;
 }
 
-export const freshDrive = (): DriveState => ({ slow: 0, reverseUntil: 0, unstick: 0, last: null, anchor: null, anchorTick: 0, stuck: false, tick: -1 });
+export const freshDrive = (): DriveState => ({ slow: 0, reverseUntil: 0, unstick: 0, bumped: false, last: null, anchor: null, anchorTick: 0, stuck: false, tick: -1 });
 
 /**
  * Steering toward the next route point: throttle down for sharp turns and

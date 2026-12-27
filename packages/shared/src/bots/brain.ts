@@ -1,7 +1,7 @@
 import type { LookHitbox } from '../sim/hitbox.ts';
 import { HIGH_GROUND } from './height.ts';
 import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
-import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
+import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, pathLength, type Vec3, hypot } from '../math.ts';
 import { bodyCrosses, crossable } from '../nav/crossable.ts';
 import type { Disc } from '../nav/clearWay.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
@@ -57,6 +57,7 @@ import {
   mountOf,
   noHeadway,
   rideFor,
+  bumpedInto,
   steer,
   turretFor,
   vehicleFor,
@@ -561,13 +562,6 @@ const NEWS_NOW_RANGE = 10;
 const NEWS_NEAR_RANGE = 30;
 /** Desirability of a pistol: a bot carrying nothing better goes for a gun first. */
 const SIDEARM = 0.4;
-/** Length of a route over the ground (m). */
-function pathLength(route: readonly Vec3[]): number {
-  let len = 0;
-  for (let i = 1; i < route.length; i++) len += horizontalDistance(route[i - 1]!, route[i]!);
-  return len;
-}
-
 /** Shortest trip (m) worth taking a vehicle for (vehicles.ts uses the same). */
 const VEHICLE_TRIP = 55;
 /** How far (m, plus height) a bot with only a sidearm detours for a gun. */
@@ -645,9 +639,18 @@ const CLIMB_ONTO = MANTLE.reachGround - 0.1;
 const FIT_CHECK_SECONDS = 3;
 /** At the wheel, the route ahead is checked for fit (routeFits) this far (m) on each new route. */
 const FIT_AHEAD = 80;
-/** Round this many places too narrow for a vehicle a driver looks for a way (roundNarrow), each kept off by the vehicle's half width and this much more (m). */
-const NARROW_TRIES = 3;
+/**
+ * Round this many things in its way a driver looks for a way at a time (roundNarrow; NARROW_TRIES_ON: on a way it has),
+ * each kept off by the vehicle's half width and this much more (m); it remembers the last NARROW_KEPT of them.
+ */
+const NARROW_TRIES = 5;
+const NARROW_TRIES_ON = 2;
 const NARROW_CLEAR = 1;
+const NARROW_KEPT = 12;
+/** A goal the vehicle can't get all the way to (in a building) is driven to the narrow place of, if at most this far (m) is left on foot from there. */
+const WALK_ON = 30;
+/** At the wheel, a new route is taken only if it is this much (m) shorter than what is left of the one it is on. */
+const KEEP_WAY = 4;
 /** A drive worth it is at most this many times the straight line long. */
 const DRIVE_DETOUR = 1.5;
 /** At the wheel, a refreshed route's check (mountedFit) is dropped, and the route planned again, once the vehicle is this far (m) from where it was planned. */
@@ -1014,6 +1017,12 @@ const CHEST_SHARE = 0.7;
  * Its reaction to the first sighting is not shortened by this.
  */
 const RESIGHT = 0.75;
+
+/** A route a vehicle fits along only part of the way (BotBrain.driveShort): that part, and what the trip costs, the rest on foot. */
+interface DriveShort {
+  way: Vec3[];
+  cost: number;
+}
 
 interface Candidate {
   o: CombatantView;
@@ -1505,16 +1514,22 @@ export class BotBrain {
    * of its own when it is the same route (GPT audit S04: thinkMounted's entry), else checked over ticks while it holds.
    */
   private boardedFit: { index: number; at: Vec3; goal: Vec3; route: Vec3[]; gone: number; tick: number } | null = null;
-  /** The places found too narrow for the vehicle it means to drive, or drives (FitCheck.shut): its ways keep off them (driveWay). */
-  private narrow: { index: number; discs: { pos: Vec3; r: number }[] } | null = null;
+  /**
+   * What stood in the way of the vehicle it means to drive, or drives (FitCheck.shut, bumpedInto): its ways keep off it
+   * (driveWay). `tries`: the ways round that came of the check under way.
+   */
+  private narrow: { index: number; discs: { pos: Vec3; r: number }[]; tries: number } | null = null;
+  /** At the wheel: how far (`at`) it can drive towards the goal `of`, the rest on foot (driveShort). */
+  private driveEnd: { at: Vec3; of: Vec3 } | null = null;
   /**
    * At the wheel, a new route's fit still being checked (GPT audit S04: over ticks on the tick's fit allowance, as
    * boarding's fitCheck, instead of thousands of rays and boxes in one tick). At a refresh it keeps to the route it has
    * meanwhile and takes `next` only once it is known to fit; at `entry` (no route yet) it holds still till the check
    * ends. Dropped on a new route search (a new goal, the next
    * refresh), another vehicle or seat, ground gone (`gone`: NavWorld.goneVersion), having moved far from `at`, or `until`.
+   * `short`: the best of the routes so far that fit only part of the way (driveShort).
    */
-  private mountedFit: { check: FitCheck; mount: number; next: Vec3[]; goal: Vec3; resupply: Vec3 | null; at: Vec3; gone: number; until: number; entry: boolean } | null = null;
+  private mountedFit: { check: FitCheck; mount: number; next: Vec3[]; goal: Vec3; resupply: Vec3 | null; at: Vec3; gone: number; until: number; entry: boolean; short?: DriveShort | null } | null = null;
   /** Riding with a teammate: when the driver left (or the vehicle stopped), and how long before getting out. */
   private rideIdleSince = -Infinity;
   private noDriverSince = -Infinity;
@@ -6232,25 +6247,61 @@ export class BotBrain {
     this.boardToDrive(tick, f.index, f.goal);
   }
 
-  /** The way to drive `m` to `goal`: the shortest, but off the places found too narrow for it (narrow; `between`: NavWorld.findPathClear). */
-  private driveWay(view: BotWorldView, m: MountView, goal: Vec3, between: boolean): Vec3[] | null {
+  /** The way to drive `m` to `goal`: the shortest, but off what stood in its way (narrow; `full`: by both of NavWorld.findPathClear's searches, else the quick one alone). */
+  private driveWay(view: BotWorldView, m: MountView, goal: Vec3, full: boolean): Vec3[] | null {
     const discs = this.narrow?.index === m.index ? this.narrow.discs : [];
-    return discs.length ? view.nav.findPathClear(m.pos, goal, discs, 0, 0, false, false, between) : view.nav.findPath(m.pos, goal);
+    return discs.length ? view.nav.findPathClear(m.pos, goal, discs, 0, 0, false, false, full ? 'shorter' : false) : view.nav.findPath(m.pos, goal);
   }
 
   /**
-   * The way to `goal` is too narrow for `m` at `at`: the next one, which keeps off that place, or null (there is none,
-   * it is too long a way round, or it has looked for NARROW_TRIES of them). The navmesh's shortest way is a person's:
-   * at St. Jasper's a buggy's driver got out before a gap 3 m wide, the road round it open.
+   * The way to `goal` is too narrow for `m`, for what stands at `at`: the next one, which keeps off it, or null (there
+   * is none, it is too long a way round, or it has looked for `most` of them). The navmesh's shortest way is a
+   * person's: at St. Jasper's a buggy's driver got out before a gap 3 m wide, the road round it open.
    */
-  private roundNarrow(view: BotWorldView, m: MountView, goal: Vec3, at: Vec3 | undefined): Vec3[] | null {
-    if (this.narrow?.index !== m.index) this.narrow = { index: m.index, discs: [] };
-    const { discs } = this.narrow;
-    if (!at || discs.length >= NARROW_TRIES) return null;
-    discs.push({ pos: at, r: (m.routeHalfWidth ?? 0) + NARROW_CLEAR });
+  private roundNarrow(view: BotWorldView, m: MountView, goal: Vec3, at: Vec3 | undefined, most = NARROW_TRIES): Vec3[] | null {
+    if (!at || (this.narrow?.index === m.index && this.narrow.tries >= most)) return null;
+    this.keepOff(m, at).tries++;
     view.nav.spendLongSearch();
     const way = this.driveWay(view, m, goal, true);
     return way && way.length > 1 && pathLength(way) <= horizontalDistance(m.pos, goal) * DRIVE_DETOUR ? way : null;
+  }
+
+  /**
+   * `m`'s ways keep off what stands at `at` from now on (driveWay): by its half width, and further each time it is the
+   * same thing again (a long hull swings over what its middle goes round).
+   */
+  private keepOff(m: MountView, at: Vec3): { discs: { pos: Vec3; r: number }[]; tries: number } {
+    if (this.narrow?.index !== m.index) this.narrow = { index: m.index, discs: [], tries: 0 };
+    const { discs } = this.narrow;
+    const again = discs.find((d) => distance(d.pos, at) < NARROW_CLEAR);
+    if (again) again.r = Math.min(again.r + NARROW_CLEAR, Math.max(again.r, (m.half?.[2] ?? 0) + NARROW_CLEAR));
+    else discs.push({ pos: at, r: (m.routeHalfWidth ?? 0) + NARROW_CLEAR });
+    if (discs.length > NARROW_KEPT) discs.shift();
+    return this.narrow;
+  }
+
+  /**
+   * Stuck and backing out: what stopped it is in its way, whatever the fit check made of it (a kerb or a flower bed it
+   * sees no wall in, a post beside the line it was to pass a little off): out of there, its way is one that keeps off it.
+   * (It went for its route's last point as the crow flies, into the next thing.)
+   */
+  private markBump(view: BotWorldView, m: MountView): void {
+    this.keepOff(m, bumpedInto(view.physics, m));
+    this.drive.bumped = true;
+  }
+
+  /**
+   * `route` as far as `m` fits along it (`along`, FitCheck.shut), with its nose short of the narrow place, for a goal it
+   * can't drive to (in a building): the rest is a short walk. Null where that is too far, or it stands there already.
+   */
+  private driveShort(m: MountView, route: readonly Vec3[], along: number | undefined): DriveShort | null {
+    if (along === undefined || m.sealed) return null;
+    const drive = along - Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) - 1;
+    const walk = pathLength(route) - drive;
+    if (walk > WALK_ON || drive < 8) return null;
+    const way = trimRouteEnd(route, walk);
+    // (On foot it takes some three times as long.)
+    return way.length > 1 ? { way, cost: drive + walk * 3 } : null;
   }
 
   /**
@@ -6316,10 +6367,20 @@ export class BotBrain {
     const fits = this.runMountedFit(view, f.check, left, f.entry ? 'mountFitEntry' : 'mountFitRefresh');
     if (fits === undefined) return;
     this.mountedFit = null;
-    // (No way of its own to keep to: round the narrow place, before it gets out.)
-    const round = !fits && f.entry && !f.resupply ? this.roundNarrow(view, m, f.goal, f.check.shut.at) : null;
-    if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS };
-    else this.settleRoute(f.next, fits, f.resupply, tick);
+    if (fits || f.resupply) {
+      this.settleRoute(f.next, fits, f.resupply, tick);
+      return;
+    }
+    const part = this.driveShort(m, f.next, f.check.shut.along);
+    const short = part && (!f.short || part.cost < f.short.cost) ? part : (f.short ?? null);
+    // Round the narrow place; with no way round it, as far as it can drive; with that too far off, out here (with no way of its own to keep to).
+    const round = this.roundNarrow(view, m, f.goal, f.check.shut.at, f.entry ? NARROW_TRIES : NARROW_TRIES_ON);
+    if (round) this.mountedFit = { ...f, check: new FitCheck(view.physics, m, round, FIT_AHEAD), next: round, until: tick + TICK_RATE * FIT_CHECK_SECONDS, short };
+    else if (short) {
+      this.settleRoute(short.way, true, null, tick);
+      this.goal = { ...short.way[short.way.length - 1]! };
+      this.driveEnd = { at: { ...this.goal }, of: this.driveEnd?.of ?? { ...f.goal } };
+    } else this.settleRoute(f.next, false, null, tick);
   }
 
   /** In a turret or vehicle. */
@@ -6349,6 +6410,7 @@ export class BotBrain {
       // (A trip for shells belongs to the tank it was made in: not carried into the next seat.)
       this.tankResupply = false;
       this.mountedFit = null;
+      this.driveEnd = null;
     }
     this.mountPlan = null;
     let forward = 0;
@@ -6368,16 +6430,31 @@ export class BotBrain {
       // Out of shells, or low on them out of a fight, with an ammo pickup close by: go and drive over it (it refills
       // them all). The driver's own gun (driverFires), or the cannon a crewmate mans.
       const resupply = this.resupplyFor(view, m, seat, target);
-      const goal = resupply ?? this.roamGoal ?? view.orderGoal?.pos ?? farthest(view.spawnPoints, m.pos) ?? m.pos;
+      const bound = resupply ?? this.roamGoal ?? view.orderGoal?.pos ?? farthest(view.spawnPoints, m.pos) ?? m.pos;
+      // (To where it can drive, for a goal it can't drive to: driveShort.)
+      if (this.driveEnd && horizontalDistance(this.driveEnd.of, bound) > 3) this.driveEnd = null;
+      const goal = this.driveEnd?.at ?? bound;
       const left = horizontalDistance(m.pos, goal);
-      if (!this.goal || horizontalDistance(this.goal, goal) > 3 || tick - this.lastPathTick > TICK_RATE * 2) {
+      // Backing out of something: no way is looked for from a place it is leaving. Out: one round that (markBump).
+      const backing = this.drive.bumped && tick < this.drive.reverseUntil;
+      const backedOut = this.drive.bumped && !backing;
+      if (!backing && (backedOut || !this.goal || horizontalDistance(this.goal, goal) > 3 || tick - this.lastPathTick > TICK_RATE * 2)) {
+        this.drive.bumped = false;
         this.goal = { ...goal };
         // (A new search supersedes a check under way: GPT audit S04.)
         this.mountedFit = null;
         // (On its way round a narrow place: another is looked for by the quick search only, and with none from here it keeps to the one it has.)
         const round = this.narrow?.index === m.index && this.path.length > 1;
-        const found = this.driveWay(view, m, goal, !round);
+        if (backedOut && round) view.nav.spendLongSearch();
+        const found = this.driveWay(view, m, goal, !round || backedOut);
+        // (Held still for its check, as when it got in: the way it had leads into what it backed out of.)
+        if (backedOut && found) this.path = [];
+        if (this.narrow) this.narrow.tries = 0;
         let next = found ?? [];
+        // The way it is on, while that is about as short: with two ways round a post, as long, it changed over at every
+        // look, at 17 m/s, and drove into the post between them (the flagpole behind St. Jasper's gate).
+        const on = this.path.length > 1 && !m.floats && horizontalDistance(this.path[this.path.length - 1]!, goal) < 3 ? [{ ...m.pos }, ...this.path.slice(this.pathIndex)] : [];
+        if (on.length > 1 && (!found || pathLength(on) < pathLength(next) + KEEP_WAY) && view.nav.walkable(m.pos, on[1]!)) next = on;
         // On water the navmesh has no route (or only the long way round the shore): straight across, then up the bank.
         if (m.floats && (next.length < 2 || pathLength(next) > left * 1.5)) next = [];
         this.lastPathTick = tick;
@@ -6390,7 +6467,7 @@ export class BotBrain {
         const fitPath = resupply && next.length >= 2 ? trimRouteEnd(next, Math.max(m.half?.[0] ?? 0, m.half?.[2] ?? 0) + 1.2) : next;
         const boarded = this.boardedFit;
         this.boardedFit = null;
-        if (!found && round && !m.floats) {
+        if (!next.length && round && !m.floats) {
           // (None from here: on along the one it has.)
         } else if (fitPath.length < 2) this.settleRoute(next, true, resupply, tick);
         else if (this.path.length < 2 && boarded && this.boardedRouteHolds(boarded, view, m, goal, next, tick)) {
@@ -6421,6 +6498,7 @@ export class BotBrain {
         this.drive.last = { ...m.pos };
         this.driveLeft = { left: Infinity, tick };
       }
+      const backOuts = this.drive.unstick;
       let ctl = holding ? { forward: 0, right: 0 } : steer(this.drive, tick, m, aimPt, left);
       // Stopped by an EMP: it waits for the power, not stuck and not getting nowhere (steer's watch starts again after).
       const waiting = !!m.stopped;
@@ -6450,6 +6528,7 @@ export class BotBrain {
       }
       forward = ctl.forward;
       right = ctl.right;
+      if (this.drive.unstick > backOuts && m.routeHalfWidth && !m.floats) this.markBump(view, m);
       if (!fireAt) {
         const a = Math.atan2(aimPt.x - m.pos.x, aimPt.z - m.pos.z);
         this.turnToward(a, 0);
