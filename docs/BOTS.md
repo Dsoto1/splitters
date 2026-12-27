@@ -2014,6 +2014,11 @@ Saltmarsh Harbor). After 8 s with its head under it now holds jump (`upForAir`) 
 hull leaves no air it goes on along the bed until it is out from under, and beside one it keeps a body's width off the edge as it rises (one pressed
 against boards with jump held can't move sideways either). `botUpForAir.test.ts`. A body breathes at its own eyes (`Match.stepLiquid`,
 `breath.test.ts`): counted at a standard body's, a large one drowned with its head out of the water.
+**Since air comes back gradually** (2026-12-27, docs/AUDIO.md "Under water"): a bot goes by the match's own count of its air
+(`BotView.breath`), not by a clock of its own; 8 s used, it swims up, and it treads water at the top till no more than 2 s are missing (one gulp and down
+again drowned it on the second dive). It doesn't crouch or lie down where that would put its eyes under. Seven water maps, two seeds, two
+minutes each, before and after: nobody drowned in either, the most air any bot used 9.7 → 9.6 s; five maps played the very same matches,
+Norman Shores 19 → 15 kills, Primeval Park 83 → 80.
 
 **Ways out of a lake** (BED-EXITS, 2026-12-26). A body walks up 50°, the navmesh ends at about 37°: where a lake's banks lie between, no route left its bed, and a
 bot that fell in stayed there (Norman Shores). `nav/bedExits.ts` walks a body from the bed's edges straight out with the real movement as the map's links are made; where it
