@@ -500,7 +500,8 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   counts), `surface` (`floor`, `walls`, `solids`, `underside`, `trim`, `roof`, `metal`; a block part needs none),
   `material` (null takes the paint off), `tint` (`#rrggbb`, optional) and `scope`: `"part"` (This surface only) or
   `"piece"` (its role across the piece), which must be said. On a tile or a free block `scope` is MapMaker's Apply to
-  (`surface`, the default, `sameType`, `level`, `all`). Instead of a target it takes a click: `from` (the eye) and `at`
+  (`surface`, the default, `sameType`, `level`, `all`). On any of them `"finish"` changes the finish that surface shows
+  for the new one wherever the map shows it (Every surface with this finish). Instead of a target it takes a click: `from` (the eye) and `at`
   (the point on the surface); the step stops when something else stands on that line. `probe` with the same `from` and
   `at` paints nothing and answers what the click meets, written as a target a list can use
   (`{"id":"setpiece_…","part":11,"surface":"walls"}`). It refuses what the tool refuses: a ground on a wall, glass, a prop.

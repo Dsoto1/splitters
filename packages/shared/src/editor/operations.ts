@@ -742,8 +742,11 @@ export function replacePropsCommand(doc: MapDocument, from: string, to: string, 
   return { kind: 'updateEntities', before, after };
 }
 
-/** Which tiles a paint stroke affects (PLAYER_EXPRESSION.md §1). */
-export type PaintScope = 'surface' | 'sameType' | 'level' | 'all';
+/**
+ * Which surfaces a paint stroke affects (PLAYER_EXPRESSION.md §1). `finish`: every one on the map with the same finish,
+ * set pieces' too, which is a command of its own (finishSwap.ts swapFinishCommand); here it is the one surface.
+ */
+export type PaintScope = 'surface' | 'sameType' | 'level' | 'all' | 'finish';
 
 /**
  * Set one surface slot on the clicked tile, or on every tile in the chosen
@@ -755,7 +758,7 @@ export function paintCommand(doc: MapDocument, tileId: string, slot: SurfaceSlot
   const origin = doc.classicStructure.tiles.find((t) => t.id === tileId);
   if (!origin) return { kind: 'updateTiles', before: [], after: [] };
   const inScope = (t: TilePlacement) =>
-    scope === 'surface' ? t.id === tileId : scope === 'sameType' ? t.tile === origin.tile : scope === 'level' ? t.z === origin.z : true;
+    scope === 'surface' || scope === 'finish' ? t.id === tileId : scope === 'sameType' ? t.tile === origin.tile : scope === 'level' ? t.z === origin.z : true;
   const before: TilePlacement[] = [];
   const after: TilePlacement[] = [];
   for (const t of doc.classicStructure.tiles) {

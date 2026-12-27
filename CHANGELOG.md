@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Paint can change one finish for another wherever the map shows it (Apply to, Every surface with this finish), with one click and one undo.
 - St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
 - St. Jasper's Military Academy: trees and bushes stand round the obstacle course in loose groups, nothing hangs over it any more, and trodden ways lead to both halves and the red tower.
 - MapMaker: the three-floor Stair End Bay can have a double oak door under a round arch in its lobby, and the Stone Portal a gable on two piers with iron lanterns.

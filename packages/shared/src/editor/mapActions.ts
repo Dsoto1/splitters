@@ -53,6 +53,8 @@ import { groundCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, 
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
+import { finishName, swapFinishCommand } from './finishSwap.ts';
+import { surfaceLayer } from './paintLayers.ts';
 import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
 import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
@@ -416,12 +418,14 @@ export class MapActions {
 
   /**
    * Paint it (style null: take the paint off, back to the look below). `scope`: on a set piece `part` (This surface
-   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to. Refuses a
-   * ground on a wall, as the tool does. Returns the step's name, as the undo list would show it.
+   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to; on any of
+   * them `finish` (every surface of the map with the finish this one shows). Refuses a ground on a wall, as the tool
+   * does. Returns the step's name, as the undo list would show it.
    */
   paintOn(t: StructureTarget, style: SurfaceStyle | null, scope: PaintScope | PieceScope): string {
     const why = (style && materialRefusal(t, style.material)) ?? changeRefusal(this.doc, t);
     if (why) throw new Error(`Can't paint: ${why}`);
+    if (scope === 'finish') return this.changeFinish(t, style);
     const piece = scope === 'part' || scope === 'piece';
     if ((t.kind === 'part') !== piece) throw new Error(t.kind === 'part' ? "a set piece's paint goes on the `part` or across the `piece`" : `no scope ${scope} for a ${t.kind} (surface, sameType, level, all)`);
     const label = paintLabel(t, !style, piece ? 'surface' : scope, piece ? scope : 'part');
@@ -429,6 +433,19 @@ export class MapActions {
     if (emptyPaint(cmd)) return `${label}: nothing changed`;
     this.run(label, cmd);
     return label;
+  }
+
+  /** Paint's "Every surface with this finish": what `t` shows, changed for `style` wherever the map shows it. */
+  private changeFinish(t: StructureTarget, style: SurfaceStyle | null): string {
+    if (!style) throw new Error('`scope: "finish"` needs a `material`');
+    const layers = surfaceLayer(this.doc, this.placeLib, t);
+    const from = layers[layers.winner].style!;
+    const r = swapFinishCommand(this.doc, this.placeLib, { material: from.material.id, tint: from.tint }, style);
+    if ('error' in r) throw new Error(`Can't paint: ${r.error}`);
+    const label = `Change ${finishName({ material: from.material.id, tint: from.tint })} to ${finishName(style)}`;
+    if (!r.changed) return `${label}: nothing changed`;
+    this.run(label, r.command);
+    return `${label} on ${r.changed} surfaces${r.left ? ` (${r.left} left: blocks that show two of the theme's materials)` : ''}`;
   }
 
   private placement(id: string): SetPiecePlacement {
@@ -875,7 +892,7 @@ export class MapActions {
           ? this.paintClick(s.from as [number, number, number], need(s.at, 'at') as [number, number, number])
           : this.paintTarget(target(), { part: s.part as number | undefined, surface: s.surface as SurfaceSlot | undefined });
         const material = s.material === null ? null : (need(s.material, 'material') as string);
-        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only) or "piece" (across the piece)');
+        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only), "piece" (across the piece) or "finish" (every surface of the map with this finish)');
         const scope = (s.scope ?? 'surface') as PaintScope | PieceScope;
         const did = this.paintOn(t, material === null ? null : { material, tint: (s.tint as string | null | undefined) ?? null }, scope);
         return `${did}${material ? `: ${material}` : ''} ${this.paintRef(t)}`;

@@ -77,13 +77,14 @@ export function tileSlots(map: MapDocument, tile: TilePlacement): SurfaceSlot[] 
 }
 
 /** The look one slot of a drawn piece shows (a tile's surface, or a block's own material, else the theme's for that face). */
-function lookOf(map: Themed, piece: TilePlacement | Block, slot: SurfaceSlot): ResolvedStyle {
+export function lookOf(map: Themed, piece: TilePlacement | Block, slot: SurfaceSlot): ResolvedStyle {
   if ('tile' in piece) return resolveSurface(map as MapDocument, piece, slot);
   const own = piece.material ? coreMaterials.get(piece.material) : undefined;
   return own ? { material: own, tint: piece.tint ?? null } : resolveSurface(map as MapDocument, undefined, slot);
 }
 
-const pieceIndex = (map: MapDocument): Map<string, TilePlacement | Block> => {
+/** The tiles and blocks of a map that take paint (glass doesn't), by id. */
+export const pieceIndex = (map: MapDocument): Map<string, TilePlacement | Block> => {
   const m = new Map<string, TilePlacement | Block>();
   for (const t of map.classicStructure.tiles) m.set(t.id, t);
   for (const e of map.entities) if (e.kind === 'block' && !e.glass) m.set(e.id, e);
@@ -227,7 +228,7 @@ export const impactChanges = (i: ThemeChangeImpact): number => i.surfacesChange 
 // ---------------------------------------------------------------- Keep current look
 
 /** What a role is for a placement under a look (undefined: the theme's, or the part's default). */
-const roleUnder = (k: keyof SetPieceRoleValues, p: SetPiecePlacement, def: SetPieceDefinition, pack: ReturnType<typeof placementPack>) => p.overrides?.roles?.[k] ?? def.building?.roles?.[k] ?? pack?.roles[k] ?? def.roles?.[k];
+export const roleUnder = (k: keyof SetPieceRoleValues, p: SetPiecePlacement, def: SetPieceDefinition, pack: ReturnType<typeof placementPack>) => p.overrides?.roles?.[k] ?? def.building?.roles?.[k] ?? pack?.roles[k] ?? def.roles?.[k];
 
 /** A role's value where no layer gives one, as a value that can be pinned (no facade, a sliding door, no glass). */
 const ROLE_DEFAULTS: Partial<Record<keyof SetPieceRoleValues, string>> = { facade: 'none', door: 'sliding', glass: 'none' };
