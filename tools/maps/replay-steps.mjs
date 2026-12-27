@@ -247,15 +247,18 @@ for (const o of ops) {
     console.log('set', JSON.stringify(await entityNow(o.id)));
     await page.keyboard.press('Escape');
   } else if (o.op === 'path') {
-    // The Paths pane's "New path" as a road, its style and width, then a click a point.
+    // The Paths pane's "New path", its kind (a road if not said), style and width, then a click a point.
     const ids = () => page.evaluate(() => (window.__editor.doc.paths ?? []).map((p) => p.id));
     const had = await ids();
     await page.evaluate(() => { const ed = window.__editor; ed.setTool({ kind: 'path' }); });
     if (had.length) await page.selectOption('#ed-path-list', '');
-    await page.selectOption('#ed-path-kind', 'road');
-    await page.selectOption('#ed-path-style', o.style);
-    await page.fill('#ed-path-width', String(o.width ?? 3));
-    await page.dispatchEvent('#ed-path-width', 'change');
+    await page.selectOption('#ed-path-kind', o.kind ?? 'road');
+    // (A route's pane has no style; each kind starts with a style and a width of its own.)
+    if (o.style && o.kind !== 'route') await page.selectOption('#ed-path-style', o.style);
+    if (!o.kind || o.width !== undefined) {
+      await page.fill('#ed-path-width', String(o.width ?? 3));
+      await page.dispatchEvent('#ed-path-width', 'change');
+    }
     for (const [i, [x, z]] of o.points.entries()) {
       // (The two clicks that make it: beside another path's point they would take hold of that one, Shift or not.)
       const by = i > 1 ? undefined : await page.evaluate(([x, z]) => (window.__editor.doc.paths ?? []).find((p) => p.points.some((q) => Math.hypot(q[0] - x, q[2] - z) <= 1.5))?.id, [x, z]);

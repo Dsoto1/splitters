@@ -96,6 +96,8 @@ const NO_COLLISION = new Set([
   'kit.board.flags',
   'kit.wall.banner', 'kit.wall.panel_window',
   'kit.door.walk_in',
+  // St. Jasper's step 84: the iron sign between the parade field's gate piers, its lower edge 2.35 m over the ground.
+  'kit.sign.gateway',
 ]);
 
 describe('kit families', () => {

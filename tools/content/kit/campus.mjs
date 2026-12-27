@@ -1260,6 +1260,77 @@ export function crestMesh(seed, size, g, look, level) {
   return m;
 }
 
+/** Capital letters of straight strokes with cut corners, as a smith bends them, in a cell 4 wide and 6 high: lists of [x0, y0, x1, y1]. */
+const IRON_LETTERS = {
+  A: [[0, 0, 1.9, 6], [1.9, 6, 3.8, 0], [0.75, 2.1, 3.05, 2.1]],
+  D: [[0, 0, 0, 6], [0, 6, 2.2, 6], [2.2, 6, 3.7, 4.6], [3.7, 4.6, 3.7, 1.4], [3.7, 1.4, 2.2, 0], [2.2, 0, 0, 0]],
+  E: [[0, 0, 0, 6], [0, 6, 3.4, 6], [0, 3.1, 2.7, 3.1], [0, 0, 3.4, 0]],
+  F: [[0, 0, 0, 6], [0, 6, 3.4, 6], [0, 3.1, 2.7, 3.1]],
+  I: [[1.8, 0, 1.8, 6]],
+  L: [[0, 0, 0, 6], [0, 0, 3.2, 0]],
+  P: [[0, 0, 0, 6], [0, 6, 2.6, 6], [2.6, 6, 3.6, 5.2], [3.6, 5.2, 3.6, 3.8], [3.6, 3.8, 2.6, 3], [2.6, 3, 0, 3]],
+  R: [[0, 0, 0, 6], [0, 6, 2.6, 6], [2.6, 6, 3.6, 5.2], [3.6, 5.2, 3.6, 3.9], [3.6, 3.9, 2.6, 3.1], [2.6, 3.1, 0, 3.1], [1.9, 3.1, 3.7, 0]],
+  ' ': [],
+};
+
+/**
+ * A bowed iron sign over a gateway (St. Jasper's parade field, the owner's gate of 2026-12-26): two iron rails on one
+ * bow, to go between two piers of the map's own; between them a dark plate with gilt letters, the same way round on both
+ * faces; our own crest (crestMesh) on its middle, on both faces too. `half`: the bow's reach to either side, `foot`: the
+ * height of its lower ends, `rise`: how much higher its middle is, `deep`: the band between the rails, `crest`: the
+ * shield's width and height. `words`: capital letters IRON_LETTERS has, and spaces. From far off (level 2) only the
+ * plate and a plain shield's place in the crest's colour. Nothing glows. Collides as nothing.
+ */
+export function gatewaySignMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const { half, foot, rise, deep, words } = g;
+  const unknown = [...words].find((ch) => !IRON_LETTERS[ch]);
+  if (unknown) throw new Error(`gatewaysign: no letter ${JSON.stringify(unknown)} (it has ${Object.keys(IRON_LETTERS).join('')})`);
+  const [iron, plate, gilt] = [hex(look.iron), hex(look.plate), hex(look.metal)];
+  // The bow: an arc of radius R through both ends and the middle, its centre at height cy.
+  const R = (half * half + rise * rise) / (2 * rise);
+  const cy = foot + rise - R;
+  const A = Math.asin(half / R);
+  const n = [18, 8, 3][level];
+  const at = (r, t) => [r * Math.sin(t), cy + r * Math.cos(t)];
+  const T = Array.from({ length: n + 1 }, (_, i) => -A + (2 * A * i) / n);
+  if (level < 2) for (const r of [R, R + deep]) for (let i = 0; i < n; i++) bar(m, [...at(r, T[i]), 0], [...at(r, T[i + 1]), 0], r === R ? 0.07 : 0.06, iron);
+  for (const dir of [1, -1]) for (let i = 0; i < n; i++) quadN(m, [...at(R, T[i]), dir * 0.012], [...at(R, T[i + 1]), dir * 0.012], [...at(R + deep, T[i + 1]), dir * 0.012], [...at(R + deep, T[i]), dir * 0.012], [0, 0, dir], plate);
+  const top = foot + rise + deep + 0.02;
+  if (level === 2) {
+    const [x, y] = [g.crest[0] / 2, top + g.crest[1]];
+    for (const dir of [1, -1]) quadN(m, [-x, top, dir * 0.04], [x, top, dir * 0.04], [x, y, dir * 0.04], [-x, y, dir * 0.04], [0, 0, dir], hex(look.field));
+    return m;
+  }
+  // The letters stand along the bow, each upright on it.
+  const pitch = ((R + deep / 2) * 2 * A * 0.9) / words.length;
+  const [w, h, t] = [pitch * 0.66, deep * 0.58, 0.036];
+  for (const dir of [1, -1]) [...words].forEach((ch, k) => {
+    // (Who faces the +z side has +x on their left: there the reading runs to −x.)
+    const a = (-dir * (k - (words.length - 1) / 2) * pitch) / (R + deep / 2);
+    const put = (x, y) => {
+      const u = -dir * ((x * w) / 3.8 - w / 2);
+      const v = R + deep / 2 - h / 2 + (y * h) / 6;
+      return [v * Math.sin(a) + u * Math.cos(a), cy + v * Math.cos(a) - u * Math.sin(a), dir * 0.02];
+    };
+    for (const [x0, y0, x1, y1] of IRON_LETTERS[ch]) {
+      const [p, q] = [put(x0, y0), put(x1, y1)];
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      // (A stroke's ends go half its width further, so that two of them close their corner.)
+      const [ex, ey] = [((q[0] - p[0]) / L) * (t / 2), ((q[1] - p[1]) / L) * (t / 2)];
+      quadN(m, [p[0] - ex - ey, p[1] - ey + ex, p[2]], [q[0] + ex - ey, q[1] + ey + ex, q[2]], [q[0] + ex + ey, q[1] + ey - ex, q[2]], [p[0] - ex + ey, p[1] - ey - ex, p[2]], [0, 0, dir], gilt);
+    }
+  });
+  // The crest, back to back.
+  const c = crestMesh(seed, [...g.crest, 0.06], { form: 'wall' }, { ...look, board: look.iron }, level);
+  for (const dir of [1, -1]) {
+    const o = m.vertexCount;
+    for (let i = 0; i < c.P.length; i += 3) m.vertex([dir * c.P[i], c.P[i + 1] + top, dir * (c.P[i + 2] + 0.03)], [dir * c.N[i], c.N[i + 1], dir * c.N[i + 2]], [0, 0], [c.C[i], c.C[i + 1], c.C[i + 2]]);
+    for (const k of c.I) m.I.push(k + o);
+  }
+  return m;
+}
+
 // ---------------------------------------------------------------- the trophy case
 
 /**

@@ -1,14 +1,27 @@
 # Publishing the first trilogy, click by click
 
-For the owner, with the site open. Only the owner can do this. One map at a time, in this order: Cradle of Idols,
-Vinefall Sanctum, Step Temple. Each takes the place of the official map of today; Story, wins, unlocks and favourites
-stay with the place. The screen writes most buttons in capitals. The pictures show a made-up map, "My New Map".
+**The maps come into the game built in: for that nobody publishes anything.** They were made from your exports with
+MapMaker's own tools (docs/HOSTING.md, "Building a map of yours in without publishing it") and reach players with the
+site's build, once you have said yes to them. This page is the live way, for later: a newer version of one of them goes
+out at once, without waiting for a build. Your publish counts up from the map the game has, so it is the newer one.
 
-| | The file | Its place in the list | Before you publish |
-| --- | --- | --- | --- |
-| 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | Name "Cradle of Idols", Category "Historic" |
-| 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | Name, if you want another one than the file's |
-| 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | Name as for 2. Only from the older `StepTemple.json`: the three changes below first |
+| | The file | Its place in the list | In the game | Before you publish the file yourself |
+| --- | --- | --- | --- | --- |
+| 1 | `COI01-V-Review.json` | Cradle of Idols (jungle_steps) | built in as revision 10 | Name "Cradle of Idols", Category "Historic" |
+| 2 | `Vinefall.json` | Vinefall Sanctum (vinefall_sanctum) | built in as revision 5 | Name "Vinefall Sanctum" |
+| 3 | the ready Step Temple file you were sent | Step Temple (step_temple) | built in as revision 7 | Name "Step Temple". Only from the older `StepTemple.json`: the three changes below first |
+
+The maps in the game differ from your files in the props of the old packs (your rule of 22 December: nothing new from
+them): 18 vessels on Vinefall and 2 on Cradle are in-house ones, in the same places and nowhere larger, and Cradle's 3
+coin piles, for which there is no in-house piece, are gone.
+
+For the owner, with the site open. Only the owner can do this. One map at a time. Each takes the place of the official map
+of today; Story, wins, unlocks and favourites stay with the place. The screen writes most buttons in capitals. The
+pictures show a made-up map, "My New Map".
+
+For a change to a map that is built in already, take that map instead of a file: **File → Open…**, click it in the list
+("Official map"), change it, then **File → Publish…** and **Publish the new version**. It asks for no place: it is the
+official map itself.
 
 ## First: may your account publish?
 
@@ -55,7 +68,8 @@ If it says "No answer from the hub", look at that list, then press again: nothin
 
 ## Step Temple: the ready file, or three changes in the older one
 
-The ready file is your own `StepTemple.json` with these three changes already made. **Import that one and skip this part.**
+The map in the game has these three changes, and so has the ready file: your own `StepTemple.json` with them made. **Go on
+from one of those two and skip this part.**
 The check in step 6 tells the two apart: with the older file it says **Would break**, because Capture the Flag and Fort
 Wars would go and the map is still Experimental.
 
