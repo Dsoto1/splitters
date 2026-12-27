@@ -1251,7 +1251,8 @@ export function entityLabel(doc: MapDocument, e: MapEntity, number?: number): st
   if (e.kind === 'objective') return `${BREAKTHROUGH_OBJECTIVE_LABELS[e.objective]} ${e.label}`;
   if (number === undefined) {
     const key = entityNumberKey(e);
-    number = doc.entities.filter((o) => entityNumberKey(o) === key).indexOf(e) + 1;
+    // (By its id: the inspector asks for a copy of it without its name.)
+    number = doc.entities.filter((o) => entityNumberKey(o) === key).findIndex((o) => o.id === e.id) + 1;
   }
   return `${entityKindLabel(e)} ${number}`;
 }

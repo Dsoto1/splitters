@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: behind the Name field of a thing stands its own number ("Ladder 3"); it said "Ladder 0" on every one.
 - Play again on the card after a match plays the same match once more: a Story mission keeps its size (10 against 12 came back as 12 against 12, 14 against 14 as 6 against 6), a Custom Match its uneven teams, team names and colours, lethality, ballistics and the hill's and the flag's times.
 - MapMaker's Problems list names a ladder whose head stands behind a rail or a wall, so that nobody can step onto it from above, and says where to leave an opening.
 - MapMaker: a building that you give another height, or whose ground you raise or lower, takes along what stands in it and hangs on it; before, its furniture stayed behind in the air or under the floor.
