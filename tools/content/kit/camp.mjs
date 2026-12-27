@@ -7,7 +7,7 @@ import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { cross, norm, sub } from '../env/mesh.mjs';
 import { Mesh, bar, bare, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
-import { along, fan, fill, ringAt, skin, tube } from './vessel.mjs';
+import { along, fan, fill, ringAt, sheet, skin, tube } from './vessel.mjs';
 
 const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -44,10 +44,12 @@ function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut 
   if (square) { tube(m, path, radius.map((k) => k * Math.SQRT2), 4, colour, { phase: Math.PI / 4, flat: true, up: over }); if (ends) for (const [q, s, rad] of [[path[0], -1, r0], [path[steps], 1, r1]]) quadN(m, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => [0, 1, 2].map((j) => q[j] + (side[j] * i + over[j] * k) * rad)), scale3(d, s), cut ?? ((p) => scale3(colour(p), 1.35))); return; }
   tube(m, path, radius, sides, colour, { phase: r.range(0, 1) });
   if (!ends) return;
-  for (const [q, s, rad] of [[path[0], -1, r0], [path[steps], 1, r1]]) {
+  // (`ends: 'far'`: the near one stands in the ground, and nobody sees it.)
+  for (const [q, s, rad] of [[path[0], -1, r0], [path[steps], 1, r1]].slice(ends === 'far' ? 1 : 0)) {
     const n = scale3(d, s);
     const rim = Array.from({ length: sides }, (_, k) => { const t = (k / sides) * Math.PI * 2; return [0, 1, 2].map((j) => q[j] + (side[j] * Math.cos(t) + over[j] * Math.sin(t)) * rad * 0.98); });
-    fan(m, rim, n, cut ?? ((p) => scale3(colour(p), 1.35)), q);
+    if (ends === 'far') sheet(m, rim, n, cut ?? ((p) => scale3(colour(p), 1.35)));
+    else fan(m, rim, n, cut ?? ((p) => scale3(colour(p), 1.35)), q);
   }
 }
 
@@ -56,6 +58,10 @@ function winding(m, c, d, rad, long, colour, sides = 6) {
   const at = (k) => [0, 1, 2].map((j) => c[j] + d[j] * long * k);
   if (sides === 'square') { // (round a squared timber that leans in the plane across z)
     tube(m, [at(-0.5), at(0.5)], rad * Math.SQRT2, 4, (p) => colour(p), { phase: Math.PI / 4, flat: true, up: [0, 0, 1], caps: true });
+    return;
+  }
+  if (sides === 'plain') { // (a sleeve that doesn't bulge)
+    tube(m, [at(-0.5), at(0.5)], rad, 5, (p) => colour(p));
     return;
   }
   tube(m, [at(-0.5), at(0), at(0.5)], [rad, rad * 1.14, rad], sides, (p, n, b) => scale3(colour(p), b ? 0.86 : 1));
@@ -159,7 +165,7 @@ export function shelterMesh(seed, size, g, look, level) {
   const foot = g.foot; // (the canvas lies outside the poles, and its pegs outside that)
   const cross0 = g.fork; // the height the pairs cross at
   const top = h - 0.02;
-  const sides = [6, 4, 3][level];
+  const sides = [g.square ? 6 : 5, 4, 3][level]; // (five are enough under canvas)
   const xAt = (y) => foot * (1 - y / cross0);
   const stand = (g.leg * foot) / Math.hypot(foot, cross0); // a pole is cut square to its length, so its middle starts this high
   for (const z of [zb, zf]) {
@@ -168,12 +174,12 @@ export function shelterMesh(seed, size, g, look, level) {
       // hair thinner (no two faces in one plane).
       const dz = g.square ? 0 : s * g.leg * 0.45;
       const leg = g.square && s > 0 ? g.leg - 0.003 : g.leg;
-      pole(m, [s * xAt(stand), stand, z + dz], [s * xAt(top), top, z + dz], leg, leg * (g.square ? 0.99 : 0.86), sides, (p) => wood(p, s > 0 ? 0.2 : 0.45), r, { square: g.square, steps: level === 0 ? 2 : 1, bend: level > 0 || g.square ? 0 : 0.003, ends: level === 0 });
-      if (level === 0) winding(m, [s * xAt(cross0 - (g.square ? 0.2 : 0.05)), cross0 - (g.square ? 0.2 : 0.05), z + dz], norm([-s * foot, cross0, 0]), g.leg * (g.square ? 1.05 : 1.08), g.square ? 0.1 : 0.13, ropeC, g.square ? 'square' : 6);
+      pole(m, [s * xAt(stand), stand, z + dz], [s * xAt(top), top, z + dz], leg, leg * (g.square ? 0.99 : 0.86), sides, (p) => wood(p, s > 0 ? 0.2 : 0.45), r, { square: g.square, steps: level === 0 && g.square ? 2 : 1, bend: 0, ends: level === 0 && (g.square || 'far') });
+      if (level === 0) winding(m, [s * xAt(cross0 - (g.square ? 0.2 : 0.05)), cross0 - (g.square ? 0.2 : 0.05), z + dz], norm([-s * foot, cross0, 0]), g.leg * (g.square ? 1.05 : 1.12), g.square ? 0.1 : 0.13, ropeC, g.square ? 'square' : 'plain');
     }
   }
   const ridge = g.ridge;
-  pole(m, [0, ridge, -d / 2 + 0.002], [0, ridge, d / 2 - 0.002], g.leg * (g.square ? 1 : 0.95), g.leg * (g.square ? 0.98 : 0.8), sides, (p) => wood(p, 0.15), r, { square: g.square, steps: level === 0 ? 2 : 1, bend: g.square ? 0 : 0.002, ends: level === 0 });
+  pole(m, [0, ridge, -d / 2 + 0.002], [0, ridge, d / 2 - 0.002], g.leg * (g.square ? 1 : 0.95), g.leg * (g.square ? 0.98 : 0.8), sides, (p) => wood(p, 0.15), r, { square: g.square, steps: level === 0 && g.square ? 2 : 1, bend: 0, ends: level === 0 });
   if (level < 2 && !g.cloth) {
     for (const y of g.rails) {
       for (const s of [-1, 1]) {
@@ -200,22 +206,24 @@ function canvasOver(m, r, seed, g, look, level) {
   const stripe = look.stripe ? hex(look.stripe) : null;
   const n1 = noise3(seed + 31);
   const n2 = noise3(seed + 47);
-  const cols = [9, 3, 1][level];
+  const cols = [7, 3, 1][level];
   const [low, high] = g.rails;
   // Its rows, from the hem to the ridge.
-  const ys = [[0, low * 0.48, low, low + (high - low) * 0.64, high, (high + g.ridge) / 2, g.ridge], [0, (low + high) / 2, g.ridge], [0, g.ridge]][level];
+  const ys = [[0, low, low + (high - low) * 0.66, high + (g.ridge - high) * 0.36, g.ridge], [0, (low + high) / 2, g.ridge], [0, g.ridge]][level];
   const rows = ys.length - 1;
-  const strip = cols / 3; // it is sewn from three widths of cloth
+  // It is sewn from three widths of cloth: where they start and end among its columns.
+  const edges = level === 0 ? [0, 3, 4, 7] : level === 1 ? [0, 1, 2, 3] : [0, 1];
+  const width = (c) => edges.filter((e) => e > 0 && e <= c).length;
   const [z0, z1] = [g.zb - g.over, g.zf + g.over];
-  // Its columns: one on each pair of poles and one a hand beside it, where the canvas has dropped off the pole; the two seams; two more between those.
+  // Its columns: one on each pair of poles and one a hand beside it, where the canvas has dropped off the pole (its collision boxes lie there), and the two seams.
   const bay = g.zf - g.zb;
-  const near = (s) => [z0, ...[0, 0.06, 0.29, 0.43, 0.57, 0.71, 0.94, 1].map((k) => g.zb + s * g.leg * 0.45 + bay * k), z1];
+  const near = (s) => [z0, ...[0, 0.06, 0.29, 0.71, 0.94, 1].map((k) => g.zb + s * g.leg * 0.45 + bay * k), z1];
   const zsOf = (s) => (level === 0 ? near(s) : Array.from({ length: cols + 1 }, (_, c) => z0 + ((z1 - z0) * c) / cols));
   const grime = look.grime ?? 0.35;
   const colour = (inside) => (p, n, b, c) => {
     // Rain and earth climb from the hem; the ridge is bleached; the inside is in its own shade.
     const t = clamp01(p[1] / g.ridge);
-    const base = stripe && Math.floor(c / strip) % 2 ? stripe : cloth;
+    const base = stripe && width(c) % 2 ? stripe : cloth;
     const blot = 1 + 0.12 * n1(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3) + 0.06 * n2(p[0] * 9, p[1] * 9, p[2] * 9);
     const dirt = clamp01(grime * (1.25 - t * 2.4));
     return scale3(mix3(base, [0.09, 0.065, 0.04], dirt * 0.75), blot * (inside ? 0.5 : 0.92 + 0.14 * t));
@@ -225,7 +233,7 @@ function canvasOver(m, r, seed, g, look, level) {
     // Every column of the cloth hangs its own way: in or out, more towards the hem.
     const hang = Array.from({ length: cols + 1 }, (_, c) => (level ? 0 : r.jitter(1) * 0.5 + (c % 2 ? 0.6 : -0.4)));
     const zs = zsOf(s);
-    const lift = Array.from({ length: cols + 1 }, (_, c) => (level || c % strip === 0 ? 0 : r.range(0.015, 0.045)));
+    const lift = Array.from({ length: cols + 1 }, (_, c) => (level || edges.includes(c) ? 0 : r.range(0.01, 0.03)));
     const at = (c, i) => {
       const y = ys[i];
       const z = zs[c];
@@ -235,25 +243,25 @@ function canvasOver(m, r, seed, g, look, level) {
         // Between the pairs of poles it hangs in, most of all half way up.
         const span = c < 2 || c > cols - 2 ? 0 : c === 2 || c === cols - 2 ? 0.7 : 1;
         const rest = clamp01(y / low) * clamp01((g.ridge - y) / (g.ridge - high));
-        inward = span * (rest * g.leg * 1.5 + (i % 2 ? g.sag * [0.35, 1, 0.75][(i - 1) / 2] + g.fold * hang[c] : 0));
+        inward = span * (rest * g.leg * 1.5 + (g.sag + g.fold * hang[c]) * [0, 0.3, 1, 0.8, 0][i]);
       }
       const k = 0.87; // the side's slope: how much of the hanging goes in, how much down
       return [s * (x - inward * k), Math.max(0, y + 0.012 - Math.max(0, inward) * (1 - k)) + (i === 0 ? lift[c] : 0), z];
     };
     const col = (c) => (s > 0 ? c : cols - c); // so that it faces outward on either side
     const P = Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: cols + 1 }, (_, c) => at(col(c), i)));
-    skin(m, P, colour(false), { back: hemmed(g.hem), lining: colour(true), seam: level < 2 ? (c) => c % strip === 0 : null });
+    skin(m, P, colour(false), { back: hemmed(level ? g.hem : g.hem - 1), lining: colour(true), seam: level < 2 ? (c) => edges.includes(c) : null });
     if (level > 0) continue;
     // The seams between its widths, felled flat: a strip of double cloth laid on each.
-    for (const c of [strip, 2 * strip]) {
+    for (const c of edges.slice(1, -1)) {
       const line = Array.from({ length: rows + 1 }, (_, i) => at(c, i)).map((p) => [-0.014, 0.014].map((o) => [p[0] + s * 0.009, p[1] + 0.005, p[2] + s * o]));
       skin(m, line, (p, n, b) => scale3(colour(false)(p, n, b, 0), 0.66));
     }
     // Pegs, driven in aslant through the hem at the end of every width.
-    for (let c = 0; c <= cols; c += strip) {
+    for (const c of edges) {
       const p = at(c, 0);
       const z = p[2] + (c === 0 ? 0.02 : c === cols ? -0.02 : 0);
-      pole(m, [p[0] - s * 0.012, 0, z], [s * (g.foot - 0.016), 0.12, z], 0.012, 0.015, 3, () => scale3(hex(look.dark), 1.1), r, { steps: 1, bend: 0, ends: false });
+      pole(m, [p[0] - s * 0.012, 0, z], [s * (g.foot - 0.016), 0.12, z], 0, 0.017, 3, () => scale3(hex(look.dark), 1.1), r, { steps: 1, bend: 0, ends: 'far' });
     }
   }
   // A short gable at either end, from the ridge to a hand under the forks.
@@ -262,8 +270,9 @@ function canvasOver(m, r, seed, g, look, level) {
       const y0 = g.gable;
       const half = g.xAt(y0) + g.leg * 1.1;
       const mid = (y0 + g.ridge) / 2;
-      const P = [[half, y0, 0.05, 0.03], [half * 0.5, mid, 0, 0.02], [0.02, g.ridge, 0.003, 0]].map(([k, y, up, out]) => [[k * s, y, z], [0, y + up, z + s * out], [-k * s, y, z]]);
-      skin(m, P, colour(false), { back: hemmed(2), lining: colour(true) });
+      const P = [[half, y0, 0.05, 0.03], ...(level ? [[half * 0.5, mid, 0, 0.02]] : []), [0.02, g.ridge, 0.003, 0]].map(([k, y, up, out]) => [[k * s, y, z], [0, y + up, z + s * out], [-k * s, y, z]]);
+      const plain = (inside) => (p, n, b) => colour(inside)(p, n, b, 0); // (cut from one width: no stripe on it)
+      skin(m, P, plain(false), { back: hemmed(2), lining: plain(true) });
     }
   }
 }
@@ -508,7 +517,7 @@ export function stumpMesh(seed, size, g, look, level) {
   const turnBy = r.range(0, 6);
   const toe = (a) => Math.max(0, Math.cos(a * g.roots + turnBy)) ** 1.6;
   const slant = (a) => 0.022 * Math.cos(a - 1.1);
-  const prof = level === 0 ? [[0.87, 0, 1], [0.8, 0.055, 0.8], [0.73, 0.16, 0.34], [0.68, 0.3, 0.1], [0.62, g.cut, 0]] : level === 1 ? [[0.95, 0, 0], [0.71, 0.27, 0], [0.62, g.cut, 0]] : [[0.93, 0, 0], [0.63, g.cut, 0]];
+  const prof = level === 0 ? [[0.87, 0, 1], [0.78, 0.075, 0.7], [0.7, 0.24, 0.16], [0.62, g.cut, 0]] : level === 1 ? [[0.95, 0, 0], [0.71, 0.27, 0], [0.62, g.cut, 0]] : [[0.93, 0, 0], [0.63, g.cut, 0]];
   const wob = Array.from({ length: sides }, () => r.range(0.97, 1.03));
   const P = prof.map(([k, y, spread], q) => Array.from({ length: sides }, (_, i) => {
     const a = (i / sides) * Math.PI * 2;
@@ -517,10 +526,10 @@ export function stumpMesh(seed, size, g, look, level) {
     return [Math.cos(a) * rad, y + (q === prof.length - 1 && level === 0 ? slant(a) : 0), Math.sin(a) * rad];
   }));
   skin(m, P, (p, n, b, c) => col(p, n, c), { wrap: true, lay: (row, c) => [prof[row][1], (c / sides) * 2 * Math.PI * R * 0.75] });
-  if (look.scars && level === 0) scars(m, P.slice(1), 18, r, hex(look.crack));
+  if (look.scars && level === 0) scars(m, P.slice(1), 12, r, hex(look.crack), 0.006);
   const top = P[P.length - 1];
   const mid = [0, g.cut + 0.004, 0];
-  sawn(m, top, mid, [0, 1, 0], look, { rings: level === 0 ? [0.9, 0.42] : [] });
+  sawn(m, top, mid, [0, 1, 0], look, { rings: level === 0 ? [0.88] : [] });
   // The hinge the saw left: splinters along one side, the tallest as high as the piece.
   const count = level === 0 ? 5 : level === 1 ? 2 : 1;
   const [pale, heart] = [hex(look.cut), hex(look.heart)];
@@ -532,8 +541,9 @@ export function stumpMesh(seed, size, g, look, level) {
     const [c, s] = [Math.cos(a), Math.sin(a)];
     const base = (u, v) => [c * (rad + v) - s * u, g.cut - 0.012, s * (rad + v) + c * u];
     const tip = [c * (rad + 0.004), tall, s * (rad + 0.004)];
-    const B = [base(-half, -0.018), base(half, -0.018), base(half * 0.8, 0.026), base(-half * 0.8, 0.026)];
-    for (let e = 0; e < 4; e++) along(m, [0, 1, 0], () => { const [p, q] = [B[e], B[(e + 1) % 4]]; const o = [(p[0] + q[0]) / 2 - c * (rad + 0.004), 0.05, (p[2] + q[2]) / 2 - s * (rad + 0.004)]; triN(m, p, q, tip, o, (v) => (e === 2 ? col(v, null, 1) : mix3(heart, pale, clamp01(0.35 + (v[1] - g.cut) * 4)))); });
+    // (Three sides: bark on the outer one, torn wood on the two that meet inside.)
+    const B = [base(half, 0.026), base(-half, 0.026), base(0, -0.022)];
+    for (let e = 0; e < 3; e++) along(m, [0, 1, 0], () => { const [p, q] = [B[e], B[(e + 1) % 3]]; const o = [(p[0] + q[0]) / 2 - c * (rad + 0.006), 0.05, (p[2] + q[2]) / 2 - s * (rad + 0.006)]; triN(m, p, q, tip, o, (v) => (e === 0 ? col(v, null, 1) : mix3(heart, pale, clamp01(0.35 + (v[1] - g.cut) * 4)))); });
   }
   return fill(m, size);
 }
@@ -822,9 +832,13 @@ export function rowboatMesh(seed, size, g, look, level) {
   const wall = g.wall;
   const inside = (y, k) => ring(([z, top, low, y0, y1], i, s) => { const t = clamp01((y - y0) / (y1 - y0)); const x = low + (top - low) * Math.sin(t * Math.PI * 0.5) ** 0.8 - k; return [s * Math.max(0.004, x - (i === last - 1 ? 0.03 : 0)), y, i === last ? z - 0.15 : i === 0 ? z + k : z]; });
   const rim = (k, up = 0) => ring(([z, top, , , y1], i, s) => [s * Math.max(0.004, top - k), y1 + up, i === last ? z - k * 2.4 : i === 0 ? z + k : z]);
-  const under = inside(g.floor - 0.03, wall);
-  skin(m, level === 2 ? [rim(wall), under] : [rim(wall), inside(g.floor + 0.12, wall), under], (p) => timber(0.55, 0.72)(p), { wrap: true, seam, lay: way(0.16) });
-  const deck = inside(g.floor, wall - 0.012);
+  // With `bench` [how wide, how far under the rail] a bench runs along both sides and over bow and stern, boarded down to the floor.
+  const [seat, drop] = g.bench ?? [0, 0];
+  const boarded = (y, k) => ring(([z, top], i, s) => [s * Math.max(0.004, top - k - (i === last - 1 ? 0.02 : 0)), typeof y === 'function' ? y(i) : y, Math.max(S[0][0] + k, Math.min(S[last][0] - k * 1.6, z))]);
+  const under = g.bench ? boarded(g.floor - 0.03, wall + seat) : inside(g.floor - 0.03, wall);
+  if (g.bench && level < 2) skin(m, [rim(wall, -drop), boarded((i) => S[i][4] - drop, wall + seat), under], (p, n, b) => (b ? timber(0.5, 0.74) : timber(0.35, 0.92))(p), { wrap: true, hard: [1], seam, lay: way(0.16) });
+  else skin(m, level === 2 ? [rim(wall), under] : [rim(wall), inside(g.floor + 0.12, wall), under], (p) => timber(0.55, 0.72)(p), { wrap: true, seam, lay: way(0.16) });
+  const deck = g.bench ? boarded(g.floor, wall + seat - 0.012) : inside(g.floor, wall - 0.012);
   if (near) {
     // Floor boards, lengthwise, a dark line between any two.
     fan(m, deck.map((p) => [p[0], g.floor - 0.004, p[2]]), [0, 1, 0], scale3(dark, 0.3), [0, g.floor - 0.004, -0.1]);
@@ -842,7 +856,7 @@ export function rowboatMesh(seed, size, g, look, level) {
   skin(m, cap, (p, n, b) => timber(0.3, b === 1 || !near ? 1.12 : 0.85)(p), { wrap: true, hard: cap.map((_, i) => i), seam, lay: way(0.07) });
   const widthAt = (z) => { let i = 0; while (i + 2 < g.stations.length && g.stations[i + 1][0] < z) i++; const [a, b] = [g.stations[i], g.stations[i + 1]]; const t = clamp01((z - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * t; };
   if (level < 2) for (const [z, y] of g.thwarts) { const x = widthAt(z + (z > 0 ? 0.1 : 0)) - 0.045; box(m, [-x, y - 0.03, z - 0.1], [x, y, z + 0.1], timber(0.25, 1), near ? ['nx', 'px'] : ['nx', 'px', 'ny']); }
-  if (near) for (const z of [-0.58, 0.08]) for (const s of [-1, 1]) { const x = widthAt(z); bar(m, [s * (x - 0.05), g.floor + 0.01, z], [s * (x - 0.036), 0.44, z], 0.028, timber(0.5, 0.85)); }
+  if (near && !g.bench) for (const z of [-0.58, 0.08]) for (const s of [-1, 1]) { const x = widthAt(z); bar(m, [s * (x - 0.05), g.floor + 0.01, z], [s * (x - 0.036), 0.44, z], 0.028, timber(0.5, 0.85)); }
   // The oars: grips up inside the boat, looms over the rail between two pins, blades out on the ground.
   const [grip, tip, oz] = g.oar;
   for (const s of [-1, 1]) {

@@ -14,7 +14,7 @@
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { cross, norm, sub } from '../env/mesh.mjs';
-import { Mesh, clamp01, groundShade, hex, mix3, quad, scale3 } from './geom.mjs';
+import { Mesh, clamp01, groundShade, hex, mix3, quad, quadN, scale3, triN } from './geom.mjs';
 import { detailCoords } from './glb.mjs';
 
 // ---------------------------------------------------------------- helpers
@@ -30,9 +30,10 @@ const flat = (a, b, c) => { const n = cross(sub(b, a), sub(c, a)); return Math.h
  * other as a row of teeth, two columns to a tooth. `back`: the other side is drawn too, `back(row)` metres behind it (canvas), in `lining`'s
  * colour if there is one. In a piece that collides mind what 0 does: a round finds no way out of a sheet without a
  * thickness and stops, while one of a few millimetres lets it through as cloth does. Where a row lies on the one below it (a wall that is broken off there) nothing is drawn.
+ * `pairs(row)`: that ring has half as many points, each standing in it twice, for the columns 2k and 2k + 1 (a narrow neck or foot needs no more): both are one smooth corner.
  * `lay(row, column)`: where that corner reads the family's detail picture, [along the grain, across it] in metres (without it, flat on the axis its face looks along).
  */
-export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back = null, lining = null, teeth = null, lay = null } = {}) {
+export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back = null, lining = null, teeth = null, lay = null, pairs = null } = {}) {
   const rows = P.length;
   const cols = P[0].length;
   const spans = wrap ? cols : cols - 1;
@@ -51,7 +52,7 @@ export function skin(m, P, colour, { wrap = false, hard = [], seam = null, back 
     const n = [0, 0, 0];
     for (const b of [row - 1, row]) {
       if (b < 0 || b >= rows - 1 || (b !== band && hard.includes(row))) continue;
-      for (const k of seam?.(wrap ? c % cols : c) ? [side] : [c - 1, c]) {
+      for (const k of seam?.(wrap ? c % cols : c) ? [side] : pairs?.(row) ? (c % 2 ? [c - 2, c - 1, c] : [c - 1, c, c + 1]) : [c - 1, c]) {
         const f = face[b][wrap ? (k + cols) % cols : k];
         if (f) for (let i = 0; i < 3; i++) n[i] += f[i];
       }
@@ -192,6 +193,14 @@ export function fan(m, rim, n, colour, middle = null) {
   }
 }
 
+/** A flat face from its corners alone (two triangles fewer than `fan`): convex, facing `n`, the points in order round it. */
+export function sheet(m, points, n, colour) {
+  const col = typeof colour === 'function' ? colour : () => colour;
+  const w = cross(sub(points[1], points[0]), sub(points[2], points[0]));
+  const ids = (w[0] * n[0] + w[1] * n[1] + w[2] * n[2] < 0 ? [...points].reverse() : points).map((p) => m.vertex(p, n, [0, 0], col(p, n)));
+  for (let k = 1; k + 1 < ids.length; k++) m.tri(ids[0], ids[k], ids[k + 1]);
+}
+
 /** Points round the y axis at height `y`, radius `r` (or `r(angle)`), `seg` of them. */
 export const ringAt = (r, y, seg, phase = 0) => Array.from({ length: seg }, (_, s) => {
   const a = phase + (s / seg) * Math.PI * 2;
@@ -277,7 +286,7 @@ function handle(m, a, foot, head, out, w, sides, steps, colour) {
 /**
  * A pot. Settings `g`: `profile` [[radius, height], …] as shares of its box from the foot to the lip, `rows` between two of
  * them, `inside` the same down the inside, `segments` per level, `handles` [foot, head, how far out] or none, `ribs` (how
- * deep, a melon's ribs). `look`: `clay`, `kiln` (its clouds), `glaze` with `dip` (how far down), `slip` and `paint` (the
+ * deep, a melon's ribs), `sparse` (rows, counted on down the inside, whose rings have half the points: foot and throat), `lip` (how many rows the worn lip has). `look`: `clay`, `kiln` (its clouds), `glaze` with `dip` (how far down), `slip` and `paint` (the
  * band and its teeth, on `g.band`), `rings` (grooves drawn with a stick while it turned).
  */
 export function potMesh(seed, size, g, look, level) {
@@ -300,7 +309,10 @@ export function potMesh(seed, size, g, look, level) {
   const inner = near ? scaled(g.inside) : scaled(g.inside.slice(0, 2));
   const all = [...prof, ...inner];
   const rib = (a, y) => (near && g.ribs ? 1 - g.ribs * (0.5 - 0.5 * Math.cos(a * (seg / 2))) * clamp01(y / (h * 0.12)) * clamp01((h * g.ribsTo - y) / (h * 0.14)) : 1);
-  const P = all.map(([a, b]) => ringAt(a, b, seg).map((p) => {
+  // (`sparse` rings have half the points, each between two of its neighbours', twice in its row.)
+  const sparse = (i) => near && (g.sparse?.includes(i) ?? false);
+  const ring = (a, b, i) => (sparse(i) ? ringAt(a, b, seg / 2, (0.5 / seg) * Math.PI * 2).flatMap((p) => [p, p]) : ringAt(a, b, seg));
+  const P = all.map(([a, b], i) => ring(a, b, i).map((p) => {
     const k = rib(Math.atan2(p[2], p[0]), b);
     return near ? off([p[0] * k, p[1], p[2] * k]) : p;
   }));
@@ -309,7 +321,7 @@ export function potMesh(seed, size, g, look, level) {
   const bands = prof.map((_, b) => b).filter(inBand);
   const groove = (b) => near && look.rings && b + 1 < prof.length && g.rings?.some((y) => prof[b][1] <= y * h && prof[b + 1][1] > y * h);
   const worn = clamp01(look.worn ?? 0.35);
-  const lipFrom = prof.length - (near ? 3 : 2);
+  const lipFrom = prof.length - (near ? g.lip ?? 3 : 2);
   const colour = (p, n, b) => {
     if (b >= prof.length - 1) {
       // Over the lip and down inside: clay, darker with every hand's breadth.
@@ -324,11 +336,13 @@ export function potMesh(seed, size, g, look, level) {
   const tooth = near && look.paint && bands.length ? bands[Math.floor(bands.length / 2)] : -1;
   const crease = near ? [prof.length - 1, prof.length] : [prof.length - 1];
   if (near && g.creases) for (const y of g.creases) crease.push(prof.reduce((best, q, i) => (Math.abs(q[1] - y * h) < Math.abs(prof[best][1] - y * h) ? i : best), 0));
-  skin(m, P, colour, { wrap: true, hard: crease, teeth: tooth >= 0 ? (b) => (b === tooth ? [lit(paint), lit(slip)] : null) : null });
+  skin(m, P, colour, { wrap: true, hard: crease, teeth: tooth >= 0 ? (b) => (b === tooth ? [lit(paint), lit(slip)] : null) : null, pairs: g.sparse ? sparse : null });
   // What one sees at the bottom of the neck: the dark. It lies across the wall, which runs on a hand below it (shadows).
   const [above, below] = P.slice(-2);
   const deepest = above.map((p, i) => [0, 1, 2].map((j) => (p[j] + (below[i][j] - p[j]) * 0.4) * (j === 1 ? 1 : 1.05)));
-  fan(m, deepest, [0, 1, 0], scale3(raw([0, h * 0.5, 0]), 0.1));
+  const dark = scale3(raw([0, h * 0.5, 0]), 0.1);
+  if (sparse(P.length - 1)) sheet(m, deepest.filter((_, i) => i % 2 === 0), [0, 1, 0], dark);
+  else fan(m, deepest, [0, 1, 0], dark);
   if (near && g.handles) for (const a of [0, Math.PI]) handle(m, a, scaled([g.handles[0]])[0], scaled([g.handles[1]])[0], g.handles[2] * R, R * 0.085, 5, 5, (p) => mix3(body(p), raw(p), worn * 0.6));
   fill(m, size);
   m.boxes = g.boxes; // (its own finer boxes, in metres; a pot without them collides as its whole size)
@@ -405,21 +419,10 @@ export function brokenPotMesh(seed, size, g, look, level) {
 
 // ---------------------------------------------------------------- the barrel
 
-/** A polygon's part between two lines across it, z0 < z < z1 (convex, points [x, z] in order). */
-function strip(poly, z0, z1) {
-  const cut = (pts, keep, z) => pts.flatMap((p, i) => {
-    const q = pts[(i + 1) % pts.length];
-    const at = () => [p[0] + ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]), z];
-    const [a, b] = [keep(p[1]), keep(q[1])];
-    return a ? (b ? [p] : [p, at()]) : b ? [at()] : [];
-  });
-  return cut(cut(poly, (z) => z >= z0, z0), (z) => z <= z1, z1);
-}
-
 /**
  * An oak barrel: staves bent round, each its own board with a seam on either side, four iron hoops with a rivet, a head of
  * planks set down inside the staves, a bung. Settings `g`: `staves` (a multiple of four, so that it fills its box), `belly`
- * (how much slimmer it is at its ends), `hoops` [[height, width], …] as shares of its height, `planks` of the head,
+ * (how much slimmer it is at its ends), `bends` (the heights at which a stave bends, as shares), `hoops` [[height, width], …] as shares of its height, `planks` of the head,
  * `boxes` (in metres, the old barrel's own). `look`: `wood`, `dark` (its grain and age), `iron`, `rust` 0–1, `wet` 0–1 (a
  * dark tide mark at its foot).
  */
@@ -452,69 +455,65 @@ export function barrelMesh(seed, size, g, look, level) {
   }
   const N = g.staves;
   const step = (Math.PI * 2) / N;
-  const corner = (a, y, back = 0) => { const k = (radius(y) - back) / Math.cos(step / 2) * Math.cos(step / 2); return [Math.cos(a) * k, y, Math.sin(a) * k]; };
-  const half = 0.07; // how wide the dark seam between two staves is, as a share of a stave on either side
-  const ys = [0, 0.24, 0.5, 0.76, 1].map((y) => y * h);
+  // Three straight runs up a stave: from a few metres nobody tells them from a bend, and everything on the staves lies on these runs.
+  const ys = g.bends.map((y) => y * h);
+  const wideAt = (y) => { let i = 0; while (i + 2 < ys.length && ys[i + 1] < y) i++; const [a, b] = [radius(ys[i]), radius(ys[i + 1])]; return a + ((b - a) * (y - ys[i])) / (ys[i + 1] - ys[i]); };
+  const at = (a, y, out = 0) => { const k = wideAt(y) + out; return [Math.cos(a) * k, y, Math.sin(a) * k]; };
   const tones = Array.from({ length: N }, () => r.range(0, 0.55) ** 1.2);
   // Staves meet where the box's sides touch the barrel: their corners stand on the axes, so it reaches its size.
+  const half = 0.055; // how wide the dark seam between two staves is, as a share of a stave on either side
   along(m, [0, 1, 0], () => {
     for (let k = 0; k < N; k++) {
       const [a0, a1] = [k * step, (k + 1) * step];
       const [b0, b1] = [a0 + step * half, a1 - step * half];
-      const face = (p) => age(p, tones[k]);
-      const seam = (p) => scale3(age(p, tones[k]), 0.32);
       for (let i = 0; i + 1 < ys.length; i++) {
         const [y0, y1] = [ys[i], ys[i + 1]];
-        quad(m, corner(b0, y0), corner(b0, y1), corner(b1, y1), corner(b1, y0), face);
-        quad(m, corner(b1, y0), corner(b1, y1), corner(a1 + step * half, y1), corner(a1 + step * half, y0), seam);
+        quad(m, at(b0, y0), at(b0, y1), at(b1, y1), at(b1, y0), (p) => age(p, tones[k]));
+        quad(m, at(b1, y0), at(b1, y1), at(a1 + step * half, y1), at(a1 + step * half, y0), (p) => scale3(age(p, tones[k]), 0.32));
       }
     }
   });
-  // Hoops: a flat iron band round the staves, its upper edge seen from above, a rivet where its ends lap.
-  const thick = 0.006;
-  for (const [at, wide] of g.hoops) {
-    const [y0, y1] = [(at - wide / 2) * h, (at + wide / 2) * h];
-    for (let k = 0; k < N; k++) {
-      const [a0, a1] = [k * step, (k + 1) * step];
-      quad(m, corner(a0, y0, -thick), corner(a0, y1, -thick), corner(a1, y1, -thick), corner(a1, y0, -thick), metal);
-      quad(m, corner(a0, y1, -thick), corner(a0, y1, 0.004), corner(a1, y1, 0.004), corner(a1, y1, -thick), (p) => scale3(metal(p), 1.25));
-    }
+  // Hoops: a flat iron band round the staves, its upper edge driven tight against them, its lower one standing out; a rivet
+  // on the two in the middle, where their ends lap.
+  const thick = 0.007;
+  g.hoops.forEach(([mid, wide], n) => {
+    const [y0, y1] = [(mid - wide / 2) * h, (mid + wide / 2) * h];
+    for (let k = 0; k < N; k++) quad(m, at(k * step, y0, thick), at(k * step, y1, 0.002), at((k + 1) * step, y1, 0.002), at((k + 1) * step, y0, thick), (p) => scale3(metal(p), p[1] > (y0 + y1) / 2 ? 1.15 : 0.95));
+    if (n === 0 || n === g.hoops.length - 1) return;
     const a = (Math.floor(r.range(0, N)) + 0.5) * step;
-    const [c, s, y, k] = [Math.cos(a), Math.sin(a), (y0 + y1) / 2, radius((y0 + y1) / 2) * Math.cos(step / 2) + thick];
-    for (const dy of [-1, 1]) {
-      const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [c * k - s * u * 0.009, y + dy * wide * h * 0.24 + v * 0.009, s * k + c * u * 0.009]);
-      fan(m, q, [c, 0, s], (p) => scale3(metal(p), 1.35), [c * (k + 0.006), y + dy * wide * h * 0.24, s * (k + 0.006)]);
-    }
-  }
-  // The staves' upper ends, the wall down to the head, and the head's planks.
-  const staveT = 0.026;
-  const top = h;
+    const [c, s, y, k] = [Math.cos(a), Math.sin(a), (y0 + y1) / 2, wideAt((y0 + y1) / 2) * Math.cos(step / 2) + thick];
+    quadN(m, ...[[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([u, v]) => [c * k - s * u * 0.011, y + v * 0.011, s * k + c * u * 0.011]), [c, 0, s], (p) => scale3(metal(p), 1.5));
+  });
+  // The staves' upper ends and the wall down to the head (at its foot, out of sight under the planks, with half the points).
   const headY = h - 0.035;
-  const inR = radius(h) - staveT;
+  const inR = radius(h) - 0.026;
+  const pt = (a, rad, y) => [Math.cos(a) * rad, y, Math.sin(a) * rad];
   for (let k = 0; k < N; k++) {
     const [a0, a1] = [k * step, (k + 1) * step];
-    const pt = (a, rad, y) => [Math.cos(a) * rad, y, Math.sin(a) * rad];
-    quad(m, corner(a0, top), pt(a0, inR, top), pt(a1, inR, top), corner(a1, top), (p) => scale3(age(p, tones[k]), 1.1));
-    quad(m, pt(a0, inR, top), pt(a0, inR, headY - 0.03), pt(a1, inR, headY - 0.03), pt(a1, inR, top), (p) => scale3(age(p, tones[k]), 0.6));
+    quad(m, at(a0, h), pt(a0, inR, h), pt(a1, inR, h), at(a1, h), (p) => scale3(age(p, tones[k]), 1.1));
+    const foot = (e) => pt((Math.round(e / 2 + 0.01) * 2) * step, inR * 1.03, headY - 0.03);
+    const inner = (p) => scale3(age(p, tones[k]), 0.6);
+    if (k % 2) triN(m, pt(a0, inR, h), foot(k + 1), pt(a1, inR, h), [-Math.cos(a0), 0, -Math.sin(a0)], inner);
+    else {
+      triN(m, pt(a0, inR, h), foot(k), pt(a1, inR, h), [-Math.cos(a0), 0, -Math.sin(a0)], inner);
+      triN(m, foot(k), foot(k + 2), pt(a1, inR, h), [-Math.cos(a1), 0, -Math.sin(a1)], inner);
+    }
   }
-  // (The dark under the planks reaches into the staves, and their wall runs on below it.)
-  const round = Array.from({ length: N }, (_, k) => [Math.cos(k * step) * (inR + 0.006), Math.sin(k * step) * (inR + 0.006)]);
-  fan(m, Array.from({ length: N }, (_, k) => [Math.cos(k * step) * (inR + 0.02), headY - 0.006, Math.sin(k * step) * (inR + 0.02)]), [0, 1, 0], scale3(dark, 0.3));
-  const wide = (2 * inR) / g.planks;
-  for (let i = 0; i < g.planks; i++) {
-    const z0 = -inR + i * wide + 0.0025;
-    const poly = strip(round, z0, z0 + wide - 0.005);
-    const tone = r.range(0.1, 0.65);
-    if (poly.length > 2) fan(m, poly.map(([x, z]) => [x, headY, z]), [0, 1, 0], (p) => scale3(mix3(wood, dark, tone), 0.9 + n1(p[0] * 3, 4.2, p[2] * 21) * 0.14));
+  // The head: planks set down inside the staves and reaching into them, a dark line between any two.
+  const R1 = inR + 0.021;
+  const tone = r.range(0.25, 0.45);
+  along(m, [1, 0, 0], () => sheet(m, Array.from({ length: N }, (_, k) => pt(k * step, R1, headY)), [0, 1, 0], (p) => scale3(mix3(wood, dark, tone), 0.9 + n1(p[0] * 3, 4.2, p[2] * 21) * 0.14)));
+  for (let i = 1; i < g.planks; i++) {
+    const z = -inR + (2 * inR * i) / g.planks;
+    const x = Math.sqrt(inR * inR - z * z);
+    quadN(m, [-x, headY + 0.0012, z - 0.0035], [x, headY + 0.0012, z - 0.0035], [x, headY + 0.0012, z + 0.0035], [-x, headY + 0.0012, z + 0.0035], [0, 1, 0], scale3(dark, 0.3));
   }
   // The bung, in a stave between the middle hoops, on the side that looks to +z.
   const a = Math.PI / 2 + step / 2;
-  const [c, s, k] = [Math.cos(a), Math.sin(a), R * Math.cos(step / 2)];
-  const disc = (rad, out) => Array.from({ length: 8 }, (_, i) => { const t = (i / 8) * Math.PI * 2; return [c * (k + out) - s * Math.cos(t) * rad, h * 0.52 + Math.sin(t) * rad, s * (k + out) + c * Math.cos(t) * rad]; });
-  fan(m, disc(0.034, 0.0015), [c, 0, s], scale3(dark, 0.45));
-  fan(m, disc(0.025, 0.003), [c, 0, s], scale3(wood, 1.05));
+  const [c, s, k] = [Math.cos(a), Math.sin(a), wideAt(h / 2) * Math.cos(step / 2) + 0.002];
+  sheet(m, Array.from({ length: 6 }, (_, i) => { const q = (i / 6) * Math.PI * 2; return [c * k - s * Math.cos(q) * 0.031, h * 0.52 + Math.sin(q) * 0.031, s * k + c * Math.cos(q) * 0.031]; }), [c, 0, s], scale3(dark, 0.6));
   // Its underside, for one that stands on a shelf's edge.
-  fan(m, Array.from({ length: N }, (_, i) => corner(i * step, 0)), [0, -1, 0], scale3(dark, 0.4));
+  sheet(m, Array.from({ length: N }, (_, i) => at(i * step, 0)), [0, -1, 0], scale3(dark, 0.4));
   fill(m, size);
   m.boxes = g.boxes;
   return m;
