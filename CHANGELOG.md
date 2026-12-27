@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - A player or bot in a creature's skin (Cyclops, Oculus, Zombie and others) no longer leaves its gun standing in the air over the body when it dies.
+- A fast lift no longer kills whoever jumps in it on the way down or stands beside it as it goes by (Express Lobby's cabs, Iron Maw's platforms), and a jump in a moving lift or tram is a jump as on the ground.
+- Bots no longer walk on into the open shaft of a lift whose platform is away, and only those whose way takes the ride wait for one.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
@@ -24,6 +26,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a building that you give another height, or whose ground you raise or lower, takes along what stands in it and hangs on it; before, its furniture stayed behind in the air or under the floor.
 - MapMaker: on a slope, what you move, turn, mirror, duplicate or paste stays together and on the ground: the crate on its table, the light at its lamp post, pickups and player starts. Before, they were left hanging in the air or inside the hill.
 - MapMaker: Repeat. A window or door on a building goes into every bay of its wall, every second one, the opposite side or the storeys above with one press, and what you select can be copied up to 24 times north, east, south or west, side by side.
+- Bots at the wheel find their way round what stands before them (a post, a flower bed, a parked car, a house) instead of getting out there and walking or driving into it, brake for a bend they can't see round, and drive up to a building before they go in. Afloat they no longer turn away from banks and wrecks deep under them.
 - New hit markers, told apart by shape: white ticks for a body hit, an amber chevron for the head, blue brackets for armour that part when it breaks, a gold ring for a shield, a red X for a kill. A hit just after a kill now shows at once, and in split screen every player has all of them, with the hit marker and crosshair you chose.
 - Under spawn protection an enemy can no longer shove, freeze, slow, burn or poison you.
 - A hit that Overdrive blocks shows the gold ring, as a shield's does.

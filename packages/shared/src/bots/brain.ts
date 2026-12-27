@@ -8146,7 +8146,7 @@ export class BotBrain {
     }
     // The leg ahead a parkour link (a drop, a jump across or up): act() runs it (parkourMove).
     if (view.nav.parkour.length) this.watchLink(view, corner);
-    if (view.lifts?.length) this.holdStill = this.liftWait(view, corner, this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null);
+    if (view.lifts?.length) this.holdStill = this.liftWait(view);
     // Taking a portal: the next corner is out of the far portal, so walk into this one's surface instead.
     const face = view.portals?.length ? this.portalFace(view, corner, this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null) : null;
     if (face) return Math.atan2(face.x - me.pos.x, face.z - me.pos.z);
@@ -8787,31 +8787,33 @@ export class BotBrain {
   }
 
   /**
-   * Lifts: the navmesh has a link from the platform's top at one end of its
-   * run to the other. Coming up to the link, wait (a couple of metres back)
-   * until the platform is there; on it, stand still until it has arrived.
+   * Lifts: the navmesh has a link from the platform's top at one end of its run to the other. A bot whose route takes it
+   * waits on the landing, a couple of metres back, until the platform is there, and stands still on it until it has
+   * arrived. (Until 2026-12-27 nothing held it any more once it was past the landing's corner: it walked on into the open
+   * shaft. And one whose way only led past a lift waited for it as well.)
    */
-  private liftWait(view: BotWorldView, corner: Vec3, prev: Vec3 | null): boolean {
+  private liftWait(view: BotWorldView): boolean {
     const me = view.self.pos;
     // The navmesh snaps link ends to the floor beside the shaft, up to a couple of metres off.
-    const near = (a: Vec3, b: Vec3) => horizontalDistance(a, b) < LIFT_ENDS && Math.abs(a.y - b.y) < 0.8;
+    const near = (a: Vec3 | undefined, b: Vec3) => !!a && horizontalDistance(a, b) < LIFT_ENDS && Math.abs(a.y - b.y) < 0.8;
     for (const l of view.lifts!) {
-      if (prev && near(prev, l.start) && near(corner, l.end)) {
-        // Riding (or about to): until the platform has brought us level with the far end.
-        const aboard = horizontalDistance(me, l.top) < l.half + 0.2 && Math.abs(me.y - l.top.y) < 0.3;
-        if (aboard && Math.abs(me.y - l.end.y) > 0.5) return true;
-      } else if (near(corner, l.start)) {
-        // Walking up to it: wait back from the edge while the platform is away. Waited a good while (a queue at a
-        // small platform: Fernwood Moon's north lift held bots 20–90 s): another way, if there is one, for a while.
-        if (Math.abs(l.top.y - l.start.y) > 0.3 && horizontalDistance(me, l.start) < 2.5) {
-          if (this.liftWaitSince < 0) this.liftWaitSince = view.tick;
-          if (view.tick - this.liftWaitSince < TICK_RATE * LIFT_PATIENCE) return true;
-          this.liftWaitSince = -1;
-          this.offLiftsUntil = view.tick + TICK_RATE * 20;
-          this.path = [];
-          this.lastPathTick = -Infinity;
-          return false;
-        }
+      // Its route's next corner that isn't on the landing: the ride's far end?
+      let off = this.pathIndex;
+      while (near(this.path[off], l.start)) off++;
+      if (!near(this.path[off], l.end) || !near(this.path[off - 1], l.start)) continue;
+      const away = Math.abs(l.top.y - l.start.y) > 0.3;
+      if ((away || off === this.pathIndex) && horizontalDistance(me, l.top) < l.half + 0.2 && Math.abs(me.y - l.top.y) < 0.3) {
+        // Riding (or about to; one step onto it as it leaves is enough): until the platform has brought us level with the far end.
+        if (Math.abs(me.y - l.end.y) > 0.5) return true;
+      } else if (away && Math.abs(me.y - l.start.y) < 0.8 && horizontalDistance(me, l.start) < 2.5) {
+        // Waiting for the platform; it isn't coming (busy, stopped, sent elsewhere): look for another way.
+        if (this.liftWaitSince < 0) this.liftWaitSince = view.tick;
+        if (view.tick - this.liftWaitSince < TICK_RATE * LIFT_PATIENCE) return true;
+        this.liftWaitSince = -1;
+        this.offLiftsUntil = view.tick + TICK_RATE * 20;
+        this.path = [];
+        this.lastPathTick = -Infinity;
+        return false;
       }
     }
     this.liftWaitSince = -1;
