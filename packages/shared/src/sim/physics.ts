@@ -797,18 +797,19 @@ export class PhysicsWorld {
   }
 
   /** A bot's check that a round fired along `dir` gets `maxDist` (bots/brain.ts clearShot): as raycastHit, through lattices' gaps. */
-  botShotHit(origin: Vec3, dir: Vec3, maxDist: number): { dist: number; handle: number } | null {
-    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, BOT_SHOT_QUERY, undefined, false);
-    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, BOT_SHOT_QUERY, this.shotSkip ?? undefined);
+  botShotHit(origin: Vec3, dir: Vec3, maxDist: number, but?: RAPIER.Collider, nor?: RAPIER.Collider): { dist: number; handle: number } | null {
+    const past = but || nor ? (c: RAPIER.Collider) => c.handle !== but?.handle && c.handle !== nor?.handle : undefined;
+    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, BOT_SHOT_QUERY, past, false);
+    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, BOT_SHOT_QUERY, this.shotSkip ?? undefined, undefined, past);
     return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle } : null;
   }
 
-  /** As shotLine, through lattices' gaps (bots: whether someone seen through bars is worth a round). */
-  botShotLine(a: Vec3, b: Vec3): boolean {
+  /** As shotLine, through lattices' gaps (bots: whether someone seen through bars is worth a round). `but`, `nor`: as lineOfSight's. */
+  botShotLine(a: Vec3, b: Vec3, but?: RAPIER.Collider, nor?: RAPIER.Collider): boolean {
     const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
     const len = hypot(d.x, d.y, d.z);
     if (len < 1e-6) return true;
-    return this.botShotHit(a, { x: d.x / len, y: d.y / len, z: d.z / len }, len) === null;
+    return this.botShotHit(a, { x: d.x / len, y: d.y / len, z: d.z / len }, len, but, nor) === null;
   }
 
   /** Like raycastHit, passing through `through` as well (an open vehicle's hull, to the riders inside it). */
@@ -1319,17 +1320,20 @@ export class PhysicsWorld {
     return !this.world.intersectionWithShape(center, rot, shape, undefined, WORLD_ONLY_QUERY, skip, undefined, level);
   }
 
-  /** True when nothing static blocks the segment a -> b. */
-  lineOfSight(a: Vec3, b: Vec3, but?: RAPIER.Collider): boolean {
-    if (!simProfile.on) return this.lineOfSightNow(a, b, but);
+  /**
+   * True when nothing static blocks the segment a -> b. `but`, `nor`: colliders that don't count (the open vehicles two
+   * riders sit in: CombatantView.hull).
+   */
+  lineOfSight(a: Vec3, b: Vec3, but?: RAPIER.Collider, nor?: RAPIER.Collider): boolean {
+    if (!simProfile.on) return this.lineOfSightNow(a, b, but, nor);
     const t0 = performance.now();
-    const r = this.lineOfSightNow(a, b, but);
+    const r = this.lineOfSightNow(a, b, but, nor);
     simProfile.add('los', performance.now() - t0);
     simProfile.count('los');
     return r;
   }
 
-  private lineOfSightNow(a: Vec3, b: Vec3, but?: RAPIER.Collider): boolean {
+  private lineOfSightNow(a: Vec3, b: Vec3, but?: RAPIER.Collider, nor?: RAPIER.Collider): boolean {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dz = b.z - a.z;
@@ -1343,7 +1347,9 @@ export class PhysicsWorld {
     r.dir.x = dx / len;
     r.dir.y = dy / len;
     r.dir.z = dz / len;
-    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY, but);
+    // (The query leaves out one collider by itself; only two different ones take a test in script.)
+    const two = but && nor && but.handle !== nor.handle ? (c: RAPIER.Collider) => c.handle !== nor.handle : undefined;
+    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY, but ?? nor, undefined, two);
   }
 
   free(): void {

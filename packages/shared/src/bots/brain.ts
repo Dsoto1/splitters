@@ -99,6 +99,8 @@ export interface CombatantView {
   mounted?: boolean;
   /** Shut inside a sealed vehicle (the Tank): bullets can't reach them; only what hurts the vehicle does. */
   sheltered?: boolean;
+  /** The hull of the open vehicle they ride in: no wall to their eyes or to eyes on them, as it is none to rounds (Match.openHull). */
+  hull?: Parameters<PhysicsWorld['lineOfSight']>[2];
   /** Under spawn protection (Match.shielded; it drops when they fire): a target only when there's no one else near. */
   shielded?: boolean;
   /** Held in a freeze blast's ice: can't move, dodge or shoot back, so bots go for them first (FROZEN_TARGET_SCALE). */
@@ -1375,6 +1377,10 @@ export class BotBrain {
   private lastKnown: { pos: Vec3; tick: number } | null = null;
   /** Whose spot `lastKnown` is (-1: nobody known, a squadmate's alert). */
   private lastKnownSlot = -1;
+  /** The enemy it has the last place of is in plain view (it may not have taken them in yet: decideNow), so not lost. */
+  private get inView(): boolean {
+    return this.targetSlot !== null && this.targetSlot === this.lastKnownSlot && this.unseen === null;
+  }
   /**
    * Its target just died (docs/BOTS.md, "After a kill"): the moment it takes that in, a beat of its own (by its skill
    * tier and its own draw, 0.2-1.2 s), so a crowd that shot one player down doesn't all turn, stop and crouch as one.
@@ -3187,7 +3193,12 @@ export class BotBrain {
     // (Not for someone who has fallen since: nobody waits on, or goes round to, a dead player's spot.)
     const lks = this.lastKnownSlot;
     const gone = lks >= 0 && (view.fallen ? view.fallen(lks) : !view.others.some((o) => o.slot === lks && o.alive));
-    const more = BOT_SWITCHES.moreChoices && !!lk && !gone && this.slot < NPC_ID_BASE && !this.berserker;
+    // (Nor for someone in plain view it hasn't taken in yet (decideNow): they aren't lost. It lay down in wait for them on
+    // the spot, and what it saw over a jeep's bonnet standing it didn't from a crouch: seconds of looking at nobody.)
+    const seen = this.inView;
+    const waits = this.option === OPT_AMBUSH || this.option === OPT_FLANK;
+    if (seen && !waits && this.option !== OPT_CHASE) c.lost = null;
+    const more = BOT_SWITCHES.moreChoices && !!lk && !gone && this.slot < NPC_ID_BASE && !this.berserker && (!seen || waits);
     c.sees = more;
     c.caution = this.caution;
     c.flank = more && this.flanker && !view.plan?.cluster && !g && ((lk!.tick * 31 + this.slot * 17) >>> 0) % 2 === 0;
@@ -3591,7 +3602,7 @@ export class BotBrain {
           break;
         }
         // Tactical bots hold the angle where the enemy vanished before pushing it.
-        if (this.methodical && tick - lk.tick < TICK_RATE * (1 + this.tactical) && this.canSee(view, ctx.eye, lk.pos)) {
+        if (this.methodical && !this.inView && tick - lk.tick < TICK_RATE * (1 + this.tactical) && this.canSee(view, ctx.eye, lk.pos)) {
           this.lookAt(view, lk.pos, 1.2);
           lookDone = true;
           stance = this.tactical > 0.5 ? 1 : 0;
@@ -5235,7 +5246,7 @@ export class BotBrain {
       let clear = 1;
       for (const k of BODY_SHARES) {
         to.y = o.pos.y + eyeH * k;
-        if (view.physics.lineOfSight(eye, to)) clear++;
+        if (view.physics.lineOfSight(eye, to, view.self.hull)) clear++;
       }
       out.rays += BODY_SHARES.length;
       shown = clear / (BODY_SHARES.length + 1);
@@ -6676,7 +6687,8 @@ export class BotBrain {
       } else if ((!driven && tick - this.noDriverSince >= this.bailDelay) || aboutToBlow(m) || parked || stuck) leave = true;
       // Still going fast with nobody braking it for us: wait till it slows (an empty one brakes on its own: idleBrake).
       if (leave && !aboutToBlow(m) && ((m.speed ?? 0) > BAIL_SPEED || this.overWater(view, m, tick))) slowing = true;
-      if (!fireAt) this.turnToward(m.yaw, 0);
+      // (Out over its own gun: a Gunship's door gunner looked ahead along the craft, past the end of its gun's arc.)
+      if (!fireAt) this.turnToward(m.yaw + (seat.facing ?? 0), 0);
     } else if (m) {
       // Gunner: stay while there is something to shoot.
       if (fireAt) this.lastTargetTick = tick;
@@ -7224,9 +7236,9 @@ export class BotBrain {
         // Check the sight line to just in front of it, not to a point inside its own body.
         theirEye.x -= c.dx * 0.8;
         theirEye.z -= c.dz * 0.8;
-        clear = view.physics.lineOfSight(myEye, theirEye);
+        clear = view.physics.lineOfSight(myEye, theirEye, me.hull);
       } else {
-        clear = view.sight ? view.sight.lineOfSight(tick, me.slot, myEye, o.slot, theirEye) : view.physics.lineOfSight(myEye, theirEye);
+        clear = view.sight ? view.sight.lineOfSight(tick, me.slot, myEye, o.slot, theirEye, me.hull, o.hull) : view.physics.lineOfSight(myEye, theirEye, me.hull, o.hull);
         // Their eye hidden, someone it is tracking: a second line, to the chest (a head behind a beam or a branch
         // isn't a person gone). Only then: a contact still has to start with the eye's line, and it costs a ray.
         if (!clear && BOT_SWITCHES.holdTarget && !o.mounted && this.visibleSince.has(o.slot)) {
@@ -7235,7 +7247,7 @@ export class BotBrain {
           theirEye.z = o.pos.z;
           rays++;
           this.chestRays++;
-          clear = view.physics.lineOfSight(myEye, theirEye);
+          clear = view.physics.lineOfSight(myEye, theirEye, me.hull);
           if (clear) this.chestSeen++;
         }
       }
@@ -7243,7 +7255,7 @@ export class BotBrain {
       if (clear && view.smoke && smokeBlocks(myEye, theirEye, view.smoke)) clear = false;
       if (!clear) continue;
       // Behind bulletproof glass: seen, but not worth a bullet.
-      if (view.physics.armorGlass && !view.physics.botShotLine(myEye, theirEye)) continue;
+      if (view.physics.armorGlass && !view.physics.botShotLine(myEye, theirEye, me.hull, o.hull)) continue;
       if (!this.visibleSince.has(o.slot)) {
         // Not noticed yet: its meter fills (notice.ts); the sighting counts only once it is full.
         if (this.noticing) {
