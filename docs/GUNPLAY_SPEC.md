@@ -3497,9 +3497,15 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
   still set: one at a time (shoot it to set another)").
 - **The lift** (sim `match.ts` `lift`): each floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
   gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
-  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall (no fall damage
-  from 4 m). Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
+  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall. Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
   their own `fl` and client prediction floats the same (`packages/client/test/floatPrediction.test.ts`).
+- **The landing** (owner, 27 December 2026; `Match.trackFall`, `LIFT_LANDING`, `inverterLanding.test.ts`): coming down
+  costs up to 5 health, once, by the real drop from the top (times gravity there): nothing up to 1 m, all 5 from 3.5 m; in
+  the open the drop is about 3.6 m, under a low ceiling less. It counts whether or not the match has fall damage; with it
+  on, the larger of the two counts, never both. Nothing for a landing on water, a ladder, a zipline or a jump pad, under a
+  canopy or in Moon Boots. It is the layer's hit (`core.inverter`), so a kill by it is theirs; their strength or Double
+  Damage makes it no harder, while a match's own damage scales hold. Nobody is lifted again in the air or for 1.5 s after
+  landing (`LIFT_REST`): a second trap beside the first waits.
 - **Shootable mines** (owner, 2026-12-14: "yes pop the proximity mine too"): a planted mine with `shootable` pops when a
   round or a thrown thing passes within 0.25 m of it (every path that shatters glass: hitscan, rounds in flight,
   projectiles, mounted guns): a Proximity Mine goes off where it lies (its blast still the layer's), a Gravity Inverter

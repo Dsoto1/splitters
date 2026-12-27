@@ -490,10 +490,10 @@ describe('extended arsenal', () => {
     expect(mine.pos.x).toBeGreaterThan(x + 0.5);
   });
 
-  it('a Gravity Inverter lifts whoever steps on it to about 4 m for 2 s (no jump or sprint), then drops them unhurt', () => {
+  it('a Gravity Inverter lifts whoever steps on it to about 4 m for 2 s (no jump or sprint), then drops them', () => {
     const { match, d, a, others, aim } = duel([[20, 0, 4]], 'core.pistol');
     const t = others[0]!;
-    a.throwable = { kind: 'inverter', count: 2 };
+    a.throwable = { kind: 'inverter', count: 1 };
     d.run(2, () => aim({ pitch: -0.4, buttons: BUTTON_THROW }));
     d.run(90, () => aim({ pitch: -0.4 }));
     const mine = (match as unknown as { projectiles: { pos: { x: number; y: number; z: number }; stuck?: boolean }[] }).projectiles[0]!;
@@ -516,14 +516,15 @@ describe('extended arsenal', () => {
     expect(top - ground).toBeGreaterThan(3.5);
     expect(top - ground).toBeLessThan(4.5);
     expect(jumped).toBe(false);
-    // Down again once it ends (it counts the floater's own inputs, as client prediction does), and no fall damage.
+    // Down again once it ends (it counts the floater's own inputs, as client prediction does), and the landing costs 5
+    // health (inverterLanding.test.ts).
     d.run(120, () => {
       d.input(t, {});
       aim();
     });
     expect(t.float).toBeUndefined();
     expect(t.move.grounded).toBe(true);
-    expect(t.health).toBe(PLAYER.maxHealth);
+    expect(t.health).toBeCloseTo(PLAYER.maxHealth - 5, 3);
     expect((match as unknown as { projectiles: unknown[] }).projectiles.length).toBe(0);
   });
 

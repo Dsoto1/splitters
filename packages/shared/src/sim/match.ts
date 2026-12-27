@@ -484,6 +484,10 @@ export interface Combatant {
   /** Highest point of the current fall, and whether a jump pad threw you (fall damage). */
   fallPeak?: number;
   padFlight?: boolean;
+  /** Lifted by a Gravity Inverter and not down yet: whose it was, their side then (Match.trackFall: the landing), and until which tick it counts. */
+  lifted?: { by: Combatant; side: string | null; until: number };
+  /** No Gravity Inverter lifts them before this tick (LIFT_REST after they landed from one). */
+  liftFrom?: number;
   /** Tick it last took damage (squad spawns avoid teammates in a fight). */
   hurtAt?: number;
   /** Tick an enemy last hit it this life (the respawn key waits: respawnKeyIn). */
@@ -964,6 +968,14 @@ const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - a
 const underfoot = (spec: Projectile['spec']): boolean => !!(spec.float || spec.rewind);
 /** A Gravity Inverter's floor: whom its burst lifts stand at most this much above or below it (m; a storey is 3 or more). */
 const LIFT_FLOOR = 1.5;
+/**
+ * A landing from one (Match.trackFall): nothing up to `safe` m, all of `most` health from `full` m, in between by the drop
+ * (a lift in the open drops you about 3.6 m, under a ceiling less).
+ */
+const LIFT_LANDING = { most: 5, safe: 1, full: 3.5 } as const;
+/** Down again, nobody lifts them for this long (ticks); and a lift whose landing never came is forgotten this long after it. */
+const LIFT_REST = Math.round(1.5 * TICK_RATE);
+const LIFT_LOST = 5 * TICK_RATE;
 /** Its burst leaves from this far over it (m): over a kerb, not over a wall. */
 const LIFT_FROM = 0.4;
 /** Whether someone with their feet at `feet` is within a lying mine's trigger: a Gravity Inverter's or a Rewind Mine's to step on, a Proximity Mine's round the chest. */
@@ -2050,6 +2062,8 @@ export class Match {
       glider: undefined,
       fallPeak: undefined,
       padFlight: undefined,
+      lifted: undefined,
+      liftFrom: undefined,
       spawns: undefined,
       discPower: undefined,
       knockedBy: undefined,
@@ -5979,7 +5993,7 @@ export class Match {
       c.moveOwed = false;
       c.fallPeak = undefined;
       c.padFlight = false;
-      c.float = undefined;
+      c.float = c.lifted = c.liftFrom = undefined;
       c.outsideTicks = 0;
       if (c.reel) {
         this.pendingEvents.push({ e: 'reel', s: c.reel.by, t: c.slot, on: 0, x: 1 });
@@ -6711,11 +6725,11 @@ export class Match {
   }
 
   /**
-   * Whether a Gravity Inverter of `by`'s can lift `c`: somebody they fight, on foot (no vehicle, ice or zipline), and not
-   * under spawn protection.
+   * Whether a Gravity Inverter of `by`'s can lift `c`: somebody they fight, on foot (no vehicle, ice or zipline), not
+   * under spawn protection, and not in the air from another or only just down from one.
    */
   private liftable(by: Combatant, c: Combatant): boolean {
-    return c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && this.hostile(by, c) && !this.shielded(c);
+    return c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && this.tick >= (c.liftFrom ?? 0) && this.hostile(by, c) && !this.shielded(c);
   }
 
   /**
@@ -6735,6 +6749,8 @@ export class Match {
     });
     for (const c of on) {
       c.float = { t: 0, total, height: f.height };
+      c.lifted = { by, side: p.side, until: this.tick + total + LIFT_LOST };
+      c.liftFrom = c.lifted.until;
       // Off the ground now: no step-down snapping them back onto it.
       c.move = { ...c.move, grounded: false };
     }
@@ -8945,6 +8961,13 @@ export class Match {
    */
   private trackFall(c: Combatant, before: MoveState, padded: boolean): void {
     const m = c.move;
+    // Down from a Gravity Inverter's lift (its float over), or held by something softer than the ground: that landing counts once.
+    let lifted = c.lifted;
+    if (lifted && !c.float && (m.grounded || padded || m.climb || m.swim || m.zip !== undefined)) {
+      c.lifted = undefined;
+      c.liftFrom = this.tick + LIFT_REST;
+    }
+    if (lifted && this.tick >= lifted.until) lifted = undefined;
     if (m.chute) {
       // Under a canopy the fall starts over every tick: you land at its gentle sink rate.
       c.fallPeak = m.pos.y;
@@ -8965,10 +8988,17 @@ export class Match {
     c.fallPeak = undefined;
     c.padFlight = false;
     // Moon Boots: no fall damage.
-    if (!this.phys.fallDamage || peak === undefined || free || before.grounded || c.power.moon > 0) return;
+    if ((!this.phys.fallDamage && !lifted) || peak === undefined || free || before.grounded || c.power.moon > 0) return;
     // A landing in a low-gravity zone is as soft as the gravity there.
     const drop = (peak - m.pos.y) * this.phys.gravity * gravityAt(this.gravityZones, m.pos);
-    if (drop > 5) this.damage(c, (drop - 5) * 9, null, 'core.fall');
+    const fell = this.phys.fallDamage && drop > 5 ? (drop - 5) * 9 : 0;
+    // The Gravity Inverter's landing and the fall's never add up: the larger of the two.
+    const landed = lifted ? LIFT_LANDING.most * clamp((drop - LIFT_LANDING.safe) / (LIFT_LANDING.full - LIFT_LANDING.safe), 0, 1) : 0;
+    if (lifted && landed > fell) {
+      // (Whoever laid it gets the credit; how hard they hit otherwise makes no landing harder.)
+      const by = this.firedBy(lifted);
+      this.damage(c, landed / (by.stats.damage * (by.damageTicks > 0 ? DAMAGE_BOOST : 1)), by, throwableWeaponId('inverter'));
+    } else if (fell > 0) this.damage(c, fell, null, 'core.fall');
   }
 
   /** A weapon's body-zone multiple in this match: the head's under the headshot rule (sim/combatRules.ts). */
@@ -9620,7 +9650,7 @@ export class Match {
     c.alive = true;
     c.burnTicks = c.poisonTicks = c.slowTicks = c.frozenTicks = 0;
     c.ice = undefined;
-    c.float = undefined;
+    c.float = c.lifted = c.liftFrom = undefined;
     c.past?.clear();
     c.emp = undefined;
     c.frost = c.reel = undefined;
