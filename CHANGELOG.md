@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
 - The Gravity Inverter waits for an enemy: you and your team walk over it safely. When one steps on it, a burst one tile across lifts every enemy on that floor who isn't behind a wall.
+- Gravity Inverters come one at a time: one carried, one set per player, two per team and four in a match. If yours can't be set, you keep it and read why.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.

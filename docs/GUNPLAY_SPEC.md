@@ -3481,7 +3481,7 @@ full, host and prediction counting the same ticks: `packages/client/test/recharg
 ### As built: the Gravity Inverter, and mines you can shoot (new kinds, group 1, 2026-12-15)
 
 `inverter`, throwable code 14, the owner's own Meshy model (the temporal stasis cube, its blue lights made amber:
-content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 2 of them, `rolls: false` (map pickups only;
+content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 1 of them (2 until 27 December 2026; `rolls: false` and map pickups only until the sets took it in;
 weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projectile fields, `float { seconds, height }`
 (`{ 2, 4 }`) and `shootable`.
 
@@ -3491,6 +3491,10 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
   one MapMaker tile, and lifts every enemy in it who stands within 1.5 m of its height (the same floor) with a clear line
   from 0.4 m over it to their chest: walls and floors stop it, a kerb doesn't. (Until then anybody within 1.4 m set it
   off, its layer too, and only they were lifted.)
+- **How many** (owner, 27 December 2026; `float.each` 1, `side` 2, `match` 4; `Match.setLimit`, `inverterLimits.test.ts`):
+  one carried, one set per player, two per team, four in the match, bots alike, those in the air counted. At a limit the
+  throw is refused: it stays in the hand and a message for that player alone says which limit ("Your Gravity Inverter is
+  still set: one at a time (shoot it to set another)").
 - **The lift** (sim `match.ts` `lift`): each floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
   gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
   nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall (no fall damage

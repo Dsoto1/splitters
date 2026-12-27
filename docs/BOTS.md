@@ -1188,7 +1188,8 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
 (Since 27 December 2026 an Inverter waits for an enemy's foot: the match gives a bot its own side's with no reach at all,
 so it walks over them, neither stepping round, waiting nor shooting. What follows about its own side's holds for the
 Rewind Mine. An enemy's is as near as its trigger, 0.7 m: going round one a bot still passes through its burst, which
-only goes off under somebody.)
+only goes off under somebody. One set per bot, two per team, four in a match, as for people (`Match.setLimit`): while it
+can't set the one it carries it is told it has nothing to throw, and it is never sent after a second.)
 - **Stepping round:** a bot stops short of a Gravity Inverter on its way (`mineAhead`, part of `hazardAhead`), armed or
   still arming (standing on one as it arms lifts you too), when it is its own side's, or an enemy's it has noticed
   (`noteMines` at each decision: in sight within 15 m, or within 2.5 m whatever the sight line; in a fight, one in sight

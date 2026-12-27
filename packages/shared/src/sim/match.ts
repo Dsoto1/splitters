@@ -1743,7 +1743,7 @@ export class Match {
               w.reserve = Math.max(w.reserve, w.def.reserveMax);
             }
             const kind = c.throwable?.kind ?? 'frag';
-            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, this.rules.startingGrenades) };
+            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
           }
           this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
         },
@@ -3543,9 +3543,10 @@ export class Match {
         smoke: this.smokeClouds().length ? this.smokeClouds() : undefined,
         nav: this.nav,
         spawnPoints: orderGoal === undefined ? spawnPoints : npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints,
-        pickups: npc ? npcPickups : this.withSupplyStops(pickups, c),
+        pickups: npc ? npcPickups : this.withSupplyStops(this.withoutFull(pickups, c), c),
         inventory: this.inventoryOf(c),
-        throwables: c.throwable?.count ?? 0,
+        // (An Inverter it couldn't set now is nothing to throw: setLimit.)
+        throwables: c.throwable && !this.setLimit(c, THROWABLE_DEFS[c.throwable.kind].projectile) ? c.throwable.count : 0,
         throwable: c.throwable?.kind ?? null,
         struck: c.throwable?.kind === 'rewind' ? (slot: number) => this.assistHits.last(c.slot, slot) : undefined,
         held: c.current,
@@ -4922,9 +4923,15 @@ export class Match {
       } else if (input.buttons & BUTTON_THROW && c.throwCooldown === 0 && c.throwable && c.throwable.count > 0 && !frozen && !unarmed && !gun) {
         const def = THROWABLE_DEFS[c.throwable.kind];
         c.throwCooldown = def.throwIntervalTicks;
-        if (--c.throwable.count === 0) c.throwable = null;
-        this.toss(c, def.projectile, throwableWeaponId(def.kind));
-        this.pendingEvents.push({ e: 'throw', s: c.slot });
+        const full = this.setLimit(c, def.projectile);
+        if (full) {
+          // No room for one more: it stays in the hand, and they're told why.
+          if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: full, secs: 3, s: c.slot });
+        } else {
+          if (--c.throwable.count === 0) c.throwable = null;
+          this.toss(c, def.projectile, throwableWeaponId(def.kind));
+          this.pendingEvents.push({ e: 'throw', s: c.slot });
+        }
       }
 
       if (c.mount) {
@@ -5125,6 +5132,27 @@ export class Match {
       ...(shooter.mount ? { fromMount: shooter.mount.index } : {}),
       ...(o.muzzle && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
     });
+  }
+
+  /**
+   * Why `c` can't set one more Gravity Inverter now (ProjectileSpec `float`: `each`, `side`, `match`), in the words they
+   * read; null when they can, and for anything else. Those still in the air count, and a side's stay its own when who
+   * laid them goes over or leaves.
+   */
+  private setLimit(c: Combatant, spec: ProjectileSpec): string | null {
+    const f = spec.float;
+    if (!f) return null;
+    let [own, side, all] = [0, 0, 0];
+    for (const p of this.projectiles) {
+      if (!p.spec.float || p.popped) continue;
+      all++;
+      if (p.owner === c.slot && this.shooterHere(p)) own++;
+      if (this.teams && c.faction !== null && p.side === c.faction) side++;
+    }
+    if (own >= f.each) return 'Your Gravity Inverter is still set: one at a time (shoot it to set another)';
+    if (side >= f.side) return `Your team has ${side} Gravity Inverters set: no more until one goes`;
+    if (all >= f.match) return `${all} Gravity Inverters are set in this match: no more until one goes`;
+    return null;
   }
 
   /** Throw what is held in the off hand, from the eye along the view, lifted a little so it arcs. */
@@ -7597,6 +7625,13 @@ export class Match {
   /** Standing boxes with stock, for the bots (and the tank refill): where, how many uses, and how hurt. */
   ammoBoxes(): { id: number; pos: Vec3; uses: number; health: number; placed: boolean }[] {
     return this.boxes.filter((b) => b.body && b.uses > 0).map((b) => ({ id: b.id, pos: b.pos, uses: b.uses, health: b.health / b.max, placed: b.kind === 'placed' }));
+  }
+
+  /** `pickups` without more of the one-at-a-time throwable `c` carries (the Gravity Inverter): the match gives them none (apply). */
+  private withoutFull(pickups: PickupView[], c: Combatant): PickupView[] {
+    const t = c.throwable;
+    if (!t || THROWABLE_DEFS[t.kind].max > 1 || !THROWABLE_DEFS[t.kind].projectile.float) return pickups;
+    return pickups.filter((p) => p.item.effect.kind !== 'throwable' || p.item.effect.throwable !== t.kind);
   }
 
   /**
