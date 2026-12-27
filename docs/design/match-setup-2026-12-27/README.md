@@ -19,6 +19,7 @@ Sizes and maps the mock-up doesn't show: [a tablet on its side and upright](tabl
 - **To a finger** the lists and the search are 44 px high wherever the screen is a touch screen, on a tablet too.
 - **A finger's tap on a mode** picks it and shows no card: what each mode is about stands under All modes. The mouse, the keyboard and a controller get the card.
 - **The numbers on the lists** are what each would show now, after the filter and the search.
+- **The filter's sign** stays unlit for Favourites and Recent, which stand in plain sight: it counts what only its window holds. The mock-up lights it.
 - **Two pictures on the tiles are newer** than the mock-up's (St. Jasper's Military Academy, the training maps): the maps' own.
 - The numbered dots are the mock-up's marks, not part of the page.
 
