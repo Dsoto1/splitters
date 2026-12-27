@@ -1,6 +1,6 @@
 # St. Jasper's: warmer stone, a mown lawn, a chapel you can see into (STJ-LOOKS)
 
-27 December 2026, lane A's lead. Branch `wip/stj-looks-20261227`, on the planting and the west door (steps 86 and 87). **Not on main: it waits for the owner's look at the sheet.**
+27 December 2026, lane A's lead. Branch `wip/stj-looks-20261227`, on the planting and the west door (steps 86 and 87). The owner saw the sheets and said yes at 12:09 UTC, "only where each preset preserves current performance"; it lands with [the approved campus](../2026-12-26-campus-expansion/APPROVED.md).
 
 The owner approved the visual direction at 02:15 UTC with scalable presets: small changes first, with the materials and the light the game has, no more draws, lights or passes, and nothing slower on any preset.
 
