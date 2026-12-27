@@ -64,8 +64,8 @@ export interface HomeOptions {
   entries: readonly HomeEntry[];
   /** Which one is lit, kept while the menu is open. */
   kept: { at: number };
-  /** The painting behind it all, and whose it is. */
-  art: { src: string; name: string };
+  /** The painting behind it all, whose it is, and whether it is shown the other way round (their face would be under the list). */
+  art: { src: string; name: string; mirrored?: boolean };
   player(): PlayerOptions;
   /** Their account: in a word, where one plays ("Playing locally") and whether it still wants something from them. */
   account(): { text: string; place: string; wants: boolean };
@@ -246,7 +246,7 @@ export function home(o: HomeOptions): HomePage {
     el(
       'div',
       { class: 'd-page h-page' },
-      el('div', { class: 'h-art', ariaHidden: 'true' }, art),
+      el('div', { class: `h-art${o.art.mirrored ? ' mirrored' : ''}`, ariaHidden: 'true' }, art),
       el('header', { class: 'd-head h-head' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-mark' }, el('img', { src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: '' })), corner())),
       el(
         'main',

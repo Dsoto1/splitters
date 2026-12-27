@@ -1,5 +1,5 @@
 {
-  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
+  "$comment": "The painted characters of the Characters page (docs/design/MENU_REDESIGN.md), made into pictures by tools/content/character-art.mjs. Each crop is what a box shows of the painting, as CSS says it for a background: position x and y, and the painting's width, all in % (its height follows). `grid`: the tile in the grid, a square. `backdrop`: behind the live figure (a box of 985 x 750). `phone`: the same on an upright phone (390 x 317), where it isn't the backdrop's. `low`: the painting reaches down to where the words beside the figure begin (Rio's beak): they begin lower. `home`: \"mirrored\": the face is at the painting's left, where Home has its list, so Home shows it the other way round (nothing may be written on such a painting). `sha256`: the file it was handed off as (`astra-paintings`: a full-size WebP copy); `pack`: the hand-off it came with. `pictures`: each kind's width, the bytes it should stay within, and the bytes a painting full of detail may come to.",
   "packs": {
     "astra-character-art": {
       "id": "astra-character-art",
@@ -148,7 +148,8 @@
       "sha256": "97977f47ff58dea5bfab317cf1c04e81d066c5586dad63b64fafce49d9bc0092",
       "grid": [28.22, 11.2, 386],
       "backdrop": [32.49, 18.82, 258],
-      "phone": [36.31, 8.99, 245]
+      "phone": [36.31, 8.99, 245],
+      "home": "mirrored"
     },
     "core.apexscrapper": {
       "pack": "astra-paintings",
@@ -162,7 +163,8 @@
       "sha256": "e5e519c64a0c2515005db1e2597407a256d2d5f0f011f00cc54cd84384769594",
       "grid": [35.41, 43.31, 205],
       "backdrop": [54.95, 100, 152],
-      "phone": [64.22, 98.63, 156]
+      "phone": [64.22, 98.63, 156],
+      "home": "mirrored"
     },
     "core.cheetah": {
       "pack": "astra-paintings",
@@ -183,7 +185,8 @@
       "sha256": "996d78fa81b3d44fb0894d971f09d16a230e302fdc308ed8abc0324e792fb4f8",
       "grid": [0, 0, 376],
       "backdrop": [0, 2.45, 247],
-      "phone": [0.7, 0, 247]
+      "phone": [0.7, 0, 247],
+      "home": "mirrored"
     },
     "core.goblinwarlord": {
       "pack": "astra-paintings",
@@ -323,7 +326,8 @@
       "sha256": "e4cba3188a27b5f15245582953ec34a52fb046ff5f65afd6e1513af5b8bac130",
       "grid": [17.02, 19.63, 296],
       "backdrop": [19.79, 37.26, 194],
-      "phone": [25.81, 21.42, 192]
+      "phone": [25.81, 21.42, 192],
+      "home": "mirrored"
     },
     "core.zombiesoldier1": {
       "pack": "astra-paintings",

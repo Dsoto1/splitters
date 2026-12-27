@@ -18,7 +18,7 @@ const start = vi.fn();
 const go = vi.fn();
 const pick = vi.fn();
 let locked: string | null = null;
-let front: { maps: ArcadeMap[]; look: string; directMatch(): DirectMatch; homeArt(): { src: string; name: string } };
+let front: { maps: ArcadeMap[]; look: string; directMatch(): DirectMatch; homeArt(): { src: string; name: string; mirrored: boolean } };
 
 beforeAll(async () => {
   pageDom();
@@ -106,7 +106,8 @@ describe('the painting Home stands on', () => {
     const seen = new Set<string>();
     for (const look of Object.keys(CHARACTER_ART)) {
       front.look = look;
-      const { src, name } = front.homeArt();
+      const { src, name, mirrored } = front.homeArt();
+      expect(mirrored).toBe(CHARACTER_ART[look]!.home === 'mirrored');
       expect(name).toBe(getLook(look).name);
       expect(existsSync(new URL(`../public/${src.replace(/^\//, '')}`, import.meta.url)), src).toBe(true);
       seen.add(src);

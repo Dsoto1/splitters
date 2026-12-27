@@ -8,6 +8,7 @@
 #menu .tt-design .h-page::before { content: none; }
 #menu .tt-design .h-page > .h-art { position: absolute; inset: 0 0 calc(var(--u) * 64); overflow: hidden; }
 #menu .tt-design .h-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 7.6%; }
+#menu .tt-design .h-art.mirrored img { transform: scaleX(-1); }
 #menu .tt-design .h-art::after {
   content: ''; position: absolute; inset: 0;
   background:
@@ -124,6 +125,7 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
 @media (max-width: 679.98px) {
   #menu .tt-design .h-page > .h-art { inset: 62px 0 auto; height: 285px; }
   #menu .tt-design .h-art img { object-position: 67% 7.6%; }
+  #menu .tt-design .h-art.mirrored img { object-position: 33% 7.6%; }
   #menu .tt-design .h-art::after {
     background:
       linear-gradient(0deg, var(--d-navy) 0, rgb(11 15 26 / 0.72) 60px, transparent 118px),
@@ -279,6 +281,7 @@ html.touch #menu .tt-design .h-links .d-link::before { inset: 0; }
   #menu .tt-design .h-page { --x: calc(var(--u) * 20); }
   #menu .tt-design .h-page > .h-art { inset: 0; }
   #menu .tt-design .h-art img { object-position: 55% 0; } /* (clear of the lines under the list) */
+  #menu .tt-design .h-art.mirrored img { object-position: 45% 0; }
   #menu .tt-design .h-star { left: auto; right: calc(var(--u) * 54.7); bottom: calc(var(--u) * 285); width: calc(var(--u) * 368.7); background: rgb(6 13 24 / 0.85); }
   #menu .tt-design .h-star::before { content: none; }
   #menu .tt-design .h-note { left: calc(var(--u) * 67.6); }

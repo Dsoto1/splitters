@@ -87,6 +87,11 @@ describe('a crop', () => {
     // Too small for its box: the page would show past the painting.
     expect(say({ backdrop: [50, 50, 120] })).toEqual([expect.stringMatching(/`backdrop` reaches past the painting's edge/)]);
     expect(say({ phone: [50, 50, 99] })).toEqual([expect.stringMatching(/`phone` reaches past/)]);
+    // A face at the painting's left: Home, whose list stands there, shows it the other way round, and says so.
+    expect(say({ home: 'mirrored' })).toEqual([expect.stringMatching(/its face is 60 % across, clear of Home's list: leave `home` out/)]);
+    const left = { files: its.files.map((f) => (f.crop ? { ...f, crop: [10, 11.4, 335] } : f)) };
+    expect(say({ grid: [10, 11.4, 335] }, left)).toEqual([expect.stringMatching(/its face is 22 % across, under Home's list: say "home": "mirrored"/)]);
+    expect(say({ grid: [10, 11.4, 335], home: 'mirrored' }, left)).toEqual([]);
     expect(say({}, its, [])).toEqual([expect.stringMatching(/no character in play has this look/)]);
     expect(say({}, its, [{ ...who[0], status: 'queued' }])).toHaveLength(1);
     expect(say({}, lock).every((p) => /but not in content\/character-art\.json/.test(p))).toBe(true);

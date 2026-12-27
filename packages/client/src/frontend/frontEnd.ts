@@ -766,6 +766,8 @@ export class FrontEnd {
   private useLook(look: string): void {
     this.look = validLookId(playerLookId(look));
     storage('cs.look', this.look);
+    // (Their portrait for the pages that say who plays, and for the match: asked for now, so that it is there when one opens.)
+    void this.portrait(this.look).then((src) => (new Image().src = src), () => undefined);
     this.scene?.setLook(this.look);
   }
 
@@ -1211,9 +1213,10 @@ export class FrontEnd {
   ];
 
   /** The painting Home stands on: the one of the character you play as, where they have one, else Balam's. */
-  homeArt(): { src: string; name: string } {
+  homeArt(): { src: string; name: string; mirrored: boolean } {
     const face = CHARACTER_ART[this.look] ? this.look : HOME_LOOK;
-    return { src: `${import.meta.env.BASE_URL}art/characters/${CHARACTER_ART[face]!.backdrop}`, name: this.lookName(face) };
+    const art = CHARACTER_ART[face]!;
+    return { src: `${import.meta.env.BASE_URL}art/characters/${art.backdrop}`, name: this.lookName(face), mirrored: art.home === 'mirrored' };
   }
 
   private home(): HTMLElement {
