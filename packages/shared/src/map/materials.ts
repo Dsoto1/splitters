@@ -187,7 +187,8 @@ export interface MaterialDefinition {
   shadeLift?: number;
   /**
    * The dressed finish round the openings of a wall in this one (the frames, voussoirs and soffits of a wall block's
-   * doorways, geometry.ts blockDoorwayTrim), as a facade's arches have stones of their own. Absent: the theme's trim.
+   * doorways, geometry.ts blockDoorwayTrim), as a facade's arches have stones of their own. Absent: the theme's trim,
+   * or the plain Dressed Stone round an arched window.
    */
   dressing?: SurfaceStyleDef;
 }

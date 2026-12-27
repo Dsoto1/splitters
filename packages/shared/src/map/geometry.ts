@@ -854,6 +854,9 @@ export function blockBoxes(map: MapDocument, dynamic = false): WorldBox[] {
   return out;
 }
 
+/** What a style whose surround is stone whatever the wall names for it (content/tiles/edges.json, the arched window). */
+const PLAIN_DRESSED_STONE = 'core.stone_trim';
+
 /** A static block with doorways (v52), as the pieces round its openings (map/blockDoorways.ts), each in its material. */
 function blockDoorwayBoxes(e: Extract<MapEntity, { kind: 'block' }>): WorldBox[] {
   const surface = e.material ? { surface: { material: e.material, tint: e.tint } } : {};
@@ -862,7 +865,8 @@ function blockDoorwayBoxes(e: Extract<MapEntity, { kind: 'block' }>): WorldBox[]
 
 /**
  * The frames, voussoirs and soffits of static blocks' doorways (drawn, never collide): in what the wall's own finish is
- * dressed with (materials.ts dressingOf), else the theme's trim, as a tile's are.
+ * dressed with (materials.ts dressingOf), else the theme's trim, as a tile's are. A style's surround of the plain dressed
+ * stone (the arched window's) is cut from the wall's dressing too; an oak frame or a painted bar stays what it is.
  */
 function blockDoorwayTrim(map: MapDocument): WorldBox[] {
   const out: WorldBox[] = [];
@@ -874,7 +878,7 @@ function blockDoorwayTrim(map: MapDocument): WorldBox[] {
     if (!own) {
       const dressed = dressingOf(e.material);
       own = blockDoorwayPieces(e).trim.map((p) => {
-        const surface = p.surface ?? dressed;
+        const surface = dressed && (!p.surface || (p.surface.material === PLAIN_DRESSED_STONE && !p.surface.tint)) ? dressed : p.surface;
         return { ...runPieceBox(e, p), kind: 'trim' as const, sourceId: e.id, ...(surface ? { surface } : {}) };
       });
       doorwayTrimBoxes.set(e, own);

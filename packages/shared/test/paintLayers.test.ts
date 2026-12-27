@@ -291,12 +291,13 @@ describe('KEEP-FRAMES: the frame round an opening in a built wall is in the them
     }
   });
 
+  const wall = (theme: string, material: string, style = 'door_arched'): MapDocument => ({
+    ...empty(theme),
+    entities: [{ id: 'blk_wall', kind: 'block', name: 'Wall', position: [0, 0, 0], size: [8, 4, 0.5], yaw: 0, material, tint: null, behaviour: 'solid', doorways: [{ style, at: 0 }] }],
+  } as unknown as MapDocument);
+  const frames = (doc: MapDocument) => new Set([...faces(doc).values()].filter((f) => f.box.kind === 'trim').map((f) => f.look));
+
   it('but a wall whose finish names its own dressing (Collegiate Rubble) keeps it under every theme, and the impact has nothing to say', () => {
-    const wall = (theme: string, material: string): MapDocument => ({
-      ...empty(theme),
-      entities: [{ id: 'blk_wall', kind: 'block', name: 'Wall', position: [0, 0, 0], size: [8, 4, 0.5], yaw: 0, material, tint: null, behaviour: 'solid', doorways: [{ style: 'door_arched', at: 0 }] }],
-    } as unknown as MapDocument);
-    const frames = (doc: MapDocument) => new Set([...faces(doc).values()].filter((f) => f.box.kind === 'trim').map((f) => f.look));
     const dressing = dressingOf('core.pbr_collegiate_rubble')!;
     for (const theme of ['core.castle', 'core.prototype', 'core.medieval']) {
       const look = `${dressing.material}|${dressing.tint}`;
@@ -308,6 +309,18 @@ describe('KEEP-FRAMES: the frame round an opening in a built wall is in the them
     expect(lost(wall('core.castle', 'core.pbr_collegiate_rubble'), 'core.tomb')).toEqual([]);
     expect(themeChangeImpact(wall('core.castle', 'core.pbr_collegiate_rubble'), library, 'core.tomb').framesFollow).toBe(false);
     expect(themeChangeImpact(wall('core.castle', 'core.pbr_brick_old'), library, 'core.tomb').framesFollow).toBe(true);
+  });
+
+  it("an arched window's surround of plain dressed stone is cut from that dressing too; its painted bars stay, and so does a room door's oak frame", () => {
+    const dressing = dressingOf('core.pbr_collegiate_rubble')!;
+    const [plain, dressed] = ['core.stone_trim|-', `${dressing.material}|${dressing.tint}`].map((look) => `${look} / ${look}`);
+    const inBrick = frames(wall('core.castle', 'core.pbr_brick_old', 'window_arched'));
+    expect(inBrick.has(plain!)).toBe(true);
+    expect(inBrick.size).toBe(2);
+    expect(frames(wall('core.castle', 'core.pbr_collegiate_rubble', 'window_arched'))).toEqual(new Set([...inBrick].map((look) => (look === plain ? dressed : look))));
+    const oak = frames(wall('core.castle', 'core.pbr_brick_old', 'door_room'));
+    expect([...oak].some((look) => look.startsWith('core.oak_beam|'))).toBe(true);
+    expect([...frames(wall('core.castle', 'core.pbr_collegiate_rubble', 'door_room'))].filter((look) => look.startsWith('core.oak_beam|'))).toEqual([...oak].filter((look) => look.startsWith('core.oak_beam|')));
   });
 
   it('nothing to say: no opening, a new theme with the same trim, or a tile\'s own doorway (its trim is kept as paint)', () => {
