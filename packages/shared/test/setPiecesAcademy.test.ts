@@ -979,13 +979,29 @@ describe("a mess hall's main entrance: Twin arches (St. Jasper's step 7a, map fo
         expect((stopped.z - wall) * out, `${where}: the middle pier stops a walk`).toBeGreaterThan(0.2);
         // The other long wall keeps its arched window, glazed; the banner hangs on the south wall unless that is the entrance.
         expect(windowPanes(map).length, `${where}: one window pane`).toBe(1);
-        expect(map.entities.filter((e) => e.kind === 'prop' && e.model === 'prop.dg_banner').length, `${where}: banner`).toBe(north ? 1 : 0);
+        expect(map.entities.filter((e) => e.kind === 'prop' && e.model === 'kit.wall.banner').length, `${where}: banner`).toBe(north ? 1 : 0);
       }
     });
   }
+  it('the banner hangs on the wall\'s face, not inside the wall, whichever way in the wall has', () => {
+    const def = library.pieces.get('setpiece.refectory_bay')!;
+    for (const c of def.options![0]!.choices.filter((x) => x.value !== 'main_south')) {
+      const map = withPiece('setpiece.refectory_bay', 0, false, { walls: c.value });
+      const banner = map.entities.find((e) => e.kind === 'prop' && e.model === 'kit.wall.banner')!;
+      const scale = (banner as { scale?: number }).scale ?? 1;
+      const [width, height, depth] = getProp('kit.wall.banner')!.size.map((v) => v * scale) as [number, number, number];
+      const [x, y, z] = banner.position;
+      const walls = buildMapGeometry(map).filter((b) => b.kind === 'wall' && b.min[2] < z && b.min[0] < x + width / 2 && b.max[0] > x - width / 2 && b.min[1] < y + height && b.max[1] > y);
+      expect(walls.length, `${c.value}: a wall behind it`).toBeGreaterThan(0);
+      const face = Math.max(...walls.map((b) => b.max[2]));
+      const gap = z - depth / 2 - face;
+      expect(gap, `${c.value}: its back stands ${gap.toFixed(3)} m before the wall`).toBeGreaterThanOrEqual(0);
+      expect(gap, `${c.value}: and close to it`).toBeLessThan(0.03);
+    }
+  });
   it('a part\'s `when` may list several choices: in for each of them, out for the rest; a choice the option lacks is refused', () => {
     const def = library.pieces.get('setpiece.refectory_bay')!;
-    const banner = def.parts.findIndex((p) => p.kind === 'prop' && p.model === 'prop.dg_banner');
+    const banner = def.parts.findIndex((p) => p.kind === 'prop' && p.model === 'kit.wall.banner');
     expect(Array.isArray(def.parts[banner]!.when!.walls)).toBe(true);
     for (const c of def.options![0]!.choices) {
       const { entities } = setPieceParts({ id: 'p_1', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { walls: c.value } } }, def, 'core.castle', library);
@@ -1096,7 +1112,7 @@ describe('what the bays are made of, and what they cost', () => {
     // St. Jasper's step 6: a mess hall bay is two piers, two long tables with four benches, a chandelier and a banner, one
     // light; the fireplace adds six blocks. The clock tower is its tile (no entities) and four clock faces, one light.
     expect(made('setpiece.refectory_bay')).toMatchObject({ tiles: 2, blocks: 2, props: 8, doors: 0, lights: 1, tileIds: ['core.room'] });
-    expect(made('setpiece.refectory_bay').models).toEqual(['kit.seat.bench', 'prop.dg_banner', 'prop.dg_table_long', 'prop.hm_chandelier']);
+    expect(made('setpiece.refectory_bay').models).toEqual(['kit.seat.bench', 'kit.wall.banner', 'prop.dg_table_long', 'prop.hm_chandelier']);
     expect(made('setpiece.clock_tower')).toMatchObject({ tiles: 1, blocks: 0, props: 4, doors: 0, lights: 1, tileIds: ['gothic.clock_tower'], models: ['kit.sign.clock_face'] });
   });
 
@@ -1352,7 +1368,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
   });
 
   it('every floor-standing part stands on its floor, every hung part hangs from the ceiling, whatever the choices', () => {
-    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'prop.hm_chandelier': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45 };
+    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'prop.hm_chandelier': 2.5, 'kit.wall.banner': 0.9, 'kit.wall.arcade': -0.45 };
     for (const id of [BAY, 'setpiece.refectory_servery', 'setpiece.refectory_kitchen']) {
       const def = library.pieces.get(id)!;
       expect(checkSetPieceDefinition(def, { packs: library.packs })).toEqual([]);
@@ -1544,7 +1560,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
     const map = mapOf(messHall());
     const mine = map.entities.filter((e) => /^sp_(mess_|serve|kitchen)/.test(e.id));
     expect(mine.filter((e) => e.kind === 'light')).toHaveLength(7);
-    expect([...new Set(mine.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])))].sort()).toEqual(['kit.appliance.fridge', 'kit.appliance.stove', 'kit.board.flags', 'kit.cabinet.kitchen', 'kit.door.walk_in', 'kit.lamp.chandelier_bowl', 'kit.monument.bell_stand', 'kit.roof.timber_bay', 'kit.shelf.end', 'kit.shop.drink_station', 'kit.shop.serving_line', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.wall.arcade', 'kit.wall.fireplace', 'kit.wall.panel_window', 'prop.dg_banner']);
+    expect([...new Set(mine.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])))].sort()).toEqual(['kit.appliance.fridge', 'kit.appliance.stove', 'kit.board.flags', 'kit.cabinet.kitchen', 'kit.door.walk_in', 'kit.lamp.chandelier_bowl', 'kit.monument.bell_stand', 'kit.roof.timber_bay', 'kit.shelf.end', 'kit.shop.drink_station', 'kit.shop.serving_line', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.wall.arcade', 'kit.wall.banner', 'kit.wall.fireplace', 'kit.wall.panel_window']);
     expect(validateMap(map).filter((i) => i.severity === 'error')).toEqual([]);
     expect(validateMap(map).filter((i) => /^tunnel\./.test(i.code))).toEqual([]);
   });
