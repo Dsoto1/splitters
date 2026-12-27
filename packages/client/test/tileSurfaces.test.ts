@@ -38,9 +38,12 @@ describe('the surfaces on a tile\'s card', () => {
     expect(offered({ tile: 'core.platform' })).toEqual(words('floor', 'underside'));
     expect(offered({ tile: 'core.room' })).toEqual(words('floor', 'walls', 'underside', 'trim'));
     expect(offered({ tile: 'core.stairwell' })).toContain(SURFACE_SLOT_LABELS.metal);
+    // (Its gravel and lawn lie over the whole floor.)
+    expect(offered({ tile: 'gothic.cemetery' })).toEqual(words('underside'));
   });
 
   it('one that is painted keeps its row, so the paint can be taken off', () => {
     expect(offered({ tile: 'core.platform', surfaces: { trim: { material: 'core.oak_planks', tint: null } } })).toEqual(words('floor', 'underside', 'trim'));
+    expect(offered({ tile: 'gothic.cemetery', surfaces: { floor: { material: 'core.oak_planks', tint: null } } })).toEqual(words('floor', 'underside'));
   });
 });

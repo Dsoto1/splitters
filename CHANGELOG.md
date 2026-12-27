@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a tile whose own floor lies under its paving, lawn, ice or steps no longer offers paint for that floor (39 kinds of tile): the paint showed nowhere.
 - MapMaker: Make unique on a linked copy's card gives that copy a structure of its own, with its own style and paint, so a change to it leaves the other copies alone.
 - Step Temple is a new map in the old one's place, with open courts, covered halls and jungle all round. It plays the same modes, and your Story win, its characters and your favourites stay with it.
 - Vinefall Sanctum is a new map in the old one's place, with hills, water and plants. It plays the same modes, and your Story win, its character and your favourites stay with it.
