@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: a cannon of our own, a short naval gun on an oak carriage, in iron, in bronze and with a white carriage for parade grounds.
+- St. Jasper's refectory and MapMaker's Refectory Bay: a purple and white banner of our own hangs on the wall beside the windows; the old one was hidden inside the wall.
 - MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day. The Lamp Post with Banner and the Fieldstone Gate Pier with Lamp shine the same way.
 - MapMaker: 23 new pieces of our own for camps, cellars and ruins, each in two to four looks: urns, a vase, a cask, a camp fire, tents and canvas shelters, a banner and an awning, a hand cart, a rowing boat, a chest, a coffin, candles, coins, a skull, logs and stumps, a lantern, a potted plant and a stone fountain.
 - Step Temple is a new map in the old one's place, with open courts, covered halls and jungle all round. It plays the same modes, and your Story win, its characters and your favourites stay with it.
