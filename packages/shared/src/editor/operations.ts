@@ -8,6 +8,7 @@ import { ELECTRIC_FENCE } from '../map/border.ts';
 import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type PropEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { mapLooksCommand } from './mapLooks.ts';
+import { moveCarriers, putDown, seatedThere } from './moveThings.ts';
 import { LAKE_CARD_DEPTH, newLake } from '../map/lakes.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import { buildLimitReason, buildLimitShort, insideBuildLimit } from './buildArea.ts';
@@ -293,7 +294,9 @@ export function moveCommand(doc: MapDocument, sel: Selection, dx: number, dy: nu
   const { tiles, entities, setPieces } = selected(doc, sel);
   const { cellSize, levelHeight } = doc.classicStructure;
   const moved = tiles.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy, z: t.z + dz }));
-  const movedPieces = setPieces.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy, z: p.z + dz }));
+  // (Sideways what snaps to the ground stands at its height there at once, so that what is in it can go with it.)
+  const shifted = setPieces.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy, z: p.z + dz }));
+  const movedPieces = dz ? shifted : seatedThere(doc, shifted, library);
   const check = checkLayout(doc, { tiles: moved, setPieces: movedPieces }, [], catalog, library);
   if (!check.ok) return { error: check.reason };
   const movedEntities = entities.map((e) => ({ ...e, position: [e.position[0] + dx * cellSize, e.position[1] + dz * levelHeight, e.position[2] + dy * cellSize] as [number, number, number] }));
@@ -409,45 +412,12 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
     if ((out.kind === 'zone' || out.kind === 'water') && quarters % 2) out.size = [out.size[2], out.size[1], out.size[0]];
     return out;
   });
-  return {
-    kind: 'batch',
-    commands: [
-      { kind: 'updateTiles', before: selTiles, after: rotated },
-      { kind: 'updateEntities', before: entities, after: turned },
-      { kind: 'updateSetPieces', before: setPieces, after: turnedPieces },
-    ],
-  };
-}
-
-/** Copy the selection to the first free offset east of it. Returns the new selection. */
-export function duplicateCommand(doc: MapDocument, sel: Selection, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; selection: Selection } | { error: string } {
-  const { tiles, entities, setPieces } = selected(doc, sel);
-  if (!tiles.length && !entities.length && !setPieces.length) return { error: 'nothing selected' };
-  const { cellSize } = doc.classicStructure;
-  for (let dx = 1; dx <= 32; dx++) {
-    const copies = tiles.map((t) => ({ ...t, id: newId('tile'), x: t.x + dx }));
-    const pieceCopies = setPieces.map((p) => ({ ...p, id: newId('setpiece'), x: p.x + dx }));
-    // Copies of every piece and placement together, as moved: they keep clear of all that stays (originals included).
-    if (!checkLayout({ ...doc, classicStructure: doc.classicStructure }, { tiles: copies, setPieces: pieceCopies }, [], catalog, library).ok) continue;
-    // Copies refer to each other: a copied mover carries the copied blocks, a copied portal pair links its copies.
-    const idMap = new Map(entities.map((e) => [e.id, newId(e.kind)]));
-    const pairs = new Map<string, string>();
-    for (const e of entities) if (e.kind === 'portal' && entities.filter((o) => o.kind === 'portal' && o.pair === e.pair).length === 2 && !pairs.has(e.pair)) pairs.set(e.pair, newId('pair'));
-    const entityCopies = entities.map((e): MapEntity => {
-      const copy = { ...e, id: idMap.get(e.id)!, position: [e.position[0] + dx * cellSize, e.position[1], e.position[2]] as [number, number, number] } as MapEntity;
-      if (copy.kind === 'mover') {
-        copy.blocks = copy.blocks.map((id) => idMap.get(id) ?? id);
-        if (copy.props) copy.props = copy.props.map((id) => idMap.get(id) ?? id);
-      }
-      if (copy.kind === 'portal' && pairs.has(copy.pair)) copy.pair = pairs.get(copy.pair)!;
-      return copy;
-    });
-    return {
-      command: { kind: 'batch', commands: [{ kind: 'addTiles', tiles: copies }, { kind: 'addEntities', entities: entityCopies }, { kind: 'addSetPieces', setPieces: pieceCopies }] },
-      selection: { tiles: copies.map((c) => c.id), entities: entityCopies.map((c) => c.id), ...(pieceCopies.length ? { setPieces: pieceCopies.map((c) => c.id) } : {}) },
-    };
-  }
-  return { error: 'no free space to duplicate into' };
+  // A thing alone turns where it stands. Several go round their middle, each to where it stands there.
+  const library = opts.library ?? builtInSetPieces();
+  const tilesTurned: EditCommand = { kind: 'updateTiles', before: selTiles, after: rotated };
+  const piecesTurned: EditCommand = { kind: 'updateSetPieces', before: setPieces, after: seatedThere(doc, turnedPieces, library) };
+  const stood = single ? turned : putDown(doc, entities, turned, () => moveCarriers(doc, sel, catalog, library, { kind: 'batch', commands: [tilesTurned, piecesTurned] }));
+  return { kind: 'batch', commands: [tilesTurned, { kind: 'updateEntities', before: entities, after: stood }, piecesTurned] };
 }
 
 export function addSpawnCommand(position: [number, number, number], yaw: number): { command: EditCommand; id: string } {
@@ -500,79 +470,6 @@ export function updateTileCommand(doc: MapDocument, before: TilePlacement, after
   const check = checkPlacement(doc, [after], [before.id], catalog);
   if (!check.ok) return { error: check.reason };
   return { kind: 'updateTiles', before: [before], after: [after] };
-}
-
-/** What could carry the props of a selection as it moves (settle.ts supportBoxes), by place: what stays, and what moves along. */
-export interface Carriers {
-  still: BoxesByPlace;
-  along: BoxesByPlace;
-  /** Where they bed (settle.ts bedsOn); `landing`: where once the selection has moved, when that is other ground (a building's pad goes with it). */
-  beds: Beds;
-  landing?: Beds;
-}
-
-/** The carriers of a map (its set pieces expanded); `moves`: whether a box (by its source) moves along. */
-export function carriersOf(view: MapDocument, moves: (sourceId: string) => boolean, catalog: TileCatalog = coreCatalog): Carriers {
-  const still: WorldBox[] = [];
-  const along: WorldBox[] = [];
-  for (const b of supportBoxes(view)) (moves(b.sourceId) ? along : still).push(b);
-  return { still: new BoxesByPlace(still), along: new BoxesByPlace(along), beds: bedsOn(view, catalog) };
-}
-
-/**
- * Move entities by a free world offset (entity-only drags snap finer than a grid cell). Moved sideways, a prop near the
- * ground keeps to what it stands on: on the terrain it is bedded again where it lands, uphill or down (or stands on the
- * floor or block it meets there); on a floor, block or other thing it keeps its height over that; and on one that moves
- * along it stays put. `carriers` is asked only when a prop moves sideways (transform.ts brings the set pieces' floors
- * and pads in; alone: the document's own).
- */
-export function moveEntitiesCommand(
-  doc: MapDocument,
-  ids: readonly string[],
-  dx: number,
-  dy: number,
-  dz: number,
-  carriers?: () => Carriers,
-): EditCommand {
-  const set = new Set(ids);
-  const before = doc.entities.filter((e) => set.has(e.id));
-  const r = (v: number) => Math.round(v * 1000) / 1000;
-  const things = new Map(before.map((e) => [e.id, e]));
-  const rises = new Map<string, number>();
-  let around: Carriers | null = null;
-  /** How much higher (lower) a thing stands once moved sideways. */
-  const riseOf = (e: MapEntity): number => {
-    if (!doc.terrain || dy || e.kind !== 'prop') return 0;
-    const known = rises.get(e.id);
-    if (known !== undefined) return known;
-    rises.set(e.id, 0);
-    const [x, y, z] = e.position;
-    around ??= carriers ? carriers() : carriersOf(doc, (id) => set.has(id));
-    const was = around.beds(e);
-    if (was === null || Math.abs(y - was) > FLOAT_TOLERANCE) return 0;
-    const at = (height: number) => ({ ...e, position: [x + dx, height, z + dz] as [number, number, number] });
-    const now = (around.landing ?? around.beds)(at(y));
-    if (now === null) return 0;
-    const under = underfoot(around.still.at(x, z), e, was);
-    const on = under[0];
-    const mate = underfoot(around.along.at(x, z), e, was)[0];
-    let rise = now - y;
-    if (mate && (!on || Math.abs(mate.max[1] - y) <= Math.abs(on.max[1] - y))) {
-      const thing = things.get(mate.sourceId);
-      rise = thing ? riseOf(thing) : 0;
-    } else {
-      // At its height there, or just over the ground (a floor up the slope). It climbs onto no low prop in its way (a
-      // plant dragged past a rock) unless it stands on one, and onto nothing it stands in already (a thin painted slab).
-      const lifts = (b: WorldBox) => b === on || ((on?.kind === 'prop' || (b.kind !== 'prop' && b.kind !== 'trim')) && !(on && b.max[1] > on.max[1] && under.includes(b)));
-      const there = around.still.at(x + dx, z + dz);
-      const top = carriedOn(there, at(y), now, lifts) ?? carriedOn(there, at(now + FLOAT_TOLERANCE), now, lifts);
-      if (top !== null) rise = top - (on ? on.max[1] : y);
-    }
-    rises.set(e.id, rise);
-    return rise;
-  };
-  const after = before.map((e): MapEntity => ({ ...e, position: [r(e.position[0] + dx), r(e.position[1] + dy + riseOf(e)), r(e.position[2] + dz)] }));
-  return { kind: 'updateEntities', before, after };
 }
 
 /** What lies no more than this over a floor stands on it (a rug, a chair on one). */
@@ -1354,7 +1251,8 @@ export function entityLabel(doc: MapDocument, e: MapEntity, number?: number): st
   if (e.kind === 'objective') return `${BREAKTHROUGH_OBJECTIVE_LABELS[e.objective]} ${e.label}`;
   if (number === undefined) {
     const key = entityNumberKey(e);
-    number = doc.entities.filter((o) => entityNumberKey(o) === key).indexOf(e) + 1;
+    // (By its id: the inspector asks for a copy of it without its name.)
+    number = doc.entities.filter((o) => entityNumberKey(o) === key).findIndex((o) => o.id === e.id) + 1;
   }
   return `${entityKindLabel(e)} ${number}`;
 }

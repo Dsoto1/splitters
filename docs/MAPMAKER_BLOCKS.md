@@ -11,7 +11,7 @@ Most of it exists already, so the plan is smaller than the old notes.
 
 | Part | Already there | Missing |
 |---|---|---|
-| Linked copies | A copy can store its own style, Materials, paint, left-out parts and options, and the game reads them; Make unique (landing 2, built) | A wall or opening of its own, the buttons for a building, repeat |
+| Linked copies | A copy can store its own style, Materials, paint, left-out parts and options, and the game reads them; Make unique (landing 2, built); Repeat (landing 5, built) | A wall or opening of its own, the buttons for a building |
 | Prop groups | Group, name, move, turn, copy, ungroup; a library with pictures, export and import | Placing one off the 8 m grid with its back to a wall; cards among the props |
 | Room fit-outs | Dress room: 25 room types, with doors, windows and lanes kept clear | Rooms other than tile rooms, exact places, walls, remembering what a room was furnished as |
 
@@ -133,6 +133,33 @@ three bays keep theirs. The chapel's one sacristy door needs Make unique first (
 - **Older client:** refuses the map with "This game runs a newer map format…" (packages/shared/src/protocol.ts:52). That
   is why it takes a number: an older MapMaker would drop these fields when it saves.
 - **Limits a copy:** 512 edges, 1,024 paints, 1,024 left-out parts. A map: 1,024 placements and 64 own pieces, as today.
+
+### 1.4 Repeat, as built (landing 5, 27 Dec 2026)
+
+Commands that make ordinary openings and copies once (editor/repeat.ts). Nothing in the map says they were repeated, and
+the map format is as it was.
+
+**On a wall's card**, under Built as: a button for every way that has a free place, with how many it fills (`Every bay (9)`).
+- A wall is straight: it ends where the building's outline turns or steps, and for an inner wall where no wall stands.
+- Plain wall only. A door, another window, a bay left open or an inner wall that would meet the glass stays; the message says
+  how many were left.
+- Every second bay is counted from the wall you picked, both ways. An opening on a bay corner takes two bays.
+- Opposite side and Storeys above take along every opening like it on its wall: for a chapel's ten windows, make one, press
+  Every bay, then Opposite side.
+- A way out isn't offered for the storeys above: it would lead into the air.
+- A door takes the first one's kind, lock and way of opening. The button that opens the first one opens the new ones too.
+- On a linked copy it changes all copies, as every change to a wall does today.
+
+**Beside Duplicate:** a number (1 to 24) and N, E, S, W. Each copy touches the one before it.
+- Buildings go on by whole bays, tiles and kit pieces by whole cells, props and blocks by their own size, turned as they
+  stand. Spawns, lights and other things without a size: 4 m apart.
+- No two buildings may stand in one 8 m cell, so a building an odd number of bays wide keeps one bay (4 m) free.
+- Linked copies stay linked, groups stay groups, a lift takes its own platform along.
+- Props on a slope follow the ground, and a building that snaps to the ground takes what is in it along.
+- It stops where something is in the way, or at what a map can hold, and says what.
+- The first ones and the copies are picked after, so a row goes again another way: two presses make a grid.
+
+Step lists have it as `repeat` (docs/MAPMAKER_BUILD_TOOL.md 10).
 
 ## 2. Prop groups
 
@@ -295,7 +322,7 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 | 2 | Make unique (built, 27 Dec 2026) | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
 | 3 | Only this copy: data, rules, steps (**v80**), no doors yet (1.3); before it, fixed names for a structure's own props and lights; Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
 | 4 | Only this copy: the panel | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
-| 5 | Repeat | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: wallCardPanel, setPieceTools | editorwalls |
+| 5 | Repeat (built, 27 Dec 2026: section 1.4) | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: repeatRows (new), wallCardPanel, inspector | editorwalls |
 | 6 | Prop groups | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
 | 7 | Dress room in any room | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing; editor: mapActions; client: inspector, bayInspector | editorux |
 | 8 | Groups in groups, and what furnished a room (**v81**) | S–M | mapmakerEditing: Ungroup opens one level; a moved room's `from` moves with it | map: schema, mapKeys, migrate, validate; editor: groups, clipboard; client: groupPanel, outlinerPanel | editorground |
