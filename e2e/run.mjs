@@ -31114,8 +31114,8 @@ async function padsetupFlow(browser) {
   const fav = await page.evaluate(() => document.activeElement.closest('.map-card')?.querySelector('.card-fav')?.getAttribute('aria-pressed'));
   check(chosen === held.map && fav === 'true', `A picks the focused map and Y stars it (${chosen}, star ${fav})`);
   // RB / LB step the lists over the maps (All, Favourites, Recent: the map just starred is the one on Favourites), the ring on
-  // the first map listed; X opens the Filter window with the collections, B shuts it; RT the settings' tabs.
-  const list = () => page.evaluate(() => ({ on: document.querySelector('#map-lists .on')?.dataset.list, maps: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), ring: document.activeElement?.closest('.map-card')?.dataset.map ?? null }));
+  // the first map listed, on the list's button where it has none; X opens the Filter window with the collections, B shuts it; RT the settings' tabs.
+  const list = () => page.evaluate(() => ({ on: document.querySelector('#map-lists .on')?.dataset.list, maps: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), ring: document.activeElement?.closest('.map-card')?.dataset.map ?? null, at: document.activeElement?.id ?? '' }));
   await press(B.rb);
   const list1 = await list();
   await press(B.rb);
@@ -31130,7 +31130,7 @@ async function padsetupFlow(browser) {
   await press(B.rt);
   const tab = await page.evaluate(() => document.querySelector('#setup-tabs .on')?.dataset.tab);
   await press(B.lt);
-  check(list1.on === 'favs' && list1.maps.join() === chosen && list1.ring === chosen && list2.on === 'recent' && list0.on === 'all' && list0.maps.length > 20 && list0.ring === list0.maps[0] && kinds && shut && tab === 'bots', `RB / LB step All, Favourites and Recent (${JSON.stringify([list1, list2.on, list0.on, list0.ring])}), X opens the collections (${kinds}, ${shut}) and RT the settings' tabs (${tab})`);
+  check(list1.on === 'favs' && list1.maps.join() === chosen && list1.ring === chosen && list2.on === 'recent' && list2.maps.length === 0 && list2.at === 'map-list-recent' && list0.on === 'all' && list0.maps.length > 20 && list0.ring === list0.maps[0] && kinds && shut && tab === 'bots', `RB / LB step All, Favourites and Recent (nothing played yet: the ring is on the list itself), ${JSON.stringify([list1, list2, list0.on, list0.ring])}, X opens the collections (${kinds}, ${shut}) and RT the settings' tabs (${tab})`);
   // Right off the grid's edge into the settings; a stepper takes left and right; left off the settings back to the grid.
   await press(B.down);
   for (let i = 0; i < 6 && !(await focus()).id.startsWith('setup') && !(await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.right);

@@ -908,10 +908,10 @@ export class FrontEnd {
         return true;
       case PAD.lb:
       case PAD.rb: {
-        // They step the lists over the maps (All, Favourites, Recent): the ring goes to the first card listed.
+        // They step the lists over the maps (All, Favourites, Recent): from a map or a list the ring goes to the first card listed, where there is none onto the list itself.
+        const along = !f || f === document.body || !!card || !!f.closest('#map-lists');
         this.stepList?.(button === PAD.rb ? 1 : -1);
-        const first = this.body.querySelector<HTMLElement>('#map-cards .map-card');
-        if (first && (!f || card || f === document.body)) this.padFocus(first);
+        if (along) this.padFocus(this.body.querySelector<HTMLElement>('#map-cards .map-card') ?? this.padList());
         return true;
       }
       case PAD.lt:
@@ -932,9 +932,14 @@ export class FrontEnd {
     return false;
   }
 
-  /** Where the ring starts: the card of the map picked (in view), else the first card. */
+  /** Where the ring starts: the card of the map picked (in view), else the first card, else (no maps listed) the list. */
   private padHome(): HTMLElement | null {
-    return this.body.querySelector<HTMLElement>('#map-cards .map-card.on') ?? this.padZone('cards')[0] ?? null;
+    return this.body.querySelector<HTMLElement>('#map-cards .map-card.on') ?? this.padZone('cards')[0] ?? this.padList();
+  }
+
+  /** The button of the list that stands under it now. */
+  private padList(): HTMLElement | null {
+    return this.body.querySelector<HTMLElement>('#map-lists .on');
   }
 
   /** Focus `el` with the ring (only a controller's focus shows it) and bring it into view in its scrolling box. */

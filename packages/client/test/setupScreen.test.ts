@@ -552,7 +552,7 @@ it('All, Favourites and Recent stand over the maps with how many each has; a pre
   expect([menu.browse.kind, lists(), tiles().length, body.querySelector('.d-seek')!.hidden]).toEqual(['custom', ['All4', 'Favourites2', 'Recent2*'], 2, false]);
 });
 
-it('LB and RB step the lists over the maps: from a map the ring goes to the first one listed, from a button it stays', () => {
+it('LB and RB step the lists over the maps: from a map or a list the ring goes to the first one listed, from elsewhere it stays', () => {
   const { menu, at, tiles, lists } = listing(FOUR, { favs: ['neon_spire', 'iron_tide'], recent: ['old_quarry'] });
   const first = () => body.querySelector('#map-cards')!.querySelector('.map-card');
   first()!.focus();
@@ -564,7 +564,27 @@ it('LB and RB step the lists over the maps: from a map the ring goes to the firs
   expect(lists()[0]).toBe('All4*');
   at('favs').focus();
   menu.padPlay(PAD.lb);
-  expect([lists().at(2), page.activeElement === at('favs')]).toEqual(['Recent1*', true]);
+  expect([lists().at(2), page.activeElement === first()]).toEqual(['Recent1*', true]);
+  const filter = body.querySelector('#map-filter')!;
+  filter.focus();
+  menu.padPlay(PAD.lb);
+  expect([lists().at(1), page.activeElement === filter]).toEqual(['Favourites2*', true]);
+});
+
+it('a list without maps takes the ring itself, and the d-pad finds it there', () => {
+  const { menu, at, tiles, lists } = listing(FOUR);
+  const first = () => body.querySelector('#map-cards')!.querySelector('.map-card');
+  first()!.focus();
+  menu.padPlay(PAD.rb);
+  expect([lists().at(1), tiles(), page.activeElement === at('favs')]).toEqual(['Favourites0*', [], true]);
+  // (The ring went with a card that is gone, as when the last favourite's star is put out.)
+  at('favs').blur();
+  menu.padPlay(PAD.down);
+  expect(page.activeElement === at('favs')).toBe(true);
+  menu.padPlay(PAD.rb);
+  expect([lists().at(2), page.activeElement === at('recent')]).toEqual(['Recent0*', true]);
+  menu.padPlay(PAD.rb);
+  expect([lists().at(0), page.activeElement === first()]).toEqual(['All4*', true]);
 });
 
 it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {
