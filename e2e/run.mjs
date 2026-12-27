@@ -3982,6 +3982,145 @@ async function editorpiecesFlow(browser) {
   await editorGroundChecks(browser);
   await editorMeasureChecks(browser);
   await editorAddRuleChecks(browser);
+  await editorPropGroupChecks(browser);
+}
+
+/**
+ * Prop groups (docs/MAPMAKER_BLOCKS.md section 2, landing 6), with the mouse in the house a new map starts with: a
+ * shipped group at a wall and in a corner, one undo step each; a click under the roof picks it; Save as prop group…, the
+ * page opened again, and it is put down once more; a file and a kept group that name what the game hasn't got; and
+ * "Stand against walls" for a prop on its own, off until ticked. Pictures with E2E_SHOTS (`editorpieces-groups-*`).
+ */
+async function editorPropGroupChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorpieces-groups-${name}.png` }).catch(() => {}) : Promise.resolve());
+  /** MapMaker open on a new map with its house (8 m, its walls' inner faces 3.5 m out, posts at 3.4), seen from over the south wall; Dress open. */
+  const open = async () => {
+    await page.goto(`${CLIENT}/?mode=editor&test=1`);
+    await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+    await newMap(page, 0, { start: 'room' });
+    await page.click('#ed-modes [data-ws="props"]');
+    await page.evaluate(() => {
+      const v = window.__editor.view;
+      v.yaw = 0;
+      v.pitch = -1.0;
+      v.applyCamera();
+      v.camera.position.set(0, 13, -7.5);
+    });
+    await frames(page, 4);
+  };
+  const openGroup = async (id) => {
+    if (!(await page.evaluate((id) => document.querySelector(`#ed-props [data-group="${id}"]`).classList.contains('open'), id))) await page.click(`#ed-props [data-group="${id}"] .ed-group-head`);
+  };
+  const point = async (x, y, z, click = false) => {
+    const s = await page.evaluate((q) => window.__editor.view.projectInView({ x: q[0], y: q[1], z: q[2] }), [x, y, z]);
+    await page.mouse.move(s.x, s.y);
+    await frames(page, 3);
+    if (click) {
+      await page.mouse.click(s.x, s.y);
+      await frames(page, 4);
+    }
+  };
+  const says = () => page.evaluate(() => document.getElementById('ed-target').textContent);
+  const toast = () => page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  const now = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return { props: ed.doc.entities.filter((e) => e.kind === 'prop').map((e) => ({ id: e.id, model: e.model, at: e.position, yaw: e.yaw })), groups: (ed.doc.groups ?? []).map((g) => ({ name: g.name, members: g.members })), pieces: (ed.doc.setPieces ?? []).length, undo: ed.history.undoStack.length, label: ed.history.undoLabel };
+  });
+
+  await open();
+  const cards = await page.evaluate(() => ({ shipped: [...document.querySelectorAll('#ed-pg-shipped [data-tool]')].map((b) => b.dataset.tool), inPieces: document.querySelectorAll('#ed-setpieces [data-tool*="group_"]').length, walls: document.getElementById('ed-prop-walls').checked }));
+  check(cards.shipped.length >= 7 && cards.inPieces === 0 && !cards.walls, `Dress → Props has the prop groups we ship, the Set pieces tab none of them; "Stand against walls" is off (${JSON.stringify(cards)})`);
+
+  // At the north wall, then in the corner beside it: each one undo step.
+  await openGroup('propgroups:shipped');
+  const row = '#ed-pg-shipped [data-tool="propgroup:setpiece.group_sink_row"]';
+  const cardAt = () => page.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top), row);
+  const [rest, start] = [await cardAt(), await now()];
+  await page.click(row);
+  await frames(page, 2);
+  const taken = await cardAt();
+  await point(0.6, 1.5, 3.5);
+  const wallSays = await says();
+  await shot('wall');
+  await point(0.6, 1.5, 3.5, true);
+  const wall = await now();
+  const backs = (props) => props.map((p) => 3.5 - (p.at[2] + 0.326));
+  check(taken === rest && wallSays === 'Sink row · 2 things · against the north wall', `the card stays where it is as it is picked, and the status line says where the group stands (${rest} → ${taken} px; ${wallSays})`);
+  check(wall.props.length === 2 && wall.pieces === start.pieces && wall.undo === start.undo + 1 && wall.label === 'Place Sink row' && wall.groups.length === 1 && wall.groups[0].name === 'Sink row' && wall.groups[0].members.join() === wall.props.map((p) => p.id).join() && backs(wall.props).every((b) => b > 0 && b < 0.01) && wall.props.every((p) => Math.abs(Math.abs(p.yaw) - Math.PI) < 0.01), `a click puts two ordinary props in a group named Sink row, their backs flat at the wall, one undo step (${JSON.stringify(wall)}; off the wall ${backs(wall.props).map((b) => b.toFixed(3)).join()})`);
+  await page.keyboard.press('Control+z');
+  await frames(page, 3);
+  const undone = await now();
+  await page.keyboard.press('Control+y');
+  await frames(page, 3);
+  check(undone.props.length === 0 && undone.groups.length === 0 && (await now()).props.length === 2, `one undo takes the whole group back, one redo brings it again (${JSON.stringify(undone)})`);
+  await point(-3.0, 0, 3.0);
+  const cornerSays = await says();
+  await point(-3.0, 0, 3.0, true);
+  const corner = await now();
+  const inCorner = corner.props.slice(2);
+  const west = Math.min(...inCorner.map((p) => p.at[0])) - (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.326 : 0.475);
+  const north = Math.max(...inCorner.map((p) => p.at[2])) + (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.475 : 0.326);
+  check(cornerSays === 'Sink row · 2 things · in the north-west corner' && inCorner.length === 2 && corner.undo === wall.undo + 1 && west > -3.51 && west < -3.38 && north < 3.51 && north > 3.38, `in the corner it touches both walls and goes into neither (${cornerSays}; its west side at ${west.toFixed(3)}, its north side at ${north.toFixed(3)})`);
+
+  // A click in the room reaches it, though the house has a roof: the whole group picked.
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await point(wall.props[0].at[0], 0.8, wall.props[0].at[2], true);
+  const picked = await page.evaluate(() => window.__editor.selection);
+  check(picked.entities.length === 2 && picked.entities.every((id) => wall.props.some((p) => p.id === id)) && !picked.setPieces?.length, `a click under the roof picks the group, not the house round it (${JSON.stringify(picked)})`);
+
+  // Save it, open the page again, put it down on another map.
+  await page.click('#ed-save-propgroup');
+  await page.waitForFunction(() => document.getElementById('ed-pg-save-dialog').open, null, { timeout: T(5000) });
+  const dialog = await page.evaluate(() => ({ name: document.getElementById('ed-pg-save-name').value, says: document.getElementById('ed-pg-save-summary').textContent, drawn: document.querySelectorAll('#ed-pg-save-plan polygon').length, why: document.getElementById('ed-pg-save-why').textContent }));
+  await shot('save');
+  await page.fill('#ed-pg-save-name', 'Our sinks');
+  await page.click('#ed-pg-save-ok');
+  await frames(page, 4);
+  check(dialog.name === 'Sink row' && /^2 things · 2\.\d m wide, 0\.7 m deep$/.test(dialog.says) && dialog.drawn === 2 && !dialog.why && /Saved "Our sinks"/.test(await toast()), `Save as prop group… draws the group from above with its back at the wall it stands at (${JSON.stringify(dialog)}; ${await toast()})`);
+  // (Beside it, one kept by a game that knew more: what a page finds that is older than its library.)
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('cs.setpieces'));
+    const def = structuredClone(list[0].def);
+    localStorage.setItem('cs.setpieces', JSON.stringify([...list, { savedAt: list[0].savedAt, def: { ...def, id: 'local.odd_chairs', displayName: 'Odd chairs', parts: def.parts.map((p) => ({ ...p, model: 'prop.never_made' })) } }]));
+  });
+  await open();
+  await openGroup('propgroups:mine');
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.our_sinks"]');
+  await point(3.4, 1.3, 0.5, true);
+  const again = await now();
+  check(again.props.length === 2 && again.groups[0]?.name === 'Our sinks' && again.props.every((p) => p.model === 'kit.cabinet.sink_mirror' && Math.abs(p.at[0] - 3.169) < 0.01 && Math.abs(p.yaw + Math.PI / 2) < 0.01), `after the page is opened again it is put down at another wall of another map (${JSON.stringify(again)})`);
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.odd_chairs"]');
+  await point(-3.4, 1.3, 0.5, true);
+  const odd = { toast: await toast(), after: await now() };
+  check(/doesn’t have prop\.never_made/.test(odd.toast) && odd.after.props.length === 2 && odd.after.undo === again.undo, `a kept group that names a prop the game hasn't got is refused by name, the map as it was (${odd.toast})`);
+  const fileOf = (id, name, model) => ({ id: `local.${id}`, displayName: name, family: 'groups', category: 'Mine', footprint: { cells: [[0, 0]], levels: [0, 0] }, parts: [-0.5, 0.5].map((x) => ({ kind: 'prop', model, position: [x, 0, 0], yaw: 0 })) });
+  await page.setInputFiles('#ed-sp-import-file', { name: 'groups.setpiece.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([fileOf('two_chairs', 'Two chairs', 'kit.seat.chair'), fileOf('odd_ones', 'Odd ones', 'prop.never_made')])) });
+  await page.waitForFunction(() => /Import/.test(document.getElementById('ed-toast')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+  const brought = { toast: await toast(), cards: await page.evaluate(() => [...document.querySelectorAll('#ed-pg-mine [data-tool]')].map((b) => b.dataset.tool)) };
+  check(brought.toast.startsWith('Imported 1 of 2 prop groups into My prop groups (Odd ones: this version of the game doesn’t have prop.never_made)') && brought.cards.includes('propgroup:local.two_chairs') && !brought.cards.includes('propgroup:local.odd_ones'), `a file of two groups: the one the game knows comes in, the other is named and left out (${JSON.stringify(brought)})`);
+
+  // A prop on its own: where the pointer is, as before; with the tick, its back to the wall.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.bookcase.tall' }));
+  await frames(page, 2);
+  await point(-3.4, 1.3, -1.5, true);
+  const loose = (await now()).props.at(-1);
+  await page.keyboard.press('Control+z');
+  await page.check('#ed-prop-walls');
+  await point(-3.4, 1.3, -1.5);
+  const propSays = await says();
+  await point(-3.4, 1.3, -1.5, true);
+  const stood = (await now()).props.at(-1);
+  await shot('prop');
+  check(loose.yaw === 0 && Math.abs(stood.yaw - Math.PI / 2) < 0.01 && Math.abs(stood.at[0] + 3.5 - 0.284) < 0.01 && propSays === 'Bookcase · against the west wall', `a bookcase stands as it always did until "Stand against walls" is ticked, then with its back flat at the wall (${JSON.stringify({ loose, stood })}; ${propSays})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
