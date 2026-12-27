@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, TICK_RATE, getWeapon, initPhysics, weaponCode, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import type { Vec3 } from '../src/math.ts';
-import { empCharge, empWorth, ownNearest, quitsDeadGun, wayClear, type EmpView } from '../src/bots/empUse.ts';
+import { EmpUse, empCharge, empWorth, ownNearest, quitsDeadGun, wayClear, type EmpView } from '../src/bots/empUse.ts';
 import type { CombatantView } from '../src/bots/brain.ts';
 import type { MountView } from '../src/bots/vehicles.ts';
 import { makeMap } from './helpers.ts';
@@ -210,6 +210,33 @@ describe('never on its own', () => {
     };
     expect(fired(false)).toBeGreaterThan(0);
     expect(fired(true)).toBe(0);
+  });
+  it("stepping out from behind a corner: not before there is room beside the line, its next step would put the corner in it", () => {
+    // (Seen in a match: the line from where it decided was free, the orb left from 10 cm further on and burst 1.4 m ahead of it.)
+    const jeep = { index: 0, kind: 'vehicle', pos: v(26, 0), yaw: 0, alive: true, half: [1.2, 0.7, 2.1], seats: [{ role: 'driver', free: false, by: 9 }] } as Any as MountView;
+    const me = { slot: 1, pos: v(0, 0), alive: true } as Any as CombatantView;
+    const foe = { slot: 9, pos: v(26, 0), alive: true, mounted: true } as Any as CombatantView;
+    const eye = { x: 0, y: 1.6, z: 0 };
+    /** Lets go within 3 s, with a wall across at x 1.4 that ends `room` m beside the line? */
+    const fires = (room: number): boolean => {
+      const raycastHit = (o: Vec3, d: Vec3, max: number) => {
+        const t = (1.4 - o.x) / d.x;
+        return t >= 0 && t <= max && Math.sign(room) * (o.z + d.z * t) > Math.abs(room) ? { dist: t, handle: 1 } : null;
+      };
+      const use = new EmpUse(1);
+      for (let tick = 0; tick < TICK_RATE * 3; tick++) {
+        const view: EmpView = { tick, self: me, others: [foe], allies: [me], mounts: [jeep], physics: { raycastHit } as Any };
+        const p = use.consider(view, eye, EMP, true, foe, jeep, () => true, false, { tactical: 1, reaction: 1 });
+        const want = p && { yaw: Math.atan2(p.at.x, p.at.z), pitch: Math.atan2(p.at.y - eye.y, p.at.x) };
+        use.trigger(view, eye, EMP, want, want?.yaw ?? 0, want?.pitch ?? 0, true);
+        if (use.count.vehicle) return true;
+      }
+      return false;
+    };
+    expect(fires(0.8)).toBe(true);
+    expect(fires(-0.8)).toBe(true);
+    expect(fires(0.06)).toBe(false);
+    expect(fires(-0.06)).toBe(false);
   });
   it('a vehicle end-on, the orb bursting on its nose well short of its middle: still not in its own burst', () => {
     let fired = 0;
