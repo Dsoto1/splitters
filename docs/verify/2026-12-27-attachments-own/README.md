@@ -1,6 +1,6 @@
 # Attachments of our own, drafts (ATTACH-3, second pass)
 
-The code is [attachments-own.patch](attachments-own.patch) (local commit 5695bc81f, on main 85e55854a); the model files come from running
+The code is [attachments-own.patch](attachments-own.patch) (local commit 87f6b23ab, on main 14f1d45cb); the model files come from running
 `node tools/content/attachments-own.mjs` and then `node tools/content/build.mjs` after it is applied.
 
 27 December 2026, on main f6401ccbd. Two stocks, one compact scope and six charms, built in code by
@@ -29,6 +29,57 @@ lost the player there.
   101 weapons in the drafts file) and paint counts as paint, not metal. All five tints looked at on the smg and the burst rifle
   on Low; snow on WebGPU too (software adapter, smg, standing).
 
+## In a match: stocks, scope, the other charms (fit, step 2)
+
+All on Low, in software, one middle-sized character unless named. "Touching" means triangles crossing, tested every 33 ms.
+
+**Stocks** ([strip](step2-stocks.jpg): standing, sprinting, reloading, firing while aiming, from the right; heavy on burst rifle,
+smg, battle rifle, then light on burst rifle, machine pistol, smg, battle rifle).
+
+- First person, eight guns, both stocks. Clear of the hands: smg, burst rifle, battle rifle, desert carbine. Marksman touches the
+  arm less than its own stock does today (heavy 5 to 13 triangles, light 2 to 4, its own 13 to 15).
+- **Three seats moved.** On the machine pistol the hand went through the stock; rifle and compact carbine grazed it. They
+  were tested again standing, sprinting and aiming: with the light stock rifle and compact carbine are clear, with the heavy one a
+  graze stays in single sprint frames (rifle 2 frames of 30, compact carbine 4). On the machine pistol the forearm brushes
+  the butt's far side, hidden behind the gun. Their firing and reloading were tested before the move only; the machine pistol's reload was
+  tested after it with the light stock.
+- **The machine pistol takes the light stock only.** The heavy one's cheek piece stood right under its sights and hid what is
+  around the target. On the other seven the sight line is as free as with the plain gun.
+- Third person: the butt meets the shoulder and goes a little into the shirt, as the guns' own stocks do. Heavy goes deeper than the gun's
+  own on rifle (153 against 116 triangles) and compact carbine (177 against 90), less on burst rifle and marksman (before the seats
+  moved). It doesn't show in the pictures.
+
+**Compact scope** ([old above new, aimed](step2-scope.jpg)). On all 15 guns that take a 2x optic its eyepiece stands at the optic's eye
+point (within 0.001 mm by calculation), with the same field of view and the same round opening. Where a gun's 2x sight line is higher, a small
+block fills the gap (`scope_riser`, 64 triangles). Its ring is thinner and plainer than today's. Spread doesn't depend on
+any optic (read in the code, not measured). The squad rifle has no picture with today's optic (time limit).
+
+**Charms** ([strip](step2-charms.jpg): tile, tower, idol, die, bell on burst rifle and smg). All six on all five guns, in
+first and third person: no contact. The lantern on the burst rifle with the largest and the smallest character: no contact.
+Not testable: aiming the sniper, whose gun isn't drawn then. Charms hang still.
+
+**The smg's lantern in a long burst** ([45 frames, 1.5 s](step2-lantern-burst.jpg)): the flash washes over its cap, the
+body shows in every frame. It stays where it is.
+
+**Snow map and night map** ([strip](step2-maps.jpg): snow and forest tint, lantern): nothing glows. At night snow is by far
+the easiest gun to see. **Two views** ([picture](step2-two-views.jpg)): both players' guns carry all pieces.
+
+**Frame cost**, burst rifle with a 2x optic, separate page loads, two rounds:
+
+| | Low | Medium | High |
+| --- | --- | --- | --- |
+| Plain gun: draws / triangles | 230 / 291,212 | 359 / 621,197 | 453 / 929,059 |
+| Snow tint | the same | the same | the same |
+| Heavy stock, lantern, scope and tint | 232 / 287,693 | 361 / 617,678 | 453 and 456 / about 926,850 |
+| Middle frame time, plain | 319 and 304 ms | 506 and 445 ms | 1,045 and 1,038 ms |
+| Middle frame time, all pieces | 307 and 287 ms | 440 and 448 ms | 1,037 and 1,036 ms |
+
+Two more draws on Low and Medium, fewer triangles (the gun's own stock is cut off), no more time than the rounds differ by
+themselves. The two draws are looked at in step 3.
+
+**An old fault, not from these pieces:** the plain burst rifle's magazine pokes through the left forearm as a small grey
+triangle while walking and sprinting.
+
 ## The pieces
 
 | Piece | Triangles near | Past 12 m | File |
@@ -37,6 +88,7 @@ lost the player there.
 | Heavy stock (warm brown-grey body, cheek riser) | 2,022 | 212 | 61 KB |
 | Compact scope (the 2x optic's eye point, view and reticle) | 1,952 | 144 | 51 KB |
 | Cover plate for a cut gun, scaled to its opening | 120 | 8 | 6 KB |
+| Riser block under the scope | 64 | 16 | 5 KB |
 | Charms: tile 562, tower 684, lantern 1,036, die 1,172, bell 1,260, idol 1,942 | as named | not drawn | 16 to 56 KB |
 
 Today's attachments, for comparison: 2,996 to 5,434 triangles, 133 to 304 KB, three pictures of 256 to 512 px. Ours: one
@@ -53,7 +105,7 @@ The change was seen working: full at 10 m, light at 14 m, same size and outline 
   points: tested triangle by triangle in the first-person hold, none of the 30 pairs touches a hand or the gun.
 - **Stocks and scope** are lighter, with worn edges; light is cool, heavy is warm.
 - **The cut** works on all six guns that need it. rifle, battle_rifle and compact_carbine get the cover plate; marksman is cut
-  along its slanted grip. Seen from the side, held, at the hip; and aimed with the heavy stock, sights free on all eight.
+  along its slanted grip. Seen from the side, held, at the hip; and aimed with the heavy stock (in a match the machine pistol's sights proved not free enough: step 2).
 - **Tints**: lacquer is dark and dull now; slate and snow are new. The tint adds no light: with the light at 12% the brightest
   parts of the gun read 82 of 255 untinted, 66 to 87 in four tints, 94 in snow. (Burst rifle, measured before the change of step 1; not measured again.)
 - **WebGPU**: the tint is written for both renderers, and looks the same in both here.
@@ -105,12 +157,11 @@ woodland_smg left it: its stock lies behind the player's eye.
 - The older sheets show the charms at their old seats.
 - The pattern changes direction in a hard line where a surface turns from side to top; it reads as a paint edge.
 - Snow is the brightest gun in the game; it hides a player on snow and shows them elsewhere.
-- Of the 15 guns that take a 2x optic, 9 fit the scope's height; 6 need a riser of 2 to 15 mm, not built.
 
 ## Not proven
 
-- In a match only the lantern was tested on the hands; the other five charms were clear in the search for seats, not run.
-  Lying down, a gun in a wall, two views and a snow or night map were not tried. Stocks and scope: step 2.
+- Step 2 ran on Low only. Lying down and a gun in a wall were not tried; the stocks were tested with the middle-sized
+  character only.
 - The cut works on the near gun only. A gun's own far model still has its old stock; the game must cut that too.
 - The light levels hang on the drafts in the test page; the game's own attachments do not use such levels yet.
 - WebGPU was seen on a software adapter only, on one gun.
