@@ -118,16 +118,18 @@ function faceEnd(manifest, lock, look) {
 /**
  * How a painting stands behind the live figure in every window but a phone's, in units of the stage (985 of them across): its width, how far its
  * right edge is from the window's, how much of its top is cut. One rule for all: as large as on Home (1600, a window's width), the face where the
- * room between the list and the figure is; the painting ends behind the figure if it must, and is larger only where even so the face would meet it.
+ * room between the list and the figure is, and never so far left that it begins under the list where that is widest (`list`); the painting ends
+ * behind the figure if it must, and is larger only where even so the face would meet it.
  */
-export const STAGE = { width: 1600, face: 590, near: 435, end: [-60, 180], head: 28, cut: 60 };
+export const STAGE = { width: 1600, face: 590, near: 435, end: [-60, 180], list: 802, head: 28, cut: 60 };
 function stageOf(manifest, lock, look) {
   const f = lock.files.find((g) => g.file === fileOf(look, 'backdrop'));
   if (!f) return [STAGE.width, 0, 0];
   const c = cropOf(manifest.looks[look].grid, BOXES.grid, f.width, f.height);
   const beside = 1 - (c.left + c.width / 2) / f.width; // (from the face's middle to the painting's right edge)
   const width = Math.max(STAGE.width, (STAGE.near - STAGE.end[1]) / beside);
-  const right = Math.min(STAGE.end[1], Math.max(STAGE.end[0], STAGE.face - beside * width));
+  const begins = 1 - (manifest.looks[look].from ?? 0) / 100;
+  const right = Math.min(STAGE.end[1], Math.max(STAGE.end[0], STAGE.face - beside * width), STAGE.list - begins * width);
   const head = ((c.top + c.height * 0.05) / f.width) * width;
   return [width, right, Math.min(STAGE.cut, Math.max(0, head - STAGE.head))].map(Math.round);
 }
