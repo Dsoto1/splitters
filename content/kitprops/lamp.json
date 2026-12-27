@@ -194,14 +194,14 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (CAMPUS-LAMPS, 2026-12-27): a cast-iron post 3 m tall on a square plinth, a four-sided lantern hung from its swan neck. The size, the collision (the post alone) and what a round does to it are Lamp Post's (`prop.lightpost`: nothing goes through). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground."
+        "1": "First version (CAMPUS-LAMPS, 2026-12-27): a cast-iron post 3 m tall on a square plinth, a four-sided lantern hung from its swan neck. The size, the collision (the post alone) and what a round does to it are Lamp Post's (`prop.lightpost`: nothing goes through and nothing glances off; `cast_iron`). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground."
       },
       "size": [
         0.495,
         3,
         1.101
       ],
-      "surface": "armor",
+      "surface": "cast_iron",
       "detail": "painted_metal",
       "panes": "#ffbf78",
       "generator": {
@@ -343,14 +343,14 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (CAMPUS-LAMPS, 2026-12-27): Cast-Iron Lamp Post with a lantern on either side. The size, the collision (the post alone) and what a round does to it are Double Lamp Post's (`prop.lightpost_double`: nothing goes through). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground."
+        "1": "First version (CAMPUS-LAMPS, 2026-12-27): Cast-Iron Lamp Post with a lantern on either side. The size, the collision (the post alone) and what a round does to it are Double Lamp Post's (`prop.lightpost_double`: nothing goes through and nothing glances off; `cast_iron`). Its glass shines from dusk to dawn (`panes`, the light's colour), eased and steady; by day it is plain pale glass. Stand a light entity in the lantern for the light on the ground."
       },
       "size": [
         0.495,
         3,
         1.721
       ],
-      "surface": "armor",
+      "surface": "cast_iron",
       "detail": "painted_metal",
       "panes": "#ffbf78",
       "generator": {
