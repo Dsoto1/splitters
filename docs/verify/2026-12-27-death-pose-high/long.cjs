@@ -11,7 +11,7 @@ srv.listen(0, '127.0.0.1', async () => {
     if (+late) await p.route(/\.(glb|gltf|bin|ktx2)(\?|$)/, async (r) => { await new Promise((k) => setTimeout(k, Math.random() * +late)); await r.continue().catch(() => {}); });
     await p.goto(`http://127.0.0.1:${srv.address().port}/?test=1&name=Tester${query}`);
     await p.waitForSelector('#nav-play', { timeout: 90000 }); await p.click('#nav-play'); await p.waitForTimeout(3000); await p.click('#arcade-start');
-    await p.waitForFunction((m) => window.__cs?.phase?.() === 'playing' && window.__cs.map === m && window.__match, map, { timeout: 240000 });
+    await p.waitForFunction((m) => window.__cs?.phase?.() === 'playing' && window.__cs.map === m && !!window.__match, map, { timeout: 240000 });
     console.log('in the match', new Date().toISOString().slice(11, 19));
     const cdp = await p.context().newCDPSession(p);
     await p.evaluate(([every, gun, creatures]) => {
