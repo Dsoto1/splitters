@@ -1750,6 +1750,17 @@ selection in MapMaker), so it plays anywhere.
    piece up; add a case for what is new about it. Look at it in the game (MapMaker
    → TEST): nothing floating, upside down, flickering or blocking an opening.
 
+#### How to add a prop group
+
+`content/setpieces/groups.json` holds the prop groups MapMaker ships (docs/MAPMAKER_BLOCKS.md, section 2). One is written
+like a set piece of loose parts, but it is never placed as one: its things go on the map, in a group of its name.
+
+- Its parts are kit pieces of ours only (`kit.*`; a test asks), two or more. Its back, the side that goes to the wall, is
+  at −Z, its floor at 0; nothing of it stands in another of its things.
+- The quickest way: set it out in MapMaker, Save as prop group…, then Export… and copy the parts.
+- `node tools/content/setpieces.mjs`, then the card's picture (`pnpm content:rebuild`), and look at it in MapMaker.
+  `packages/shared/test/propGroups.test.ts` puts each one down at a wall.
+
 The map as played (hand-placed pieces and parts together) holds at most 4096 tiles and 8192 entities (4096 before map format v48) and 3 MB of JSON (2 MB before 2026-11-22),
 the schema's own caps: it is what a joining player's welcome carries and every client loads it again. The file's caps
 count what it stores (a placement is one entry, at most 1024).

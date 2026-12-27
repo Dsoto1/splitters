@@ -283,7 +283,37 @@ block, pass the shipped pieces' checker as it is.
 
 - On the map: `{ "id": "group_k2", "name": "Sink row", "members": ["p1", "p2", "p3", "p4"] }`, as since v31. It names its
   props and bakes nothing. Older maps and older clients see nothing new.
-- **Limits:** 1,024 parts a saved group. The library holds 64 pieces of every sort (client/storage.ts:273); make it 128.
+- **Limits:** 1,024 parts a saved group. The library holds 128 pieces of every sort (client/storage.ts; 64 until landing 6).
+
+### 2.3 As built (landing 6, 27 Dec 2026)
+
+Code: editor/propGroups.ts (saving, putting down), editor/wallStand.ts (standing against walls), client propGroupTools.ts (cards,
+ghost, dialog). Pictures: docs/verify/2026-12-27-prop-groups.
+
+**Putting one down.** Dress → Props has three lists: Prop groups (ours), My prop groups, Prop groups on this map (the named ones no
+other card stands for). One click, one undo step: ordinary things in a group of that name.
+- **At a wall** its back is 5 mm off it. Near one is enough: half its depth and 35 cm. Pointing at the wall itself, or at its top edge
+  from outside, means the floor at its foot, on the side one looks into.
+- **In a corner** it touches the second wall as well, or the building's corner post where that stands out. Between two walls too
+  close for it, it stands in the middle and the status line says it is too wide.
+- **R** turns it by quarters, each flush at the wall; in the open Shift+R turns it 15°. **Ctrl** or Shift: no wall, no grid.
+- A wall is whatever is built, upright from the floor to 1 m and 75 cm wide or more, turned any way. A doorway's jamb is none, and
+  nothing is pulled across a doorway.
+- On a slope what stands on the group's floor stands on the ground there; what hangs or stands on another thing goes with it.
+- Right-click with a group in hand takes a whole group away.
+
+**Saving one.** Save as prop group… (beside Group in the inspector, and under My prop groups) takes props, blocks, doors, ladders and
+lights, two or more, up to 32 m across. Its back is the side with a wall behind it, else the side its things turn their backs to;
+the dialog draws it from above and **Turn it** picks another side. Heights are over the floor each thing belongs to, so a group
+saved on a slope is level again on a floor. Tiles and set pieces go in a set piece, and it says so.
+
+**Kept out.** Nothing of the two old asset packs goes into a group or comes down with one. A group that names a prop or material
+this version of the game doesn't have is refused by name, from a file and from the library. A map holds 256 groups.
+
+**Differs from the plan above:** the shipped Sink row is two of our sinks with mirror cabinets (one prop each), so two things, not four;
+washroom stalls aren't among the shipped groups, as our toilets are from an old pack.
+
+Step lists have it as `propgroup`, `group` and `ungroup` (docs/MAPMAKER_BUILD_TOOL.md 10).
 
 ## 3. Room fit-outs
 
@@ -403,7 +433,7 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 | 3 | Only this copy: data, rules, steps (**v80**; built, 27 Dec 2026: section 1.5), no doors yet (1.3); before it, fixed names for a structure's own props and lights; Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
 | 4 | Only this copy: the panel (built, 27 Dec 2026: section 1.6) | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
 | 5 | Repeat (built, 27 Dec 2026: section 1.4) | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: repeatRows (new), wallCardPanel, inspector | editorwalls |
-| 6 | Prop groups | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
+| 6 | Prop groups (built, 27 Dec 2026: section 2.3) | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
 | 7 | Dress room in any room | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing; editor: mapActions; client: inspector, bayInspector | editorux |
 | 8 | Groups in groups, and what furnished a room (**v81**) | S–M | mapmakerEditing: Ungroup opens one level; a moved room's `from` moves with it | map: schema, mapKeys, migrate, validate; editor: groups, clipboard; client: groupPanel, outlinerPanel | editorground |
 | 9 | Fit-outs: cadet room, washroom | L | fitOuts (new): in the Dorm Bay's own room, everything within 5 cm of its place today | map: dressing; editor: fitOuts (new), mapActions; content; client: inspector, setPieceTools | editorux |
