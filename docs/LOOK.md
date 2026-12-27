@@ -401,7 +401,8 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   before 05:30 (`cricketsAt`, as map/ambience.ts reads a fixed time): the session makes the hour's bed, the old one
   fading out as the new fades in.
 - **Lamps' glass** (CAMPUS-LAMPS, 2026-12-27; `content/lampPanes.ts`). The glass of our own street lamps (`kit.lamp.post`,
-  `post_double`, `lantern_post`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
+  `post_double`, `lantern_post`), of the banner lamp (`kit.lamp.post_banner`) and of the globe on the gate pier
+  (`kit.wall.pier_lamp`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
   by day it is plain pale glass. Where the time stands still it is lit under a night, dusk or space sky, as the
   backdrop's windows are, in MapMaker too. It is a glow of the material alone: it lights nothing round it (that is the
   light entity a map maker stands in the lantern), it adds no lamp, and it stays on a phone on Low, where the map's lamps
