@@ -329,8 +329,12 @@ export function yawStep(kind: MapEntity['kind'] | 'tile', fine = false): number 
 export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCatalog = coreCatalog, opts: { fine?: boolean; library?: SetPieceLibrary; angle?: number } = {}): EditCommand | { error: string } {
   const { tiles: selTiles, entities, setPieces } = selected(doc, sel);
   if (!selTiles.length && !entities.length && !setPieces.length) return { error: 'nothing selected' };
-  // Set pieces turn like tiles: about a cell, by quarter turns (each about its anchor when it turns alone).
-  const tiles = [...selTiles, ...setPieces.map((p) => ({ id: p.id, tile: '', x: p.x, y: p.y, z: p.z, rotation: p.rotation }) as TilePlacement)];
+  // Set pieces turn like tiles: about a cell, by quarter turns (each about its anchor when it turns alone); a structure's
+  // anchor may stand half a cell east or north of its cell (`bay`, format v60).
+  const anchor = (p: { x: number; y: number; bay?: [number, number] | undefined }): [number, number] => [p.x + (p.bay?.[0] ?? 0) / 2, p.y + (p.bay?.[1] ?? 0) / 2];
+  const tiles = [...selTiles.map(anchor), ...setPieces.map(anchor)];
+  /** Everything picked that takes whole cells only: tiles, and set pieces that no half cell is stored for. */
+  const whole = selTiles.length > 0 || setPieces.some((p) => !p.bay);
   const { cellSize } = doc.classicStructure;
   const ids = new Set(entities.map((e) => e.id));
   const movers = entities.filter((m): m is Extract<MapEntity, { kind: 'mover' }> => m.kind === 'mover' && [...m.blocks, ...(m.props ?? [])].every((id) => ids.has(id)));
@@ -350,12 +354,13 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
     if (gridBound && Math.abs(angle - Math.round(angle / (Math.PI / 2)) * (Math.PI / 2)) > 1e-6) return { error: 'tiles, set pieces, zones and liquids turn in quarter turns' };
     if (oneBuild) pivot = [movers[0]!.position[0], movers[0]!.position[2]];
     else if (tiles.length) {
-      // About a cell (or a cell corner) so every tile lands on a whole cell.
-      const xs = tiles.map((t) => t.x);
-      const ys = tiles.map((t) => t.y);
+      // About a cell (or a cell corner) so every tile lands on a whole cell; structures alone, on a half one too.
+      const xs = tiles.map((t) => t[0]);
+      const ys = tiles.map((t) => t[1]);
       let cx = (Math.min(...xs) + Math.max(...xs)) / 2;
       let cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      if (!Number.isInteger(cx * 2) || Number.isInteger(cx) !== Number.isInteger(cy)) [cx, cy] = [Math.floor(cx), Math.floor(cy)];
+      if (whole && (!Number.isInteger(cx * 2) || !Number.isInteger(cy * 2) || Number.isInteger(cx) !== Number.isInteger(cy))) [cx, cy] = [Math.floor(cx), Math.floor(cy)];
+      else if (!whole) [cx, cy] = [Math.floor(cx * 2) / 2, Math.floor(cy * 2) / 2];
       pivot = [cx * cellSize, cy * cellSize];
     } else {
       const xs = entities.map((e) => e.position[0]);
@@ -383,7 +388,14 @@ export function rotateCommand(doc: MapDocument, sel: Selection, catalog: TileCat
     return { x: Math.round(wx / cellSize), y: Math.round(wz / cellSize), rotation: ((((rotation + quarters) % 4) + 4) % 4) as Rotation };
   };
   const rotated = selTiles.map((t) => ({ ...t, ...turn4(t.x, t.y, t.rotation) }));
-  const turnedPieces = setPieces.map((p) => ({ ...p, ...turn4(p.x, p.y, p.rotation) }));
+  const turnedPieces = setPieces.map((p): SetPiecePlacement => {
+    if (!p.bay) return { ...p, ...turn4(p.x, p.y, p.rotation) };
+    const [ax, ay] = anchor(p);
+    const [wx, wz] = about(ax * cellSize, ay * cellSize);
+    const [hx, hy] = [Math.round((wx / cellSize) * 2), Math.round((wz / cellSize) * 2)];
+    const [x, y] = [Math.floor(hx / 2), Math.floor(hy / 2)];
+    return { ...p, x, y, bay: [hx - x * 2, hy - y * 2], rotation: turn4(p.x, p.y, p.rotation).rotation };
+  });
   const check = checkLayout(doc, { tiles: rotated, setPieces: turnedPieces }, [], catalog, opts.library);
   if (!check.ok) return { error: check.reason };
 
@@ -644,9 +656,11 @@ function settlePicked(doc: MapDocument, ids: ReadonlySet<string>, boxes: readonl
 /**
  * How MapMaker's "Replace all" sizes each new piece: `height` keeps how tall the old one stood (scale × old height /
  * new height, so a fern that hid a crouching player still does), `scale` keeps the scale number as it was, `length`
- * keeps its longest side across the ground (a row of hedges or walls stays closed: scale × old longest side / new).
+ * keeps its longest side across the ground (a row of hedges or walls stays closed: scale × old longest side / new), `fit`
+ * makes it as large as it goes without being larger than the old one in any direction (ways, cover and what it stands on
+ * stay as they were).
  */
-export type ReplaceSize = 'height' | 'scale' | 'length';
+export type ReplaceSize = 'height' | 'scale' | 'length' | 'fit';
 
 /** A placeable model: a prop id, or an environment species or kit family with an optional variant (`env.<id>#<n>`, `kit.<id>#<n>`). */
 export function parseModelChoice(choice: string): { model: string; variant: number | undefined } {
@@ -665,6 +679,14 @@ function modelSize(model: string, variant: number | undefined): readonly number[
 /** What `size` keeps, measured on a model at scale 1: its height, or its longest side across the ground. */
 const measure = (size: readonly number[] | undefined, keep: ReplaceSize): number | undefined => (size ? (keep === 'length' ? Math.max(size[0]!, size[2]!) : size[1]) : undefined);
 
+/** The scale of a piece in place of one at `scale`, their sizes at scale 1 given: to 0.01 (`fit`: down to it), held to the inspector's 0.25–4. */
+function replacedScale(was: readonly number[] | undefined, now: readonly number[], scale: number, size: ReplaceSize): number {
+  const held = (s: number) => Math.max(0.25, Math.min(4, s));
+  if (size === 'fit' && was) return Math.floor(held(scale * Math.min(...was.map((v, i) => v / now[i]!))) * 100 + 1e-6) / 100;
+  const old = measure(was, size);
+  return Math.round(held(scale * (size !== 'scale' && old ? old / measure(now, size)! : 1)) * 100) / 100;
+}
+
 /** A yaw turned by `quarters` quarter turns, kept in (-π, π] and rounded like MapMaker's inspector (4 places). */
 function turnYaw(yaw: number, quarters: number): number {
   if (!quarters) return yaw;
@@ -672,6 +694,26 @@ function turnYaw(yaw: number, quarters: number): number {
   while (y > Math.PI) y -= 2 * Math.PI;
   while (y <= -Math.PI) y += 2 * Math.PI;
   return Math.round(y * 10000) / 10000;
+}
+
+/** What a placed prop and a prop part of a set piece share: its model and look, how it is turned and sized. */
+type PropLook = { model: string; variant?: number | undefined; yaw: number; scale: number };
+
+/**
+ * One prop of `from` as `to` (replacePropsCommand's rules but for the ground under it): a function for each placed prop,
+ * or prop part of a set piece; null when there is nothing to change to.
+ */
+export function propSwap(from: string, to: string, size: ReplaceSize, turn: number): (<T extends PropLook>(e: T) => T) | null {
+  const target = parseModelChoice(to);
+  const newSize = modelSize(target.model, target.variant);
+  if (!newSize || target.model === from) return null;
+  // (A piece turned by one quarter lies across the old one: its width along the old one's depth.)
+  const lies = size === 'fit' && turn % 2 ? [newSize[2]!, newSize[1]!, newSize[0]!] : newSize;
+  return (e) => {
+    const { variant, ...rest } = e;
+    const scale = replacedScale(modelSize(e.model, variant), lies, e.scale, size);
+    return { ...rest, model: target.model, scale, yaw: turnYaw(e.yaw, turn), ...(target.variant !== undefined ? { variant: target.variant } : {}) } as typeof e;
+  };
 }
 
 /**
@@ -686,16 +728,11 @@ export function replacePropsCommand(doc: MapDocument, from: string, to: string, 
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
   const beds = bedsOn(view);
-  const target = parseModelChoice(to);
-  const newMeasure = measure(modelSize(target.model, target.variant), size);
-  if (!newMeasure || target.model === from) return { kind: 'updateEntities', before, after };
+  const swap = propSwap(from, to, size, turn);
+  if (!swap) return { kind: 'updateEntities', before, after };
   for (const e of doc.entities) {
     if (e.kind !== 'prop' || e.model !== from) continue;
-    const oldMeasure = measure(modelSize(e.model, e.variant), size);
-    const ratio = size !== 'scale' && oldMeasure ? oldMeasure / newMeasure : 1;
-    const scale = Math.round(Math.max(0.25, Math.min(4, e.scale * ratio)) * 100) / 100;
-    const { variant: _old, ...rest } = e;
-    const next = { ...rest, model: target.model, scale, yaw: turnYaw(e.yaw, turn), ...(target.variant !== undefined ? { variant: target.variant } : {}) };
+    const next = swap(e);
     // One bedded into the terrain (MapMaker's settling, scatter) stays bedded under its new footprint.
     const was = beds(e);
     const now = was !== null && Math.abs(was - e.position[1]) <= 0.02 ? beds(next) : null;

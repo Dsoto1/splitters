@@ -4,7 +4,6 @@
  * Keyed by map id.
  */
 export const MAP_INSPIRATIONS: Readonly<Record<string, string>> = {
-  step_temple: 'Temple (GoldenEye 007)',
   silo_complex: 'Complex (GoldenEye 007)',
   reactor: 'Nuke (Counter-Strike)',
   jade_sanctum: 'Temple (GoldenEye 007)',
@@ -13,7 +12,6 @@ export const MAP_INSPIRATIONS: Readonly<Record<string, string>> = {
   sandgate: 'Dust (Counter-Strike)',
   dockside_depot: 'Assault (Counter-Strike)',
   backwoods: 'Militia (Counter-Strike)',
-  jungle_steps: 'Aztec (Counter-Strike)',
   bunker_cross: 'Crossfire (Half-Life Deathmatch)',
   rail_stockyard: 'Stalkyard (Half-Life Deathmatch)',
   void_yard: 'The Longest Yard (Quake III Arena)',

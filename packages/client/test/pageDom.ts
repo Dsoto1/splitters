@@ -100,6 +100,15 @@ export class El extends FakeElement {
     e.parent = this;
     this.children.unshift(e);
   }
+  after(e: El): void {
+    const box = this.parentElement!;
+    box.children.splice(box.children.indexOf(this) + 1, 0, e);
+    e.parent = box;
+  }
+  replaceWith(e: El): void {
+    this.after(e);
+    this.remove();
+  }
   insertBefore(e: El, next: El): void {
     e.parent = this;
     this.children.splice(this.children.indexOf(next), 0, e);
@@ -146,6 +155,8 @@ export const page = {
   querySelector: () => null,
   body,
   activeElement: null as El | null,
+  /** (Style sheets that fail are listened for on it: game/styleRetry.ts.) */
+  addEventListener: () => undefined,
 };
 
 /** In a browser's place, before the menu's own code is loaded. */
