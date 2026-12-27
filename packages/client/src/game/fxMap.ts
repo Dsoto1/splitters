@@ -1,4 +1,5 @@
-import { SURFACE_TYPES, faceSlot, groundAt, guessSurface, materialSurface, propSurface, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
+import { SURFACE_TYPES, faceSlot, groundAt, guessSurface, materialSurface, propSurface, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type LiquidBox, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
+import type { RoomLook } from '../audio/roomEcho.ts';
 import { FX_MAP } from './fxMap.generated.ts';
 
 /**
@@ -120,6 +121,18 @@ export function surfaceOfFace(box: WorldBox | null | undefined, normal: Vec3, at
     return materialSurface(resolveSurface(map.doc as MapDocument, tile, faceSlot(box, [normal.x, normal.y, normal.z])).material.id);
   }
   return map?.index.get(box.sourceId) ?? SURFACE_GUESS_FALLBACK;
+}
+
+/** What a map's rooms are made of, for their echo (audio/roomEcho.ts): what a level ray struck, and the water in it. */
+export function roomLook(map: SurfaceMap, liquids: readonly LiquidBox[]): RoomLook {
+  return {
+    wall: (hit, from, dir) => {
+      const h = hit as { dist: number; normal: Vec3; box?: WorldBox; surface?: Surface };
+      const s = h.surface ?? surfaceOfFace(h.box, h.normal, { x: from.x + dir.x * h.dist, y: from.y + dir.y * h.dist, z: from.z + dir.z * h.dist }, map);
+      return s === 'stone' || s === 'rock' ? 'stone' : s === 'glass' ? 'glass' : 'other';
+    },
+    water: liquids.filter((l) => l.liquid === 'water'),
+  };
 }
 
 /** The footsteps for a surface type's footstep family (content/surface-types.json; content/sounds.json footstep.*). */
