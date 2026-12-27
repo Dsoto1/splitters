@@ -1299,15 +1299,15 @@ html.calm #hitmarker[data-style='ticks'].on { animation: none; }
 #hitmarker[data-style='off'], #killmarker[data-style='off'] { display: none; }
 /* Armor soaked the hit: a blue square instead of a diamond (shape, not just colour, tells it apart). */
 #hitmarker.armor { transform: none; border-color: #6fc8ff; border-style: dashed; }
-#hitmarker[data-style='ticks'].armor { background: var(--brackets); background-repeat: no-repeat; }
+#hitmarker[data-style='ticks'].armor { border: none; background: var(--brackets); background-repeat: no-repeat; }
 #hitmarker[data-style='ticks'].armor::before, #hitmarker[data-style='ticks'].armor::after { display: none; }
 /* A spawn-protected target's shield took it (no damage): a pale gold ring, round where every other marker is angular. */
 #hitmarker.shield, #hitmarker[data-style='ticks'].shield { transform: none; border: 2px solid #ffe08a; border-radius: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
 #hitmarker[data-style='ticks'].shield::before, #hitmarker[data-style='ticks'].shield::after { display: none; }
 /* Kill confirmation, an element of its own under the hit marker, so that the next hit shows while it fades: a bigger red X
    that goes outward as it fades, its arms outside the ticks. Kills in a row make it bigger, hotter and last a little longer. */
-#killmarker { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; opacity: 0; }
-#killmarker::before, #killmarker::after { content: ''; position: absolute; left: 25px; top: 0; width: 4px; height: 54px; background: linear-gradient(#ff2a2a 0 15px, transparent 15px 39px, #ff2a2a 39px); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); transform: rotate(45deg); }
+#killmarker { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; opacity: 0; }
+#killmarker::before, #killmarker::after { content: ''; position: absolute; left: 28px; top: 0; width: 4px; height: 60px; background: linear-gradient(#ff2a2a 0 15px, transparent 15px 45px, #ff2a2a 45px); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); transform: rotate(45deg); }
 #killmarker::after { transform: rotate(-45deg); }
 #killmarker.on { animation: kill-out 0.38s ease-out forwards; }
 #killmarker[data-multi='2'] { scale: 1.12; animation-duration: 0.44s; }
