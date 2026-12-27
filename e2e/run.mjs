@@ -6176,13 +6176,14 @@ async function editorstructureFlow(browser) {
   const boxesNow = () => page.evaluate(() => window.__editor.mapBoxes().map((b) => JSON.stringify([b.kind, b.min, b.max, b.surface ?? null])).sort().join());
   const boxes0 = await boxesNow();
   await look([0, 6, -12], [6, cs[0].datum + 1, 0]);
+  await page.$eval('#ed-struct-unique', (b) => b.scrollIntoView({ block: 'center' }));
   await shot('unique-before');
   await press('#ed-struct-unique', 'Make unique on a copy\'s card');
   cs = await copies();
   const own = cs[0].piece;
   const loose = await page.evaluate(() => ({ said: document.getElementById('ed-toast')?.textContent ?? '', linked: document.getElementById('ed-struct-linked')?.textContent ?? '', again: !!document.getElementById('ed-struct-unique'), line: [...document.querySelectorAll('#ed-inspector small')].some((x) => /The only copy: a change to it changes nothing else/.test(x.textContent)) }));
   check(
-    cs[0].id === first && own !== shared && cs[1].piece === shared && cs[2].piece === shared && /a structure of its own; 2 copies of .+ are as before/.test(loose.said) && /1 copy/.test(loose.linked) && !loose.again && loose.line,
+    cs[0].id === first && own !== shared && cs[1].piece === shared && cs[2].piece === shared && /^This copy is .+ now; 2 copies of .+ are as before$/.test(loose.said) && /1 copy/.test(loose.linked) && !loose.again && loose.line,
     `Make unique: that copy has a structure of its own, the other two stay linked (${JSON.stringify({ pieces: cs.map((c) => c.piece), ...loose })})`,
   );
   check((await boxesNow()) === boxes0, 'by itself it changes nothing on the map');

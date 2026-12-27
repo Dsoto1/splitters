@@ -81,7 +81,7 @@ describe('Make unique on a copy’s card', () => {
     expect(words(card)).toContain('Every edit changes all 3 copies. Make unique cuts this one loose.');
     unique.click();
     expect([m.piece('copy0'), m.piece('copy1'), m.piece('copy2')]).toEqual(['local.hall_bay', 'local.hall_bay_2', 'local.hall_bay']);
-    expect(m.said).toEqual(['This copy is Hall bay 2 now, a structure of its own; 2 copies of Hall bay are as before']);
+    expect(m.said).toEqual(['This copy is Hall bay 2 now; 2 copies of Hall bay are as before']);
     m.app.history.undo();
     expect([m.piece('copy1'), m.app.doc.setPieceDefs!.length]).toEqual(['local.hall_bay', 1]);
   });
@@ -96,7 +96,7 @@ describe('Make unique on a copy’s card', () => {
     const m = maker(2, ['local.hall_bay_2']);
     m.card('copy1').querySelector('#ed-struct-unique')!.click();
     expect(m.piece('copy1')).toBe('local.hall_bay_3');
-    expect(m.said.at(-1)).toBe('This copy is Hall bay 3 now, a structure of its own; 1 copy of Hall bay is as before');
+    expect(m.said.at(-1)).toBe('This copy is Hall bay 3 now; 1 copy of Hall bay is as before');
     expect(m.card('copy1').querySelector('#ed-struct-update')).toBeNull();
   });
 

@@ -1077,7 +1077,7 @@ export class SetPieceTools {
     const was = this.app.pieceDef(this.app.doc.setPieces?.find((p) => p.id === id)?.piece ?? '')?.displayName;
     const r = makeUniqueCommand(this.app.doc, id, this.app.placeLib, this.myPieces.keys());
     if (!this.app.run('Make unique', 'error' in r ? r : r.command) || 'error' in r) return;
-    this.app.toast(`This copy is ${r.def.displayName} now, a structure of its own; ${plural(r.linked, 'copy of', 'copies of')} ${was} ${r.linked === 1 ? 'is' : 'are'} as before`);
+    this.app.toast(`This copy is ${r.def.displayName} now; ${plural(r.linked, 'copy of', 'copies of')} ${was} ${r.linked === 1 ? 'is' : 'are'} as before`);
   }
 
   /** Add set pieces from a file (Import): each checked first; one naming tiles, props or materials the game hasn't got is refused. */
