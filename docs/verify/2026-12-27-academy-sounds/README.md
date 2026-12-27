@@ -20,6 +20,14 @@ St. Jasper's on Low, the mixer's output recorded at five places (quad, chapel, p
 | Hall bed (St. Jasper's alone uses it) | 0.17, -34 | 0.085, -40 |
 | Birds, flag | | 4 dB lower: they still stand out, and a step near them does too |
 
+## The second recording, with the change
+
+The same five places in the page, the same way:
+
+- **The clock is out of the breeze now:** its four notes stand 15 to 16 dB over the noise right beside each of them, 45 m from the tower (7 to 9 dB before).
+- Chapel and pool hall ring for as long as before and can be followed for about 0.2 s longer, the bed under them being lower; outdoors still no echo.
+- The birds still stand 9 to 24 dB out in their bands, the flag's cloth 9 to 23.
+
 ## How far off a step stands 3 dB out of each bed
 
 `node --import tsx ../../docs/verify/2026-12-27-academy-sounds/mask.mts steps` from packages/server; metres, up to the 30 m at which a step stops playing.
