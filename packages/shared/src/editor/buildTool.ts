@@ -25,7 +25,7 @@ import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import { PLAYER } from '../sim/constants.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
@@ -150,8 +150,8 @@ function mirroredRefusal(doc: MapDocument, bays: readonly (readonly [number, num
  * inside it) changes the structure, so every copy.
  */
 export function isStructureCopy(doc: MapDocument, b: PlacedBuilding): boolean {
-  // (v68) A drawn building's plinth lifts it by just that much: still the map's own building, not a placed copy.
-  const lifted = (b.placement.lift ?? 0) !== (b.placement.z === 0 ? (b.def.building.plinth ?? 0) : 0);
+  // (v68) A drawn building's plinth lifts it by just that much, on whatever level: still the map's own building, not a placed copy.
+  const lifted = (b.placement.lift ?? 0) !== (b.def.building.plinth ?? 0);
   if (b.placement.seat || lifted || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
   return (doc.setPieces ?? []).some((p) => p.piece === b.def.id && p.id !== b.placement.id);
 }
@@ -509,6 +509,21 @@ function drawnFromBelow(doc: MapDocument, b: PlacedBuilding): boolean {
 }
 
 /**
+ * A building of the map's own that stands on a hill, counted from there: the command that writes it so, null where there
+ * is nothing to do. Drawn on an upper level it counts its storeys from Ground (placeOrJoin), and has no ground storey
+ * for a plinth's base and steps to go under. Where the level under its lowest floor lies in the earth, that floor is
+ * its ground floor: the same building in the same place, without the posts that ran down inside the hill.
+ */
+function countFromHill(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary): Result | null {
+  const low = b.def.building.storeys.filter((s) => s.bays.length).sort((s, t) => s.z - t.z)[0];
+  if (!low || low.z <= 0 || isStructureCopy(doc, b) || !inTheEarth(doc, b, { ...low, z: low.z - 1 })) return null;
+  const own = withCopyPaint(doc, b.def, library);
+  const building = shiftBuilding(madeAnew(b.def, own.building), 0, 0, -low.z);
+  const placement = { ...own.copies.find((p) => p.id === b.placement.id)!, z: b.placement.z + low.z };
+  return writeBuilding(doc, { placement, def: { ...b.def, ...buildingDefinition(b.def.id, b.def.displayName, building) } }, building, library, [placement]);
+}
+
+/**
  * (v68) A building's plinth (the building card): its ground floor raised that far over the ground on a solid base,
  * steps from every ground-storey way out down to it. Every copy rises (or comes down) by the change, so the ground
  * outside stays where it was, and so do the props and lights of its own that stand on it (`onGroundOutside`); `null` or
@@ -523,6 +538,8 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   if (to !== 0 && !(PLINTH_HEIGHTS as readonly number[]).includes(to)) return { error: `A plinth is ${PLINTH_HEIGHTS.join(', ')} m` };
   if (to === was) return { error: to ? 'Its plinth is that high already' : 'It has no plinth' };
   if (to && (b.def.building.storeys.some((s) => s.z < 0 && s.bays.length) || drawnFromBelow(doc, b))) return { error: 'A building with a basement can’t stand on a plinth' };
+  const onHill = to ? countFromHill(doc, b, library) : null;
+  if (onHill) return chain(doc, onHill, (after) => plinthCommand(after, placementId, plinth, library));
   const { plinth: _old, ...rest } = b.def.building;
   void _old;
   if (rest.things) rest.things = rest.things.map((t) => (onGroundOutside(rest, t.position) ? { ...t, position: [t.position[0], Math.round((t.position[1] + was - to) * 1e6) / 1e6, t.position[2]] } : t));
@@ -1209,6 +1226,16 @@ export const madeAnew = (def: PlacedBuilding['def'], building: BuildingData = de
  * map before this step, which the numbers of paint its copies hold count in (default: as on `doc`).
  */
 export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: readonly PlacedBuilding[], library: SetPieceLibrary = builtInSetPieces(), overlapped: ReadonlySet<string> = new Set(), clearCeiling = false, stood: Pick<MapDocument, 'setPieces'> = doc): Result {
+  // (Onto another's plinth it goes with its ground floor: one on a hill is counted from there first.)
+  if (!target.def.building.plinth && sources.some((s) => s.def.building.plinth)) {
+    const onHill = countFromHill(doc, target, library);
+    if (onHill)
+      return chain(doc, onHill, (after) => {
+        const now = buildingsOn(after, library).find((b) => b.placement.id === target.placement.id)!;
+        const then = stood === doc ? after : { setPieces: stood.setPieces?.map((p) => (p.id === now.placement.id ? now.placement : p)) };
+        return mergeCommand(after, now, sources, library, overlapped, clearCeiling, then);
+      });
+  }
   const T = target.placement;
   interface Work {
     bays: Set<string>;
