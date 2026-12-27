@@ -13080,10 +13080,10 @@ async function iphoneFlow(browser) {
   check(/viewport-fit=cover/.test(head.viewport ?? '') && /maximum-scale=1/.test(head.viewport ?? ''), `the viewport covers the notch and doesn't scale (${head.viewport})`);
   check(head.display === 'fullscreen' && head.override?.includes('standalone') && head.orientation === 'landscape' && head.name === 'Tile Trigger' && head.icons.length === 4 && head.icons.every((i) => i === 'ok'), `the web app manifest is served: full screen, landscape, its icons (${JSON.stringify(head)})`);
   check(head.capable === 'yes' && head.bar === 'black-translucent' && !!head.theme, `Apple's Home Screen tags (${JSON.stringify({ capable: head.capable, bar: head.bar, theme: head.theme })})`);
-  // Safe areas: the menu's screens keep clear of the notch.
+  // Safe areas: the menu runs from edge to edge, but nothing on it to read or press lies under the notch (whichever way the phone is held: both sides) or the home bar; Home's painting may.
   check(inset === true, `the browser takes safe-area insets (${inset})`);
-  const menuInset = await page.evaluate(() => getComputedStyle(document.querySelector('#menu .screens > .screen')).left);
-  check(menuInset === '47px', `the menu keeps clear of the notch (its screens start ${menuInset} in)`);
+  const home = await page.evaluate(() => [...document.querySelectorAll('#menu .h-page > :not(.h-art) *')].filter((e) => e.matches('button, a, img, svg') || [...e.childNodes].some((c) => c.nodeType === 3 && c.data.trim())).map((e) => [e.id || e.textContent.trim() || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.width).map(([what, r]) => ({ at: `${what.slice(0, 30)} ${[r.left, r.right, r.bottom].map(Math.round)}`, clear: r.left > 46 && r.right < innerWidth - 46 && r.bottom < innerHeight - 20 })));
+  check(home.length > 20 && home.every((e) => e.clear), `nothing to read or press on the menu lies under the notch or the home bar (${home.length} things; under: ${home.filter((e) => !e.clear).map((e) => e.at).join(' | ') || 'none'})`);
   // The Add to Home Screen line: shown on an iPhone in Safari, dismissed, and not again.
   const tip = await page.waitForSelector('#home-tip', { timeout: T(5000) }).then(() => page.evaluate(() => document.getElementById('home-tip').textContent), () => null);
   check(/Add to Home Screen/.test(tip ?? ''), `an iPhone in Safari gets the Add to Home Screen line (${tip})`);
@@ -33366,9 +33366,11 @@ async function firstlaunchFlow(browser) {
     const page = await context.newPage();
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    const edge = w === 844 ? { left: 47, right: 47, bottom: 21 } : { left: 0, right: 0, bottom: 0 }; // (a phone on its side: with its notch and its home bar)
+    if (edge.left) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: edge });
     await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1&newplayer=1`);
     await menu(page);
-    const offer = await page.evaluate(() => {
+    const offer = await page.evaluate((edge) => {
       const n = document.getElementById('setup-note');
       const r = n?.getBoundingClientRect();
       const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -33385,8 +33387,8 @@ async function firstlaunchFlow(browser) {
       });
       const at = document.activeElement;
       const ring = at.id && getComputedStyle(at).outlineStyle !== 'none' && !/, 0\)$|transparent/.test(getComputedStyle(at).outlineColor);
-      return { text: n?.textContent ?? '', inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), finger: finger.every(Boolean), focus: at.id, ring: !!ring, stored: localStorage.getItem('tiletrigger.tutorial') };
-    });
+      return { text: n?.textContent ?? '', inside: !!r && r.left >= edge.left && r.right <= innerWidth - edge.right + 1 && r.top >= 0 && r.bottom <= innerHeight - edge.bottom + 1, clear: !!r && !others.some((o) => hit(r, o)), tappable: btns.every(Boolean), finger: finger.every(Boolean), focus: at.id, ring: !!ring, stored: localStorage.getItem('tiletrigger.tutorial') };
+    }, edge);
     check(/Set up for this/.test(offer.text) && /Tutorial · 2 min/.test(offer.text) && /Not now/.test(offer.text) && offer.inside && offer.clear && offer.tappable && (offer.finger || !touch) && offer.stored === 'offered', `${label}: a first visit's line names the setup and offers Tutorial · 2 min and Not now, clear of the menu (${JSON.stringify(offer)})`);
     if (touch) {
       await page.keyboard.press('ArrowDown');
