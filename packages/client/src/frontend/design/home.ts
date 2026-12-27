@@ -73,7 +73,7 @@ export interface HomeOptions {
   /** What signs them in; none: they are, or there is nowhere to sign in to. */
   signIn(): (() => void) | null;
   direct: DirectMatch;
-  quick: { open: boolean; choices(): readonly QuickChoice[]; note: string; /** The one in focus as they open. */ first(): string; tutorial(): void; practice(): void; turn(open: boolean): void };
+  quick: { open: boolean; choices(): readonly QuickChoice[]; /** What is said under them. */ note(): string; /** The one in focus as they open. */ first(): string; tutorial(): void; practice(): void; turn(open: boolean): void };
   /** The game's version, what is new in it, and where its page on your data is. */
   version: string;
   news: string;
@@ -169,7 +169,7 @@ export function home(o: HomeOptions): HomePage {
         return b;
       }),
       el('p', { class: 'h-more' }, link('Tutorial · 2 min', () => o.quick.tutorial(), { id: 'qp-tutorial' }), link('Practice range', () => o.quick.practice(), { id: 'qp-practice', tip: 'Every weapon on the racks, targets at marked distances, the scopes, slide and peek: alone, no bots, no score' })),
-      Object.assign(note(o.quick.note), { id: 'qp-sub' }),
+      Object.assign(note(o.quick.note()), { id: 'qp-sub' }),
     );
     if (!quick.isConnected) nav.after(quick);
   };

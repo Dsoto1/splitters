@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { getLook } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DirectMatch } from '../src/frontend/design/home.ts';
+import type { DirectMatch, HomePage } from '../src/frontend/design/home.ts';
 import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
 import type { ArcadeMap } from '../src/frontend/frontEnd.ts';
-import { pageDom } from './pageDom.ts';
+import { El, pageDom } from './pageDom.ts';
 
 /**
  * Home's match one press away (frontEnd.ts `directMatch`): "Label a direct start with actual mode, opponents, size and map. Use Play Again only for a valid
@@ -78,6 +78,22 @@ describe('the match one press away', () => {
     expect(start).not.toHaveBeenCalled();
     expect(pick).toHaveBeenCalledWith('disc_arena');
     expect(go).toHaveBeenCalledWith('play');
+  });
+});
+
+describe('Quick Match’s choices on Home', () => {
+  it('say whom a match is against as it is when they open: a new player’s first three against easy bots, then no more', () => {
+    const page = Object.assign(Object.create(front) as { home(): HTMLElement; homePage: HomePage }, {
+      look: 'core.tactical', homeEntries: [{ id: 'nav-go', label: 'Quick Match', sign: 'play', tip: '', group: 'play', act: () => undefined }], homeKept: { at: 0 }, quickOpen: false,
+      accountState: () => ({ text: 'Guest', cls: 'guest' }), player: () => ({ name: 'Player 1', level: 1, picture: Promise.resolve('me.webp'), open: () => undefined }), quickChoices: () => [], homeNote: () => null,
+    });
+    const root = page.home() as unknown as El;
+    const said = () => (page.homePage.quick(true), String(root.querySelector('#qp-sub')!.textContent));
+    played({ mode: 'core.tdm', last: 'canyon', plays: 2 });
+    expect(said()).toBe('A match against bots, on a map picked for you. Your first three are against Easy bots.');
+    page.homePage.quick(false);
+    played({ mode: 'core.tdm', last: 'canyon', plays: 3 });
+    expect(said()).toBe('A match against bots, on a map picked for you.');
   });
 });
 
