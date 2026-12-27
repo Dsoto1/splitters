@@ -1,7 +1,7 @@
 import type { SetupParts } from '../frontEnd.ts';
 import { mapThumbs } from '../mapThumbs.ts';
 import { el, FIT_TOPICS } from '../setupControls.ts';
-import { asLink, counted, heading, note, openWindow, row, sign } from './parts.ts';
+import { asLink, counted, heading, note, openWindow, row, sheetFrom, sign } from './parts.ts';
 
 /**
  * About the map picked: a small sheet over its picture, from the "i" there (or from the fit's own sign, when the setup
@@ -36,11 +36,9 @@ export function mapSheet(host: () => HTMLElement, over: HTMLElement, gone: Abort
   const place = () => {
     if (!sheet) return;
     const r = over.getBoundingClientRect();
-    const top = Math.max(8, Math.min(r.top, innerHeight * 0.4));
     sheet.style.left = `${r.left}px`;
-    sheet.style.top = `${top}px`;
     sheet.style.width = `${r.width}px`;
-    sheet.style.maxHeight = `${innerHeight - top - 8}px`;
+    sheetFrom(sheet, Math.min(r.top, innerHeight * 0.4));
   };
   return {
     open(at) {

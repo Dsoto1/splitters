@@ -90,7 +90,8 @@ export function botManager(o: BotManagerOptions): HTMLElement {
   let draft: BotSet = JSON.parse(JSON.stringify(o.set ?? emptyBotSet())) as BotSet;
   const start = JSON.stringify(validateBotSet(draft)!.set);
   let picker: HTMLElement | null = null;
-  const root = el('div', { class: 'bot-manager', id: 'bot-manager', role: 'dialog' });
+  // (It can hold the focus itself: a press on its empty ground, or a button that goes dead, else gives the keys to the screen behind, and Esc leaves that one with the window still standing.)
+  const root = el('div', { class: 'bot-manager', id: 'bot-manager', role: 'dialog', tabIndex: -1 });
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Bots');
   const panel = el('div', { class: 'bm-panel panel' });
@@ -107,11 +108,12 @@ export function botManager(o: BotManagerOptions): HTMLElement {
     close();
   };
 
-  /** Redraw, keeping the focus on the same control (by id). */
+  /** Redraw, keeping the focus on the same control (by id), or on the window where that one can't take it. */
   const redraw = () => {
     const focus = (document.activeElement as HTMLElement | null)?.id;
     render();
     if (focus) (document.getElementById(focus) as HTMLElement | null)?.focus({ preventScroll: true });
+    if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
   };
   const edit = (i: number, patch: Partial<BotEntry>, again = false) => {
     const e = { ...draft.entries[i]!, ...patch };
@@ -214,8 +216,7 @@ export function botManager(o: BotManagerOptions): HTMLElement {
       else if (s) draft = JSON.parse(JSON.stringify(s.set)) as BotSet;
       else return;
       status.textContent = `Started from ${p?.name ?? s?.name}.`;
-      render();
-      from.focus();
+      redraw();
     });
     const save = el('button', { type: 'button', id: 'bm-save', textContent: 'Save', title: 'Keep this set in this browser under its name' });
     save.addEventListener('click', () => {
@@ -303,7 +304,7 @@ export function botManager(o: BotManagerOptions): HTMLElement {
     clear.addEventListener('click', () => {
       draft.entries = [];
       redraw();
-      add.focus();
+      document.getElementById('bm-add')?.focus();
     });
     const fill = (value: BotSet['fill'], text: string, tip: string) => {
       const b = el('button', { type: 'button', id: `bm-fill-${value}`, class: `tab${draft.fill === value ? ' on' : ''}`, textContent: text, title: tip });

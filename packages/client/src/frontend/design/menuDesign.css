@@ -16,7 +16,7 @@
 /* ---- the ground every part stands on (the Bots window's too, which lies beside the page: botsWindow.css) */
 #menu .tt-design, #menu:has(.tt-design) .bot-manager {
   --u: clamp(0.64px, min(100vw / 1600, 100vh / 900), 1.6px);
-  --d-navy: #0b0f1a; --d-text: #e6f0ff; --d-quiet: #bec9dd; --d-cyan: #00d1ff; --d-amber: #ffb347;
+  --d-navy: #0b0f1a; --d-head: var(--d-navy); --d-text: #e6f0ff; --d-quiet: #bec9dd; --d-cyan: #00d1ff; --d-amber: #ffb347;
   --d-min: 0px; --d-hit: 0px; /* a touch screen's floors, for letters and for what a finger presses */
   --d-low: calc(var(--u) * 1.6); /* how much lower than its middle the pictures set a small label in its box (nothing on the compact pages) */
   --d-line: 0.64; /* The design's lines are one unit thick. No screen draws less than a pixel, so on a page drawn smaller a line shows that share of its colour, */
@@ -29,6 +29,9 @@
 /* The screen itself (over style.css `#menu .screen.play`, which lays out the old page). */
 #menu .screen.tt-design { display: block !important; padding: 0 !important; }
 #menu .screens > .screen.tt-design { inset: 0; }
+/* The app on the Home Screen of an iPhone or iPad has the window to its edges, the clock over its top and the home bar over its foot (index.html, black-translucent): the page and its windows stand
+   under the one, the header's colour behind it, and the footer goes on under the other. (On its side a phone has no clock there and no footer: the pages keep clear of the bar themselves.) */
+#menu .screens > .screen.tt-design { border-top: env(safe-area-inset-top) solid var(--d-head); }
 #menu:has(> .screens > .tt-design) > .menu-footer { display: none; }
 /* The menu's own line over it (style.css, #menu-status) is no wider than the left column wherever two stand (that one ends at 46 hundredths of the window): never on where the match runs or Start match. */
 @media (min-width: 680px) { #menu:has(> .screens > .tt-design) > #menu-status { max-width: min(460px, 45vw - 44px); } }
@@ -45,7 +48,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .off { cursor: default; }
 /* ---- the page */
 #menu .tt-design .d-page {
-  position: absolute; inset: 0; display: grid; grid-template: calc(var(--u) * 84 + 1px) minmax(0, 1fr) calc(var(--u) * 65) / minmax(0, 1fr); overflow: hidden;
+  position: absolute; inset: 0; display: grid; grid-template: calc(var(--u) * 84 + 1px) minmax(0, 1fr) calc(var(--u) * 65 + env(safe-area-inset-bottom)) / minmax(0, 1fr); overflow: hidden;
   background: radial-gradient(ellipse at 46% -40%, #26354f 0, var(--d-navy) 78%);
 }
 #menu .tt-design .d-page::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(230, 240, 255, 0.08) var(--u), transparent calc(var(--u) * 1.4)) 0 0 / calc(var(--u) * 6) calc(var(--u) * 6); -webkit-mask: linear-gradient(120deg, #000, transparent 46%); mask: linear-gradient(120deg, #000, transparent 46%); }
@@ -53,7 +56,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-inner { width: calc(var(--u) * 1600); max-width: 100%; margin: 0 auto; }
 
 /* ---- header: the mark, back, who plays */
-#menu .tt-design .d-head { background: var(--d-navy); border-bottom: 1px solid rgb(27 35 51 / var(--d-line)); }
+#menu .tt-design .d-head { background: var(--d-head); border-bottom: 1px solid rgb(27 35 51 / var(--d-line)); }
 #menu .tt-design .d-head .d-inner { height: calc(var(--u) * 84); display: flex; align-items: center; padding: 0 calc(var(--u) * 52); }
 #menu .tt-design .d-mark { flex: none; width: calc(var(--u) * 53); height: calc(var(--u) * 53); margin-top: calc(var(--u) * 2); }
 #menu .tt-design .d-mark img { display: block; width: 100%; height: 100%; border-radius: calc(var(--u) * 9); }
@@ -258,11 +261,13 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design :is(.d-start, .d-go)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 14), calc(100% - var(--u) * 14) 100%, 0 100%); }
 #menu .tt-design .d-start > i { flex: none; margin-left: calc(var(--d-low) * 0.3); width: calc(var(--u) * 20.8); height: calc(var(--u) * 23.9); background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 #menu .tt-design .d-start b { margin-left: calc(var(--u) * 15.4); font: italic 900 calc(var(--u) * 33.7) / 1 var(--d-cond); letter-spacing: 0.008em; text-transform: uppercase; }
-#menu .tt-design .d-start span { min-width: 0; margin: calc(var(--u) * 0.6) 0 0 auto; padding-left: 12px; font: 700 max(var(--d-min), calc(var(--u) * 17.85)) / 1 var(--d-cond); letter-spacing: 0.082em; text-transform: uppercase; }
+#menu .tt-design .d-start > span { min-width: 0; display: grid; grid-template-columns: minmax(0, auto); justify-items: end; gap: calc(var(--u) * 7); margin: calc(var(--u) * 0.6) 0 0 auto; padding-left: 12px; font: 700 max(var(--d-min), calc(var(--u) * 17.85)) / 1 var(--d-cond); letter-spacing: 0.082em; text-transform: uppercase; }
+#menu .tt-design .d-start > span > span { max-width: 100%; }
+#menu .tt-design .d-start .d-sum { font: 600 max(var(--d-min), calc(var(--u) * 16.5)) / 1 var(--d-body); letter-spacing: 0; text-transform: none; }
 #menu .tt-design .d-start svg { translate: calc(var(--d-low) * -0.46) calc(var(--d-low) * 0.64); margin: calc(var(--u) * -1.9) 0 0 calc(var(--u) * 18); width: calc(var(--u) * 22); height: calc(var(--u) * 19); stroke-width: 2.2; }
 
 /* ---- footer: where the match runs, the keys */
-#menu .tt-design .d-footer { margin-top: calc(var(--d-low) * 0.6); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
+#menu .tt-design .d-footer { margin-top: calc(var(--d-low) * 0.6); padding-bottom: env(safe-area-inset-bottom); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
 #menu .tt-design .d-footer .d-inner { height: calc(var(--u) * 62); display: flex; align-items: center; padding: 0 calc(var(--u) * 52); }
 #menu .tt-design .d-footer .d-place { margin-top: calc(var(--d-low) * 1.49); display: flex; align-items: center; gap: calc(var(--u) * 23.2); font: 600 max(var(--d-min), calc(var(--u) * 17.35)) / 1 var(--d-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-cyan); }
 #menu .tt-design .d-place svg { translate: 0 calc(var(--d-low) * 0.34); margin: calc(var(--d-low) * 0.54) 0 0 calc(var(--d-low) * 0.6); width: calc(var(--u) * 13.8); height: calc(var(--u) * 13.8); stroke-width: 1.45; }
@@ -289,7 +294,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-go > span { position: relative; top: calc(var(--d-low) * 1.75); }
 
 /* ---- what stands under the drawn rows (docs/design/MENU_REDESIGN.md, "Today → where it goes"), in the same parts */
-/* Something small to press: CHANGE MODE's lettering. A line of them. */
+/* Something small to press: ALL MODES's lettering. A line of them. */
 #menu .tt-design .d-link { flex: none; display: inline-flex; align-items: center; gap: calc(var(--u) * 9); min-height: max(24px, var(--d-hit)); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; color: var(--d-cyan); white-space: nowrap; }
 #menu .tt-design .d-link:hover { color: var(--d-text); }
 #menu .tt-design .d-link:disabled { color: #6a7384; cursor: default; }
@@ -404,7 +409,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-warn::after { content: ''; position: absolute; inset: min(0px, (100% - var(--d-hit)) / 2) 0; }
 
 /* ---- windows over the page: Filter maps, and the map's sheet on its picture */
-#menu .tt-design .d-window { --d-cut: calc(var(--u) * 16); box-sizing: border-box; padding: calc(var(--u) * 24) 0 0; border: 0; border-radius: 0; color: var(--d-text); background: linear-gradient(180deg, var(--d-cyan) calc(var(--u) * 2), transparent calc(var(--u) * 2)), linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); overflow: hidden; }
+#menu .tt-design .d-window { --d-cut: calc(var(--u) * 16); inset-block: env(safe-area-inset-top) env(safe-area-inset-bottom); max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); box-sizing: border-box; padding: calc(var(--u) * 24) 0 0; border: 0; border-radius: 0; color: var(--d-text); background: linear-gradient(180deg, var(--d-cyan) calc(var(--u) * 2), transparent calc(var(--u) * 2)), linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); overflow: hidden; }
 #menu .tt-design .d-window[open] { display: flex; flex-direction: column; }
 #menu .tt-design .d-window::backdrop { background: rgba(6, 9, 16, 0.72); }
 #menu .tt-design .d-window > .d-name { flex: none; padding: 0 calc(var(--u) * 28); }
@@ -417,7 +422,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-window .d-note { margin-top: calc(var(--u) * 10); }
 #menu .tt-design .d-window .d-sec + .d-note { margin-top: 0; }
 #menu .tt-design .d-late { width: min(calc(var(--u) * 640), 100vw - 24px); max-width: none; height: max-content; margin: auto; }
-#menu .tt-design .d-filters-window { width: min(calc(var(--u) * 1120), 100vw - 24px); max-width: none; max-height: calc(100vh - 24px); margin: auto; }
+#menu .tt-design .d-filters-window { width: min(calc(var(--u) * 1120), 100vw - 24px); max-width: none; margin: auto; }
 #menu .tt-design .d-filters-window .d-checks { grid-template-columns: repeat(auto-fill, minmax(max(150px, calc(var(--u) * 230)), 1fr)); }
 #menu .tt-design .d-pick { display: grid; gap: calc(var(--u) * 8); }
 #menu .tt-design .d-window-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 16); margin: 0 calc(var(--u) * 28); padding: calc(var(--u) * 14) 0 calc(var(--u) * 22); border-top: 1px solid rgb(46 55 72 / var(--d-line)); }
@@ -448,7 +453,35 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-fit .d-chip { align-self: center; }
 
 /* Match Setup's own places. */
-#menu .tt-design .s-maps { margin-top: calc(var(--u) * 19); }
+#menu .tt-design .s-maps { margin-top: calc(var(--u) * 19); gap: calc(var(--u) * 11); }
+/* Over the maps: the player's lists and the search, on CHOOSE MAP's line (where that is too narrow they have one of their own: below). */
+#menu .tt-design .d-finds { display: contents; }
+#menu .tt-design .d-lists { order: 1; flex: none; display: flex; gap: calc(var(--u) * 5); margin: -14px 0; }
+#menu .tt-design .d-lists .d-chip { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); height: max(var(--d-hit), calc(var(--u) * 37)); margin: 0; padding: 0 calc(var(--u) * 11.5); font-size: max(var(--d-min), calc(var(--u) * 17.6)); letter-spacing: 0.05em; }
+#menu .tt-design .d-lists .d-chip:not(.on) { color: var(--d-text); background: #0d1625; box-shadow: inset 0 0 0 1px #3e4d60; }
+#menu .tt-design .d-lists .d-chip:not(.on):hover { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .tt-design .d-lists small { position: static; margin: 0; font: inherit; letter-spacing: 0; color: var(--d-quiet); }
+#menu .tt-design .d-lists .on small { color: inherit; }
+#menu .tt-design .d-lists svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); stroke-width: 1.5; }
+#menu .tt-design .d-seek { order: 1; position: relative; flex: 1 1 0; min-width: 0; display: flex; margin: -14px 0; cursor: text; }
+#menu .tt-design .d-seek[hidden] { display: none; }
+#menu .tt-design .d-seek .d-search { width: 0; height: max(var(--d-hit), calc(var(--u) * 37)); margin: 0; padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 36); }
+/* (Nothing written: the browser's own cross keeps no place at the end, and a word that has no room ends in three dots.) */
+#menu .tt-design .d-seek .d-search:placeholder-shown { text-overflow: ellipsis; }
+#menu .tt-design .d-seek .d-search:placeholder-shown::-webkit-search-cancel-button { display: none; }
+#menu .tt-design .d-seek svg { position: absolute; z-index: 2; left: calc(var(--u) * 11); top: calc(50% - var(--u) * 8.5); width: calc(var(--u) * 17); height: calc(var(--u) * 17); stroke-width: 1.6; color: #93a1b8; pointer-events: none; }
+#menu .tt-design .s-maps:has(> .d-finds > .d-seek:not([hidden]))::after { content: none; }
+/* (How many are listed is on the list that is lit; the line that says it is read out all the same.) */
+#menu .tt-design .s-maps > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The modes this map plays, under the one picked. */
+#menu .tt-design .d-plays { gap: calc(var(--u) * 6.8); margin-top: calc(var(--u) * 9); }
+#menu .tt-design .d-plays .d-chip { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); min-width: 0; padding: 0 calc(var(--u) * 4); letter-spacing: 0.03em; }
+#menu .tt-design .d-plays.few .d-chip { max-width: calc(var(--u) * 150); }
+#menu .tt-design .d-plays svg { flex: none; width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+#menu .tt-design .d-plays.names .d-chip:not(.locked) svg { display: none; }
+#menu .tt-design .d-plays .locked { color: #8593ab; }
+#menu .tt-design .d-plays .locked svg { color: var(--d-amber); }
+#menu .tt-design .d-plays + .d-pair { margin-top: calc(var(--u) * 20); }
 #menu .tt-design .s-teams { position: relative; top: calc(var(--d-low) * 0.48); margin: calc(var(--u) * 20) 0 0; } #menu .tt-design .s-teams::after { margin-top: calc(var(--d-low) * -0.36); } #menu .tt-design .s-teams small { top: 0; margin-top: calc(var(--d-low) * -1.2); }
 #menu .tt-design .s-more { margin: calc(var(--u) * 26) 0 calc(var(--u) * 12); }
 #menu .tt-design .s-back { margin-top: calc(var(--u) * 7); }
@@ -458,6 +491,9 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .s-more + .d-chips.many { margin-top: 0; }
 #menu .tt-design .pane-match .p-teams { margin-top: calc(var(--u) * 15); }
 #menu .tt-design .r-yours { margin-top: calc(var(--u) * 17.5); } #menu .tt-design .r-even { margin-top: calc(var(--u) * 10.5); }
+/* (Even teams beside it, or under it at the end where both don't fit.) */
+#menu .tt-design .r-both { display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(var(--u) * 20); }
+#menu .tt-design .r-both > .d-row { flex: 1 1 auto; }
 #menu .tt-design .p-teams .d-label { padding-bottom: calc(var(--d-lift) - var(--d-low) * 1.12); } #menu .tt-design .r-yours .d-label { padding: calc(var(--d-low) * 0.87) 0 calc(var(--u) * 0.8); }
 #menu .tt-design .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 10.5); padding-top: calc(var(--u) * 5.5); } #menu .tt-design .stack.tight { gap: calc(var(--u) * 6.4); padding-top: calc(var(--u) * 3); }
 #menu .tt-design .pane-bots > .stack:first-child { padding-top: calc(var(--u) * 6.32); }
@@ -483,9 +519,9 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 
 /* ---- The compact layout: under 680 px wide the page is one column that scrolls as a whole, in plain pixels. No lettering under 12 px. */
 @media (max-width: 679.98px) {
-  #menu .tt-design { --u: 0.64px; --d-low: 0px; --d-line: 1; --d-hair: 0px; --d-min: 12px; overflow: hidden auto; scroll-padding-bottom: 72px; }
+  #menu .tt-design { --u: 0.64px; --d-low: 0px; --d-line: 1; --d-hair: 0px; --d-min: 12px; overflow: hidden auto; scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   #menu .tt-design .d-page::before { background: radial-gradient(circle at 50% 50%, rgba(230, 240, 255, 0.08) 1px, transparent 1px) 0 0 / 6px 6px; }
-  #menu .tt-design .d-page { grid-template: 45px auto 42px / minmax(0, 1fr); position: relative; min-height: 100%; }
+  #menu .tt-design .d-page { grid-template: 45px auto calc(42px + env(safe-area-inset-bottom)) / minmax(0, 1fr); position: relative; min-height: 100%; }
   #menu .tt-design .d-inner { width: 100%; }
   #menu .tt-design .d-head .d-inner { height: 44px; padding: 0 14.2px 0 14px; }
   #menu .tt-design .d-cols { display: block; padding: 0 12px 20px; }
@@ -557,7 +593,9 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
   #menu .tt-design .d-start > i { width: 13.8px; height: 17.2px; margin-top: -2.4px; }
   #menu .tt-design .d-start b { margin: 0 0 2px 6px; font-size: 21.1px; letter-spacing: 0.003em; }
   #menu .tt-design .d-start span i { margin: 0 7.7px 0 7.3px; }
-  #menu .tt-design .d-start span { margin: 0 0 1.2px auto; font-size: 12px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-start > span { gap: 5px; margin: 0 0 1.2px auto; font-size: 12px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-start .d-sum { font-size: 12px; }
+  #menu .tt-design .d-skill { display: none; }
   #menu .tt-design .d-start svg { display: none; }
   #menu .tt-design .d-low { display: block; position: sticky; bottom: 0; z-index: 3; height: 0; }
   #menu .tt-design .d-bar:not([hidden]) { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
@@ -710,6 +748,65 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
 }
 @media (min-width: 680px) and (max-width: 899.98px) and (max-height: 559.98px) { #menu .tt-design .d-chips.six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
+/* ---- The lists over the maps and the search, where CHOOSE MAP's line has no room for them: on a line of their own under it, the lists without their numbers (how many are listed stands at the end of CHOOSE MAP's). */
+@media (max-width: 679.98px), (max-width: 1023.98px) and (min-height: 560px) {
+  #menu .tt-design .s-maps { flex-wrap: wrap; row-gap: 11px; }
+  #menu .tt-design .s-maps:has(> .d-finds > .d-seek:not([hidden]))::after { content: ''; }
+  #menu .tt-design .s-maps > small { position: relative; width: auto; height: auto; overflow: visible; clip-path: none; }
+  #menu .tt-design .d-finds { order: 4; flex: 0 0 100%; display: flex; gap: 6px; }
+}
+@media (max-width: 1023.98px), (max-height: 559.98px) {
+  #menu .tt-design .d-lists { gap: 6px; }
+  #menu .tt-design :is(.d-lists, .d-seek) { margin: 0; }
+  #menu .tt-design .d-lists :is(svg, small) { display: none; }
+  #menu .tt-design .d-lists .d-chip { height: 44px; padding: 0 10px; font-size: 13px; }
+  #menu .tt-design .d-seek .d-search, html.touch #menu .tt-design .d-seek .d-search { height: 44px; margin: 0; padding: 0 6px 0 30px; border: 0; letter-spacing: 0; }
+  #menu .tt-design .d-seek svg { left: 9px; top: 14.5px; width: 15px; height: 15px; }
+}
+/* (To a finger on a large screen they stand on CHOOSE MAP's line, each as high as a finger needs: the line is as high as they are.) */
+@media (min-width: 1024px) and (min-height: 560px) {
+  html.touch #menu .tt-design .s-maps { margin-top: calc(var(--u) * 11); }
+  html.touch #menu .tt-design :is(.d-lists, .d-seek) { margin: 0; }
+  html.touch #menu .tt-design .d-seek .d-search { height: 44px; margin: 0; border: 0; }
+}
+@media (max-width: 339.98px), (min-width: 680px) and (max-width: 819.98px) {
+  #menu .tt-design .d-seek svg { display: none; }
+  #menu .tt-design .d-seek .d-search, html.touch #menu .tt-design .d-seek .d-search { padding-left: 8px; }
+}
+/* (A phone on its side has no room for another line: they stand in CHOOSE MAP's place.) */
+@media (min-width: 680px) and (max-height: 559.98px) {
+  #menu .tt-design .s-maps { gap: 6px; }
+  #menu .tt-design .s-maps > h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---- Start match in a narrow panel: what it starts in short lines, each part of it whole. */
+@media (max-width: 679.98px), (max-width: 1023.98px) and (min-height: 560px) {
+  #menu .tt-design .d-start { height: 54px; }
+  #menu .tt-design .d-start > span { gap: 4px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-start .d-sum { white-space: normal; text-align: right; line-height: 1.15; }
+  #menu .tt-design .d-start span i { margin: 0 6px; }
+  #menu .tt-design .d-bar .d-sum { white-space: nowrap; }
+}
+@media (max-width: 374.98px) { #menu .tt-design .d-bar .d-sum { display: none; } }
+/* (Beside the maps there is no room for two columns in it: who, how good, how far and how long stand under it, over its whole width.) */
+@media (min-width: 680px) and (max-width: 1023.98px) and (min-height: 560px) {
+  #menu .tt-design .d-foot .d-start { flex-wrap: wrap; align-content: center; row-gap: 3px; height: auto; min-height: 54px; padding-block: 6px 7px; }
+  #menu .tt-design .d-foot .d-start > span { display: contents; }
+  #menu .tt-design .d-foot .d-start .d-on { flex: 1 1 0; min-width: 0; padding-left: 12px; text-align: right; }
+  #menu .tt-design .d-foot .d-start .d-sum { flex: 0 0 100%; text-align: left; }
+}
+
+/* ---- The modes a map plays, in a narrow panel: in columns, each one's sign over its name; from seven on in two rows. */
+@media (max-width: 1023.98px), (max-width: 1279.98px) and (pointer: coarse) {
+  #menu .tt-design .d-plays { display: grid; grid-template-columns: repeat(var(--d-n), minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+  #menu .tt-design .d-plays .d-chip { min-width: 0; max-width: none; flex-direction: column; gap: 4px; height: 50px; padding: 0; font-size: 12px; letter-spacing: 0; }
+  #menu .tt-design .d-plays.names .d-chip:not(.locked) svg { display: block; }
+  #menu .tt-design .d-plays svg { width: 18px; height: 18px; }
+  #menu .tt-design .d-plays + .d-pair { margin-top: 13px; }
+}
+/* (Too narrow for six names in a line: three.) */
+@media (max-width: 339.98px), (min-width: 680px) and (max-width: 759.98px) and (min-height: 560px) { #menu .tt-design .d-plays.few { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 /* ---- Two settings side by side: a finger's − and + need 44 px each, so a pair needs up to 560 px (the longest: Reinforcements and Sector time). In a narrower panel each stepper stands under its name. By the panel's own width: a notch takes from it. */
 @media (min-width: 680px) { html.touch #menu .tt-design .d-body { container: d-body / inline-size; } }
 @media (min-width: 680px) and (max-width: 899.98px), (min-width: 680px) and (max-height: 559.98px) { #menu .tt-design .d-body { container: d-body / inline-size; } }
@@ -721,6 +818,21 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   html.touch #menu .tt-design :is(.d-mode, .d-pair) + .d-pair { margin-top: 17px; }
   html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -20.5px; }
   #menu .tt-design .d-pair .d-step { width: 100%; }
+}
+/* (A phone on its side has the height for one line of them, its names only: it scrolls sideways, so that the score and the time stay in view under it.) */
+@media (min-width: 680px) and (max-height: 559.98px) {
+  #menu .tt-design .d-plays { display: flex; gap: 4px; margin: 6px -12px 0; padding: 0 12px; overflow-x: auto; scroll-padding: 0 28px 0 12px; scrollbar-width: none; }
+  /* (Faded at an end where there are more, as the Collection's variants are.) */
+  #menu .tt-design .d-plays:is(.before, .after) { mask-image: linear-gradient(90deg, var(--d-from, #000), #000 10px calc(100% - 27px), var(--d-to, #000)); }
+  #menu .tt-design .d-plays.before { --d-from: transparent; }
+  #menu .tt-design .d-plays.after { --d-to: transparent; }
+  #menu .tt-design .d-plays .d-chip { flex: 1 0 auto; flex-direction: row; height: 44px; padding: 0 9px 2px; font-size: 12.6px; letter-spacing: 0.01em; }
+  #menu .tt-design .d-plays.d-chips .d-chip:not(.locked) svg { display: none; }
+  #menu .tt-design .d-plays svg { width: 13px; height: 13px; }
+  #menu .tt-design .d-plays + .d-pair { margin-top: 9px; }
+  /* (A mode, the name under it and that one's stepper are 40 px each to a finger: the name's place takes 4 of the mode's 44, 5 of the stepper's 45.) */
+  html.touch #menu .tt-design .d-plays + .d-pair [role='note'][data-tip] { z-index: 1; }
+  html.touch #menu .tt-design .d-plays + .d-pair [role='note'][data-tip]::after { top: -13px; bottom: -5px; }
 }
 
 /* ---- Low, a phone on its side: a team's colour, open, is the wheel, beside it the steppers two a row (their names in them) over the quick colours, under them Done and the warning; so it shows whole over Start Match. */
@@ -746,7 +858,8 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
 
 /* ---- A phone, held upright or on its side: its header, the chosen tile and the signs, as the phone's pictures have them. */
 @media (max-width: 679.98px), (min-width: 680px) and (max-height: 559.98px) {
-  #menu .tt-design .d-head { background: #07111d; border-bottom-color: #1e2a3a; }
+  #menu .tt-design { --d-head: #07111d; }
+  #menu .tt-design .d-head { border-bottom-color: #1e2a3a; }
   #menu .tt-design .d-mark { width: 32px; height: 32px; margin-top: 0; }
   #menu .tt-design .d-sep { height: 44px; margin: 0 14px 0 12px; }
   #menu .tt-design .d-back { padding-top: 3px; gap: 10.2px; font-size: 15.2px; letter-spacing: 0.057em; }
