@@ -21,7 +21,7 @@
     }
   },
   "pictures": {
-    "backdrop": { "width": 1672, "maxBytes": 150000, "mostBytes": 250000 },
+    "backdrop": { "width": 1672, "maxBytes": 150000 },
     "tile": { "width": 256, "maxBytes": 20000 }
   },
   "looks": {

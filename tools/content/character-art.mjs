@@ -31,8 +31,8 @@ const PUBLIC = join(ROOT, 'packages/client/public');
 const DIR = 'art/characters';
 /** The boxes the crops are made for (width by height). */
 export const BOXES = { grid: [1, 1], backdrop: [985, 750], phone: [390, 317] };
-/** The best quality a picture gets (the shipped portraits have it too), and the least: a painting so full of detail that it doesn't fit its bytes even so (a jungle) keeps that and may be larger, up to `mostBytes`. */
-export const QUALITY = { most: 84, least: 55 };
+/** The best quality a picture gets (the shipped portraits have it too), the least the usual way, and the least of all: a painting so full of detail that it doesn't fit its bytes at the usual least (a jungle, foliage) is packed tightly. */
+export const QUALITY = { most: 84, least: 55, tight: 20 };
 
 const sha = (data) => createHash('sha256').update(data).digest('hex');
 export const fileOf = (look, kind) => `${DIR}/${look}${kind === 'tile' ? '.tile' : ''}.webp`;
@@ -46,21 +46,21 @@ export function cropOf([x, y, width], [boxW, boxH], paintW, paintH) {
   return { left: ((paintW - w) * x) / 100 + 0, top: ((paintH - h) * y) / 100 + 0, width: w, height: h };
 }
 
-/** The best quality (whole steps) whose picture stays within `maxBytes`; none does: the least, packed as tightly as WebP can, within `mostBytes`. */
-async function encode(picture, { maxBytes, mostBytes = maxBytes }) {
-  let best = null;
-  let [low, high] = [QUALITY.least, QUALITY.most];
-  // (The best first: most tiles have room for it.)
-  for (let quality = high; low <= high; quality = Math.floor((low + high + 1) / 2)) {
-    const data = await picture.clone().webp({ quality, smartSubsample: true }).toBuffer();
-    if (data.length <= maxBytes) {
-      best = { data, quality };
-      low = quality + 1;
-    } else high = quality - 1;
-  }
-  if (best) return best;
-  const data = await picture.clone().webp({ quality: QUALITY.least, smartSubsample: true, effort: 6 }).toBuffer();
-  return data.length <= mostBytes ? { data, quality: QUALITY.least } : null;
+/** The best quality (whole steps) whose picture stays within `maxBytes`: the usual way, else packed as tightly as WebP can, which smooths the edges of its own blocks as it sees fit. Null: it fits in neither. */
+async function encode(picture, maxBytes) {
+  const best = async (low, high, how) => {
+    let found = null;
+    // (The best first: most tiles have room for it.)
+    for (let quality = high; low <= high; quality = Math.floor((low + high + 1) / 2)) {
+      const data = await picture.clone().webp({ quality, smartSubsample: true, ...how }).toBuffer();
+      if (data.length <= maxBytes) {
+        found = { data, quality };
+        low = quality + 1;
+      } else high = quality - 1;
+    }
+    return found;
+  };
+  return (await best(QUALITY.least, QUALITY.most, {})) ?? best(QUALITY.tight, QUALITY.least, { effort: 6, smartDeblock: true });
 }
 
 /** What is wrong with the manifest, the lock and the crops (nothing: an empty list). */
@@ -134,7 +134,7 @@ async function make(look, art, manifest, folder, out, title) {
   const { width: W, height: H } = await painting.metadata();
   const files = [];
   for (const kind of ['backdrop', 'tile']) {
-    const { width, ...bytes } = manifest.pictures[kind];
+    const { width, maxBytes } = manifest.pictures[kind];
     let picture = painting.clone();
     if (kind === 'tile') {
       const c = cropOf(art.grid, BOXES.grid, W, H);
@@ -142,8 +142,8 @@ async function make(look, art, manifest, folder, out, title) {
       picture = picture.extract({ left: Math.min(W - size, Math.round(c.left)), top: Math.min(H - size, Math.round(c.top)), width: size, height: size });
     }
     if (W > width || kind === 'tile') picture = picture.resize({ width });
-    const best = await encode(picture, bytes);
-    if (!best) throw new Error(`${look}: its ${kind} doesn't fit ${bytes.mostBytes ?? bytes.maxBytes} bytes at quality ${QUALITY.least}`);
+    const best = await encode(picture, maxBytes);
+    if (!best) throw new Error(`${look}: its ${kind} doesn't fit ${maxBytes} bytes at quality ${QUALITY.tight}`);
     const size = await sharp(best.data).metadata();
     writeFileSync(join(out, fileOf(look, kind)), best.data);
     console.log(`${fileOf(look, kind)}: ${size.width} × ${size.height}, ${(best.data.length / 1000).toFixed(1)} kB (quality ${best.quality})`);

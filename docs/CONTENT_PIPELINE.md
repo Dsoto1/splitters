@@ -1796,10 +1796,11 @@ Everyone else has their portrait, and a dim close-up of their model behind them;
 
 - `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
   background: position x and y, and width, in %.
-- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide) and a square tile (256 px, at most
-  20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. A backdrop gets the best quality that stays within 150 kB, but
-  never less than 55: one full of detail (a jungle, foliage) may come to 250 kB. A look whose painting isn't in the folder keeps the pictures it has, so a
-  new hand-off brings its own only. Its header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
+- `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
+  (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
+  its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one: look at it beside the
+  painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
+  header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
   `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
 - `pnpm content:check` fails for a look that isn't in play, a crop that shows past the painting's edge, a picture made from

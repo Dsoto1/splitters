@@ -33,14 +33,11 @@ describe('the painted characters', () => {
         const data = readFileSync(join(PUBLIC, fileOf(look, kind)));
         const { format, width, height } = await sharp(data).metadata();
         expect([format, width, height], look).toEqual(kind === 'tile' ? ['webp', 256, 256] : ['webp', 1672, 941]);
-        // (Within its bytes, or as good as it has to be at the least and within the most.)
-        const { maxBytes, mostBytes = maxBytes } = manifest.pictures[kind];
-        const { quality } = lock.files.find((f) => f.file === fileOf(look, kind));
-        expect(data.length, `${look}, ${kind}`).toBeLessThanOrEqual(quality > QUALITY.least ? maxBytes : mostBytes);
+        expect(data.length, `${look}, ${kind}`).toBeLessThanOrEqual(manifest.pictures[kind].maxBytes);
         expect(CHARACTER_ART[look][kind]).toBe(`${look}${kind === 'tile' ? '.tile' : ''}.webp?v=${hash(data).slice(0, 10)}`);
       }
     }
-    expect(manifest.pictures).toEqual({ backdrop: { width: 1672, maxBytes: 150000, mostBytes: 250000 }, tile: { width: 256, maxBytes: 20000 } });
+    expect(manifest.pictures).toEqual({ backdrop: { width: 1672, maxBytes: 150000 }, tile: { width: 256, maxBytes: 20000 } });
   });
 
   it('leave the paintings themselves out: nothing else lies in the folders the site is made from', () => {
@@ -121,11 +118,14 @@ describe('a hand-off', () => {
     expect(there).toEqual(['core.new.tile.webp', 'core.new.webp']);
   });
 
-  it('a painting too full of detail for its bytes keeps the least quality, up to the most bytes', async () => {
-    const backdrop = { width: 640, maxBytes: 5000, mostBytes: 200000 };
-    const { files } = await handOff(40, { backdrop, tile });
-    expect(files[2].quality).toBe(QUALITY.least);
-    expect(files[2].bytes).toBeGreaterThan(5000);
-    await expect(handOff(40, { backdrop: { width: 640, maxBytes: 5000 }, tile })).rejects.toThrow(/its backdrop doesn't fit 5000 bytes/);
+  it('a painting too full of detail for its bytes the usual way is packed tightly, as well as fits; one that fits in neither is said', async () => {
+    const backdrop = async (maxBytes) => (await handOff(40, { backdrop: { width: 640, maxBytes }, tile })).files[2];
+    const usual = await backdrop(1000000);
+    expect(usual.quality).toBe(QUALITY.most);
+    const tight = await backdrop(88000);
+    expect(tight.bytes).toBeLessThanOrEqual(88000);
+    expect(tight.quality).toBeLessThan(QUALITY.least);
+    expect(tight.quality).toBeGreaterThan(QUALITY.tight);
+    await expect(backdrop(5000)).rejects.toThrow(/its backdrop doesn't fit 5000 bytes at quality 20/);
   });
 });
