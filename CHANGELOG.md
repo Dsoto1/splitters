@@ -19,8 +19,14 @@ made only on a commit that passed CI on a check branch.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
+- Bots that end up on a narrow edge, a shelf under a low beam or in a ditch beside a wall get off or climb out again instead of standing there for the rest of the match.
+- Bots ride lifts whose landing stands a little off the platform: on Neon Spire they walked over it and stood waiting underneath.
+- Bots going down a ladder with a railing before it hop over the railing and onto the rungs instead of running against it.
 - Bots: one that fights on its way to a flag, a hill or a site keeps to that way instead of zigzagging between it and its enemy.
 - Bots go round deep water where that is shorter to walk, come up for air, and find their way out of a lake with steep banks: on Norman Shores one drowns in a match where twenty did.
+- Bots fight an enemy across a river from the bank where their gun reaches, and swim over where it doesn't.
+- Bot drivers take the road round a gap too narrow for their vehicle instead of getting out before it.
+- Bots that camp or snipe stay at their spot instead of driving off in a vehicle parked beside it.
 - Bots no longer step back into lava in a fight.
 - Bots in a fight no longer hang on a ladder's rungs: they climb on, up or down.
 - You breathe when your own character's eyes are out of the water: a large one drowned with its head above it, a small one breathed under it.
