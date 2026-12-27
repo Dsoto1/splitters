@@ -1,6 +1,6 @@
 # Attachments of our own, drafts (ATTACH-3, second pass)
 
-The code is [attachments-own.patch](attachments-own.patch) (local commit 87f6b23ab, on main 14f1d45cb); the model files come from running
+The code is [attachments-own.patch](attachments-own.patch) (local commit b51190dcb, on main 14f1d45cb; the far levels in it are step 3, still being tested); the model files come from running
 `node tools/content/attachments-own.mjs` and then `node tools/content/build.mjs` after it is applied.
 
 27 December 2026, on main f6401ccbd. Two stocks, one compact scope and six charms, built in code by
@@ -42,17 +42,23 @@ smg, battle rifle, then light on burst rifle, machine pistol, smg, battle rifle)
   were tested again standing, sprinting and aiming: with the light stock rifle and compact carbine are clear, with the heavy one a
   graze stays in single sprint frames (rifle 2 frames of 30, compact carbine 4). On the machine pistol the forearm brushes
   the butt's far side, hidden behind the gun. Their firing and reloading were tested before the move only; the machine pistol's reload was
-  tested after it with the light stock.
+  tested after it (the same brush).
 - **The machine pistol takes the light stock only.** The heavy one's cheek piece stood right under its sights and hid what is
   around the target. On the other seven the sight line is as free as with the plain gun.
 - Third person: the butt meets the shoulder and goes a little into the shirt, as the guns' own stocks do. Heavy goes deeper than the gun's
   own on rifle (153 against 116 triangles) and compact carbine (177 against 90), less on burst rifle and marksman (before the seats
   moved). It doesn't show in the pictures.
 
-**Compact scope** ([old above new, aimed](step2-scope.jpg)). On all 15 guns that take a 2x optic its eyepiece stands at the optic's eye
-point (within 0.001 mm by calculation), with the same field of view and the same round opening. Where a gun's 2x sight line is higher, a small
-block fills the gap (`scope_riser`, 64 triangles). Its ring is thinner and plainer than today's. Spread doesn't depend on
-any optic (read in the code, not measured). The squad rifle has no picture with today's optic (time limit).
+**Compact scope** ([old above new, aimed; three guns larger below](step2-scope.jpg)). On all 15 guns that take a 2x optic its
+eyepiece stands at the optic's eye point (within 0.001 mm by calculation), with the same field of view and the same opening.
+Where a gun's 2x sight line is higher, a small block fills the gap (`scope_riser`, 64 triangles). Its ring is thinner and
+plainer than today's. Spread doesn't depend on any optic (read in the code, not measured).
+
+- The first version's opening was a visible polygon of 28 sides. The rim has 64 now and the outer ring 48; it reads as round at 1280 x 720.
+- **Tested on all 15, nothing of the gun or the arms shows inside the opening:** the held gun and the arms drawn in one flat colour and
+  counted, 0 pixels, the outermost 3 pixels of the opening left out; today's optic the same. The first strip showed a brown piece at the lower
+  right on revolving rifle, scorpion and smg. It did not come back. By its place and because it grew from one picture to the next it was most
+  likely one of the range's own guns, which turn on their stands there; that is a conclusion, not seen.
 
 **Charms** ([strip](step2-charms.jpg): tile, tower, idol, die, bell on burst rifle and smg). All six on all five guns, in
 first and third person: no contact. The lantern on the burst rifle with the largest and the smallest character: no contact.
@@ -64,7 +70,8 @@ body shows in every frame. It stays where it is.
 **Snow map and night map** ([strip](step2-maps.jpg): snow and forest tint, lantern): nothing glows. At night snow is by far
 the easiest gun to see. **Two views** ([picture](step2-two-views.jpg)): both players' guns carry all pieces.
 
-**Frame cost**, burst rifle with a 2x optic, separate page loads, two rounds:
+**Frame cost**, burst rifle with a 2x optic, separate page loads, two rounds (before the scope got its rounder rim, and before
+the pieces became one mesh; step 3 measures again):
 
 | | Low | Medium | High |
 | --- | --- | --- | --- |
@@ -86,7 +93,7 @@ triangle while walking and sprinting.
 | --- | --- | --- | --- |
 | Light stock (cool grey tube, open frame) | 1,608 | 220 | 52 KB |
 | Heavy stock (warm brown-grey body, cheek riser) | 2,022 | 212 | 61 KB |
-| Compact scope (the 2x optic's eye point, view and reticle) | 1,952 | 144 | 51 KB |
+| Compact scope (the 2x optic's eye point, view and reticle) | 2,748 | 144 | 68 KB |
 | Cover plate for a cut gun, scaled to its opening | 120 | 8 | 6 KB |
 | Riser block under the scope | 64 | 16 | 5 KB |
 | Charms: tile 562, tower 684, lantern 1,036, die 1,172, bell 1,260, idol 1,942 | as named | not drawn | 16 to 56 KB |
