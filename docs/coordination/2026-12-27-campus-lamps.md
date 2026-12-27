@@ -22,14 +22,15 @@ The "street lantern" of request 8 is the Lantern Post: 14 of them stand on St. J
 
 | old piece | ours | boxes | ground it takes | people | bots' ground | sight | shots | worst side | gaps | material | submachine gun | rifle | precision rifle | over a limit |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| lightpost | `kit.lamp.post` | 1 → 1 | 1.54 | same | same | same | −11.9 +6.2 | 18.9 | 0.01 | energy → **armor** | 0.8 → 0.75 | 0.8 → 0.73 | 0.8 → 0.69 | shots, gap, material |
-| lightpost double | `kit.lamp.post_double` | 1 → 1 | 1.52 | same | same | same | −8.4 +5.9 | 12.5 | 0.01 | energy → **armor** | 0.82 → 0.8 | 0.82 → 0.78 | 0.82 → 0.71 | gap, material |
+| lightpost | `kit.lamp.post` | 1 → 1 | 1.54 | same | same | same | −11.9 +6.2 | 18.9 | 0.01 | energy | 0.8 → 0.75 | 0.8 → 0.75 | 0.8 → 0.75 | shots, gap |
+| lightpost double | `kit.lamp.post_double` | 1 → 1 | 1.52 | same | same | same | −8.4 +5.9 | 12.5 | 0.01 | energy | 0.82 → 0.8 | 0.82 → 0.8 | 0.82 → 0.8 | gap |
 | lantern post | `kit.lamp.lantern_post` | 1 → 1 | 1.21 | same | same | same | −13.6 +14.4 | 15.6 | 0 | concrete | 0.49 → 0.49 | 0.24 → 0.25 | 0 → 0.02 | shots |
 
 The reasons beside the flags:
 
 - **Shots and gap.** What flies past does so above 2.4 m, where the old post had a thick arm and ours has a swan neck. Below that ours is as wide or a little wider.
-- **Material.** The old lamp posts stopped every round only because the word "light" in their name put them in the class of force fields: no hole, no sound. Ours are iron: a round leaves a hole, sparks and rings, and one that grazes may glance off. The class for heavy plate comes nearest to "nothing goes through".
+- **What the iron does to a round.** The old posts stopped every round and turned none aside, because the word "light" in their name put them in the class of force fields. Ours do exactly that by a surface type of their own, `cast_iron` (content/surface-types.json; lane A's lead, 27 December, 09:32 UTC). What changes is what one sees and hears: a hit leaves plate's mark, sparks and ring, where the old post was drawn and sounded as concrete.
+- **Measured** with 486 rifle rounds at each post from 5 m, aimed 1.3 m above the ground in steps of 2.5 mm across the shaft: none of 468 that struck glanced off or went through, and where a round strikes both posts it ends at most 2.3 cm from where it ended at the old one. (For a few hours the posts had armour plate's class: 12 of the 468 glanced off, all of them among the 60 that struck at less than 20°, and the precision rifle got through the thin parts.) A test holds it (`surfaceTypes.test.ts`).
 - **The lantern** keeps its class, concrete, so a round does what it does today.
 
 ## 3. The glass
