@@ -50,6 +50,8 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    crosses on its way down to the level's floor (`hover.wallPointUnderPointer`: followed in plan from the walls' height,
    so furniture in front and a window's hole don't send it to the ground behind); with no wall on the way it is the
    ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
+   **One on a bay corner is one opening from either half** (27 Dec 2026, `openingEdge`): it is stored on one of its two bay
+   sides, and Erase, Wall, No wall and another opening on the other showed nothing until then, but stayed stored under it.
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.

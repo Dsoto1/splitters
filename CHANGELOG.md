@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Erase, a wall, no wall or another opening put on the right half of a wide window or arch changes it, as on its left half; before, nothing happened, and a gap could come out there later.
 - MapMaker's Problems list reads the front door of a house on a hill as well: one that lies under the earth, or too high to walk in at.
 - MapMaker: a house built on a hill gets its base and its steps with a Plinth; before, it went up with nothing under it and nobody could walk in.
 - MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house. While it is drawn, the card says that it stands on the ground there.

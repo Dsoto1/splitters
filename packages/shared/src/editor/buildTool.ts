@@ -24,7 +24,7 @@ import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { PLAYER } from '../sim/constants.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingEdge, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { inTheEarth } from './groundFloor.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
@@ -1479,6 +1479,17 @@ export function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: Set
   return null;
 }
 
+/** A storey's edges without the opening on a bay corner that stands on `g` as its other half: both halves are its wall then. Until 2026-12-27 what was put on that half didn't show, and stayed stored under the opening. */
+function wideOpeningOut(st: BuildingStorey, bays: ReadonlySet<string>, g: GridEdge): Record<string, BuildingEdge> {
+  const edges = { ...(st.edges ?? {}) };
+  const wide = openingEdge(st, bays, g);
+  if (wide === g) return edges;
+  const key = canonicalEdgeKey(bays, wide)!;
+  if (isOutline(bays, wide)) delete edges[key];
+  else edges[key] = 'wall';
+  return edges;
+}
+
 /**
  * Wall (drag along bay edges): inner walls between a building's bays (outline walls are derived; a wall on an outline
  * edge left open closes it). `style` 'none' (Shift+drag, Erase) takes them out: an outer wall becomes open. (Free
@@ -1505,7 +1516,7 @@ export function wallCommand(doc: MapDocument, edges: readonly MapEdge[], level: 
     const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
     const key = canonicalEdgeKey(set, g)!;
     const outline = isOutline(set, g);
-    const edgesNow = { ...(st.edges ?? {}) };
+    const edgesNow = wideOpeningOut(st, set, g);
     if (style === 'wall') {
       if (outline) delete edgesNow[key];
       else edgesNow[key] = 'wall';
@@ -1587,7 +1598,7 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
   }
   const key = canonicalEdgeKey(set, g);
   if (!key) return { error: 'Openings go in a building’s walls' };
-  const edges = { ...(st.edges ?? {}) };
+  const edges = wideOpeningOut(st, set, g);
   // (v66) A doorway made a doorway again keeps the door set on its card (its kind, lock, how it opens).
   const kept = DOORWAY_EDGES.has(style) ? edgeDoorOf(edges[key]) : undefined;
   edges[key] = edgeChoice(style, corner, kept);
@@ -2084,10 +2095,14 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
     const building = cloneBuilding(hit.b.def.building);
     const st = storeyFor(building, hit.st.z);
     const set = new Set(st.bays);
-    const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+    const at = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+    // (An opening on a bay corner goes by either half.)
+    const g = openingEdge(st, set, at);
     const key = canonicalEdgeKey(set, g)!;
     const now = st.edges?.[key];
     const edges = { ...(st.edges ?? {}) };
+    const half = canonicalEdgeKey(set, at)!;
+    if (half !== key && edges[half] !== 'wall') delete edges[half];
     // An opening goes back to wall; a wall: inner taken out, outer left open.
     if (now !== undefined && now !== 'wall' && now !== 'open') delete edges[key];
     else if (isOutline(set, g)) {
@@ -2779,18 +2794,12 @@ export function wallAt(doc: MapDocument, e: MapEdge, level: number, library: Set
   const set = new Set(hit.st.bays);
   const p = hit.b.placement;
   let g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
-  let here = edgeAt(hit.st, set, g);
   let span: GridEdge | null = null;
   // The far half of a corner opening: its choice is stored on the edge before it along.
-  if (!here.stored || here.style === 'wall') {
-    const prev = prevAlong(g);
-    const there = edgeAt(hit.st, set, prev);
-    if (there.corner && there.style !== 'none' && there.style !== 'wall') {
-      span = g;
-      g = prev;
-      here = there;
-    }
-  } else if (here.corner) span = nextAlong(g);
+  const from = openingEdge(hit.st, set, g);
+  if (from !== g) [span, g] = [g, from];
+  const here = edgeAt(hit.st, set, g);
+  if (!span && here.corner) span = nextAlong(g);
   const frameEdge = (x: GridEdge): MapEdge => {
     // A grid edge's first bay (its S or W bay) and side: N for an edge along x, E for one along z.
     const [a] = gridEdgeBays(x);

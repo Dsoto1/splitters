@@ -491,6 +491,16 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
   return null;
 }
 
+/**
+ * The edge whose opening one sees on this one: the edge before it along, where an opening on the bay corner between the two
+ * spans both (it is drawn over whatever is stored here); else the edge itself.
+ */
+export function openingEdge(storey: BuildingStorey, bays: ReadonlySet<string>, e: GridEdge): GridEdge {
+  const before = prevAlong(e);
+  const { style, corner } = edgeAt(storey, bays, before);
+  return corner && style !== 'none' && style !== 'wall' && !openingRefusal(storey, before, style, true) ? before : e;
+}
+
 /** Whether an edge style is a window: an opening with a sill (MapMaker 2b: none in a basement's outer walls). */
 export const isWindow = (style: BuildingEdgeStyle): boolean => style !== 'open' && (shapeOf(style)?.openings ?? []).some(([, , sill]) => sill > 0);
 /**
