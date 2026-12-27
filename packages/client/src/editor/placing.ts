@@ -224,6 +224,28 @@ export class Placing {
    * the view re-beds it on the ground as shown). Over nothing, on the level being edited, as before.
    */
   propSpot(model: string, yaw = this.app.propYaw, scale = 1): [number, number, number] | null {
+    const at = this.here(`prop:${model}:${yaw}:${scale}`, () => this.propSpotNow(model, yaw, scale));
+    return at && [...at];
+  }
+
+  /**
+   * What a place under the pointer works out to, once for as long as the pointer, the view, the map and the ground as
+   * drawn stay as they are: the ghost, the note beside it, the status line and the click ask the same (each works its way
+   * through all of a map's boxes).
+   */
+  here<T>(what: string, work: () => T): T {
+    const { app } = this;
+    const [p, ray] = [app.hoverPoint, app.ray];
+    const key = [p?.x, p?.y, p?.z, ray?.origin.x, ray?.origin.y, ray?.origin.z, ray?.dir.x, ray?.dir.y, ray?.dir.z, app.hoverOnTerrain, app.level, app.showAll, app.freePlacing(), app.snapStep(0.25), app.history.revision].join();
+    const [boxes, ground] = [this.surfaceBoxes(), app.shownGround];
+    if (this.hereFor?.key !== key || this.hereFor.boxes !== boxes || this.hereFor.ground !== ground) this.hereFor = { key, boxes, ground, found: new Map() };
+    const { found } = this.hereFor;
+    if (!found.has(what)) found.set(what, work());
+    return found.get(what) as T;
+  }
+  private hereFor: { key: string; boxes: unknown; ground: unknown; found: Map<string, unknown> } | null = null;
+
+  private propSpotNow(model: string, yaw: number, scale: number): [number, number, number] | null {
     if (!this.app.hoverPoint) return null;
     const free = this.app.freePlacing();
     const step = this.app.snapStep(0.25);

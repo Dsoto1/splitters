@@ -123,6 +123,12 @@ export class PropGroupTools {
     if (!app.hoverPoint) return null;
     const free = app.freePlacing();
     const step = app.snapStep(0.25);
+    return app.placing.here(`stand:${frame.w}:${frame.d}:${turn}`, () => this.standAt(frame, turn, free, step));
+  }
+
+  private standAt(frame: { w: number; d: number }, turn: number, free: boolean, step: number): GroupSpot | null {
+    const { app } = this;
+    if (!app.hoverPoint) return null;
     const snap = (v: number) => (free ? Math.round(v * 100) / 100 : Math.round(v / step) * step);
     const boxes = app.placing.surfaceBoxes();
     const drop = app.ray ? standDrop(app.ray.origin, app.ray.dir, boxes, app.shownGround, frame, { turn, snap, walls: !free }) : null;
@@ -135,20 +141,11 @@ export class PropGroupTools {
     return !!sourceId && this.app.viewDoc.entities.some((e) => e.id === sourceId && e.kind === 'prop');
   }
 
-  private spotFor: { key: string; boxes: unknown; ground: unknown; spot: GroupSpot | null } | null = null;
-  /** Where the group in hand goes: worked out once per pointer place, and per map and ground as drawn (which follow an edit a moment later). */
+  /** Where the group in hand goes. */
   spot(): GroupSpot | null {
     const { app } = this;
     const def = this.held();
-    const p = app.hoverPoint;
-    if (!def || !p || app.looking) return null;
-    const key = [def.id, p.x, p.y, p.z, app.ray?.dir.x, app.ray?.dir.y, app.level, app.showAll, this.turn, app.freePlacing(), app.history.revision].join();
-    const [boxes, ground] = [app.placing.surfaceBoxes(), app.shownGround];
-    const kept = this.spotFor;
-    if (kept?.key === key && kept.boxes === boxes && kept.ground === ground) return kept.spot;
-    const spot = this.spotOf(propGroupFrame(def, app.placeLib), this.turn);
-    this.spotFor = { key, boxes, ground, spot };
-    return spot;
+    return !def || app.looking ? null : this.spotOf(propGroupFrame(def, app.placeLib), this.turn);
   }
 
   /** The see-through things under the pointer, at the heights they would stand at. */
