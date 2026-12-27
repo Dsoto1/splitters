@@ -4108,6 +4108,27 @@ async function editorPiecePaintChecks(browser) {
   await page.keyboard.press('Control+KeyZ');
   c = await piece();
   check(!c.overrides, '...the piece paint, one step each');
+  // Apply to "Every surface with this finish": what the passage floor shows, changed wherever the map shows it, as one undo step.
+  await page.selectOption('#ed-scope', 'finish');
+  await page.evaluate(() => (window.__editor.paint.paintStyle = { material: 'core.pbr_brick_old', tint: null }));
+  p = await hover(16, 0, -23);
+  const says = await page.evaluate(() => ({ line: document.getElementById('ed-target').textContent, pieceScope: document.getElementById('ed-piece-scope').disabled }));
+  const undoAt = await page.evaluate(() => window.__editor.history.undoStack.length);
+  await page.mouse.click(p.x, p.y);
+  await settle();
+  const swapped = await page.evaluate(() => ({ undo: window.__editor.history.undoStack.length, label: window.__editor.history.undoLabel, toast: document.getElementById('ed-toast').textContent }));
+  c = await piece();
+  check(/on every surface of the map with this finish: /.test(says.line) && says.pieceScope && swapped.undo === undoAt + 1 && /^Change .+ to Old Brick$/.test(swapped.label) && /is now Old Brick: \d+ surfaces changed/.test(swapped.toast) && c.overrides?.roles?.paving?.material === 'core.pbr_brick_old', `"Every surface with this finish" changes it wherever the map shows it, one undo step (${JSON.stringify({ ...says, ...swapped, overrides: c.overrides })})`);
+  await shot('finish');
+  // Reset has no say there and tells so; undo takes the whole change back.
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await settle();
+  const reset = await page.evaluate(() => ({ undo: window.__editor.history.undoStack.length, toast: document.getElementById('ed-toast').textContent }));
+  await page.keyboard.press('Control+KeyZ');
+  c = await piece();
+  check(reset.undo === undoAt + 1 && /^Reset takes paint off one surface/.test(reset.toast) && !c.overrides, `...a right-click there changes nothing and says why, and undo takes it back (${JSON.stringify({ reset, overrides: c.overrides ?? null })})`);
+  await page.selectOption('#ed-scope', 'surface');
+  check(await page.evaluate(() => !document.getElementById('ed-piece-scope').disabled), '"On a set piece" can be chosen again with another Apply to');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
