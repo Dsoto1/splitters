@@ -12,6 +12,7 @@ import { ownLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { statusLines } from './statusLines.ts';
 import { streakLabel } from './streakLabel.ts';
+import { Dive } from './dive.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
 import { mapBlips } from './empOut.ts';
@@ -178,6 +179,8 @@ export class SeatPlayer {
   private myDisc: readonly number[] | null = null;
   /** Their own low-health warning, damage numbers, UAV and jam seconds, and the mode's HUD (objectives, markers). */
   private readonly lowHealth = new LowHealthWarning();
+  /** Their head under water (dive.ts). */
+  private readonly dive = new Dive();
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
@@ -1085,7 +1088,11 @@ export class SeatPlayer {
     // Their own low-health warning (the red edge, its slow beat and the heartbeat; the greying is the first seat's).
     const clock = performance.now();
     const w = this.lowHealth.update(clock, local.health / PLAYER.maxHealth, local.alive, reduceFlashing());
-    hud.setLowHealth(w.edge, w.pulse);
+    // Their head under water, with their own air and their own ears.
+    const breaths = this.dive.step(dt, { alive: local.alive, under: local.under, used: local.breath });
+    hud.setAir(this.dive.shown, this.dive.left);
+    this.sounds.dive(breaths);
+    hud.setLowHealth(Math.max(w.edge, this.dive.edge), w.pulse);
     if (w.beat) this.sounds.heartbeat(w.level);
     // Their own minimap, the mode's objectives and markers, the scenario's marker and their damage numbers, all
     // placed in their own view (GameView.project works in the seat in use).
@@ -1219,7 +1226,7 @@ export class SeatPlayer {
    * player): their head while they play, their camera while they watch; null while they have no place in the match.
    */
   ear(): Ear | null {
-    return this.seat.local && this.slot >= 0 ? this.heard : null;
+    return this.seat.local && this.slot >= 0 && this.heard ? { ...this.heard, under: this.dive.muffled } : null;
   }
 
   dispose(): void {

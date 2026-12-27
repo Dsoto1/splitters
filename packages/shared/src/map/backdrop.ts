@@ -113,11 +113,10 @@ function commonestEdgeGround(t: NonNullable<MapDocument['terrain']>): string | n
   const counts = new Map<string, number>();
   const w = t.cols - 1;
   const h = t.rows - 1;
-  for (let i = 0; i < t.materials.length; i++) {
-    const c = i % w;
-    const r = Math.floor(i / w);
-    if (c === 0 || r === 0 || c === w - 1 || r === h - 1) {
-      const g = cellGround(t, i);
+  // (The edge cells alone, in the order of the list: MapMaker asks at every edit.)
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < w; c += r === 0 || r === h - 1 ? 1 : Math.max(1, w - 1)) {
+      const g = cellGround(t, r * w + c);
       counts.set(g, (counts.get(g) ?? 0) + 1);
     }
   }
@@ -140,16 +139,15 @@ export function resolveBackdrop(doc: Pick<MapDocument, 'backdrop' | 'terrain' | 
 }
 
 /**
- * The ground material drawn past the border (null: water or nothing): with the theme's backdrop, the terrain's
- * commonest edge ground itself (Packed Snow carries on as Packed Snow); with a backdrop of the map's own, its ground
- * kind's material.
+ * The ground material drawn past the border for a backdrop's kind of ground (null: water or nothing): the terrain's
+ * commonest edge ground itself while it is of that kind (Packed Snow carries on as Packed Snow, a mown lawn as that
+ * lawn), else the kind's own material.
  */
-export function backdropGroundSurface(doc: Pick<MapDocument, 'backdrop' | 'terrain' | 'classicStructure'>): string | null {
-  const b = resolveBackdrop(doc);
-  if (b.ground === 'none' || b.ground === 'water') return null;
-  if (!doc.backdrop && doc.terrain) {
-    const top = commonestEdgeGround(doc.terrain);
-    if (top) return top;
-  }
-  return TERRAIN_SURFACES[b.ground as TerrainMaterial];
+export function groundPastBorder(ground: Backdrop['ground'], t: MapDocument['terrain']): string | null {
+  if (ground === 'none' || ground === 'water') return null;
+  const top = t ? commonestEdgeGround(t) : null;
+  return top && groundKind(top) === ground ? top : TERRAIN_SURFACES[ground as TerrainMaterial];
 }
+
+/** The ground material drawn past a map's border (groundPastBorder), with its own backdrop or its theme's. */
+export const backdropGroundSurface = (doc: Pick<MapDocument, 'backdrop' | 'terrain' | 'classicStructure'>): string | null => groundPastBorder(resolveBackdrop(doc).ground, doc.terrain);

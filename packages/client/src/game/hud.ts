@@ -1,7 +1,7 @@
 import { isPerson, ownName } from './person.ts';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { BREATH_SECONDS, CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -18,6 +18,7 @@ import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreB
 import type { EndReason } from './careerTally.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, REWOUND_LOOK, paintVignette, rewoundLevel } from './hurtVignette.ts';
+import { DIVE } from './dive.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
 import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 
@@ -847,6 +848,20 @@ export class Hud {
     const { text, title } = plantHintText(state);
     row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(reload)}</kbd>`;
     row.title = title;
+  }
+
+  /** The air left while your head is under water (game/dive.ts), in stamina's place: seconds and a bar. */
+  setAir(shown: boolean, left: number): void {
+    const row = this.$('air-row');
+    if (!row) return;
+    row.classList.toggle('on', shown);
+    if (!shown) return;
+    row.classList.toggle('low', left <= DIVE.low);
+    row.classList.toggle('out', left <= DIVE.last);
+    setStyle(this.$('air-bar'), 'width', `${Math.round((left / BREATH_SECONDS) * 100)}%`);
+    const label = `Air ${Math.ceil(left)}`;
+    const b = this.$('air')!;
+    if (b.textContent !== label) b.textContent = label;
   }
 
   /** Sprint stamina (shown while not full) and the stance you're in. */
@@ -1735,7 +1750,8 @@ export class Hud {
 
   /**
    * The low-health warning's HUD parts (lowHealth.ts): the health bar's slow pulse (`pulse` 0..1, at most once a
-   * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red).
+   * second, low contrast) and the screen edge's darkening (`edge` 0..1, a near-black, not a red), which running out of
+   * air shares (game/dive.ts).
    */
   setLowHealth(edge: number, pulse: number): void {
     const shown = edge > 0.002 ? edge.toFixed(3) : '0';

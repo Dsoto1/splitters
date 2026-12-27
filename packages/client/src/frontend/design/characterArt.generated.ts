@@ -27,8 +27,8 @@ export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
   'core.chimp_scrapper': { tile: 'core.chimp_scrapper.tile.webp?v=1eb45f4ece', backdrop: 'core.chimp_scrapper.webp?v=15586b4e19', at: '100% 43.79% / 178%', phone: '100% 0% / 184%' },
   'core.chimp_vietnam': { tile: 'core.chimp_vietnam.tile.webp?v=a4ed1ccae5', backdrop: 'core.chimp_vietnam.webp?v=c03c135bc0', at: '95.65% 34.99% / 191%', phone: '99.92% 0.82% / 193%' },
   'core.chimpanzee': { tile: 'core.chimpanzee.tile.webp?v=57f7107397', backdrop: 'core.chimpanzee.webp?v=cf48356ce6', at: '90.38% 26.02% / 198%', phone: '94.1% 0% / 201%' },
-  'core.crewpilot': { tile: 'core.crewpilot.tile.webp?v=1778679546', backdrop: 'core.crewpilot.webp?v=b6fc0254c0', at: '89.44% 8.63% / 215%', phone: '89.44% 8.63% / 215%' },
-  'core.crystalalien': { tile: 'core.crystalalien.tile.webp?v=27d7cefca3', backdrop: 'core.crystalalien.webp?v=406975aaa9', at: '86.02% 30.27% / 188%', phone: '86.02% 30.27% / 188%' },
-  'core.flamingo': { tile: 'core.flamingo.tile.webp?v=047b0ceaf8', backdrop: 'core.flamingo.webp?v=11fb13d08e', at: '94.42% 2.91% / 194%', phone: '94.42% 2.91% / 194%', low: true },
-  'core.t350': { tile: 'core.t350.tile.webp?v=e8a11ee46f', backdrop: 'core.t350.webp?v=ee69ab8f8f', at: '90.35% 17.54% / 198%', phone: '90.35% 17.54% / 198%' },
+  'core.crewpilot': { tile: 'core.crewpilot.tile.webp?v=8e5cea51a1', backdrop: 'core.crewpilot.webp?v=ed5d375602', at: '89.44% 8.63% / 215%', phone: '95.46% 0% / 208%' },
+  'core.crystalalien': { tile: 'core.crystalalien.tile.webp?v=e0ae32c7f4', backdrop: 'core.crystalalien.webp?v=87137c8765', at: '86.02% 30.27% / 188%', phone: '90.65% 0% / 208%' },
+  'core.flamingo': { tile: 'core.flamingo.tile.webp?v=3077bb3e2b', backdrop: 'core.flamingo.webp?v=061e38bf82', at: '94.42% 2.91% / 194%', phone: '94.42% 2.91% / 194%', low: true },
+  'core.t350': { tile: 'core.t350.tile.webp?v=5c84c971af', backdrop: 'core.t350.webp?v=6ad43ececd', at: '90.35% 17.54% / 198%', phone: '90.22% 0% / 222%' },
 };

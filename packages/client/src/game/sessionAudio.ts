@@ -1,3 +1,4 @@
+import type { DiveCue } from './dive.ts';
 import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, STANCES, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, SHIELD_ZONE, weaponByCode } from '@tiletrigger/shared';
 import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
@@ -208,6 +209,8 @@ export interface SeatSounds {
   step(local: LocalPlayer, before: Vec3, speedScale: number, mounted?: boolean): void;
   weapon(local: LocalPlayer): void;
   heartbeat(level: number): void;
+  /** Their head under water and up again (game/dive.ts), each frame's sounds. */
+  dive(cues: readonly DiveCue[]): void;
   /** Whether an EMP has their display (SessionAudio.jammed), each frame. */
   jammed(out: boolean, alive: boolean): void;
   /**
@@ -273,6 +276,11 @@ export class SessionAudio {
   /** The low-health warning's heartbeat (lowHealth.ts): louder as it gets worse, never loud. */
   heartbeat(level: number, who = this.mine): void {
     this.audio.play('ui.heartbeat', { gain: 0.45 + 0.55 * Math.max(0, Math.min(1, level)), ...who.from() });
+  }
+
+  /** Your head under water and up again: bubbles, the strain, the gasp and the breaths after it (game/dive.ts). */
+  dive(cues: readonly DiveCue[], who = this.mine): void {
+    for (const c of cues) this.audio.play(c.id, { gain: c.gain, ...who.from() });
   }
 
   /** Whether a block (entity index) is up: force fields only hum while they stand. */
@@ -620,6 +628,7 @@ export class SessionAudio {
       step: (local, before, speedScale, mounted) => this.localStep(local, before, speedScale, mounted, who),
       weapon: (local) => this.localWeapon(local, who),
       heartbeat: (level) => this.heartbeat(level, who),
+      dive: (cues) => this.dive(cues, who),
       jammed: (out, alive) => this.jammed(out, alive, who),
       leave: () => {
         this.jammed(false, false, who);
