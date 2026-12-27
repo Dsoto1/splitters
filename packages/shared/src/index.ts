@@ -159,6 +159,7 @@ export * from './net/rateLimit.ts';
 export * from './bots/profile.ts';
 export * from './bots/guides.ts';
 export * from './editor/commands.ts';
+export * from './editor/moveThings.ts';
 export * from './editor/operations.ts';
 export * from './editor/paintTargets.ts';
 export * from './editor/paintLayers.ts';

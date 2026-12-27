@@ -245,7 +245,10 @@ export class MapActions {
 
   /** The inspector's X / Y / Level (a tile or set piece: cells) or X / Height / Z (a thing: metres), one field at a time; null leaves one. */
   setPosition(id: string, to: readonly (number | null | undefined)[], label = 'Move'): void {
-    for (const axis of [0, 1, 2] as const) {
+    // (In the fields' order; the height of a pickup, a player start and the like last. Moved sideways it stands on what is
+    // there, and a height given holds: 30 cm over a floor. A prop is bedded where it lands, whatever its height was.)
+    const e = this.doc.entities.find((q) => q.id === id);
+    for (const axis of e && e.kind !== 'prop' ? ([0, 2, 1] as const) : ([0, 1, 2] as const)) {
       const v = to[axis];
       if (v === null || v === undefined) continue;
       const why = this.try(label, transformCommand(this.doc, this.sel(id), { set: { id, axis, value: v } } as Transform, this.catalog, this.placeLib));
