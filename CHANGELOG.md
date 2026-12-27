@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - 28 more characters have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - The menu is there sooner on a first visit: its loading screen waits for what Home shows, no longer for the 3D scene behind it or everyone's portraits.
 - The menu opens on a connection that goes quiet as it loads: files that only Characters and the Armory show no longer keep it away.
+- On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - Juno, Rio, T-350 and Quartzanox have new paintings, each in a place of their own: a hangar, a neon street, a foundry and a crystal cave, in place of the same moon for all four.
 - A player or bot in a creature's skin (Cyclops, Oculus, Zombie and others) no longer leaves its gun standing in the air over the body when it dies.
 - A fast lift no longer kills whoever jumps in it on the way down or stands beside it as it goes by (Express Lobby's cabs, Iron Maw's platforms), and a jump in a moving lift or tram is a jump as on the ground.

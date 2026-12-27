@@ -181,6 +181,7 @@ import {
   raisableShield,
 } from '@tiletrigger/shared';
 import { uavEnemyBlips } from './uavBlips.ts';
+import { portraitsFirst } from './unlockPicture.ts';
 import { LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
 import { MapVoteHud } from './mapVoteHud.ts';
@@ -3568,6 +3569,7 @@ export class GameSession {
         setRosterOptics(msg.players, this.slot);
         this.view.setLocalLook(this.looks.get(this.slot));
         if (this.local) this.local.scale = this.sizeOf(this.slot);
+        portraitsFirst(msg.players, this.rules?.fireteams ? [this.slot, ...this.others.map((o) => o.slot)] : []);
         for (const p of msg.players) this.view.characters.preload({ look: p.look });
         break;
       case 'snapshot': {

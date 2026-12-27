@@ -95,7 +95,10 @@ Last come the portraits Characters shows (`prefetchPortraits`, 2026-12-27): afte
 match starts with ("One-tap Play" below), three at a time and at low priority, as long as the menu is up. A painted
 character's isn't among them: its tile there is a square of its painting. A page asks for the ones it shows itself, and
 they go ahead of the rest; one that didn't come here is asked for there. The portrait of the character you choose is
-fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not.
+fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not. In a match with
+fireteams the squad list's (your side's) are asked for as soon as the players are known, before the bodies
+(`portraitsFirst`, game/unlockPicture.ts; 8 kB each): behind them a painted squad mate's place stood empty for 5 s on
+3 Mbit/s.
 
 ## Numbers
 
