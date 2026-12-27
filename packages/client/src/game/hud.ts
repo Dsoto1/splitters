@@ -26,7 +26,7 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey, ownKey } from './keyBindings.ts';
+import { PAD_HINTS, hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
@@ -1188,7 +1188,7 @@ export class Hud {
     const g = c.getContext('2d')!;
     const [cx, cy] = [c.width / 2, c.height / 2];
     // The glass's radius: the scope's is 92 of its 100 units (the shorter side's half), the optic's its --r.
-    const r = scoped ? 0.92 * Math.min(cx, cy) : (parseFloat(this.optic.style.getPropertyValue('--r')) / 50) * cy;
+    const r = scoped ? 0.92 * Math.min(cx, cy) : this.lens * cy;
     g.clearRect(0, 0, c.width, c.height);
     g.save();
     g.beginPath();
@@ -1223,18 +1223,23 @@ export class Hud {
   /** A real optic's view (game/opticView.ts): the glass's radius as a share of the half-height, or null. */
   private readonly optic = this.$('optic');
   private opticKey = '';
+  /** The optic's glass, its radius as a share of the view's half-height. */
+  private lens = 0;
   setOptic(o: { lens: number; blend: number; reticle: string; marks?: readonly HoldoverMark[] } | null): void {
     if (o) {
       drawHoldover(this.$('optic-holdover'), o.marks ?? [], 1.4);
       // Holdover marks take the place of the duplex's two plain hash marks below the centre.
       this.optic.classList.toggle('holdover-on', !!o.marks?.length);
     }
-    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}` : '';
+    // (A share of this view's own half-height: at one screen a view is only a part of the window.)
+    const half = o && this.root.classList.contains('hud-split') ? this.size().h / 2 : 0;
+    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}|${half}` : '';
     if (key === this.opticKey) return;
     this.opticKey = key;
     this.optic.hidden = !o;
     if (!o) return;
-    this.optic.style.setProperty('--r', `${(o.lens * 50).toFixed(3)}vh`);
+    this.lens = o.lens;
+    this.optic.style.setProperty('--r', half ? `${(o.lens * half).toFixed(1)}px` : `${(o.lens * 50).toFixed(3)}vh`);
     // The shade and reticle come in over the second half of the eye's move (a fade, never a flash).
     this.optic.style.setProperty('--o', Math.max(0, Math.min(1, (o.blend - 0.4) / 0.6)).toFixed(3));
     this.optic.dataset.reticle = o.reticle;
@@ -1305,11 +1310,17 @@ export class Hud {
     if (cross) setStyle(cross, 'opacity', this.optic.hidden ? opacityText(1 - amount * 1.6) : '0');
   }
 
-  /** Breath meter under the scope (spent: it has to recover before you can hold again). */
-  setBreath(breath: number, spent: boolean): void {
+  /**
+   * Breath meter under the scope (spent: it has to recover before you can hold again), with the key that holds it: this
+   * player's own, none where a controller's L3 swaps the shoulder instead (`overShoulder`: input.ts).
+   */
+  setBreath(breath: number, spent: boolean, overShoulder: boolean): void {
+    const key = this.keyOf('sprint');
+    const label = overShoulder && key === PAD_HINTS.sprint ? '' : `${key}: hold breath`;
     for (const el of [this.scope, this.optic]) {
       if (el.hidden) continue;
       el.style.setProperty('--breath', `${Math.round(breath * 100)}%`);
+      setText(el.querySelector<HTMLElement>('.hold')!, label);
       el.classList.toggle('spent', spent);
     }
   }
