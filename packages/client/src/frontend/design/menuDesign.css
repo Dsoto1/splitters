@@ -76,10 +76,11 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-kicker::before { content: ''; flex: none; width: calc(var(--u) * 26); height: calc(var(--u) * 14); margin-top: calc(var(--u) * -0.7); background: repeating-linear-gradient(-60deg, var(--d-amber) 0.5px calc(var(--d-bar) - 0.5px), transparent calc(var(--d-bar) + 0.5px) calc(var(--d-bar) * 2 - 0.5px), var(--d-amber) calc(var(--d-bar) * 2 + 0.5px)); }
 #menu .tt-design .d-titlerow { display: flex; justify-content: space-between; align-items: flex-start; height: calc(var(--u) * 104); }
 #menu .tt-design .d-title { margin-top: calc(var(--u) * 7.5); font: italic 900 min(calc(var(--u) * 73), 4.83vw) / 1 var(--d-cond); letter-spacing: 0.0078em; text-transform: uppercase; white-space: nowrap; } /* (vw: clear of the character card in a window under 970 px) */
-#menu .tt-design .d-char { --d-cut: calc(var(--u) * 16); flex: none; position: relative; isolation: isolate; overflow: hidden; width: calc(var(--u) * 241.25); height: calc(var(--u) * 74); margin-top: calc(var(--u) * -7.5); text-align: left; }
+/* (As wide as the name of the one you play as, up to the title.) */
+#menu .tt-design .d-char { --d-cut: calc(var(--u) * 16); flex: none; display: flex; align-items: flex-start; position: relative; isolation: isolate; overflow: hidden; min-width: calc(var(--u) * 241.25); max-width: calc(var(--u) * 312); height: calc(var(--u) * 74); margin-top: calc(var(--u) * -7.5); text-align: left; }
 #menu .tt-design .d-char::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #324962, #142235); box-shadow: inset 0 0 0 1px rgb(54 69 92 / var(--d-line)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
 #menu .tt-design .d-char img { position: absolute; translate: 0 calc(var(--d-low) * 0.51); left: calc(var(--u) * 0.25); bottom: calc(var(--u) * 1.35); width: calc(var(--u) * 84); height: calc(var(--u) * 84); object-fit: cover; object-position: top; }
-#menu .tt-design .d-char span { position: absolute; left: calc(var(--u) * 99.05); right: calc(var(--u) * 42); top: calc(var(--u) * 15.2); }
+#menu .tt-design .d-char span { flex: 1; min-width: 0; margin: calc(var(--u) * 15.2) calc(var(--u) * 42) 0 calc(var(--u) * 99.05); }
 #menu .tt-design .d-char small { display: block; margin-right: -4px; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: 700 max(var(--d-min), calc(var(--u) * 15.6)) / 1 var(--d-cond); letter-spacing: 0.11em; text-transform: uppercase; color: var(--d-cyan); }
 #menu .tt-design .d-char b { display: block; margin-top: calc(var(--u) * 4); font: 700 calc(var(--u) * 24) / 1 var(--d-cond); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 1em; }
 #menu .tt-design .d-char svg { position: absolute; translate: calc(var(--d-low) * -0.84) calc(var(--d-low) * 0.81); right: calc(var(--u) * 17.1); top: calc(var(--u) * 27.6); width: calc(var(--u) * 18.3); height: calc(var(--u) * 17.3); color: var(--d-cyan); }
@@ -530,10 +531,9 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
   #menu .tt-design .d-kicker::before { width: 20px; height: 10.6px; margin-top: -2px; }
   #menu .tt-design .d-titlerow { height: 51.5px; position: relative; }
   #menu .tt-design .d-title { margin-top: 6px; font-size: 34.2px; letter-spacing: 0; }
-  /* (As wide as the name, up to the title.) */
-  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -11.6px; margin: 0; display: flex; align-items: flex-start; width: auto; min-width: 104.4px; max-width: calc(100% - 180px); height: 47px; }
+  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -11.6px; margin: 0; min-width: 104.4px; max-width: calc(100% - 180px); height: 47px; }
   #menu .tt-design .d-char img { left: 0.4px; top: 0.5px; width: 43px; height: 43px; }
-  #menu .tt-design .d-char span { position: static; flex: 1; min-width: 0; margin: 8.5px 4px 0 48.7px; }
+  #menu .tt-design .d-char span { margin: 8.5px 4px 0 48.7px; }
   #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
   #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
   #menu .tt-design .d-char svg { display: none; }
@@ -662,9 +662,9 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   /* Title and character card, the map's facts and its creator: side by side in half the room. */
   #menu .tt-design .d-titlerow { height: 62px; }
   #menu .tt-design .d-title { font-size: min(34px, 4.5vw); }
-  #menu .tt-design .d-char { display: flex; align-items: flex-start; width: auto; min-width: 113px; max-width: 170px; height: 47px; margin-top: -8px; }
+  #menu .tt-design .d-char { min-width: 113px; max-width: calc(100% - min(172px, 22.9vw)); height: 47px; margin-top: -8px; }
   #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
-  #menu .tt-design .d-char span { position: static; flex: 1; min-width: 0; margin: 8.5px 4px 0 50px; }
+  #menu .tt-design .d-char span { margin: 8.5px 4px 0 50px; }
   #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
   #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; }
   #menu .tt-design .d-char svg { display: none; }
@@ -691,9 +691,9 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-kicker::before { width: 20px; height: 11px; margin-top: 0; }
   #menu .tt-design .d-titlerow { height: 46px; position: relative; }
   #menu .tt-design .d-title { margin-top: 5px; font-size: 30px; }
-  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -14px; margin: 0; display: flex; align-items: flex-start; width: auto; min-width: 113px; max-width: 170px; height: 47px; }
+  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -14px; margin: 0; min-width: 113px; max-width: 170px; height: 47px; }
   #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
-  #menu .tt-design .d-char span { position: static; flex: 1; min-width: 0; margin: 8.5px 4px 0 50px; }
+  #menu .tt-design .d-char span { margin: 8.5px 4px 0 50px; }
   #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
   #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
   #menu .tt-design .d-char svg { display: none; }
