@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { REBED_TOLERANCE, buildMapGeometry, builtInSetPieces, expandSetPieces, loadMap, newMapDocument, newTerrain, rebedProps, rebedShift, settledPropY, supportUnder, type MapDocument, type MapEntity } from '../src/index.ts';
+import { REBED_TOLERANCE, buildMapGeometry, builtInSetPieces, expandSetPieces, loadMap, newMapDocument, newTerrain, rebedProps, rebedShift, settledPropY, supportUnder, terrainHeightAt, type MapDocument, type MapEntity } from '../src/index.ts';
 
 type Prop = Extract<MapEntity, { kind: 'prop' }>;
 const prop = (id: string, x: number, y: number, z: number, model = 'prop.bush_large'): Prop => ({ id, kind: 'prop', model, position: [x, y, z], yaw: 0, scale: 1, solid: false, tint: null });
@@ -29,6 +29,18 @@ describe('props stay bedded on the ground as played', () => {
     const out = rebedProps(map, before, after, boxes);
     expect(out.entities.find((e) => e.id === 'on_slab')!.position[1]).toBe(-0.02);
     expect(out.entities.find((e) => e.id === 'loose')!.position[1]).toBeCloseTo(bed + 0.2, 2);
+  });
+
+  it('start points, pickups and mounts on the ground go with it too; off the ground, on a floor, or a flag: they stay', () => {
+    const doc = newMapDocument('Rebed');
+    const y = terrainHeightAt(before, 0, 0)!;
+    const at = (id: string, kind: string, h: number, z: number, more: object = {}) => ({ id, kind, position: [0, y + h, z], yaw: 0, ...more }) as unknown as MapEntity;
+    const slab = { id: 'slab', kind: 'block', position: [0, y - 0.45, 0], size: [3, 0.48, 3], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 } as MapEntity;
+    const things = [at('start', 'spawn', 0.05, 6), at('gun', 'pickup', 0.05, 8, { item: 'core.weapon_smg' }), at('bike', 'mount', 0, 10, { model: 'hover_bike' }), at('high', 'pickup', 0.4, 6, { item: 'core.weapon_smg' }), at('indoors', 'spawn', 0.03, 0), at('flag', 'flag', 0, 7)];
+    const map: MapDocument = { ...doc, terrain: before, entities: [slab, ...things] };
+    const out = rebedProps(map, before, after, buildMapGeometry({ ...map, entities: [slab] }));
+    const up = Object.fromEntries(out.entities.map((e, i) => [e.id, Math.round((e as Prop).position[1] * 100 - (map.entities[i] as Prop).position[1] * 100)]));
+    expect(up).toEqual({ slab: 0, start: 20, gun: 20, bike: 20, high: 0, indoors: 0, flag: 0 });
   });
 
   it("St. Jasper's as played: every prop MapMaker bedded on the ground is bedded on the ground with the walks laid in", () => {

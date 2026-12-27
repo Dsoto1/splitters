@@ -765,7 +765,7 @@ export class PaletteBuilder {
       this.app.setTool({ kind: 'paint' });
       this.syncPaintUi();
     });
-    $<HTMLSelectElement>('ed-scope').addEventListener('change', (e) => (this.app.paint.paintScope = (e.target as HTMLSelectElement).value as PaintScope));
+    $<HTMLSelectElement>('ed-scope').addEventListener('change', (e) => this.app.paint.setScope((e.target as HTMLSelectElement).value as PaintScope));
     $<HTMLSelectElement>('ed-piece-scope').addEventListener('change', (e) => {
       this.app.paint.pieceScope = (e.target as HTMLSelectElement).value as PieceScope;
       this.app.hover.updateHover();

@@ -42,7 +42,7 @@ import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
-import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
+import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
@@ -53,16 +53,20 @@ import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withS
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
+import { finishName, swapFinishCommand } from './finishSwap.ts';
+import { setGroundThemeCommand, surfaceLayer } from './paintLayers.ts';
 import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
 import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
+import { holding, isAddress } from './ownChanges.ts';
+import { dressCopyCommand, onlyThisCopy } from './ownCopy.ts';
 import { OPENING_REPEATS, repeatOpeningCommand, repeatThingsCommand, type OpeningRepeat, type RepeatCount, type RepeatedThings } from './repeat.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
 import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
-import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
@@ -296,9 +300,18 @@ export class MapActions {
     this.run(`Set piece ${def.options?.find((o) => o.name === name)?.label.toLowerCase() ?? name}`, updateSetPieceCommand(this.doc, p, after, this.catalog, this.placeLib));
   }
 
-  /** A set piece's part ticked off (or on again) in its inspector's Parts list: this piece only. */
+  /**
+   * A set piece's part ticked off (or on again) in its inspector's Parts list: this piece only. A linked building's is held
+   * by its address (v80), so it stays that part; `part` counts the copy's parts with none of its own left out, so what
+   * `hide` took out under a number `show` puts back under it.
+   */
   showPart(id: string, part: number, shown: boolean): void {
     const p = this.placement(id);
+    if (structureCopies(this.doc, p.piece).length > 1) {
+      const all = pieceAsItStands(this.doc, this.placeLib.pieces, holding(p, { hide: (p.overrides?.hide ?? []).filter((n) => !isAddress(n)) }));
+      const at = all && derivationOf(all)?.addresses[part];
+      if (at) return this.run(shown ? 'Show set piece part' : 'Hide set piece part', dressCopyCommand(this.doc, id, { hide: [{ at, hidden: !shown }] }, this.placeLib));
+    }
     this.run(shown ? 'Show set piece part' : 'Hide set piece part', updateSetPieceCommand(this.doc, p, placementWithPart(p, part, shown), this.catalog, this.placeLib));
   }
 
@@ -429,12 +442,14 @@ export class MapActions {
 
   /**
    * Paint it (style null: take the paint off, back to the look below). `scope`: on a set piece `part` (This surface
-   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to. Refuses a
-   * ground on a wall, as the tool does. Returns the step's name, as the undo list would show it.
+   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to; on any of
+   * them `finish` (every surface of the map with the finish this one shows). Refuses a ground on a wall, as the tool
+   * does. Returns the step's name, as the undo list would show it.
    */
   paintOn(t: StructureTarget, style: SurfaceStyle | null, scope: PaintScope | PieceScope): string {
     const why = (style && materialRefusal(t, style.material)) ?? changeRefusal(this.doc, t);
     if (why) throw new Error(`Can't paint: ${why}`);
+    if (scope === 'finish') return this.changeFinish(t, style);
     const piece = scope === 'part' || scope === 'piece';
     if ((t.kind === 'part') !== piece) throw new Error(t.kind === 'part' ? "a set piece's paint goes on the `part` or across the `piece`" : `no scope ${scope} for a ${t.kind} (surface, sameType, level, all)`);
     const label = paintLabel(t, !style, piece ? 'surface' : scope, piece ? scope : 'part');
@@ -442,6 +457,19 @@ export class MapActions {
     if (emptyPaint(cmd)) return `${label}: nothing changed`;
     this.run(label, cmd);
     return label;
+  }
+
+  /** Paint's "Every surface with this finish": what `t` shows, changed for `style` wherever the map shows it. */
+  private changeFinish(t: StructureTarget, style: SurfaceStyle | null): string {
+    if (!style) throw new Error('`scope: "finish"` needs a `material`');
+    const layers = surfaceLayer(this.doc, this.placeLib, t);
+    const from = layers[layers.winner].style!;
+    const r = swapFinishCommand(this.doc, this.placeLib, { material: from.material.id, tint: from.tint }, style);
+    if ('error' in r) throw new Error(`Can't paint: ${r.error}`);
+    const label = `Change ${finishName({ material: from.material.id, tint: from.tint })} to ${finishName(style)}`;
+    if (!r.changed) return `${label}: nothing changed`;
+    this.run(label, r.command);
+    return `${label} on ${r.changed} surfaces${r.left ? ` (${r.left} left: blocks that show two of the theme's materials)` : ''}`;
   }
 
   private placement(id: string): SetPiecePlacement {
@@ -797,12 +825,20 @@ export class MapActions {
     return r.placement;
   }
 
-  wall(edges: readonly MapEdge[], level = this.level, style: 'wall' | 'none' = 'wall'): void {
-    this.run(style === 'wall' ? 'Wall' : 'No wall', wallCommand(this.doc, edges, level, style, this.placeLib));
+  /** `only`: for the linked copy whose bay the edge names, and no other (ownCopy.ts onlyThisCopy). */
+  wall(edges: readonly MapEdge[], level = this.level, style: 'wall' | 'none' = 'wall', only = false): void {
+    this.run(style === 'wall' ? 'Wall' : 'No wall', this.onCopy(only ? edges : [], level, (doc) => wallCommand(doc, edges, level, style, this.placeLib)));
   }
 
-  opening(edge: MapEdge, style: BuildingEdgeStyle, level = this.level, corner = false): void {
-    this.run('Opening', openingCommand(this.doc, edge, level, style, corner, this.placeLib));
+  opening(edge: MapEdge, style: BuildingEdgeStyle, level = this.level, corner = false, only = false): void {
+    this.run('Opening', this.onCopy(only ? [edge] : [], level, (doc) => openingCommand(doc, edge, level, style, corner, this.placeLib)));
+  }
+
+  /** A Build tool command on the map, or (`edges`: the first says of whose copy) on that one linked copy alone. */
+  private onCopy(edges: readonly MapEdge[], level: number, make: (doc: MapDocument) => ReturnType<typeof wallCommand>): ReturnType<typeof wallCommand> {
+    if (!edges.length) return make(this.doc);
+    const hit = edgeOn(this.doc, edges[0]!, level, this.placeLib);
+    return hit ? onlyThisCopy(this.doc, hit.b.placement.id, make, this.placeLib, { edges, level }) : { error: 'No building’s wall here' };
   }
 
   /**
@@ -831,8 +867,9 @@ export class MapActions {
     this.run(part === 'roof' ? 'Roof' : 'Ceiling', ceilingCommand(this.doc, rect, level, part, this.placeLib));
   }
 
-  erase(target: EraseTarget, level = this.level): void {
-    this.run('Erase', eraseCommand(this.doc, target, level, this.placeLib));
+  erase(target: EraseTarget, level = this.level, only = false): void {
+    if (only && target.kind !== 'edge') throw new Error(`Can't erase a ${target.kind} on one copy alone: only its walls and openings (Make unique for the rest)`);
+    this.run('Erase', this.onCopy(only && target.kind === 'edge' ? [target.edge] : [], level, (doc) => eraseCommand(doc, target, level, this.placeLib)));
   }
 
   /** (v63) A post on a map grid corner (the map bay it is the south-west corner of), or `none` to take one out. */
@@ -888,7 +925,7 @@ export class MapActions {
           ? this.paintClick(s.from as [number, number, number], need(s.at, 'at') as [number, number, number])
           : this.paintTarget(target(), { part: s.part as number | undefined, surface: s.surface as SurfaceSlot | undefined });
         const material = s.material === null ? null : (need(s.material, 'material') as string);
-        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only) or "piece" (across the piece)');
+        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only), "piece" (across the piece) or "finish" (every surface of the map with this finish)');
         const scope = (s.scope ?? 'surface') as PaintScope | PieceScope;
         const did = this.paintOn(t, material === null ? null : { material, tint: (s.tint as string | null | undefined) ?? null }, scope);
         return `${did}${material ? `: ${material}` : ''} ${this.paintRef(t)}`;
@@ -1047,7 +1084,11 @@ export class MapActions {
         if (style !== undefined && !PATH_STYLES.includes(style)) throw new Error(`no path style ${String(style)} (${PATH_STYLES.join(', ')})`);
         const width = s.width === undefined ? undefined : Number(s.width);
         if (width !== undefined && !(width >= 0.5 && width <= 30)) throw new Error('a path is 0.5 to 30 m wide');
-        const p = this.path(this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind));
+        if (s.lay !== undefined && typeof s.lay !== 'boolean') throw new Error(`a path's lay is true or false, not ${String(s.lay)}`);
+        const drawn = this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind);
+        // `lay: false`: the pane's "Lay into the ground" unticked, so that a trodden way leaves the ground beside a thing as it is.
+        if (s.lay === false && this.path(drawn).lay) this.setPath('Lay path on top', drawn, { ...this.path(drawn), lay: false });
+        const p = this.path(drawn);
         const end = (i: number): string => {
           const to = pathEndJoin(this.doc.paths!, p, i);
           return to ? `joined to ${to.on.id}` : 'open';
@@ -1122,6 +1163,15 @@ export class MapActions {
       case 'theme':
         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
         return `theme ${String(s.value)}`;
+      // The Ground theme (Map settings): what every unpainted cell shows; `keep` paints the ground as it shows now first.
+      case 'groundtheme': {
+        const to = need(s.value, 'value') as string;
+        if (!groundThemes.get(to)) throw new Error(`no Ground theme "${to}" (${groundThemes.all().map((g) => g.id).join(', ')})`);
+        const cmd = setGroundThemeCommand(this.doc, to, s.keep === true);
+        if (!cmd) throw new Error(this.doc.terrain ? 'keeping the look needs room for one more ground, and this terrain already uses all of them' : 'the map has no terrain');
+        this.run('Change Ground theme', cmd);
+        return `Ground theme ${to}`;
+      }
       case 'level': {
         const level = Number(need(s.value, 'value'));
         if (!Number.isInteger(level)) throw new Error(`no level ${String(s.value)}`);
@@ -1135,11 +1185,11 @@ export class MapActions {
         return `${s.op} in ${id}`;
       }
       case 'wall':
-        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall');
+        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall', !!s.only);
         return 'walls';
       case 'opening': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner);
+        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner, !!s.only);
         return `opening ${String(s.style)}`;
       }
       case 'door': {
@@ -1159,7 +1209,7 @@ export class MapActions {
         return s.op === 'roofpart' ? 'roof' : 'ceiling';
       }
       case 'erase':
-        this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level));
+        this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level), !!s.only);
         return 'erased';
       case 'post': {
         const [X, Y] = need(s.at, 'at') as [number, number];

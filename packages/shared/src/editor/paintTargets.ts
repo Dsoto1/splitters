@@ -21,6 +21,7 @@ import { paintCommand, type PaintScope } from './operations.ts';
 import { buildingPartDress } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { buildingStuck, dressBuildingCommand, PLINTH_ON_BASEMENT, structureCopies, type BuildingDress } from './buildTool.ts';
+import { dressCopyCommand } from './ownCopy.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -220,7 +221,7 @@ function blocksInScope(doc: MapDocument, origin: Block, scope: PaintScope): Bloc
   const level = (b: Block) => Math.floor((b.position[1] + 0.01) / doc.classicStructure.levelHeight);
   return doc.entities.filter((e): e is Block => {
     if (e.kind !== 'block' || e.glass) return false;
-    if (scope === 'surface') return e.id === origin.id;
+    if (scope === 'surface' || scope === 'finish') return e.id === origin.id;
     if (scope === 'sameType') return e.material === origin.material && (e.tint ?? null) === (origin.tint ?? null);
     if (scope === 'level') return level(e) === level(origin);
     return true;
@@ -264,6 +265,27 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
   return { kind: 'updateSetPieces', before: [target.placement], after: [after] };
 }
 
+/**
+ * The same click on a linked copy of a building, for that copy alone (ownCopy.ts dressCopyCommand): the one part, or its
+ * role across this copy, over what the structure has there. Reset (`style` null) takes this copy's own off, and across the
+ * piece shows its style again; paint all copies have on one part stays (the words say so).
+ */
+export function copyPaintCommand(doc: MapDocument, target: Extract<StructureTarget, { kind: 'part' }>, style: SurfaceStyle | null, pieceScope: PieceScope, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand } | { error: string } {
+  const dress = buildingPartDress(target.def, target.index);
+  const theirs = piecesFor(doc, library).get(target.placement.piece)?.building;
+  if (!dress || !theirs) return { error: 'Not a part of a building' };
+  const covered = (at: readonly string[]) => at.some((a) => theirs.paint?.[a]);
+  let change: BuildingDress;
+  if (pieceScope === 'part') change = { paint: [{ at: dress.addresses, style }] };
+  else {
+    const reach = target.def.parts.flatMap((_, i) => buildingPartDress(target.def, i) ?? []).filter((d) => (dress.role ? d.role === dress.role : !d.role && JSON.stringify(d.paint) === JSON.stringify(dress.paint)));
+    // (Paint of the structure's on a part would hide the copy's Material there: the copy's goes on that part as well.)
+    change = dress.role ? { roles: { [dress.role]: style }, paint: reach.map((d) => ({ at: d.addresses, style: covered(d.addresses) ? style : null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
+  }
+  const r = dressCopyCommand(doc, target.placement.id, change, library);
+  return 'error' in r && !style && covered(dress.addresses) ? { error: 'The paint here is on all the copies: reset it for all of them, or Make unique' } : r;
+}
+
 /** Whether a command changes nothing (a click on a surface already that colour). */
 export const emptyPaint = (cmd: EditCommand): boolean =>
   (cmd.kind === 'updateTiles' || cmd.kind === 'updateEntities' || cmd.kind === 'updateSetPieces') && cmd.before.length === 0;
@@ -281,7 +303,7 @@ export function paintLabel(t: StructureTarget, clear: boolean, scope: PaintScope
   const verb = clear ? 'Reset' : 'Paint';
   if (t.kind === 'block') return `${verb} block${scope === 'surface' ? '' : 's'}`;
   if (t.kind === 'tile') {
-    const scopeLabel: Record<PaintScope, string> = { surface: '', sameType: ' (all of this piece)', level: ' (whole level)', all: ' (whole map)' };
+    const scopeLabel: Record<PaintScope, string> = { surface: '', sameType: ' (all of this piece)', level: ' (whole level)', all: ' (whole map)', finish: '' };
     return `${verb} ${SURFACE_SLOT_LABELS[t.slot].toLowerCase()}${scopeLabel[scope]}`;
   }
   const what = t.slot ? SURFACE_SLOT_LABELS[t.slot].toLowerCase() : 'block';

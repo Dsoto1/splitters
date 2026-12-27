@@ -28,10 +28,10 @@ import {
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   guessRoomType,
+  isBuilding,
   levelName,
   modelBudget,
   moverGroupOf,
-  paintCommand,
   piecesFor,
   replacePropsCommand,
   resolveSurface,
@@ -63,6 +63,7 @@ import {
   type SurfaceStyle,
   type TilePlacement,
 } from '@tiletrigger/shared';
+import { copyCard } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
@@ -173,6 +174,11 @@ export class Inspector {
       this.built = { doc, ws: this.app.modeKey, placed: this.placedKey(doc) };
       return;
     }
+    // A linked copy: whom a change to it goes to, and what it has of its own, over everything that changes it (copyCard.ts).
+    const picked = pieces.length === 1 && tiles.length + entities.length === 0 ? this.app.placementOf(pieces[0]!) : undefined;
+    const pickedDef = picked && this.app.pieceDef(picked.piece);
+    const linked = picked && isBuilding(pickedDef) ? copyCard(this.app, picked, pickedDef) : null;
+    if (linked) el.append(linked);
     // One part of a building picked with Alt-click: what it is and its Delete first (partPick.ts).
     const part = this.app.partPick && pieces.includes(this.app.partPick.placement) ? this.app.partPick : null;
     if (part) el.append(partSection(this.app, part));
@@ -317,11 +323,8 @@ export class Inspector {
     // Structure paint's own "Apply to", shared: a change here is a change there.
     const scope = document.createElement('select');
     scope.id = 'ed-insp-scope';
-    for (const [v, label] of [['surface', 'This surface'], ['sameType', 'Same piece type'], ['level', 'Whole level'], ['all', 'Whole map']] as const) scope.append(new Option(label, v, false, v === this.app.paint.paintScope));
-    scope.addEventListener('change', () => {
-      this.app.paint.paintScope = scope.value as PaintScope;
-      $<HTMLSelectElement>('ed-scope').value = scope.value;
-    });
+    for (const [v, label] of [['surface', 'This surface'], ['sameType', 'Same piece type'], ['level', 'Whole level'], ['all', 'Whole map'], ['finish', 'Every surface with this finish']] as const) scope.append(new Option(label, v, false, v === this.app.paint.paintScope));
+    scope.addEventListener('change', () => this.app.paint.setScope(scope.value as PaintScope));
     el.append(row('Apply to', scope));
     // What this tile shows paint on, no more (a platform has no walls), and what is painted already, so it can be taken off.
     const shown = tileSlots(doc, t);
@@ -576,7 +579,7 @@ export class Inspector {
     tint.value = current?.tint ?? '#ffffff';
     tint.disabled = !current;
     tint.title = 'Tint';
-    const apply = (style: SurfaceStyle | null) => this.app.run(`Paint ${SURFACE_SLOT_LABELS[slot].toLowerCase()}`, paintCommand(this.app.doc, t.id, slot, style, this.app.paint.paintScope));
+    const apply = (style: SurfaceStyle | null) => this.app.paint.paintTile(t, slot, style);
     mat.addEventListener('change', () => apply(mat.value ? { material: mat.value, tint: current?.tint ?? null } : null));
     tint.addEventListener('change', () => current && apply({ material: current.material, tint: tint.value.toLowerCase() }));
     const wrap = document.createElement('div');
