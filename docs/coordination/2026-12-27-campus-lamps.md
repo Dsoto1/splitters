@@ -2,7 +2,7 @@
 
 27 December 2026, lane A, St. Jasper's helper session. CAMPUS-LAMPS in docs/QUEUE.md; the campus's requests 8 (the street lantern in black) and 26 (the glass glows from dusk to dawn), docs/map-briefs/st_johns/MAPMAKER_REQUESTS.md. Order: lane A's lead, 04:35 UTC. Built in-house; nothing bought, downloaded or generated. No old id points at the new pieces yet.
 
-**In short:** three street lamps, each in black and in green, stand exactly where the old packs' lamps stood: same size, same collision, the same cover up to 2.4 m. By day their glass is plain and pale. At dusk it comes on over six seconds, with the city's windows and the outdoor lights, and stays steady until dawn. No map changes in this branch.
+**In short:** three street lamps, each in black and in green, stand exactly where the old packs' lamps stood: same size, same collision, the same cover up to 2.4 m. By day their glass is plain and pale. At dusk it comes on over six seconds, with the city's windows and the outdoor lights, and stays steady until dawn. The pieces and the code change no map; St. Jasper's takes them with step 92 ([its page](../verify/2026-12-26-campus-expansion/LAMPS.md)).
 
 ## 1. The pieces
 
@@ -38,7 +38,7 @@ How it works is in docs/LOOK.md ("Lamps' glass") and docs/CONTENT_PIPELINE.md ("
 
 - **It lights nothing round it.** That stays the job of a light entity in the lantern. St. Jasper's lamps have none today (the held list `draft-lamps.json`), so there the glass shines and the ground stays dark until those lights are placed. They would bring the map to 253 of its 256 lights.
 - **Where the time stands still** it is lit under a night, dusk or space sky and dark under any other.
-- **Reduce flashing.** Nothing blinks: a test plays an hour round dusk and finds no step larger than its share of the six seconds, and no change after. It is the same moment as the outdoor lamps, which the flicker check already has (`dusk`, flow `flashing11`).
+- **Reduce flashing.** Nothing blinks: a test plays an hour round dusk and finds no step larger than its share of the six seconds, and no change after. Filmed on St. Jasper's the glass only ever gets brighter, by at most 0.016 of full brightness in a quarter of a second. It is the same moment as the outdoor lamps, which the flicker check already has (`dusk`, flow `flashing11`).
 - **It costs one material for all lamps**, whatever their paint, also when a lamp's file comes later than the others.
 
 ## 4. The pictures
