@@ -20,6 +20,7 @@ import {
   eraseCommand,
   expandSetPieces,
   LADDER_MAX_STOREYS,
+  levelInTheEarth,
   levelName,
   mapBayAt,
   mapBayCornerAt,
@@ -165,7 +166,11 @@ export class BuildTool {
         // there comes back. (Where the floor is all there, the result is a note and says so: no line of its own here.)
         const inside = (note || !('error' in result)) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
         // How a room on an upper level is carried. (In the Structure Designer everything drawn is one structure.)
-        const carried = this.app.designer.on && doc.setPieces?.length ? 'part of the structure: supports carry it down' : !('error' in result) && result.ownLevel ? 'it stands at its own level, with no supports under it' : 'no building under it: it stands on the ground level, supports carry it down';
+        const carried =
+          this.app.designer.on && doc.setPieces?.length ? 'part of the structure: supports carry it down'
+          : !('error' in result) && result.ownLevel ? 'it stands at its own level, with no supports under it'
+          : levelInTheEarth(doc.terrain, rect, level - 1) ? 'on the hill: it stands on the ground here'
+          : 'no building under it: it stands on the ground level, supports carry it down';
         const join = note
           ? ''
           : inside

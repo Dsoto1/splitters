@@ -20,6 +20,7 @@ import {
   designedStructure,
   designerMap,
   digBasementCommand,
+  dressBuildingCommand,
   expandSetPieces,
   initPhysics,
   loadMap,
@@ -389,5 +390,70 @@ describe('a house drawn from Level −1 up has a basement like a dug one', () =>
     const low = { ...flat, terrain: { ...flat.terrain!, heights: flat.terrain!.heights.map(() => -400) } };
     const slope = { ...flat, terrain: { ...flat.terrain!, heights: flat.terrain!.heights.map((_, i) => ((i % flat.terrain!.cols) * flat.terrain!.spacing + flat.terrain!.origin[0] < 12 ? -400 : 0)) } };
     for (const doc of [up(low), up(slope)]) expect(only(run(doc, plinthCommand(doc, only(doc).placement.id, 1))).def.building.plinth).toBe(1);
+  });
+});
+
+/** (A house drawn on a hill, on an upper level, counts its storeys from Ground: it went up with nothing under it and no steps.) */
+describe('a house on a hill takes a plinth like one on Ground', () => {
+  /** The hall of the tests above on `level`, on ground that lies 15 cm under it. */
+  const onHill = (level: number): MapDocument => {
+    const flat = blank();
+    const doc = { ...flat, terrain: { ...flat.terrain!, heights: flat.terrain!.heights.map(() => level * 400) } };
+    const room = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 5, y1: 5 }, level));
+    return run(room, openingCommand(room, { bay: [3, 2], side: 'S' }, level, 'door'));
+  };
+  /** What the map's set pieces are made of, `down` metres lower. */
+  const boxes = (doc: MapDocument, down = 0) =>
+    buildMapGeometry(played(doc))
+      .filter((b) => b.sourceId.startsWith('sp_'))
+      .map((b) => `${b.kind}:${[b.min[0], b.min[1] - down, b.min[2], b.max[0], b.max[1] - down, b.max[2]].map((v) => (Math.round(v * 1000) / 1000 + 0).toFixed(3)).join()}`)
+      .sort();
+
+  it('the base under it and steps at its door, in the same place, still the map’s own building; undone and taken away', () => {
+    const [low, high] = [onHill(0), onHill(1)];
+    const up = run(high, plinthCommand(high, only(high).placement.id, 1));
+    expect(boxes(up, 4)).toEqual(boxes(run(low, plinthCommand(low, only(low).placement.id, 1))));
+    // A room drawn against it joins it, as on Ground.
+    const more = run(up, roomCommand(up, { x0: 6, y0: 2, x1: 7, y1: 5 }, 1));
+    expect(buildingsOn(more).length).toBe(1);
+    expect(only(more).def.building.plinth).toBe(1);
+    // One step back: as it was drawn. And without the plinth the same house on the hill.
+    const h = new EditHistory(high);
+    h.execute('Building plinth', ok(plinthCommand(high, only(high).placement.id, 1)).command);
+    h.undo();
+    expect(serializeMap(h.doc)).toBe(serializeMap(high));
+    expect(boxes(run(up, plinthCommand(up, only(up).placement.id, null)), 4)).toEqual(boxes(low));
+  });
+
+  it('its paint, and what stands in it, go along; what stands on the hill beside it stays', () => {
+    const plain = onHill(1);
+    // (The bay of its north wall, by its storey and its place in the building's frame.)
+    const red = { material: 'core.brick_red', tint: null };
+    const painted = run(plain, dressBuildingCommand(plain, only(plain).placement.id, { paint: [{ at: ['1:wall:h2,4'], style: red }] }));
+    const lamp = (id: string, x: number, y: number, z: number) => MapEntity.parse({ id, kind: 'light', position: [x, y, z], color: '#ffffff' });
+    const doc: MapDocument = { ...painted, entities: [...painted.entities, lamp('inside', 10, 5, 10), lamp('outside', 3, 4, 10)] };
+    const up = run(doc, plinthCommand(doc, only(doc).placement.id, 0.5));
+    expect(only(up).def.building.paint).toEqual({ '0:wall:h2,4': red });
+    expect(up.entities.filter((e) => e.kind === 'light').map((e) => e.position[1])).toEqual([5.5, 4]);
+  });
+
+  it('joined to one on a plinth, both stand on it', () => {
+    let doc = onHill(1);
+    const first = only(doc).placement.id;
+    doc = run(doc, roomCommand(doc, { x0: 10, y0: 2, x1: 13, y1: 5 }, 1));
+    const second = buildingsOn(doc).find((b) => b.placement.id !== first)!.placement.id;
+    for (const [plinthed, other] of [[first, second], [second, first]] as const) {
+      const up = run(doc, plinthCommand(doc, plinthed, 0.5));
+      const joined = run(up, roomCommand(up, { x0: 6, y0: 2, x1: 9, y1: 5 }, 1));
+      expect(buildingsOn(joined).length, `${plinthed} ${other}`).toBe(1);
+      const b = only(joined);
+      expect([b.def.building.plinth, structureDatum(b.placement), b.def.building.storeys.map((s) => s.z)]).toEqual([0.5, 4.5, [0]]);
+    }
+  });
+
+  it('one on posts over open ground goes up on longer posts as before', () => {
+    const doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 5, y1: 5 }, 1));
+    const up = only(run(doc, plinthCommand(doc, only(doc).placement.id, 1)));
+    expect([up.placement.z, up.placement.lift, up.def.building.storeys.map((s) => s.z)]).toEqual([0, 1, [1]]);
   });
 });

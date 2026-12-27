@@ -26,6 +26,11 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the three-floor Stair End Bay can have a double oak door under a round arch in its lobby, and the Stone Portal a gable on two piers with iron lanterns.
 - The menu is there sooner on a first visit: its loading screen waits for what Home shows, no longer for the 3D scene behind it or everyone's portraits.
 - The menu opens on a connection that goes quiet as it loads: files that only Characters and the Armory show no longer keep it away.
+- Fixed: MapMaker: Erase on a door or window in a wall inside a building puts the wall back; it took the wall out with it. A second Erase takes the wall.
+- MapMaker: Erase, a wall, no wall or another opening put on the right half of a wide window or arch changes it, as on its left half; before, nothing happened, and a gap could come out there later.
+- MapMaker's Problems list reads the front door of a house on a hill as well: one that lies under the earth, or too high to walk in at.
+- MapMaker: a house built on a hill gets its base and its steps with a Plinth; before, it went up with nothing under it and nobody could walk in.
+- MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house. While it is drawn, the card says that it stands on the ground there.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
 - Characters: your character comes as soon as a connection that was away is back; until now the stage could stay empty until you picked another one.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.

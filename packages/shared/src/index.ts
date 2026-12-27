@@ -206,6 +206,7 @@ export * from './editor/measure.ts';
 export * from './editor/pathEdit.ts';
 export * from './editor/entityRows.ts';
 export * from './editor/groundFit.ts';
+export { levelInTheEarth } from './editor/groundFloor.ts';
 export * from './editor/propRandom.ts';
 export * from './editor/turnRing.ts';
 export * from './editor/transform.ts';
