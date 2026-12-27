@@ -5265,6 +5265,21 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     ],
   },
   {
+    id: 'setpiece.roof_lookout',
+    displayName: 'Roof Lookout (three steps, pointed arches)',
+    family: 'campus_roof',
+    category: 'Towers',
+    blurb: 'A stone screen for the edge of a flat roof, with a tower behind it: three steps up to a shallow platform, three pointed arches between stepped buttresses, a shield in the middle, a low battlement at the front corners.',
+    packs: ['collegiate', 'gothic'],
+    footprint: { cells: [[0, 0]], levels: [0, 1] },
+    mirror: 'free',
+    ports: [
+    ],
+    parts: [
+      { kind: 'tile', tile: 'gothic.roof_lookout', x: 0, y: 0, z: 1, rotation: 0, surfaces: { floor: { role: 'paving' }, walls: { role: 'stone' }, solids: { material: 'core.collegiate_trim', tint: '#b5b1a6' }, underside: { role: 'paving' }, trim: { role: 'trim' }, metal: { material: 'core.stone_trim', tint: '#7a58c4' } } },
+    ],
+  },
+  {
     id: 'setpiece.carriageway_1',
     displayName: 'Carriageway',
     family: 'carriageway',

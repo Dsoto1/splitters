@@ -137,6 +137,8 @@ const OPEN_SIDED = [
   // The serving bay and the kitchen (setPiecesAcademy.test.ts, "a mess hall's kit"): bays of the same hall.
   'setpiece.refectory_kitchen',
   'setpiece.refectory_servery',
+  // The Roof Lookout (setPieceRoofLookout.test.ts walks it): a platform on a flat roof, open on three sides.
+  'setpiece.roof_lookout',
   'setpiece.sea_wall',
   'setpiece.sea_wall_breach',
   'setpiece.shop_unit',

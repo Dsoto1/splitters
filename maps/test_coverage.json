@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_dibj3p3mguywyg2w",
-      "revision": 87,
-      "contentHash": "sha256:55499afb937dc9968fe4069b11c7b8ded70b0ac11ffd27e2abd29c43f21b695f",
+      "versionId": "v_b2t4lc5ehorfudte",
+      "revision": 88,
+      "contentHash": "sha256:73b3aeae1c910918787659d5015fb01578f5b68b2311015db40cb0107abdbf40",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-26T00:45:15.797Z"
+      "releasedAt": "2026-12-27T18:20:23.631Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -8043,6 +8043,15 @@
       "x": 4,
       "y": 3,
       "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_1wzvjxi09b",
+      "piece": "setpiece.roof_lookout",
+      "x": 18,
+      "y": -23,
+      "z": 1,
       "rotation": 0,
       "mirror": false
     }
