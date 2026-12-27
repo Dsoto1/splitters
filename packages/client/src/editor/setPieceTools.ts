@@ -88,6 +88,7 @@ import {
   bakeGroundCommand,
   copyRowText,
   groundCommand,
+  makeUniqueCommand,
   isStructureCopy,
   placeStructureCommand,
   rotateXZ,
@@ -120,7 +121,7 @@ import {
   type WorldBox
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
-import { $, button, h2, idLine, numberInput, row, small, text } from './editorDom.ts';
+import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
 import { PIECE_PART_KINDS, ROLE_LABELS, rolesUsed } from './editorParts.ts';
 import { definitionEditRows } from './setPieceDefEdit.ts';
 import { type PieceOutline } from './editorView.ts';
@@ -991,7 +992,7 @@ export class SetPieceTools {
   /**
    * A structure copy's rows (sections 4 to 6): ⛓ Linked · N copies and its revision, the copies (each a click selects
    * it), its placing and ground (each change one undo step), Bake into the ground, the ground-through-floor issue with
-   * its fixes, Edit in place, and phase 4's per-copy buttons, disabled until then.
+   * its fixes, Edit in place, Make unique, and phase 4's Only this copy, disabled until then.
    */
   structureRows(el: HTMLElement, p: SetPiecePlacement, def: SetPieceDefinition & { building: BuildingData }): void {
     const rows = structureCopyRows(this.app.doc, def.id);
@@ -1057,16 +1058,26 @@ export class SetPieceTools {
       u.title = `Your library has ${def.displayName} rev ${up} (this map: rev ${def.building.rev ?? 0}): every copy here takes it`;
       el.append(u);
     }
-    const later = document.createElement('div');
-    later.className = 'buttons';
-    for (const [id, text] of [['ed-struct-unique', 'Make unique'], ['ed-struct-only', 'Only this copy']] as const) {
-      const b = button(text, () => {});
-      b.id = id;
-      b.disabled = true;
-      b.title = 'Phase 4: one copy different from the rest';
-      later.append(b);
-    }
-    el.append(later, small(`A change to one copy only comes with phase 4: every edit changes all ${rows.length} cop${rows.length === 1 ? 'y' : 'ies'}.`));
+    if (rows.length === 1) return void el.append(small('The only copy: a change to it changes nothing else.'));
+    const apart = document.createElement('div');
+    apart.className = 'buttons';
+    const unique = button('Make unique', () => this.makeUnique(p.id));
+    unique.id = 'ed-struct-unique';
+    unique.title = `A structure of its own for this copy, with what it holds of its own: from then on a change to it changes nothing else. It stays where it is, and the other ${plural(rows.length - 1, 'copy stays', 'copies stay')} linked`;
+    const only = button('Only this copy', () => {});
+    only.id = 'ed-struct-only';
+    only.disabled = true;
+    only.title = 'Phase 4: one copy different from the rest, and still linked';
+    apart.append(unique, only);
+    el.append(apart, small(`Every edit changes all ${rows.length} copies. Make unique cuts this one loose.`));
+  }
+
+  /** "Make unique" on a linked copy's card (structures.ts makeUniqueCommand). Edited in place just now, it goes on being edited: the structure is another one. */
+  makeUnique(id: string): void {
+    const was = this.app.pieceDef(this.app.doc.setPieces?.find((p) => p.id === id)?.piece ?? '')?.displayName;
+    const r = makeUniqueCommand(this.app.doc, id, this.app.placeLib, this.myPieces.keys());
+    if (!this.app.run('Make unique', 'error' in r ? r : r.command) || 'error' in r) return;
+    this.app.toast(`This copy is ${r.def.displayName} now, a structure of its own; ${plural(r.linked, 'copy of', 'copies of')} ${was} ${r.linked === 1 ? 'is' : 'are'} as before`);
   }
 
   /** Add set pieces from a file (Import): each checked first; one naming tiles, props or materials the game hasn't got is refused. */

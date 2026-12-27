@@ -550,6 +550,10 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   shipped piece without a tile (a porch, a bandstand, a corner tower) takes `"free"`, the Height (m) on its card; one with
   rooms or stairs has neither: its tiles would stay behind.
 
+- `unique`: Make unique on a linked copy, named by `id` or `find` (where several copies of one piece stand, `at` says which):
+  it gets a structure of its own, and the steps after it for that copy change it alone (docs/STRUCTURE_DESIGNER.md 6). The only
+  copy of a structure, and a map with 64 set pieces of its own, are refused.
+
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;
 and a map with painted and left-out parts written headless came back the same from Save and Open.

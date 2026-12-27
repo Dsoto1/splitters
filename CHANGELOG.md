@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Make unique on a linked copy's card gives that copy a structure of its own, with its own style and paint, so a change to it leaves the other copies alone.
 - MapMaker: a prop in a set piece of your own can be replaced in every copy at once (the piece's card, Props in it). There and in Replace all, the size Fit inside makes the new prop nowhere larger than the old one.
 - The wooden beams of the jungle kit look like dark weathered wood: over the Overgrown Ruins and under the ceilings of the Beamed Colonnade and the Carved Temple. They came out black.
 - MapMaker: a tile's card offers paint only for the surfaces the tile shows; before, most tiles listed walls, pillars or trim they don't have, and a stairwell's rails were missing.
