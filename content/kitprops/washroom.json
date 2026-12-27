@@ -25,7 +25,7 @@
       "variants": [
         { "index": 0, "name": "white", "seed": 64101, "look": { "china": "#e9e7e0", "seat": "#efede7", "metal": "#b9bec3" } },
         { "index": 1, "name": "ivory", "seed": 64102, "look": { "china": "#e2d8bd", "seat": "#6f4526", "metal": "#b39a5c" } },
-        { "index": 2, "name": "steel", "seed": 64103, "look": { "china": "#a9afb3", "seat": "#8f969b", "metal": "#c3c8cc" } }
+        { "index": 2, "name": "steel", "seed": 64103, "look": { "china": "#abadac", "seat": "#929493", "metal": "#c3c8cc" } }
       ]
     },
     {
@@ -52,7 +52,7 @@
       "variants": [
         { "index": 0, "name": "white", "seed": 64111, "look": { "china": "#e9e7e0", "seat": "#2b2c2e", "metal": "#b9bec3" } },
         { "index": 1, "name": "ivory", "seed": 64112, "look": { "china": "#e2d8bd", "seat": "#e6ddc4", "metal": "#b39a5c" } },
-        { "index": 2, "name": "steel", "seed": 64113, "look": { "china": "#a9afb3", "seat": "#8f969b", "metal": "#c3c8cc" } }
+        { "index": 2, "name": "steel", "seed": 64113, "look": { "china": "#abadac", "seat": "#929493", "metal": "#c3c8cc" } }
       ]
     },
     {
@@ -81,7 +81,7 @@
       "variants": [
         { "index": 0, "name": "white", "seed": 64121, "look": { "china": "#e9e7e0", "metal": "#b9bec3" } },
         { "index": 1, "name": "ivory", "seed": 64122, "look": { "china": "#e2d8bd", "metal": "#b39a5c" } },
-        { "index": 2, "name": "steel", "seed": 64123, "look": { "china": "#a9afb3", "metal": "#c3c8cc" } }
+        { "index": 2, "name": "steel", "seed": 64123, "look": { "china": "#abadac", "metal": "#c3c8cc" } }
       ]
     },
     {
@@ -106,7 +106,7 @@
       "variants": [
         { "index": 0, "name": "white", "seed": 64131, "look": { "tray": "#e6e4dd", "screen": "#dfe1dd", "curtain": "#c9d6da", "metal": "#b9bec3" } },
         { "index": 1, "name": "green", "seed": 64132, "look": { "tray": "#e2d8bd", "screen": "#7f9a83", "curtain": "#ece8da", "metal": "#b39a5c" } },
-        { "index": 2, "name": "steel", "seed": 64133, "look": { "tray": "#a9afb3", "screen": "#8f969b", "curtain": "#6f7c86", "metal": "#c3c8cc" } }
+        { "index": 2, "name": "steel", "seed": 64133, "look": { "tray": "#abadac", "screen": "#929493", "curtain": "#747c80", "metal": "#c3c8cc" } }
       ]
     },
     {

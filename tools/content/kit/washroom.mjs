@@ -281,7 +281,10 @@ export function sinkUnitMesh(seed, size, g, look, level) {
       quadN(m, at(o[k], ty), at(o[l], ty), at(q[l], ty), at(q[k], ty), [0, 1, 0], (p) => worktop(p, 1.04));
       quadN(m, at(q[k], ty), at(q[l], ty), at(e[l], ty + 0.003), at(e[k], ty + 0.003), [0, 1, 0], scale3(steelC, 1.12));
       const mid = [(e[k][0] + e[l][0]) / 2, (e[k][1] + e[l][1]) / 2 - (b0 + b1) / 2];
-      quadN(m, at(e[k], ty + 0.003), at(e[l], ty + 0.003), low(e[l], 0.9, deep + 0.025), low(e[k], 0.9, deep + 0.025), [-mid[0], 0.02, -mid[1]], steel);
+      // (Each wall runs on 2 cm past its corners, behind the next one: no light between them.)
+      const run = [Math.sign(e[l][0] - e[k][0]) * 0.02, Math.sign(e[l][1] - e[k][1]) * 0.02];
+      const [from, to] = [[e[k][0] - run[0], e[k][1] - run[1]], [e[l][0] + run[0], e[l][1] + run[1]]];
+      quadN(m, at(from, ty - 0.001), at(to, ty - 0.001), low(to, 0.9, deep + 0.025), low(from, 0.9, deep + 0.025), [-mid[0], 0.02, -mid[1]], steel);
     }
     const floor = e.map((q) => low(q, 0.99, deep));
     quadN(m, floor[0], floor[1], floor[2], floor[3], [0, 1, 0], (p) => scale3(steelC, 0.8));
