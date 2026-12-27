@@ -5207,7 +5207,7 @@ export class Match {
       const k = reach(to);
       if (k === null || !this.physics.lineOfSight(eye, at)) continue;
       const braced = this.blastOnShield(c, eye);
-      this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
+      if (!this.spared(c, shooter)) this.throwBy(c, scale(away(to, k), braced ? BRACED_PUSH : 1));
       if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
     }
     for (const p of this.projectiles) {
@@ -5290,9 +5290,9 @@ export class Match {
         const victim = this.actor(hit)!;
         this.damage(victim, def.damage, shooter, def.id, false, blocked);
         // (A swing on a shield barely rocks them; a bash's shove still shoves.)
-        this.stagger(victim, this.powerOf(def.id), viewDirection(shooter.yaw, 0), blocked ? this.shieldKeep(victim) : 1);
+        this.stagger(victim, shooter, this.powerOf(def.id), viewDirection(shooter.yaw, 0), blocked ? this.shieldKeep(victim) : 1);
         // Heavy melee (the battle axe) shoves the target along the swing.
-        if (def.knockback && victim.alive) this.push(victim, viewDirection(shooter.yaw, 0), def.knockback);
+        if (def.knockback && victim.alive && !this.spared(victim, shooter)) this.push(victim, viewDirection(shooter.yaw, 0), def.knockback);
       }
       else if (body !== null && !this.damageMountBody(body, this.boosted(shooter, def.damage), shooter, 'melee')) this.scenario.damageBody(body, this.boosted(shooter, def.damage), shooter.slot);
       return;
@@ -5361,8 +5361,8 @@ export class Match {
       const shielded = zone === SHIELD_ZONE;
       this.damage(victim, def.damage * zoneK * falloffAt(falloff, dist) * keep, shooter, def.id, zone === 1 && headshotsCount(this.combat), shielded);
       if (def.status) this.applyStatus(victim, def.status, shooter, def.id);
-      this.stagger(victim, this.powerOf(def.id), dir, (falloffAt(falloff, dist) * keep * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.pellets));
-      if (def.knockback) this.push(victim, dir, def.knockback);
+      this.stagger(victim, shooter, this.powerOf(def.id), dir, (falloffAt(falloff, dist) * keep * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.pellets));
+      if (def.knockback && !this.spared(victim, shooter)) this.push(victim, dir, def.knockback);
     }
     for (const b of bodies) {
       this.noteTargetHit(shooter, b.handle, this.boosted(shooter, def.damage) * falloffAt(falloff, b.dist), b.at, gp);
@@ -5391,7 +5391,7 @@ export class Match {
     const disc = p.spec.disc!;
     const owner = this.shooterHere(p);
     // Just spawned: the disc glances off.
-    if (this.tick - (victim.spawnedAt ?? -Infinity) < DISC_SPAWN_GUARD_SECONDS * TICK_RATE) return;
+    if (this.tick - (victim.spawnedAt ?? -Infinity) < DISC_SPAWN_GUARD_SECONDS * TICK_RATE || this.spared(victim, this.firedBy(p))) return;
     if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
@@ -5430,13 +5430,13 @@ export class Match {
 
   /**
    * Overdrive: an enemy you run into is knocked back and up for a little damage (once a second each); a fall soon
-   * after is your kill, as for a disc's knock. Nobody in Overdrive themselves, in a vehicle, or just spawned.
+   * after is your kill, as for a disc's knock. Nobody in Overdrive themselves, in a vehicle, or under spawn protection.
    */
   private overdriveBump(c: Combatant): void {
     const p = c.move.pos;
     const reach = PLAYER.radius * c.size;
     for (const o of this.actors()) {
-      if (o === c || !o.alive || o.mount || o.power.overdrive > 0 || !this.hostile(c, o)) continue;
+      if (o === c || !o.alive || o.mount || o.power.overdrive > 0 || !this.hostile(c, o) || this.spared(o, c)) continue;
       if (this.tick - o.bumpedAt < OVERDRIVE_KNOCK_EVERY_TICKS) continue;
       const q = o.move.pos;
       const dx = q.x - p.x;
@@ -5491,7 +5491,7 @@ export class Match {
 
   /** Put a status effect on a player (kill credit for its damage goes to `by`). */
   private applyStatus(c: Combatant, st: StatusHit, by: Combatant | null, weapon: string, shot = this.tick): void {
-    if (!c.alive || (by && by !== c && !this.canHurt(by, c))) return;
+    if (!c.alive || (by && by !== c && !this.canHurt(by, c)) || this.spared(c, by)) return;
     const ticks = Math.round(st.seconds * TICK_RATE);
     if (st.kind === 'burn') c.burnTicks = Math.max(c.burnTicks, ticks);
     else if (st.kind === 'poison') c.poisonTicks = Math.max(c.poisonTicks, ticks);
@@ -5641,8 +5641,8 @@ export class Match {
    * Stays on the ground (no lift), so the ground's grip takes the shove back off quickly; someone in the air takes
    * IMPACT.airShove times as much, and keeps it until they land.
    */
-  private stagger(victim: Combatant, power: number, dir: Vec3, share: number): void {
-    if (!victim.alive || victim.mount || victim.invulnerable || victim.power.overdrive > 0) return;
+  private stagger(victim: Combatant, by: Combatant | null, power: number, dir: Vec3, share: number): void {
+    if (this.spared(victim, by) || !victim.alive || victim.mount || victim.invulnerable || victim.power.overdrive > 0) return;
     const shove = hitImpact(victim.impact, power, share) * (victim.move.grounded ? 1 : IMPACT.airShove);
     if (shove <= 0) return;
     const h = hypot(dir.x, dir.z);
@@ -5701,8 +5701,8 @@ export class Match {
       const victim = this.actor(hit)!;
       const dir = viewDirection(c.yaw, 0);
       this.damage(victim, s.damage, c, s.id, false, blocked);
-      this.stagger(victim, s.stopping, dir, blocked ? this.shieldKeep(victim) : 1);
-      if (s.shove && victim.alive && !victim.mount) this.push(victim, dir, s.shove);
+      this.stagger(victim, c, s.stopping, dir, blocked ? this.shieldKeep(victim) : 1);
+      if (s.shove && victim.alive && !victim.mount && !this.spared(victim, c)) this.push(victim, dir, s.shove);
     } else if (body !== null && !this.damageMountBody(body, this.boosted(c, s.damage), c, 'melee')) this.scenario.damageBody(body, this.boosted(c, s.damage), c.slot);
   }
 
@@ -6638,8 +6638,8 @@ export class Match {
     const shielded = end.zone === SHIELD_ZONE;
     this.damage(victim, end.damage, shooter, def.id, end.zone === 1 && headshotsCount(this.combat), shielded);
     if (def.status) this.applyStatus(victim, def.status, shooter, def.id);
-    this.stagger(victim, this.powerOf(def.id), end.dir, (end.damage * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.damage * Math.max(1, def.pellets)));
-    if (def.knockback) this.push(victim, end.dir, def.knockback * (end.damage / Math.max(1, def.damage)));
+    this.stagger(victim, shooter, this.powerOf(def.id), end.dir, (end.damage * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.damage * Math.max(1, def.pellets)));
+    if (def.knockback && !this.spared(victim, shooter)) this.push(victim, end.dir, def.knockback * (end.damage / Math.max(1, def.damage)));
   }
 
   /** A lying spear or disc goes to the first living player close by who has a throw of it to spare. */
@@ -8367,7 +8367,7 @@ export class Match {
       // Teammates only with friendly fire on (canHurt): then it is a team kill like any other.
       if (driver && driver !== c && !this.canHurt(driver, c)) continue;
       m.runOver.set(c.slot, this.tick + 30);
-      this.push(c, { x: dir.x + (lx >= 0 ? 1 : -1) * Math.cos(m.yaw) * 0.6, y: 0.4, z: dir.z - (lx >= 0 ? 1 : -1) * Math.sin(m.yaw) * 0.6 }, Math.abs(m.speed) * 0.8);
+      if (!this.spared(c, driver)) this.push(c, { x: dir.x + (lx >= 0 ? 1 : -1) * Math.cos(m.yaw) * 0.6, y: 0.4, z: dir.z - (lx >= 0 ? 1 : -1) * Math.sin(m.yaw) * 0.6 }, Math.abs(m.speed) * 0.8);
       this.damage(c, Math.abs(m.speed) * 5, driver, 'core.roadkill');
       this.pendingEvents.push({ e: 'crash', p: tuple(chest(c.move.pos)), n: Math.min(1, Math.abs(m.speed) / 40) });
     }
@@ -8835,7 +8835,7 @@ export class Match {
       let dmg = damage + (edge - damage) * (d / radius);
       if (owner && c === owner) dmg *= selfScale;
       // Knockback throws everyone up and out (you too: rocket and disc jumps), friends included; damage() decides who is hurt (teammates only with friendly fire on).
-      if (knockback && !c.mount) this.throwBy(c, blastThrow(d > 0.01 ? scale(sub(target, at), 1 / d) : { x: 0, y: 1, z: 0 }, d, radius, knockback, c === owner));
+      if (knockback && !c.mount && !this.spared(c, owner)) this.throwBy(c, blastThrow(d > 0.01 ? scale(sub(target, at), 1 / d) : { x: 0, y: 1, z: 0 }, d, radius, knockback, c === owner));
       // A blast in front of a worn shield's face (within its arc) is blocked as a round would be, and wears it hardest.
       if (dmg > 0) this.damage(c, dmg, owner, weapon, false, this.blastOnShield(c, at), at);
       if (status && c.alive) this.applyStatus(c, status, owner, weapon);
@@ -9727,6 +9727,14 @@ export class Match {
   /** Under spawn protection now (sim/spawns.ts spawnProtection): nobody else's damage gets through. */
   shielded(c: Combatant): boolean {
     return c.alive && this.tick < (c.shieldUntil ?? 0);
+  }
+
+  /**
+   * Whether spawn protection keeps what `by`'s hit brings besides damage off `c` (owner, 2026-12-27): an enemy's shoves
+   * (their vehicle's and their Overdrive's too), freeze, slow, burn and poison. Not their own (rocket jumps), a teammate's or the surroundings' (`by` null).
+   */
+  private spared(c: Combatant, by: Combatant | null): boolean {
+    return !!by && by !== c && this.shielded(c) && this.hostile(by, c);
   }
 
   /** Spawn points used lately (tick), for the recent-use penalty. */

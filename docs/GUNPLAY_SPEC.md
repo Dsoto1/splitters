@@ -1608,7 +1608,7 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
 | Head | the ticks with an amber chevron over them |
 | Armour | four blue corner brackets |
 | Armour break | the brackets part outward (0.42 s) |
-| Shield, spawn protection | a gold ring |
+| Shield, spawn protection, Overdrive | a gold ring |
 | Kill | a larger red X that goes outward as it fades (0.38 s; a little larger and longer for kills in a row) |
 
 - **A kill never hides the next hit.** The X is an element of its own (`#killmarker`) under the hit's (`#hitmarker`): a
@@ -1622,16 +1622,16 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
 - **Reduce flashing:** nothing pops, the X fades where it is, the brackets ease in and out where they are. The flicker
   check has the marks in rapid fire, 15 hits a second (`hitmarks`, `hitsplit`; docs/LOOK.md).
 - **A hit under spawn protection looks like one on a raised shield** (2026-12-27; `game/hitLook.ts`, by `hitKind.ts`'s
-<<<<<<< 2878b8152c5e92f3996196d5ad342d05f97e198f
   rule): the strike's sparks and no blood, for rounds, projectile landings and blades, in every view of a split screen.
-  Decided as the message is read, not as the round lands. The sound goes with it (below); the flinch and the shove
-  are as they were.
-=======
-  rule): no blood, and the strike's sparks for rounds and projectile landings (a blade sparks on neither), in every view
-  of a split screen.
-  Decided as the message is read, not as the round lands. The flesh sound, the flinch and the shove are as they were.
->>>>>>> 1fdc1183f9
-- Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`, `hitLook.test.ts`, `hitLookInFlight.test.ts`.
+  Decided as the message is read, not as the round lands. The sound goes with it (below); the flinch is as it was.
+- **Spawn protection keeps an enemy's hit off altogether** (owner, 2026-12-27; `Match.spared`): no shove (stopping power,
+  knockback, blasts, the Repulsion Cannon, a kick, Disc Arena's disc, an enemy's
+  vehicle, their Overdrive's bump), freeze, chill, slow, burn or poison. As before: one's
+  own blast, a teammate's, the surroundings', how long it lasts and what ends it, and what else an enemy can do (the
+  harpoon's reel, a singularity's pull, the Inverter's lift, foam).
+- **Overdrive** takes no damage either: a hit on it shows the ring (`hitMarks.ts` `blockedSlots`); its sound and look are a body's.
+- Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`, `hitLook.test.ts`, `hitLookInFlight.test.ts`,
+  `hitSounds.test.ts`; the match: `packages/shared/test/spawnProtectionRule.test.ts`.
 
 **What everyone near hears** of a hit follows the same rule (`SessionAudio.strikeShield`): the face of a raised shield
 gives its plate or hide, and somebody under spawn protection (you too) a field's short crackle (`impact.energy`, 3 to
