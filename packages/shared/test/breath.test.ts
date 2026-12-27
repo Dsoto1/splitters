@@ -18,7 +18,7 @@ function pool(deep: number): Any {
   doc.entities.push({ id: 'pool', kind: 'water', position: [0, 0, 0], size: [40, deep, 40], liquid: 'water' } as MapDocument['entities'][number]);
   const r = loadMap(doc);
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
-  return new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, warmupSeconds: 0 }, 1);
+  return new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 1);
 }
 
 /** Seconds of air used up by a body that stands for five seconds in water `deep` metres deep, holding `buttons`. */
