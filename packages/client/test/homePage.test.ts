@@ -288,6 +288,19 @@ describe('who plays, the match one press away, what is said once', () => {
     expect(acts.signIn).toHaveBeenCalledTimes(1);
   });
 
+  it('a painting that doesn’t come: no name over the empty ground, and it is asked for again the next time Home is drawn', () => {
+    open();
+    const first = $('.h-art img');
+    expect(words($('.h-star'))).toBe('FeaturedBalam Nightclaw');
+    open();
+    expect($('.h-art img') === first).toBe(true);
+    first.dispatch('error');
+    expect(body.querySelector('.h-star')).toBeNull();
+    open();
+    expect($('.h-art img') === first).toBe(false);
+    expect(words($('.h-star'))).toBe('FeaturedBalam Nightclaw');
+  });
+
   it('a first visit: the tutorial or not now, and then the painting’s name again', () => {
     open({ note: { label: 'New here?', text: 'New here? A short tutorial.', offer: { start: acts.tutorial, later: acts.later }, close: acts.closed } });
     expect(shown!.root.classList.contains('first-visit')).toBe(true);
