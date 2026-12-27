@@ -1625,6 +1625,7 @@ They are told apart by shape, with a dark edge for bright walls, and leave the a
   like flesh in the world. The mark and the ping ask who is protected (`hitKind.ts` `tookByShield`); the blood
   (`view.ts`, where a shot lands) and the body sounds (`SessionAudio.event`) ask only whether the round met a raised
   shield (`SHIELD_ZONE`), and a protected body reports the ordinary zone.
+  Where, for whom, and a cure: docs/coordination/2026-12-27-hit-marks/spawn-protection.md.
 - Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`.
 
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
