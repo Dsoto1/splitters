@@ -435,7 +435,8 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 
 **A painting for another look:** its hand-off as a pack, its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>`
 (its head says where they are; a look whose painting isn't in the folder keeps its pictures) and the content build. The figure, the words and the ten-across list follow by
-themselves; the test asks for each file, its size and its look, and for where its face begins (`charSelectGrid.test.ts`).
+themselves; the tests ask for each file, its size and its look, and that the list ends left of where its face begins (`from` in the manifest; `charSelectGrid.test.ts`).
+A look with `held` in the manifest waits: it says why, and its character is shown as one without a painting.
 
 **Ziggy's eleven (27 Dec 2026)** came that way: Pilot Ziggy, the family's one tile in the list, and ten variants with a painting each. A variant's painting and figure
 are fetched ahead when the pointer or the focus rests on its name, as with the tiles, so that going from one to the next shows it at once.

@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_ART } from '../../../packages/client/src/frontend/design/characterArt.generated.ts';
-import { BOXES, QUALITY, artProblems, cropOf, fileOf, makePictures, renderTable } from '../character-art.mjs';
+import { SHIPPED_PORTRAITS } from '../../../packages/client/src/frontend/portraitIndex.ts';
+import { BOXES, QUALITY, artProblems, cropOf, fileOf, makePictures, renderTable, shown } from '../character-art.mjs';
 import { readManifests } from '../character-manifests.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -15,16 +16,26 @@ const PUBLIC = join(ROOT, 'packages/client/public');
 const read = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 const manifest = read('content/character-art.json');
 const lock = read('content/character-art.lock.json');
-const looks = Object.keys(manifest.looks);
+const looks = Object.keys(shown(manifest).looks);
+const held = Object.entries(manifest.looks).filter(([, art]) => art.held);
 const hash = (data) => createHash('sha256').update(data).digest('hex');
 
 describe('the painted characters', () => {
   it('are characters in play, each with a backdrop and a tile of the painting the owner chose', () => {
-    // (By hand-off: Balam, left of the first five; Ziggy and his ten variants; everyone else, the other four's second versions among them.)
+    // (By hand-off: Balam, left of the first five; Ziggy and his ten variants; everyone else, the other four's second versions among them; nine wait for the owner's yes.)
     expect(Object.keys(manifest.packs).map((pack) => looks.filter((l) => manifest.looks[l].pack === pack).length)).toEqual([1, 11, 32]);
     expect(artProblems(manifest, lock, readManifests())).toEqual([]);
     expect(Object.keys(CHARACTER_ART).sort()).toEqual([...looks].sort());
     expect(readFileSync(join(ROOT, 'packages/client/src/frontend/design/characterArt.generated.ts'), 'utf8')).toBe(renderTable(manifest, lock));
+  });
+
+  it('that are held back say why, and keep their portrait', () => {
+    expect(held).toHaveLength(9);
+    for (const [look, art] of held) {
+      expect(art.held, look).toMatch(/\w{3,} \w+/);
+      expect(SHIPPED_PORTRAITS[look], look).toBeDefined();
+      expect([CHARACTER_ART[look], ...['backdrop', 'tile'].map((kind) => existsSync(join(PUBLIC, fileOf(look, kind))))], look).toEqual([undefined, false, false]);
+    }
   });
 
   it('ship as small pictures under the names the page asks for', async () => {
@@ -95,7 +106,7 @@ describe('a crop', () => {
     expect(say({ mirror: true }, { files: its.files.map((f) => ({ ...f, mirror: true })) })).toEqual([]);
     expect(say({}, its, [])).toEqual([expect.stringMatching(/no character in play has this look/)]);
     expect(say({}, its, [{ ...who[0], status: 'queued' }])).toHaveLength(1);
-    expect(say({}, lock).every((p) => /but not in content\/character-art\.json/.test(p))).toBe(true);
+    expect(say({}, lock).every((p) => /doesn't have it or holds it back/.test(p))).toBe(true);
     expect(say({ pack: 'nobody' })).toContainEqual(expect.stringMatching(/no such pack, "nobody"/));
   });
 });
@@ -127,6 +138,25 @@ describe('a hand-off', () => {
   it("of full-size WebP copies is read as it is: the hash on the list is that file's", async () => {
     const { files } = await handOff(4, { backdrop: { width: 640, maxBytes: 90000 }, tile }, 'webp');
     expect(files.slice(2).map((f) => [f.src, f.width])).toEqual([['core.new.webp', 640], ['core.new.webp', 64]]);
+  });
+
+  it('leaves out who is held back, with their painting in the folder too', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'art-'));
+    const painting = await sharp({ create: { width: 640, height: 360, channels: 3, background: '#888' } }).png().toBuffer();
+    for (const look of ['core.new', 'core.later']) writeFileSync(join(folder, `${look}.png`), painting);
+    const art = { pack: 'one', sha256: hash(painting), grid: [70, 50, 300], backdrop: [50, 50, 200] };
+    const manifest = { packs: { one: {} }, pictures: { backdrop: { width: 640, maxBytes: 90000 }, tile }, looks: { 'core.new': art, 'core.later': { ...art, held: 'why it waits' } } };
+    const files = await makePictures(manifest, { files: [] }, folder, folder, (look) => look);
+    expect(files.map((f) => f.file)).toEqual([fileOf('core.new', 'backdrop'), fileOf('core.new', 'tile')]);
+    expect(renderTable(manifest, { files })).not.toContain('core.later');
+    const who = ['core.new', 'core.later'].map((look) => ({ look, use: 'player' }));
+    expect(artProblems(manifest, { files }, who)).toEqual([]);
+    // (Taken back after its pictures were made: they go.)
+    expect(artProblems({ ...manifest, looks: { 'core.new': { ...art, held: 'why it waits' } } }, { files }, who)).toHaveLength(2);
+    // The yes: the line goes, and the importer makes the pictures.
+    const { held: _held, ...yes } = manifest.looks['core.later'];
+    expect(await makePictures({ ...manifest, looks: { 'core.later': yes } }, { files }, folder, folder, (look) => look)).toHaveLength(2);
+    rmSync(folder, { recursive: true });
   });
 
   it('a painting with its figure at the left comes the other way round, in both pictures; its crops are for the turned one', async () => {

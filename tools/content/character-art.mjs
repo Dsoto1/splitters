@@ -67,8 +67,12 @@ async function encode(picture, maxBytes) {
   return (await best(QUALITY.least, QUALITY.most, {})) ?? best(QUALITY.tight, QUALITY.least, { effort: 6, smartDeblock: true });
 }
 
+/** The manifest without the looks `held` back: no picture of theirs is made, shipped or shown, and they keep their portrait. */
+export const shown = (manifest) => ({ ...manifest, looks: Object.fromEntries(Object.entries(manifest.looks).filter(([, art]) => !art.held)) });
+
 /** What is wrong with the manifest, the lock and the crops (nothing: an empty list). */
-export function artProblems(manifest, lock, characters) {
+export function artProblems(all, lock, characters) {
+  const manifest = shown(all);
   const out = [];
   const have = new Map(lock.files.map((f) => [f.file, f]));
   for (const [look, art] of Object.entries(manifest.looks)) {
@@ -94,7 +98,7 @@ export function artProblems(manifest, lock, characters) {
       }
     }
   }
-  for (const f of have.keys()) if (!Object.keys(manifest.looks).some((look) => f === fileOf(look, 'backdrop') || f === fileOf(look, 'tile'))) out.push(`${f}: in content/character-art.lock.json but not in content/character-art.json`);
+  for (const f of have.keys()) if (!Object.keys(manifest.looks).some((look) => f === fileOf(look, 'backdrop') || f === fileOf(look, 'tile'))) out.push(`${f}: in content/character-art.lock.json, but content/character-art.json doesn't have it or holds it back`);
   return out;
 }
 
@@ -107,7 +111,8 @@ function faceEnd(manifest, lock, look) {
 }
 
 /** The page's table. */
-export function renderTable(manifest, lock) {
+export function renderTable(all, lock) {
+  const manifest = shown(all);
   const css = ([x, y, w]) => `${x}% ${y}% / ${w}%`;
   const name = (look, kind) => {
     const f = lock.files.find((g) => g.file === fileOf(look, kind));
@@ -178,7 +183,7 @@ async function make(look, src, art, manifest, folder, out, title) {
 export async function makePictures(manifest, lock, folder, out, nameOf) {
   mkdirSync(join(out, DIR), { recursive: true });
   const files = [];
-  for (const [look, art] of Object.entries(manifest.looks)) {
+  for (const [look, art] of Object.entries(shown(manifest).looks)) {
     const src = paintingIn(folder, look);
     if (src) files.push(...(await make(look, src, art, manifest, folder, out, nameOf(look))));
     else files.push(...lock.files.filter((f) => f.file === fileOf(look, 'backdrop') || f.file === fileOf(look, 'tile')));
@@ -209,7 +214,8 @@ async function main() {
     process.exit(1);
   }
   if (stale) writeFileSync(TABLE, text);
-  console.log(`character art OK: ${Object.keys(manifest.looks).length} painted characters${stale && !check ? "; wrote the page's table" : ''}`);
+  const held = Object.keys(manifest.looks).length - Object.keys(shown(manifest).looks).length;
+  console.log(`character art OK: ${Object.keys(manifest.looks).length - held} painted characters${held ? ` (${held} held back)` : ''}${stale && !check ? "; wrote the page's table" : ''}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

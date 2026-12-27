@@ -1817,6 +1817,9 @@ Everyone else has their portrait, and a dim close-up of their model behind them;
   header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
   `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+- Nine are held back (`held` on the look, with why): the two medics until their paintings with neon cyan crosses are here, the others because something on them reads
+  as a real mark or sign, until the owner says yes. No picture of theirs is made and they keep their portrait. After a yes that one line goes, and the importer, run on
+  a folder with the painting, does the rest.
 - The figure stands on the right in all of them, clear of Home's list and of the grid's edge on the stage. A painting with its figure at the left gets
   `mirror: true`: every picture made of it is turned round, and its crops are those of the turned one. Look at it at full size first, for anything that reads
   wrong then (letters, flags, emblems); with something written on it, it can't be used so. `content:check` names a painting whose face is at the left.
