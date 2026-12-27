@@ -693,7 +693,8 @@ const BELL: readonly (readonly [ratio: number, level: number, decay: number])[] 
   [5.43, 0.15, 0.14],
   [6.79, 0.08, 0.09],
 ];
-const BELL_NOTE = 415;
+/** (Low bells lie where the wind does: an octave and a half lower and nobody heard it at 45 m, docs/AUDIO.md.) */
+const BELL_NOTE = 622;
 function renderBell(seed: number): Float32Array<ArrayBuffer> {
   const knock = new Biquad('bandpass').set(1900, 1.1);
   const vary = noiseSource(seed ^ 0x5bd1e995);

@@ -259,7 +259,7 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | SoundBits "Collected Ambiences": Berlin, Alexanderplatz | 250-270 s | 3.0 dB | | a busy square (voices, traffic): too urban |
 | Winter Forest: day raven calls, morning crow calls, blizzard with raven | | 28-38 dB | | corvid calls: rejected |
 
-No recording in the selection has a soft songbird without crows or ravens; the bed has none. Cut 0-20 s with a 2 s seamless crossfade, `denoise: 12`, 48 kbps; `gain` 0.155 puts its mean at about -33 dBFS in game, with the other beds (-32 to -34; the old cut sat at -25). Swap by ear later (QUEUE Features "Pick engines and ambience beds by ear").
+No recording in the selection has a soft songbird without crows or ravens; the bed has none. Cut 0-20 s with a 2 s seamless crossfade, `denoise: 12`, 48 kbps; `gain` 0.155 put its mean at about -33 dBFS in game, with the other beds (-32 to -34; the old cut sat at -25); 0.078 since 2026-12-27 ([Clocks, flags and birds](#clocks-flags-and-birds-2026-12-27)). Swap by ear later (QUEUE Features "Pick engines and ambience beds by ear").
 
 ### Every map's bed (fix batch 2026-12-01)
 
@@ -490,7 +490,7 @@ QUEUE Features "Interiors sound like interiors" (owner, 2026-12-01: "a and b"; n
 | Bed | Source (Freesound CC0, author) | Cut | Level in game |
 |---|---|---|---|
 | `ambience.indoor.hum` "Office hum (lights, air)" | "Room Tone Office Industrial Ambience 01" (203297), mzui | 20 s stereo from 40 s, 2 s crossfade, 36 kbps | -35 dBFS mean (gain 0.133) |
-| `ambience.indoor.hall` "Hall (big quiet room, vents)" | "room tone large convention hall ventilation +bass" (451615), kyles | 20 s from 70 s | -34 (0.17) |
+| `ambience.indoor.hall` "Hall (big quiet room, vents)" | "room tone large convention hall ventilation +bass" (451615), kyles | 20 s from 70 s | -40 (0.085; -34 until 2026-12-27) |
 | `ambience.indoor.cellar` "Cellar (drips, pipes)" | "wind, basement, dripping water" (181249), mario1298 | 20 s from 30 s, 40 kbps | -35 (0.068) |
 | `ambience.indoor.hangar` "Hangar (big shed, rattles)" | "ambience_big hangar" (848923), michaelkroz | 20 s from 90 s | -34 (0.14) |
 
@@ -502,7 +502,7 @@ Picked by measure (each candidate's 20 s windows: median level, the 0.5-2 kHz ba
 
 Owner, 27 Dec 14:56 UTC (GPT's list, "Academy details and sound"): "Try clock chimes, flags and birds outdoors … Protect speech, footsteps and combat cues." `packages/client/src/game/mapSounds.ts`: what stands on a map sounds, on every map that has it. No map setting and no new map format; put a clock face on a tower in MapMaker and it chimes. Sound only, on each screen by itself, no captions (they would say nothing you can act on).
 
-- **The clock** (`place.clock`): faces of `kit.sign.clock_face` at scale 0.6 or more; faces within 14 m of each other are one clock. Every 150 s of the match's own time, so everyone hears it at once, four notes of the Westminster quarters (1793, public domain), the change by the quarter. Never on joining, nor when a match starts again. The bell is ours (`synth.ts` `bell`: a cast bell's partials with its minor third, each a resonator; 20 ms to make).
+- **The clock** (`place.clock`): faces of `kit.sign.clock_face` at scale 0.6 or more; faces within 14 m of each other are one clock. Every 150 s of the match's own time, so everyone hears it at once, four notes of the Westminster quarters (1793, public domain), the change by the quarter. Never on joining, nor when a match starts again. The bell is ours (`synth.ts` `bell`: a cast bell's partials with its minor third, each a resonator; 20 ms to make). Its note is a small bell's (622 Hz): a lower one (415 Hz) lies where the breeze is strongest, and a recording of the page had no chime in it at 45 m.
 - **The flag** (`loop.flag`): at the top of `kit.monument.flagpole`, `prop.flag` and `prop.so_flagpole`, the two nearest within 34 m, harder and quicker in the wind.
 - **Birds** (`place.bird.*`, four of them): on a map whose outdoor bed is Campus, by day, in fair weather. Every 6 to 15 s one bird calls one to three times from a treetop 12 to 48 m from a player. A shot or a blast within 40 m of you or of the bird silences them for 9 s, so in a fight there are none.
 - **Indoors** all of it is down to a quarter, and dull.
@@ -511,12 +511,14 @@ Owner, 27 Dec 14:56 UTC (GPT's list, "Academy details and sound"): "Try clock ch
 | | 5 m | 10 m | 15 m | 25 m | 40 m | 70 m |
 |---|---|---|---|---|---|---|
 | Somebody's footstep on concrete | -35 | -42 | -46 | -51 | -55 | -60 |
-| A bird (from 12 m on) | | | -42 to -44 | -47 | -51 | -56 |
-| The flag at a pole's top | -37 | -44 | -48 | -53 | | |
+| A bird (from 12 m on) | | | -46 | -51 | -55 | -60 |
+| The flag at a pole's top | -41 | -48 | -52 | -57 | | |
 | The clock (no louder nearer than 40 m) | -37 | -37 | -37 | -37 | -37 | -42 |
-| For comparison: the Campus bed, everywhere | -33 | -33 | -33 | -33 | -33 | -33 |
+| For comparison: the Campus bed, everywhere | -39 | -39 | -39 | -39 | -39 | -39 |
 
-The clock is the one thing louder than a step 10 m away, for four seconds every two and a half minutes.
+The clock is the one thing louder than a step 10 m away, for four seconds every two and a half minutes; a step 3 or 5 m away stands out while it chimes as it does without.
+
+**The academy's two beds are 6 dB lower than the other maps' (Campus 0.155 → 0.078, Hall 0.17 → 0.085; no other map uses either).** What a sound's level says nothing about is whether the bed covers it. Third octave by third octave (`docs/verify/2026-12-27-academy-sounds/mask.mts`), somebody's step on concrete stood 3 dB out of the breeze up to 4.5 m, on wood 5 m, on grass 15 m; 6 dB lower it is 8.5 m, 9 m and 30 m, and indoors 4 → 7.5 m. The same table for the other beds: that folder's README.
 
 | Sound | Source (Freesound CC0, author) | Cut |
 |---|---|---|
