@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { PhysicsWorld, SCENARIO_PALETTE, blockBoxes, buildMapDecor, buildMapGeometry, coreCatalog, coreMaterials, coreThemes, getItem, getProp, getStylePack, initPhysics, liftLinks, loadMap, mapTerrainMesh, navLinks, propBoxes, validateMap, type MapDocument, type Rotation } from '../src/index.ts';
+import { PhysicsWorld, SCENARIO_PALETTE, blockBoxes, buildMapDecor, buildMapGeometry, coreCatalog, coreMaterials, coreThemes, getItem, getProp, getStylePack, initPhysics, liftLinks, loadMap, mapTerrainMesh, navLinks, propBoxes, validateMap, type LocalBox, type MapDocument, type Rotation } from '../src/index.ts';
 import { NavWorld, initNavigation, validateNavigation } from '../src/match.ts';
 import { makeMap, propManifest } from './helpers.ts';
 
@@ -77,6 +77,24 @@ describe('Jungle Ruins refresh tiles', () => {
     for (const m of ['core.carved_stone', 'core.relief_stone', 'core.mossy_stone', 'core.temple_inlay']) expect(mats.has(m), m).toBe(true);
   });
 
+  it.each([
+    ['jungle.overgrown_ruin', 1, (b) => b.yaw === -0.7],
+    ['jungle.beamed_hall', 8, (b) => b.max[1] === 3.6],
+    ['jungle.temple', 7, (b) => b.kind === 'trim' && b.min[1] === 3.4 && b.max[1] === 3.75],
+  ] as [string, number, (b: LocalBox) => boolean][])('the beams of %s read as weathered wood, not as black bars', (id, count, isBeam) => {
+    const beams = coreCatalog.get(id)!.solids!.filter(isBeam);
+    expect(beams).toHaveLength(count);
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    for (const beam of beams) {
+      const { material, tint } = beam.surface!;
+      expect(coreMaterials.get(material)!.surface).toMatch(/wood/);
+      const [r, g, b] = rgb(coreMaterials.get(material)!.base).map((v, i) => Math.round((v * rgb(tint!)[i]!) / 255));
+      // (As dark oak under a dark tint its brightest part was 26 to 31 of 255.) Darker than the planks it carries, 133.
+      expect(r!).toBeGreaterThan(60);
+      expect(r!).toBeLessThan(110);
+      expect(r! > g! && g! > b!).toBe(true);
+    }
+  });
   it('terraces stack: a terrace stair and terraces one level up stand on the ones below', () => {
     const map = makeMap([t('s', 'jungle.terrace_stair', 0, 0), t('a', 'jungle.terrace', 0, 2), t('u', 'jungle.terrace_stair', 0, 1, 1)], [[0, 0, -10]]);
     expect(validateMap(map).filter((i) => i.severity === 'error')).toEqual([]);

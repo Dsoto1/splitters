@@ -1,0 +1,402 @@
+{
+ "$comment": "NOT APPLIED. A draft (SEED=242): brick straight from the avenue to the square before the chapel's doors, with edging, benches and planting. Needs no new piece. The owner has not approved placing it.",
+ "steps": [
+  {
+   "op": "note",
+   "text": "The chapel's approach: the brick carried straight from the avenue to the pad at the steps; the cobbled walk from the south ends at its edge"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045160_18",
+   "point": "last"
+  },
+  {
+   "op": "pathdelete",
+   "id": "osm_992045160_18",
+   "point": "last"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": "last",
+   "to": [
+    -47.4,
+    52.3
+   ]
+  },
+  {
+   "op": "path",
+   "what": "brick from the avenue to the pad",
+   "style": "brick",
+   "width": 4.2,
+   "points": [
+    [
+     -61.5,
+     56
+    ],
+    [
+     -55,
+     56
+    ],
+    [
+     -48.9,
+     56
+    ]
+   ]
+  },
+  {
+   "op": "place",
+   "what": "pale edging",
+   "pick": "scenario:block:solid",
+   "x": -54.975,
+   "z": 53.76,
+   "pos": [
+    -54.975,
+    -0.106,
+    53.76
+   ],
+   "fields": {
+    "Width": 3.85,
+    "Thickness": 0.32,
+    "Depth": 0.28,
+    "Roll": -1
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "pale edging",
+   "pick": "scenario:block:solid",
+   "x": -51.125,
+   "z": 53.76,
+   "pos": [
+    -51.125,
+    -0.222,
+    53.76
+   ],
+   "fields": {
+    "Width": 3.85,
+    "Thickness": 0.32,
+    "Depth": 0.28,
+    "Roll": -2
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "pale edging",
+   "pick": "scenario:block:solid",
+   "x": -54.975,
+   "z": 58.24,
+   "pos": [
+    -54.975,
+    -0.145,
+    58.24
+   ],
+   "fields": {
+    "Width": 3.85,
+    "Thickness": 0.32,
+    "Depth": 0.28,
+    "Roll": -1
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "pale edging",
+   "pick": "scenario:block:solid",
+   "x": -51.125,
+   "z": 58.24,
+   "pos": [
+    -51.125,
+    -0.226,
+    58.24
+   ],
+   "fields": {
+    "Width": 3.85,
+    "Thickness": 0.32,
+    "Depth": 0.28,
+    "Roll": -2
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -51.7,
+   "z": 53.0,
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "a low stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -55.7,
+   "z": 53.0,
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "a low stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -51.7,
+   "z": 59.0,
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "a low stone bench",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -55.7,
+   "z": 59.0,
+   "facing": 180
+  },
+  {
+   "op": "place",
+   "what": "mulch",
+   "pick": "scenario:block:solid",
+   "x": -51.9,
+   "z": 51.6,
+   "pos": [
+    -51.9,
+    -0.259,
+    51.6
+   ],
+   "fields": {
+    "Width": 2.6,
+    "Thickness": 0.34,
+    "Depth": 1.9,
+    "Roll": -2
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -51.9,
+     51.6
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -52.55,
+   "z": 51.45,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.42
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -51.25,
+   "z": 51.9,
+   "facing": 71,
+   "fields": {
+    "Scale": 0.47
+   }
+  },
+  {
+   "op": "place",
+   "what": "mulch",
+   "pick": "scenario:block:solid",
+   "x": -51.0,
+   "z": 60.4,
+   "pos": [
+    -51.0,
+    -0.288,
+    60.4
+   ],
+   "fields": {
+    "Width": 3.2,
+    "Thickness": 0.34,
+    "Depth": 1.9,
+    "Roll": -1
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -51.0,
+     60.4
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -51.8,
+   "z": 60.25,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.42
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -50.2,
+   "z": 60.7,
+   "facing": 71,
+   "fields": {
+    "Scale": 0.47
+   }
+  },
+  {
+   "op": "place",
+   "what": "mulch",
+   "pick": "scenario:block:solid",
+   "x": -56.3,
+   "z": 51.6,
+   "pos": [
+    -56.3,
+    -0.048,
+    51.6
+   ],
+   "fields": {
+    "Width": 2.1,
+    "Thickness": 0.34,
+    "Depth": 1.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -56.3,
+     51.6
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -56.825,
+   "z": 51.45,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.42
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -55.775,
+   "z": 51.9,
+   "facing": 71,
+   "fields": {
+    "Scale": 0.47
+   }
+  },
+  {
+   "op": "place",
+   "what": "mulch",
+   "pick": "scenario:block:solid",
+   "x": -56.5,
+   "z": 60.4,
+   "pos": [
+    -56.5,
+    -0.179,
+    60.4
+   ],
+   "fields": {
+    "Width": 1.9,
+    "Thickness": 0.34,
+    "Depth": 1.9,
+    "Roll": 1
+   },
+   "rowSelects": {
+    "Material": "core.pbr_gravel"
+   }
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -56.5,
+     60.4
+    ],
+    "r": 0.05
+   },
+   "surface": "solids",
+   "material": "core.pbr_gravel",
+   "tint": "#3e2c22"
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -56.975,
+   "z": 60.25,
+   "facing": 0,
+   "fields": {
+    "Scale": 0.42
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low shrub",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -56.025,
+   "z": 60.7,
+   "facing": 71,
+   "fields": {
+    "Scale": 0.47
+   }
+  },
+  {
+   "op": "place",
+   "what": "a tree whose branches reach over the front",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -53.6,
+   "z": 64.0,
+   "facing": 210,
+   "fields": {
+    "Scale": 1.1
+   }
+  }
+ ]
+}

@@ -114,10 +114,12 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `sight.mts` | which of the fixed starts a player on the tower's deck sees (leaves hide nobody) | `… sight.mts <map>=0,-0.4,112` (how far the tower stands from its first place) | 10 s a map |
 | `drives.mts` | a bot at the wheel round the north-west junction, eight drives | `… drives.mts <map> <troop_buggy\|hauler\|speeder>` | 20 s |
 | `crossing.mts` | the one drive between the north road and the south-west, both ways, four seeds: does a bot set off, which way, how long; the walkers' way its check runs along, its narrowest place, and whether the ways by the road and through the course's gap are wide enough | `… crossing.mts <map> <troop_buggy\|hauler\|speeder> [seeds]` | 25 s |
+| `drives-any.mts` | a bot at the wheel between any places you name: does it arrive, how far, how close to a point of interest (a gate) | `… drives-any.mts <map> <troop_buggy\|hauler\|speeder> <drives.json>`, its form at the top of the file | 2 s a drive |
 | `drives-home.mts` | a bot at the wheel of each vehicle from where it stands to 14 places | `… drives-home.mts <map>` | 3 min |
 | `course-move.mjs` | writes step 79 from the maps before step 41 and after step 42 | `node course-move.mjs <before> <after> <list out> ['{"line":[[x,y],[x,y]],…}']` | 1 s |
 | `samebag.py` | what differs between two map files, whatever the order | `python3 samebag.py a.json b.json` | 1 s |
 | `phone.sh` | draws, triangles and materials of 34 views on Low at a phone's size, map beside map | build once: `cd <tree>/packages/client && node node_modules/vite/bin/vite.js build --outDir <build>`; then `phone.sh <build> <port> <out folder> today=<map> new=<map>` | build 4 min and 1.3 GB; 8 min a map |
+| `phone-probe.mjs` | a phone's page with 64 players standing still: draws, triangles and materials of the views you name (and from all fixed starts), textures on the card, files and megabytes fetched | `PLACES=places.json VIEWS=views.json STARTS=1 node --experimental-transform-types --no-warnings phone-probe.mjs <built client> out.json [pictures' folder]`; forms at the top of the file | 2 min a map, 4 with all starts |
 
 `dist-swap.py` (used by `phone.sh`) puts another map into a finished build; `phone-table.py` lays the results side by side. The
 counts are exact; frame times from this kind of machine say nothing about a phone.
