@@ -101,6 +101,9 @@
   #menu .tt-design .t-prize.many b { font-size: max(var(--d-min), calc(var(--u) * 18.5)); line-height: 1.12; }
   #menu .tt-design .t-prize.many .t-faces img + img { margin-left: calc(var(--u) * -24); }
   #menu .tt-design .t-panel:has(.many) .t-say { min-height: 0; }
+  /* (A new player has a line more over it: a little less air there and under the button.) */
+  #menu .tt-design .t-why + .many { margin-top: calc(var(--u) * 14); }
+  #menu .tt-design .t-panel:has(.t-why + .many) { padding-bottom: calc(var(--u) * 23); }
 }
 /* (However much stands over it, a little air.) */
 #menu .tt-design .t-do > :has(+ .t-start) { margin-bottom: calc(var(--u) * 18); }
