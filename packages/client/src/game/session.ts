@@ -296,7 +296,7 @@ import { TipBook, waitsForRound, type TipId } from './tips.ts';
 import { KeyCardHud, KeyCardTimer, keyCardDue, loadKeyCard, saveKeyCard } from './keyCard.ts';
 import { Tutorial, setTutorialState } from './tutorial.ts';
 import { zoomLookScale } from './lookFilter.ts';
-import { OPTIC_IN, OPTIC_OUT, opticFrame } from './opticView.ts';
+import { OpticEye } from './opticEye.ts';
 import { holdoverFor } from './holdover.ts';
 import { stepZoom, zoomSteps } from './scopeFeel.ts';
 import { ScopeHold } from './scopeHold.ts';
@@ -1145,9 +1145,8 @@ export class GameSession {
   private fov = DEFAULT_FOV;
   private zoomLevel = 0;
   private scopedNow = false;
-  /** How far the eye is onto a real optic (0..1, opticView.ts), and the gun it belongs to. */
-  private opticBlend = 0;
-  private opticWeapon: WeaponDefinition | undefined;
+  /** Your eye on a real optic (opticEye.ts). */
+  private readonly opticEye = new OpticEye();
   private adsAmount = 0;
   private readonly markers = markerSetting();
   /** Health and armour last frame, and where the latest shot at you (or blast) came from, for the damage flash. */
@@ -6047,18 +6046,12 @@ export class GameSession {
       this.adsAmount += ((ads ? 1 : 0) - this.adsAmount) * Math.min(1, dt * 14);
       // A real optic (opticView.ts): once the sights are up, the eye comes onto the model's own scope.
       // (The model's own tube, or the 2x optic your loadout put on the gun's top: optics.ts eyepieceOf.)
-      const optic = ads && !this.thirdPerson ? eyepieceOf(weapon!, opticFor(weapon!)) : undefined;
-      this.opticBlend = optic && this.adsAmount > 0.9 ? Math.min(1, this.opticBlend + dt / OPTIC_IN) : Math.max(0, this.opticBlend - dt / OPTIC_OUT);
-      if (!optic && this.opticBlend > 0 && weapon !== this.opticWeapon) this.opticBlend = 0;
-      if (optic) this.opticWeapon = weapon;
-      const opticSpec = this.opticWeapon ? eyepieceOf(this.opticWeapon, opticFor(this.opticWeapon)) : undefined;
-      const frame = opticSpec && this.opticBlend > 0 ? opticFrame(opticSpec, DEFAULT_FOV * ADS_FOV, DEFAULT_FOV, this.opticBlend) : null;
-      if (frame) this.fov = frame.worldFov;
-      this.view.setOptic(frame ? { squash: frame.squash, blend: this.opticBlend } : null);
-      // Holdover marks (spec §5) on the optic's reticle: its glass's edge spans the world's half-angle times its share.
-      this.hud.setOptic(frame ? { lens: frame.lens, blend: this.opticBlend, reticle: opticFor(this.opticWeapon!)?.kind.reticle ?? opticSpec!.reticle ?? 'duplex', marks: holdoverFor(this.opticWeapon!, local.rules, Math.tan(frame.worldFov / 2) * frame.lens, 3.6) } : null);
+      const optic = this.opticEye.step(dt, weapon, ads && !this.thirdPerson, this.adsAmount, DEFAULT_FOV, local.rules);
+      if (optic) this.fov = optic.fov;
+      this.view.setOptic(optic);
+      this.hud.setOptic(optic);
       // The optic sways and steadies like a scope once the eye is on it.
-      this.scopedNow = zoomed || this.opticBlend > 0.5;
+      this.scopedNow = zoomed || this.opticEye.blend > 0.5;
       const fov = this.fov;
       // Zoomed look speed: 1:1 with hip fire at the crosshair, times the player's zoom sensitivity.
       this.input.sensitivityScale = zoomLookScale(fov, DEFAULT_FOV, DEFAULT_FOV * ADS_FOV, this.input.mouse.zoomSensitivity);
@@ -6146,7 +6139,7 @@ export class GameSession {
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, this.others.length ? shorterHalfTan(fov, this.view.viewAspect) : Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
-      this.hud.setAds(this.thirdPerson ? 0 : this.adsAmount * (1 - this.opticBlend), !!weapon && !opticFor(weapon));
+      this.hud.setAds(this.thirdPerson ? 0 : this.adsAmount * (1 - this.opticEye.blend), !!weapon && !opticFor(weapon));
       this.scopeHold.step(dt, this.scopedNow, this.input, this.hud);
       this.scopeHold.stepEyeBox(dt, fov, this.scopedNow && !this.thirdPerson && local.alive ? local.aimAngles(this.input.yaw, this.input.pitch) : null, reduceFlashing(), this.input, this.hud);
       this.hud.setHealth(local.health, local.armor, local.alive);
@@ -6197,7 +6190,7 @@ export class GameSession {
       // A second trigger that comes first (the Battle Axe's blunderbuss): the trigger fires it, right mouse swings.
       this.input.swapTriggers = !this.input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
       // A scope or optic in hand: Shift holds your breath through it, so it doesn't let a toggled aim go.
-      this.input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
+      this.input.breathScope = !!local.weapon && (!!local.weapon.view.zoomFov || !!eyepieceOf(local.weapon, opticFor(local.weapon)));
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);
       this.hud.setClassMenu(this.classesOn && this.input.classMenu, this.classesOn ? { current: this.myClass?.[0] ?? null, next: this.myClass?.[1] ?? null, full: this.classesFull(), fav: this.favClassIndex(), ...(seatPad(this.input.padChoice) ? { cursor: this.input.classCursor } : {}), pick: (i) => this.input.chooseClass(i) } : null);
       this.hud.setStatusLines(statusLines({ disc: this.myDisc, cls: this.myClass, sentryUp: !!this.mounts?.mounts.get(BUILT_MOUNT_BASE + this.slot)?.alive, key: hintKey }));

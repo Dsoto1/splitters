@@ -1164,7 +1164,8 @@ changed (damage, spread, recoil, timing), nor the sim or the protocol; `game/sco
   aim by up to a quarter degree in one frame when the breath was taken and far more when it ran out; the meter's label
   reads "Out of breath" in red while spent (steady, no blinking) and names the player's own key. Every player at one
   screen has the sway, the breath and the eye box, each their own (`game/scopeHold.ts`; until 2026-12-27 only the first
-  did).
+  did), and looks through the real optic of the gun in their hands, by their own picks (`game/opticEye.ts`; the glass is
+  0.62 of their own view's half-height).
 - **Zoom steps** on the mouse wheel while scoped (`steps`: shares of the gun's own aimed field of view; the first is
   always 1, the zoom the gun comes up at; unchanged from before, now data): Sniper Rifle 3.95× → 8.87×, Railgun
   3.13× → 7.08×, Marksman Rifle 2.19× → 5.04× (`[1, 0.45]`). The Battle Rifle's tube has one zoom (3.5×). The

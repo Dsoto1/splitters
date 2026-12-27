@@ -565,6 +565,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a grenade that lies in the shade is no longer lit as if it lay in the sun (Medium and High).
 - Fixed: in a creature's skin the gun floated in front of you without hands in first person.
 - With several players at one screen, everybody's scope now sways and can be steadied, as the first player's always could.
+- With several players at one screen, everybody now looks through the glass of a 2× optic or the Battle Rifle's scope when they aim; players two to four only had the plain sights.
 - On a controller you hold your breath through a scope by holding L3, standing still too; before, it only worked while walking. The scope says L3 there instead of Shift.
 
 ## 0.12.0 (2026-12-21)

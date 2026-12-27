@@ -30194,6 +30194,22 @@ async function splitscreen11Flow(browser) {
     await pads(10, false);
     await pads(6, false);
     check(aimed.every((s) => s.up && s.says === 'L3: hold breath') && drifted && steady[0].breath < 80 && steady[2].breath < 80 && steady[1].breath === 100, `three players with controllers aim Sniper Rifles: each scope drifts and names their own button, and L3 held spends the breath of the two who hold it (${JSON.stringify({ aimed, drifted, steady })})`);
+    // And their optics: the Battle Rifle's own scope, a 2x optic picked for the Assault Rifle, and a third with its irons.
+    // The world at the optic's zoom, its glass inside their own view, and no aim dot over the optic's mark.
+    await sim(page, (m, me, [a, b, c]) => { m.setOptics(b, { 'core.rifle': 'x2' }); m.holdOnSpawn(m.slots[a], 'core.battle_rifle'); m.holdOnSpawn(m.slots[b], 'core.rifle'); m.holdOnSpawn(m.slots[c], 'core.rifle'); }, played.slots.slice(1));
+    await page.waitForFunction(() => ['core.battle_rifle', 'core.rifle', 'core.rifle'].every((id, i) => { const l = window.__couch.seats[i].seat.local; return l.weapon?.id === id && l.raiseTicks === 0; }), null, { timeout: T(20000) }).catch(() => {});
+    await pads(6, true);
+    const glasses = () => page.evaluate(() => window.__couch.seats.map(({ seat }, i) => {
+      const hud = document.querySelectorAll('#hud')[i + 1];
+      const el = hud.querySelector('#optic');
+      const lens = el.querySelector('.lens').getBoundingClientRect();
+      return { up: !el.hidden, mark: el.dataset.reticle ?? null, says: el.querySelector('#optic-breath .hold').textContent, share: el.hidden ? 0 : +(lens.height / hud.getBoundingClientRect().height).toFixed(2), dot: +(hud.querySelector('#reddot')?.style.opacity || 0), zoom: +(Math.tan(1.35 / 2) / Math.tan(seat.fov / 2)).toFixed(2) };
+    }));
+    await page.waitForFunction(() => { const s = window.__couch.seats.map(({ seat }) => seat); return s[0].opticEye?.blend === 1 && s[1].opticEye?.blend === 1 && s[2].adsAmount > 0.99; }, null, { timeout: T(20000) }).catch(() => {});
+    const seen = await glasses();
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-optics.png` });
+    await pads(6, false);
+    check(seen[0].up && seen[0].zoom > 1.9 && seen[1].up && seen[1].mark === 'chevron' && Math.abs(seen[1].zoom - 2) < 0.05 && seen.slice(0, 2).every((g) => Math.abs(g.share - 0.62) < 0.02 && g.dot === 0 && g.says === 'L3: hold breath') && !seen[2].up && seen[2].zoom < 1.6, `each of them looks through the optic of their own gun, sized to their own view (${JSON.stringify(seen)})`);
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
