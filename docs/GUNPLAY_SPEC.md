@@ -3498,14 +3498,15 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 - **Bots** (docs/BOTS.md, "Mines", 2026-12-17): a bot steps round every armed Proximity Mine and its own side's
   Inverters, an enemy's Inverter once it has seen it, and shoots one in its way. A bot with no grenades picks the Inverter up (`botValue`
   0.45) and drops one in the way of an enemy running at it, or lays one toward the enemy while it holds a spot.
-- **The look** (client `view.ts`): the cube on its base; once armed, a thin amber ring on the ground at its reach (eased in,
-  steady), Binbun's lift as a faint, see-through warm veil over it (map.lasting `mine.inverter`; held still with Reduce flashing on) and 22
-  bits of grit and small stones (1-8 cm, mostly small) rising off the ground over its first second armed to hang in it, bobbing and drifting round; going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
+- **The look** (client `view.ts`): the cube on its base; once armed, 22 bits of grit and small stones (1-8 cm, mostly
+  small) rise off the ground over its first second and hang over its reach, bobbing and drifting round. Nothing else marks
+  it: the standing amber ring and Binbun's lift over it went on the owner's word (2026-12-27), and with them the one lasting
+  effect each armed mine held; going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
   column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
   few sparks. Nothing bright and nothing that flickers. Its own sounds (a low knock and a glassy shimmer through the
   lift; shot, the knock higher): docs/AUDIO.md, "Group 1's own sounds", as for the other three group 1 kinds.
 - **Flicker check:** the day scene's `inverter` moment (flashing6, without uniform buffers): one going off under a bot
-  3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
+  3 m ahead, the bot floating up and down. Pictures: (those that show the standing ring are from before 2026-12-27) docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
   view) and docs/pictures/inverter-mines.jpg (an armed Inverter's ring, and both mines shot with a pistol,
   Reduce flashing on and off).
 

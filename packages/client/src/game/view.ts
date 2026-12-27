@@ -323,12 +323,11 @@ const OWN_FLASH_AHEAD = 0.05;
 const ROUND_40MM_MODEL = 'guns/round_40mm.glb';
 const MICRO_ROCKET_MODEL = 'guns/micro_rocket.glb';
 const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
-/** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
+/** The Gravity Inverter's amber (its model's own lights, its burst and the floaters' column: view.floatLift). */
 const FLOAT_AMBER = '#ffa62b';
-/** An armed Gravity Inverter's lifted clods: how many, their colour, and how strong its Binbun lift is. */
+/** An armed Gravity Inverter's lifted clods (all that shows it is armed: owner, 2026-12-27): how many, and their colour. */
 const INVERTER_CHUNKS = 22;
 const INVERTER_CHUNK = '#5b4733';
-const INVERTER_LIFT_LEVEL = 0.4;
 const CHUNK_M = new Matrix();
 const CHUNK_Q = new Quaternion();
 const CHUNK_S = new Vector3();
@@ -6973,17 +6972,10 @@ export class GameView {
           p.node.setEnabled(true);
         } else if (!md.aimed) p.node.setEnabled(false);
       } else if (look === 'inverter') {
-        // Armed (the host's armSeconds after it stopped): its ring eases in and stays, steady.
+        // Armed (the host's armSeconds after it stopped): clods rise over its reach. No ring and no light of its own.
         const still = now - (p.movedAt ?? p.born);
         const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
-        const shown = Math.max(0, Math.min(1, (still - arm) / 400));
-        for (const m of p.node.getChildMeshes()) {
-          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.5 * shown;
-          else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
-        }
-        // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
-        // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
-        if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
+        for (const m of p.node.getChildMeshes()) if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
       } else if (p.dial) {
         // A Rewind Mine: flat as it flies, turning; lying, its dial says how far it is (rewindMine.ts).
         const flying = moved.lengthSquared() > 1e-6;
@@ -7127,19 +7119,6 @@ export class GameView {
     if (look === 'rewind') plainDisc(this.scene, `rewindDisc_${id}`, node);
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
     if (look === 'inverter') {
-      // Its reach on the ground once armed: an amber ring, eased in, steady (updateProjectiles). A dark band just
-      // under it lets it read on pale road as well as on grass (lead, 2026-12-17: "faint against road and grass").
-      const d = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2;
-      const shade = CreateTorus(`inverter_${id}_ringShade`, { diameter: d, thickness: 0.09, tessellation: 48 }, this.scene);
-      shade.material = this.projMat('floatRingShadeMat', '#1a1206');
-      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: d, thickness: 0.05, tessellation: 48 }, this.scene);
-      ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
-      for (const [m, y] of [[shade, -0.055], [ring, -0.04]] as const) {
-        m.isPickable = false;
-        m.position.y = y;
-        m.visibility = 0;
-        m.parent = node;
-      }
       // Clods of dirt and grit lifted off the ground inside its reach (owner, 2026-12-17: "chunks of dirt or debris
       // the rise up"): thin instances of one rough stone, one draw a mine (updateProjectiles moves them).
       const chunks = CreateIcoSphere(`inverter_${id}_chunks`, { radius: 1, subdivisions: 1, flat: true }, this.scene);
