@@ -14,7 +14,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { SET_PIECE_GRID, expandSetPieces, setPieceParts, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { supportBoxes, supportUnder } from '../map/settle.ts';
 import { newTerrain, terrainHeightAt } from '../map/terrain.ts';
-import { addGroupsCommand, selectionIds } from './groups.ts';
+import { addGroupsCommand, GROUPS_FULL, MAX_MAP_GROUPS, selectionIds } from './groups.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { freshCopies } from './copyItems.ts';
 import { putPastedDown, stoodOf, type Stood } from './moveThings.ts';
@@ -24,8 +24,6 @@ import { standWhere, type StandFrame } from './wallStand.ts';
 /** The family a saved group is in. */
 export const PROP_GROUP_FAMILY = 'groups';
 export const isPropGroup = (def: Pick<SetPieceDefinition, 'family'>): boolean => def.family === PROP_GROUP_FAMILY;
-/** The most groups a map holds (map/schema.ts MapDocument `groups`): with one more it couldn't be opened again. */
-export const MAX_MAP_GROUPS = 256;
 /** How far across a group may be (metres): what is larger is a set piece. */
 const LARGEST = 32;
 
@@ -130,7 +128,7 @@ export function placePropGroupCommand(
   opts: { settle?: boolean; library?: SetPieceLibrary; catalog?: TileCatalog } = {},
 ): { command: EditCommand; selection: Selection; group: MapGroup } | { error: string } {
   const [library, catalog] = [opts.library ?? builtInSetPieces(), opts.catalog ?? coreCatalog];
-  if ((doc.groups?.length ?? 0) >= MAX_MAP_GROUPS) return { error: FULL };
+  if ((doc.groups?.length ?? 0) >= MAX_MAP_GROUPS) return { error: GROUPS_FULL };
   const { things, stood } = made(def, doc, library, catalog);
   if (things.length < 2) return { error: `${def.displayName} holds fewer than two things` };
   const old = oldPackIn(things);
@@ -145,7 +143,6 @@ export function placePropGroupCommand(
     group,
   };
 }
-const FULL = `the map has ${MAX_MAP_GROUPS} groups, the most it can hold: ungroup some first`;
 
 // ---------------------------------------------------------------- saving one
 
