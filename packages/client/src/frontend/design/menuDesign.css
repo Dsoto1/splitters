@@ -291,7 +291,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 #menu .tt-design .d-go > span { position: relative; top: calc(var(--d-low) * 1.75); }
 
 /* ---- what stands under the drawn rows (docs/design/MENU_REDESIGN.md, "Today → where it goes"), in the same parts */
-/* Something small to press: CHANGE MODE's lettering. A line of them. */
+/* Something small to press: ALL MODES's lettering. A line of them. */
 #menu .tt-design .d-link { flex: none; display: inline-flex; align-items: center; gap: calc(var(--u) * 9); min-height: max(24px, var(--d-hit)); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; color: var(--d-cyan); white-space: nowrap; }
 #menu .tt-design .d-link:hover { color: var(--d-text); }
 #menu .tt-design .d-link:disabled { color: #6a7384; cursor: default; }
@@ -454,7 +454,7 @@ html.touch:not([data-keys], [data-input='pad']) #menu .tt-design :is(button, sel
 /* Over the maps: the player's lists and the search, on CHOOSE MAP's line (where that is too narrow they have one of their own: below). */
 #menu .tt-design .d-finds { display: contents; }
 #menu .tt-design .d-lists { order: 1; flex: none; display: flex; gap: calc(var(--u) * 5); margin: -14px 0; }
-#menu .tt-design .d-lists .d-chip { display: flex; align-items: center; gap: calc(var(--u) * 7); height: max(var(--d-hit), calc(var(--u) * 37)); margin: 0; padding: 0 calc(var(--u) * 11.5); font-size: max(var(--d-min), calc(var(--u) * 17.6)); letter-spacing: 0.05em; }
+#menu .tt-design .d-lists .d-chip { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); height: max(var(--d-hit), calc(var(--u) * 37)); margin: 0; padding: 0 calc(var(--u) * 11.5); font-size: max(var(--d-min), calc(var(--u) * 17.6)); letter-spacing: 0.05em; }
 #menu .tt-design .d-lists .d-chip:not(.on) { color: var(--d-text); background: #0d1625; box-shadow: inset 0 0 0 1px #3e4d60; }
 #menu .tt-design .d-lists .d-chip:not(.on):hover { box-shadow: inset 0 0 0 1px #2f87a8; }
 #menu .tt-design .d-lists small { position: static; margin: 0; font: inherit; letter-spacing: 0; color: var(--d-quiet); }
@@ -756,6 +756,12 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-lists .d-chip { height: 44px; padding: 0 10px; font-size: 13px; }
   #menu .tt-design .d-seek .d-search, html.touch #menu .tt-design .d-seek .d-search { height: 44px; margin: 0; padding: 0 6px 0 30px; border: 0; letter-spacing: 0; }
   #menu .tt-design .d-seek svg { left: 9px; top: 14.5px; width: 15px; height: 15px; }
+}
+/* (To a finger on a large screen they stand on CHOOSE MAP's line, each as high as a finger needs: the line is as high as they are.) */
+@media (min-width: 1024px) and (min-height: 560px) {
+  html.touch #menu .tt-design .s-maps { margin-top: calc(var(--u) * 11); }
+  html.touch #menu .tt-design :is(.d-lists, .d-seek) { margin: 0; }
+  html.touch #menu .tt-design .d-seek .d-search { height: 44px; margin: 0; border: 0; }
 }
 @media (max-width: 339.98px), (min-width: 680px) and (max-width: 819.98px) {
   #menu .tt-design .d-seek svg { display: none; }
