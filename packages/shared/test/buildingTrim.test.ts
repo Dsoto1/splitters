@@ -338,8 +338,10 @@ describe('MapMaker 3b: trim from the style', () => {
     for (const pack of lib.packs.values()) {
       if (!pack.building?.trim || WEAR_STYLES.includes(pack.id)) continue;
       const t = setPieceTrim({ ...p, pack: pack.id }, def, 'core.suburban', lib);
-      // (Ids without the copy's own id, which is new on each run.)
-      got[pack.id] = `${t.length} ${fnv(JSON.stringify(t).split(p.id).join('#'))}`;
+      // (Ids without the copy's own id, which is new on each run. Collegiate's trim has a finish of its own since
+      // STJ-LOOKS, docs/LOOK.md: with Dressed Stone's name and tint put back, every box is where it was.)
+      const text = JSON.stringify(t).split(p.id).join('#').replaceAll('"core.collegiate_trim","tint":"#e0dbcc"', '"core.stone_trim","tint":"#d8d3c6"');
+      got[pack.id] = `${t.length} ${fnv(text)}`;
     }
     expect(got).toEqual({ collegiate: '86 a25b8eff', medieval: '52 15f881d5', imperial: '89 8c634532', urban: '66 20b504fd' });
     // Only the styles listed give damp or salt.
