@@ -135,16 +135,20 @@ export class PropGroupTools {
     return !!sourceId && this.app.viewDoc.entities.some((e) => e.id === sourceId && e.kind === 'prop');
   }
 
-  private spotFor: { key: string; spot: GroupSpot | null } | null = null;
-  /** Where the group in hand goes: worked out once per pointer place and map. */
+  private spotFor: { key: string; boxes: unknown; ground: unknown; spot: GroupSpot | null } | null = null;
+  /** Where the group in hand goes: worked out once per pointer place, and per map and ground as drawn (which follow an edit a moment later). */
   spot(): GroupSpot | null {
     const { app } = this;
     const def = this.held();
     const p = app.hoverPoint;
     if (!def || !p || app.looking) return null;
     const key = [def.id, p.x, p.y, p.z, app.ray?.dir.x, app.ray?.dir.y, app.level, app.showAll, this.turn, app.freePlacing(), app.history.revision].join();
-    if (this.spotFor?.key !== key) this.spotFor = { key, spot: this.spotOf(propGroupFrame(def, app.placeLib), this.turn) };
-    return this.spotFor.spot;
+    const [boxes, ground] = [app.placing.surfaceBoxes(), app.shownGround];
+    const kept = this.spotFor;
+    if (kept?.key === key && kept.boxes === boxes && kept.ground === ground) return kept.spot;
+    const spot = this.spotOf(propGroupFrame(def, app.placeLib), this.turn);
+    this.spotFor = { key, boxes, ground, spot };
+    return spot;
   }
 
   /** The see-through things under the pointer, at the heights they would stand at. */
