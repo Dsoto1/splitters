@@ -209,3 +209,19 @@ describe('a recording with it', () => {
     expect(row).toMatchObject({ gpuPictures: -1, gpuMs: -1, gpuMainMs: -1, gpuRested: -1 });
   });
 });
+
+describe('compare.mjs reads it, and recordings without it', () => {
+  it('tells all pictures from the late ones, the parts, and what timing cost', async () => {
+    // @ts-expect-error a plain .mjs tool
+    const { gpuOf } = await import('../../../tools/perf/compare.mjs');
+    const fields = ['frameAvg', 'gpuRested', 'gpuShadowsMs', 'gpuMainMs', 'gpuHazeMs'];
+    const col = (k: string) => fields.indexOf(k);
+    const rows = [[30, 0, 2, 10, -1], [34, 0, 4, 20, -1], [31, 1, -1, -1, -1]];
+    const g = gpuOf({ gpu: { pictures: [[0, 20, 10, 9], [20, 50, 20, 46]], disjoint: 1 } }, rows, col);
+    expect(g.all).toEqual({ n: 2, dt: 35, work: 15, gpu: 27.5 });
+    expect(g.late).toEqual({ n: 1, dt: 50, work: 20, gpu: 46 });
+    expect(Object.fromEntries(g.parts)).toMatchObject({ 'shadow maps': 3, 'the main picture': 15, 'heat haze': null });
+    expect([g.frameTimed, g.frameRested, g.disjoint]).toEqual([32, 31, 1]);
+    expect(gpuOf({}, rows, col)).toBeNull();
+  });
+});
