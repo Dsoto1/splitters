@@ -29,7 +29,7 @@ import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { createMountNode, mountGun, mountMuzzle, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
 import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
-import { createViewCamera, poseCamera } from './cameraPose.ts';
+import { createPictureCamera, createViewCamera, poseCamera } from './cameraPose.ts';
 import { canopyHarness, createCanopy, placeCanopy, releaseCanopy, type CanopyHarness } from './canopyVisuals.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { MIX_SIZE, MIX_SIZE_HIGH } from '../outsideGround.ts';
@@ -2284,9 +2284,7 @@ export class GameView {
 
   /** A free camera made the active one, for map screenshots (tools/content/capture-map-shots.mjs). */
   photoCamera(): FreeCamera {
-    const cam = new FreeCamera('photo', this.camera.globalPosition.clone(), this.scene);
-    cam.minZ = NEAR;
-    cam.maxZ = 2000;
+    const cam = createPictureCamera('photo', this.camera, this.scene);
     // The view model's overlay camera (and any pipeline) render through activeCameras when set.
     this.scene.activeCameras = [cam];
     this.scene.activeCamera = cam;
