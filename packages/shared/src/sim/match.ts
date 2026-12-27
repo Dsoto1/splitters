@@ -3983,7 +3983,7 @@ export class Match {
       ...(m.def.vehicle && m.speed < -0.5 ? { reversing: true } : {}),
       ...(m.burning ? { burning: true } : {}),
       ...(!m.alive && m.wreckUntil > this.tick ? { wreck: true } : {}),
-      ...(m.floats ? { floats: true } : {}),
+      ...(m.floats ? { floats: true, afloat: m.afloat } : {}),
       ...(m.wedged ? { wedged: true } : {}),
       ...(m.def.vehicle && this.stopped(m) && !(m.rigid && tippedOver(m.rigid)) ? { stopped: true } : {}),
       ...(m.def.armour?.sealed ? { sealed: true } : {}),
@@ -3993,6 +3993,7 @@ export class Match {
       ...(m.def.vehicle && this.liquids.length && this.overWater(m) ? { overWater: true } : {}),
       ...(m.def.vehicle && !m.def.vehicle.fly ? { routeHalfWidth: Math.min(m.def.half[0], m.def.half[2]) * (m.def.vehicle.routeFit ?? ROUTE_FIT) } : {}),
       half: m.def.half,
+      body: m.body,
       humanNear: humans.some((h) => horizontalDistance(h.move.pos, m.pos) < 35),
     }));
   }
