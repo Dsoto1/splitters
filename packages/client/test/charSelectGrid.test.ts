@@ -51,21 +51,15 @@ describe('Characters, in the design of December 2026 (design/collection.css)', (
     return (size[0] - Math.min(size[0], 1600 * unit)) / 2 + 55 * unit + said(wide, '--c-list', size);
   };
 
-  it('has no painted face under the ten, Pilot Ziggy’s goggles the nearest', () => {
-    // Where each face begins, in parts of its painting's width (read off the paintings: a snout, the goggles, a cheek, the beak, the skull; the ear in Ziggy's variants, his goggles as a pilot: that ear reaches 5 px further).
-    const faces: Record<string, number> = {
-      'core.aztecjaguar': 0.523, 'core.crewpilot': 0.56, 'core.crystalalien': 0.525, 'core.flamingo': 0.534, 'core.t350': 0.565,
-      'core.chimp': 0.537, 'core.chimpanzee': 0.559, 'core.chimp_aztec': 0.55, 'core.chimp_cowboy': 0.567, 'core.chimp_cyber': 0.562, 'core.chimp_disco': 0.559,
-      'core.chimp_egyptian': 0.59, 'core.chimp_ninja': 0.455, 'core.chimp_roman': 0.581, 'core.chimp_scrapper': 0.587, 'core.chimp_vietnam': 0.592,
-    };
-    const { looks } = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/character-art.json', import.meta.url)), 'utf8')) as { looks: Record<string, { backdrop: [x: number, y: number, width: number] }> };
-    expect(Object.keys(looks).sort()).toEqual(Object.keys(faces).sort());
+  it('has no painted face under the ten', () => {
+    // Where each face begins stands with its crops (`from`, in % of the painting's width; read off the paintings: a snout, the goggles, a cheek, a beak; the ear in Ziggy's variants, his goggles as a pilot: that ear reaches 5 px further).
+    const { looks } = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/character-art.json', import.meta.url)), 'utf8')) as { looks: Record<string, { from: number; backdrop: [x: number, y: number, width: number] }> };
     const share = Number(/\.c-art \{[^}]*width: min\(100%, (\d+)vw\)/.exec(wide)![1]) / 100;
     for (const size of [[1920, 1080], [1920, 950], [2560, 1080], [3440, 1440]] as const) {
       const unit = Math.min(1.6, Math.min(size[0] / 1600, size[1] / 900));
       const art = Math.min(985 * unit, share * size[0]);
-      for (const [look, { backdrop: [x, , width] }] of Object.entries(looks)) {
-        const face = size[0] - art + art * ((x / 100) * (1 - width / 100) + (faces[look]! * width) / 100);
+      for (const [look, { from, backdrop: [x, , width] }] of Object.entries(looks)) {
+        const face = size[0] - art + art * ((x / 100) * (1 - width / 100) + (from / 100) * (width / 100));
         expect(face, `${look} at ${size.join(' × ')}`).toBeGreaterThan(listEnd(size));
       }
     }

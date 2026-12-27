@@ -216,12 +216,16 @@ export interface EchoShape {
   tail?: number;
 }
 
-/** The echoes' shapes (echoImpulse): a room's (the blasts' echo since 2026-11-29), a hall's, and outdoors a street's and the hills' (far gunfire). */
+/** The echoes' shapes (echoImpulse): a room's (the blasts' echo since 2026-11-29), a hall's, a chapel's, an indoor pool's, and outdoors a street's and the hills' (far gunfire). */
 export const ECHO_SHAPES: Readonly<Record<EchoPlace, EchoShape>> = {
   // Near walls: early reflections 11-53 ms, a 0.6 s tail.
   small: { seconds: 0.6, early: [[11, 0.7], [23, 0.5], [37, 0.42], [53, 0.3]], onset: 0.012, darken: 0 },
   // Far walls and a high ceiling: sparse early reflections 29-131 ms, a 1.8 s tail that loses its top end as it dies.
   large: { seconds: 1.8, early: [[29, 0.45], [47, 0.38], [71, 0.33], [97, 0.28], [131, 0.22]], onset: 0.03, darken: 0.85 },
+  // Bare stone and a high vault: reflections 37-211 ms apart, a warm tail that takes its time to build and rings for 3.2 s, its top end going first.
+  nave: { seconds: 3.2, early: [[37, 0.4], [61, 0.36], [89, 0.32], [127, 0.28], [167, 0.24], [211, 0.18]], onset: 0.06, dark: 0.7, darken: 0.96 },
+  // Tiles and water: a thick cluster of bright reflections 9-67 ms, the slap back and forth between the walls every 73 ms, a 2 s tail that stays bright.
+  pool: { seconds: 2, early: [[9, 0.5], [17, 0.46], [26, 0.42], [38, 0.36], [52, 0.3], [67, 0.26]], onset: 0.015, dark: 0.1, darken: 0.5, returns: [[73, 0.5, 1, 9], [146, 0.36, 2, 11], [219, 0.26, 2, 13], [292, 0.18, 3, 15]] },
   // House fronts either side: a slap off the nearest, then the next ones down the street, 90-330 ms, over a thin tail.
   street: { seconds: 1.1, early: [], onset: 0.06, dark: 0.2, darken: 0.75, returns: [[90, 1, 1, 9], [148, 0.62, 2, 13], [212, 0.45, 3, 18], [330, 0.26, 4, 26]], tail: 0.18 },
   // Hillsides far off: one after another, 250-1,250 ms, each a dull swell, rolling into each other.
@@ -236,10 +240,20 @@ let smallEnergy = 0;
  * tail, stereo-decorrelated, falling 60 dB. Deterministic (a fixed seed). `place` small is the blasts' echo as it was;
  * the others carry the same energy (ECHO_SHAPES).
  */
-export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = 'small'): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = 'small'): Impulse {
+  const work = echoWork(rate, seconds, place);
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
+}
+type Impulse = [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
+
+/** echoImpulse in steps of ECHO_STEP samples (well under a millisecond each): for one made while a match runs. */
+export function* echoWork(rate: number, seconds?: number, place: EchoPlace = 'small'): Generator<undefined, Impulse, undefined> {
   const shape = ECHO_SHAPES[place];
   const n = Math.round(rate * (seconds ?? shape.seconds));
-  const out: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] = [new Float32Array(n), new Float32Array(n)];
+  const out: Impulse = [new Float32Array(n), new Float32Array(n)];
   let seed = place === 'small' ? 0x2545f491 : 0x6a09e667;
   const rnd = () => {
     seed ^= seed << 13;
@@ -264,6 +278,7 @@ export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = '
         level += back[j]! + (back[j + 1]! - back[j]!) * (i / RETURN_STEP - j);
       }
       ch[i] = s * level;
+      if (i % ECHO_STEP === ECHO_STEP - 1) yield;
     }
     // Early reflections off the walls, a little apart in each ear.
     for (const [ms, g] of shape.early) {
@@ -283,6 +298,8 @@ export function echoImpulse(rate: number, seconds?: number, place: EchoPlace = '
   }
   return out;
 }
+
+const ECHO_STEP = 4096;
 
 /** Samples between two levels of the whole returns: they change over milliseconds, so not worked out for each. */
 const RETURN_STEP = 12;
@@ -397,8 +414,9 @@ export class AudioSystem {
   private musicVolume = 0.5;
   private announcerVolume = 1;
   private musicBus: GainNode | null = null;
-  /** The echoes (convolvers into the master), one each for the app: a small and a large room (audio/roomEcho.ts), a street and hills (far gunfire; made for the first match: prepareOutside). */
-  private readonly echoBus: Record<EchoPlace, AudioNode | null> = { small: null, large: null, street: null, hills: null };
+  /** The echoes (convolvers into the master), one each for the app: a small and a large room (audio/roomEcho.ts), a high stone hall and an indoor pool (made when the first sound asks: echoFor), a street and hills (far gunfire; made for the first match: prepareOutside). */
+  private readonly echoBus: Record<EchoPlace, AudioNode | null> = { small: null, large: null, nave: null, pool: null, street: null, hills: null };
+  private readonly asked = new Set<EchoPlace>();
   private outside = false;
   /**
    * Interiors (audio/roomEcho.ts): the echo a sound takes when its PlayOptions don't say, from its id and where it is
@@ -406,7 +424,7 @@ export class AudioSystem {
    */
   roomEcho: ((id: string, at: Vec3 | undefined) => RoomSize | null) | null = null;
   /** Sounds sent to each echo (tests, the e2e flow). */
-  readonly echoStats: Record<EchoPlace, number> = { small: 0, large: 0, street: 0, hills: 0 };
+  readonly echoStats: Record<EchoPlace, number> = { small: 0, large: 0, nave: 0, pool: 0, street: 0, hills: 0 };
   /** How loud each sound is (`loudness`), once asked for. */
   private readonly loud = new Map<string, number>();
   private announcerBus: GainNode | null = null;
@@ -452,8 +470,12 @@ export class AudioSystem {
   private makeEcho(place: EchoPlace): void {
     const ctx = this.ctx;
     if (!ctx || !this.master || typeof ctx.createConvolver !== 'function') return;
+    this.setEcho(place, echoImpulse(ctx.sampleRate, undefined, place));
+  }
+
+  private setEcho(place: EchoPlace, [l, r]: Impulse): void {
+    const ctx = this.ctx!;
     const conv = ctx.createConvolver();
-    const [l, r] = echoImpulse(ctx.sampleRate, undefined, place);
     const ir = ctx.createBuffer(2, l.length, ctx.sampleRate);
     ir.copyToChannel(l, 0);
     ir.copyToChannel(r, 1);
@@ -461,6 +483,31 @@ export class AudioSystem {
     conv.buffer = ir;
     conv.connect((this.echoOut ??= this.earWay(this.allUnder())).f);
     this.echoBus[place] = conv;
+  }
+
+  /**
+   * The echo of `place`. Few maps have a chapel or a pool, so theirs are made when the first sound in one asks, a little
+   * a frame (echoWork); until then a large room's stands in.
+   */
+  private echoFor(place: EchoPlace): AudioNode | null {
+    const bus = this.echoBus[place];
+    const ctx = this.ctx;
+    if (bus || !ctx || (place !== 'nave' && place !== 'pool')) return bus;
+    if (!this.asked.has(place) && typeof ctx.createConvolver === 'function') {
+      this.asked.add(place);
+      const work = echoWork(ctx.sampleRate, undefined, place);
+      const go = () => {
+        const until = performance.now() + 2;
+        for (;;) {
+          const step = work.next();
+          if (step.done) return this.setEcho(place, step.value);
+          if (performance.now() >= until) break;
+        }
+        setTimeout(go, 16);
+      };
+      setTimeout(go, 16);
+    }
+    return this.echoBus.large;
   }
 
   /** The echoes outdoors, for a match (SessionAudio.setMap, behind the loading screen): some 10 ms of work, once for the app. */
@@ -856,7 +903,7 @@ export class AudioSystem {
         echo = ROOM.send[r] * share;
       }
     }
-    const bus = echo > 0 ? this.echoBus[room] : null;
+    const bus = echo > 0 ? this.echoFor(room) : null;
     if (bus) {
       send = ctx.createGain();
       send.gain.value = Math.min(1, echo);

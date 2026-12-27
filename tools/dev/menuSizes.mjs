@@ -105,9 +105,11 @@ async function look(isTouch) {
         const past = Math.max(r.right - after - box.right, box.left - r.left);
         if (past > 1) out.cut.push(`${name(p)} past the edge of ${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`}, ${Math.round(past)} px`);
       }
-      // (A box further out that cuts it off: a card, a panel.)
+      // (A box further out that cuts it off: a card, a panel. Not beyond a row that scrolls sideways, whose end comes in; what has no box of its own cuts nothing.)
       for (let e = p.parentElement; e && e !== document.body; e = e.parentElement) {
-        if (!/hidden|clip/.test(getComputedStyle(e).overflowX)) continue;
+        const { overflowX, display } = getComputedStyle(e);
+        if (/auto|scroll/.test(overflowX) && e.scrollWidth > e.clientWidth + 1) break;
+        if (!/hidden|clip/.test(overflowX) || display === 'contents') continue;
         const box = e.getBoundingClientRect();
         if (r.right > box.right + 1 || r.left < box.left - 1) out.cut.push(`${name(p)} by ${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`}, ${Math.round(Math.max(r.right - box.right, box.left - r.left))} px`);
         break;

@@ -38,6 +38,26 @@ const img = (cls: string, alt = ''): HTMLImageElement => {
   return i;
 };
 
+const asked = new Map<string, HTMLImageElement>();
+
+/**
+ * The portraits the squad list shows, asked for before the bodies: everyone's on the side of a player on this screen
+ * (`seats`; none without fireteams, where there is no list), 8 kB each. Behind the bodies a painted squad mate's place
+ * stood empty for 5 s on 3 Mbit/s (the menu fetches the painted characters' ahead no more: main.ts, prefetchPortraits).
+ * The other side's come when they are shown. Each once a page; one that doesn't come is asked for again where it is shown.
+ */
+export function portraitsFirst(players: readonly { slot: number; look: string; team: string | null }[], seats: readonly number[]): void {
+  const sides = new Set(players.filter((p) => p.team !== null && seats.includes(p.slot)).map((p) => p.team));
+  for (const { look, team } of players) {
+    const src = sides.has(team) && !asked.has(look) ? shippedPortrait(look) : null;
+    if (!src) continue;
+    const face = img('');
+    face.fetchPriority = 'high';
+    face.src = src;
+    asked.set(look, face);
+  }
+}
+
 /** The box with the picture of `kind:id` in it (filled now, or as soon as the picture has loaded). */
 export function unlockPicture(kind: UnlockKind, id: string, portraitOf?: PortraitOf): HTMLElement {
   const box = document.createElement('span');

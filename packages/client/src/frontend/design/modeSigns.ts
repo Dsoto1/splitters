@@ -34,6 +34,10 @@ const SIGNS: Partial<Record<GameMode, string>> = {
   'core.discs': 'M2.4 17A11.3 4.6-24 1 1 23 7.8 11.3 4.6-24 1 1 2.4 17zM2.4 17c.1 2.6 1.6 4.8 4.8 4.8 6 0 14.5-3.9 16.4-8.6.7-1.8.4-3.6-.6-5.4M11.7 12.3l1.2-.6M1.3 4.4l2.2-1.5M4.9 6.9l3.5-2.4',
 };
 
+/** The modes in the order every list of them has (Change Mode's: design/modeBrowser.ts MODES); one without a sign of its own comes last. */
+const ORDER = Object.keys(SIGNS);
+export const modeOrder = (mode: GameMode): number => (ORDER.includes(mode) ? ORDER.indexOf(mode) : ORDER.length);
+
 export function modeSign(mode: GameMode): SVGSVGElement {
   const d = SIGNS[mode];
   if (!d) return modeIcon(mode);

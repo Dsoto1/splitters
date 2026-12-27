@@ -91,10 +91,14 @@ opens on, so Start doesn't wait for them. Pressing Start before that just waits
 for the same downloads with the menu still up (a second press replaces the
 first). `?offline=`, `?join=` and `?autojoin` start the match code loading at once.
 
-Last comes everyone's portrait (`prefetchPortraits`, 2026-12-27), for the pages that show them all: after the match
-code and the files the next match starts with ("One-tap Play" below), three at a time and at low priority, as long as the
-menu is up. A page asks for the ones it shows itself, and they go ahead of the rest; one that didn't come here is asked
-for there.
+Last come the portraits Characters shows (`prefetchPortraits`, 2026-12-27): after the match code and the files the next
+match starts with ("One-tap Play" below), three at a time and at low priority, as long as the menu is up. A painted
+character's isn't among them: its tile there is a square of its painting. A page asks for the ones it shows itself, and
+they go ahead of the rest; one that didn't come here is asked for there. The portrait of the character you choose is
+fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not. In a match with
+fireteams the squad list's (your side's) are asked for as soon as the players are known, before the bodies
+(`portraitsFirst`, game/unlockPicture.ts; 8 kB each): behind them a painted squad mate's place stood empty for 5 s on
+3 Mbit/s.
 
 ## Numbers
 
