@@ -107,7 +107,7 @@ class SeaSkyPlugin extends MaterialPluginBase {
     const own = wgsl ? 'uniforms.seaSky' : 'seaSky';
     const body = wgsl ? 'uniforms.seaBody' : 'seaBody';
     const v3 = wgsl ? 'vec3f' : 'vec3';
-    const uv = `${v2}(atan${wgsl ? '2' : ''}(-seaV.z, -seaV.x) / ${(2 * Math.PI).toFixed(6)} + 0.5, acos(clamp(seaV.y, -1.0, 1.0)) / ${Math.PI.toFixed(6)})`;
+    const uv = `${v2}(atan${wgsl ? '2' : ''}(-seaUp.z, -seaUp.x) / ${(2 * Math.PI).toFixed(6)} + 0.5, acos(clamp(seaUp.y, -1.0, 1.0)) / ${Math.PI.toFixed(6)})`;
     const read = wgsl ? `textureSample(seaSkySampler, seaSkySamplerSampler, ${uv})` : `texture2D(seaSkySampler, ${uv})`;
     // (The sea lies flat: the ray back off it is the ray to the eye turned round, but for its height. From below: nothing.)
     // (Halfway to the water's shallow colour at the most: there one sees the sand through that water, never through this.)
@@ -117,7 +117,8 @@ ${wgsl ? 'var seaRaw: vec3f' : 'vec3 seaRaw'} = ${body}.rgb;
 seaRaw = mix(seaRaw, ${v3}(${WATER_SHALLOW.asArray().map((n) => n.toFixed(4)).join(', ')}), clamp((${wgsl ? 'fragmentInputs.' : ''}vColor.r - ${SEA_DEEP.r.toFixed(4)}) / ${(SEA_SHALLOW.r - SEA_DEEP.r).toFixed(4)}, 0.0, 1.0) * 0.5);
 #endif
 ${let3} seaV = normalize(${eye} - ${at});
-${let1} seaF = (0.02 + 0.98 * pow(1.0 - clamp(seaV.y, 0.0, 1.0), 5.0)) * ${own}.y * step(0.0, seaV.y);
+${let1} seaF = (0.02 + 0.98 * pow(1.0 - clamp(seaV.y + ${SEA_WAVES.toFixed(3)}, 0.0, 1.0), 5.0)) * ${own}.y * step(0.0, seaV.y);
+${let3} seaUp = normalize(${v3}(seaV.x, seaV.y + ${(2 * SEA_WAVES).toFixed(3)}, seaV.z));
 ${let3} seaR = ${read}.rgb * ${own}.x;
 color = ${wgsl ? 'vec4f' : 'vec4'}(mix(color.rgb, seaR, seaF), color.a);
 seaRaw = mix(seaRaw * ${body}.w, seaR, seaF);
@@ -150,6 +151,12 @@ RegisterClass('BABYLON.SeaSkyPlugin', SeaSkyPlugin);
 
 /** How much of the sky the sea reflects where one looks along it (waterVisuals.ts SURFACE.water.reflect). */
 const SEA_SHINE = 0.85;
+/**
+ * How far the waves one sees lean towards the eye (the slope, rise over run). A sea seen along its face shows the near
+ * sides of its waves: they mirror the sky from higher up, and less of it. A dead flat one mirrored the bright strip at the
+ * horizon whole, a white sheet right before dark hills. (So it never needs to know the hills: at this lean it looks over them.)
+ */
+const SEA_WAVES = 0.16;
 /** The sea outside's own colours, far from the land and along it. */
 const SEA_DEEP = Color3.FromHexString('#1f4f6b');
 const SEA_SHALLOW = Color3.FromHexString('#3f8a9c');
