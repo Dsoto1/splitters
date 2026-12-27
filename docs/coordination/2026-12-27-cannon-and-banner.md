@@ -26,6 +26,8 @@ The one flag: 0.01 m² (a hand's breadth square) between the stepped cheeks and 
 
 **What a shot meets there, old against new, at that scale:** the same four boxes and the same class; a rifle's round is stopped on 1.63 m² instead of 1.65, a submachine gun's on 1.73 instead of 1.71, a precision rifle's on 1.46 instead of 1.47. Somebody standing on it stands as high. The one flag is the gap named above.
 
+[The two on the campus, before and after](2026-12-27-cannon-and-banner/sheet-cannon-campus.jpg), High, noon, from a player's height: the one by the parade field from behind, the one on the chapel's lawn from the front. Opened and looked at.
+
 [Old beside new](2026-12-27-cannon-and-banner/sheet-cannon.jpg), High and Low: from the front, from behind, from above, from 30 and 100 m, and on Low from 130 m. All opened and looked at. The pictures changed one thing: from above, the two lighter versions let the ground shine through beside the barrel, because the far cheek had no inner side; it has one now (12 triangles).
 
 ## 2. The refectory's banner
