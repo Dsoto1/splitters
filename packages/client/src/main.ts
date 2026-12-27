@@ -652,10 +652,12 @@ class App {
   }
 
   private async openEditorNow(token: number, resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
-    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
+    const [{ EditorApp }, { unparkEditor }] = await Promise.all([import('./editor/editorApp.ts'), import('./editor/editorDom.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
     if (!isCurrentRoute(token)) return;
     finishBoot();
     const first = !this.editor;
+    // Set aside for a match (startSession): back in the document before anything is done with it.
+    unparkEditor();
     this.editor ??= new EditorApp({
       engine: this.engine,
       canvas: this.canvas,
@@ -1235,6 +1237,8 @@ class App {
     // A match has its own loading screen (players, map and weapons).
     finishBoot();
     $('menu').hidden = true;
+    // MapMaker's page, once it has been open, is out of the document for any match (editorDom.ts parkEditor), not for Test alone.
+    this.editor?.hide(true);
     this.mode = 'game';
     // The match is the account's that is signed in now, whoever is when it ends (careerStats.ts matchOwner: SV05).
     const owner = startMatch();
