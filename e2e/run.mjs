@@ -30786,11 +30786,13 @@ async function airViews(browser, n, looks) {
       const c = m.slots[s];
       const [x, z] = [[-2, -2], [2, 2], [-2, 2], [2, -2]][i];
       const dry = used[i] === null;
-      c.move = { ...c.move, pos: { x: dry ? x * 4 : x, y: dry ? c.dryY ?? 3 : -0.55, z: dry ? z * 4 : z }, velY: 0, vel: { x: 0, y: 0, z: 0 }, grounded: true };
+      c.move = { ...c.move, pos: { x: dry ? x * 4 : x, y: dry ? c.dryY ?? 3 : c.wetY, z: dry ? z * 4 : z }, velY: 0, vel: { x: 0, y: 0, z: 0 }, grounded: true };
       c.yaw = 0;
       if (used[i] !== null) c.breath = Math.round(used[i] * 60);
     });
     for (const s of slots) m.slots[s].dryY = (m.nav.closestPoint({ x: 8, y: 2, z: 8 }, { x: 3, y: 10, z: 3 })?.y ?? 1.6) + 0.05;
+    // (On the pond's floor, not in it: a body inside the ground is outside the play area, and is told so.)
+    for (const s of slots) m.slots[s].wetY = m.liquids.find((l) => l.liquid === 'water').min.y + 0.02;
     place();
     globalThis.__dive = setInterval(place, 5);
   }, [slots, used]);
@@ -30859,7 +30861,7 @@ async function airViews(browser, n, looks) {
     clearInterval(globalThis.__dive);
     const place = () => slots.forEach((s, i) => {
       const c = m.slots[s];
-      c.move = { ...c.move, pos: { x: i ? [2, -2, 2][i - 1] : -8, y: i ? -0.55 : c.dryY, z: i ? [2, 2, -2][i - 1] : -8 }, velY: 0, vel: { x: 0, y: 0, z: 0 }, grounded: true };
+      c.move = { ...c.move, pos: { x: i ? [2, -2, 2][i - 1] : -8, y: i ? c.wetY : c.dryY, z: i ? [2, 2, -2][i - 1] : -8 }, velY: 0, vel: { x: 0, y: 0, z: 0 }, grounded: true };
       if (i) c.breath = 6 * 60;
     });
     place();
