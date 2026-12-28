@@ -36,3 +36,20 @@ every one; their next recording has to say how much of it is gone.
 **The same HUD:** 40 points on the same pixel with one view, two views, the window and the canvas alone made narrower
 mid-match; the marker's picture is the same byte for byte. 827 neighbouring tests pass; `hudAsks.test.ts` fails twice
 without the cure.
+
+## The count of "game" (21:50 UTC)
+
+`game` is no part of its own: it is the page's own work less characters, effects, ragdolls, flames and the HUD
+(`perfOverlay.ts` `frameSplit`). St. Jasper's, 64 in Chaos, TDM, a player who runs, turns and shoots, 2162 pictures on
+our machine (Low, drawing calls off, main before STJ-HUD's landing plus its steps): **1.18 ms a picture**, a long tail:
+
+| part | ms |
+|---|---|
+| shots and blasts drawn from the queue (`drain`: marks 0.05, blast 0.02, landings 0.04) | 0.165 |
+| "what can I use here" (`usePrompt`, nearly all `pickUsable`, over the map's things every picture) | 0.12 |
+| pickups 0.11, props' states 0.08, shots in flight 0.08, vehicles and turrets 0.08 | 0.35 |
+| your own tick 0.06, others' steps 0.05, zones 0.04, `reconcile` 0.03, inputs 0.03 | 0.21 |
+| some forty more, each under 0.025 | the rest |
+
+Nothing reaches 0.2 ms, so by the rule nothing is built. The owner's 2.3 was not reproduced: their recording can't say
+more than the sum, so this is the same list on another machine. The one easy piece is `pickUsable` (about 0.1).
