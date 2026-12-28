@@ -104,10 +104,10 @@ export async function clipSet(srcDoc, clips, rigDoc) {
     if (what && typeof what === 'object' && what.kept) {
       // A clip kept as built (its download isn't at hand): copied from the set's file as it is.
       copyClip(out, buffer, nodes, what.kept, as);
-      report[as] = what.report;
+      report[as] = cutAs(out, as, what.cut, what.report);
       continue;
     }
-    const { doc, clip: from, src: source, climb } = typeof what === 'string' ? { doc: srcDoc, clip: what } : what;
+    const { doc, clip: from, src: source, climb, cut } = typeof what === 'string' ? { doc: srcDoc, clip: what } : what;
     const anim = doc.getRoot().listAnimations().find((a) => a.getName() === from);
     if (!anim) throw new Error(`no clip ${from}${source ? ` in ${source}` : ''} (has ${doc.getRoot().listAnimations().map((a) => a.getName()).join(', ')})`);
     const src = skeleton(doc);
@@ -139,7 +139,8 @@ export async function clipSet(srcDoc, clips, rigDoc) {
       channel(node, 'rotation', 'VEC4', values);
     }
     channel(nodes.get('pelvis'), 'translation', 'VEC3', r.pelvis.flat());
-    report[as] = { from, ...(source ? { src: source } : {}), seconds: +end.toFixed(3), speed: +r.speed.toFixed(3), dir: r.dir.map((x) => +x.toFixed(3)), footDown: +r.footDown.toFixed(3), ...(r.rise !== undefined ? { rise: +r.rise.toFixed(3) } : {}) };
+    const measured = { from, ...(source ? { src: source } : {}), seconds: +end.toFixed(3), speed: +r.speed.toFixed(3), dir: r.dir.map((x) => +x.toFixed(3)), footDown: +r.footDown.toFixed(3), ...(r.rise !== undefined ? { rise: +r.rise.toFixed(3) } : {}) };
+    report[as] = cutAs(out, as, cut, measured);
   }
   scene.listChildren()[0].setExtras({ clips: report });
   return { doc: out, report };
@@ -158,10 +159,50 @@ function copyClip(out, buffer, nodes, anim, as) {
     const s = ch.getSampler();
     const src = s.getInput();
     if (!inputs.has(src)) inputs.set(src, out.createAccessor().setType('SCALAR').setArray(new Float32Array(src.getArray())).setBuffer(buffer));
-    const output = out.createAccessor().setType(s.getOutput().getType()).setArray(new Float32Array(s.getOutput().getArray())).setBuffer(buffer);
+    const output = out.createAccessor().setType(s.getOutput().getType()).setArray(s.getOutput().getArray().slice()).setNormalized(s.getOutput().getNormalized()).setBuffer(buffer);
     const sampler = out.createAnimationSampler().setInput(inputs.get(src)).setOutput(output).setInterpolation(s.getInterpolation());
     a.addSampler(sampler).addChannel(out.createAnimationChannel().setTargetNode(node).setTargetPath(ch.getTargetPath()).setSampler(sampler));
   }
+}
+
+/**
+ * A clip's `cut` in its set (`{ use: [from, to], fps }`: the share of it the game plays, and the keys a second that takes), made on the
+ * animation `as` of `out`: only that part, at that rate, the turns in 16 bits. For clips played by where a body is rather than by time
+ * (the ladder's). Returns its measurements with the cut in them; one cut so already is left alone.
+ */
+export function cutAs(out, as, cut, report) {
+  const same = (a, b) => JSON.stringify([a?.use, a?.fps]) === JSON.stringify([b?.use, b?.fps]);
+  if (!cut || same(cut, report)) return report;
+  if (report.use) throw new Error(`${as}: built cut to ${report.use} at ${report.fps} a second already; another cut needs its download`);
+  const anim = out.getRoot().listAnimations().find((a) => a.getName() === as);
+  const [from, to] = cut.use;
+  const end = report.seconds;
+  const seconds = (to - from) * end;
+  const count = Math.max(2, Math.round(seconds * cut.fps) + 1);
+  const at = Array.from({ length: count }, (_, i) => (i * seconds) / (count - 1));
+  const times = new Map();
+  for (const s of anim.listSamplers()) {
+    const [input, output] = [s.getInput(), s.getOutput()];
+    if (!times.has(input)) times.set(input, input.getArray());
+    const [was, n] = [times.get(input), output.getElementSize()];
+    const turns = n === 4;
+    const values = at.flatMap((t) => sampleKeys(was, output, Math.min(was[was.length - 1], from * end + t), turns));
+    output.setArray(turns ? Int16Array.from(values, (v) => Math.round(v * 32767)) : new Float32Array(values)).setNormalized(turns);
+  }
+  for (const input of times.keys()) input.setArray(new Float32Array(at));
+  return { ...report, seconds: +seconds.toFixed(3), use: cut.use, fps: cut.fps };
+}
+
+/** An accessor's value at time `t` between its keys at `times` (a turn: the short way, one long again). */
+function sampleKeys(times, output, t, turn) {
+  let i = 0;
+  while (i < times.length - 2 && times[i + 1] <= t) i++;
+  const [a, b] = [output.getElement(i, []), output.getElement(i + 1, [])];
+  const k = Math.max(0, Math.min(1, (t - times[i]) / (times[i + 1] - times[i] || 1)));
+  const side = turn && a.reduce((sum, v, j) => sum + v * b[j], 0) < 0 ? -1 : 1;
+  const v = a.map((x, j) => x + (side * b[j] - x) * k);
+  const long = turn ? Math.hypot(...v) : 1;
+  return v.map((x) => x / long);
 }
 
 /** Write a clip set; returns its bytes. */
@@ -215,12 +256,12 @@ export async function buildClipSets(dir, only) {
       const before = was?.clips?.[as];
       const anim = built?.getRoot().listAnimations().find((a) => a.getName() === as);
       if (!findDownload(c.from) && anim && before && before.from === c.clip && before.src === model) {
-        clips[as] = { kept: anim, report: before };
+        clips[as] = { kept: anim, report: before, cut: c.cut };
         const builtFrom = was.src.split(/,\s*/);
         kept.set(c.from, builtFrom.find((f) => new RegExp(set.sources[c.from].file).test(f)) ?? `${model} (kept as built)`);
         continue;
       }
-      clips[as] = { doc: (await docOf(c.from)).doc, clip: c.clip, src: model };
+      clips[as] = { doc: (await docOf(c.from)).doc, clip: c.clip, src: model, cut: c.cut };
     }
     const { doc, report } = await clipSet(null, clips, rigDoc);
     const out = `${set.id}_clips.glb`;

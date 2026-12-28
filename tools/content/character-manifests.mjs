@@ -437,6 +437,8 @@ export function clipSetProblems(c, file = `${c?.id}.json`) {
   for (const [as, v] of Object.entries(clips)) {
     need(CLIP_SET_CLIPS.includes(as) || CLIP_SET_CLIMB_CLIPS.includes(as), `clips.${as}: not a clip set clip (${[...CLIP_SET_CLIPS, ...CLIP_SET_CLIMB_CLIPS].join(', ')})`);
     need(v && v.from in sources && typeof v.clip === 'string' && v.clip.length > 0, `clips.${as}: { from: "<a source key>", clip: "<the download's clip name>" }`);
+    const cut = v?.cut;
+    need(cut === undefined || (Array.isArray(cut?.use) && cut.use.length === 2 && cut.use[0] >= 0 && cut.use[0] < cut.use[1] && cut.use[1] <= 1 && cut.fps > 0 && cut.fps <= 30), `clips.${as}.cut: { use: [from, to] (shares of the clip, 0 to 1), fps: keys a second, 30 at most }`);
   }
   need(['clip_walk', 'clip_run'].every((k) => clips[k]), 'clips: clip_walk and clip_run at least (the legs the set walks and runs with)');
   return out;

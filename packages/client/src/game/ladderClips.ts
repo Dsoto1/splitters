@@ -53,11 +53,10 @@ export const FINISH_UNDER = 0.9;
 export const OFF_SECONDS = 0.35;
 
 /**
- * The parts of the one-shots that are climbing (shares of their length): the getting-on clip walks the body round to the ladder
- * first, the stepping-off one ends standing with the arms down.
+ * Where the stepping-off clip is over the top (share of its length): the rest is the step onto the floor. (The set keeps only what is
+ * climbing of the two one-shots: content/clip-sets/shooter.json, `cut`.)
  */
-const START = [0.56, 1] as const;
-const FINISH = [0.13, 0.56, 0.9] as const;
+const FINISH_ON = 0.56;
 /** Each loop's share when the round begins: their right hands take hold at different places in them. */
 const LOOP_FROM: Readonly<Record<'clip_climb_loop' | 'clip_climb_slow' | 'clip_climb_fast', number>> = { clip_climb_loop: 0, clip_climb_slow: 0, clip_climb_fast: 0.25 };
 
@@ -196,16 +195,16 @@ export function stepClimb(s: Readonly<ClimbState>, on: ClimbInput | null, dt: nu
   if (!on) {
     // Off at the top: the step onto the floor plays out. Anywhere else (a jump off, the floor at the foot) it is over.
     const off = s.off + dt;
-    if (s.clip !== 'clip_climb_finish' || s.at < FINISH[1] - 0.2 || s.dir < 0 || off >= OFF_SECONDS) return { ...CLIMB_IDLE, dir: s.dir };
-    return { ...s, at: Math.max(s.at, FINISH[1] + (FINISH[2] - FINISH[1]) * (off / OFF_SECONDS)), off };
+    if (s.clip !== 'clip_climb_finish' || s.at < FINISH_ON - 0.26 || s.dir < 0 || off >= OFF_SECONDS) return { ...CLIMB_IDLE, dir: s.dir };
+    return { ...s, at: Math.max(s.at, FINISH_ON + (1 - FINISH_ON) * (off / OFF_SECONDS)), off };
   }
   const dir = Math.abs(on.vy) > CLIMB_MOVING ? (on.vy > 0 ? 1 : -1) : s.dir;
   const k = Math.max(0.2, scale);
   // (A ladder shorter than the two together is shared between them.)
   const fit = Math.min(1, on.tall / ((START_OVER + FINISH_UNDER) * k));
   const under = on.tall - on.height;
-  if (under < FINISH_UNDER * k * fit && has('clip_climb_finish')) return { clip: 'clip_climb_finish', at: FINISH[0] + (FINISH[1] - FINISH[0]) * clamp(1 - under / (FINISH_UNDER * k * fit), 0, 1), dir, off: 0 };
-  if (on.height < START_OVER * k * fit && has('clip_climb_start')) return { clip: 'clip_climb_start', at: START[0] + (START[1] - START[0]) * clamp(on.height / (START_OVER * k * fit), 0, 1), dir, off: 0 };
+  if (under < FINISH_UNDER * k * fit && has('clip_climb_finish')) return { clip: 'clip_climb_finish', at: FINISH_ON * clamp(1 - under / (FINISH_UNDER * k * fit), 0, 1), dir, off: 0 };
+  if (on.height < START_OVER * k * fit && has('clip_climb_start')) return { clip: 'clip_climb_start', at: clamp(on.height / (START_OVER * k * fit), 0, 1), dir, off: 0 };
   const want: ClimbClip = dir < 0 ? 'clip_climb_slow' : on.sprinting ? 'clip_climb_fast' : 'clip_climb_loop';
   const clip = has(want) ? want : has('clip_climb_loop') ? 'clip_climb_loop' : null;
   return clip ? { clip, at: share(roundAt(on.height, reach) + LOOP_FROM[clip as keyof typeof LOOP_FROM]), dir, off: 0 } : { ...CLIMB_IDLE, dir };

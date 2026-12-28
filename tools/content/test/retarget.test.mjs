@@ -1,10 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeIO } from '@gltf-transform/core';
+import { Document, NodeIO } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
 import { climbInPlace, faceAhead, footDown, meshyName, plantedSpeed, qAngle, qFromTo, qinv, qmul, qrot, retargetClip, retargetFrame, reposeTurns, stripRootMotion, world } from '../retarget.mjs';
-import { CLIP_SET_CLIMB_CLIPS, CLIP_SET_CLIPS } from '../character-manifests.mjs';
+import { cutAs } from '../clip-set.mjs';
+import { CLIP_SET_CLIMB_CLIPS, CLIP_SET_CLIPS, clipSetProblems } from '../character-manifests.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const axisAngle = (axis, a) => {
@@ -193,6 +194,60 @@ describe('climbing clips on the spot', () => {
   });
 });
 
+describe('a clip cut to what the game plays of it', () => {
+  /** One joint turning evenly about the vertical through `degrees` in `seconds`, and moving up a metre. */
+  const turning = (seconds, degrees, fps = 30) => {
+    const doc = new Document();
+    const buffer = doc.createBuffer();
+    const node = doc.createNode('pelvis');
+    const times = Array.from({ length: seconds * fps + 1 }, (_, i) => i / fps);
+    const input = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
+    const anim = doc.createAnimation('clip_climb_loop');
+    const add = (path, type, values) => {
+      const output = doc.createAccessor().setType(type).setArray(new Float32Array(values.flat())).setBuffer(buffer);
+      const sampler = doc.createAnimationSampler().setInput(input).setOutput(output);
+      anim.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
+    };
+    const half = (t) => ((t / seconds) * degrees * Math.PI) / 360;
+    add('rotation', 'VEC4', times.map((t) => [0, Math.sin(half(t)), 0, Math.cos(half(t))]));
+    add('translation', 'VEC3', times.map((t) => [0, t / seconds, 0]));
+    return { doc, anim };
+  };
+  const report = { from: 'Climb', seconds: 2, rise: 0.5 };
+
+  it('keeps that part at that rate, where the clip had it, the turns in 16 bits', () => {
+    const { doc, anim } = turning(2, 90);
+    const r = cutAs(doc, 'clip_climb_loop', { use: [0.25, 0.75], fps: 10 }, report);
+    expect(r).toEqual({ from: 'Climb', seconds: 1, rise: 0.5, use: [0.25, 0.75], fps: 10 });
+    const [turn, up] = anim.listSamplers().map((s) => s.getOutput());
+    expect(anim.listSamplers()[0].getInput().getCount()).toBe(11);
+    expect(turn.getArray()).toBeInstanceOf(Int16Array);
+    for (const [i, share] of [[0, 0.25], [5, 0.5], [10, 0.75]]) {
+      const [, y, , w] = turn.getElement(i, []);
+      expect((Math.atan2(y, w) * 360) / Math.PI).toBeCloseTo(share * 90, 1);
+      expect(up.getElement(i, [])[1]).toBeCloseTo(share, 4);
+    }
+  });
+
+  it('leaves one cut so already as it is, and won’t cut one again another way', () => {
+    const { doc, anim } = turning(2, 90);
+    const cut = { use: [0.25, 0.75], fps: 10 };
+    const r = cutAs(doc, 'clip_climb_loop', cut, report);
+    const was = anim.listSamplers()[0].getOutput().getArray();
+    expect(cutAs(doc, 'clip_climb_loop', cut, r)).toBe(r);
+    expect(anim.listSamplers()[0].getOutput().getArray()).toBe(was);
+    expect(() => cutAs(doc, 'clip_climb_loop', { use: [0, 1], fps: 10 }, r)).toThrow(/needs its download/);
+    expect(cutAs(doc, 'clip_climb_loop', undefined, report)).toBe(report);
+  });
+
+  it('the set says it right', () => {
+    const def = JSON.parse(readFileSync(join(ROOT, 'content/clip-sets/shooter.json'), 'utf8'));
+    expect(clipSetProblems(def)).toEqual([]);
+    const wrong = (cut) => clipSetProblems({ ...def, clips: { ...def.clips, clip_climb_loop: { ...def.clips.clip_climb_loop, cut } } });
+    for (const cut of [{}, { use: [0.5, 0.2], fps: 10 }, { use: [0, 1.2], fps: 10 }, { use: [0, 1], fps: 60 }]) expect(wrong(cut).join()).toMatch(/clip_climb_loop\.cut/);
+  });
+});
+
 describe('the shared clip set', () => {
   const file = join(ROOT, 'packages/client/public/characters/shooter_clips.glb');
   it.skipIf(!existsSync(file))('holds the clips its definition names, on the rig\'s joints, with their measured loops', async () => {
@@ -216,6 +271,9 @@ describe('the shared clip set', () => {
       // Each clip records the download it came from, as its definition says.
       expect(l.src).toBe(def.sources[def.clips[a.getName()].from].community.model);
       expect(l.from).toBe(def.clips[a.getName()].clip);
+      // Cut as its definition says (`cut`).
+      const { cut } = def.clips[a.getName()];
+      expect([l.use, l.fps]).toEqual([cut?.use, cut?.fps]);
     }
     // Walking forward and back: which way each goes, and the run is the fastest; the running shot runs forward.
     expect(loops.clip_run.dir[1]).toBeGreaterThan(0.95);
