@@ -61,14 +61,24 @@ The same moment with and without, 14 moments with 4 to 10 sheep about, two pictu
 
 Left as they are: a lighter model for the sheep, and one draw for the ones held out as pickups. That needs its skin baked into a still model and one more shader ready before the match.
 
+## Done: a flag and its stand in two draws (`?perfoff=flagparts`)
+
+Six parts were six meshes in six materials. Now cloth and stripe are one mesh, and pole, tip, plate and ring another while the flag is home; away from home the stand and the pole are apart: three draws. Each corner carries its part's colour and glow (partColors.ts), and the shader takes both where it took the material's own. The engine's own corner colours don't do: it caps the light before it puts them on, and leaves the glow out.
+
+In the fight (seed 1, 40 pictures each), in the pictures with a flag in view: 6.7 draws before, 2.9 now; a mean over all pictures of 3.3 and 1.9. MapMaker's flags are the same.
+
+The same moment with the old and the new flags in the same place, 16 moments each on High and on Low, at home, carried and fallen, from 3 to 22 m: equal, but for 1 to 8 single points off by 1 of 255 and, in two moments, one or two points on the edge of the cloth. The one new shader is built 12 to 17 s before the loading screen ends, none after it (`late.mjs.txt`).
+
+![Flags at home and fallen: six draws each, and two or three](flags.jpg)
+
 ## What comes one by one, or for nothing
 
 1. **Fallen bodies are drawn in every picture, in view or not.** Up to 32 lie about, and all were drawn, also in the 26 of 40 and 30 of 60 pictures that had none in view: 19 and 16 draws, 58,000 and 49,000 skinned triangles a picture for nothing, and for each player's view on a split screen. The view asks each camera about the living only (meshSelection.ts `BodyCull`; view.ts "Not ragdolls or bodies falling dead"), and a body's meshes skip the bounds test. Done, see above.
-2. **Every mark on the ground is a mesh and a draw of its own:** scorch 14 / 34, goo and oil 14.5 / 13, blood 4 / 8.5, of 14 (blood) to 173 (scorch) triangles on average. Marks of one look share their picture and could lie in one mesh a look. Not free: they spread in, dry and fade one at a time, and scorch lies over blood in the order they came (splatDecals.ts, lane B).
+2. **Every mark on the ground is a mesh and a draw of its own:** scorch 14 / 34, goo and oil 14.5 / 13, blood 4 / 8.5, of 14 (blood) to 173 (scorch) triangles on average. Marks of one look share their picture and could lie in one mesh a look. In a third fight, 40 pictures of seed 1, they alone were 124 draws a picture, and one picture had 1,070 draws in all. Not free: they spread in, dry and fade one at a time, and scorch lies over blood in the order they came (splatDecals.ts, lane B).
 3. **The sheep grenade** (done, see above) has 9,243 triangles, no lighter level, and is drawn whichever way one looks. In fight 1 four pickups held it: 4 draws and 37,000 triangles in every picture. The skinned bodies in flight (3.6 / 3.7 draws) are the same sheep, thrown. A bounds test would leave most of them out; drawing the ones in view as one needs them in one pose, since each moves on its own skeleton.
 4. **Shots cast shadows at full detail:** micro rockets, rockets and inverter cubes, 6 to 7 draws and 45,000 to 72,000 triangles in the shadow maps, for specks.
 5. **Nails** are a draw each (4.6 in fight 2) and all alike.
-6. **A flag and its stand** are six draws (cloth, stripe, pole, tip, ring, plate). Two would do.
+6. **A flag and its stand** (done, see above) were six draws: cloth, stripe, pole, tip, ring, plate.
 7. **Team markers** are drawn into the water's depth map, which has no use for them.
 
 Guns of one kind, team markers of one colour and pickups are drawn together already.
