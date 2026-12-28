@@ -2,6 +2,8 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
+**28 Dec 2026 · 19:59 UTC · [MODULAR-DOORS](MASTER.md#modular-doors) · Owner approved · St. Jasper’s first.** Lane A covers the modular kit and MapMaker. Lane B covers manual controls, collision and bots. Neither lane has claimed the new work yet. Keep performance first and retain the current landing order.
+
 **[Open the Tile Trigger master list](MASTER.md)** · [Find a fix by audit ID](FINDINGS.md) · [Roadmap, owner decisions and shelved items](PLAN.md)
 
 **28 Dec 2026 · 19:29 UTC · [Last Man Standing and survival bots](MASTER.md#last-man-standing) · Lane B.** [9220c9d04](https://github.com/Dsoto1/splitters/commit/9220c9d04df058b677ab776195ae0d24ee79f1bf) includes [menu entries](https://github.com/Dsoto1/splitters/blob/9220c9d04df058b677ab776195ae0d24ee79f1bf/packages/client/src/frontend/frontEnd.ts#L462-L489), the [HUD](https://github.com/Dsoto1/splitters/blob/9220c9d04df058b677ab776195ae0d24ee79f1bf/packages/client/src/game/modeHud.ts#L60-L82) and solo survival decisions. The mode remains [hidden](https://github.com/Dsoto1/splitters/blob/9220c9d04df058b677ab776195ae0d24ee79f1bf/packages/shared/src/sim/rules.ts#L13-L19). Elimination still needs the shared behavior. Performance comes first. Battle Royale stays on the later roadmap.
