@@ -1,7 +1,7 @@
-import { coreCatalog } from '@tiletrigger/shared';
+import { coreCatalog, dressable } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
-import { dressable, TOOL_ICONS } from './editorParts.ts';
+import { TOOL_ICONS } from './editorParts.ts';
 import { menuHeading, menuItem, popupMenu, type PopupMenu } from './popupMenu.ts';
 import { BAR_TOOLS, lightsFor, overflowGroups, type BarTool } from './toolBarTools.ts';
 
