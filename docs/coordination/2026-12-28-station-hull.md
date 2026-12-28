@@ -156,7 +156,7 @@ The rest of the two groups (floor plates, corners, broken walls, ramps, doors) s
 
 ## 6. What was checked
 
-- The kit's tests (sizes, budgets, three levels each lighter than the last, own seeds, lights lit at every level, no two faces of different colour in one plane), the box test, the collision tests and the surface tests: 155 tests in 4 files.
+- The kit's tests (sizes, budgets, three levels each lighter than the last, own seeds, lights lit at every level, no two faces of different colour in one plane), the box test, the collision and surface tests, MapMaker's palette, the retired pieces and all content tests: 526 tests in 57 files, all pass; typecheck too.
 - `pnpm content:rebuild` and the content check after it: OK.
 - Section 2's table and section 3's leaks on the final shapes.
 
