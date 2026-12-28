@@ -195,8 +195,8 @@ describe('what is fitted on a weapon to look at', () => {
     }, 60_000);
 
     it('are the last ones of two in a hurry, and nothing is left of any', async () => {
-      // (Of the pictures only the parts' own: a painted weapon's copies of its pictures are game/gunPieces.ts finishGun's.)
-      const pictures = () => scene.textures.filter((t) => t.name && !t.name.startsWith('meshy') && !t.name.startsWith('data:')).length;
+      // (But for the scene's one pattern and one light table, made with the first weapon that asks for them.)
+      const pictures = () => scene.textures.filter((t) => t.name && !t.name.startsWith('data:')).length;
       const all = () => [scene.meshes.length, scene.materials.length, pictures(), scene.geometries.length];
       models.letGo();
       await new Promise((r) => setTimeout(r));
@@ -255,6 +255,34 @@ describe('what is fitted on a weapon to look at', () => {
       await pick('the other stock', { [FINISH]: 'sand', [STOCK]: 'heavystock' });
       await pick('the first one again', { [FINISH]: 'sand' });
       expect(again).toEqual({ sand: [], forest: [], 'sand again': [], 'the other stock': ['stock_heavy.glb'], 'the first one again': [] });
+    }, 60_000);
+
+    it('ten finishes one after another take no more pictures than one, nor does coming back to the page', async () => {
+      const PAINTS = ['sand', 'forest', 'lacquer', 'slate', 'snow'];
+      // (A file's own pictures aren't in the scene's list: what a paint copies of them is, beside the scene's one pattern and one light table.)
+      const count = () => scene.textures.length;
+      const visit = async () => {
+        const picks = { [RIFLE.id]: 'compact', [STOCK]: 'lightstock' };
+        replaceMyOptics({ ...picks, [FINISH]: 'snow' });
+        const w = await show();
+        await w.dressed;
+        await painted('snow');
+        const one = count();
+        for (const paint of [...PAINTS, ...PAINTS]) {
+          replaceMyOptics({ ...picks, [FINISH]: paint });
+          await w.dress();
+          await painted(paint);
+        }
+        const ten = count();
+        on.splice(0).forEach((x) => x.free());
+        models.letGo();
+        await new Promise((r) => setTimeout(r));
+        return { one, ten, left: count() };
+      };
+      const first = await visit();
+      expect(first).toEqual({ one: first.one, ten: first.one, left: first.one });
+      // Back on the page, and away again.
+      expect(await visit()).toEqual(first);
     }, 60_000);
 
     it('one that can not be had is said, the weapon keeping its own', async () => {
