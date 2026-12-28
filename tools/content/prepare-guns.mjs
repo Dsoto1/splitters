@@ -30,7 +30,8 @@
 // of many small separate pieces (the tire's tread) to its budget regardless of its topology. Every Meshy model
 // gets a normal map baked from the full download (`normalSize`, default 512 px; meshy-mesh.mjs bakeNormals).
 // `budget: "hero"` holds an entry to `budgets.tiers.hero` instead of the default caps (content:check), and
-// `lod: [share, metres]` adds a lower level of detail that instanced copies (a crowd's guns) draw from that far.
+// `lod: [share, metres]` adds a lower level of detail that instanced copies (a crowd's guns) and pickups draw from that far. A model built
+// without one gets it from its built file when its download isn't at hand (withLod); a level that is in is kept as it is.
 // `plate: { y, x: [min, max], z: [min, max], uvAt: [x, z] }` (or a list of them) adds a flat deck plate, facing up, under a floor the cut
 // left holes in (the Dropship's deck), to every level of detail, coloured like the floor under `uvAt`
 // (tools/content/deck-plate.mjs, which also adds it to a built file without the download).
