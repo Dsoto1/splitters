@@ -13,6 +13,7 @@ import { perfOn } from './perfSwitches.ts';
 import { pickPropLevel, reachDistance, viewZoom } from './propLod.ts';
 import { smallCasts } from './shadowCasters.ts';
 import { copiesChanged, placedBox, tellCopies } from './sideCopies.ts';
+import { PICKUP_BOB } from './pickupVisuals.ts';
 
 /**
  * The game's pickups as thin instances (docs/PERF_96.md, "Performance round 3", next; done 2026-11-18): every pickup's
@@ -36,7 +37,8 @@ import { copiesChanged, placedBox, tellCopies } from './sideCopies.ts';
  * others' hands choose theirs (propLod.ts: the model's own distance, 12 m, a band of 15 % so that nothing flickers at the line,
  * farther through a scope). And a copy the camera can't see isn't in the buffer at all (`?perfoff=pickupview`), nor in the passes beside
  * the picture, the sun's shafts and the water's depth map, unless it stands before the sun or in water (sideCopies.ts): they went by
- * the batch's bounds, which reach over the whole map. Until its shader is in, and once more after that, a batch is drawn whole
+ * the batch's bounds, which reach over the whole map. The box told for a copy holds it at every turn and all the way up and down its
+ * bob (`hold`), so it stands still while the pickup turns and nobody who goes by it can lose an end that swings out. Until its shader is in, and once more after that, a batch is drawn whole
  * whichever way one looks: the match warms it before the start, not at the first look at a medkit.
  */
 /** Within this of a camera a pickup's place is copied every frame (m, at no zoom). */
@@ -51,6 +53,9 @@ const LOW = new Vector3();
 const HIGH = new Vector3();
 const CORNER = new Vector3();
 const AT = new Matrix();
+const BOX = new Float32Array(6);
+/** A copy's box for the passes beside the picture is this much (m) wider than its turns and its bob ask for: numbers of 32 bits. */
+const HOLD_PAD = 0.01;
 /** Whether two places (16 numbers) are the same. */
 function same(a: Float32Array, i: number, b: Float32Array, j: number): boolean {
   for (let k = 0; k < 16; k++) if (a[i + k] !== b[j + k]) return false;
@@ -141,7 +146,7 @@ export class PickupBatch {
       mesh.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
       mesh.thinInstanceCount = 0;
       const caster = this.casterOf(source, mesh);
-      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true, caster, picks: this.picksOf(source, mesh, !!caster) };
+      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), held: new Float32Array(6), moved: 0, dirty: true, caster, picks: this.picksOf(source, mesh, !!caster) };
       this.batches.set(source, b);
     }
     return b;
@@ -171,17 +176,17 @@ export class PickupBatch {
       far.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
       far.setEnabled(false);
       return far;
-    })].map((m) => ({ mesh: m, matrices: new Float32Array(16), count: 0, shown: 0, dirty: true, changed: false }));
+    })].map((m) => ({ mesh: m, matrices: new Float32Array(16), slots: new Int32Array(1), count: 0, shown: 0, dirty: true, changed: false, told: -1 }));
     const s = source.getRawBoundingInfo().boundingSphere;
     const box = source.getRawBoundingInfo().boundingBox;
-    const p: Picks = { draws, edges: [0, ...levels.map((l) => l.distanceOrScreenCoverage)], byView, middle: s.center.clone(), radius: s.radius, corners: box.vectors.map((v) => v.clone()), was: new WeakMap(), asked: false, warm: 2 };
+    const p: Picks = { draws, edges: [0, ...levels.map((l) => l.distanceOrScreenCoverage)], byView, middle: s.center.clone(), radius: s.radius, corners: box.vectors.map((v) => v.clone()), low: box.minimum.asArray(), high: box.maximum.asArray(), was: new WeakMap(), asked: false, warm: 2 };
     // Where each copy it draws stands, for the passes beside the picture.
     if (byView) {
-      const [lo, hi] = [box.minimum.asArray(), box.maximum.asArray()];
       for (const d of draws) {
         tellCopies(d.mesh, () => {
+          const held = this.batches.get(source)!.held;
           const boxes = new Float32Array(d.count * 6);
-          for (let i = 0; i < d.count; i++) placedBox(d.matrices, 16 * i, lo, hi, 0, boxes, 6 * i);
+          for (let i = 0; i < d.count; i++) for (let k = 0, at = 6 * d.slots[i]!; k < 6; k++) boxes[6 * i + k] = held[at + k]!;
           return boxes;
         });
       }
@@ -239,6 +244,7 @@ export class PickupBatch {
     if (!was || was.length !== n) p.was.set(cam, (was = new Int8Array(n).fill(-1)));
     for (const d of p.draws) {
       d.count = 0;
+      if (d.slots.length < n) d.slots = new Int32Array(n * 2).fill(-1);
       if (d.matrices.length < Math.max(1, n) * 16) {
         d.matrices = new Float32Array(Math.max(4, n * 2) * 16);
         d.dirty = true;
@@ -266,6 +272,10 @@ export class PickupBatch {
       const level = p.draws.length > 1 ? pickPropLevel(reachDistance(Math.hypot(x - eye.x, y - eye.y, z - eye.z), zoom), p.edges, was[i]!) : 0;
       was[i] = level;
       const d = p.draws[level]!;
+      if (d.slots[d.count] !== i) {
+        d.slots[d.count] = i;
+        d.told = -1;
+      }
       const to = d.count++ * 16;
       if (!d.changed && !same(d.matrices, to, m, o)) d.changed = true;
       if (d.changed) for (let k = 0; k < 16; k++) d.matrices[to + k] = m[o + k]!;
@@ -273,7 +283,11 @@ export class PickupBatch {
     for (const d of p.draws) {
       // (Kept at its last count while hidden: an empty thin-instanced mesh would check its shaders as a plain one.)
       d.mesh.setEnabled(d.count > 0);
-      if (d.changed || d.count !== d.shown || d.dirty) copiesChanged(d.mesh);
+      // (Not as they turn: the boxes hold that.)
+      if (p.byView && (d.told !== b.moved || d.count !== d.shown)) {
+        copiesChanged(d.mesh);
+        d.told = b.moved;
+      }
       if (!d.count) {
         d.shown = 0;
         continue;
@@ -288,6 +302,38 @@ export class PickupBatch {
     }
     // (A buffer set anew measures its own copies alone.)
     if (measure) this.boundsOf(b, p);
+  }
+
+  /**
+   * See that the box kept for a copy still holds it, and make it anew if not (it was put somewhere else): the box holds the copy at every
+   * turn about its pickup's upright axis, and at every height of its bob, wherever in it the pickup is now.
+   */
+  private hold(b: Batch, p: Picks, i: number, node: TransformNode): void {
+    const { held } = b;
+    const at = 6 * i;
+    placedBox(b.matrices, 16 * i, p.low, p.high, 0, BOX, 0);
+    // (Asked this way round, one never made, NaN, holds nothing.)
+    let holds = true;
+    for (let a = 0; a < 3; a++) if (!(BOX[a]! >= held[at + a]! && BOX[3 + a]! <= held[at + 3 + a]!)) holds = false;
+    if (holds) return;
+    let root = node;
+    while (root.parent) root = root.parent as TransformNode;
+    const { x, z } = root.absolutePosition;
+    Matrix.FromArrayToRef(b.matrices, i * 16, AT);
+    let reach = 0;
+    for (const c of p.corners) {
+      Vector3.TransformCoordinatesToRef(c, AT, CORNER);
+      reach = Math.max(reach, Math.hypot(CORNER.x - x, CORNER.z - z));
+    }
+    reach += HOLD_PAD;
+    const bob = 2 * PICKUP_BOB + HOLD_PAD;
+    held[at] = x - reach;
+    held[at + 1] = BOX[1]! - bob;
+    held[at + 2] = z - reach;
+    held[at + 3] = x + reach;
+    held[at + 4] = BOX[4]! + bob;
+    held[at + 5] = z + reach;
+    b.moved++;
   }
 
   /** The bounds of every copy on every mesh that draws some of them: which lamps reach a batch goes by them, as ever. */
@@ -384,6 +430,12 @@ export class PickupBatch {
         b.on = new Uint8Array(Math.max(4, n * 2));
         all = true;
       }
+      const hold = b.picks?.byView ? b.picks : null;
+      if (hold && (b.dirty || n !== before || b.held.length < 6 * n)) {
+        // (The copies moved up in the list: every box anew.)
+        if (b.held.length < 6 * n) b.held = new Float32Array(12 * n);
+        b.held.fill(NaN);
+      }
       let copied = 0;
       let switched = false;
       for (let i = 0; i < n; i++) {
@@ -403,8 +455,10 @@ export class PickupBatch {
         }
         if (on !== b.on[i]) switched = true;
         b.on[i] = on;
-        if (on) node.computeWorldMatrix(true).copyToArray(b.matrices, o);
-        else b.matrices.fill(0, o, o + 16);
+        if (on) {
+          node.computeWorldMatrix(true).copyToArray(b.matrices, o);
+          if (hold) this.hold(b, hold, i, node);
+        } else b.matrices.fill(0, o, o + 16);
         copied++;
       }
       const measure = all || switched || frame % BOUNDS_EVERY === 0;
@@ -470,7 +524,18 @@ export class PickupBatch {
 
 /** What a view draws of a batch: a mesh a level of detail (the first is the batch's own), each with the copies it draws. */
 interface Picks {
-  draws: { mesh: Mesh; matrices: Float32Array; count: number; shown: number; dirty: boolean; changed: boolean }[];
+  draws: {
+    mesh: Mesh;
+    matrices: Float32Array;
+    /** Which copies those are. */
+    slots: Int32Array;
+    count: number;
+    shown: number;
+    dirty: boolean;
+    changed: boolean;
+    /** The batch's `moved` when the passes beside the picture were last told where they stand (-1: tell them). */
+    told: number;
+  }[];
   /** From how far (m) each level is drawn. */
   edges: number[];
   /** Whether copies out of a camera's view are left out. */
@@ -479,6 +544,8 @@ interface Picks {
   middle: Vector3;
   radius: number;
   corners: Vector3[];
+  low: number[];
+  high: number[];
   /** Views it is still to be drawn whole in, once its shader is in. */
   warm: number;
   /** Whether its meshes hold what the cameras picked (else every copy, straight from its place). */
@@ -494,9 +561,12 @@ interface Batch {
   /** The nodes standing where each copy draws. */
   slots: TransformNode[];
   matrices: Float32Array;
-  /** The buffer must be set again (its size or the copies changed). */
   /** Each slot as last copied: 1 drawn, 0 switched off. */
   on: Uint8Array;
+  /** A box a slot that holds it at every turn and height of its bob (six numbers: `hold`), and how many were made. */
+  held: Float32Array;
+  moved: number;
+  /** The buffer must be set again (its size or the copies changed). */
   dirty: boolean;
   caster: Caster | null;
 }
