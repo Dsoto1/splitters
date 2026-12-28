@@ -26,6 +26,7 @@ Ours is a cloth 1.26 m wide on a pole. The old one is a pennant of about 40 cm o
 
 - **The refectory's four come through the alias, and nothing visible changes there:** the set piece hangs its banner behind the face of the wall, where neither the old one nor ours is seen. A version with visible banners is the St. Jasper's helper's and waits for the owner, and with it the question of their colour.
 - **All of our banner's cloth is in the back half of its depth now** (`kit.wall.banner`, version 2: 4 to 5 cm nearer its wall, the folds a little flatter). Before that, only the pole and a stripe for each fold came out of the wall in Citadel and Gallows Yard. On a proper wall it has 1 cm of air behind it.
+- **The two gold stripes are on its back too**, woven into the cloth and not laid over it, so nothing can flicker there: Citadel's and Gallows Yard's four show their back.
 - **Hollowmere's two doorway banners hang on the wall now,** between each door and the fireplace (±5, 1.1, 27.42). Ours is wider than the old one and would have covered the doorway at head height, where bots see through it. Made with MapMaker's own steps, `docs/map-briefs/hollowmere_manor/steps-1-banners.json`, revision 3. As played nothing else in the map differs. The export writes map format 79 where the file had 50, so a host from before that format keeps the map it came with until it is updated.
 
 ## 2. The ways and the cover are the same
@@ -57,7 +58,9 @@ What else sounds different, none of it with another effect on a round:
 An alias's second level may have no more triangles than the piece it stands in for. Two were over and were mended in their generators:
 
 - **The log:** its branch stubs are three-sided from level 1. 434 / 87 / 29 triangles, before 434 / 96 / 32; the old log has 88.
-- **The wall banner:** its pole is seven-sided at level 1. 1,496 / 557 / 96, before 1,496 / 588 / 96; the old banner has 564.
+- **The wall banner:** its pole is six-sided at level 1. 1,580 / 562 / 96, before 1,496 / 588 / 96; the old banner has 564.
+
+- **The fallen log** (`kit.camp.log`, version 2): the oak look's bark is about 40 % lighter on the picture (Norman Shores 47, 36, 24 becomes 68, 50, 33; Backwoods 52, 44, 30 becomes 71, 57, 39). On dark grass it was nearly black, and people walk into it.
 
 ## 5. What stays old beside them
 

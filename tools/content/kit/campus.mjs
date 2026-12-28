@@ -2283,7 +2283,7 @@ export function fittingsMesh(seed, size, g, look, level) {
   if (item === 'wall_banner') {
     // A plain cloth banner on a wall: a turned pole on two brackets, the cloth hung over it in folds that deepen
     // toward the foot, a broad stripe down its middle (`look.middle`), a band along the pointed foot and a tassel (`look.metal`).
-    // No crest, no letters. Both faces are drawn; normals follow the folds, so it reads as cloth from near and far.
+    // No crest, no letters. Both faces are drawn, the two thin stripes on both, as woven cloth has them; normals follow the folds, so it reads as cloth from near and far.
     // All of the cloth is in the back half of the depth, close to its wall: some maps set the middle of the old banner
     // exactly in a wall's face, its front to the stone, and there the wall cut ours into stripes, a fold each (2026-12-28).
     const cloth = hex(look.cloth ?? '#4b2a84');
@@ -2310,7 +2310,14 @@ export function fittingsMesh(seed, size, g, look, level) {
     const at = (u, t, down = 0) => {
       const f = Math.sin(phase(u));
       const y0 = foot(u) + BAND;
-      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.023 * t + depth(t) * f, f];
+      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.029 - 0.023 * t + depth(t) * f, f];
+    };
+    // The same on the cloth as it is drawn, flat between two of its columns.
+    const on = (u, t, down) => {
+      const k = Math.min(cols - 1, Math.floor(((u + 1) / 2) * cols + 1e-6));
+      const f = Math.max(0, ((u + 1) / 2) * cols - k);
+      const [a, b] = [at(-1 + (2 * k) / cols, t, down), at(-1 + (2 * (k + 1)) / cols, t, down)];
+      return f < 1e-6 ? a : a.map((v, i) => v + (b[i] - v) * f);
     };
     const normalAt = (u, t) => {
       const e = 0.004;
@@ -2323,13 +2330,13 @@ export function fittingsMesh(seed, size, g, look, level) {
       return n.map((v) => v / L);
     };
     // One piece of cloth between two edges of the grid, in one colour, its folds lighter on their crests.
-    const sheet = (us, ts, colour, { out = 0, faces = [1, -1] } = {}) => {
-      for (const dir of faces) {
+    const sheet = (us, ts, colour) => {
+      for (const dir of [1, -1]) {
         const ids = ts.map(([t, down]) => us.map((u) => {
-          const [x, y, z, f] = at(u, t, down);
+          const [x, y, z, f] = on(u, t, down);
           const n = normalAt(u, t).map((v) => v * dir);
           const shade = (level === 2 ? 0.95 : 0.93 + 0.11 * f * dir) * (dir > 0 ? 1 : 0.85);
-          return m.vertex([x, y, z + (dir > 0 ? out : -0.004)], n, [0, 0], scale3(colour, shade));
+          return m.vertex([x, y, z + (dir > 0 ? 0 : -0.004)], n, [0, 0], scale3(colour, shade));
         }));
         for (let k = 0; k + 1 < ts.length; k++) for (let i = 0; i + 1 < us.length; i++) {
           const [a, b, c, q] = [ids[k + 1][i], ids[k + 1][i + 1], ids[k][i + 1], ids[k][i]];
@@ -2341,12 +2348,19 @@ export function fittingsMesh(seed, size, g, look, level) {
     const T = Array.from({ length: rows + 1 }, (_, k) => [k / rows, 0]);
     const U = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => -1 + (2 * (from + i)) / cols);
     const third = cols / 3;
-    for (let s = 0; s < 3; s++) sheet(U(s * third, (s + 1) * third), T, s === 1 ? middle : cloth);
+    // Two thin stripes along the middle one's edges: woven in (the cloth is cut there and coloured), nothing laid over it.
+    const edge = level < 2 ? 0.02 : 0;
+    for (let s = 0; s < 3; s++) {
+      const us = U(s * third, (s + 1) * third);
+      if (s > 0) us[0] += edge;
+      if (s < 2) us[us.length - 1] -= edge;
+      sheet(us, T, s === 1 ? middle : cloth);
+    }
+    if (edge) for (const s of [-1, 1]) sheet([s / 3 - edge, s / 3, s / 3 + edge], T, trim);
     sheet(U(0, cols), [[1, 0], [1, BAND]], trim);
-    if (level < 2) for (const s of [-1, 1]) sheet([s / 3 - 0.02, s / 3 + 0.02], T, trim, { out: 0.003, faces: [1] });
     // The cloth's sleeve over the pole, the pole with a knob at either end, its brackets, the tassel at the tip.
-    const round = level === 0 ? 12 : level === 1 ? 7 : 4;
-    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
+    const round = level === 0 ? 12 : level === 1 ? 6 : 4;
+    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, level === 1 ? 0.032 : 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
     cyl(m, 0, top, zp, -X + 0.05, X - 0.05, 0.02, round, wood, { caps: '01' });
     if (level === 2) return m;
     for (const s of [-1, 1]) {
