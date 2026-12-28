@@ -467,7 +467,7 @@ export class Hover {
       // Spawns, pickups and props stand on the ground where it is nearer than the level plane (not below ground,
       // where the ground is glass and things go on the level being edited).
       // (Tiles and set pieces go on the grid: the level being edited, not the ground.)
-      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain' && this.app.tool.kind !== 'build') {
+      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain' && this.app.tool.kind !== 'build' && this.app.tool.kind !== 'dressroom') {
         const dist = (p: Vec3) => Math.hypot(p.x - ray.origin.x, p.y - ray.origin.y, p.z - ray.origin.z);
         if (!this.app.hoverPoint || dist(hit) < dist(this.app.hoverPoint)) {
           this.app.hoverPoint = hit;
@@ -770,8 +770,9 @@ export class Hover {
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
       return;
     }
-    if (this.app.tool.kind === 'measure') {
-      $('ed-target').textContent = this.app.measure.summary();
+    if (this.app.tool.kind === 'measure' || this.app.tool.kind === 'dressroom') {
+      if (this.app.tool.kind === 'dressroom') this.app.dress.redraw();
+      $('ed-target').textContent = this.app.tool.kind === 'measure' ? this.app.measure.summary() : this.app.dress.says();
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);

@@ -16,7 +16,7 @@ import { instanceRigidParts, mergeRigidParts } from '../src/game/scenarioVisuals
 import { stillable } from '../src/game/shadowCache.ts';
 import { stillCopies } from '../src/game/stillCasters.ts';
 import { readyOncePerRender } from '../src/game/clusteredLights.ts';
-import { keepStillCasterBounds, STILL_BOUNDS_FRAMES } from '../src/game/shadowBounds.ts';
+import { CasterKinds, keepStillCasterBounds, STILL_BOUNDS_FRAMES } from '../src/game/shadowBounds.ts';
 import type { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 
 const engines: NullEngine[] = [];
@@ -177,7 +177,17 @@ describe('fewer draws (docs/PERF_DRAWS_2026-11-23.md)', () => {
       expect(g._scbiMin.equalsWithEpsilon(min, 1e-6)).toBe(true);
       expect(g._scbiMax.equalsWithEpsilon(max, 1e-6)).toBe(true);
     }
-    // A caster added to the list: the still box is worked out again at once.
+    // Switched off (a body nobody can see), it casts nothing: only the still ones' box is left; on again, both.
+    const both = g._scbiMax.clone();
+    runner.setEnabled(false);
+    frame++;
+    g._computeShadowCastersBoundingInfo();
+    expect(g._scbiMax.z).toBeLessThan(60);
+    runner.setEnabled(true);
+    frame++;
+    g._computeShadowCastersBoundingInfo();
+    expect(g._scbiMax.equalsWithEpsilon(both, 1e-6)).toBe(true);
+    // A caster added to the list: in the box at once.
     const far = CreateBox('far', { size: 1 }, s);
     far.position.set(0, 50, -800);
     far.computeWorldMatrix(true);
@@ -188,7 +198,40 @@ describe('fewer draws (docs/PERF_DRAWS_2026-11-23.md)', () => {
     expect(g._scbiMin.z).toBeLessThan(-799);
     expect(g._scbiMax.y).toBeGreaterThan(50);
     expect(STILL_BOUNDS_FRAMES).toBeGreaterThan(0);
+    // One gone (out of the list as it goes, atmosphere.ts addCaster) is out of the box by the next look at the whole list.
+    far.dispose();
+    list.splice(list.indexOf(far), 1);
+    frame += STILL_BOUNDS_FRAMES;
+    g._computeShadowCastersBoundingInfo();
+    expect(g._scbiMin.z).toBeGreaterThan(-20);
     expect(far instanceof Mesh).toBe(true);
+  });
+
+  it('looks at the whole list of casters now and then, not each time one comes or goes', () => {
+    const s = scene();
+    const box = (name: string, still: boolean, small = false) => {
+      const b = CreateBox(name, { size: 1 }, s);
+      b.computeWorldMatrix(true);
+      if (still) b.freezeWorldMatrix();
+      if (small) b.metadata = { smallCaster: true };
+      return b;
+    };
+    const list: AbstractMesh[] = [box('wall', true), box('grass', true, true), box('runner', false)];
+    const kinds = new CasterKinds();
+    const names = (l: readonly AbstractMesh[]) => l.map((m) => m.name);
+    kinds.look(list, 1);
+    expect([names(kinds.still), names(kinds.clutter), names(kinds.moving)]).toEqual([['wall'], ['grass'], ['runner']]);
+    // One goes, two come: they are asked for each picture until the next look at all.
+    list.splice(2, 1)[0]!.dispose();
+    list.push(box('crate', true), box('gun', false));
+    kinds.look(list, 2);
+    kinds.look(list, 2);
+    expect(kinds.version).toBe(1);
+    expect(names(kinds.still)).toEqual(['wall']);
+    expect(names(kinds.moving).sort()).toEqual(['crate', 'gun', 'runner']);
+    kinds.look(list, 1 + STILL_BOUNDS_FRAMES);
+    expect(kinds.version).toBe(2);
+    expect([names(kinds.still), names(kinds.clutter), names(kinds.moving)]).toEqual([['wall', 'crate'], ['grass'], ['gun']]);
   });
 
   it("sets the effects' sun and sky on a material only when they changed, the time and the eye every frame", () => {

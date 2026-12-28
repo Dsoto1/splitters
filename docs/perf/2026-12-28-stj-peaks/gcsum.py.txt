@@ -1,0 +1,7 @@
+import json,sys
+for f in sys.argv[1:]:
+    d=json.load(open(f)); g=d['got']; ev=d['ev']; m=[e for e in ev if e['name']=='syncMark'][0]; pid,tid=m['pid'],m['tid']; off=m['ts']/1000-g['m0']; t0=g['frames'][0]['s']; t1=g['frames'][-1]['s']; S=(t1-t0)/1000
+    M=[e for e in ev if e.get('pid')==pid and e.get('tid')==tid and e['ph']=='X' and e['name'] in('MajorGC','MinorGC') and 0<=e['ts']/1000-off-t0<=t1-t0]
+    fr=lambda e:max(0,(e['args'].get('usedHeapSizeBefore',0)-e['args'].get('usedHeapSizeAfter',0)))/1048576
+    a=[e for e in M if e['name']=='MajorGC']; i=[e for e in M if e['name']=='MinorGC']
+    print(f, '%.0f s, %d pictures; freed %.1f MB/s (small %.1f, full %.1f); full %d: %s; small %d, %.0f ms, longest %.1f'%(S,len(g['frames']),sum(map(fr,M))/S,sum(map(fr,i))/S,sum(map(fr,a))/S,len(a),', '.join('%.0f ms at %.0fs -%.0f MB'%(e['dur']/1000,(e['ts']/1000-off-t0)/1000,fr(e)) for e in a),len(i),sum(e['dur'] for e in i)/1000,max(e['dur'] for e in i)/1000))

@@ -72,8 +72,10 @@ describe('bots and propped-open doors', () => {
         const geo = buildMapGeometry(map);
         const physics = new PhysicsWorld(geo, mapTerrainMesh(map));
         const nav = NavWorld.build(geo, mapTerrainMesh(map), navLinks(map.entities, physics));
-        const leaves = geo.filter((b) => b.navThrough);
-        expect(leaves.length, `${roomDoors} turn ${rotation}`).toBe(4);
+        // A door's leaf and the post it hangs on; the frame's head is over everybody (four doors, three boxes each).
+        const leaves = geo.filter((b) => b.navThrough && b.min[1] < 1.8);
+        expect(leaves.length, `${roomDoors} turn ${rotation}`).toBe(8);
+        expect(geo.filter((b) => b.navThrough).length, `${roomDoors} turn ${rotation}`).toBe(12);
         const at = (x: number, z: number): Vec3 => {
           const [rx, rz] = rotateXZ(x, z, rotation);
           return { x: rx, y: 0, z: rz };
