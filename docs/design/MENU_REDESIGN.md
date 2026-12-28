@@ -565,49 +565,52 @@ picture on the stage is as large as the model that follows it. The Arc Caster is
 
 ## Story (the fourth landing)
 
-The pictures: `story.jpg`, `story-mobile.jpg`. The brief with every measure and choice: `2026-12-26-armory-story-brief.md`. The code: `design/atlas.ts` (the page: the way and its
-stations, the panel, keys and controller), `atlasList.ts` (LIST VIEW and the Recovery log), `atlasData.ts` (what is said, worked out from the campaign and the player's progress; nothing
-is drawn there), `atlasSigns.ts` (the emblems), `atlas.css`; `frontend/storyScreen.ts` is the chunk's entry. A mission's mode and size: `campaign/storyMatch.ts`, one sum for the page and the start.
+Its first look, a way with a station for each mission and a list of the sectors behind it, is in `story.jpg`, `story-mobile.jpg` and the brief `2026-12-26-armory-story-brief.md`. Since 28 Dec 2026 every
+sector is a row of mission cards on one page: nothing is a second page away. The code: `design/atlas.ts` (the page: title, briefing, keys and controller), `atlasRows.ts` (the rows), `atlasLog.ts` (the Recovery
+log), `atlasData.ts` (what is said, worked out from the campaign and the player's progress; nothing is drawn there), `atlasSigns.ts` (the emblems), `atlas.css`; `frontend/storyScreen.ts` is the chunk's entry. A
+mission's mode and size: `campaign/storyMatch.ts`, one sum for the page and the start.
 
-**A sealed mission is its number and no more**, on the Atlas and in LIST VIEW: no name, no picture, no character, in no tooltip, label, id or address. `atlasData.ts` doesn't hand them out. The same goes
-for a boss and what repairing a sector unlocks until its last mission is open, and for a convergence not found.
+**A sealed mission is its number and no more**: no name, no picture, no character, in no tooltip, label, id or address. `atlasData.ts` doesn't hand them out. The same goes for a boss and what repairing a sector
+unlocks until its last mission is open, and for a convergence not found.
+
+**Where the unlocks stand is one line**, `UNLOCKS_AT` in `atlasRows.ts`: `'cards'`, each on its mission's own card, dim until it is won; or `'end'`, all that a sector has given together at its row's end, with a "?"
+for each mission still to win. The page is the same otherwise, and the briefing says in words whom the chosen mission's win unlocks. Of three and more a card shows one and how many besides (its number and state
+stand beside it).
 
 ### Where each of the old page's controls is now
 
 | Before | Now |
 |---|---|
-| The rows of sectors (`#story-sector-<id>`), `.story-tile.unknown`, `#story-conv-<id>` | LIST VIEW, the same ids: class and period, name, description, status, n / m won, the next mission, local allies; boss and what repairing it unlocks once the last mission is open |
-| A sector's page (`#story-detail-<id>`) with a card for each mission | the Rift Atlas: a station for each (`#story-mission-<n>`, a sealed one's id doesn't name its map), the chosen one's words in the panel |
-| `#story-launch-<map>`, Launch or Replay on every card | one, the chosen mission's: START MISSION or REPLAY MISSION; on a phone `#story-again` in the slim bar while the panel's is out of view |
+| The rows of sectors (`#story-sector-<id>`) | the same ids, a row each: emblem, period, name, n / N repaired; at the pointer what it is, the local allies, and who waits at its end once the last mission is open |
+| `.story-tile.unknown` | `.t-unknown` at the row's end, in every row that has a convergence to find or none, so nothing gives a pair away |
+| `#story-conv-<id>` | the same id: a found convergence has a row of its own over the later of its two sectors, joined to its neighbours by a line at the left |
+| A sector's page (`#story-detail-<id>`) with a card for each mission | the row's cards (`#story-mission-<sector>-<n>`, a sealed one's id doesn't name its map), the chosen one's words in the briefing |
+| `#story-launch-<map>`, Launch or Replay on every card | one, the chosen mission's: START MISSION or REPLAY MISSION; on a phone `#story-again` in the slim bar while the briefing's is out of view |
 | "Locked" | "0n SEALED"; "Win mission n first." at the pointer, the focus and the finger, and read out |
 | The campaign's own size, with waves | the size it is played at on this device; no waves, as nothing plays them |
 | (not there) | the hour the match begins at in a word, DAWN, DAY, SUNSET, DUSK or NIGHT, a sun or a moon (`MapMeta.hour` in the maps' index); nothing for a map among the stars |
 | (only in the match) | DIFFICULTY (`#story-skill-easy`, `-normal`, `-hard`): Easy in a new player's first three matches, with the line that says so, then Normal, until one picks; a pick holds for the visit |
-| `#story-back`, "All sectors" | LIST VIEW, lower left |
+| `#story-back`, "All sectors" | gone: all sectors are in view |
 | (not there) | RECOVERY LOG (`#story-log`): missions won, sectors repaired, characters unlocked, from the save, to read |
 | The expedition's line that one picks a crew | gone until it is true |
 
-Q / E and LB / RB step through the sectors; ← → and LT / RT the difficulty; ↑ ↓ the missions; Enter and A start; X and LIST VIEW the list; Esc and B lead from the list to the Atlas and from there to
-Home. One walks all of it with the d-pad too. An Enter still held from the page before does nothing.
+The arrows and the d-pad walk the cards of all rows, over the sealed ones; a mission reached is the chosen one. Enter and A on the chosen card start it, a click on it does not. Q / E and LB / RB: the next sector,
+at its mission next to win. 1 2 3 and LT / RT: the difficulty. Esc and B: Home. An Enter still held from the page before does nothing. Back from a match the next mission's START MISSION is in focus, its card in
+view; with all of a sector won, the row's first card.
 
-### The Rift Atlas, desktop (units of 1600 × 900: left–right, top–bottom)
+### The page, desktop (units of 1600 × 900: left–right, top–bottom)
 
 | Part | Across | Down |
 |---|---|---|
-| The open mission's own map, edge to edge, dark at the upper left, along the foot and behind the panel (the picture has a painting there, which is in no file) | 0–1600 | 86–835 |
-| The emblem, one of ours for each class of sector in the same ring of rays | 58–139 | 148–229 |
-| Kicker, title | from 161 | 147–159; 178–228 |
-| The sector's name, a line, n / N REPAIRED | from 59 | 262–281 |
-| The first station's middle; the last one's | 184; 973 | 545; 484 |
-| The chosen station, 110 tip to tip, a halo of 10 round it; the others 66 | | |
-| Their plates: number and state, the name in 900 italic (a sealed one has none) | under them | from 620; 470; 528 |
-| RECOVERY LOG, LIST VIEW | from 61; from 264 | 773–794 |
-| The panel, 464 × 643 | 1083–1547 | 150–794 |
+| The chosen mission's own map, edge to edge, dark | 0–1600 | 86–835 |
+| Kicker, title; RECOVERY LOG at the right end | 58–1050 | 110–200 |
+| The rows, as high as the room they share, never under 124; more than fit scroll | 58–1052 | 208–793 |
+| In a row: its line; the cards, three across, a fourth in a second line, a single one over all three; its end | 186; the rest; 150 (190 with the unlocks there) | |
+| The briefing, 464 × 643 | 1083–1547 | 150–794 |
 | In it: DISPATCH and the mission's number, BOSS MAP on a sector's last, the sun's sign; name; mode / size / hour; OBJECTIVE; DIFFICULTY; what a win unlocks; START MISSION | 1119–1512 | 200–760 |
 
-**The way takes one to nine missions:** three stand as drawn, others along the same curve (`stations`), the first and the last in the same places; the dashes run through all of them.
-A mission chosen changes the panel, the station and the map behind; the page stays, and so does what is in focus. A win that unlocks three characters or more names them all: their names in 18.5 instead of 27, and
-the objective takes the room of the lines it has (START MISSION was cut at its foot under four names before).
+A mission chosen changes the briefing, the cards and the map behind; the page stays, and so does what is in focus. A win that unlocks three characters or more names them all in the briefing: their names in 18.5
+instead of 27, and the objective takes the room of the lines it has (START MISSION was cut at its foot under four names before).
 
 ### The pictures behind the missions
 
@@ -633,9 +636,9 @@ a curtain of vines). `SHOT_CANDIDATES=<dir>` shows all three, `SHOT_PICK=<n>` ke
 
 | Size | What changes |
 |---|---|
-| 680 to 1023 px wide and at least 760 high, or higher than wide | The map fills the page, the panel lies along its foot: what the mission is at its left, what one does at its right. |
-| A phone on its side, a small and low window | The title smaller; the panel a column at the right, 44 % of the width and at most 400 px, that scrolls by itself with START MISSION always at its lower edge. OBJECTIVE and DIFFICULTY are read out only. |
-| Under 680 px wide | The phone's page: the map with the way over it, the panel under it. Letters drawn at 11 px are 12, a station takes a finger on 44 × 44. |
+| 680 to 1023 px wide and at least 760 high, or higher than wide | The rows over the whole width, the briefing along the foot: what the mission is at its left, what one does at its right. |
+| A phone on its side, a small and low window | The rows scroll at the left, a sector's line over its cards; the briefing a column at the right, 44 % of the width and at most 400 px, that scrolls by itself with START MISSION always at its lower edge. OBJECTIVE and DIFFICULTY are read out only. |
+| Under 680 px wide | One column: the rows, three cards side by side, the briefing under them. The slim bar names the mission and its bots (`#story-brief`, a press brings the briefing) and starts. A card's face stands in a line of its own between state and name, so it never lies over a letter. No letter under 12 px. |
 
 ## Home (the fifth landing)
 
