@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_lglkdcbxin7whcxd",
-      "revision": 186,
-      "contentHash": "sha256:2551bdad4ed1cc5bbf9aa06fa6ebe5da8954b26776f7b9bcf69f66426e04538b",
+      "versionId": "v_myiwwj6kwockjbjs",
+      "revision": 187,
+      "contentHash": "sha256:899c26032e9898e3a7db327ffe4e346c54a23f1ef42800e1dcf53fb85d2c9e63",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T16:37:36.727Z"
+      "releasedAt": "2026-12-28T16:48:14.642Z"
     },
     "category": "modern"
   },
@@ -37784,9 +37784,12 @@
       "overrides": {
         "roles": {
           "stone": {
-            "material": "core.pbr_opus_incertum",
-            "tint": null
+            "material": "core.pbr_collegiate_rubble",
+            "tint": "#fffaed"
           }
+        },
+        "options": {
+          "top": "corner"
         }
       }
     },
