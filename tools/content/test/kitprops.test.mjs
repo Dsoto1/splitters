@@ -16,6 +16,7 @@ import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../
 import { domeDims } from '../kit/dome.mjs';
 import { coplanarLayers } from '../kit/coplanar.mjs';
 import { detailCoords } from '../kit/glb.mjs';
+import { hex } from '../kit/geom.mjs';
 import { loadSurfaces } from '../surfaces.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -547,7 +548,7 @@ describe('kit-prop generator', () => {
   });
 
   // (The owner, 2026-12-28: polished metals. The case's wood ran its grain over the cups, and they were one flat colour each.)
-  it('the cups and plaques of a Trophy Case shine: light and dark on each, and no wood grain', () => {
+  it('the cups and plaques of a Trophy Case shine: light and dark on each, and no wood grain; none on its glass shelves either', () => {
     const f = families.find((x) => x.id === 'kit.cabinet.trophy');
     const tone = (m, i) => 0.2126 * m.C[i * 3] + 0.7152 * m.C[i * 3 + 1] + 0.0722 * m.C[i * 3 + 2];
     for (const v of f.variants) {
@@ -563,6 +564,11 @@ describe('kit-prop generator', () => {
         }
         const at = `${v.name}, level ${level}`;
         expect(things.size, at).toBeGreaterThan(2);
+        // The two shelves, by their colour.
+        const glass = hex('#b9cbd0');
+        const shelf = [...Array(m.P.length / 3).keys()].filter((i) => glass.every((c, k) => Math.abs(m.C[i * 3 + k] - c) < 1e-6));
+        expect(shelf.length, at).toBe(48);
+        for (const a of [0, 1]) expect(Math.max(...shelf.map((i) => m.detail[i * 2 + a])) - Math.min(...shelf.map((i) => m.detail[i * 2 + a])), `${at}: the shelves' grain`).toBeLessThan(0.1);
         for (const [key, list] of things) {
           if (list.length < 12) continue;
           const t = list.map((i) => tone(m, i));

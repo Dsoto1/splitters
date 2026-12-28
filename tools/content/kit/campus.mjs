@@ -1370,20 +1370,20 @@ export function trophyCaseMesh(seed, size, g, look, level) {
   box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, ['ny', 'py']);
   box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, ['ny', 'py']);
   const shelves = [baseH, baseH + (h - baseH - 0.12) * 0.36, baseH + (h - baseH - 0.12) * 0.68];
-  for (const y of shelves.slice(1)) box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []);
+  // (What isn't wood reads no grain of the case's: the glass shelves, and the metal, which is painted as polished: kit/polish.mjs.)
+  const smooth = [];
+  const bright = (draw) => {
+    const from = m.P.length / 3;
+    draw();
+    smooth.push([from, m.P.length / 3]);
+  };
+  for (const y of shelves.slice(1)) bright(() => box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []));
   // The front: a frame and glazing bars.
   // (A little inside the sides' own faces: in one plane with them it would flicker.)
   const [fz, fx] = [Z - 0.024, X - 0.034];
   for (const x of [-fx, 0, fx]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, ['ny', 'py']);
   box(m, [-X + 0.004, baseH, fz - 0.018], [X - 0.004, baseH + 0.05, fz + 0.018], tone, ['ny']);
   // Cups and shields on each shelf.
-  // (Their metal is painted as polished, and reads no grain of the case's wood: kit/polish.mjs.)
-  const metal = [];
-  const bright = (draw) => {
-    const from = m.P.length / 3;
-    draw();
-    metal.push([from, m.P.length / 3]);
-  };
   for (const [si, y] of shelves.entries()) {
     const n = level === 0 ? 4 : 2;
     for (let k = 0; k < n; k++) {
@@ -1417,9 +1417,9 @@ export function trophyCaseMesh(seed, size, g, look, level) {
     polishedPlate(m, px - 0.32, ny, px + 0.32, ny + 0.075, nz, hex('#a9863f'), { rim: 0.008, sheen: false });
     if (level === 0) letters(m, 'ACADEMY TROPHIES', px, ny + 0.018, nz + 0.002, 0.04, hex('#2b1d12'), { centre: true });
     // (Nor paper, felt and brass.)
-    metal.push([from, m.P.length / 3]);
+    smooth.push([from, m.P.length / 3]);
   }
-  return plainCanvas(m, ...metal);
+  return plainCanvas(m, ...smooth);
 }
 
 // ---------------------------------------------------------------- the honours board
