@@ -18,6 +18,8 @@ const SIGNS: Partial<Record<GameMode, string>> = {
   'core.forts': 'M3.3 23.7V10.3L1.2 8.4V2.1h4.2v3.6h4.9V2.1h4.4v3.6h4.8V2.1h4.9v6.3l-2.1 1.9v13.4zM9.2 23.7v-5.3a3.6 3.6 0 0 1 7.2 0v5.3',
   // A skull.
   'core.elim': 'M3.5 16.2v-5.3a9.4 9.4 0 0 1 18.8 0v5.3l-3.4 2.3v5.2H7.4v-5.2zM10.7 23.7v-3.6M15.4 23.7v-3.6M8.8 11l1.3 1.7M17.2 11l-1.3 1.7',
+  // (Elimination's, until it has one of its own.)
+  'core.lastman': 'M3.5 16.2v-5.3a9.4 9.4 0 0 1 18.8 0v5.3l-3.4 2.3v5.2H7.4v-5.2zM10.7 23.7v-3.6M15.4 23.7v-3.6M8.8 11l1.3 1.7M17.2 11l-1.3 1.7',
   // A bomb, its fuse lit.
   'core.bomb': 'M18.8 16.4a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM14.4 8l2.5-2.6L20.8 9l-2.6 2.7M17.9 1.4v.7M20 6.2l2.7-2.7M24.2 7.3h.6M6.7 16.2l1.8-2.8',
   // A shield with a cross.
