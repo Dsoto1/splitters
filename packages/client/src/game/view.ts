@@ -247,7 +247,7 @@ import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
-import { lateImages, spreadImageUploads } from './lateUploads.ts';
+import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
 import { handMarksAhead } from './handProbe.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { CLIMB_PARTS } from './ladderPose.ts';
@@ -1660,6 +1660,7 @@ export class GameView {
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
       if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) {
         this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+        if (perfOn('picbeside')) decodeBeside(uploadSpread);
         // KTX2 maps that aren't a character's (none ship yet) wait in the same queue (content/ktx2Uploads.ts).
         spreadOtherKtx2(lateImages);
       }

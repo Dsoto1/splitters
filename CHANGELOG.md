@@ -29,6 +29,7 @@ made only on a commit that passed CI on a check branch.
 
 **All changes:**
 - St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
+- A gun new in your hands no longer holds up the picture as its paint comes in.
 - Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
 - Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
