@@ -1595,7 +1595,9 @@ export function vaultBayMesh(seed, size, g, look, level) {
       if (level < 2) box(m, [x - 0.06, s0 + 0.3, -Z], [x + 0.06, top, end + 0.04], frame, []);
       else for (const dir of [-1, 1]) quadN(m, [x - 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, top, end + dir * 0.04], [x - 0.06, top, end + dir * 0.04], [0, 0, dir], frame);
     }
-    if (level < 2) box(m, [-X + 0.4, s0 + 0.25, -Z], [X - 0.4, s0 + 0.37, end + 0.06], frame, []);
+    // (The sill as wide as the arc is there: its ends stuck out through the roof's edge.)
+    const wide = Math.min(X - 0.4, Math.sqrt(Math.max(0, (R - 0.02) ** 2 - (s0 + 0.37 - yc) ** 2)));
+    if (level < 2) box(m, [-wide, s0 + 0.25, -Z], [wide, s0 + 0.37, end + 0.06], frame, []);
   }
   if (level === 0) {
     // Each slab holds its whole stretch of the boards and of the sheet over them: a shot that strikes a prop's box is tested

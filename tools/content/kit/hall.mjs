@@ -182,7 +182,7 @@ export function stonePillarMesh(seed, size, g, look, level) {
   // A core that keeps the sun out: at its creases the shadows of two faces shrink apart.
   if (level === 0) spun(m, [0, 0, 0], [0, 1, 0], [[X * 0.6, 0.03], [X * 0.6, h - 0.03]], 8, () => scale3(hex(look.stone), 0.5));
   // Joints between its drums.
-  if (level === 0) for (const y of [1.72, 2.25]) { const [a, b] = [oct(0.688, y), oct(0.688, y + 0.012)]; skin(m, [a, b], () => scale3(hex(look.stone), 0.45), { wrap: true, seam: () => true }); }
+  if (level === 0) for (const y of [1.72, 2.25]) { const [a, b] = [y, y + 0.012].map((q) => oct(lerp(0.7, 0.66, (q - 1.26) / (h - 0.46 - 1.26)) + 0.004 / X, q)); /* (4 mm proud of the shaft) */ skin(m, [a, b], () => scale3(hex(look.stone), 0.45), { wrap: true, seam: () => true }); }
   return done(m, size, level, g);
 }
 

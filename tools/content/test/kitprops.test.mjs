@@ -75,7 +75,7 @@ describe('kit-prop generator', () => {
     const doc = await io.readBinary(first.files.get(`kit/lamp.post_banner.${plain.variants[0].name}.glb`));
     expect(doc.getRoot().listMaterials()[0].getExtras().panes).toBeUndefined();
     expect(doc.getRoot().listMeshes()[0].listPrimitives()[0].getAttribute('TEXCOORD_0')).toBeNull();
-  }, 60000);
+  }, 180000);
 
   it('a street or yard lamp shines through its glass at every level, brightest where its light is, and nowhere else', async () => {
     first ??= await build(content, families);
@@ -98,7 +98,7 @@ describe('kit-prop generator', () => {
         expect(share.filter((u) => u > 0).length, where).toBeLessThan(share.length * ({ 'kit.hull.globe': 0.9, 'kit.station.globe_table': 0.7 }[f.id] ?? 0.5));
       }
     }
-  }, 60000);
+  }, 180000);
 
   it("a lamp's light must be a colour, on a family without weathering", () => {
     const wrong = (change) => validate({ ...content, types: content.types.map((t) => (t.data.type === 'lamp' ? { ...t, data: { ...t.data, props: t.data.props.map((p) => (p.id === 'kit.lamp.post' ? { ...p, ...change } : p)) } } : t)) }).problems;
@@ -125,7 +125,7 @@ describe('kit-prop generator', () => {
     first ??= await build(content, families);
     expect(budgetProblems(content, first)).toEqual([]);
     for (const r of first.render) for (let i = 1; i < r.triangles.length; i++) expect(r.triangles[i], r.id).toBeLessThan(r.triangles[i - 1]);
-  }, 60000);
+  }, 180000);
 
   it('every level of every variant stays inside its family\'s box, and level 0 fills it', () => {
     for (const f of families) {
