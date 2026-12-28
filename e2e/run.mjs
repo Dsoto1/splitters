@@ -19017,19 +19017,38 @@ async function arsenalFlow(browser) {
   });
   // (In hand on the page too before the trigger: pressed sooner, the gun before it fires there, and nothing charges.)
   await page.waitForFunction(() => window.__cs.local.weapon?.id === 'core.emp', null, { timeout: T(12000) }).catch(() => {});
+  // (From where you stand, else from the start farthest from anybody you can hurt that has it: some of the canyon's own have
+  // rock over them all round, and who came up there never saw the orb: 2 of 3 runs, 2026-12-28.)
   const sky = await sim(page, (m, me) => {
-    for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
-      const yaw = me.yaw + (i * Math.PI) / 8;
-      const flat = Math.cos(pitch);
-      if (!m.physics.raycastHit(m.eyeOf(me), { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+    const at = me.move.pos;
+    const eye = m.eyeOf(me);
+    const open = (p) => {
+      const from = { x: p.x + eye.x - at.x, y: p.y + eye.y - at.y, z: p.z + eye.z - at.z };
+      for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
+        const yaw = me.yaw + (i * Math.PI) / 8;
+        const flat = Math.cos(pitch);
+        if (!m.physics.raycastHit(from, { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+      }
+      return null;
+    };
+    const here = open(at);
+    if (here) return here;
+    const foes = m.combatants().filter((c) => c.alive && m.canHurt(me, c)).map((c) => c.move.pos);
+    const alone = (p) => Math.min(Infinity, ...foes.map((f) => Math.hypot(f.x - p.x, f.z - p.z)));
+    for (const s of [...m.spawnPoints].sort((a, b) => alone(b.pos) - alone(a.pos))) {
+      const look = open(s.pos);
+      if (!look) continue;
+      me.move = { ...me.move, pos: { ...s.pos }, vx: 0, vz: 0, velY: 0, grounded: true };
+      return { ...look, moved: true };
     }
     return null;
   });
+  check(sky, 'the EMP: somewhere on the map with open sky to fire into, where you stand or at one of its starts');
   const emp0 = await page.evaluate((sky) => {
-    Object.assign(window.__cs.input, sky);
+    Object.assign(window.__cs.input, { yaw: sky.yaw, pitch: sky.pitch });
     window.__autoInput = { buttons: 2 };
     return window.__cs.view.empFx.counts.bursts;
-  }, sky ?? {});
+  }, sky ?? { yaw: 0, pitch: 1 });
   const empFull = await page.waitForFunction(() => (window.__cs.local.windNow ?? 0) >= 1, null, { timeout: T(12000) }).then(() => true, () => false);
   const empRoom = await simWait(page, (m, me) => !m.combatants().some((c) => c.alive && m.canHurt(me, c) && Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z) < 4), null, T(20000));
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
