@@ -129,6 +129,7 @@ import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
 import { PropGroupTools } from './propGroupTools.ts';
+import { DressTool } from './dressTool.ts';
 import { SetPieceTools } from './setPieceTools.ts';
 import { StyleTools } from './styleTools.ts';
 import { listDrafts } from './storage.ts';
@@ -206,6 +207,8 @@ export class EditorApp {
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
   readonly pieces: SetPieceTools;
   readonly propGroups: PropGroupTools;
+  /** Dress room: its card, and the tool that picks or draws a room (dressTool.ts). */
+  readonly dress: DressTool;
   /** (MapMaker 3.2) Dress → Styles: the style cards and Change style. */
   readonly styles: StyleTools;
   /** The palette's contents and pictures (paletteBuilder.ts). */
@@ -414,6 +417,7 @@ export class EditorApp {
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
     this.propGroups = new PropGroupTools(this);
+    this.dress = new DressTool(this);
     this.styles = new StyleTools(this);
     this.palettes = new PaletteBuilder(this);
     this.inspector = new Inspector(this);
@@ -938,6 +942,7 @@ export class EditorApp {
     this.paths.setActive(tool.kind === 'path');
     this.routes.setActive(tool.kind === 'route');
     this.measure.setActive(tool.kind === 'measure');
+    this.dress.setActive(tool.kind === 'dressroom');
     this.hints.setActive(tool.kind === 'bothint');
     if (tool.kind === 'bothint') this.lastHint = tool.hint;
     // The pane holding the tool's card (props sit in Props, Nature or Vehicles; scenario pieces in several tabs).
@@ -1005,6 +1010,7 @@ export class EditorApp {
       note: ['Note pins', 'Click the map to pin a note for its makers (shown in MapMaker only, never in play) · click a pin to edit or delete it · drag a pin to move it · Map properties lists every note'],
       bothint: ['Bot hints', "Click the map to mark a spot for bots (a jump link: its start, then its landing) · it faces the way you look · click a pin to edit it in the inspector · drag a pin to move it · R turns the selected one · Del deletes · What bots know shows bots' own spots"],
       build: ['Build', 'Room and Floor: drag a rectangle of bays · Wall: drag along bay edges · Opening: click a wall (near a bay corner: on the corner) · Stair: click a bay, R turns it · Shift+click or right-click takes it out · PgUp/PgDn storey'],
+      dressroom: ['Dress a room', 'Click a room, or drag a rectangle on any floor · its card in Properties furnishes it (Dress room, Re-roll, Clear) · right-click clears a room · Esc lets it go'],
       measure: ['Measure', "Click two points: distance, height and slope · a third click chains a path with its total · snaps to the grid, surfaces and objects' tops (Ctrl or Alt: no snap) · right-click takes a point back · Esc clears"],
     };
     // A zipline's ends go where you click (the Route tool's hands, two points only).

@@ -98,11 +98,17 @@ Where a map's surroundings are water, the land outside is one flat sheet at sea 
 
 **Norman Shores is a second cause (read in the code, 27 December, not tried):** its land outside is grass, and its trees in the water are the far "forest" scenery: `backdrop.ts` `trees` plants 1,800 of them in a ring all round the map, all at one height (half a metre under the floor), whatever lies there, so over the south side's sea too. The likely cure, not built: leave out those whose ground lies under a shore's sea, as `forest` in `borderVisuals.ts` does already (`wet`); a few lines, fewer trees drawn, nothing changes on maps without a sea side. The hills behind stay, so whether the sheet before them then looks right needs a picture.
 
-## Both on one branch: `wip/shore-round` 1aae05a87 (28 December)
+## Both on one branch: `wip/shore-round` ea84f7b70 (28 December)
 
 The sea ca13b1d67, the forest 41180c634 and main c9fde31ca with TREE-LIGHT. One conflict, in `perfSwitches.ts`: both sides had added a line and a name; both are kept. The 52 test files that name what the round touches: 616 of 616 pass; types clean; flow `flashing` on its page 16 of 16. No new pictures: the owner's sheet was made before TREE-LIGHT was in, so trees and grass on Low are lighter now than on it.
 
-With main d9d3b17a5 merged in (419c17531): 657 of 657 tests in 58 files, types clean. `flashing` was not played again on it.
+With main 2e6b0943f (next13 and the drawing round) merged in, ea84f7b70: 585 of 585 tests in the 50 files that name what the round touches, types clean. `flashing` passed on 1642565d6, the commit before the drawing round came in.
+
+**Form: High the approved one, Medium form A below, Low's sea as on main.** Every view here is from inside the map's line.
+
+![Iron Coast on High and Norman Shores on Medium, today and the round](round-sheet.jpg)
+
+(Pictures from 1642565d6; "today" is main d9d3b17a5. Under each: x, z.)
 
 ### Medium: form A, scaled back
 
@@ -126,3 +132,34 @@ Median ms a picture, software drawing at 800 x 450, one view. **All three forms 
 | along the line | 278 | 278 (-0.8 %) | 289 (+3.1 %) |
 
 Norman Shores, the same five views at its line: A -0.4 to +1.1 %, B -0.7 to +2.2 %. Draws equal within 1 on both maps.
+
+Shingle Point: A +0.4 to +1.7 %, B +2.2 to +11.3 %. Saltmarsh Harbor: A -0.1 to +2.1 %, B +1.4 to +2.9 %.
+
+### High, and two and four views
+
+All in one page, as above. What the branch draws, against main's sea:
+
+| | the median differences, view by view | draws |
+|---|---|---|
+| High, Iron Coast (approved form) | +0.8 to +1.6 % | the same, one view +1 |
+| High, Iron Coast, on the merged ea84f7b70 | +0.2 to +1.7 % | the same |
+| Medium, Iron Coast, on the merged ea84f7b70 (four of the five views) | +0.6 to +2.0 % | the same |
+| High, Norman Shores | -0.4 to +1.0 % | within 2 |
+| High, Iron Coast, two views | +0.7 to +2.1 % | the same, one view -2 |
+| High, Iron Coast, four views | +0.7 to +3.8 % | the same |
+| Medium, Iron Coast, two views | -0.1 to +3.8 % | the same, one view -1 |
+| Medium, Iron Coast, four views | -0.1 to +0.6 % | the same |
+
+High needs the cut round the map's water: without it that water is a white sheet of foam. It costs no more than leaving the sea flat there.
+
+### Moving along the shore
+
+One metre a picture, 60 pictures, page against page (so good to about 10 %): no run on Medium in Iron Coast had more than one picture over 1.5 times its middle, on main or on the branch. Norman Shores is uneven on both: on High 13 such pictures of 60 on main, 13 and 15 on the branch; on Medium with two views none on main, 4 and 3 on the branch, whose middle was lower there (546 and 553 ms against 612 and 622) with the slowest 5 % alike (819 and 820 against 840 and 850).
+
+### Low
+
+The sea's shape, colours and material are the same numbers as on main on all four maps. Iron Coast's pictures are equal; elsewhere they differ by the trees that are gone and by the waves of the map's own water caught at another moment.
+
+### Not measured
+
+A real graphics card. And the forest's change by itself within one page: page against page, Norman Shores was level or quicker with the trees gone.

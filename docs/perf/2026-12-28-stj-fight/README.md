@@ -95,3 +95,17 @@ Start 1 of the Chaos fight on 65fcfc9ed's game (499a6a948), 63 bots, 75 s, by so
 | 10. A shader's text built again (`materialDefines.toString`) | 0.4 to 1.5 | 0.4 | Asked for by see-through materials that count as changed; which ones isn't known yet |
 
 `drawElementsType` (0.6) is left out: it is there with the cache on and off, and at least part of it is the measuring script's own hook. One 75 s fight each, so a row may be off by a few tenths.
+
+## The list's three, mended
+| Commit | What | Shown by |
+|---|---|---|
+| 9a33a4e06 `gllean` | our GL cache makes nothing for a call | 4.5 million calls of a fight (High, Medium) and 3.7 million with four views went to both versions: the same sent and dropped. High 1,148 to 889 kB a picture inside `scene.render`, Medium 710 to 603 |
+| b5111f76d `gradeonce` | the picture's grading only to shaders with a place for it | High 157 shaders, 154 without a place; Medium 133; MapMaker 20; none judged wrongly |
+| bf2254fa8 `markrest` | a burning mark rests once spread | its shader's text was made anew over 9,000 times in 1,496 pictures |
+
+With the last two High is at 870 kB a picture.
+
+## Marks drawn together: a mark is one mesh (`wip/stj-marks`, `?perfoff=markone`)
+Marks come in bursts: the busiest quarter of the moments has 70 to 96 draws of them, the most 217. Nearly all touch another mark there, so marks can't share a mesh without changing which lies on top. But some 60 of 100 are cut into two to five meshes, one for each depth offset under them. One mesh a mark: 96 to 41 and 74 to 38 draws in the busiest quarter (worked out from the counts).
+
+**It changes the look** (mark-once.png: today, one mesh, where they differ; everything drawn in one go with time stopped, today's version twice differs by 0 pixels). Today the parts of a mark come through each other: a dark block with a straight edge where grass meets a path (rows 1 and 4), nearly black on a road from some way off (row 2), a white line under a scorch black (row 3). Now a pixel is darkened once, by the stencil: the mark is even, and a white line shows through as grey.

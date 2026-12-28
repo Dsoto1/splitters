@@ -235,8 +235,8 @@ until steps G and 5 fold the rest). Three tabs:
 - **The theme chips leave the top bar.** The Structure theme and Ground theme stay where they are changed today, in
   the Map card's Look, with the warning and "Keep current look". The Styles tab's first line says what the map wears
   ("Map theme: Castle Keep · its style: Collegiate Gothic") and opens that card.
-- **Room dressing:** "Dress room" (tile rooms) and More → Dress all bare rooms stay as they are; fit-outs for rooms
-  made of parts are phase 4's and will live here.
+- **Room dressing:** "Dress room" (tile rooms) and More → Dress all bare rooms stay as they are; **Dress a room…** in Dress →
+  Props furnishes any other room (28 Dec 2026, docs/MAPMAKER_BLOCKS.md 3.3); saved fit-outs are phase 4's and will live here.
 
 ## 3. One style system: three words, one ladder
 

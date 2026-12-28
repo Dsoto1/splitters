@@ -46,13 +46,13 @@ const at = (x: number, y: number, z: number, rotation: Rotation): Vec3 => {
 const dir = (x: number, z: number, rotation: Rotation): Vec3 => ({ ...at(x, 0, z, rotation), y: 0 });
 
 describe('open doors collide as their leaf', () => {
-  it('the catalogue: the open doors have one box, the leaf (7 cm thick, floor to its top), off to the hinge side', () => {
+  it('the catalogue: the open doors collide as the leaf (7 cm thick and its ledges, floor to its top), off to the hinge side, the head of the frame and the post behind the leaf', () => {
     for (const [id, w] of [['kit.door.oak_open', 2], ['kit.door.painted_open', 2], ['kit.door.oak_slim_open', 1.5]] as const) {
       const def = getProp(id)!;
       expect(def.collision, id).not.toBeNull();
-      expect(def.boxes, id).toHaveLength(1);
+      expect(def.boxes, id).toHaveLength(3);
       const [x0, y0, z0, x1, y1, z1] = def.boxes![0]!;
-      expect(x1 - x0, id).toBeCloseTo(0.07, 3);
+      expect(x1 - x0, id).toBeCloseTo(0.098, 3);
       expect(y0).toBe(0);
       expect(y1, id).toBeGreaterThan(2.4);
       // On the hinge (+x) side, inside the frame; the rest of the doorway clear.
@@ -60,6 +60,12 @@ describe('open doors collide as their leaf', () => {
       expect(x1, id).toBeLessThan(w / 2);
       // From the wall's plane a leaf's length into the room.
       expect(z1 - z0, id).toBeGreaterThan(w - 0.2);
+      // The frame, so that a shot at it strikes it (SHOTS-PAST-PIECES): its head over everybody's own, the post nearer the wall than the leaf. The post at
+      // the latch has none: the doorway keeps its width.
+      const [head, post] = [def.boxes![1]!, def.boxes![2]!];
+      expect(head[1], id).toBeGreaterThan(2.5);
+      expect(post[0], id).toBeGreaterThan(x0);
+      expect(post[3], id).toBeCloseTo(w / 2, 6);
     }
     // Shut: the frame's slab. Ajar (owner, 2026-11-19, "2b"): the slab, and its leaf at 25° (a seventh number, the box's
     // own turn), from the hinge 0.8 m into the room.
