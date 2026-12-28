@@ -44,12 +44,12 @@ match that doesn't repeat exactly are too few to call that more than a sign.
 
 | share | MB/s | what | where |
 |---|---|---|---|
-| 18% | 1.14 | bodies updated; nearly all of it clips started again | `characterAnimator.ts` (lane A) |
+| 18% | 1.14 | bodies updated; mostly clips started again (1.13 in all, wherever started) | `characterAnimator.ts` (lane A) |
 | 16% | 1.02 | new bodies made | `characters.ts`, `view.ts` |
 | 9% | 0.59 | models copied (guns, throwables) | `models.ts` |
 | 8% | 0.51 | projectiles' shapes made for every shot | `view.ts`, `arsenalVisuals.ts` (perf session) |
 | 8% | 0.48 | the engine asking whether materials are ready | Babylon |
-| 41% | 2.56 | ten smaller ones, 7% at most each | |
+| 41% | 2.56 | twelve smaller ones, 7% at most each | |
 
 Models copied (`getdata.mjs`, 120 s): 62 copies of still models measured point by point, up to 87,064 points each, though a
 copy has its original's bounds (93 ms in all). A small mend in `pointCache.ts`; not built.
