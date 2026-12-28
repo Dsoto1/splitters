@@ -22,7 +22,7 @@ const open = (o: Partial<HomeOptions> = {}, picking = false): HomePage => {
   shown = module.home({
     entries: ENTRIES,
     kept,
-    art: { src: 'balam.webp', name: 'Balam Nightclaw' },
+    art: { src: 'balam.webp', name: 'Balam Nightclaw', face: 72 },
     player: () => ({ name, level: 4, picture: Promise.resolve('me.webp'), open: acts.profile }),
     account: () => account,
     options: acts.options,
@@ -249,6 +249,10 @@ describe('who plays, the match one press away, what is said once', () => {
     expect(words($('.h-start'))).toBe('Start Team Deathmatch8v8 · vs bots');
     // (How many letters the map's name has: a long one is set smaller, home.css.)
     expect($('.h-map').style['--h-letters']).toBe('8');
+    // (Where the face ends in the painting; and one that a phone's title would lie over is moved beside it.)
+    expect([$('.h-art').className, $('.h-art').style['--h-face']]).toEqual(['h-art', '72']);
+    open({ art: { src: 'badger.webp', name: 'Badge Burrows', face: 78, beside: true } });
+    expect([$('.h-art').className, $('.h-art').style['--h-face']]).toEqual(['h-art h-beside', '78']);
   });
 
   it('who plays is drawn again as the profile arrives, and nothing else is; what the account wants stands in the level’s place', () => {
@@ -300,6 +304,35 @@ describe('who plays, the match one press away, what is said once', () => {
     open();
     expect($('.h-art img') === first).toBe(false);
     expect(words($('.h-star'))).toBe('FeaturedBalam Nightclaw');
+  });
+
+  it('the painting of who you play as that doesn’t come: Balam’s in its place, with their name, and never the empty ground again while it is asked for', () => {
+    const asked: El[] = [];
+    vi.stubGlobal('Image', class extends El {
+      constructor() {
+        super('img');
+        asked.push(this);
+      }
+    });
+    const art = { src: 'field-medic.webp', name: 'Field Medic', face: 60, beside: true, other: { src: 'balam-again.webp', name: 'Balam Nightclaw', face: 72 } };
+    const src = (e: El) => (e as unknown as HTMLImageElement).src;
+    const stands = () => [src($('.h-art img')), words($('.h-star b')), $('.h-art').style['--h-face'], $('.h-art').classList.contains('h-beside')];
+    open({ art });
+    expect(stands()).toEqual(['field-medic.webp', 'Field Medic', '60', true]);
+    $('.h-art img').dispatch('error');
+    expect(stands()).toEqual(['balam-again.webp', 'Balam Nightclaw', '72', false]);
+    // Home drawn again: Balam's at once, and theirs asked for beside it; once it is there, the next Home has it.
+    open({ art });
+    expect(stands()).toEqual(['balam-again.webp', 'Balam Nightclaw', '72', false]);
+    expect(asked.map(src)).toEqual(['field-medic.webp']);
+    asked[0]!.dispatch('load');
+    open({ art });
+    expect(stands()).toEqual(['field-medic.webp', 'Field Medic', '60', true]);
+    // Neither comes: nobody's name over the empty ground.
+    $('.h-art img').dispatch('error');
+    $('.h-art img').dispatch('error');
+    expect(body.querySelector('.h-art img')).toBeNull();
+    expect(body.querySelector('.h-star')).toBeNull();
   });
 
   it('a first visit: the tutorial or not now, and then the painting’s name again', () => {

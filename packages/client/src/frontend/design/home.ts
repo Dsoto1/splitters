@@ -60,12 +60,21 @@ export interface HomeNote {
   close(): void;
 }
 
+/** A painting Home can stand on: the file, whose it is, and where their face ends in it (% across; a narrow window shows it at least so far); `beside`: on an upright phone the face would be under the title, so it is moved beside it. `other`: the one it stands on where this one doesn't come. */
+export interface HomeArt {
+  src: string;
+  name: string;
+  face: number;
+  beside?: boolean;
+  other?: HomeArt;
+}
+
 export interface HomeOptions {
   entries: readonly HomeEntry[];
   /** Which one is lit, kept while the menu is open. */
   kept: { at: number };
-  /** The painting behind it all, and whose it is. */
-  art: { src: string; name: string };
+  /** The painting behind it all. */
+  art: HomeArt;
   player(): PlayerOptions;
   /** Their account: in a word, where one plays ("Playing locally") and whether it still wants something from them. */
   account(): { text: string; place: string; wants: boolean };
@@ -112,6 +121,8 @@ const paint = (src: string): HTMLImageElement => {
   img.addEventListener('error', () => painting?.img === img && (painting = null), { once: true });
   return img;
 };
+/** Paintings that didn't come: Home stands on their other one from then on, and asks for them again each time it is drawn, until they are there. */
+const missing = new Set<string>();
 
 export function home(o: HomeOptions): HomePage {
   const { kept } = o;
@@ -206,11 +217,34 @@ export function home(o: HomeOptions): HomePage {
   direct.setAttribute('aria-label', `${o.direct.tag}: ${o.direct.start}, ${o.direct.map}, ${o.direct.about}`);
   // (A long name is set smaller, on its one line: home.css.)
   direct.querySelector<HTMLElement>('.h-map')!.style.setProperty('--h-letters', String(o.direct.map.length));
-  const star = el('p', { class: 'h-star' }, el('small', { textContent: 'Featured' }), el('b', { textContent: o.art.name }));
-  star.style.setProperty('--h-letters', String(o.art.name.length));
-  const art = paint(o.art.src);
-  // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
-  art.addEventListener('error', () => (star.remove(), art.remove()), { once: true });
+  const whose = el('b');
+  const star = el('p', { class: 'h-star' }, el('small', { textContent: 'Featured' }), whose);
+  const behind = el('div', { class: 'h-art', ariaHidden: 'true' });
+  const stand = (a: HomeArt): void => {
+    if (a.other && missing.has(a.src)) {
+      const again = new Image();
+      again.addEventListener('load', () => missing.delete(a.src), { once: true });
+      again.src = a.src;
+      return stand(a.other);
+    }
+    const art = paint(a.src);
+    whose.textContent = a.name;
+    star.style.setProperty('--h-letters', String(a.name.length));
+    behind.classList.toggle('h-beside', !!a.beside);
+    behind.style.setProperty('--h-face', String(a.face));
+    behind.replaceChildren(art);
+    art.addEventListener(
+      'error',
+      () => {
+        if (a.other) return (missing.add(a.src), stand(a.other));
+        // (Nobody is there to be named; and a picture that failed draws a line round its empty place.)
+        star.remove();
+        art.remove();
+      },
+      { once: true },
+    );
+  };
+  stand(o.art);
   direct.addEventListener('click', () => o.direct.act());
 
   const noteOf = (n: HomeNote): HTMLElement => {
@@ -246,7 +280,7 @@ export function home(o: HomeOptions): HomePage {
     el(
       'div',
       { class: 'd-page h-page' },
-      el('div', { class: 'h-art', ariaHidden: 'true' }, art),
+      behind,
       el('header', { class: 'd-head h-head' }, el('div', { class: 'd-inner' }, el('span', { class: 'd-mark' }, el('img', { src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: '' })), corner())),
       el(
         'main',

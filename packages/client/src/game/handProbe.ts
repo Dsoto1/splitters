@@ -5,6 +5,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { WeaponHold } from '@tiletrigger/shared';
 import { meleeFist } from './meleeFist.ts';
+import { perfOn } from './perfSwitches.ts';
 import { skinSetOf, drawnInto, handMesh, type SkinSet } from './skinGuard.ts';
 
 /**
@@ -640,6 +641,36 @@ function modelMarks(m: AbstractMesh, joint: (name: string) => TransformNode | un
   const marks = measureHandMarks(m, joint, side);
   model[side] = { marks, bones: marks ? marks.set.joints.map((j) => nodes.indexOf(j)) : [], bind };
   return marks;
+}
+
+/** Hands to measure ahead of the first pistol they hold (handMarksAhead), oldest first. */
+const ahead: (() => void)[] = [];
+/** Between two measurings ahead (ms): each a piece of work of its own, between pictures. */
+const AHEAD_MS = 60;
+
+/**
+ * A body has been built: its shooting hand's marks are measured soon, one hand at a time, if no body of its character has had
+ * them measured. The marks come from the skin and the bind pose alone, so when they are measured changes nothing in them; a pistol held before
+ * its hand's turn has them measured then, as before. (The first pistol each character held cost the fight's picture some
+ * 20 to 50 ms in software, docs/perf/2026-12-28-stj-fight.) `?perfoff=handsahead`: measured at the first pistol.
+ */
+export function handMarksAhead(meshes: readonly AbstractMesh[], joint: (name: string) => TransformNode | undefined): void {
+  if (!perfOn('handsahead')) return;
+  ahead.push(() => handMarks(meshes, joint, 'r'));
+  if (ahead.length === 1) setTimeout(nextAhead, AHEAD_MS);
+}
+
+function nextAhead(): void {
+  // (Bodies gone meanwhile, and those whose character is known, cost nothing: on to the next.)
+  for (const was = handMarksWork.measured; ahead.length && handMarksWork.measured === was; ) {
+    try {
+      ahead[0]!();
+    } catch (e) {
+      console.error(e);
+    }
+    ahead.shift();
+  }
+  if (ahead.length) setTimeout(nextAhead, AHEAD_MS);
 }
 
 /** How often a hand's marks were measured on its whole skin (tests: once a character model and hand). */

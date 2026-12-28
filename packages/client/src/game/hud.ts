@@ -26,13 +26,14 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey, ownKey } from './keyBindings.ts';
+import { PAD_HINTS, hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
 import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
 import { teamSymbolSvg, teamTag } from './teamSymbols.ts';
+import { hudTeams, plateInk, type HudTeam } from './teamInk.ts';
 import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
@@ -150,7 +151,7 @@ export class Hud {
     this.breakmarker.classList.remove('on');
   }
   /** The two sides in Team Deathmatch; null in other modes. */
-  private teams: readonly Faction[] | null = null;
+  private teams: readonly HudTeam[] | null = null;
   /** Objective modes: team scores (captures, hill seconds, rounds) in team order, replacing kill totals. */
   private modeScores: readonly number[] | null = null;
   /** Team Deathmatch's points per team from the host (snapshot `tw.ts`, team order); null from an older host. */
@@ -475,8 +476,9 @@ export class Hud {
     setHidden(el, !text);
   }
 
+  /** The match's teams; from here on their `color` is the shade the HUD writes in, `plate` their own (teamInk.ts). */
   setTeams(teams: readonly Faction[] | null): void {
-    this.teams = teams;
+    this.teams = teams && hudTeams(teams);
   }
 
   /** Switch team: whether you may (the host supports it, you play on a team), and the team your switch waits for (-1: none). */
@@ -507,7 +509,7 @@ export class Hud {
   }
 
   /** Team of a player slot in Team Deathmatch. */
-  team(slot: number): Faction | undefined {
+  team(slot: number): HudTeam | undefined {
     const id = this.roster.get(slot)?.team;
     return id ? this.teams?.find((t) => t.id === id) : undefined;
   }
@@ -734,10 +736,10 @@ export class Hud {
     let left = '';
     let right = '';
     // A team identity's tag stands in for its name on a phone (style.css: html.touch .sb-tag), where the bar is narrow.
-    const box = (value: number, label: string, color: string, team = -1, suffix = '') => {
+    const box = (value: number, label: string, color: string, team = -1, suffix = '', plate = color) => {
       const tag = teamTag(team);
       const name = tag ? `<span class="sb-long">${escapeHtml(label)}</span><span class="sb-tag">${tag}</span>` : escapeHtml(label);
-      return `<b style="background:${color}">${value}</b><small>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
+      return `<b style="background:${plate};color:${plateInk(plate)}">${value}</b><small${color === plate ? '' : ' class="lit"'}>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
     };
     if (this.teams) {
       // Your team on the left; on the right the strongest other team (with 3+ teams, the leader among them).
@@ -745,8 +747,8 @@ export class Hud {
       const mine = this.roster.get(localSlot)?.team;
       const own = this.teams.find((t) => t.id === mine) ?? this.teams[0]!;
       const rival = this.teams.filter((t) => t.id !== own.id).sort((x, y) => (totals.get(y.id) ?? 0) - (totals.get(x.id) ?? 0))[0]!;
-      left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own));
-      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '');
+      left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own), '', own.plate);
+      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '', rival.plate);
     } else if (!coop) {
       const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
       const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);
@@ -1188,7 +1190,7 @@ export class Hud {
     const g = c.getContext('2d')!;
     const [cx, cy] = [c.width / 2, c.height / 2];
     // The glass's radius: the scope's is 92 of its 100 units (the shorter side's half), the optic's its --r.
-    const r = scoped ? 0.92 * Math.min(cx, cy) : (parseFloat(this.optic.style.getPropertyValue('--r')) / 50) * cy;
+    const r = scoped ? 0.92 * Math.min(cx, cy) : this.lens * cy;
     g.clearRect(0, 0, c.width, c.height);
     g.save();
     g.beginPath();
@@ -1223,18 +1225,23 @@ export class Hud {
   /** A real optic's view (game/opticView.ts): the glass's radius as a share of the half-height, or null. */
   private readonly optic = this.$('optic');
   private opticKey = '';
+  /** The optic's glass, its radius as a share of the view's half-height. */
+  private lens = 0;
   setOptic(o: { lens: number; blend: number; reticle: string; marks?: readonly HoldoverMark[] } | null): void {
     if (o) {
       drawHoldover(this.$('optic-holdover'), o.marks ?? [], 1.4);
       // Holdover marks take the place of the duplex's two plain hash marks below the centre.
       this.optic.classList.toggle('holdover-on', !!o.marks?.length);
     }
-    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}` : '';
+    // (A share of this view's own half-height: at one screen a view is only a part of the window.)
+    const half = o && this.root.classList.contains('hud-split') ? this.size().h / 2 : 0;
+    const key = o ? `${o.lens.toFixed(4)}|${o.blend.toFixed(3)}|${o.reticle}|${half}` : '';
     if (key === this.opticKey) return;
     this.opticKey = key;
     this.optic.hidden = !o;
     if (!o) return;
-    this.optic.style.setProperty('--r', `${(o.lens * 50).toFixed(3)}vh`);
+    this.lens = o.lens;
+    this.optic.style.setProperty('--r', half ? `${(o.lens * half).toFixed(1)}px` : `${(o.lens * 50).toFixed(3)}vh`);
     // The shade and reticle come in over the second half of the eye's move (a fade, never a flash).
     this.optic.style.setProperty('--o', Math.max(0, Math.min(1, (o.blend - 0.4) / 0.6)).toFixed(3));
     this.optic.dataset.reticle = o.reticle;
@@ -1305,11 +1312,17 @@ export class Hud {
     if (cross) setStyle(cross, 'opacity', this.optic.hidden ? opacityText(1 - amount * 1.6) : '0');
   }
 
-  /** Breath meter under the scope (spent: it has to recover before you can hold again). */
-  setBreath(breath: number, spent: boolean): void {
+  /**
+   * Breath meter under the scope (spent: it has to recover before you can hold again), with the key that holds it: this
+   * player's own, none where a controller's L3 swaps the shoulder instead (`overShoulder`: input.ts).
+   */
+  setBreath(breath: number, spent: boolean, overShoulder: boolean): void {
+    const key = this.keyOf('sprint');
+    const label = overShoulder && key === PAD_HINTS.sprint ? '' : `${key}: hold breath`;
     for (const el of [this.scope, this.optic]) {
       if (el.hidden) continue;
       el.style.setProperty('--breath', `${Math.round(breath * 100)}%`);
+      setText(el.querySelector<HTMLElement>('.hold')!, label);
       el.classList.toggle('spent', spent);
     }
   }

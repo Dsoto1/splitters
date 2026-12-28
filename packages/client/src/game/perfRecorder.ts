@@ -10,6 +10,7 @@ import { snapshotTotals } from './snapshotMerge.ts';
 import { poseReportCount, poseReports } from './poseCheck.ts';
 import { takeDeliveryAge } from './deliveryAge.ts';
 import type { BodyReadiness } from './bodyReadiness.ts';
+import { GPU_GROUPS, type GpuTimes } from './gpuTimes.ts';
 import { SHADERS_NAMED_MAX, type ShaderBuilt } from './shaderNames.ts';
 
 /**
@@ -48,6 +49,10 @@ export interface RecorderContext {
   /** The canvas's drawing size (px) and the engine's hardware scaling level (render scale: 1 full, 2 half). */
   renderSize?: [number, number];
   scaling?: number;
+  /** The weapon set in play (sim/weaponSets.ts; null: the mode's own weapons). */
+  weaponSet?: string | null;
+  /** Gravity Inverters lying armed now, and those of them the camera can see (walls not asked). */
+  inverters?: { armed: number; inView: number } | null;
   /** Whether the browser offers GPU timer queries (EXT_disjoint_timer_query_webgl2): GPU time could be measured. */
   gpuTimer?: boolean;
   /**
@@ -86,6 +91,11 @@ const MEMORY_FIELDS = ['heapMB', 'heapTotalMB', 'scenes', 'meshes', 'materials',
 const MEMORY_NAMES = MEMORY_FIELDS.map((k) => (k === 'meshes' ? 'meshesAlive' : k));
 /** Cameras counted on their own in each second's row (split screen's seats; more are left out). */
 const CAMERAS = 4;
+
+/** A timed part's name in the row: `gpuMs` the whole picture, `gpuShadowsMs` … its parts. */
+function gpuField(g: string): string {
+  return g === 'whole' ? 'gpuMs' : `gpu${g[0]!.toUpperCase()}${g.slice(1)}Ms`;
+}
 
 /** The per-second row's fields, in order (the file names them once). */
 const SECOND_FIELDS = [
@@ -149,7 +159,19 @@ const SECOND_FIELDS = [
   'capsulesInView',
   'capsuleOldestMs',
   'uploadsWaiting',
+  // From 2026-12-27 (GPU-TIMES, gpuTimes.ts): the graphics chip's own time (ms; -1: not read that second): how many pictures
+  // were timed whole, their average and the longest, then each part's average over the pictures it was timed in, and
+  // whether timing rested that second (1). Then the Gravity Inverters lying armed and those in the camera's view.
+  'gpuPictures',
+  ...GPU_GROUPS.map(gpuField),
+  'gpuMax',
+  'gpuRested',
+  'invertersArmed',
+  'invertersInView',
 ];
+
+/** Timing the graphics chip rests one second in this many: those seconds' frame times beside the others' show what timing costs. */
+export const GPU_REST_EVERY = 5;
 
 const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 
@@ -266,7 +288,11 @@ export class PerfRecorder {
   /** Where the last second's row ended (the main thread's blocks are counted between rows). */
   private secondFrom = performance.now();
 
-  constructor(private readonly ctx: () => RecorderContext) {
+  /** `gpu`: the graphics chip's timer (null: the browser has none); the recorder ends it. */
+  constructor(
+    private readonly ctx: () => RecorderContext,
+    private readonly gpu: GpuTimes | null = null,
+  ) {
     perfProbe.keep ||= 3600;
     perfProbe.use('record', true);
     snapshotTotals.most = 0;
@@ -309,6 +335,7 @@ export class PerfRecorder {
     this.histAdd('frame', f.dt);
     for (const k of SPLIT_KEYS) this.histAdd(k, split[k]);
     this.second.push({ f, c });
+    if (f.start !== undefined) this.gpu?.note(f.start, f.dt, f.sim + f.msg + f.js + f.render);
     if (f.dt > HITCH_MS) this.hitch(f, split, c);
     const now = performance.now();
     if (now - this.secondAt >= 1000) this.flushSecond(now);
@@ -435,6 +462,9 @@ export class PerfRecorder {
     const poses = poseReportCount.n - this.posesAt;
     this.posesAt = poseReportCount.n;
     const msgs = takeDeliveryAge();
+    const gpu = this.gpu?.take() ?? null;
+    const rested = this.gpu?.paused ?? false;
+    if (this.gpu) this.gpu.paused = (this.seconds.length + 2) % GPU_REST_EVERY === 0;
     const frameFrom = this.frameFrom;
     this.frameFrom = this.frames;
     this.seconds.push([
@@ -478,6 +508,12 @@ export class PerfRecorder {
       msgs.maxTick,
       msgs.maxSeat,
       ...(x.bodies ? [x.bodies.standing, x.bodies.inView, Math.round(x.bodies.oldestMs), x.bodies.uploadsWaiting] : [-1, -1, -1, -1]),
+      gpu ? gpu.whole.n : -1,
+      ...GPU_GROUPS.map((g) => (gpu?.[g].n ? round(gpu[g].ms / gpu[g].n) : -1)),
+      gpu?.whole.n ? round(gpu.whole.most) : -1,
+      gpu ? +rested : -1,
+      x.inverters?.armed ?? -1,
+      x.inverters?.inView ?? -1,
     ]);
     this.hiddenMs = 0;
     this.visChanges = 0;
@@ -491,6 +527,7 @@ export class PerfRecorder {
     this.settle(performance.now(), true);
     this.main.stop();
     this.offPage();
+    this.gpu?.dispose();
     const x = this.header ?? this.ctx();
     const last = this.ctx();
     const nav = navigator as Navigator & { deviceMemory?: number };
@@ -515,7 +552,7 @@ export class PerfRecorder {
       // (perfOff: the savings `?perfoff=` turned off, so a recording with and one without say which is which.)
       settings: { renderer: x.renderer, uniformBuffers: x.ubo ?? null, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList() },
       // (`players`: avatars drawn + 1, as before; `roster`: the match's own humans and bots, at the start and the end.)
-      match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null, roster: x.roster ?? null, rosterAtEnd: last.roster ?? null, teamSizes: x.teamSizes ?? null },
+      match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null, roster: x.roster ?? null, rosterAtEnd: last.roster ?? null, teamSizes: x.teamSizes ?? null, weaponSet: x.weaponSet ?? null },
       // What was drawn to (the canvas's size and the render scale as the engine applied it, at the start and the end:
       // `auto` changes it) and whether the browser could time the GPU.
       view: {
@@ -529,6 +566,10 @@ export class PerfRecorder {
         samples: x.samples ?? null,
         samplesAtEnd: last.samples ?? null,
       },
+      // The graphics chip's time (gpuTimes.ts): each picture timed whole (`at` its start on the page's clock, `dt` until the next
+      // one's, `work` the game's own work in it, `gpu` the chip's time: dt - work beside gpu says whether the wait was the
+      // chip's), and the readings the browser marked as disturbed. Null: this browser can't time it.
+      gpu: this.gpu ? { fields: ['at', 'dt', 'work', 'gpu'], pictures: this.gpu.pictures.map((p) => p.map((n, i) => round(n, i ? 2 : 0))), disjoint: this.gpu.disjoint, restEvery: GPU_REST_EVERY } : null,
       // The loading gate's warm-up against the start of play (at the recording's end: null where not known).
       warmUp: last.warmUp ?? null,
       // Each shader program built while recording, named (shaderNames.ts: its shaders, the defines that differ from the

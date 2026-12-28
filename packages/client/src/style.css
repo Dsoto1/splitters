@@ -99,8 +99,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 
 #menu { position: fixed; inset: 0; color: var(--text); background: radial-gradient(120% 90% at 70% 40%, rgba(11, 15, 26, 0) 0 40%, rgba(11, 15, 26, 0.65) 75%, rgba(11, 15, 26, 0.92)), linear-gradient(90deg, rgba(11, 15, 26, 0.92) 0 18%, rgba(11, 15, 26, 0.35) 45%, rgba(11, 15, 26, 0) 70%); }
 #menu .screen { position: absolute; inset: 0; padding: 34px 44px 70px; }
-/* Under a notch or beside the home bar (viewport-fit=cover, index.html): the screens keep clear; the backdrop runs on. */
-#menu .screens > .screen { left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); }
+/* Under a notch or the clock, or beside the home bar (viewport-fit=cover, index.html): the screens keep clear; the backdrop runs on. */
+#menu .screens > .screen { top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); }
 #menu .menu-footer { left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
 .portrait-fallback { width: 52px; height: 52px; flex: none; border-radius: 4px; background: linear-gradient(160deg, var(--surface-3), var(--surface-1)); object-fit: cover; }
 /* Account state chips (Profile entry, Profile). */
@@ -1392,6 +1392,8 @@ img:not([src]) { visibility: hidden; }
 #sb-left b { clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%); }
 #sb-right b { clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 .sb-box small { margin-top: 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; text-shadow: 0 1px 3px #000; }
+/* (A mark in a lightened team colour, teamInk.ts: no panel behind it, so it has its name's shadow, over a pale sky too.) */
+.sb-box small.lit svg { filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000); }
 
 #feed { position: absolute; top: 16px; right: 18px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font: 600 13px var(--font-display); }
 #feed div { background: linear-gradient(270deg, rgba(18, 24, 39, 0.92), rgba(18, 24, 39, 0.6)); padding: 4px 12px; border-right: 3px solid var(--cyan); clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%); }
@@ -2071,7 +2073,8 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .hp-rules-more summary { cursor: pointer; margin-bottom: 8px; }
 
 /* The Bots window (frontend/botManager.ts): the host's own bots, from match setup and the pause menu. */
-.bot-manager { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 7, 14, 0.62); }
+/* (Clear of a phone's clock, notch and home bar.) */
+.bot-manager { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; border: solid transparent; border-width: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); padding: 16px; outline: none; background: rgba(4, 7, 14, 0.62); }
 .bot-manager .bm-panel { position: relative; display: flex; flex-direction: column; gap: 10px; width: min(1000px, 100%); max-height: 100%; padding: 14px 16px; background: rgba(8, 12, 22, 0.97); border-color: rgba(0, 209, 255, 0.4); border-radius: 6px; }
 .bot-manager .bm-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .bot-manager .bm-head h3 { margin: 0 6px 0 0; font: italic 700 24px var(--font-display); text-transform: uppercase; }
@@ -3012,6 +3015,13 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 @media (max-height: 520px) {
   #hud.hud-quads #message { z-index: 1; padding: 2px 10px; font-size: 14px; line-height: 1.2; }
   #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) #message { top: max(36px, calc(var(--under, 0px) + 4px)); }
+}
+/* (The lower two of a window this low: from right over their health and rounds upward, for a message of two rows has no room
+   under the strip.) */
+@media (max-height: 430px) {
+  #hud.hud-quads:is([data-seat='2'], [data-seat='3']) #message { top: auto !important; bottom: calc(var(--corner) + 32px); }
+  /* (The fourth's name stands lower, under the lines for everyone: the message lies in front of it for its few seconds.) */
+  #hud.hud-quads[data-seat='3'] > :is(.seat-tag, .seat-role) { z-index: 0; }
 }
 #hud.hud-compact:has(#ammo.named) #powerups { bottom: calc(var(--corner) + 104px); }
 #hud.hud-compact:has(#vehicle-hp:not([hidden])) #powerups { bottom: max(166px, calc(var(--corner) + 104px)); }

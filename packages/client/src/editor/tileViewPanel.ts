@@ -11,6 +11,7 @@ import {
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   levelName,
+  ownBuilding,
   planFrame,
   planMove,
   planPan,
@@ -879,7 +880,7 @@ export class TileViewPanel {
     const def = f.kind === 'setpiece' && f.id ? app.pieceDef(app.placementOf(f.id)?.piece ?? '') : undefined;
     if (f.id && isBuilding(def)) {
       if (!app.placementOf(f.id)?.mirror) line(`${f.name}: a building of parts. Pick a storey and a bay, then set each of its sides; the Build tool (Shift+O) draws rooms, walls and stairs.`);
-      renderBayInspector(app, el, f.id, def.building, this.bayPick, (p) => (this.bayPick = p), () => {
+      renderBayInspector(app, el, f.id, ownBuilding(def.building, app.placementOf(f.id)!), this.bayPick, (p) => (this.bayPick = p), () => {
         this.detailKey = '';
         this.renderDetail();
         // A storey picked: the plan shows that level.

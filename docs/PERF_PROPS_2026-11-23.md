@@ -222,7 +222,7 @@ its colours in its vertices. So a furnished square was a merged mesh, and a draw
 off there (`content/propSurfaces.ts`). Now a square's furniture is **one mesh in one material** (`game/kitOne.ts`;
 `?perfoff=kitone`: a mesh a surface, as before). The material reads both numbers from a table of 16 × 1 texels, one a
 surface, as the characters' gear does. Where in the table a vertex reads is its second texture coordinate, the grain's,
-which nothing uses on Low. Medium and High are as they were.
+which nothing uses on Low. Medium and High followed on 28 December (below).
 
 - **Only what may share it does.** Everything else a material carries stays in the key: colour, transparency, glow,
 back   faces, whatever is set on it one day. See-through glass stays a draw of its own (and isn't merged at all). -
@@ -284,6 +284,25 @@ differ, by one step of 255 at most; the largest difference anywhere is 3 steps, 
 picture are over two. (The table's numbers are 8-bit, off by 0.002 at most.) Pieces that break are gone from the
 picture at once and back in the next round, the same to the point. After a lost graphics context the squares are made
 again in the same material, the same to the point.
+
+### On Medium and High too (28 December 2026)
+
+There the surfaces differ by a third thing, their grain: a picture a surface, how often it repeats and how strongly it
+shows. So a square was still a mesh for each surface. Now it is one there as well (`?perfoff=kitgrain`: a mesh a surface, as
+before; docs/perf/2026-12-28-stj-frames, step 3):
+
+- **The nine pictures are the layers of one array texture**, as the walls' are, beside a plain layer for a surface without
+  one. The table has a second row: how strongly a grain changes the colour, the roughness and the relief, and which layer it
+  is. A vertex's first texture coordinate (nothing reads it on our furniture) says where in the table, its second ones are the
+  grain's own, already multiplied by how often it repeats. The rest is Babylon's own detail map, so a pixel comes out as it did.
+- **A picture that is late** (a slow or cut line) fills its layer when it comes; until then the furniture shows without grain,
+  as each material did before. The loading screen waits for it as it did for the picture.
+- **WebGL2 only.** WebGPU keeps a mesh a surface.
+- **Kept apart as before:** a weathered family (its masks sit in the first coordinates), a lamp's glass, see-through glass.
+
+At St. Jasper's on High the merged furniture is 32 meshes, and a picture takes 15 draws less on average, 32 in the dearest
+views (41 starts, four ways round). The array takes 3.5 MB on the graphics card, its texels 2.6 MB in the page (worked out from
+its size: 10 layers of 256 × 256): they are kept there to fill it again after a lost graphics context.
 
 ## What's left
 

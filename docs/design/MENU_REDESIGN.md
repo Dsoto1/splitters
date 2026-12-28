@@ -69,9 +69,9 @@ steppers. Rows out of use (47 of the presses) took no finger or mouse before and
 | Today | Now |
 |---|---|
 | **The maps** | |
-| `#map-search` | on the CHOOSE MAP line, opened by its sign `#map-find` |
+| `#map-search` | the open field on the CHOOSE MAP line |
 | `#map-filter`, `#map-filter-dialog`, `#map-sort`, `#map-cats`, `#mf-clear`, `#mf-done`; `.view-btn` | the sign `#map-filter` and its window; Order and View are chips there (`#map-sort-…`, `#map-view-…`), a mode's tick is `#map-mode-…` |
-| `#map-collection`, `#map-coll-now`, `#map-kinds`, `#map-tabs` (Mine, Favourites, Recent, Community) | the Filter window's first two parts, Collection (`#map-kind-…`) and Your lists (`#map-tab-…`) |
+| `#map-collection`, `#map-coll-now`, `#map-kinds`, `#map-tabs` (Mine, Favourites, Recent, Community) | All, Favourites and Recent over the maps (`#map-list-…`); all of them in the Filter window's first two parts, Collection (`#map-kind-…`) and Your lists (`#map-tab-…`) |
 | `#map-cards`, `.map-card`, `.card-fav` | the grid under the line; the star shows on hover, focus and when set |
 | `#arcade-map` (hidden), `#arcade-map-pick`, `#setup-sheet-toggle` | gone: the maps stand beside the setup, or over it on a phone, and nothing slides up any more |
 | `#setup-peek-start` | the slim bar at the lower edge of a phone held upright, while Start Match is out of view |
@@ -81,11 +81,11 @@ steppers. Rows out of use (47 of the presses) took no finger or mouse before and
 | `#setup-fit` | a mark on the picture, only when the setup isn't a plain fit; it opens the sheet at `#setup-fit-list` |
 | `#setup-fit-details`, `#setup-fit-list-fix-size` | gone; the fixes in the list are `#setup-fit-fix-…` |
 | **Match setup** | |
-| `#arcade-modes`, `#arcade-mode-…` | on the page behind CHANGE MODE (`#change-mode` opens `#mode-browser`): a press on a mode only looks at it, `#mode-take` takes it (below, *What Change Mode does*) |
+| `#arcade-modes`, `#arcade-mode-…` | those the map plays under the mode's name (`#setup-modes`, `#setup-mode-…`), one press each; all thirteen on the page behind ALL MODES (`#change-mode` opens `#mode-browser`): a press on a mode only looks at it, `#mode-take` takes it (below, *What Change Mode does*) |
 | `#arcade-score…`, `#arcade-minutes…`; `#setup-limits-reset` | the first row; "Back to 120 · 15 min" under it when they were set by hand |
 | `#arcade-team-count…`, `#arcade-per-team…`, `#arcade-bots…` | the row under TEAMS & PLAYERS |
 | `#setup-sizes` | the six sizes, `#setup-size-…`. `#setup-sizes-custom` is gone: with a size of one's own none is lit |
-| `#arcade-assign`, `#arcade-even` | Your team, Even teams, as chips |
+| `#arcade-assign`, `#arcade-even` | Your team, as chips; Even teams, a box on its line (on a phone held upright chips on a line of their own) |
 | `#arcade-team-stopped`, `#arcade-bots-stopped` | under the sizes, when a limit stopped a change |
 | `#arcade-team-sum`, `#arcade-team-total`, `#arcade-players-sum` | "16 SLOTS" beside the heading, 8V8 on the big picture |
 | `#arcade-bots-line` | under BOT ROSTER in Bots & AI |
@@ -277,10 +277,10 @@ The card is `#1f2839`, its picture 419 high, whole down to 60 % of that and gone
 
 ### What Change Mode does
 
-A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to CHANGE MODE):
+A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to ALL MODES, which said CHANGE MODE until 27 December):
 
 - **Looking is not taking.** A press, a tap or the arrow keys light a mode; the card says what it is. Back, Escape and a controller's B leave
-  everything as it was, the focus on CHANGE MODE and the page where it was scrolled. MATCH SETUP, Enter or A on the lit mode, and on a phone
+  everything as it was, the focus on ALL MODES and the page where it was scrolled. MATCH SETUP, Enter or A on the lit mode, and on a phone
   the slim bar take it. It opens on the setup's own mode, which can always be kept.
 - **All thirteen modes are always there**, as in the picture, also those the map picked can't play: the card says so, and which map the match
   moves to. (The pause menu's Host tab goes on by the older rule and leaves those out.)
@@ -331,6 +331,66 @@ chosen card's line 4 (its corner 22.6 × 16).
 
 The picture shows three size chips, "16 max" and Per team at its limit: that is what that device may play, so ours says what the player's own
 device holds.
+
+## Match Setup since 27 December: four things one press away
+
+The owner's choice (27 Dec 2026) from the mock-up in `2026-12-24-match-setup-hybrid/`, whose pictures are the drawing for them. Where this section and the approved pictures of 23 December
+differ, this section holds; everything else on the page is as those draw it. Pictures of the real page: `match-setup-2026-12-27/`.
+
+| What | On the page |
+|---|---|
+| 1. The player's lists and the search, over the maps | All, Favourites and Recent on CHOOSE MAP's line (`#map-list-all`, `#map-list-favs`, `#map-list-recent`), each with how many maps it would list now, after the filter and the search; then the search, an open field (`#map-search`); then the sign of the Filter window. Mine, Community, the collections, the order, and grid or list stay in that window. The sign is lit, and says how many, for what that window alone holds. While Story's sectors are listed none of the three is lit and there is no search; each of them leads back to the maps. |
+| 2. The modes the map plays | A row under the mode's name (`#setup-modes`, `#setup-mode-…`), one press each, in Change Mode's order on every map. ALL MODES on the mode's own line (`#change-mode`; CHANGE MODE before) opens that page with all thirteen, what each is about and why one can't be played. One still to unlock has a padlock for its sign, says how it opens when it is pressed, and changes nothing. A map with a single mode has no row. A finger's tap picks a mode and shows no card about it, which would lie over the others (`data-tip-touch="none"`, `frontend/tooltip.ts`); the mouse, the keyboard and a controller get the card. |
+| 3. Even teams | A box on the line of Your team (`#arcade-even`), under it at the right where the two don't fit side by side. On a phone held upright two chips on a line of their own, as drawn. |
+| 4. What Start Match starts | Under 8V8 / SANDGATE who plays, how good the bots are, the score and the time: "You + 15 bots · Normal · First to 120 · 15 min"; as a spectator "You watch 16 bots"; a mission says its length. A phone held upright leaves the skill out. |
+
+**Keys:** LB and RB step All, Favourites, Recent (before: the collections, which X, the Filter window, still has); the ring goes to the first map listed, or to the list's own button where it has none. Q and E step the modes in the row's
+order. Coming into the row of modes from above or below, the ring stands on the mode picked.
+
+| Part, desktop (units of 1600 × 900) | Across | Down |
+|---|---|---|
+| CHOOSE MAP; ALL, FAVOURITES, RECENT (700 at 17.6, 0.05 em; 5 between) | 55–166; 177–248, 253–397, 402–494 | 494–531 |
+| The search (its sign from 516, its word from 541); the filter's sign | 505–715; 726–745 | 494–531; 503–521 |
+| The modes: as wide as their words ask for, 7 between, over the whole width (up to six of them at most 150 each) | 819–1517 | 279–324 |
+| Team score and Time limit; TEAMS & PLAYERS; Teams and Per team; the sizes | 819–1157, 1179–1517; 819–1517 | 344–391; 412–432; 446–493; 508–553 |
+| Your team; Even teams' box and its word | 819–1362; 1382–1517 | 570–617; 581–606 |
+| Start Match's second line (Barlow 600 at 16.5) | ends at 1452 | 743–759 |
+
+| Part, phone (390 wide, plain pixels) | Across | Down |
+|---|---|---|
+| CHOOSE MAP; the filter's sign; how many | 12–84; 305–319; 335–378 | 291–304 |
+| ALL, FAVOURITES, RECENT; the search | 12–56, 62–144, 150–210; 216–378 | 312–356 |
+| The modes: with ten five a row, 5 between, each one's sign over its name | 23–367 | 676–726, 731–781 |
+| Your team; Even teams | 23–367 | 1036–1081; 1087–1132 |
+| Start Match's second line, without the skill | 183–356 | 1224–1238 |
+
+**At other sizes:**
+
+| Size | What changes |
+|---|---|
+| Under 1024 px wide and at least 560 high, and every phone held upright | The lists and the search have a line of their own under CHOOSE MAP, without numbers; how many are listed stands at the end of CHOOSE MAP's line, as drawn. |
+| A phone on its side, a small and low window | The lists and the search stand in CHOOSE MAP's place. The modes are one line of names that scrolls sideways and fades at an end where there are more, so that the score and the time stay in view under it. |
+| The panel narrow (a window under 1024 px, to a finger under 1280) | The modes in columns, each one's sign over its name; from seven on in two rows; up to six in threes under 340 px and from 680 to 759 px. |
+| Two narrow columns, 680 to 1023 px | Start Match is higher: size and map beside its word, the rest on a line under both, over its whole width. |
+| Nine and ten modes (nine maps today) | On the desktop their names alone, without signs, on one line. |
+
+**Presses to a running match**, Start counted; each way begins on the page with Runway Nine and Team Deathmatch. The two last columns were counted by a script that pressed the real buttons of both
+pages and looked at the end whether the right match had started; the first is the mock-up's count (`2026-12-24-match-setup-hybrid/README.md`, which says how it counts):
+
+| | | Before the redesign | Until 27 December | Now |
+|---|---|---|---|---|
+| **Mouse** | another mode (Capture the Flag) | 2 | 4 | **2** |
+|  | a favourite map | 3 | 5 | **3** |
+|  | a map played lately | 3 | 5 | **3** |
+|  | a saved setup | 3 | 3 | **3** |
+| **Phone** | another mode (Capture the Flag) | 3 | 4 and a swipe | **2** |
+|  | a favourite map | 3 | 5 | **3** |
+|  | a map played lately | 3 | 5 | **3** |
+|  | a saved setup | 4 | 3 and a swipe | **3 and a swipe** |
+| **Controller** | another mode (Capture the Flag) | 6 | 7 | **7** |
+|  | a favourite map | 9 | 13 | **3** |
+|  | a map played lately | 12 | 16 | **5** |
+|  | a saved setup | 6 | 6 | **6** |
 
 ## Change Mode, phone (390 wide, plain pixels)
 
@@ -414,7 +474,15 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 - **The page says where it stands.** `.c-stand` is the room of a standard body, feet to head; the scene bends its lens so that the figure stands in it, at any size of the stage.
 - **Body sizes are the game's own** (owner, 26 Dec 2026): the largest (1.18) as tall as drawn, a standard one about 85 % of that, the smallest 78 % of a standard one, all with their
   feet on the ring. One place to change it: `stage.ts`, `stand()`.
+- **The painting goes on behind the list** (owner, 27 Dec 2026, on the page as drawn: a sharp transition beside the list, very little scenery, the painting enlarged; newer
+  than the picture, whose painting ends at the list). In every window but a phone's it is drawn 1600 units wide, as on Home, 82 % of its own pixels at 1366 and at
+  1920 px (before: 77 to 132 %), and fades out slowly into the dark behind the list, on the right behind the figure, and at the foot. One rule for everyone, from where the face lies in the painting (`STAGE`
+  in `tools/content/character-art.mjs`): the face between the list and the figure, never under the list, never behind the figure, the head clear of the header. Where the face lies far right
+  the painting ends behind the figure; Starfarer's alone is larger (98 %), or its helmet would meet the figure. A soft shade lies under the search and the count, a halo round the sections' counts
+  and SET FAVOURITE, to be read over a bright sky. Phones, upright and on their side, keep the crops in the manifest.
 - **The painting is there first**, or after 0.6 s the figure stands on the navy. The list's portraits out of view are fetched after it, or it would wait behind 180 of them.
+- **A figure whose files don't come is said** over the ring, once the loader has given up on them (about 20 s without a line; its bar goes then): "The 3D figure did not load. Check your connection." and TRY AGAIN. Nobody else stands
+  there meanwhile, and the menu asks again by itself after 10, 30 and 60 s. A tile whose picture failed asks again by itself too, after 1.5, 5, 10, 30 and 60 s (the Armory's as well).
   Two paintings come at least 0.4 s apart, so that going through many fast is no flicker.
 - **Behind the other 190 looks** stands a dim close-up of the same model, drawn once by the portrait renderer when one has stayed with a look for 0.35 s, and never kept: one at a time.
   Navy until it is there, and for good where there is little memory (an iPhone, 2 GB or less).
@@ -424,9 +492,9 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 
 | Size | What changes |
 |---|---|
-| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting is 44 % of the window wide, so that every painted face is clear of the list: they begin at 14 to 27 % of their picture, Pilot Ziggy's goggles first. Who is shown stands under the list in two columns, the words and what there is to do. |
-| 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, its painting 55 %; who is shown stands under the stage, a long name on two lines. |
-| 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height, its painting 58 % of the window. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
+| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting's unit is a 985th of 44 % of the window there, so that every painted face is clear of the list and of the figure, which keeps its size. Who is shown stands under the list in two columns, the words and what there is to do. |
+| 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, the painting's unit a 985th of 55 % of the window; who is shown stands under the stage, a long name on two lines. |
+| 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height. On a phone on its side the painting is 58 % of the window wide and ends at the list. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
 | Under 680 px wide | The phone's page, down to 320. Under 350 px the tabs and the two signs stand closer; where the count still has no room, its word goes ("195"). Under 320 px (tried at 300 and 277) the turn signs keep inside the window instead of under the ring's middle, and the weapon's picture is smaller. |
 | A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
 | Another size while the page is up (F11, a turned phone) | Other rows, the same place in the list: the one shown stays where they were in it if they were in view, else the first portrait that was. |
@@ -435,7 +503,8 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 
 **A painting for another look:** its hand-off as a pack, its file's sha256 and crops in `content/character-art.json`, then `node tools/content/character-art.mjs <folder with the paintings>`
 (its head says where they are; a look whose painting isn't in the folder keeps its pictures) and the content build. The figure, the words and the ten-across list follow by
-themselves; the test asks for each file, its size and its look, and for where its face begins (`charSelectGrid.test.ts`).
+themselves; the tests ask for each file, its size and its look, and that the list ends left of where its face begins (`from` in the manifest; `charSelectGrid.test.ts`).
+A look with `held` in the manifest waits: it says why, and its character is shown as one without a painting.
 
 **Ziggy's eleven (27 Dec 2026)** came that way: Pilot Ziggy, the family's one tile in the list, and ten variants with a painting each. A variant's painting and figure
 are fetched ahead when the pointer or the focus rests on its name, as with the tiles, so that going from one to the next shows it at once.
@@ -593,7 +662,7 @@ The pictures: `home.jpg`, `home-mobile.jpg`. The code: `design/home.ts` (the pag
 ↑ ↓ walk the list and go round at its ends; Q / E and LB / RB go from the ways to play to the rest and back; the d-pad goes to the sides too. Enter and A press what is in focus; an Enter still held
 from the page before does nothing. O and the controller's Menu open Options.
 
-Where the painting doesn't come, the ground is navy and nobody is named; it is asked for again the next time Home opens.
+Where the painting doesn't come, Home stands on Balam's, with their name, and asks for the other again each time it opens; where that doesn't come either, the ground is navy and nobody is named.
 
 ### Home, desktop (units of 1600 × 900: left–right, top–bottom)
 
@@ -638,6 +707,7 @@ press under 40 px on a touch screen.
 | A window 900 to 967 px wide | The picture's page at its smallest unit. The title follows the width (4.83 % of it), so that it keeps clear of the character card. |
 | Under 560 px high and at least 560 wide: a team's colour, open | The wheel (104 px), beside it the steppers two a row with their names in them, then the quick colours in two rows, then Done and the warning: 207 px in all, the height the panel's middle has at 844 × 390. |
 | Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. What the foot has to say (how friends join, why a map can't start) stands over that line. **It goes by its own width** (a container query: a notch takes from it, a window's width doesn't say so): under 384 px the parts stand closer and START MATCH is 18 px instead of 19; under 350 px (a window of 680 to 732 px) HOST ONLINE has two lines; were there still no room, START MATCH would get a line to itself. A picture under 330 px wide has its facts and creator in 13 px, so that both stay clear of each other. Change Mode: three tiles a row, the tiles scroll, the card stays; the longest words scroll inside it and fade out at the lower edge while there are more. |
+| The app on an iPhone's or iPad's Home Screen (`env(safe-area-inset-top)` and `-bottom`; tried at 390 × 844, 430 × 932, 375 × 667 and an iPad both ways) | The window reaches under the clock and the home bar. A page begins under the clock, its header's colour behind it, and scrolls no further up; its footer goes on under the home bar; the windows over it stand between the two. In a browser both are 0 and nothing changes. |
 | A window taller than 16 : 9 | Change Mode's card keeps the height it has in the picture; where its words need more (the "i" open), it grows. |
 | 667 × 375 (a small phone on its side) | Under 680 px wide, so the compact layout: one column that scrolls. |
 | 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
@@ -724,7 +794,7 @@ pictures once more at 03:47 UTC, on the last build with main merged in: the same
 
 On Match Setup as it stands (desktop):
 
-- **CHOOSE MAP's line** has two more signs before the count, search and filter: every map of the game is listed under it, not nine.
+- **CHOOSE MAP's line** has the player's lists, the search and the filter's sign: every map of the game is listed under it, not nine (*Match Setup since 27 December*, above).
 - **While the map just picked is on its way** its picture, name and creator stand there at once and "Loading …" in the setup's place, nothing of
   the last map; Start Match can be pressed. The setup comes back where it was scrolled, and on a phone the page keeps its length meanwhile, so
   that the tile stays under the finger.
@@ -736,7 +806,7 @@ On Match Setup as it stands (desktop):
 - **A map's name that doesn't fit its tile** takes a second line above it ("St. Jasper's Military Academy"), and ends in dots only after that.
 - **On the large picture** the name and the size share one line: the size takes what it needs ("48 PLAYERS"), a name too long for the rest ends in dots before it.
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
-- **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
+- **The character card** has the short name they have in Characters (`design/shortNames.ts`: "Balam", "Cyber Lion"), in one line; the whole name is its tooltip and is read out. The card grows with the name, up to the title; past that the name ends in dots.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).
 - **Heights are rounded by the browser.** A line of text, a picture and a sign start on a whole pixel, so the same place can round one way at
   one window size and the other way at the next. The offsets in `menuDesign.css` (most of them in `--d-low`) were fitted so that at
@@ -764,6 +834,7 @@ On Characters, by choice:
 - **Names, sections and words are the game's own:** SPEAR for the picture's OBSIDIAN SPEAR, ANIMALIA for ANIMALS, and the header's way back says where one came from, HOME or MATCH SETUP.
 - **Every character is listed** (195 SHOWN for the picture's 12), in the game's own order, each section's name over its portraits from the second one on; the picture shows twelve chosen ones.
   Two signs more stand before the count, search and Favourites only, and the count is lighter than drawn, to be read over every painting.
+- **The painting is drawn smaller than in the picture and goes on behind the list** (the owner, 27 Dec 2026; above, "How the live figure stands on a still painting").
 - **An "i" after the name** opens what the old page showed beside it: stats, loadout, how they play as a bot. **Variants** stand under the text, over EQUIP.
 - **A star on a touch screen shows only once it is set**, as in the picture; with a mouse the portrait under the pointer has an empty one.
 - **Small lettering on phones** is 12 px here too: tabs, portraits' names, the count, the foot line, the plate, the card's words. SIGNATURE WEAPON is 17 px wider for it.
@@ -802,6 +873,7 @@ By choice:
 By choice:
 
 - **The painting is the one of the character you play as**, where they have one, else Balam's.
+- **It is a tenth smaller than drawn** (90.91 %) in windows 1024 px wide or more that are wider than high: from the top right corner, its left and its foot fading into the page.
 - **Options** stands left of the player; the footer has the version, News and Privacy; signed out, where one can sign in, Sign in stands left of Options.
 - **Split Screen** is listed only where two can play.
 - **FEATURED MAP becomes PLAY AGAIN** once there is a match to play again, and the line under it says how good the bots are where that isn't the usual.
@@ -821,7 +893,7 @@ work of the page's main thread, the middle of five times.
 | Elements on the page | 1,660 | 1,065 |
 | The menu's first download, packed | 743.5 kB | 759.1 kB (limit 810) |
 
-26 Dec 2026, the pages since then, from finished builds; everything packed (gzip), pictures as they are:
+26 and 27 Dec 2026, the pages since then, from finished builds; everything packed (gzip), pictures as they are:
 
 | Landing | The menu's first download | The page's own files, loaded with it alone | Its pictures |
 |---|---|---|---|
@@ -829,6 +901,8 @@ work of the page's main thread, the middle of five times.
 | The Armory | 761.3 → 763.1 kB | with those, script 14.3 kB, sheet 3.5 kB; the Gunsmith 2.1 and 0.5 kB more | a tile about 5.9 kB, the ones in view alone |
 | Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, 26 to 102 kB |
 | Home | 766.0 → 769.5 kB: it is the page the menu opens with | in the first download | the painting of the one you play as, 143 to 150 kB |
+| Match Setup's four changes, and the room for the clock and the home bar on every page | 770.5 → 771.8 kB | in the first download | none of its own |
+| All 226 characters painted, then the paintings' table split (docs/LOADING.md, "The paintings' table") | 784.7 → 779.4 kB by the split | the larger table, with Characters | as for Characters |
 
 ## Tried on the real page
 
@@ -891,8 +965,8 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | What | Where | What came out |
 |---|---|---|
 | Who is shown, for every look and variant, with everyone unlocked and with every lock shut | 28 sizes from 320 × 568 to 3440 × 1440, a phone on its side, tablets both ways | No name, plate, text, variant or button leaves its place or touches another, the turn signs or the header. Every name stands on one line of its portrait. |
-| The painted faces beside ten portraits a row | 1920 × 1080, 1920 × 950; all five | The list ends 10 px (Rio's beak) to 82 px left of them. |
-| Lettering and signs over the pictures: the five paintings, a white one, a close-up drawn here | 22 sizes | At least 4.5 : 1, two pixels round every letter as it is drawn. |
+| The painted faces beside the list, with the painting behind it (27 Dec) | 11 sizes, 800 × 450 to 3440 × 1440; five looks, among them those whose face comes nearest | The list ends 3 px or more left of each at 1920 × 1080, 84 px or more at 1600 × 900. (All 226: `charSelectGrid.test.ts`.) |
+| Lettering and signs over the pictures: the five paintings, a white one, a close-up drawn here | 25 sizes, on 27 Dec again with the painting behind the list | At least 4.5 : 1 (the least 4.99), two pixels round every letter as it is drawn. The search, the counts and SET FAVOURITE lie on a soft shade for it. |
 | Going through many fast: 30 by the arrow keys in 9 s, 20 by mouse, 22 changes of variant | 1600 × 900, every frame looked at | Never anybody else equipped, never a painting behind somebody without one; in the end the right figure and the right picture, the focus where it was. |
 | Nine looks without a painting, Home, the same nine again | 1600 × 900 | On the page 390 MB on the graphics card both times, at Home 304 both times; every close-up drawn again the same. |
 | A phone turned four times, a match begun on its side, back, upright | 390 × 844, 844 × 390, 768 × 1024 | No context lost; the figure in its place each time, the list where it was. |

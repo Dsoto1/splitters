@@ -57,7 +57,7 @@ from it, and **Options → Controls** rebinds them.
 | **Dodge-step; crouched, a combat roll** | **B while LT aims** (held or toggled; at once, never a crouch) |
 | Use, get in or out (hold: resupply) | RB |
 | Throw (hold to aim) | LB |
-| Sprint | L3 |
+| Sprint (through a scope: hold breath, while it is held down) | L3 |
 | Ping (a tap); held: the ping wheel, whose last slice opens the quick messages (A sends, D-pad up closes); leading a fireteam, held is the order wheel | D-pad up |
 | Respawn / class screen (not while aiming) | D-pad down |
 | **Second trigger (held)**: grenade, both barrels… | **LT + D-pad down** (the aim held or toggled); while aiming that press never asks for a respawn |

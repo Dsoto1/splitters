@@ -71,3 +71,44 @@ describe("the menu's scene while nobody sees it (under Match Setup's opaque page
     expect(Math.abs(x() - home)).toBeLessThan(0.2);
   });
 });
+
+describe('a figure that can’t be had (menuScene.ts, said on the stage of Characters)', () => {
+  const lost = Object.assign(new Error('no line'), { errorCode: 4000 });
+  let menu: MenuScene;
+  let said: boolean[];
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    menu = new MenuScene(new NullEngine());
+    said = [];
+    menu.onMissing = () => said.push(menu.missing);
+  });
+  afterEach(() => {
+    menu.dispose();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('is told the first time a file of it fails, not after the minutes it is asked for again; nobody else stands there under its name', async () => {
+    const create = vi.spyOn(menu.characters, 'create').mockRejectedValue(lost);
+    const before = { dispose: vi.fn() };
+    Object.assign(menu, { body: { look: 'core.flamingo', anim: before, meshes: [] } });
+    menu.setLook('core.juno');
+    expect([said, before.dispose.mock.calls.length]).toEqual([[], 0]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect([said, before.dispose.mock.calls.length]).toEqual([[true], 1]);
+    // By itself once more after ten seconds; and at once where one asks for it.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(create).toHaveBeenCalledTimes(2);
+    menu.again('core.juno');
+    expect([said, create.mock.calls.length]).toEqual([[true, false], 3]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(said).toEqual([true, false, true]);
+    // Somebody else is asked for: nothing is said of this one any more, nor asked for.
+    create.mockReturnValue(new Promise(() => undefined));
+    menu.setLook('core.rio');
+    expect(said).toEqual([true, false, true, false]);
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect([said.length, create.mock.calls.length]).toEqual([4, 4]);
+  });
+});

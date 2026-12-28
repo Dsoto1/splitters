@@ -6,6 +6,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { Geometry } from '@babylonjs/core/Meshes/geometry';
+import type { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -25,7 +27,7 @@ import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
 import { applyLampPanes, panesOf } from './lampPanes.ts';
-import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
+import { lodWithHysteresis, propLodEdges, viewZoom } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
 import { enterMaterials } from './loadedMaterials.ts';
@@ -278,6 +280,26 @@ export class ModelLibrary {
       (c) => c.dispose(),
       () => undefined,
     );
+  }
+
+  /**
+   * Every model let go, with what it holds on the GPU (MapMaker left for the menu: EditorView.dropLoaded). Its copies must
+   * be disposed first. One still coming in goes when it is there; asked for again, a model loads again.
+   */
+  clear(): void {
+    const none = () => undefined;
+    const sources = (list: readonly Mesh[] | null) => {
+      for (const m of list ?? []) {
+        if (m.isDisposed()) continue;
+        for (const l of [...m.getLODLevels()]) l.mesh?.dispose(false, false);
+        m.dispose(false, false);
+      }
+    };
+    for (const p of this.whole.values()) void p.then((m) => (m?.material instanceof MultiMaterial && m.material.dispose(), m && sources([m])), none);
+    for (const p of this.merged.values()) void p.then(sources, none);
+    for (const p of this.containers.values()) void p.then((c) => c.dispose(), none);
+    for (const s of this.standing.values()) void s.coming?.then((c) => c.dispose(), none);
+    for (const kept of [this.whole, this.merged, this.containers, this.standing, this.swaps, this.lods, this.lodSources, this.atlasKinds]) kept.clear();
   }
 
   private readonly merged = new Map<string, Promise<Mesh[] | null>>();
@@ -593,6 +615,40 @@ export class ModelLibrary {
   }
 
   /**
+   * Give a plain copy of a one-mesh model (a gun in another player's hands, its scope) its lower levels of detail, each
+   * copy with a choice of its own that doesn't flicker at the line (game/propLod.ts). Called once the copy's muzzle is
+   * measured (the levels' points must not count there) and before anything is hung on it. The levels sit beside the
+   * mesh under the same node, so scaling, hiding, fading and disposing the gun reach them. Returns the mesh that
+   * carries the levels, or null when the model has none (it stays at full detail).
+   */
+  attachHeldLod(path: string, root: TransformNode): Mesh | null {
+    const levels = (this.lods.get(this.standIns.get(root)?.as ?? path) ?? []).filter((l) => !l.billboard);
+    const meshes = root.getChildMeshes(false).filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+    const mesh = meshes[0];
+    if (!levels.length || meshes.length !== 1 || !mesh || mesh.isAnInstance || mesh.skeleton || mesh.getLODLevels().length) return null;
+    root.computeWorldMatrix(true);
+    // The levels are in the model's space, the mesh draws under its own node's transform.
+    const toLocal = mesh.computeWorldMatrix(true).multiply(root.getWorldMatrix().clone().invert()).invert();
+    levels.forEach((l, i) => {
+      const lod = new Mesh(`${mesh.name}_lod${i + 1}`, this.scene);
+      // One buffer for every copy of the gun.
+      if (!l.held || l.held.isDisposed()) l.held = heldGeometry(l.data, toLocal, this.scene);
+      l.held.applyToMesh(lod);
+      lod.material = mesh.material;
+      lod.sideOrientation = mesh.sideOrientation;
+      lod.isPickable = false;
+      lod.parent = mesh.parent;
+      lod.position.copyFrom(mesh.position);
+      lod.rotationQuaternion = mesh.rotationQuaternion?.clone() ?? null;
+      if (!lod.rotationQuaternion) lod.rotation.copyFrom(mesh.rotation);
+      lod.scaling.copyFrom(mesh.scaling);
+      mesh.addLODLevel(l.distance, lod);
+    });
+    lodWithHysteresis(mesh, viewZoom);
+    return mesh;
+  }
+
+  /**
    * A copy asked for in a scene that went (the match left, or MapMaker's Test closed, while its file came in): an empty
    * root, disposed at once. Nothing live is made in the dead scene, and its caller (who checks `isDisposed`, or parents
    * it to a node of that dead scene) gets no rejection to handle and no wait that never ends.
@@ -669,6 +725,8 @@ export interface LodLevel {
    * part its own level (ModelLibrary.attachLods).
    */
   owner?: { name: string; data: VertexData };
+  /** Its geometry in its one mesh's own space, shared by the held copies (ModelLibrary.attachHeldLod). */
+  held?: Geometry;
   /** Camera distance (m) from which this level is drawn. */
   distance: number;
   material: Material | null;
@@ -708,6 +766,13 @@ function takeLods(container: AssetContainer): LodLevel[] {
     m.dispose(false, false);
   }
   return levels.sort((a, b) => a.lod - b.lod);
+}
+
+/** A level's geometry brought into its mesh's own space, as one buffer the copies share (it goes with the last of them). */
+function heldGeometry(data: VertexData, toLocal: Matrix, scene: Scene): Geometry {
+  const own = data.clone();
+  own.transform(toLocal);
+  return new Geometry(`held_lod_${scene.getUniqueId()}`, scene, own);
 }
 
 /** Swap an empty mesh for a transform node in its place (same transform, same children). */

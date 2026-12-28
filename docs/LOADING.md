@@ -91,10 +91,14 @@ opens on, so Start doesn't wait for them. Pressing Start before that just waits
 for the same downloads with the menu still up (a second press replaces the
 first). `?offline=`, `?join=` and `?autojoin` start the match code loading at once.
 
-Last comes everyone's portrait (`prefetchPortraits`, 2026-12-27), for the pages that show them all: after the match
-code and the files the next match starts with ("One-tap Play" below), three at a time and at low priority, as long as the
-menu is up. A page asks for the ones it shows itself, and they go ahead of the rest; one that didn't come here is asked
-for there.
+Last come the portraits Characters shows (`prefetchPortraits`, 2026-12-27): after the match code and the files the next
+match starts with ("One-tap Play" below), three at a time and at low priority, as long as the menu is up. A painted
+character's isn't among them: its tile there is a square of its painting. A page asks for the ones it shows itself, and
+they go ahead of the rest; one that didn't come here is asked for there. The portrait of the character you choose is
+fetched at once (`useLook`): Home's corner, Match Setup and the match's HUD show it, painted or not. In a match with
+fireteams the squad list's (your side's) are asked for as soon as the players are known, before the bodies
+(`portraitsFirst`, game/unlockPicture.ts; 8 kB each). On 3 Mbit/s, from a server that sends files in the order they are
+asked for, all four mates' portraits are there when the match appears; behind the bodies they hadn't come 40 s into play.
 
 ## Numbers
 
@@ -244,6 +248,13 @@ menu is up, and the old page's code left `frontend/frontEnd.ts`: **767.0 to 761.
 to 321.6 kB gzip; the same main without and with it). Its pictures (`public/art/characters/`) come only as they are seen: a
 painted character's square in the grid is at most 20 kB, the painting behind the figure at most 150 kB, only the one
 looked at (and the one whose tile the pointer or the focus rests on).
+
+**The paintings' table** (2026-12-27, `wip/menu-name-table`): with all 226 characters painted, the table of the paintings cost
+9.4 kB gzip in the first download, though Home needs one line of it. It is two tables now, both written by
+`tools/content/character-art.mjs`: Home's (`design/homeArt.generated.ts`: the file's hash and where the face ends) stays, and
+the Characters page's own (`characterArt.generated.ts`: where each painting shows in the grid and behind the figure) comes with
+that page: **784.7 to 779.4 kB gzip** (2744.5 to 2718.7 kB raw). `menuFirstLoad.test.ts` checks that nothing the menu starts
+with reads the second one.
 
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the

@@ -1156,12 +1156,16 @@ changed (damage, spread, recoil, timing), nor the sim or the protocol; `game/sco
 
 - **Sway and breath** (as before, now data). Through a magnified optic the aim drifts in a slow figure of eight, and
   the drift moves the real aim: `sway` 0.0035 rad (0.2°), the same angle at every zoom. **Shift** (which sprints
-  otherwise; never while aiming) or a controller's sprint button holds your breath on a meter of its own, not on sprint
+  otherwise; never while aiming) or a controller's L3, for as long as it is down (it starts no sprint then; over the shoulder
+  it swaps the side instead), holds your breath on a meter of its own, not on sprint
   stamina: the drift shrinks to `swayHeld` 0.12 of its size for `breathSeconds` 3.5 s; run out and it grows to
   `swaySpent` 2.2 × until the meter is back to `readyAt` 0.5 (2 s; a full refill takes `recoverSeconds` 4 s, scoped
   or not). New: the drift's size **eases** between the three (`settle` 0.15 s) where it used to jump, which moved the
   aim by up to a quarter degree in one frame when the breath was taken and far more when it ran out; the meter's label
-  reads "Out of breath" in red while spent (steady, no blinking); a controller can hold breath.
+  reads "Out of breath" in red while spent (steady, no blinking) and names the player's own key. Every player at one
+  screen has the sway, the breath and the eye box, each their own (`game/scopeHold.ts`; until 2026-12-27 only the first
+  did), and looks through the real optic of the gun in their hands, by their own picks (`game/opticEye.ts`; the glass is
+  0.62 of their own view's half-height).
 - **Zoom steps** on the mouse wheel while scoped (`steps`: shares of the gun's own aimed field of view; the first is
   always 1, the zoom the gun comes up at; unchanged from before, now data): Sniper Rifle 3.95× → 8.87×, Railgun
   3.13× → 7.08×, Marksman Rifle 2.19× → 5.04× (`[1, 0.45]`). The Battle Rifle's tube has one zoom (3.5×). The
@@ -3477,16 +3481,38 @@ full, host and prediction counting the same ticks: `packages/client/test/recharg
 ### As built: the Gravity Inverter, and mines you can shoot (new kinds, group 1, 2026-12-15)
 
 `inverter`, throwable code 14, the owner's own Meshy model (the temporal stasis cube, its blue lights made amber:
-content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 2 of them, `rolls: false` (map pickups only;
+content/guns.json `glow` with `cool`). Pickup `core.inverter_mines`, 1 of them (2 until 27 December 2026; `rolls: false` and map pickups only until the sets took it in;
 weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projectile fields, `float { seconds, height }`
 (`{ 2, 4 }`) and `shootable`.
 
-- **The lift** (sim `match.ts` `lift`): once armed (1.2 s after it stops), anyone whose feet come within 1.4 m of it,
-  the one who laid it too, floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
+- **Who and whom** (owner, 27 December 2026; `inverterRules.test.ts`): once armed (1.2 s after it stops) it waits for an
+  enemy's foot within 0.7 m (`mine.triggerRadius`); its layer and their side walk over it, and somebody under spawn
+  protection, in a vehicle, in ice or on a zipline doesn't set it off. Then everybody goes up who stands in the square of
+  8 x 8 m round it (`float.across`; one MapMaker tile in size, its middle on the device, its sides along the map's axes, not
+  the tile the device happens to lie in: so it is always as wide on every side): the enemy on it, others, its layer and
+  their side, people, bots and NPCs. Walls and floors don't shield anybody; solid things still stop the body, a ceiling ends the rise. Left out: whoever is
+  under spawn protection, in a vehicle, in ice or on a zipline. (Until then anybody within 1.4 m set it off, its layer too,
+  and only they were lifted.)
+- **Its levels:** its own, the one above and the one below: feet less than 6 m above or below it (`LIFT_LEVELS`), one and a
+  half of MapMaker's 4 m storeys. Heights, not storeys counted, as a map needs no building to have levels. Looked at on 13 of our maps
+  (a grid of 1.5 to 2.2 m, floors with room to stand on): of 22,492 floors with a second one over them, 110 (0.5 %) had that second
+  one nearer than 6 m. A hall 6 m high or more counts as two levels, so the floor over it is out of reach.
+- **How many** (owner, 27 December 2026; `float.each` 1, `side` 2, `match` 4; `Match.setLimit`, `inverterLimits.test.ts`):
+  one carried, one set per player, two per team, four in the match, bots alike, those in the air counted. At a limit the
+  throw is refused: it stays in the hand and a message for that player alone says which limit ("Your Gravity Inverter is
+  still set: one at a time (shoot it to set another)").
+- **The lift** (sim `match.ts` `lift`): each floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
   gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
-  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall (no fall damage
-  from 4 m). Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
+  nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall. Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater
   their own `fl` and client prediction floats the same (`packages/client/test/floatPrediction.test.ts`).
+- **The landing** (owner, 27 December 2026; `Match.trackFall`, `LIFT_LANDING`, `inverterLanding.test.ts`): coming down
+  costs up to 5 health, once, by the real drop from the top (times gravity there): nothing up to 1 m, all 5 from 3.5 m; in
+  the open the drop is about 3.6 m, under a low ceiling less. It counts whether or not the match has fall damage; with it
+  on, the larger of the two counts, never both. Nothing for a landing on water, a ladder, a zipline or a jump pad, under a
+  canopy or in Moon Boots. For an enemy it is the layer's hit (`core.inverter`), so a kill by it is theirs; their strength or Double
+  Damage makes it no harder, while a match's own damage scales hold. The layer and their side land as hard, whatever friendly
+  fire is set to, and it is nobody's hit, as a fall is: a death by it is no kill and no team kill. Nobody is lifted again in the air or for 1.5 s after
+  landing (`LIFT_REST`): a second trap beside the first waits.
 - **Shootable mines** (owner, 2026-12-14: "yes pop the proximity mine too"): a planted mine with `shootable` pops when a
   round or a thrown thing passes within 0.25 m of it (every path that shatters glass: hitscan, rounds in flight,
   projectiles, mounted guns): a Proximity Mine goes off where it lies (its blast still the layer's), a Gravity Inverter
@@ -3494,14 +3520,17 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 - **Bots** (docs/BOTS.md, "Mines", 2026-12-17): a bot steps round every armed Proximity Mine and its own side's
   Inverters, an enemy's Inverter once it has seen it, and shoots one in its way. A bot with no grenades picks the Inverter up (`botValue`
   0.45) and drops one in the way of an enemy running at it, or lays one toward the enemy while it holds a spot.
-- **The look** (client `view.ts`): the cube on its base; once armed, a thin amber ring on the ground at its reach (eased in,
-  steady), Binbun's lift as a faint, see-through warm veil over it (map.lasting `mine.inverter`; held still with Reduce flashing on) and 22
-  bits of grit and small stones (1-8 cm, mostly small) rising off the ground over its first second armed to hang in it, bobbing and drifting round; going off, a soft amber ring spreads over the ground and each floater is wrapped in a faint amber
+- **The look** (client `view.ts`): the cube on its base; once armed, 22 bits of grit and small stones (1-8 cm, mostly
+  small) rise off the ground over its first second and hang over its reach, bobbing and drifting round. Nothing else marks
+  it: the standing amber ring and Binbun's lift over it went on the owner's word (2026-12-27), and with them the one lasting
+  effect each armed mine held; going off, a soft amber square spreads over the ground to the edge of what it lifts in 0.65 s, 36 small stones jump
+  off the ground inside it, and each floater rolls slowly up to 8 degrees either way about the waist (`floatRoll`: the model
+  others see; your camera, your aim and the shapes shots are tested against stay upright) and is wrapped in a faint amber
   column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a
   few sparks. Nothing bright and nothing that flickers. Its own sounds (a low knock and a glassy shimmer through the
   lift; shot, the knock higher): docs/AUDIO.md, "Group 1's own sounds", as for the other three group 1 kinds.
 - **Flicker check:** the day scene's `inverter` moment (flashing6, without uniform buffers): one going off under a bot
-  3 m ahead, the bot floating up and down. Pictures: docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
+  3 m ahead, the bot floating up and down. Pictures: (those that show the standing ring are from before 2026-12-27) docs/pictures/inverter-ring.jpg (armed, 2026-12-17: Binbun's lift (Magic Area VFX's lift area, map.lasting `mine.inverter`, a faint warm tint, see-through: owner, "this is gravity") over its trigger reach and 22 bits of grit and small stones rising off the ground and hanging in it, bobbing and drifting round; on grass arming and armed, on road, and with Reduce flashing on, where the lift is held still), docs/pictures/inverter-throw.jpg (the throw, first person, Reduce flashing on and off: it flies about 8 m, lands, its ring eases in), docs/pictures/inverter-lift.jpg (from 7 m in front and to the side, and the floater's own
   view) and docs/pictures/inverter-mines.jpg (an armed Inverter's ring, and both mines shot with a pistol,
   Reduce flashing on and off).
 

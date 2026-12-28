@@ -9,8 +9,9 @@ import { SET_PIECE_MATERIAL_ROLES, type MapDocument, type MapEntity, type SetPie
 import { expandSetPieces, piecesFor, placementPack, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from '../map/setPieces.ts';
 import { styleKey } from '../map/surfaces.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
-import { dressBuildingCommand } from './buildTool.ts';
+import { dressBuildingCommand, heldByAddress } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
+import { holding } from './ownChanges.ts';
 import { drawnSlots, lookOf, pieceIndex, roleUnder } from './paintLayers.ts';
 import { takesGround } from './paintTargets.ts';
 
@@ -115,7 +116,22 @@ export function swapFinishCommand(doc: MapDocument, library: SetPieceLibrary, fr
     const paint = Object.entries(def.building!.paint ?? {}).filter(([, v]) => isOld(v));
     if (!roles.length && !paint.length) continue;
     const r = dressBuildingCommand(now, on[0]!.id, { roles: Object.fromEntries(roles.map((k) => [k, style])), paint: paint.map(([at]) => ({ at: [at], style })) }, looks);
-    if (!('error' in r)) run(r.command);
+    if ('error' in r) continue;
+    // (v80, Only this copy) A copy with another finish of its own there keeps it: the dressing takes the first copy's off, as
+    // a click on that one does.
+    const other = (v: unknown): boolean => !!v && JSON.stringify(v) !== JSON.stringify(style);
+    const own = on.map((p) => heldByAddress(now, piecesFor(now, library), p));
+    run(r.command);
+    const lost = (now.setPieces ?? []).flatMap((p) => {
+      const was = own.find((q) => q.id === p.id)?.overrides;
+      const parts = paint.flatMap(([at]) => (other(was?.paint?.[at]) ? [[at, was!.paint![at]!] as const] : []));
+      const worn = roles.flatMap((k) => (other(was?.roles?.[k]) ? [[k, was!.roles![k]!] as const] : []));
+      if (!parts.length && !worn.length) return [];
+      const next = holding(p, { paint: { ...p.overrides?.paint, ...Object.fromEntries(parts) } });
+      return [{ p, next: worn.length ? { ...next, overrides: { ...next.overrides, roles: { ...next.overrides?.roles, ...Object.fromEntries(worn) } } } : next }];
+    });
+    const back = lost.filter(({ p, next }) => JSON.stringify(p) !== JSON.stringify(next));
+    if (back.length) run({ kind: 'updateSetPieces', before: back.map((x) => x.p), after: back.map((x) => x.next) });
   }
 
   // 3. A role its style, or the piece itself, gives in the finish: across each placement.

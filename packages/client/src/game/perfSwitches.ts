@@ -105,12 +105,14 @@
  * Furniture that can break drawn with its square's other props (docs/PERF_PROPS_2026-11-23.md, "What can break too") adds
  * `breakmerge`: in batches of its own, or a draw for every model file, instead of merged while it stands (propBatches.ts).
  * The forest round a map (docs/perf/2026-12-22-forest-shadows) adds `forestshadows`: on High the first view's map takes its
- * trees as they are drawn, as the further views' do, instead of light static ones the still-shadow cache keeps (borderVisuals.ts).
+ * trees as they are drawn, as the further views' do, instead of light static ones the still-shadow cache keeps (borderVisuals.ts); `beltshadows` the same for the scenery past
+ * the border (backdrop.ts; docs/perf/2026-12-28-stj-frames).
  * While a match loads each mesh is asked for the shader play draws it with (docs/perf/2026-12-25-shaders-late): `askdrawn`,
  * off, for the one it would have as it stands, as Babylon asks, and a second one for a material's large meshes
  * (askedAsDrawn.ts, ../indexSize.ts).
  * Our own furniture in one material on Low (docs/PERF_PROPS_2026-11-23.md, "Our own furniture in one material") adds `kitone`: a square's
- * furniture a mesh for each of its surfaces, as on Medium and High, instead of one mesh for all of them (kitOne.ts).
+ * furniture a mesh for each of its surfaces instead of one mesh for all of them (kitOne.ts); `kitgrain` the same on Medium and High, where
+ * the surfaces' grain comes along (docs/perf/2026-12-28-stj-frames).
  * Squares about the map's middle (docs/verify/2026-12-24-stj-capacity/middle-squares.md) add `middlesquares`: trees and walls
  * batched by a grid through the world's 0, which cuts every map there, instead of by as few squares as they need (squares.ts).
  * Far trees in their hill's haze (docs/LOOK.md) adds `landhaze`: off, trees, bushes, rocks and grass take the haze as every
@@ -119,10 +121,24 @@
  * repeated every few metres (outsideGround.ts).
  * Side passes that ask each copy (docs/perf/2026-12-26-coi01-draws) adds `sidecopies`: the sun's shafts and the water's depth map
  * draw every batch whose bounds reach the sun's line or the water's box, also where none of its copies does (sideCopies.ts).
+ * `lightsquares`: a kind of prop, tree, plant or fixed piece there is little of is cut by squares like any other, instead of drawn
+ * whole (lightSquares.ts).
+ * `wholepaths`: a kind of path there is little of is cut by squares like the others (pathMeshes.ts).
+ * `onewood`: the forest round the map and the trees past it are drawn apart from the map's own, by squares
+ * (environment/environmentVisuals.ts).
+ * `frontshadows`: the fronts of a map's buildings (window frames, cornices) cast into the shadow map anew in every picture, instead
+ * of with the level (cityVisuals.ts).
+ * What lies about, and windows (docs/perf/2026-12-28-lying-about) add `pickuplod`: a pickup far off drawn at its model's full detail, as
+ * one beside you, instead of as its lighter model (pickupBatch.ts); `pickupview`: every pickup on the map drawn in every view, whichever way it
+ * looks, and in its side passes; and `barshadows`: a map's sash bars drawn into every shadow map in
+ * every picture, instead of kept with the still casters, by squares (glassVisuals.ts).
+ * Plants as light as the ground they stand on (docs/LOOK.md, "The light on trees") adds `plantlight`: off, trees and grass take
+ * a third of the light a wall does, as the engine gives it to physical materials (environment/envMaterials.ts PLANT_LIGHT).
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
+ * The heat haze's pass put on and taken off without every material asked again adds `quietpass` (quietPass.ts).
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows';
+export type PerfSwitch = 'pickupview' | 'barshadows' | 'pickuplod' | 'frontshadows' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight' | 'quietpass' | 'markbox' | 'gridsahead' | 'handsahead' | 'scorchlater' | 'firelights' | 'markcut';
 
 let off: Set<string> | null = null;
 

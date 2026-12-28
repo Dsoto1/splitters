@@ -95,6 +95,7 @@ import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
 import { BuildTool } from './buildTool.ts';
+import { CopyScope } from './copyScope.ts';
 import { EditorView, type PieceOutline } from './editorView.ts';
 import { StructureOutlines } from './structureOutlines.ts';
 import { StructureDesigner } from './structureDesigner.ts';
@@ -127,6 +128,7 @@ import { type BoxHit } from './raycast.ts';
 import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
+import { PropGroupTools } from './propGroupTools.ts';
 import { SetPieceTools } from './setPieceTools.ts';
 import { StyleTools } from './styleTools.ts';
 import { listDrafts } from './storage.ts';
@@ -197,10 +199,13 @@ export class EditorApp {
   readonly paint: PaintTools;
   /** The Build tool (MapMaker phase 1: Room, Floor, Wall, Opening, Stair, Erase on the 4 m bay grid; buildTool.ts). */
   readonly build: BuildTool;
+  /** Whom a change to a linked copy is for: all copies, or this one (copyScope.ts). */
+  readonly copyScope: CopyScope;
   /** The Terrain tool (terrainTools.ts). */
   readonly terrain: TerrainTools;
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
   readonly pieces: SetPieceTools;
+  readonly propGroups: PropGroupTools;
   /** (MapMaker 3.2) Dress → Styles: the style cards and Change style. */
   readonly styles: StyleTools;
   /** The palette's contents and pictures (paletteBuilder.ts). */
@@ -405,8 +410,10 @@ export class EditorApp {
     this.edits = new SelectionEdits(this);
     this.paint = new PaintTools(this);
     this.build = new BuildTool(this);
+    this.copyScope = new CopyScope(this);
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
+    this.propGroups = new PropGroupTools(this);
     this.styles = new StyleTools(this);
     this.palettes = new PaletteBuilder(this);
     this.inspector = new Inspector(this);
@@ -712,6 +719,7 @@ export class EditorApp {
 
   show(): void {
     this.active = true;
+    this.mapHeld = true;
     unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
@@ -748,6 +756,25 @@ export class EditorApp {
     if (park) parkEditor($('editor'));
   }
 
+  /** A map has been shown since the last `leave`: there is something to let go. */
+  private mapHeld = false;
+
+  /**
+   * MapMaker left for the menu. Coming back begins on a blank map or another one (main.ts openEditorNow), so the map goes
+   * now: its meshes and models, its Undo steps, its navmesh, and a navigation check still running. Kept, a big map stayed
+   * in memory behind every later match. Unsaved work is kept as a draft first, as `startFresh` keeps it.
+   */
+  leave(): void {
+    this.hide();
+    if (!this.mapHeld) return;
+    this.mapHeld = false;
+    this.checks.leave();
+    if (this.saving.autosaveTimer !== undefined) this.saving.flushDraft();
+    // (Nothing at all, not the starter map: that draws grass, and `dropLoaded` wants every copy of a model gone.)
+    this.saving.replaceDocument(starterMap(null, undefined, 'empty'));
+    this.view.dropLoaded();
+  }
+
   // ---------------------------------------------------------------- frame
 
   frame(dt: number): void {
@@ -771,6 +798,7 @@ export class EditorApp {
     this.notes.frame();
     this.hints.frame();
     this.structOutlines.frame();
+    this.copyScope.frame();
     this.designer.frame();
     this.plan.update();
     this.minimap.frame();
@@ -808,6 +836,7 @@ export class EditorApp {
       // What the edit removed leaves the selection (the rest stays selected); the panels below are redrawn anyway.
       if (this.adoptSelection(pruneSelection(this.doc, this.selection))) this.outliner.draw(true);
       this.pieces.renderMyPieces();
+      this.propGroups.render();
       this.updateSelectionVisuals();
       this.topBar.syncToolbar();
       this.checks.validate();
@@ -865,9 +894,16 @@ export class EditorApp {
     }
   }
 
-  undo(): void {
+  /** One step back, and its label; a picked part and an answer given for that very change (copyScope.ts) go with it. */
+  undoStep(): string | undefined {
     this.setPartPick(null);
     const label = this.history.undo();
+    this.copyScope.undone();
+    return label;
+  }
+
+  undo(): void {
+    const label = this.undoStep();
     this.toast(label ? [`Undo: ${label}`, this.history.saysBeside].filter(Boolean).join(' · ') : 'Nothing to undo');
   }
 
@@ -892,6 +928,7 @@ export class EditorApp {
       if (this.pieceMirror && def && setPieceMirrorRefusal(def)) this.pieceMirror = false;
     }
     this.pieces.renderPieceInfo();
+    this.propGroups.render();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
     // (Ground: the sculpt brushes and shapes are on Shape, the pane `terrain`; Ground paint and the grass brush on Cover.)
@@ -923,6 +960,7 @@ export class EditorApp {
           (tool.kind === 'scenario' && t === `scenario:${tool.key}`) ||
           (tool.kind === 'edge' && t === `edge:${tool.style}`) ||
           (tool.kind === 'prop' && t === `prop:${tool.model}`) ||
+          (tool.kind === 'propgroup' && t === toolKey(tool)) ||
           (tool.kind === 'mount' && t === `mount:${tool.model}`) ||
           (tool.kind === 'terrain' && t === `terrain:${this.terrain.shape ?? this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
@@ -955,9 +993,10 @@ export class EditorApp {
       scenario: ['Place', 'Click places it (doors, walls and lasers snap to doorways) · right-click removes an object · R turns it 90° (Shift+R 15°) · L opens Logic'],
       npc: ['Place', 'Click drops the NPCs here · right-click removes them · R turns them 90° (Shift+R 15°) · soldiers, faction and orders in the inspector'],
       paint: ['Paint', "Click or drag paints tiles, blocks, bars and set pieces by hand, over their style (never the ground: Shift+B is Ground paint) · on a set piece: across the piece, or this part only · right-click (Shift+drag) resets to the style or theme · Alt+click or I picks a material up"],
-      style: ['Change style', "Click a building or set piece: it takes the style in hand (a building's every linked copy; its walls, openings and roof stay) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
+      style: ['Change style', "Click a building or set piece: it takes the style in hand (its walls, openings and roof stay; a linked copy asks: all copies, or only this one) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in Dress → Props'],
+      propgroup: ['Place', 'Click puts the group down, its back to the wall you point at (Ctrl: no wall, no snap) · R turns it 90° (Shift+R 15°) · right-click removes a group · on the map it is ordinary things in a group'],
       mount: ['Place', `Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with ${keyFor('use')}`],
       terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
@@ -1075,6 +1114,8 @@ export class EditorApp {
         return SCENARIO_PALETTE.find((x) => x.key === tool.key)?.label ?? 'Object';
       case 'prop':
         return getProp(tool.model)?.displayName ?? 'Prop';
+      case 'propgroup':
+        return this.propGroups.def(tool.id)?.displayName ?? 'Prop group';
       case 'mount':
         return MOUNT_DEFS[tool.model].displayName;
       case 'npc':
@@ -1106,6 +1147,7 @@ export class EditorApp {
     // Made whole wherever the pick came from (groups, moving builds; Alt: `single`); locked things (the outliner's
     // padlock, editor-only) can't be selected, and ids the map doesn't have (a stale pick) are left out.
     const changed = this.adoptSelection(pruneSelection(this.doc, wholeSelection(this.doc, sel, { single, blocked: this.outliner.locked })));
+    this.copyScope.picked(this.selection);
     // Something selected: the dock shows it (Map settings step aside). A hidden or compact dock stays as it is.
     if (this.selCount()) this.mapSettings.close();
     this.updateSelectionVisuals();

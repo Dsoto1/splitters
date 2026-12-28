@@ -1085,6 +1085,16 @@ async function editorFlow(browser) {
   await page.click('#ed-quit-discard');
   await page.waitForFunction(() => document.getElementById('editor').hidden && !document.getElementById('menu').hidden, null, { timeout: T(10000) });
   check(!(await page.waitForFunction((id) => !window.__editor.draftIds().includes(id), id, { timeout: T(10000) }).then(() => false, () => true)), 'Quit without saving returns to the menu and drops the draft');
+  // A match from the menu after MapMaker plays without MapMaker's page in the document, as TEST does (it stayed: ~23,000
+  // hidden elements every restyle walked, all match long); back in MapMaker it is there again, below.
+  await page.click('#nav-play');
+  await page.waitForSelector('#arcade-start', { timeout: T(30000) });
+  await page.click('#arcade-start');
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting', null, { timeout: T(60000) });
+  const inMatch = await page.evaluate(() => ({ all: document.getElementsByTagName('*').length, editor: document.getElementById('editor').getElementsByTagName('*').length }));
+  check(inMatch.editor === 0 && inMatch.all < 5000, `a match from the menu after MapMaker plays without MapMaker's page in the document (${JSON.stringify(inMatch)})`);
+  await page.evaluate(() => document.getElementById('exitmatch').click());
+  await page.waitForFunction(() => !document.getElementById('menu').hidden && !!document.getElementById('nav-mapmaker'), null, { timeout: T(20000) });
   await page.click('#nav-mapmaker');
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(15000) });
   d = await doc();
@@ -1187,6 +1197,54 @@ async function mapmakerRecoveryFlow(browser) {
   await fileItem(page, 'ed-open');
   const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
   check(lib.some((t) => t.startsWith('Kept map')) && lib.some((t) => t.startsWith('Same id import copy')) && lib.some((t) => t.startsWith('Unsaved draft (Unsaved work,')), `Open… lists the saved map as it was, the copy and the draft (${lib.slice(0, 4).join(' / ')})`);
+  await page.keyboard.press('Escape');
+
+  // Quit to the menu: the map that was open goes (EditorApp.leave), and MapMaker opens on a blank one again. A big map
+  // left like this stayed in memory behind every later match.
+  const big = JSON.parse(readFileSync(new URL('../maps/sandgate.json', import.meta.url), 'utf8'));
+  const openBig = async () => {
+    await page.setInputFiles('#ed-import-file', { name: 'big.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...big, metadata: { ...big.metadata, id: 'map_e2e_big', name: 'Big import' } })) });
+    await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Big import', null, { timeout: T(20000) });
+  };
+  await openBig();
+  // (Its models in: their pictures are what fills a phone.)
+  await page.waitForFunction(() => window.__editor.view.models.containers.size >= 20 && window.__editor.view.scene.textures.length >= 30 && window.__editor.view.scene.meshes.length > 250, null, { timeout: T(30000) });
+  // What is drawn with a material or a picture that is gone: none, now or on the way back in.
+  // (A pickup wears the material of its model's file, which stands in no list of the scene's.)
+  const stale = () => page.evaluate(async () => {
+    const { scene, models } = window.__editor.view, files = await Promise.all([...models.containers.values()].map((p) => p.catch(() => null)));
+    const mats = new Set([...scene.materials, ...scene.multiMaterials, ...files.flatMap((c) => c?.materials ?? [])]), pictures = new Set([...scene.textures, ...files.flatMap((c) => c?.textures ?? [])]);
+    return scene.meshes.filter((m) => m.isEnabled() && m.material && (!mats.has(m.material) || m.material.getActiveTextures().some((x) => x.getScene() === scene && !pictures.has(x)))).map((m) => m.name);
+  });
+  const shown = await page.evaluate(() => {
+    const ed = window.__editor;
+    window.__leftMap = new WeakRef(ed.doc);
+    return { meshes: ed.view.scene.meshes.length, textures: ed.view.scene.textures.length, models: ed.view.models.containers.size };
+  });
+  const staleBefore = await stale();
+  await page.click('#ed-home');
+  await page.click('#ed-quit-discard', { timeout: T(3000) }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(20000) });
+  const cdp = await context.newCDPSession(page);
+  // (Pictures that stay: the sky's, the ground's, the icons, and the bark and rock every plant wears.)
+  let left = null;
+  for (let k = 0; k < 20 && left?.map !== false; k++) {
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    await cdp.send('HeapProfiler.collectGarbage');
+    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, textures: window.__editor.view.scene.textures.length, models: window.__editor.view.models.containers.size, signs: window.__editor.view.scene.textures.filter((t) => /^ed_site_/.test(t.name)).length, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
+  }
+  check(!left.map && left.meshes < shown.meshes / 4 && left.textures < shown.textures * 0.65 && !left.models && !left.signs && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory, its models and pictures too (${JSON.stringify(shown)}, now ${JSON.stringify(left)})`);
+  check(await page.evaluate(() => !sessionStorage.getItem('tiletrigger.editorResume')), 'and a reload from the menu opens the menu, not MapMaker');
+  await page.evaluate(() => window.__front.hooks.openEditor());
+  await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(20000) });
+  const back = await doc();
+  check(back.metadata.name === 'Untitled Map' && back.entities.length < 10, `MapMaker opens on a blank map again (${back.metadata.name}, ${back.entities.length} things)`);
+  // The same map once more: every model and picture comes in again.
+  await openBig();
+  await page.waitForFunction((was) => { const v = window.__editor.view; return v.models.containers.size >= was.models && v.scene.textures.length >= was.textures && v.scene.meshes.length >= was.meshes; }, shown, { timeout: T(30000) }).catch(() => {});
+  const again = await page.evaluate(() => { const v = window.__editor.view; return { meshes: v.scene.meshes.length, textures: v.scene.textures.length, models: v.models.containers.size }; });
+  const staleAfter = await stale();
+  check(again.meshes >= shown.meshes && again.textures >= shown.textures && again.models >= shown.models && !staleBefore.length && !staleAfter.length, `the same map opened again shows all of it (${JSON.stringify(again)}; drawn with something that is gone: ${staleBefore.length} before, ${staleAfter.length} now ${staleAfter.slice(0, 3)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -3982,6 +4040,145 @@ async function editorpiecesFlow(browser) {
   await editorGroundChecks(browser);
   await editorMeasureChecks(browser);
   await editorAddRuleChecks(browser);
+  await editorPropGroupChecks(browser);
+}
+
+/**
+ * Prop groups (docs/MAPMAKER_BLOCKS.md section 2, landing 6), with the mouse in the house a new map starts with: a
+ * shipped group at a wall and in a corner, one undo step each; a click under the roof picks it; Save as prop group…, the
+ * page opened again, and it is put down once more; a file and a kept group that name what the game hasn't got; and
+ * "Stand against walls" for a prop on its own, off until ticked. Pictures with E2E_SHOTS (`editorpieces-groups-*`).
+ */
+async function editorPropGroupChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorpieces-groups-${name}.png` }).catch(() => {}) : Promise.resolve());
+  /** MapMaker open on a new map with its house (8 m, its walls' inner faces 3.5 m out, posts at 3.4), seen from over the south wall; Dress open. */
+  const open = async () => {
+    await page.goto(`${CLIENT}/?mode=editor&test=1`);
+    await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+    await newMap(page, 0, { start: 'room' });
+    await page.click('#ed-modes [data-ws="props"]');
+    await page.evaluate(() => {
+      const v = window.__editor.view;
+      v.yaw = 0;
+      v.pitch = -1.0;
+      v.applyCamera();
+      v.camera.position.set(0, 13, -7.5);
+    });
+    await frames(page, 4);
+  };
+  const openGroup = async (id) => {
+    if (!(await page.evaluate((id) => document.querySelector(`#ed-props [data-group="${id}"]`).classList.contains('open'), id))) await page.click(`#ed-props [data-group="${id}"] .ed-group-head`);
+  };
+  const point = async (x, y, z, click = false) => {
+    const s = await page.evaluate((q) => window.__editor.view.projectInView({ x: q[0], y: q[1], z: q[2] }), [x, y, z]);
+    await page.mouse.move(s.x, s.y);
+    await frames(page, 3);
+    if (click) {
+      await page.mouse.click(s.x, s.y);
+      await frames(page, 4);
+    }
+  };
+  const says = () => page.evaluate(() => document.getElementById('ed-target').textContent);
+  const toast = () => page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  const now = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return { props: ed.doc.entities.filter((e) => e.kind === 'prop').map((e) => ({ id: e.id, model: e.model, at: e.position, yaw: e.yaw })), groups: (ed.doc.groups ?? []).map((g) => ({ name: g.name, members: g.members })), pieces: (ed.doc.setPieces ?? []).length, undo: ed.history.undoStack.length, label: ed.history.undoLabel };
+  });
+
+  await open();
+  const cards = await page.evaluate(() => ({ shipped: [...document.querySelectorAll('#ed-pg-shipped [data-tool]')].map((b) => b.dataset.tool), inPieces: document.querySelectorAll('#ed-setpieces [data-tool*="group_"]').length, walls: document.getElementById('ed-prop-walls').checked }));
+  check(cards.shipped.length >= 7 && cards.inPieces === 0 && !cards.walls, `Dress → Props has the prop groups we ship, the Set pieces tab none of them; "Stand against walls" is off (${JSON.stringify(cards)})`);
+
+  // At the north wall, then in the corner beside it: each one undo step.
+  await openGroup('propgroups:shipped');
+  const row = '#ed-pg-shipped [data-tool="propgroup:setpiece.group_sink_row"]';
+  const cardAt = () => page.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top), row);
+  const [rest, start] = [await cardAt(), await now()];
+  await page.click(row);
+  await frames(page, 2);
+  const taken = await cardAt();
+  await point(0.6, 1.5, 3.5);
+  const wallSays = await says();
+  await shot('wall');
+  await point(0.6, 1.5, 3.5, true);
+  const wall = await now();
+  const backs = (props) => props.map((p) => 3.5 - (p.at[2] + 0.326));
+  check(taken === rest && wallSays === 'Sink row · 2 things · against the north wall', `the card stays where it is as it is picked, and the status line says where the group stands (${rest} → ${taken} px; ${wallSays})`);
+  check(wall.props.length === 2 && wall.pieces === start.pieces && wall.undo === start.undo + 1 && wall.label === 'Place Sink row' && wall.groups.length === 1 && wall.groups[0].name === 'Sink row' && wall.groups[0].members.join() === wall.props.map((p) => p.id).join() && backs(wall.props).every((b) => b > 0 && b < 0.01) && wall.props.every((p) => Math.abs(Math.abs(p.yaw) - Math.PI) < 0.01), `a click puts two ordinary props in a group named Sink row, their backs flat at the wall, one undo step (${JSON.stringify(wall)}; off the wall ${backs(wall.props).map((b) => b.toFixed(3)).join()})`);
+  await page.keyboard.press('Control+z');
+  await frames(page, 3);
+  const undone = await now();
+  await page.keyboard.press('Control+y');
+  await frames(page, 3);
+  check(undone.props.length === 0 && undone.groups.length === 0 && (await now()).props.length === 2, `one undo takes the whole group back, one redo brings it again (${JSON.stringify(undone)})`);
+  await point(-3.0, 0, 3.0);
+  const cornerSays = await says();
+  await point(-3.0, 0, 3.0, true);
+  const corner = await now();
+  const inCorner = corner.props.slice(2);
+  const west = Math.min(...inCorner.map((p) => p.at[0])) - (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.326 : 0.475);
+  const north = Math.max(...inCorner.map((p) => p.at[2])) + (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.475 : 0.326);
+  check(cornerSays === 'Sink row · 2 things · in the north-west corner' && inCorner.length === 2 && corner.undo === wall.undo + 1 && west > -3.51 && west < -3.38 && north < 3.51 && north > 3.38, `in the corner it touches both walls and goes into neither (${cornerSays}; its west side at ${west.toFixed(3)}, its north side at ${north.toFixed(3)})`);
+
+  // A click in the room reaches it, though the house has a roof: the whole group picked.
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await point(wall.props[0].at[0], 0.8, wall.props[0].at[2], true);
+  const picked = await page.evaluate(() => window.__editor.selection);
+  check(picked.entities.length === 2 && picked.entities.every((id) => wall.props.some((p) => p.id === id)) && !picked.setPieces?.length, `a click under the roof picks the group, not the house round it (${JSON.stringify(picked)})`);
+
+  // Save it, open the page again, put it down on another map.
+  await page.click('#ed-save-propgroup');
+  await page.waitForFunction(() => document.getElementById('ed-pg-save-dialog').open, null, { timeout: T(5000) });
+  const dialog = await page.evaluate(() => ({ name: document.getElementById('ed-pg-save-name').value, says: document.getElementById('ed-pg-save-summary').textContent, drawn: document.querySelectorAll('#ed-pg-save-plan polygon').length, why: document.getElementById('ed-pg-save-why').textContent }));
+  await shot('save');
+  await page.fill('#ed-pg-save-name', 'Our sinks');
+  await page.click('#ed-pg-save-ok');
+  await frames(page, 4);
+  check(dialog.name === 'Sink row' && /^2 things · 2\.\d m wide, 0\.7 m deep$/.test(dialog.says) && dialog.drawn === 2 && !dialog.why && /Saved "Our sinks"/.test(await toast()), `Save as prop group… draws the group from above with its back at the wall it stands at (${JSON.stringify(dialog)}; ${await toast()})`);
+  // (Beside it, one kept by a game that knew more: what a page finds that is older than its library.)
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('cs.setpieces'));
+    const def = structuredClone(list[0].def);
+    localStorage.setItem('cs.setpieces', JSON.stringify([...list, { savedAt: list[0].savedAt, def: { ...def, id: 'local.odd_chairs', displayName: 'Odd chairs', parts: def.parts.map((p) => ({ ...p, model: 'prop.never_made' })) } }]));
+  });
+  await open();
+  await openGroup('propgroups:mine');
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.our_sinks"]');
+  await point(3.4, 1.3, 0.5, true);
+  const again = await now();
+  check(again.props.length === 2 && again.groups[0]?.name === 'Our sinks' && again.props.every((p) => p.model === 'kit.cabinet.sink_mirror' && Math.abs(p.at[0] - 3.169) < 0.01 && Math.abs(p.yaw + Math.PI / 2) < 0.01), `after the page is opened again it is put down at another wall of another map (${JSON.stringify(again)})`);
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.odd_chairs"]');
+  await point(-3.4, 1.3, 0.5, true);
+  const odd = { toast: await toast(), after: await now() };
+  check(/doesn’t have prop\.never_made/.test(odd.toast) && odd.after.props.length === 2 && odd.after.undo === again.undo, `a kept group that names a prop the game hasn't got is refused by name, the map as it was (${odd.toast})`);
+  const fileOf = (id, name, model) => ({ id: `local.${id}`, displayName: name, family: 'groups', category: 'Mine', footprint: { cells: [[0, 0]], levels: [0, 0] }, parts: [-0.5, 0.5].map((x) => ({ kind: 'prop', model, position: [x, 0, 0], yaw: 0 })) });
+  await page.setInputFiles('#ed-sp-import-file', { name: 'groups.setpiece.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([fileOf('two_chairs', 'Two chairs', 'kit.seat.chair'), fileOf('odd_ones', 'Odd ones', 'prop.never_made')])) });
+  await page.waitForFunction(() => /Import/.test(document.getElementById('ed-toast')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+  const brought = { toast: await toast(), cards: await page.evaluate(() => [...document.querySelectorAll('#ed-pg-mine [data-tool]')].map((b) => b.dataset.tool)) };
+  check(brought.toast.startsWith('Imported 1 of 2 prop groups into My prop groups (Odd ones: this version of the game doesn’t have prop.never_made)') && brought.cards.includes('propgroup:local.two_chairs') && !brought.cards.includes('propgroup:local.odd_ones'), `a file of two groups: the one the game knows comes in, the other is named and left out (${JSON.stringify(brought)})`);
+
+  // A prop on its own: where the pointer is, as before; with the tick, its back to the wall.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.bookcase.tall' }));
+  await frames(page, 2);
+  await point(-3.4, 1.3, -1.5, true);
+  const loose = (await now()).props.at(-1);
+  await page.keyboard.press('Control+z');
+  await page.check('#ed-prop-walls');
+  await point(-3.4, 1.3, -1.5);
+  const propSays = await says();
+  await point(-3.4, 1.3, -1.5, true);
+  const stood = (await now()).props.at(-1);
+  await shot('prop');
+  check(loose.yaw === 0 && Math.abs(stood.yaw - Math.PI / 2) < 0.01 && Math.abs(stood.at[0] + 3.5 - 0.284) < 0.01 && propSays === 'Bookcase · against the west wall', `a bookcase stands as it always did until "Stand against walls" is ticked, then with its back flat at the wall (${JSON.stringify({ loose, stood })}; ${propSays})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
@@ -5442,6 +5639,53 @@ async function editordressFlow(browser) {
   });
   const cmats = await storeyMats(copy.last);
   check(copy.n === 2 && copy.pieces.every((p) => p === 'local.storey_mix') && cmats[1]?.includes(frontier) && cmats[0]?.includes('core.pbr_castle_stone') && (await page.evaluate((id) => window.__editor.viewDoc.entities.some((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#aa2233'), copy.last)), `the placed copy stands in its styles: Medieval stone below, Frontier Dust above, its painted wall (${JSON.stringify({ copy, cmats })})`);
+  // ---- Change style on the linked copy (docs/MAPMAKER_BLOCKS.md 1.2): it asks, and Only this copy leaves the first one as
+  // it is; a style for all copies leaves the one with its own look, and says so, with Clear overrides too.
+  {
+    const [one, two] = [hid, copy.last];
+    const packs = () => page.evaluate((ids) => ids.map((id) => window.__editor.placementOf(id)?.pack ?? null), [one, two]);
+    const style = () => page.evaluate((id) => window.__editor.pieceDef(window.__editor.placementOf(id).piece).building.style ?? null, one);
+    const dress = async (id, style_) => {
+      await page.evaluate((s) => window.__editor.styles.styleTool(s), style_);
+      const spot = await page.evaluate((x) => window.__editor.placementOf(x), id);
+      const [x, z] = [spot.x * 8 + (spot.bay?.[0] ?? 0) * 4, spot.y * 8 + (spot.bay?.[1] ?? 0) * 4];
+      await look([x, 40, z - 24], [x, 0, z]);
+      const s = await at(x - 2, 0, z - 2);
+      await pointAt([x - 2, 0, z - 2], s);
+      const says = await status();
+      await page.mouse.click(s.x, s.y);
+      await settle();
+      return { says, asks: await page.evaluate(() => !!document.getElementById('ed-copies-ask')) };
+    };
+    const mats1 = JSON.stringify(await storeyMats(one));
+    // (A storey's own style is all copies' or nobody's: Only this copy is greyed, and Esc changes nothing.)
+    const upper = await dress(two, 'collegiate');
+    const greyed = await page.evaluate(() => ({ one: document.getElementById('ed-ask-one')?.disabled ?? null, why: document.getElementById('ed-ask-why')?.textContent ?? '' }));
+    await page.keyboard.press('Escape');
+    await settle();
+    check(upper.asks && greyed.one === true && /Make unique/.test(greyed.why) && (await packs()).join() === ',' && JSON.stringify(await storeyMats(one)) === mats1, `Change style on a linked copy's storey: all copies or Make unique (${JSON.stringify({ upper, greyed })})`);
+    await page.evaluate(() => window.__editor.showPane('paint'));
+    await page.selectOption('#ed-style-scope', 'copy');
+    const first = await dress(two, 'collegiate');
+    check(first.asks && /The click asks/.test(first.says) && (await packs()).join() === ',', `Change style on a linked copy asks whom it is for (${JSON.stringify(first)})`);
+    await shot('one-copy-asked');
+    await tap('#ed-ask-one');
+    await settle();
+    check((await packs()).join() === ',collegiate' && (await style()) === 'medieval' && JSON.stringify(await storeyMats(one)) === mats1, `Only this copy: it wears Collegiate Gothic, the other one what it wore (${JSON.stringify(await packs())})`);
+    await look([15, 26, -34], [15, 2, 4]);
+    await shot('one-copy-styled');
+    const shared = await dress(one, 'frontier');
+    await tap('#ed-ask-all');
+    await settle();
+    const says = await page.evaluate(() => ({ line: document.getElementById('ed-style-result')?.textContent ?? '', own: document.getElementById('ed-style-clear-own')?.textContent ?? '' }));
+    check(shared.asks && (await style()) === 'frontier' && (await packs()).join() === ',collegiate' && says.own === '1 copy keeps its own look · Clear overrides too', `a style for all copies leaves the one with its own, and says so (${JSON.stringify(says)})`);
+    await tap('#ed-style-clear-own');
+    await settle();
+    check((await packs()).join() === ',', `Clear overrides too: both wear the structure's (${JSON.stringify(await packs())})`);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Control+KeyZ');
+    await settle();
+    check((await packs()).join() === ',' && (await style()) === 'medieval' && JSON.stringify(await storeyMats(one)) === mats1, 'undone three times, both are as before');
+  }
   // ---- A style of your own (My styles) put on the upper storey in the designer: Save brings it onto the map; deleting
   // another set piece leaves it on; another map takes it with the structure. (All three lost it until 2026-12-22.)
   await page.evaluate(() => {
@@ -5849,6 +6093,7 @@ async function editorstructureFlow(browser) {
   await look([6, 16, -16], [6, 0, 4]);
   await settle();
   const w = await at(6, cs[0].datum, 0.4);
+  const w0 = { x: 6, z: 0 };
   await page.mouse.move(w.x, w.y);
   await settle();
   const r2 = await rev();
@@ -6098,8 +6343,9 @@ async function editorstructureFlow(browser) {
     });
   const before3 = await blocks();
   const lit1 = await page.evaluate(() => window.__editor.structOutlines.litCount);
-  // (This copy holds its east wall's paint by the part's number, as "Keep current look" leaves it: the designer takes it
-  // along, and after the Save every copy wears it on that wall. Until 2026-12-22 it ended on another part.)
+  // (This copy alone holds its east wall's paint, by the part's number as maps from before format 80 have it: that is its
+  // own (Only this copy), so the designer opens the structure without it, and after the Save this copy still wears it on the
+  // same wall, by the wall's address, and no other does. Until 2026-12-22 it ended on another part.)
   const KEPT = '#7a5c9e';
   await page.evaluate(
     ([id, tint]) => {
@@ -6117,7 +6363,7 @@ async function editorstructureFlow(browser) {
   const wearing = () => page.evaluate((tint) => window.__editor.viewDoc.entities.filter((e) => e.tint === tint && e.id.startsWith('sp_')).map((e) => e.id.replace(/^sp_|_\d+$/g, '')), KEPT);
   await tap('#ed-struct-designer');
   await settle();
-  check((await wearing()).length === 1, `the designer shows the look the copy holds by part number (${JSON.stringify(await wearing())})`);
+  check((await wearing()).length === 0, `the designer shows the structure, without what one copy alone is painted (${JSON.stringify(await wearing())})`);
   dz = await designing();
   sc = await scratch();
   check(dz.on && sc.pieces === 1 && storey(sc, 0)?.bays === 6 && storey(sc, -1)?.bays === 4, `Open in designer on a copy opens its structure (${JSON.stringify({ dz, st: sc.storeys })})`);
@@ -6174,10 +6420,10 @@ async function editorstructureFlow(browser) {
   const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
   check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.displayName === 'Gatehouse' && gdef.building.roof === 'gable' && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
   const worn = await wearing();
-  const byNumber = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => p.id));
+  const held3 = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => [p.id, Object.keys(p.overrides.paint).join()]));
   check(
-    cs.slice(0, 3).every((c) => worn.filter((id) => id === c.id).length === 1) && !byNumber.length,
-    `after the Save each copy wears it on its own wall, held by the structure (${JSON.stringify({ worn, copies: cs.map((c) => c.id), byNumber })})`,
+    worn.join() === first && held3.length === 1 && held3[0][0] === first && /^0:wall:[^,]*,[^,]*$/.test(held3[0][1]),
+    `after the Save that copy alone wears it, on the same wall, by the wall's address (${JSON.stringify({ worn, copies: cs.map((c) => c.id), held3 })})`,
   );
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
   await look([4, 62, -46], [4, 0, 10]);
@@ -6267,6 +6513,102 @@ async function editorstructureFlow(browser) {
   await settle();
   cs = await copies();
   check(cs.every((c, i) => i > 2 || c.piece === shared) && !(await def(own)) && (await boxesNow()) === boxes0, `undone twice, all three are linked again (${JSON.stringify(cs.map((c) => c.piece))})`);
+
+  // ---- Only this copy (docs/MAPMAKER_BLOCKS.md 1.2): a window closed on one copy, then Reset. The wall's card, the question
+  // by the pointer, the answer that holds, what differs on the copy's card, the dots, its roof (all copies' or nobody's).
+  const asked = () =>
+    page.evaluate(() => {
+      const el = document.getElementById('ed-copies-ask');
+      const r = el?.getBoundingClientRect();
+      return el && { head: el.querySelector('.ed-copies-ask-head').textContent, offers: [...el.querySelectorAll('button')].filter((b) => !b.disabled).map((b) => b.textContent), why: document.getElementById('ed-ask-why')?.textContent ?? '', inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+    });
+  const copyCard = () =>
+    page.evaluate(() => ({ on: document.querySelector('.ed-copies-pair button.on')?.textContent ?? '', differs: document.getElementById('ed-copy-differs')?.textContent ?? '', rows: [...document.querySelectorAll('#ed-copy-list li')].map((li) => li.querySelector('span').textContent), tags: [...document.querySelectorAll('.ed-struct-tag')].map((t) => t.textContent.includes('●')), listed: [...document.querySelectorAll('#ed-struct-copies [data-copy]')].map((b) => b.textContent.includes('●')) }));
+  const othersNow = async () => JSON.stringify((await page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith('sp_') && !e.id.startsWith(`sp_${id}_`)), first)));
+  const builtAs = async (style) => {
+    const r = await rev();
+    await page.selectOption('#ed-wall-style', style);
+    await settle();
+    return (await rev()) !== r;
+  };
+  await page.keyboard.press('KeyV');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await look([w0.x, cs[0].datum + 5, w0.z - 13], [w0.x, cs[0].datum + 1, w0.z]);
+  await settle();
+  const sill = await at(w0.x, cs[0].datum + 0.45, w0.z);
+  await page.mouse.click(sill.x, sill.y);
+  await settle();
+  const where = await page.evaluate(() => ({ line: document.getElementById('ed-wall-where')?.textContent ?? '', style: document.getElementById('ed-wall-style')?.value ?? '' }));
+  check(/3 linked copies: the first change asks which/.test(where.line) && where.style === 'window', `a click on the window's wall shows its card, and that the first change asks (${JSON.stringify(where)})`);
+  const others0 = await othersNow();
+  const early = await builtAs('wall');
+  let question = await asked();
+  check(!early && question?.offers.join('|') === 'All 3 copies|Only this copy|Make unique' && question.inView, `Wall asks whom it is for, and changes nothing yet (${JSON.stringify(question)})`);
+  await shot('only-asked');
+  await page.click('#ed-ask-one');
+  await settle();
+  let one = await copyCard();
+  check(
+    (await othersNow()) === others0 && JSON.stringify(await def(shared)) === sharedDef && one.on === 'Only this copy' && /This copy differs: 1 wall, 1 part$/.test(one.differs) && one.rows.length === 2 && /^South wall.*: Wall \(the others: Window\)$/.test(one.rows[0]) && one.rows[1] === 'Parts: 1 painted',
+    `Only this copy: its window is a wall, the others stay as they are, and its card says so (${JSON.stringify(one)})`,
+  );
+  await frames(page, 4);
+  one = await copyCard();
+  check(one.tags.join() === 'true,false,false' && one.listed.join() === 'true,false,false', `a steady dot on its tag and in the list of copies (${JSON.stringify(one)})`);
+  await shot('only-one');
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('only-one-all');
+  const second = await builtAs('arch');
+  one = await copyCard();
+  check(second && !(await asked()) && (await othersNow()) === others0 && /Archway/.test(one.rows.join()), `the next change doesn't ask (${JSON.stringify(one.rows)})`);
+  await page.selectOption('#ed-bld-roof', 'hip');
+  await settle();
+  question = await asked();
+  check(question?.offers.join('|') === 'All 3 copies|Make unique' && /^This changes its shape/.test(question.why), `its roof is all copies' or nobody's: Only this copy is greyed, with the reason (${JSON.stringify(question)})`);
+  await shot('only-shape');
+  await page.keyboard.press('Escape');
+  await settle();
+  check(!(await asked()) && (await page.inputValue('#ed-bld-roof')) === 'gable' && JSON.stringify(await def(shared)) === sharedDef, `Esc calls it off, and the list shows the roof it has (${await page.inputValue('#ed-bld-roof')})`);
+  await page.click('#ed-copy-list li button');
+  await settle();
+  one = await copyCard();
+  check((await boxesNow()) === boxes0 && /This copy differs: 1 part$/.test(one.differs) && one.on === 'Only this copy', `Reset on the wall's line: the window is back, its paint stays its own (${JSON.stringify(one)})`);
+  await page.click('#ed-copy-reset');
+  await settle();
+  one = await copyCard();
+  check(!one.differs && !(await wearing()).length, `Reset copy: nothing differs any more (${JSON.stringify(one)})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await boxesNow()) === boxes0, 'one undo gives it back what it had of its own');
+
+  // ---- The Build tool on another copy: the click asks, and Esc builds nothing.
+  await tool('opening', { style: 'arch' });
+  await look([plain.x, cs[0].datum + 6, plain.z - 14], [plain.x, cs[0].datum + 1, plain.z]);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await settle();
+  const spot2 = await at(plain.x, cs[0].datum, plain.z + 0.4);
+  await page.mouse.move(spot2.x, spot2.y);
+  await settle();
+  const says = await status();
+  const r11 = await rev();
+  await page.mouse.click(spot2.x, spot2.y);
+  await settle();
+  question = await asked();
+  check(/3 linked copies: the click asks which to change/.test(says) && !!question && (await rev()) === r11, `an opening put into a linked copy asks at the click (${says}; ${JSON.stringify(question)})`);
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('ed-tip')).display === 'none'), 'while it asks, the card at the pointer is out of the way');
+  await shot('only-build');
+  await page.keyboard.press('Escape');
+  await settle();
+  check(!(await asked()) && (await rev()) === r11 && (await page.evaluate(() => window.__editor.tool.kind)) === 'build', 'Esc calls the question off and leaves the tool in hand');
+  await page.mouse.click(spot2.x, spot2.y);
+  await settle();
+  await page.click('#ed-ask-one');
+  await settle();
+  const held = await page.evaluate((id) => window.__editor.placementOf(id).overrides ?? null, first);
+  check((await othersNow()) === others0 && Object.values(held?.edges?.['0'] ?? {}).join() === 'arch', `answered, the archway is on that copy alone (${JSON.stringify(held)})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await boxesNow()) === boxes0, 'one undo takes it back');
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
@@ -11223,12 +11565,13 @@ async function editorSetPieceChecks(browser) {
     return g && { ok: g.ok, reason: g.reason, blocked: g.blocked, at: [g.placement.x, g.placement.y, g.placement.z], rotation: g.placement.rotation, mirror: g.placement.mirror, pack: g.placement.pack ?? null, shown: !!node?.isEnabled() && meshes.length > 0, seeThrough: meshes.length > 0 && meshes.every((m) => m.visibility < 1 && !m.isPickable), tip: document.getElementById('ed-tip').className, tipText: document.getElementById('ed-tip').textContent };
   });
 
-  // The tab: every shipped piece, grouped by family, pictured from the set pieces' atlas; search finds them by name.
+  // The tab: every shipped piece but the prop groups, grouped by family, pictured from the set pieces' atlas; search finds them by name.
   await page.click('#ed-pal-tabs [data-pane="setpieces"]');
   await page.waitForFunction(() => document.querySelector('#ed-setpieces .thumb.atlas .spr'), null, { timeout: T(30000) }).catch(() => {});
   const tab = await page.evaluate(() => ({
     cards: document.querySelectorAll('#ed-setpieces .sp-btn[data-tool^="setpiece:setpiece."]').length,
-    shipped: window.__editor.setPieceLib.pieces.size,
+    // (The prop groups have their cards in Dress → Props: editorPropGroupChecks.)
+    shipped: [...window.__editor.setPieceLib.pieces.values()].filter((d) => d.family !== 'groups').length,
     groups: [...document.querySelectorAll('#ed-setpieces .ed-group .ttl')].map((t) => t.textContent),
     atlas: document.querySelector('#ed-setpieces .thumb.atlas')?.dataset.atlas,
   }));
@@ -11904,7 +12247,7 @@ async function offlineFlow(browser) {
   // at 10 to a row the drag-to-turn zone covered the 9th and 10th tiles; now it is the whole stage, and lies under the list).
   const charHits = async (size) => {
     await page.waitForFunction((s) => innerWidth === s.width && innerHeight === s.height, size, { timeout: T(5000) }).catch(() => {});
-    return page.evaluate(() => {
+    return page.evaluate((faces) => {
       const list = document.querySelector('.char-grid');
       // (From its top on: whole rows. A section's last one may hold fewer.)
       list.scrollTop = 0;
@@ -11915,16 +12258,23 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      // (The five paintings' faces begin at 15 to 23% of the picture from its left, Rio's beak first.)
-      const art = document.querySelector('.c-art').getBoundingClientRect();
-      const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
-      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
-    });
+      // How far the list reaches past where the painted face begins (px): the painting as the browser draws it, wherever the sheet puts it (everybody's: charSelectGrid.test.ts).
+      const paint = document.querySelector('.c-paint');
+      const box = paint.getBoundingClientRect();
+      const css = getComputedStyle(paint);
+      const px = (sum, whole) => [...sum.replace(/([+-]) /g, '$1').matchAll(/([+-]?[\d.]+)(%|px)/g)].reduce((all, [, n, unit]) => all + (unit === '%' ? (whole * n) / 100 : Number(n)), 0);
+      const width = px(css.backgroundSize.split(' ')[0], box.width);
+      const look = document.querySelector('.char-tile.previewing')?.dataset.look;
+      const over = Math.round(g.right - 4 - (box.left + px(css.backgroundPositionX, box.width - width) + (width * faces[look]) / 100));
+      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over, look };
+    }, faces);
   };
+  // (Where each painted face begins, in % across the painting.)
+  const faces = Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../content/character-art.json', import.meta.url), 'utf8')).looks).map(([look, art]) => [look, art.from]));
   const charsSize = page.viewportSize();
   const hitBad = [];
   const overFace = [];
-  const clear = (size, h) => h.over > 14 && overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
+  const clear = (size, h) => !(h.over < 0) && overFace.push(`${size.width}x${size.height}: ${h.over} px of ${h.look}'s`);
   // Halfway down it, the first portrait in view: in a window of another size (F11, a turned phone) other rows, and that one in view still.
   const halfway = () => page.evaluate(() => new Promise((done) => {
     const g = document.querySelector('.char-grid');
@@ -12166,6 +12516,20 @@ async function offlineFlow(browser) {
   await page.click('#map-tab-favs');
   const favOff = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
   check(favNone.cards === 0 && /No favourites yet/.test(favNone.empty) && favNone.on === 'favs' && favOff === all.length, `Favourites with none starred says so; pressed again, every map (${JSON.stringify({ favNone, favOff })})`);
+  // The same lists stand over the maps, one press each (docs/design/MENU_REDESIGN.md, "Match Setup"): each says how many it
+  // has, a map starred is on Favourites at once, and the button pressed keeps the focus.
+  await page.click('#mf-done');
+  const listsNow = () => page.evaluate(() => ({ says: [...document.querySelectorAll('#map-lists button')].map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), focus: document.activeElement?.id ?? '', filter: document.getElementById('map-filter')?.getAttribute('aria-label') }));
+  const lists0 = await listsNow();
+  const starred = lists0.cards[1];
+  await page.click(`#map-cards .map-card[data-map="${starred}"] .card-fav`);
+  await page.click('#map-list-favs');
+  const listsFavs = await listsNow();
+  await page.click(`#map-cards .map-card[data-map="${starred}"] .card-fav`);
+  await page.click('#map-list-all');
+  const lists1 = await listsNow();
+  check(lists0.says.join() === `All${all.length}*,Favourites0,Recent0` && listsFavs.says.join() === `All${all.length},Favourites1*,Recent0` && listsFavs.cards.join() === starred && listsFavs.focus === 'map-list-favs' && listsFavs.filter === 'Filter maps' && lists1.says.join() === lists0.says.join() && lists1.cards.length === all.length, `All, Favourites and Recent stand over the maps with how many each has: a star and a press list the map starred (${JSON.stringify([lists0.says, listsFavs, lists1.says])})`);
+  await openFilter();
   // The categories (one per map; shared map/categories.ts), in the Filter window: a tab lists its maps, its count on it;
   // the five counts add up to All maps'; Custom (your own and community maps) holds no built-in map.
   const catTabs = await page.$$eval('#map-cats [data-cat]', (b) => b.map((x) => x.dataset.cat));
@@ -12193,7 +12557,7 @@ async function offlineFlow(browser) {
     await page.waitForFunction((k) => document.querySelector('#map-kinds .on')?.dataset.kind === k && (k !== 'story' || document.querySelector('#map-cards .sector-row')), k, { timeout: T(10000) });
     const window_ = await page.evaluate(() => ({ n: Number(document.querySelector('#map-kinds .on small')?.textContent), now: document.querySelector('#map-kinds .on')?.textContent, tabs: !!document.getElementById('map-tabs')?.offsetParent, done: document.getElementById('mf-done')?.textContent }));
     await page.click('#mf-done');
-    return { ...window_, ...(await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: document.getElementById('map-count')?.textContent, find: !!document.getElementById('map-find')?.offsetParent, filter: !!document.getElementById('map-filter')?.offsetParent }))) };
+    return { ...window_, ...(await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: document.getElementById('map-count')?.textContent, find: !!document.getElementById('map-search')?.offsetParent, filter: !!document.getElementById('map-filter')?.offsetParent }))) };
   };
   const arenas = await kindCards('arenas');
   const arcadeK = await kindCards('arcade');
@@ -12206,8 +12570,7 @@ async function offlineFlow(browser) {
   check(kindTabs.join() === 'custom*,story,arenas,arcade,battlegrounds' && arenas.cards.length + arcadeK.cards.length + grounds.cards.length === all.length && customK.cards.length === all.length && /All/.test(customK.now ?? ''), `Collection: All · Story · Arenas · Arcade · Battlegrounds (All first); the three split every map, All holds them all (${JSON.stringify({ kindTabs, arenas: arenas.cards.length, arcade: arcadeK.cards.length, grounds: grounds.cards.length, all: all.length, now: customK.now })})`);
   check(arenas.cards.includes('sandgate') && !arenas.cards.includes('st_johns') && grounds.cards.includes('st_johns') && arcadeK.cards.includes('grid_rings') && arenas.n === arenas.cards.length && arenas.count === `${arenas.n} of ${all.length}` && arenas.tabs && arenas.find && customK.tabs, `Arenas, Arcade and Battlegrounds by the rule, their counts in the window and over the maps; Mine, Favourites, Recent, search and Filter narrow any collection (${JSON.stringify({ arenas: arenas.n, count: arenas.count, arcade: arcadeK.cards })})`);
   check(storyK.filter && !storyK.tabs && !storyK.find && storyK.done === 'Show the sectors' && rowsK.length >= 3 && rowsK.every((r) => r.maps >= 1 && r.unknown >= 1) && rowsK[0].id === 'setup-sector-jade_empire', `Story lists a row per sector: its maps, then an Unknown tile; the lists, the modes and the search step aside (${JSON.stringify(rowsK)})`);
-  // Search: a field on the heading's line, opened by its sign.
-  await page.click('#map-find');
+  // Search: a field over the maps, always there.
   await page.fill('#map-search', 'sandg');
   const found = await page.$$eval('#map-cards .map-card', (cs) => cs.map((c) => c.dataset.map));
   check(found.includes('sandgate') && found.length < 4, `searching finds the map by name (${found.join(', ')})`);
@@ -12224,24 +12587,21 @@ async function offlineFlow(browser) {
   await page.keyboard.press('Escape');
   const hint = await page.evaluate(() => { const b = document.getElementById('map-filter'); return b?.dataset.tip ?? b?.title ?? ''; });
   check(!typed.dialog && typed.value === 'f' && byKey && once === 1 && /^Filter maps.*\(F\)/.test(hint), `F opens Filter (once, not while typing in the search box), and its sign says so (${JSON.stringify({ typed, byKey, once, hint })})`);
-  // One line over the maps: Choose map, the search's and the filter's signs, how many are listed; with the search open its
-  // field too, at 1280 × 720 and on a wide screen (the owner's 1670 × 941).
+  // One line over the maps: Choose map, the player's lists with how many each has, the search, the filter's sign, at
+  // 1280 × 720 and on a wide screen (the owner's 1670 × 941).
   const sizeWas = page.viewportSize();
-  const barAt = async () => {
-    await page.click('#map-find');
-    const open = await page.evaluate(() => {
-      const els = [...document.querySelectorAll('#map-bar h4, #map-search, #map-find, #map-filter, #map-count')];
+  const barAt = () =>
+    page.evaluate(() => {
+      // (The filter's sign, not its button: that one reaches past the sign on every side, for a press.)
+      const els = [...document.querySelectorAll('#map-bar h4, #map-lists button, #map-search, #map-filter svg')];
       const middles = els.map((e) => ((r) => r.top + r.height / 2)(e.getBoundingClientRect()));
       const bar = document.getElementById('map-bar').getBoundingClientRect();
       return { width: innerWidth, n: els.length, apart: Math.round(Math.max(...middles) - Math.min(...middles)), inside: els.every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= bar.left - 1 && r.right <= bar.right + 1; }), columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
     });
-    await page.click('#map-find');
-    return open;
-  };
   const bar1280 = await barAt();
   await page.setViewportSize({ width: 1670, height: 941 });
   const bar = await barAt();
-  check([bar1280, bar].every((b) => b.n === 5 && b.apart <= 6 && b.inside && b.columns === 3), `the map list's controls are one line, every one in view, at 1280 × 720 and 1670 × 941 (three maps a row) (${JSON.stringify({ bar1280, bar })})`);
+  check([bar1280, bar].every((b) => b.n === 6 && b.apart <= 6 && b.inside && b.columns === 3), `the map list's controls are one line, every one in view, at 1280 × 720 and 1670 × 941 (three maps a row) (${JSON.stringify({ bar1280, bar })})`);
   if (sizeWas) await page.setViewportSize(sizeWas);
   // Match Setup's panel (docs/design/MENU_REDESIGN.md): four tabs; the first keeps the mode and what wins (score, time) in
   // view after taking a mode, with the sizes in one press worked out for the map; the variants stand under them; Party
@@ -12267,6 +12627,15 @@ async function offlineFlow(browser) {
     };
   });
   check(top.mode === `core.${nextMode}` && top.row === (nextMode === 'tdm' ? 'Team Deathmatch' : 'Deathmatch') && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
+  // The modes the map plays, one press each under the one picked: the one pressed is picked and lit, and keeps the focus; the
+  // Start button says at once what it starts.
+  const modesNow = () => page.evaluate(() => ({ mode: window.__front.setup.mode, plays: window.__front.currentMap().modes.length, row: [...document.querySelectorAll('#setup-modes button')].map((b) => `${b.dataset.mode}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), focus: document.activeElement?.id ?? '', lines: new Set([...document.querySelectorAll('#setup-modes button')].map((b) => Math.round(b.getBoundingClientRect().top))).size, start: document.querySelector('#arcade-start .d-sum')?.textContent ?? '' }));
+  const modes0 = await modesNow();
+  await page.click(`#setup-mode-${nextMode === 'tdm' ? 'deathmatch' : 'tdm'}`);
+  const modes1 = await modesNow();
+  await page.click(`#setup-mode-${nextMode}`);
+  const modes2 = await modesNow();
+  check(modes0.row.length === modes0.plays && modes0.lines === 1 && modes0.row.includes(`core.${nextMode}*`) && modes1.mode !== modes0.mode && modes1.row.includes(`${modes1.mode}*`) && modes1.focus === `setup-mode-${modes1.mode.replace('core.', '')}` && modes2.mode === modes0.mode && /bots? · .* · First to \d+ · /.test(modes1.start) && modes1.start !== modes0.start, `every mode the map plays is one press away, in one line (Change Mode was open before), and Start says what it starts (${JSON.stringify([modes0, modes1.row.filter((m) => m.endsWith('*')), modes1.focus, modes1.start])})`);
   // A tab stays open across a redraw (a setting changed in it), and the tabs show their chips and cards.
   await setupTab(page, 'bots');
   const skillWas = await page.evaluate(() => {
@@ -13197,6 +13566,25 @@ async function iphoneFlow(browser) {
   await doubleTap(200, 200);
   await page.evaluate(() => new Promise((r) => setTimeout(r, 400))); // wait-ok: a double-tap zoom animates over a few hundred ms
   check((await scale()) === 1, `a double tap on the menu doesn't zoom (scale ${await scale()})`);
+  // Held upright in the app on its Home Screen: the clock lies over the window's top, the home bar over its foot. Every page begins under the one, the new ones end over the other, and nothing passes behind the clock.
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const upright = [];
+  for (const [screen, there] of [['home', '.h-nav'], ['characters', '.char-grid'], ['armory', '#armory-info'], ['story', '.t-panel'], ['play', '#arcade-start'], ['play', '#mode-browser .d-tiles'], ['options', '.options h2'], ['profile', '.profile h2'], ['online', '.online h2']]) {
+    await page.evaluate(([screen, there]) => (there.startsWith('#mode-browser') ? document.getElementById('change-mode').click() : window.__front.go(screen)), [screen, there]);
+    await page.waitForSelector(`#menu ${there}`, { state: 'attached', timeout: T(20000) });
+    upright.push(await page.evaluate((there) => {
+      const at = document.querySelector('#mode-browser[open]') ?? document.querySelector('#menu .screens > .screen');
+      const lines = (q) => [...at.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      const top = Math.min(...lines(':is(.d-head, .screen-head) :is(button, img, b, small, h2)').map((r) => Math.round(r.top)));
+      at.scrollTop = at.scrollHeight;
+      // (A link in the footer is a finger's 44 px high in a line of 42.)
+      return at.matches('.tt-design, #mode-browser') ? { there, top, foot: Math.max(...lines('.d-footer :is(span, a, button)').map((r) => Math.round(r.bottom))) - 1, clear: document.elementFromPoint(195, 24) === at } : { there, top };
+    }, there));
+  }
+  check(upright.every((u) => u.top >= 47 && u.top < 200 && (!u.foot || (u.foot > 700 && u.foot <= 844 - 34 && u.clear))) && upright.filter((u) => u.foot).length === 6, `in the app held upright every page of the menu stands between the clock and the home bar (${JSON.stringify(upright)})`);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 47, right: 47, bottom: 21 } });
+  await page.setViewportSize(IPHONE_SIDEWAYS);
 
   // A solo match: its controls, buttons and screens.
   await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=1&sim=main&leaveprompt=1`);
@@ -13459,9 +13847,9 @@ async function mobileMenus(browser) {
         const cols = cards.filter((r) => Math.abs(r.top - cards[0].top) < 2).length;
         const setup = document.getElementById('match-setup').getBoundingClientRect();
         const seen = (id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; };
-        return { cols, first: seen('setup-map-name') && seen('map-find') && seen('map-filter') && cards[0].top < innerHeight, spill: document.getElementById('map-cards').scrollWidth > document.getElementById('map-cards').clientWidth + 1, beside: setup.left >= list.right - 1, under: setup.top >= list.bottom - 1 };
+        return { cols, first: seen('setup-map-name') && seen('map-lists') && seen('map-search') && seen('map-filter') && cards[0].top < innerHeight, spill: document.getElementById('map-cards').scrollWidth > document.getElementById('map-cards').clientWidth + 1, beside: setup.left >= list.right - 1, under: setup.top >= list.bottom - 1 };
       });
-      check(grid.first && grid.cols === 3 && !grid.spill && start && (upright ? grid.under : grid.beside), `${label}: Pick a map shows the map picked and the maps under it, three a row, search and filter over them, the setup ${upright ? 'under' : 'beside'} them, and Start match (${JSON.stringify({ ...grid, start })})`);
+      check(grid.first && grid.cols === 3 && !grid.spill && start && (upright ? grid.under : grid.beside), `${label}: Pick a map shows the map picked and the maps under it, three a row, the lists, the search and the filter over them, the setup ${upright ? 'under' : 'beside'} them, and Start match (${JSON.stringify({ ...grid, start })})`);
       const other = await page.$$eval('#map-cards .map-card:not(.on)', (cs) => cs[0]?.dataset.map);
       await page.tap(`#map-cards .map-card[data-map="${other}"]`);
       const picked = await page.waitForFunction((k) => window.__front.setup.map === k && document.querySelector(`#map-cards .map-card[data-map="${k}"]`)?.classList.contains('on') && document.getElementById('setup-map-name').textContent === document.querySelector(`#map-cards .map-card[data-map="${k}"] b`).textContent && !!document.getElementById('change-mode'), other, { timeout: T(20000) }).then(() => true, () => false);
@@ -13485,8 +13873,23 @@ async function mobileMenus(browser) {
         check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
       } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
-      // A finger pulled to the right over the maps: the browser's own way back, which the page refuses.
-      check(await pullStays(page, '#map-cards'), `${label}: a finger pulled to the right over the maps doesn't leave the game`);
+      // A finger pulled to the right over the maps, or over the line of modes at its first: the browser's own way back, which the page refuses.
+      const stays = [await pullStays(page, '#map-cards'), await pullStays(page, '#setup-modes')];
+      check(stays.every(Boolean), `${label}: a finger pulled to the right over the maps or the modes doesn't leave the game (${stays.join(', ')})`);
+      // (By where a finger is taken: the name under the modes answers above its letters too, so the two share the room between them.)
+      const short = await page.evaluate(() => {
+        const takes = (e) => {
+          e.scrollIntoView({ block: 'center', inline: 'center' });
+          const r = e.getBoundingClientRect();
+          const mine = (d) => e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + d));
+          let [up, down] = [0, 0];
+          while (up < 40 && mine(-up - 1)) up++;
+          while (down < 40 && mine(down + 1)) down++;
+          return mine(0) ? up + down + 1 : 0;
+        };
+        return [...document.querySelectorAll('#setup-modes button, #setup-modes + .d-pair :is([role="note"], button)')].map((e) => [e.id || e.textContent, takes(e)]).filter(([, n]) => n < 40);
+      });
+      check(short.length === 0, `${label}: the modes, the names under them and their steppers each take 40 px of a finger's height (${JSON.stringify(short)})`);
       // Character Select (frontend/design/collection.ts): upright a page that scrolls as a whole, on its side two columns beside each other.
       await page.goto(`${CLIENT}/?test=1`);
       await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
@@ -16745,6 +17148,17 @@ async function teamsFlow(browser) {
   await setupTab(page, 'bots');
   await page.click('#arcade-botset');
   await page.waitForSelector('#bot-manager', { timeout: T(5000) });
+  // (The keys stay with the window: on the set it was started from, and after a press on its empty ground. Lost to the page, Esc left Match Setup with the window still standing.)
+  await page.focus('#bm-from');
+  await page.selectOption('#bm-from', 'p:knights_vs_space');
+  const keys = await page.evaluate(() => document.activeElement?.id);
+  await page.click('#bot-manager .bm-panel', { position: { x: 5, y: 5 } });
+  await page.keyboard.press('Escape');
+  const escaped = await page.evaluate(() => ({ window: !!document.getElementById('bot-manager'), setup: !!document.getElementById('arcade-start') }));
+  check(keys === 'bm-from' && !escaped.window && escaped.setup, `the Bots window keeps the keys, and Esc closes it alone (${keys}, ${JSON.stringify(escaped)})`);
+  await setupTab(page, 'bots');
+  await page.click('#arcade-botset');
+  await page.waitForSelector('#bot-manager', { timeout: T(5000) });
   await page.selectOption('#bm-from', 'p:knights_vs_space');
   const teamCol = await page.evaluate(() => ({ rows: document.querySelectorAll('#bm-table .bm-row:not(.bm-th)').length, team: document.getElementById('bm-team-0')?.selectedOptions[0]?.textContent, team6: document.getElementById('bm-team-6')?.selectedOptions[0]?.textContent }));
   await page.click('#bm-apply');
@@ -18030,7 +18444,7 @@ async function weaponsetsFlow(browser) {
   const lives = [await myKit(page2)];
   for (let i = 0; i < 5; i++) lives.push(await respawn(page2));
   const mains = await sim(page2, (m, _me, _a, mod) => mod.setMainGuns(m.weaponSet).map((w) => w.id));
-  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster', 'inverter'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)), `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (every kind in four lives: the Gravity Inverters joined Chaos, 2026-12-18) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
+  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)) && lives.filter((l) => l.grenade === 'inverter').length <= 1, `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (a sheep, a holy bomb and a cluster within four lives, the Gravity Inverter once in eight: owner, 2026-12-27) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
   check(new Set(lives.map((l) => l.held)).size >= 3, `the spawn gun changes from life to life (${lives.map((l) => l.held?.replace('core.', '')).join(', ')})`);
   if (shots) {
     // Your own oddball in the picture, with the pause menu (headless pages open it) out of the way: the page draws the
@@ -18891,11 +19305,11 @@ async function arsenalFlow(browser) {
     });
   }
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model with its ring.
-  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 2 }));
+  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model, its clods over it once armed.
+  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 1 }));
   await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
-  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_ring$/.test(m.name)), null, { timeout: T(8000) }).then(() => true, () => false);
-  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, with its ring');
+  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_chunks$/.test(m.name) && m.isEnabled()), null, { timeout: T(8000) }).then(() => true, () => false);
+  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, its clods up once armed');
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   // Broken as a round breaks it (popMine): left armed until its time ran out, it lifted the bot the pistol check below
   // stands 4 m out, right on it, on a slow page (the shot went over its head: "health lost 0", 2026-12-17).
@@ -18943,19 +19357,38 @@ async function arsenalFlow(browser) {
   });
   // (In hand on the page too before the trigger: pressed sooner, the gun before it fires there, and nothing charges.)
   await page.waitForFunction(() => window.__cs.local.weapon?.id === 'core.emp', null, { timeout: T(12000) }).catch(() => {});
+  // (From where you stand, else from the start farthest from anybody you can hurt that has it: some of the canyon's own have
+  // rock over them all round, and who came up there never saw the orb: 2 of 3 runs, 2026-12-28.)
   const sky = await sim(page, (m, me) => {
-    for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
-      const yaw = me.yaw + (i * Math.PI) / 8;
-      const flat = Math.cos(pitch);
-      if (!m.physics.raycastHit(m.eyeOf(me), { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+    const at = me.move.pos;
+    const eye = m.eyeOf(me);
+    const open = (p) => {
+      const from = { x: p.x + eye.x - at.x, y: p.y + eye.y - at.y, z: p.z + eye.z - at.z };
+      for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
+        const yaw = me.yaw + (i * Math.PI) / 8;
+        const flat = Math.cos(pitch);
+        if (!m.physics.raycastHit(from, { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+      }
+      return null;
+    };
+    const here = open(at);
+    if (here) return here;
+    const foes = m.combatants().filter((c) => c.alive && m.canHurt(me, c)).map((c) => c.move.pos);
+    const alone = (p) => Math.min(Infinity, ...foes.map((f) => Math.hypot(f.x - p.x, f.z - p.z)));
+    for (const s of [...m.spawnPoints].sort((a, b) => alone(b.pos) - alone(a.pos))) {
+      const look = open(s.pos);
+      if (!look) continue;
+      me.move = { ...me.move, pos: { ...s.pos }, vx: 0, vz: 0, velY: 0, grounded: true };
+      return { ...look, moved: true };
     }
     return null;
   });
+  check(sky, 'the EMP: somewhere on the map with open sky to fire into, where you stand or at one of its starts');
   const emp0 = await page.evaluate((sky) => {
-    Object.assign(window.__cs.input, sky);
+    Object.assign(window.__cs.input, { yaw: sky.yaw, pitch: sky.pitch });
     window.__autoInput = { buttons: 2 };
     return window.__cs.view.empFx.counts.bursts;
-  }, sky ?? {});
+  }, sky ?? { yaw: 0, pitch: 1 });
   const empFull = await page.waitForFunction(() => (window.__cs.local.windNow ?? 0) >= 1, null, { timeout: T(12000) }).then(() => true, () => false);
   const empRoom = await simWait(page, (m, me) => !m.combatants().some((c) => c.alive && m.canHurt(me, c) && Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z) < 4), null, T(20000));
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
@@ -21471,10 +21904,11 @@ async function environmentFlow(browser) {
     const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(180000) }).then(() => true, () => false);
     const drawn = playing
       ? await page.waitForFunction((env) => {
-          const v = window.__cs.view;
-          const s = v.environment?.stats();
-          const nodes = v.scene.transformNodes.filter((n) => /^prop_/.test(n.name)).length;
-          return env ? (s && s.copies > 2000 && s.drawnBatches > 0 ? { copies: s.copies, batches: s.drawnBatches, nodes } : null) : !v.environment && nodes > 2000 ? { nodes } : null;
+          // The map's own species: the forest round it is in the same renderer, with ?env=0 too (one wood: docs/perf/2026-12-28-stj-frames).
+          const s = window.__cs.view.environment?.stats('map') ?? { copies: 0, drawnBatches: 0 };
+          const nodes = window.__cs.view.scene.transformNodes.filter((n) => /^prop_/.test(n.name)).length;
+          const drawn = { copies: s.copies, batches: s.drawnBatches, nodes };
+          return (env ? s.copies > 2000 && s.drawnBatches > 0 && nodes === 0 : s.copies === 0 && nodes > 2000) ? drawn : null;
         }, env, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null)
       : null;
     check(!!drawn, `the showcase map plays ${env ? 'with the environment renderer (by default)' : 'with its species as props (?env=0)'} (${JSON.stringify(drawn)})`);
@@ -23506,10 +23940,11 @@ const FLASHING_DAY = {
       },
       {
         // The Gravity Inverter (new kinds, group 1, 2026-12-15: docs/weapons/2026-12-14-group1-plan.md, section 4): a
-        // bot 3 m ahead standing on one as it arms, by day: its amber ring easing in, then the lift (a soft ring over
-        // the ground, a faint amber column round the bot floating up 4 m and down). Steady and dim: nothing flashes.
+        // bot 3 m ahead standing on one as it arms, by day: its burst (a soft amber ring over the ground to 4 m, you inside
+        // it, small stones up and down) and the lift (a faint amber column round the bot rolling up 4 m and down). Steady
+        // and dim: nothing flashes.
         name: 'inverter',
-        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its ring easing in, the lift: a soft ring, a faint amber column round the bot floating up and down)',
+        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its burst: a soft square out to 8 x 8 m and small stones; the lift: a faint amber column round the bot floating up and down)',
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: 0.15 },
@@ -23519,6 +23954,9 @@ const FLASHING_DAY = {
             page,
             (m, me, spec) => {
               const bot = m.combatants().find((c) => c.bot);
+              // (The recording before lifted it too: it may be lifted again at once.)
+              bot.lifted = bot.liftFrom = undefined;
+              bot.shieldUntil = 0;
               // Planted under the bot, arming a quarter second in (Match.stepProjectiles lifts it then).
               m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
             },
@@ -30199,6 +30637,43 @@ async function splitscreen11Flow(browser) {
     played.looks = played.slots.map((s) => lookBy[s] ?? null);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-portraits.png` });
     check(played.looks.length === 4 && new Set(played.looks).size === 4 && played.portraits.every((p, i) => !!p && !!played.looks[i] && p === `${played.looks[i]}.webp`), `Start match: the four play their own characters, each portrait in their own view's HUD (${JSON.stringify(played)})`);
+    // Their scopes are the first player's (docs/GUNPLAY_SPEC.md section 15): each drifts, and L3 held steadies it on a breath
+    // of their own, standing still too.
+    await holdBots(page);
+    await splitPlay(page);
+    await sim(page, (m, me, slots) => { for (const s of slots) m.holdOnSpawn(m.slots[s], 'core.sniper'); }, played.slots.slice(1));
+    const pads = (button, on, which = [0, 1, 2]) => page.evaluate(([button, on, which]) => { for (const p of which) window.__pads[p].buttons[button] = { pressed: on, touched: on, value: on ? 1 : 0 }; }, [button, on, which]);
+    const scopes = () => page.evaluate(() => window.__couch.seats.map(({ seat }, i) => {
+      const el = document.querySelectorAll('#hud')[i + 1].querySelector('#scope');
+      return { up: !el.hidden, yaw: seat.input.yaw, breath: parseInt(el.style.getPropertyValue('--breath') || '100'), says: el.querySelector('#scope-breath .hold').textContent };
+    }));
+    await pads(6, true);
+    await page.waitForFunction(() => [...document.querySelectorAll('#hud')].slice(1).every((h) => !h.querySelector('#scope').hidden), null, { timeout: T(20000) }).catch(() => {});
+    const [aimed, drifted] = [await scopes(), await page.waitForFunction((was) => { const now = window.__couch.seats.map(({ seat }) => seat.input.yaw); return now.every((y, i) => Math.abs(y - was[i]) > 0.0005) && now; }, (await scopes()).map((s) => s.yaw), { timeout: T(20000) }).then(() => true, () => false)];
+    // (The third player's controller alone keeps its breath.)
+    await pads(10, true, [0, 2]);
+    await page.waitForFunction(() => [1, 3].every((i) => parseInt(document.querySelectorAll('#hud')[i].querySelector('#scope').style.getPropertyValue('--breath') || '100') < 80), null, { timeout: T(20000) }).catch(() => {});
+    const steady = await scopes();
+    await pads(10, false);
+    await pads(6, false);
+    check(aimed.every((s) => s.up && s.says === 'L3: hold breath') && drifted && steady[0].breath < 80 && steady[2].breath < 80 && steady[1].breath === 100, `three players with controllers aim Sniper Rifles: each scope drifts and names their own button, and L3 held spends the breath of the two who hold it (${JSON.stringify({ aimed, drifted, steady })})`);
+    // And their optics: the Battle Rifle's own scope, a 2x optic picked for the Assault Rifle, and a third with its irons.
+    // The world at the optic's zoom, its glass inside their own view, and no aim dot over the optic's mark.
+    await page.evaluate(() => window.__cs.transport.sendOptics({ 'core.rifle': 'x2' }, window.__couch.seats[1].seat.index));
+    await sim(page, (m, me, [a, b, c]) => { m.holdOnSpawn(m.slots[a], 'core.battle_rifle'); m.holdOnSpawn(m.slots[b], 'core.rifle'); m.holdOnSpawn(m.slots[c], 'core.rifle'); }, played.slots.slice(1));
+    await page.waitForFunction(() => ['core.battle_rifle', 'core.rifle', 'core.rifle'].every((id, i) => { const l = window.__couch.seats[i].seat.local; return l.weapon?.id === id && l.raiseTicks === 0; }) && !!window.__cs.view.seats[2].viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody'), null, { timeout: T(20000) }).catch(() => {});
+    await pads(6, true);
+    const glasses = () => page.evaluate(() => window.__couch.seats.map((_, i) => {
+      const hud = document.querySelectorAll('#hud')[i + 1];
+      const el = hud.querySelector('#optic');
+      const lens = el.querySelector('.lens').getBoundingClientRect();
+      return { up: !el.hidden, mark: el.dataset.reticle ?? null, says: el.querySelector('#optic-breath .hold').textContent, share: el.hidden ? 0 : +(lens.height / hud.getBoundingClientRect().height).toFixed(2), dot: +(hud.querySelector('#reddot')?.style.opacity || 0), zoom: +(Math.tan(1.35 / 2) / Math.tan(window.__cs.view.seats[i + 1].camera.fov / 2)).toFixed(2) };
+    }));
+    await page.waitForFunction(() => { const v = window.__cs.view.seats; return v[1].opticBlend === 1 && v[2].opticBlend === 1 && Math.abs(v[3].camera.fov - 1.35 * 0.72) < 0.003; }, null, { timeout: T(20000) }).catch(() => {});
+    const seen = await glasses();
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-optics.png` });
+    await pads(6, false);
+    check(seen[0].up && seen[0].zoom > 1.9 && seen[1].up && seen[1].mark === 'chevron' && Math.abs(seen[1].zoom - 2) < 0.05 && seen.slice(0, 2).every((g) => Math.abs(g.share - 0.62) < 0.02 && g.dot === 0 && g.says === 'L3: hold breath') && !seen[2].up && seen[2].dot === 0 && seen[2].zoom < 1.6, `each of them looks through the optic of their own gun, sized to their own view (${JSON.stringify(seen)})`);
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
@@ -30696,13 +31171,19 @@ async function couchHuds(browser, n, looks) {
         const ground = over(everyone.filter(([k]) => !/crosshair/.test(k)).concat(everyone.filter(([k]) => /crosshair/.test(k)))).filter((x) => /map line|powerups|#message on \d crosshair/.test(x) && !/powerups on \d powerups/.test(x))
           // (A quarter of a small window: for its few seconds a message stands in front of them: style.css.)
           .filter((x) => !(innerHeight <= 600 && huds.length > 2 && /#message on \d powerups/.test(x)));
-        done({ timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
+        // A mode's longest message, two rows of a small quarter: clear of each one's health and rounds.
+        seats.forEach((s) => s.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 5));
+        const long = over(huds.flatMap((h, i) => ['#message', '#vitals', '#ammo', '#minimap'].map((q) => [`${i + 1} ${q}`, rect(h.querySelector(q))]))).filter((x) => /#message/.test(x));
+        // (A name it does lie on stands behind it, never over its words.)
+        huds.forEach((h, i) => { const [m, t] = [h.querySelector('#message'), h.querySelector('.seat-tag')]; const z = (e) => Number(getComputedStyle(e).zIndex) || 0; if (t && hit(rect(m), rect(t)) && z(t) >= z(m)) long.push(`${i + 1} .seat-tag over #message`); });
+        done({ long, timer: timer.length, goal: goal.length, whole, shared, small, ground, inView: huds.every((h) => { const [v, b] = [rect(h), rect(h.querySelector('#powerups'))]; return !b || (b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]); }) });
       };
       requestAnimationFrame(look);
     }), { w, line: LINE });
     if (pics) await page.screenshot({ path: `${pics}/couchhuds-${n}-${w}${layout === 'side' ? '-side' : ''}.png` });
     check(r.timer === 1 && r.goal === 1 && r.whole && r.shared && r.small.length === 0, `${name}: the map's countdown and its line stand once, for everyone, and can be read whole (${JSON.stringify({ countdowns: r.timer, lines: r.goal, whole: r.whole, shared: r.shared, small: r.small })})`);
     check(r.ground.length === 0 && r.inView, `${name}: the countdown, the line and each one's own seconds lie on nothing (${r.ground.join('; ')})`);
+    check(r.long.length === 0, `${name}: a mode's longest message covers nobody's health, rounds or map (${r.long.join('; ')})`);
     // Out until the next round, whom they watch, and the box about their death: put up as the game puts them, read at once.
     const down = await page.evaluate(() => {
       const box = document.createElement('div');
@@ -31502,19 +31983,24 @@ async function padsetupFlow(browser) {
   await press(B.y);
   const fav = await page.evaluate(() => document.activeElement.closest('.map-card')?.querySelector('.card-fav')?.getAttribute('aria-pressed'));
   check(chosen === held.map && fav === 'true', `A picks the focused map and Y stars it (${chosen}, star ${fav})`);
-  // RB / LB step the collections (All · Story · Arenas · …); RT the settings' tabs.
-  const coll = () => page.evaluate(() => window.__front.browse.kind);
+  // RB / LB step the lists over the maps (All, Favourites, Recent: the map just starred is the one on Favourites), the ring on
+  // the first map listed, on the list's button where it has none; X opens the Filter window with the collections, B shuts it; RT the settings' tabs.
+  const list = () => page.evaluate(() => ({ on: document.querySelector('#map-lists .on')?.dataset.list, maps: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), ring: document.activeElement?.closest('.map-card')?.dataset.map ?? null, at: document.activeElement?.id ?? '' }));
   await press(B.rb);
-  const cat1 = await coll();
+  const list1 = await list();
   await press(B.rb);
-  const cat2 = await coll();
+  const list2 = await list();
   await press(B.lb);
   await press(B.lb);
-  const cat0 = await coll();
+  const list0 = await list();
+  await press(B.x);
+  const kinds = await page.waitForSelector('#map-filter-dialog[open] #map-kind-arenas', { timeout: T(5000) }).then(() => true, () => false);
+  await press(B.b);
+  const shut = await page.waitForFunction(() => !document.getElementById('map-filter-dialog'), null, { timeout: T(5000) }).then(() => true, () => false);
   await press(B.rt);
   const tab = await page.evaluate(() => document.querySelector('#setup-tabs .on')?.dataset.tab);
   await press(B.lt);
-  check(cat1 === 'story' && cat2 === 'arenas' && cat0 === 'custom' && tab === 'bots', `RB / LB step the collections (${cat1}, ${cat2}, back to ${cat0}) and RT the settings' tabs (${tab})`);
+  check(list1.on === 'favs' && list1.maps.join() === chosen && list1.ring === chosen && list2.on === 'recent' && list2.maps.length === 0 && list2.at === 'map-list-recent' && list0.on === 'all' && list0.maps.length > 20 && list0.ring === list0.maps[0] && kinds && shut && tab === 'bots', `RB / LB step All, Favourites and Recent (nothing played yet: the ring is on the list itself), ${JSON.stringify([list1, list2, list0.on, list0.ring])}, X opens the collections (${kinds}, ${shut}) and RT the settings' tabs (${tab})`);
   // Right off the grid's edge into the settings; a stepper takes left and right; left off the settings back to the grid.
   await press(B.down);
   for (let i = 0; i < 6 && !(await focus()).id.startsWith('setup') && !(await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.right);
@@ -31532,6 +32018,15 @@ async function padsetupFlow(browser) {
   for (let i = 0; i < 8 && (await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.left);
   const back = await focus();
   check(inPanel && s1 > s0 && s2 === s0 && stayed === 'arcade-score' && !!back.map, `right off the grid goes into the settings; a stepper takes right and left (${s0} → ${s1} → ${s2}, the ring on ${stayed}); left goes back to the grid (${back.map ?? JSON.stringify(back)})`);
+  // Down from the mode picked the ring comes into the row of modes on the one that is lit; right and A pick the next.
+  await page.evaluate(() => document.getElementById('change-mode').focus());
+  await press(B.down);
+  const onMode = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id, next: document.querySelector('#setup-modes .on')?.nextElementSibling?.id }));
+  await press(B.right);
+  await press(B.a);
+  const took = await page.evaluate(() => ({ id: document.activeElement?.id, on: document.querySelector('#setup-modes .on')?.id }));
+  check(onMode.id === onMode.on && took.id === onMode.next && took.on === onMode.next, `the ring comes into the modes on the one picked; A picks the one it stands on and it stays there (${JSON.stringify({ onMode, took })})`);
+  await page.evaluate(() => document.querySelector('#map-cards .map-card').focus());
   // The right stick scrolls the grid.
   const sc0 = await page.evaluate(() => document.getElementById('map-cards').scrollTop);
   await page.evaluate(() => (window.__pad.axes[3] = 1));
@@ -32639,7 +33134,6 @@ async function armorypageFlow(browser) {
     };
     const setUp = () => page.evaluate(() => ({ online: !!document.getElementById('arcade-host')?.classList.contains('on'), search: document.getElementById('map-search')?.value ?? null }));
     await page.evaluate(() => window.__front.go('play'));
-    await page.click('#map-find');
     await page.fill('#map-search', 'sand');
     await page.click('#arcade-host');
     const before = await setUp();
@@ -33444,7 +33938,6 @@ async function unlocksFlow(browser) {
   /** Pantry Raid's card in Match Setup (found by search): locked or not, and what its padlock says. */
   const mapCard = async () => {
     await page.click('#nav-play');
-    await page.click('#map-find');
     await page.fill('#map-search', 'Pantry');
     const card = await page.waitForFunction(() => {
       const c = document.querySelector('#map-cards .map-card[data-map="pantry_raid"]');
@@ -33787,9 +34280,11 @@ async function firstlaunchFlow(browser) {
     }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => 0);
     const early = ahead.size;
     codeFree();
-    const everyone = readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').match(/\.webp\?v=/g).length;
+    // (Not the painted characters': their tile there is a square of the painting.)
+    const painted = JSON.parse(readFileSync(new URL('../content/character-art.json', import.meta.url), 'utf8')).looks;
+    const everyone = [...readFileSync(new URL('../packages/client/src/frontend/portraitIndex.ts', import.meta.url), 'utf8').matchAll(/'([^']+)': '[^']*\.webp\?v=/g)].filter(([, look]) => !painted[look] || painted[look].held).length;
     const all = await until(async () => ahead.size === everyone, T(60000));
-    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and everyone's are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
+    check(first === 1 && shown > 0 && early === 0 && all, `the loading screen waits for your own portrait alone (${first} asked for); Characters opened then shows those in view (${shown}), and the rest of those it shows are fetched ahead once Play has what it needs (${early}, then ${ahead.size} of ${everyone})`);
     await context.close();
   }
   {

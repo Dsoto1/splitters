@@ -137,7 +137,7 @@
 #menu .tt-design .t-tile > small { font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.2 var(--d-body); }
 
 /* ---- the Recovery log */
-#menu .tt-design .t-window { width: min(calc(var(--u) * 640), calc(100vw - 24px)); max-height: min(calc(var(--u) * 700), calc(100vh - 24px)); }
+#menu .tt-design .t-window { width: min(calc(var(--u) * 640), calc(100vw - 24px)); max-height: min(calc(var(--u) * 700), calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
 #menu .tt-design .t-log { display: grid; gap: calc(var(--u) * 9); margin: 0; padding: 0; list-style: none; font: 600 max(var(--d-min), calc(var(--u) * 21)) / 1.3 var(--d-body); }
 
 /* ---- Two narrow columns (an upright tablet) or a window higher than wide: the map fills the page, the mission lies along its foot, what one does at the right. */
