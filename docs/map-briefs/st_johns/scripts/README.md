@@ -110,6 +110,8 @@ measures at the top. The tiles themselves are ordinary entries of `core.json`; r
 | `kinds.mts` | how often each kind of prop stands on the map; with a pattern, where | `… kinds.mts <tree> <map> [pattern]` | 4 s |
 | `budgets.mts` | what a map uses of MapMaker's limits, counted as the map check counts them | `… budgets.mts <map> …` | 3 s |
 | `overlaps.mts` | does furniture reach into its neighbours or a wall | `… overlaps.mts <tree> <map> 'desk_chair\|armchair'` | 5 s |
+| `onwalls.mts` | does a sign, picture, cabinet or other wall piece stand in its wall, or does a door's leaf cut through it | `… onwalls.mts <tree> <map> [cm]` | 4 s |
+| `planpic.mts` | a drawn floor plan of a part of the map, one picture a floor (SVG): walls, furniture with names, lights, ladders, starts | `… planpic.mts <tree> <map> x0 x1 z0 z1 0,4,8 <out>` | 4 s |
 | `floorplan.mts` | a floor drawn in letters: walls, sills, open floor, stairs down (a room's true inner size before furnishing it) | `… floorplan.mts <tree> <map> x0 x1 z0 z1 <floor height>` | 3 s |
 | `lawn-under.mts` | does the lawn stand over a low bed's mulch, as the file has it and as it is played | `… lawn-under.mts <tree> <map> class_bed 3.2 1.1` | 3 s |
 | `heights.mts` | does what a list sets down stand on its floor (`**` = no) | `… heights.mts <tree> <map> <list.json>` | 4 s |
