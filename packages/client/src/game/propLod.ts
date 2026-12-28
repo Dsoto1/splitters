@@ -92,8 +92,17 @@ export function propLodZoom(): number {
 }
 
 /** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split, nearer through a scope. */
-export function reachDistance(d: number): number {
-  return d / (reach * zoomReach);
+export function reachDistance(d: number, zoom = 1): number {
+  return d / (reach * Math.max(zoomReach, zoom));
+}
+
+/**
+ * How many times farther one view keeps its detail by its own field of view (1: no scope). For what's looked at through
+ * scopes on a shared screen too (guns in others' hands), where the props' own reach stays 1 (`setPropLodZoom`).
+ */
+export function viewZoom(camera: Camera): number {
+  const zoom = TAN_HALF_FOV / Math.tan(camera.fov / 2);
+  return zoom < SCOPE_FROM ? 1 : zoom;
 }
 
 /**
@@ -144,9 +153,10 @@ export function pickPropLevel(d: number, edges: readonly number[], prev: number)
  * Give a GPU-instance source mesh (ModelLibrary.mergeModel) a level choice with hysteresis: Babylon's own picks each
  * instance's level from its distance alone, every frame, so a copy standing near the line flickered between the two
  * as the view bobbed. Each copy (by its bounding sphere, one per instance) keeps the level it drew last until it is
- * PROP_LOD_HYSTERESIS past the line. The levels' distances are the source's (`addLODLevel`, already by size).
+ * PROP_LOD_HYSTERESIS past the line. The levels' distances are the source's (`addLODLevel`, already by size). `zoomOf`:
+ * a view's own magnification, where that counts besides the props' reach.
  */
-export function lodWithHysteresis(src: Mesh): void {
+export function lodWithHysteresis(src: Mesh, zoomOf?: (camera: Camera) => number): void {
   const plain = src.getLOD.bind(src);
   const last = new WeakMap<BoundingSphere, number>();
   let asc: { distanceOrScreenCoverage: number; mesh: Nullable<Mesh> }[] = [];
@@ -164,7 +174,7 @@ export function lodWithHysteresis(src: Mesh): void {
     const c = bs.centerWorld;
     const p = camera.globalPosition;
     const d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z);
-    const level = pickPropLevel(reachDistance(d), edges, last.get(bs) ?? -1);
+    const level = pickPropLevel(reachDistance(d, zoomOf?.(camera)), edges, last.get(bs) ?? -1);
     last.set(bs, level);
     if (level === 0) return src;
     const mesh = asc[level - 1]!.mesh;
