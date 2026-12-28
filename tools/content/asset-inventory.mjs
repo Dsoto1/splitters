@@ -205,7 +205,6 @@ const envSourceByFamily = new Map(envFiles.map((f) => [f.slice(0, -5), `content/
 const edgeData = new Map(json('content/tiles/edges.json').edges.map((e) => [e.id, e]));
 const codeTileFile = new Map();
 for (const [file, make] of Object.entries(packTileFiles)) for (const t of make()) codeTileFile.set(t.id, `packages/shared/src/map/${file}`);
-const cityPack = json('content/city.json').pack;
 const stylePacksPack = json('content/packs.json').packs;
 
 // ------------------------------------------------------------------ records
@@ -236,7 +235,7 @@ for (const def of shared.coreCatalog.all()) {
   for (const m of mats) inc(materialInTiles, m);
   const isKit = !codeTileFile.has(def.id);
   const modelLock = def.model ? lockByFile.get(def.model.file) : undefined;
-  const modelSource = def.model ? (def.model.file.startsWith('city/') ? cityPack : stylePacksPack[modelLock?.source] ?? null) : null;
+  const modelSource = def.model ? stylePacksPack[modelLock?.source] ?? null : null;
   const shape = { cells: def.cells, floors: def.floors, ports: def.ports, open: !!def.open, edgeDefault: def.edgeDefault ?? null, edgeDefaults: def.edgeDefaults ?? null, solids: solids.map(boxKey).sort((a, b) => byStr(JSON.stringify(a), JSON.stringify(b))), extra: (def.extraFloors ?? []).map(boxKey).sort((a, b) => byStr(JSON.stringify(a), JSON.stringify(b))), model: def.model?.file ?? null };
   const shapeHash = sha(shape);
   const paintHash = sha({ shape, paint: [...solids, ...(def.extraFloors ?? [])].map((b) => [boxKey(b), b.surface ?? null]).sort((a, b) => byStr(JSON.stringify(a), JSON.stringify(b))) });

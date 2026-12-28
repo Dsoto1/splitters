@@ -594,7 +594,7 @@ const skyPacks = Object.fromEntries(
 );
 const skyCount = checkLocked('content/skies.lock.json', 'skies', (f) => skyPacks[f.source], { maxBytes: 400000 }, ['tonemapped photo scaled to a 2048 × 1024 equirectangular JPEG', 'colour graded where content/skies.json gives a grade (night)'], 'node tools/content/prepare-skies.mjs');
 const cityManifest = JSON.parse(readFileSync(join(ROOT, 'content/city.json'), 'utf8'));
-const cityCount = checkLocked('content/city.lock.json', 'city', () => cityManifest.pack, cityManifest.budgets, ['scaled by 4/3 (buildings fitted to whole cells)', 'variant materials merged, normal and ORM maps dropped, colour maps shrunk', 'interior wall faces removed; buildings simplified'], 'node tools/content/prepare-city.mjs <kit folder>');
+const cityCount = checkLocked('content/city.lock.json', 'city', () => cityManifest.pack, cityManifest.budgets, ['scaled by 4/3', 'variant materials merged, normal and ORM maps dropped, colour maps shrunk', 'interior wall faces removed'], 'node tools/content/prepare-city.mjs <kit folder>');
 const packsManifest = JSON.parse(readFileSync(join(ROOT, 'content/packs.json'), 'utf8'));
 const packFileCount = checkLocked(
   'content/packs.lock.json',
