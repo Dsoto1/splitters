@@ -59,6 +59,16 @@ describe('a tower clock', () => {
     expect(a.played.filter((x) => x.id === CLOCK.sound)).toEqual([]);
   });
 
+  it("keeps quiet as a match begins: what is drawn lies a little before the first tick, and passing it isn't a quarter", () => {
+    const a = player();
+    const one = new MapSounds(a, campus(tower));
+    for (const tick of [-6, -3.5, -0.2, 0, 1.5, 4]) one.update(tick, EAR, FAIR, false, 0, 1000 + tick * 16);
+    expect([a.played.filter((x) => x.id === CLOCK.sound), one.counts.chimes]).toEqual([[], 0]);
+    // The first quarter comes in its time.
+    one.update(CLOCK.every * TICK_RATE + 1, EAR, FAIR, false, 0, CLOCK.every * 1000);
+    expect(one.counts.chimes).toBe(1);
+  });
+
   it('is no louder under the tower than from across the green', () => {
     // (The far range halves with each doubling from 6 m on: audio/ears.ts.)
     const heard = (metres: number) => {
