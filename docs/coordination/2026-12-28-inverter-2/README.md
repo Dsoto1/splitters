@@ -43,7 +43,7 @@ So bots throw their own side up less than before. Against bots it was, and is, h
 
 **Checks:** flow `flashing6` and flow `arsenal` on its page: exit 0, all pass; the Inverter's moment: no change of light over a quarter of the screen, 1 a second within a 10° field, of 6 allowed. The unit tests round it pass (new: rules 13, limits 7, landing 9, roll and look), types clean.
 
-**Not done:** pictures with two to four views (each seat's own prediction is tested, the lift takes the same path); perf's before and after at 32 v 32; a hand at the controls; a check run, prepush.
+**Not done** (pictures with two and four views and the benchmark: parts 3 and 4): a hand at the controls; a check run, prepush.
 
 **Files beyond the claim:** `content/pickups.json`, `sim/{weapons,pickupRoll,weaponSetDefs}.ts`, `tools/content/{weapons,weapon-sets}.mjs`, `docs/{GUNPLAY_SPEC,BOTS,ARSENAL}.md`, `e2e/run.mjs`, fixtures and `roundsInFlightScene.ts`. No map, no protocol, no storage.
 
@@ -73,5 +73,20 @@ No difference to be told: the same match run twice differs by up to 0.64 ms. The
 
 - The view from afar and anything within about 6 % is noise here. Near by the gain is plain: ring, beam and light cost up to a fifth of the picture, the stones alone hardly anything. Drawings: 4 traps add 30 to 32 on main and 8 new; 10 add 64 to 74 and 14 to 16.
 - **Ten armed at once can't happen any more** (four a match). So on Chaos the worst case goes from main's +11 to +22 % to the new +2 to +3 %.
-- **Burst and lift:** no dearer than on main or than the picture before it (burst measured 8 times new, 4 times main: 1,028 to 1,139 ms against 1,092 to 1,232). In the first round the new burst looked a quarter dearer; measured again it was not.
+- **Burst and lift:** no dearer than on main or than the picture before it (burst measured 8 times on each: 1,028 to 1,139 ms new, 1,051 to 1,232 on main). In the first round the new burst looked a quarter dearer; measured again it was not.
 - **Not shown:** that the Inverters are the owner's stutter. These are steady costs of a picture, not hitches; the owner's recording says more.
+
+## 4. Two and four views (page of a00134019, main merged in)
+
+![Two views, High](two-views.jpg)
+
+![Four views](four-views.jpg)
+
+The seats' own cameras and guns. The first player laid it and stands outside the square; the second stands in it, with four players the fourth too (the other side's). Seen and read from the match:
+- Every view draws the armed stones, the square and the lifted bodies; both lifted seats rise to 4.0 m and come down; the watchers stay on the ground.
+- **The lifted seat's own view stays level:** no roll, no turn. Its tilt: the fourth player's not at all; the second's moved by up to 0.4 degrees while rising, and the third's, who stood on the ground, by as much. So it isn't the lift; probably the controller's aim help, not looked into.
+- From 10 m, in half a screen, an armed one is a few stones on the path: that is the look the owner chose.
+
+## 5. Main merged in (`wip/inverter-2` a00134019, main d9d3b17a5 with GPU-TIMES and TREE-LIGHT)
+
+No conflict; the look is still a commit of its own (cbe34b29d). The 28 test files that name the Inverter or stand beside it: 459 of 459 pass; types clean. Flows on the joined page: `flashing6` 33 of 33, `arsenal` 31 of 31.
