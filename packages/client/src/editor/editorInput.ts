@@ -87,6 +87,8 @@ export class EditorInput {
         return this.app.hover.updateHover();
       case 'dressroom':
         return this.app.dress.clearAtHover();
+      case 'breakwalls':
+        return this.app.breakWalls.click('off');
       case 'terrain':
         return this.app.toast('Terrain: Shift-drag does the opposite (lower, or raise)');
       case 'build':
@@ -528,6 +530,7 @@ export class EditorInput {
         canvas().setPointerCapture(e.pointerId);
         return this.app.dress.pointerDown();
       }
+      if (this.app.tool.kind === 'breakwalls') return this.app.breakWalls.click();
       if (this.app.tool.kind === 'note') return this.app.notes.place(this.app.hoverPoint);
       if (this.app.tool.kind === 'bothint') return this.app.hints.place(this.app.placing.hintPointAtHover());
       if (this.app.tool.kind !== 'select') return this.app.placing.placeAtHover();

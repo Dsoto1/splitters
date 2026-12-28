@@ -327,8 +327,8 @@ export class MapActions {
     this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
   }
 
-  /** The inspector's Breakable walls for these tiles and set pieces: every wall of them breakable, or (`null`) solid again. */
-  breakWalls(ids: readonly string[], value: { health?: number; shots?: boolean } | null): void {
+  /** The inspector's Breakable walls for these tiles and set pieces: every wall of them breakable, only their `sides`, or (`null`) solid again. */
+  breakWalls(ids: readonly string[], value: { sides?: string[]; health?: number; shots?: boolean } | null): void {
     const tiles = ids.filter((id) => this.doc.classicStructure.tiles.some((t) => t.id === id));
     const pieces = ids.filter((id) => this.doc.setPieces?.some((p) => p.id === id));
     if (tiles.length + pieces.length < ids.length) throw new Error('breakable walls are for tiles and set pieces');
@@ -988,7 +988,7 @@ export class MapActions {
       case 'breakwalls': {
         const ids = targets();
         if (!ids.length) throw new Error('breakwalls: no tile or set piece');
-        this.breakWalls(ids, s.off ? null : { ...(s.health !== undefined ? { health: Number(s.health) } : {}), ...(s.shots ? { shots: true } : {}) });
+        this.breakWalls(ids, s.off ? null : { ...(Array.isArray(s.sides) ? { sides: s.sides.map(String) } : {}), ...(s.health !== undefined ? { health: Number(s.health) } : {}), ...(s.shots ? { shots: true } : {}) });
         return `${ids.join(', ')}: walls ${s.off ? 'solid' : 'breakable'}`;
       }
       case 'role': {

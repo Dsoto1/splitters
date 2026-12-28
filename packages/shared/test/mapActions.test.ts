@@ -879,6 +879,8 @@ describe('MapActions: bot hints (the Bot hints tool, Y)', () => {
     expect(now()).toEqual({ health: 400, shots: true });
     expect(maker.step({ op: 'breakwalls', find: bay, off: true })).toContain('walls solid');
     expect(now()).toBeUndefined();
+    maker.step({ op: 'breakwalls', find: bay, sides: ['0,0,0:S'] });
+    expect(now()).toEqual({ sides: ['0,0,0:S'] });
     const tile = maker.doc.classicStructure.tiles[0]!.id;
     maker.step({ op: 'breakwalls', id: tile });
     expect(maker.doc.classicStructure.tiles[0]!.breakWalls).toEqual({});

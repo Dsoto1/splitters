@@ -3315,6 +3315,44 @@ async function editorLayoutChecks(browser) {
   await frames(page, 2);
   const marksGone = await page.evaluate(() => window.__editor.view.breakMarks.count);
   check(marked.count > 0 && marked.on.length === 2 && marked.on.every(Boolean) && marksOff.on.every((v) => !v) && marksOff.aria === 'false' && marksPhoto.every((v) => !v) && marksBack.every(Boolean) && marksGone === 0, `View → Breakable walls marks the walls that break, off hides it, photo mode hides it, undo clears it (${JSON.stringify({ marked, marksOff, marksPhoto, marksBack, marksGone })})`);
+  // Single walls of a set piece (NEXT-FORMAT 1; the owner, 2026-11-29: "select only one wall on set pieces"): a classroom
+  // picked by its id (as from the outliner), Choose walls on its card, a click on a window of its outer wall marks that
+  // wall alone, a tap takes it off again, each one undo step; the card counts them against the map's 64.
+  await page.evaluate(() => {
+    const e = window.__editor;
+    e.run('Place a classroom', { kind: 'addSetPieces', setPieces: [{ id: 'e2e_class', piece: 'setpiece.classroom_bay', x: 30, y: 30, z: 0, rotation: 0, mirror: false }] });
+    e.setSelection({ tiles: [], entities: [], setPieces: ['e2e_class'] });
+    e.view.yaw = 0;
+    e.view.pitch = -0.2;
+    e.view.applyCamera();
+    e.view.camera.position.set(240.8, 4, 222);
+  });
+  await frames(page, 3);
+  await page.click('#ed-break-choose');
+  await frames(page, 2);
+  const pane = await drawnPlace(page, 240.8, 2, 236.2);
+  const wallsNow = () => page.evaluate(() => ({ on: window.__editor.doc.setPieces.find((p) => p.id === 'e2e_class')?.breakWalls ?? null, says: document.getElementById('ed-break-count')?.textContent ?? '', tool: window.__editor.tool.kind, line: document.getElementById('ed-target').textContent }));
+  await page.mouse.move(pane.x, pane.y);
+  await frames(page, 2);
+  const pointed = await wallsNow();
+  await page.mouse.click(pane.x, pane.y);
+  await frames(page, 2);
+  const chosen = await wallsNow();
+  // (A finger: the same pointer events, from a touch.)
+  await page.evaluate(([x, y]) => {
+    const canvas = document.getElementById('view');
+    for (const type of ['pointerdown', 'pointerup']) canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerdown' ? 1 : 0, clientX: x, clientY: y }));
+  }, [pane.x, pane.y]);
+  await frames(page, 2);
+  const tapped = await wallsNow();
+  await page.keyboard.press('Control+KeyZ');
+  await frames(page, 2);
+  const undone = await wallsNow();
+  await page.keyboard.press('Escape');
+  await frames(page, 1);
+  const put = await wallsNow();
+  check(pointed.on === null && pointed.tool === 'breakwalls' && /South wall . Classroom Bay . solid/.test(pointed.line) && JSON.stringify(chosen.on) === '{"sides":["0,0,0:S"]}' && /^1 chosen wall here . 1 of the 64/.test(chosen.says) && tapped.on === null && JSON.stringify(undone.on) === '{"sides":["0,0,0:S"]}' && put.tool === 'select', `one wall of a set piece is marked by a click on its window, taken off by a tap, back by undo (${JSON.stringify({ pointed, chosen, tapped: tapped.on, undone: undone.on, put: put.tool })})`);
+  await page.evaluate(() => { const e = window.__editor; e.run('Remove the classroom', { kind: 'removeSetPieces', setPieces: e.doc.setPieces.filter((p) => p.id === 'e2e_class') }); });
   // (The reloads above started a fresh map: its own spawn.)
   const spawnNow = await page.evaluate(() => window.__editor.doc.entities.find((e) => e.kind === 'spawn')?.id);
   await viewItem(page, 'ed-layer-spawn');
@@ -3340,7 +3378,7 @@ async function editorLayoutChecks(browser) {
     environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     // (Test left the workspace bar, MapMaker 2a: Measure is on Build's and Gameplay's bars, Notes on Gameplay's, Bot test and Plan in View and the ⋯ menu.)
   };
-  const everyTool = ['select', 'place', 'erase', 'paint', 'style', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-room', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
+  const everyTool = ['select', 'place', 'erase', 'paint', 'style', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-room', 'break-walls', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
   const menus = {};
   await page.keyboard.press('KeyV');
