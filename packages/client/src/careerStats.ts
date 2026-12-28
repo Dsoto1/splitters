@@ -2,7 +2,7 @@ import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, 
 import { testMode } from './testMode.ts';
 import { myStoryProgress, sendStory, setStorySender, syncStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
-import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
+import { myOptics, onOpticsChange, PICKS_SENT, picksToSend, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
 import { syncGuests } from './couchGuests.ts';
 import { cachedProfile, call, loadProfile, refreshProfile, saveProfile, setCachedCareer } from './profile.ts';
@@ -540,19 +540,40 @@ export async function syncCareer(): Promise<void> {
 /**
  * Optic picks on the account (owner, 2026-11-22, "3a"): signed in, your account's picks are yours in this browser; an
  * account with none takes this browser's. Every change after that is saved on the account too (an older hub keeps
- * them in the browser only).
+ * them in the browser only). The account takes 64 (opticPrefs.ts PICKS_SENT); what it has no room for is kept here for
+ * that account and laid under its list at the next sign-in.
  */
 export function syncOptics(): void {
   const who = currentAccount();
   const p = who ? cachedProfile() : null;
   if (!p) return;
-  if (Object.keys(p.optics).length) replaceMyOptics(p.optics, true);
-  else if (Object.keys(myOptics()).length) void saveProfile({ optics: myOptics() }).catch(() => undefined);
+  if (Object.keys(p.optics).length) {
+    const rest = read(PICKS_REST_KEY);
+    // (No record yet: a browser from before. A list longer than 64 there is one the account kept refusing: none of it goes.)
+    const mine = rest === null ? (Object.keys(myOptics()).length > PICKS_SENT ? myOptics() : {}) : (restOf(rest)[who!.sub] ?? {});
+    replaceMyOptics({ ...mine, ...p.optics }, true);
+    if (rest === null) keepRest(who!.sub, myOptics());
+  } else if (Object.keys(myOptics()).length) saveOptics(who!.sub, myOptics());
   stopOpticSave ??= onOpticsChange((op) => {
-    if (currentAccount()) void saveProfile({ optics: { ...op } }).catch(() => undefined);
+    const sub = currentAccount()?.sub;
+    if (sub) saveOptics(sub, op);
   });
 }
 let stopOpticSave: (() => void) | null = null;
+
+/** The picks each account has no room for, by account: { <account>: { <pick>: <kind> } }. */
+const PICKS_REST_KEY = 'tiletrigger.optics.rest';
+const restOf = (v: unknown): Record<string, Record<string, string>> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, Record<string, string>>) : {});
+function keepRest(sub: string, op: Readonly<Record<string, string>>): void {
+  const sent = picksToSend(op);
+  const rest = Object.fromEntries(Object.entries(op).filter(([k]) => !(k in sent)));
+  const { [sub]: _, ...others } = restOf(read(PICKS_REST_KEY));
+  write(PICKS_REST_KEY, Object.keys(rest).length ? { ...others, [sub]: rest } : others);
+}
+function saveOptics(sub: string, op: Readonly<Record<string, string>>): void {
+  keepRest(sub, op);
+  void saveProfile({ optics: picksToSend(op) }).catch(() => undefined);
+}
 
 /**
  * Key bindings on the account (owner, 2026-11-23: "saved with the profile"), as optic picks are: signed in, your

@@ -17,8 +17,8 @@ export type OpticChoices = Readonly<Record<string, string>>;
  * The same list also carries the player's attachment picks (sim/attachments.ts): `<weapon id>-<slot code>` → kind.
  */
 
-/** Most entries a choice list may hold (more than there are guns with a choice). */
-export const OPTIC_CHOICES_MAX = 64;
+/** Most entries read of a choice list (sights and attachments: 78 are possible; what comes over the line holds at most 64, net/clientMessages.ts opticShape). */
+export const OPTIC_CHOICES_MAX = 256;
 
 /**
  * A choice list from anywhere (a client's message, this browser's storage), made valid: only guns that have that
