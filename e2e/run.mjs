@@ -1197,6 +1197,54 @@ async function mapmakerRecoveryFlow(browser) {
   await fileItem(page, 'ed-open');
   const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
   check(lib.some((t) => t.startsWith('Kept map')) && lib.some((t) => t.startsWith('Same id import copy')) && lib.some((t) => t.startsWith('Unsaved draft (Unsaved work,')), `Open… lists the saved map as it was, the copy and the draft (${lib.slice(0, 4).join(' / ')})`);
+  await page.keyboard.press('Escape');
+
+  // Quit to the menu: the map that was open goes (EditorApp.leave), and MapMaker opens on a blank one again. A big map
+  // left like this stayed in memory behind every later match.
+  const big = JSON.parse(readFileSync(new URL('../maps/sandgate.json', import.meta.url), 'utf8'));
+  const openBig = async () => {
+    await page.setInputFiles('#ed-import-file', { name: 'big.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...big, metadata: { ...big.metadata, id: 'map_e2e_big', name: 'Big import' } })) });
+    await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Big import', null, { timeout: T(20000) });
+  };
+  await openBig();
+  // (Its models in: their pictures are what fills a phone.)
+  await page.waitForFunction(() => window.__editor.view.models.containers.size >= 20 && window.__editor.view.scene.textures.length >= 30 && window.__editor.view.scene.meshes.length > 250, null, { timeout: T(30000) });
+  // What is drawn with a material or a picture that is gone: none, now or on the way back in.
+  // (A pickup wears the material of its model's file, which stands in no list of the scene's.)
+  const stale = () => page.evaluate(async () => {
+    const { scene, models } = window.__editor.view, files = await Promise.all([...models.containers.values()].map((p) => p.catch(() => null)));
+    const mats = new Set([...scene.materials, ...scene.multiMaterials, ...files.flatMap((c) => c?.materials ?? [])]), pictures = new Set([...scene.textures, ...files.flatMap((c) => c?.textures ?? [])]);
+    return scene.meshes.filter((m) => m.isEnabled() && m.material && (!mats.has(m.material) || m.material.getActiveTextures().some((x) => x.getScene() === scene && !pictures.has(x)))).map((m) => m.name);
+  });
+  const shown = await page.evaluate(() => {
+    const ed = window.__editor;
+    window.__leftMap = new WeakRef(ed.doc);
+    return { meshes: ed.view.scene.meshes.length, textures: ed.view.scene.textures.length, models: ed.view.models.containers.size };
+  });
+  const staleBefore = await stale();
+  await page.click('#ed-home');
+  await page.click('#ed-quit-discard', { timeout: T(3000) }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(20000) });
+  const cdp = await context.newCDPSession(page);
+  // (Pictures that stay: the sky's, the ground's, the icons, and the bark and rock every plant wears.)
+  let left = null;
+  for (let k = 0; k < 20 && left?.map !== false; k++) {
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    await cdp.send('HeapProfiler.collectGarbage');
+    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, textures: window.__editor.view.scene.textures.length, models: window.__editor.view.models.containers.size, signs: window.__editor.view.scene.textures.filter((t) => /^ed_site_/.test(t.name)).length, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
+  }
+  check(!left.map && left.meshes < shown.meshes / 4 && left.textures < shown.textures * 0.65 && !left.models && !left.signs && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory, its models and pictures too (${JSON.stringify(shown)}, now ${JSON.stringify(left)})`);
+  check(await page.evaluate(() => !sessionStorage.getItem('tiletrigger.editorResume')), 'and a reload from the menu opens the menu, not MapMaker');
+  await page.evaluate(() => window.__front.hooks.openEditor());
+  await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(20000) });
+  const back = await doc();
+  check(back.metadata.name === 'Untitled Map' && back.entities.length < 10, `MapMaker opens on a blank map again (${back.metadata.name}, ${back.entities.length} things)`);
+  // The same map once more: every model and picture comes in again.
+  await openBig();
+  await page.waitForFunction((was) => { const v = window.__editor.view; return v.models.containers.size >= was.models && v.scene.textures.length >= was.textures && v.scene.meshes.length >= was.meshes; }, shown, { timeout: T(30000) }).catch(() => {});
+  const again = await page.evaluate(() => { const v = window.__editor.view; return { meshes: v.scene.meshes.length, textures: v.scene.textures.length, models: v.models.containers.size }; });
+  const staleAfter = await stale();
+  check(again.meshes >= shown.meshes && again.textures >= shown.textures && again.models >= shown.models && !staleBefore.length && !staleAfter.length, `the same map opened again shows all of it (${JSON.stringify(again)}; drawn with something that is gone: ${staleBefore.length} before, ${staleAfter.length} now ${staleAfter.slice(0, 3)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -3992,6 +4040,145 @@ async function editorpiecesFlow(browser) {
   await editorGroundChecks(browser);
   await editorMeasureChecks(browser);
   await editorAddRuleChecks(browser);
+  await editorPropGroupChecks(browser);
+}
+
+/**
+ * Prop groups (docs/MAPMAKER_BLOCKS.md section 2, landing 6), with the mouse in the house a new map starts with: a
+ * shipped group at a wall and in a corner, one undo step each; a click under the roof picks it; Save as prop group…, the
+ * page opened again, and it is put down once more; a file and a kept group that name what the game hasn't got; and
+ * "Stand against walls" for a prop on its own, off until ticked. Pictures with E2E_SHOTS (`editorpieces-groups-*`).
+ */
+async function editorPropGroupChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorpieces-groups-${name}.png` }).catch(() => {}) : Promise.resolve());
+  /** MapMaker open on a new map with its house (8 m, its walls' inner faces 3.5 m out, posts at 3.4), seen from over the south wall; Dress open. */
+  const open = async () => {
+    await page.goto(`${CLIENT}/?mode=editor&test=1`);
+    await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+    await newMap(page, 0, { start: 'room' });
+    await page.click('#ed-modes [data-ws="props"]');
+    await page.evaluate(() => {
+      const v = window.__editor.view;
+      v.yaw = 0;
+      v.pitch = -1.0;
+      v.applyCamera();
+      v.camera.position.set(0, 13, -7.5);
+    });
+    await frames(page, 4);
+  };
+  const openGroup = async (id) => {
+    if (!(await page.evaluate((id) => document.querySelector(`#ed-props [data-group="${id}"]`).classList.contains('open'), id))) await page.click(`#ed-props [data-group="${id}"] .ed-group-head`);
+  };
+  const point = async (x, y, z, click = false) => {
+    const s = await page.evaluate((q) => window.__editor.view.projectInView({ x: q[0], y: q[1], z: q[2] }), [x, y, z]);
+    await page.mouse.move(s.x, s.y);
+    await frames(page, 3);
+    if (click) {
+      await page.mouse.click(s.x, s.y);
+      await frames(page, 4);
+    }
+  };
+  const says = () => page.evaluate(() => document.getElementById('ed-target').textContent);
+  const toast = () => page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  const now = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return { props: ed.doc.entities.filter((e) => e.kind === 'prop').map((e) => ({ id: e.id, model: e.model, at: e.position, yaw: e.yaw })), groups: (ed.doc.groups ?? []).map((g) => ({ name: g.name, members: g.members })), pieces: (ed.doc.setPieces ?? []).length, undo: ed.history.undoStack.length, label: ed.history.undoLabel };
+  });
+
+  await open();
+  const cards = await page.evaluate(() => ({ shipped: [...document.querySelectorAll('#ed-pg-shipped [data-tool]')].map((b) => b.dataset.tool), inPieces: document.querySelectorAll('#ed-setpieces [data-tool*="group_"]').length, walls: document.getElementById('ed-prop-walls').checked }));
+  check(cards.shipped.length >= 7 && cards.inPieces === 0 && !cards.walls, `Dress → Props has the prop groups we ship, the Set pieces tab none of them; "Stand against walls" is off (${JSON.stringify(cards)})`);
+
+  // At the north wall, then in the corner beside it: each one undo step.
+  await openGroup('propgroups:shipped');
+  const row = '#ed-pg-shipped [data-tool="propgroup:setpiece.group_sink_row"]';
+  const cardAt = () => page.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top), row);
+  const [rest, start] = [await cardAt(), await now()];
+  await page.click(row);
+  await frames(page, 2);
+  const taken = await cardAt();
+  await point(0.6, 1.5, 3.5);
+  const wallSays = await says();
+  await shot('wall');
+  await point(0.6, 1.5, 3.5, true);
+  const wall = await now();
+  const backs = (props) => props.map((p) => 3.5 - (p.at[2] + 0.326));
+  check(taken === rest && wallSays === 'Sink row · 2 things · against the north wall', `the card stays where it is as it is picked, and the status line says where the group stands (${rest} → ${taken} px; ${wallSays})`);
+  check(wall.props.length === 2 && wall.pieces === start.pieces && wall.undo === start.undo + 1 && wall.label === 'Place Sink row' && wall.groups.length === 1 && wall.groups[0].name === 'Sink row' && wall.groups[0].members.join() === wall.props.map((p) => p.id).join() && backs(wall.props).every((b) => b > 0 && b < 0.01) && wall.props.every((p) => Math.abs(Math.abs(p.yaw) - Math.PI) < 0.01), `a click puts two ordinary props in a group named Sink row, their backs flat at the wall, one undo step (${JSON.stringify(wall)}; off the wall ${backs(wall.props).map((b) => b.toFixed(3)).join()})`);
+  await page.keyboard.press('Control+z');
+  await frames(page, 3);
+  const undone = await now();
+  await page.keyboard.press('Control+y');
+  await frames(page, 3);
+  check(undone.props.length === 0 && undone.groups.length === 0 && (await now()).props.length === 2, `one undo takes the whole group back, one redo brings it again (${JSON.stringify(undone)})`);
+  await point(-3.0, 0, 3.0);
+  const cornerSays = await says();
+  await point(-3.0, 0, 3.0, true);
+  const corner = await now();
+  const inCorner = corner.props.slice(2);
+  const west = Math.min(...inCorner.map((p) => p.at[0])) - (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.326 : 0.475);
+  const north = Math.max(...inCorner.map((p) => p.at[2])) + (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.475 : 0.326);
+  check(cornerSays === 'Sink row · 2 things · in the north-west corner' && inCorner.length === 2 && corner.undo === wall.undo + 1 && west > -3.51 && west < -3.38 && north < 3.51 && north > 3.38, `in the corner it touches both walls and goes into neither (${cornerSays}; its west side at ${west.toFixed(3)}, its north side at ${north.toFixed(3)})`);
+
+  // A click in the room reaches it, though the house has a roof: the whole group picked.
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await point(wall.props[0].at[0], 0.8, wall.props[0].at[2], true);
+  const picked = await page.evaluate(() => window.__editor.selection);
+  check(picked.entities.length === 2 && picked.entities.every((id) => wall.props.some((p) => p.id === id)) && !picked.setPieces?.length, `a click under the roof picks the group, not the house round it (${JSON.stringify(picked)})`);
+
+  // Save it, open the page again, put it down on another map.
+  await page.click('#ed-save-propgroup');
+  await page.waitForFunction(() => document.getElementById('ed-pg-save-dialog').open, null, { timeout: T(5000) });
+  const dialog = await page.evaluate(() => ({ name: document.getElementById('ed-pg-save-name').value, says: document.getElementById('ed-pg-save-summary').textContent, drawn: document.querySelectorAll('#ed-pg-save-plan polygon').length, why: document.getElementById('ed-pg-save-why').textContent }));
+  await shot('save');
+  await page.fill('#ed-pg-save-name', 'Our sinks');
+  await page.click('#ed-pg-save-ok');
+  await frames(page, 4);
+  check(dialog.name === 'Sink row' && /^2 things · 2\.\d m wide, 0\.7 m deep$/.test(dialog.says) && dialog.drawn === 2 && !dialog.why && /Saved "Our sinks"/.test(await toast()), `Save as prop group… draws the group from above with its back at the wall it stands at (${JSON.stringify(dialog)}; ${await toast()})`);
+  // (Beside it, one kept by a game that knew more: what a page finds that is older than its library.)
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('cs.setpieces'));
+    const def = structuredClone(list[0].def);
+    localStorage.setItem('cs.setpieces', JSON.stringify([...list, { savedAt: list[0].savedAt, def: { ...def, id: 'local.odd_chairs', displayName: 'Odd chairs', parts: def.parts.map((p) => ({ ...p, model: 'prop.never_made' })) } }]));
+  });
+  await open();
+  await openGroup('propgroups:mine');
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.our_sinks"]');
+  await point(3.4, 1.3, 0.5, true);
+  const again = await now();
+  check(again.props.length === 2 && again.groups[0]?.name === 'Our sinks' && again.props.every((p) => p.model === 'kit.cabinet.sink_mirror' && Math.abs(p.at[0] - 3.169) < 0.01 && Math.abs(p.yaw + Math.PI / 2) < 0.01), `after the page is opened again it is put down at another wall of another map (${JSON.stringify(again)})`);
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.odd_chairs"]');
+  await point(-3.4, 1.3, 0.5, true);
+  const odd = { toast: await toast(), after: await now() };
+  check(/doesn’t have prop\.never_made/.test(odd.toast) && odd.after.props.length === 2 && odd.after.undo === again.undo, `a kept group that names a prop the game hasn't got is refused by name, the map as it was (${odd.toast})`);
+  const fileOf = (id, name, model) => ({ id: `local.${id}`, displayName: name, family: 'groups', category: 'Mine', footprint: { cells: [[0, 0]], levels: [0, 0] }, parts: [-0.5, 0.5].map((x) => ({ kind: 'prop', model, position: [x, 0, 0], yaw: 0 })) });
+  await page.setInputFiles('#ed-sp-import-file', { name: 'groups.setpiece.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([fileOf('two_chairs', 'Two chairs', 'kit.seat.chair'), fileOf('odd_ones', 'Odd ones', 'prop.never_made')])) });
+  await page.waitForFunction(() => /Import/.test(document.getElementById('ed-toast')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+  const brought = { toast: await toast(), cards: await page.evaluate(() => [...document.querySelectorAll('#ed-pg-mine [data-tool]')].map((b) => b.dataset.tool)) };
+  check(brought.toast.startsWith('Imported 1 of 2 prop groups into My prop groups (Odd ones: this version of the game doesn’t have prop.never_made)') && brought.cards.includes('propgroup:local.two_chairs') && !brought.cards.includes('propgroup:local.odd_ones'), `a file of two groups: the one the game knows comes in, the other is named and left out (${JSON.stringify(brought)})`);
+
+  // A prop on its own: where the pointer is, as before; with the tick, its back to the wall.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.bookcase.tall' }));
+  await frames(page, 2);
+  await point(-3.4, 1.3, -1.5, true);
+  const loose = (await now()).props.at(-1);
+  await page.keyboard.press('Control+z');
+  await page.check('#ed-prop-walls');
+  await point(-3.4, 1.3, -1.5);
+  const propSays = await says();
+  await point(-3.4, 1.3, -1.5, true);
+  const stood = (await now()).props.at(-1);
+  await shot('prop');
+  check(loose.yaw === 0 && Math.abs(stood.yaw - Math.PI / 2) < 0.01 && Math.abs(stood.at[0] + 3.5 - 0.284) < 0.01 && propSays === 'Bookcase · against the west wall', `a bookcase stands as it always did until "Stand against walls" is ticked, then with its back flat at the wall (${JSON.stringify({ loose, stood })}; ${propSays})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
@@ -5452,6 +5639,53 @@ async function editordressFlow(browser) {
   });
   const cmats = await storeyMats(copy.last);
   check(copy.n === 2 && copy.pieces.every((p) => p === 'local.storey_mix') && cmats[1]?.includes(frontier) && cmats[0]?.includes('core.pbr_castle_stone') && (await page.evaluate((id) => window.__editor.viewDoc.entities.some((e) => e.id.startsWith(`sp_${id}_`) && e.tint === '#aa2233'), copy.last)), `the placed copy stands in its styles: Medieval stone below, Frontier Dust above, its painted wall (${JSON.stringify({ copy, cmats })})`);
+  // ---- Change style on the linked copy (docs/MAPMAKER_BLOCKS.md 1.2): it asks, and Only this copy leaves the first one as
+  // it is; a style for all copies leaves the one with its own look, and says so, with Clear overrides too.
+  {
+    const [one, two] = [hid, copy.last];
+    const packs = () => page.evaluate((ids) => ids.map((id) => window.__editor.placementOf(id)?.pack ?? null), [one, two]);
+    const style = () => page.evaluate((id) => window.__editor.pieceDef(window.__editor.placementOf(id).piece).building.style ?? null, one);
+    const dress = async (id, style_) => {
+      await page.evaluate((s) => window.__editor.styles.styleTool(s), style_);
+      const spot = await page.evaluate((x) => window.__editor.placementOf(x), id);
+      const [x, z] = [spot.x * 8 + (spot.bay?.[0] ?? 0) * 4, spot.y * 8 + (spot.bay?.[1] ?? 0) * 4];
+      await look([x, 40, z - 24], [x, 0, z]);
+      const s = await at(x - 2, 0, z - 2);
+      await pointAt([x - 2, 0, z - 2], s);
+      const says = await status();
+      await page.mouse.click(s.x, s.y);
+      await settle();
+      return { says, asks: await page.evaluate(() => !!document.getElementById('ed-copies-ask')) };
+    };
+    const mats1 = JSON.stringify(await storeyMats(one));
+    // (A storey's own style is all copies' or nobody's: Only this copy is greyed, and Esc changes nothing.)
+    const upper = await dress(two, 'collegiate');
+    const greyed = await page.evaluate(() => ({ one: document.getElementById('ed-ask-one')?.disabled ?? null, why: document.getElementById('ed-ask-why')?.textContent ?? '' }));
+    await page.keyboard.press('Escape');
+    await settle();
+    check(upper.asks && greyed.one === true && /Make unique/.test(greyed.why) && (await packs()).join() === ',' && JSON.stringify(await storeyMats(one)) === mats1, `Change style on a linked copy's storey: all copies or Make unique (${JSON.stringify({ upper, greyed })})`);
+    await page.evaluate(() => window.__editor.showPane('paint'));
+    await page.selectOption('#ed-style-scope', 'copy');
+    const first = await dress(two, 'collegiate');
+    check(first.asks && /The click asks/.test(first.says) && (await packs()).join() === ',', `Change style on a linked copy asks whom it is for (${JSON.stringify(first)})`);
+    await shot('one-copy-asked');
+    await tap('#ed-ask-one');
+    await settle();
+    check((await packs()).join() === ',collegiate' && (await style()) === 'medieval' && JSON.stringify(await storeyMats(one)) === mats1, `Only this copy: it wears Collegiate Gothic, the other one what it wore (${JSON.stringify(await packs())})`);
+    await look([15, 26, -34], [15, 2, 4]);
+    await shot('one-copy-styled');
+    const shared = await dress(one, 'frontier');
+    await tap('#ed-ask-all');
+    await settle();
+    const says = await page.evaluate(() => ({ line: document.getElementById('ed-style-result')?.textContent ?? '', own: document.getElementById('ed-style-clear-own')?.textContent ?? '' }));
+    check(shared.asks && (await style()) === 'frontier' && (await packs()).join() === ',collegiate' && says.own === '1 copy keeps its own look · Clear overrides too', `a style for all copies leaves the one with its own, and says so (${JSON.stringify(says)})`);
+    await tap('#ed-style-clear-own');
+    await settle();
+    check((await packs()).join() === ',', `Clear overrides too: both wear the structure's (${JSON.stringify(await packs())})`);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Control+KeyZ');
+    await settle();
+    check((await packs()).join() === ',' && (await style()) === 'medieval' && JSON.stringify(await storeyMats(one)) === mats1, 'undone three times, both are as before');
+  }
   // ---- A style of your own (My styles) put on the upper storey in the designer: Save brings it onto the map; deleting
   // another set piece leaves it on; another map takes it with the structure. (All three lost it until 2026-12-22.)
   await page.evaluate(() => {
@@ -5859,6 +6093,7 @@ async function editorstructureFlow(browser) {
   await look([6, 16, -16], [6, 0, 4]);
   await settle();
   const w = await at(6, cs[0].datum, 0.4);
+  const w0 = { x: 6, z: 0 };
   await page.mouse.move(w.x, w.y);
   await settle();
   const r2 = await rev();
@@ -6108,8 +6343,9 @@ async function editorstructureFlow(browser) {
     });
   const before3 = await blocks();
   const lit1 = await page.evaluate(() => window.__editor.structOutlines.litCount);
-  // (This copy holds its east wall's paint by the part's number, as "Keep current look" leaves it: the designer takes it
-  // along, and after the Save every copy wears it on that wall. Until 2026-12-22 it ended on another part.)
+  // (This copy alone holds its east wall's paint, by the part's number as maps from before format 80 have it: that is its
+  // own (Only this copy), so the designer opens the structure without it, and after the Save this copy still wears it on the
+  // same wall, by the wall's address, and no other does. Until 2026-12-22 it ended on another part.)
   const KEPT = '#7a5c9e';
   await page.evaluate(
     ([id, tint]) => {
@@ -6127,7 +6363,7 @@ async function editorstructureFlow(browser) {
   const wearing = () => page.evaluate((tint) => window.__editor.viewDoc.entities.filter((e) => e.tint === tint && e.id.startsWith('sp_')).map((e) => e.id.replace(/^sp_|_\d+$/g, '')), KEPT);
   await tap('#ed-struct-designer');
   await settle();
-  check((await wearing()).length === 1, `the designer shows the look the copy holds by part number (${JSON.stringify(await wearing())})`);
+  check((await wearing()).length === 0, `the designer shows the structure, without what one copy alone is painted (${JSON.stringify(await wearing())})`);
   dz = await designing();
   sc = await scratch();
   check(dz.on && sc.pieces === 1 && storey(sc, 0)?.bays === 6 && storey(sc, -1)?.bays === 4, `Open in designer on a copy opens its structure (${JSON.stringify({ dz, st: sc.storeys })})`);
@@ -6184,10 +6420,10 @@ async function editorstructureFlow(browser) {
   const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
   check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.displayName === 'Gatehouse' && gdef.building.roof === 'gable' && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
   const worn = await wearing();
-  const byNumber = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => p.id));
+  const held3 = await page.evaluate(() => window.__editor.doc.setPieces.filter((p) => p.overrides?.paint).map((p) => [p.id, Object.keys(p.overrides.paint).join()]));
   check(
-    cs.slice(0, 3).every((c) => worn.filter((id) => id === c.id).length === 1) && !byNumber.length,
-    `after the Save each copy wears it on its own wall, held by the structure (${JSON.stringify({ worn, copies: cs.map((c) => c.id), byNumber })})`,
+    worn.join() === first && held3.length === 1 && held3[0][0] === first && /^0:wall:[^,]*,[^,]*$/.test(held3[0][1]),
+    `after the Save that copy alone wears it, on the same wall, by the wall's address (${JSON.stringify({ worn, copies: cs.map((c) => c.id), held3 })})`,
   );
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
   await look([4, 62, -46], [4, 0, 10]);
@@ -6277,6 +6513,102 @@ async function editorstructureFlow(browser) {
   await settle();
   cs = await copies();
   check(cs.every((c, i) => i > 2 || c.piece === shared) && !(await def(own)) && (await boxesNow()) === boxes0, `undone twice, all three are linked again (${JSON.stringify(cs.map((c) => c.piece))})`);
+
+  // ---- Only this copy (docs/MAPMAKER_BLOCKS.md 1.2): a window closed on one copy, then Reset. The wall's card, the question
+  // by the pointer, the answer that holds, what differs on the copy's card, the dots, its roof (all copies' or nobody's).
+  const asked = () =>
+    page.evaluate(() => {
+      const el = document.getElementById('ed-copies-ask');
+      const r = el?.getBoundingClientRect();
+      return el && { head: el.querySelector('.ed-copies-ask-head').textContent, offers: [...el.querySelectorAll('button')].filter((b) => !b.disabled).map((b) => b.textContent), why: document.getElementById('ed-ask-why')?.textContent ?? '', inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+    });
+  const copyCard = () =>
+    page.evaluate(() => ({ on: document.querySelector('.ed-copies-pair button.on')?.textContent ?? '', differs: document.getElementById('ed-copy-differs')?.textContent ?? '', rows: [...document.querySelectorAll('#ed-copy-list li')].map((li) => li.querySelector('span').textContent), tags: [...document.querySelectorAll('.ed-struct-tag')].map((t) => t.textContent.includes('●')), listed: [...document.querySelectorAll('#ed-struct-copies [data-copy]')].map((b) => b.textContent.includes('●')) }));
+  const othersNow = async () => JSON.stringify((await page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith('sp_') && !e.id.startsWith(`sp_${id}_`)), first)));
+  const builtAs = async (style) => {
+    const r = await rev();
+    await page.selectOption('#ed-wall-style', style);
+    await settle();
+    return (await rev()) !== r;
+  };
+  await page.keyboard.press('KeyV');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await look([w0.x, cs[0].datum + 5, w0.z - 13], [w0.x, cs[0].datum + 1, w0.z]);
+  await settle();
+  const sill = await at(w0.x, cs[0].datum + 0.45, w0.z);
+  await page.mouse.click(sill.x, sill.y);
+  await settle();
+  const where = await page.evaluate(() => ({ line: document.getElementById('ed-wall-where')?.textContent ?? '', style: document.getElementById('ed-wall-style')?.value ?? '' }));
+  check(/3 linked copies: the first change asks which/.test(where.line) && where.style === 'window', `a click on the window's wall shows its card, and that the first change asks (${JSON.stringify(where)})`);
+  const others0 = await othersNow();
+  const early = await builtAs('wall');
+  let question = await asked();
+  check(!early && question?.offers.join('|') === 'All 3 copies|Only this copy|Make unique' && question.inView, `Wall asks whom it is for, and changes nothing yet (${JSON.stringify(question)})`);
+  await shot('only-asked');
+  await page.click('#ed-ask-one');
+  await settle();
+  let one = await copyCard();
+  check(
+    (await othersNow()) === others0 && JSON.stringify(await def(shared)) === sharedDef && one.on === 'Only this copy' && /This copy differs: 1 wall, 1 part$/.test(one.differs) && one.rows.length === 2 && /^South wall.*: Wall \(the others: Window\)$/.test(one.rows[0]) && one.rows[1] === 'Parts: 1 painted',
+    `Only this copy: its window is a wall, the others stay as they are, and its card says so (${JSON.stringify(one)})`,
+  );
+  await frames(page, 4);
+  one = await copyCard();
+  check(one.tags.join() === 'true,false,false' && one.listed.join() === 'true,false,false', `a steady dot on its tag and in the list of copies (${JSON.stringify(one)})`);
+  await shot('only-one');
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('only-one-all');
+  const second = await builtAs('arch');
+  one = await copyCard();
+  check(second && !(await asked()) && (await othersNow()) === others0 && /Archway/.test(one.rows.join()), `the next change doesn't ask (${JSON.stringify(one.rows)})`);
+  await page.selectOption('#ed-bld-roof', 'hip');
+  await settle();
+  question = await asked();
+  check(question?.offers.join('|') === 'All 3 copies|Make unique' && /^This changes its shape/.test(question.why), `its roof is all copies' or nobody's: Only this copy is greyed, with the reason (${JSON.stringify(question)})`);
+  await shot('only-shape');
+  await page.keyboard.press('Escape');
+  await settle();
+  check(!(await asked()) && (await page.inputValue('#ed-bld-roof')) === 'gable' && JSON.stringify(await def(shared)) === sharedDef, `Esc calls it off, and the list shows the roof it has (${await page.inputValue('#ed-bld-roof')})`);
+  await page.click('#ed-copy-list li button');
+  await settle();
+  one = await copyCard();
+  check((await boxesNow()) === boxes0 && /This copy differs: 1 part$/.test(one.differs) && one.on === 'Only this copy', `Reset on the wall's line: the window is back, its paint stays its own (${JSON.stringify(one)})`);
+  await page.click('#ed-copy-reset');
+  await settle();
+  one = await copyCard();
+  check(!one.differs && !(await wearing()).length, `Reset copy: nothing differs any more (${JSON.stringify(one)})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await boxesNow()) === boxes0, 'one undo gives it back what it had of its own');
+
+  // ---- The Build tool on another copy: the click asks, and Esc builds nothing.
+  await tool('opening', { style: 'arch' });
+  await look([plain.x, cs[0].datum + 6, plain.z - 14], [plain.x, cs[0].datum + 1, plain.z]);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await settle();
+  const spot2 = await at(plain.x, cs[0].datum, plain.z + 0.4);
+  await page.mouse.move(spot2.x, spot2.y);
+  await settle();
+  const says = await status();
+  const r11 = await rev();
+  await page.mouse.click(spot2.x, spot2.y);
+  await settle();
+  question = await asked();
+  check(/3 linked copies: the click asks which to change/.test(says) && !!question && (await rev()) === r11, `an opening put into a linked copy asks at the click (${says}; ${JSON.stringify(question)})`);
+  check(await page.evaluate(() => getComputedStyle(document.getElementById('ed-tip')).display === 'none'), 'while it asks, the card at the pointer is out of the way');
+  await shot('only-build');
+  await page.keyboard.press('Escape');
+  await settle();
+  check(!(await asked()) && (await rev()) === r11 && (await page.evaluate(() => window.__editor.tool.kind)) === 'build', 'Esc calls the question off and leaves the tool in hand');
+  await page.mouse.click(spot2.x, spot2.y);
+  await settle();
+  await page.click('#ed-ask-one');
+  await settle();
+  const held = await page.evaluate((id) => window.__editor.placementOf(id).overrides ?? null, first);
+  check((await othersNow()) === others0 && Object.values(held?.edges?.['0'] ?? {}).join() === 'arch', `answered, the archway is on that copy alone (${JSON.stringify(held)})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await boxesNow()) === boxes0, 'one undo takes it back');
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
@@ -11233,12 +11565,13 @@ async function editorSetPieceChecks(browser) {
     return g && { ok: g.ok, reason: g.reason, blocked: g.blocked, at: [g.placement.x, g.placement.y, g.placement.z], rotation: g.placement.rotation, mirror: g.placement.mirror, pack: g.placement.pack ?? null, shown: !!node?.isEnabled() && meshes.length > 0, seeThrough: meshes.length > 0 && meshes.every((m) => m.visibility < 1 && !m.isPickable), tip: document.getElementById('ed-tip').className, tipText: document.getElementById('ed-tip').textContent };
   });
 
-  // The tab: every shipped piece, grouped by family, pictured from the set pieces' atlas; search finds them by name.
+  // The tab: every shipped piece but the prop groups, grouped by family, pictured from the set pieces' atlas; search finds them by name.
   await page.click('#ed-pal-tabs [data-pane="setpieces"]');
   await page.waitForFunction(() => document.querySelector('#ed-setpieces .thumb.atlas .spr'), null, { timeout: T(30000) }).catch(() => {});
   const tab = await page.evaluate(() => ({
     cards: document.querySelectorAll('#ed-setpieces .sp-btn[data-tool^="setpiece:setpiece."]').length,
-    shipped: window.__editor.setPieceLib.pieces.size,
+    // (The prop groups have their cards in Dress → Props: editorPropGroupChecks.)
+    shipped: [...window.__editor.setPieceLib.pieces.values()].filter((d) => d.family !== 'groups').length,
     groups: [...document.querySelectorAll('#ed-setpieces .ed-group .ttl')].map((t) => t.textContent),
     atlas: document.querySelector('#ed-setpieces .thumb.atlas')?.dataset.atlas,
   }));
@@ -11914,7 +12247,7 @@ async function offlineFlow(browser) {
   // at 10 to a row the drag-to-turn zone covered the 9th and 10th tiles; now it is the whole stage, and lies under the list).
   const charHits = async (size) => {
     await page.waitForFunction((s) => innerWidth === s.width && innerHeight === s.height, size, { timeout: T(5000) }).catch(() => {});
-    return page.evaluate(() => {
+    return page.evaluate((faces) => {
       const list = document.querySelector('.char-grid');
       // (From its top on: whole rows. A section's last one may hold fewer.)
       list.scrollTop = 0;
@@ -11925,16 +12258,23 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      // (The paintings' faces begin at 14 to 27% of the picture from its left, Pilot Ziggy's goggles first.)
-      const art = document.querySelector('.c-art').getBoundingClientRect();
-      const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
-      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
-    });
+      // How far the list reaches past where the painted face begins (px): the painting as the browser draws it, wherever the sheet puts it (everybody's: charSelectGrid.test.ts).
+      const paint = document.querySelector('.c-paint');
+      const box = paint.getBoundingClientRect();
+      const css = getComputedStyle(paint);
+      const px = (sum, whole) => [...sum.replace(/([+-]) /g, '$1').matchAll(/([+-]?[\d.]+)(%|px)/g)].reduce((all, [, n, unit]) => all + (unit === '%' ? (whole * n) / 100 : Number(n)), 0);
+      const width = px(css.backgroundSize.split(' ')[0], box.width);
+      const look = document.querySelector('.char-tile.previewing')?.dataset.look;
+      const over = Math.round(g.right - 4 - (box.left + px(css.backgroundPositionX, box.width - width) + (width * faces[look]) / 100));
+      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over, look };
+    }, faces);
   };
+  // (Where each painted face begins, in % across the painting.)
+  const faces = Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../content/character-art.json', import.meta.url), 'utf8')).looks).map(([look, art]) => [look, art.from]));
   const charsSize = page.viewportSize();
   const hitBad = [];
   const overFace = [];
-  const clear = (size, h) => h.over > 14 && overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
+  const clear = (size, h) => !(h.over < 0) && overFace.push(`${size.width}x${size.height}: ${h.over} px of ${h.look}'s`);
   // Halfway down it, the first portrait in view: in a window of another size (F11, a turned phone) other rows, and that one in view still.
   const halfway = () => page.evaluate(() => new Promise((done) => {
     const g = document.querySelector('.char-grid');
@@ -18104,7 +18444,7 @@ async function weaponsetsFlow(browser) {
   const lives = [await myKit(page2)];
   for (let i = 0; i < 5; i++) lives.push(await respawn(page2));
   const mains = await sim(page2, (m, _me, _a, mod) => mod.setMainGuns(m.weaponSet).map((w) => w.id));
-  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster', 'inverter'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)), `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (every kind in four lives: the Gravity Inverters joined Chaos, 2026-12-18) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
+  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)) && lives.filter((l) => l.grenade === 'inverter').length <= 1, `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (a sheep, a holy bomb and a cluster within four lives, the Gravity Inverter once in eight: owner, 2026-12-27) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
   check(new Set(lives.map((l) => l.held)).size >= 3, `the spawn gun changes from life to life (${lives.map((l) => l.held?.replace('core.', '')).join(', ')})`);
   if (shots) {
     // Your own oddball in the picture, with the pause menu (headless pages open it) out of the way: the page draws the
@@ -18965,11 +19305,11 @@ async function arsenalFlow(browser) {
     });
   }
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model with its ring.
-  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 2 }));
+  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model, its clods over it once armed.
+  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 1 }));
   await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
-  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_ring$/.test(m.name)), null, { timeout: T(8000) }).then(() => true, () => false);
-  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, with its ring');
+  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_chunks$/.test(m.name) && m.isEnabled()), null, { timeout: T(8000) }).then(() => true, () => false);
+  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, its clods up once armed');
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   // Broken as a round breaks it (popMine): left armed until its time ran out, it lifted the bot the pistol check below
   // stands 4 m out, right on it, on a slow page (the shot went over its head: "health lost 0", 2026-12-17).
@@ -23599,10 +23939,11 @@ const FLASHING_DAY = {
       },
       {
         // The Gravity Inverter (new kinds, group 1, 2026-12-15: docs/weapons/2026-12-14-group1-plan.md, section 4): a
-        // bot 3 m ahead standing on one as it arms, by day: its amber ring easing in, then the lift (a soft ring over
-        // the ground, a faint amber column round the bot floating up 4 m and down). Steady and dim: nothing flashes.
+        // bot 3 m ahead standing on one as it arms, by day: its burst (a soft amber ring over the ground to 4 m, you inside
+        // it, small stones up and down) and the lift (a faint amber column round the bot rolling up 4 m and down). Steady
+        // and dim: nothing flashes.
         name: 'inverter',
-        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its ring easing in, the lift: a soft ring, a faint amber column round the bot floating up and down)',
+        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its burst: a soft square out to 8 x 8 m and small stones; the lift: a faint amber column round the bot floating up and down)',
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: 0.15 },
@@ -23612,6 +23953,9 @@ const FLASHING_DAY = {
             page,
             (m, me, spec) => {
               const bot = m.combatants().find((c) => c.bot);
+              // (The recording before lifted it too: it may be lifted again at once.)
+              bot.lifted = bot.liftFrom = undefined;
+              bot.shieldUntil = 0;
               // Planted under the bot, arming a quarter second in (Match.stepProjectiles lifts it then).
               m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
             },

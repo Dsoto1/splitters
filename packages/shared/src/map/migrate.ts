@@ -1,4 +1,7 @@
-import { LEGACY_MAP_FORMAT, MAP_FORMAT, MAP_FORMAT_VERSION, type MapDocument } from './schema.ts';
+import { LEGACY_MAP_FORMAT, MAP_FORMAT, MAP_FORMAT_VERSION, SetPieceDefinition, SetPiecePlacement, type MapDocument } from './schema.ts';
+import { pieceAsItStands } from '../editor/buildingJoins.ts';
+import { thingParts } from '../editor/building.ts';
+import { setPiecePartId, setPieceThingId } from './setPieces.ts';
 import { mapContentHash, releaseCurrent } from './identity.ts';
 import { DEFAULT_GROUND_THEME, TERRAIN_MATERIALS, TERRAIN_SURFACES } from './terrain.ts';
 import { GROUND_THEMES } from './materials.ts';
@@ -265,7 +268,66 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // as is (absent: none); the bump is so an older build refuses a map rather than play its rivers still, and their
   // waterfalls as slopes.
   [78, (doc) => ({ ...doc })],
+  // v79 -> v80: what one copy of a structure may have of its own (docs/MAPMAKER_BLOCKS.md 1.3), and before that fixed names
+  // for a structure's own props and lights: thingNamesV80.
+  [79, thingNamesV80],
 ]);
+
+/**
+ * v79 -> v80: a structure's own props and lights go by numbers of their own (editor/building.ts thingNumbers: their place in
+ * its list) instead of their place among a copy's parts, which moves with every wall the copy has or leaves to a neighbour.
+ * What said the old number says the new one: a rule, an order or a mover that names one by `sp_<copy>_<part>`, the part
+ * left out of a copy (`overrides.hide`), or of the whole structure (`building.hide`, by its place from 0). Nothing else
+ * changes, and nothing at all in a map whose structures have none: its release stamp still describes it.
+ */
+export function thingNamesV80(doc: Record<string, unknown>): Record<string, unknown> {
+  type Raw = Record<string, unknown>;
+  const list = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter((x): x is Raw => !!x && typeof x === 'object') : []);
+  if (!list(doc.setPieceDefs).some((d) => (d.building as { things?: unknown[] } | undefined)?.things?.length)) return { ...doc };
+  // The structure's own list first: `0:thing:0`, `0:thing:0#1`… (the first, the second…) to their numbers.
+  const address = (at: unknown) => (typeof at === 'string' ? at.replace(/^0:thing:0(?:#(\d+))?$/, (_, n?: string) => `0:thing:${Number(n ?? 0) + 1}`) : at);
+  const defs = (doc.setPieceDefs as unknown[]).map((d) => {
+    const b = (d as { building?: Raw } | null)?.building;
+    if (!b || typeof b !== 'object' || !Array.isArray(b.hide) || !b.hide.some((at) => address(at) !== at)) return d;
+    return { ...(d as Raw), building: { ...b, hide: b.hide.map(address) } };
+  });
+  // The copies as they stand, to know which of their parts each number meant. (What doesn't fit the format is left as it
+  // is: the schema refuses it next.)
+  const read = defs.flatMap((d) => SetPieceDefinition.safeParse(d).data ?? []);
+  const placed = list(doc.setPieces).flatMap((p) => SetPiecePlacement.safeParse(p).data ?? []);
+  const pieces = new Map(read.map((d) => [d.id, d] as const));
+  const own = new Set(list(doc.entities).map((e) => e.id));
+  const names = new Map<string, string>();
+  const hidden = new Map<string, Map<number, string>>();
+  for (const p of placed) {
+    const def = pieces.get(p.piece)?.building?.things?.length ? pieceAsItStands({ setPieces: placed }, pieces, p) : undefined;
+    for (const [i, n] of def ? thingParts(def) : []) {
+      // (A thing of the map's own that has kept such a name since it was exploded is meant itself.)
+      if (!own.has(setPiecePartId(p.id, i))) names.set(setPiecePartId(p.id, i), setPieceThingId(p.id, n));
+      if (p.overrides?.hide?.includes(i)) (hidden.get(p.id) ?? hidden.set(p.id, new Map()).get(p.id)!).set(i, `0:thing:${n}`);
+    }
+  }
+  const renamed = (v: unknown): unknown => {
+    if (typeof v === 'string') return names.get(v) ?? v;
+    if (Array.isArray(v)) return v.map(renamed);
+    return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renamed(x)])) : v;
+  };
+  return {
+    ...doc,
+    setPieceDefs: defs,
+    ...('logic' in doc ? { logic: renamed(doc.logic) } : {}),
+    ...('entities' in doc ? { entities: renamed(doc.entities) } : {}),
+    ...(hidden.size
+      ? {
+          setPieces: (doc.setPieces as unknown[]).map((p) => {
+            const to = hidden.get((p as { id: string }).id);
+            const o = (p as { overrides?: { hide?: unknown[] } }).overrides;
+            return to && o?.hide ? { ...(p as Raw), overrides: { ...o, hide: o.hide.map((i) => to.get(i as number) ?? i) } } : p;
+          }),
+        }
+      : {}),
+  };
+}
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */
 export function categoryV51(doc: Record<string, unknown>): Record<string, unknown> {

@@ -27,8 +27,9 @@ async function ground() {
   const scene = new Scene(engine);
   scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
   const slab = async (name: string, x: number) => {
-    // (Babylon tells of a new mesh a moment after it is made, later still on a busy machine.)
-    const told = new Promise<void>((r) => scene.onNewMeshAddedObservable.addOnce(() => r()));
+    // (Babylon tells of a new mesh a moment after it is made, on a timer of 1 ms: wait for the telling itself. A bare
+    // setImmediate comes before it when the page is quick, and the mark laid next then knows nothing of the mesh.)
+    const told = new Promise((r) => scene.onNewMeshAddedObservable.addOnce(r));
     const m = CreateBox(name, { width: 4, height: 0.2, depth: 4 }, scene);
     m.position.set(x, -0.1, 0);
     m.material = new StandardMaterial(name, scene);

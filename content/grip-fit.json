@@ -1502,8 +1502,8 @@
   "meshy_brickman": {
    "hash": "687d541855abcac7",
    "arms": {
-    "skin": "#d7418b",
-    "cloth": "#4a58c6",
+    "skin": "#d50f18",
+    "cloth": "#1c4db8",
     "trim": "#e01331"
    },
    "grip": {
@@ -3798,7 +3798,7 @@
    "hash": "e6aad5b54680d4da",
    "arms": {
     "skin": "#0a1029",
-    "cloth": "#98d6dc",
+    "cloth": "#e6e6ee",
     "trim": "#101b33"
    },
    "grip": {
@@ -4616,7 +4616,7 @@
    "hash": "15a56bc78c04d455",
    "arms": {
     "skin": "#8e8988",
-    "cloth": "#b45a31",
+    "cloth": "#ce4a10",
     "trim": "#d8b7b5"
    },
    "grip": {
@@ -5844,7 +5844,7 @@
    "hash": "946f94c76d04e3d1",
    "arms": {
     "skin": "#dcdce0",
-    "cloth": "#a23b84",
+    "cloth": "#16378a",
     "trim": "#1a348b"
    },
    "grip": {
@@ -7783,8 +7783,8 @@
   "meshy_penguinking": {
    "hash": "b30ef0f47e7964b0",
    "arms": {
-    "skin": "#7b736c",
-    "cloth": "#1f1e1c",
+    "skin": "#272727",
+    "cloth": "#171616",
     "trim": "#0e0e0e"
    },
    "grip": {
@@ -7937,7 +7937,7 @@
    "hash": "11d4ccd354861dec",
    "arms": {
     "skin": "#848c40",
-    "cloth": "#f1968d",
+    "cloth": "#ececec",
     "trim": "#f11275"
    },
    "grip": {
@@ -8700,8 +8700,8 @@
   "meshy_rourke": {
    "hash": "0d2294c8d2dfeeac",
    "arms": {
-    "skin": "#695248",
-    "cloth": "#5a5544",
+    "skin": "#232323",
+    "cloth": "#5c5746",
     "trim": "#38352a"
    },
    "grip": {
@@ -8751,8 +8751,8 @@
   "meshy_royalengineer": {
    "hash": "e074a93584a42e92",
    "arms": {
-    "skin": "#a77f71",
-    "cloth": "#96513a",
+    "skin": "#a78073",
+    "cloth": "#951e18",
     "trim": "#a17b50"
    },
    "grip": {
@@ -9263,8 +9263,8 @@
   "meshy_skeletonbiker": {
    "hash": "dda9c634df76d710",
    "arms": {
-    "skin": "#7c746a",
-    "cloth": "#444246",
+    "skin": "#242424",
+    "cloth": "#414145",
     "trim": "#202023"
    },
    "grip": {
@@ -9923,8 +9923,8 @@
   "meshy_t350_suit": {
    "hash": "96d0615f04218152",
    "arms": {
-    "skin": "#9e9e9e",
-    "cloth": "#4e4e51",
+    "skin": "#9e9ea0",
+    "cloth": "#32323a",
     "trim": "#161619"
    },
    "grip": {

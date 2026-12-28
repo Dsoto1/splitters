@@ -278,6 +278,7 @@ import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, typ
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
+import { lightLimit } from '../lightSquares.ts';
 import { CreatureLibrary, fitPlayerSkin, type AvatarSpec } from '../content/creatures.ts';
 import { BodyHitbox, hitboxForSpec } from './hitboxOverlay.ts';
 import { CreatureAnimator } from './creatureAnimator.ts';
@@ -324,12 +325,11 @@ const OWN_FLASH_AHEAD = 0.05;
 const ROUND_40MM_MODEL = 'guns/round_40mm.glb';
 const MICRO_ROCKET_MODEL = 'guns/micro_rocket.glb';
 const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
-/** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
+/** The Gravity Inverter's amber (its model's own lights, its burst and the floaters' column: view.floatLift). */
 const FLOAT_AMBER = '#ffa62b';
-/** An armed Gravity Inverter's lifted clods: how many, their colour, and how strong its Binbun lift is. */
+/** An armed Gravity Inverter's lifted clods (all that shows it is armed: owner, 2026-12-27): how many, and their colour. */
 const INVERTER_CHUNKS = 22;
 const INVERTER_CHUNK = '#5b4733';
-const INVERTER_LIFT_LEVEL = 0.4;
 const CHUNK_M = new Matrix();
 const CHUNK_Q = new Quaternion();
 const CHUNK_S = new Vector3();
@@ -366,6 +366,40 @@ function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void 
     CHUNK_M.copyToArray(buf, 16 * i);
   }
   mesh.thinInstanceBufferUpdated('matrix');
+}
+/** Its burst's stones, off the ground all over its reach: how many, how high the highest goes (m), and the burst's time (ms). */
+const BURST_CHUNKS = 36;
+const BURST_UP = 1.1;
+const BURST_MS = 650;
+/** A burst's stones, `f` (0..1) through it: each up and down once, from its own place in the square of `across` m, small by the end. */
+function burstChunks(mesh: Mesh, seed: number, across: number, f: number): void {
+  const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < BURST_CHUNKS; i++) {
+    const [x, z] = [((i % 6) + rnd()) / 6 - 0.5, (Math.floor(i / 6) + rnd()) / 6 - 0.5];
+    const top = BURST_UP * (0.4 + rnd() * 0.6);
+    const size = (0.02 + rnd() ** 2 * 0.07) * Math.min(1, (1 - f) * 4);
+    const turn = rnd() * Math.PI * 2 + f * 5;
+    CHUNK_P.set(x * across, 4 * top * f * (1 - f), z * across);
+    CHUNK_S.set(size, size * 0.7, size);
+    Quaternion.RotationYawPitchRollToRef(turn, turn * 0.6, 0, CHUNK_Q);
+    Matrix.ComposeToRef(CHUNK_S, CHUNK_Q, CHUNK_P, CHUNK_M);
+    CHUNK_M.copyToArray(buf, 16 * i);
+  }
+  mesh.thinInstanceBufferUpdated('matrix');
+}
+/** How far a lifted body rolls either way (rad, about 8 degrees), and once round in how long (ms). */
+const FLOAT_ROLL = 0.14;
+const FLOAT_ROLL_MS = 1900;
+/**
+ * How a lifted body lies in the air, `t` ms into a lift of `ttl`: [forward, sideways] (rad), a slow roll eased in and out.
+ * The model alone: the camera, the aim and the shapes shots are tested against stay upright.
+ */
+export function floatRoll(t: number, ttl: number, slot: number): readonly [number, number] {
+  if (t <= 0 || t >= ttl) return [0, 0];
+  const k = FLOAT_ROLL * Math.min(1, t / 500, (ttl - t) / 400);
+  const a = (t / FLOAT_ROLL_MS) * Math.PI * 2 + slot * 2.4;
+  return [Math.sin(a) * k, Math.cos(a) * k];
 }
 /** How strong a floater's column is drawn (a faint wrap, never bright). */
 const FLOAT_COLUMN_ALPHA = 0.06;
@@ -2408,7 +2442,7 @@ export class GameView {
     const merge = perfOn('propmerge');
     const breakMerged = perfOn('breakmerge');
     // With `propfade` a copy changing its level of detail dithers from one look to the other (game/propFade.ts).
-    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged, kitOne: kitOneOn(loadGraphicsQuality()) }) : null;
+    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged, kitOne: kitOneOn(loadGraphicsQuality()), lightLimit: lightLimit(loadGraphicsQuality()) }) : null;
     const batches = this.propBatches;
     // Only models with enough copies on the map (PROP_BATCH_MIN) are batched.
     const copies = new Map<string, number>();
@@ -3059,25 +3093,46 @@ export class GameView {
 
   /** Gravity Inverters drawn going off (the flicker check's `inverter` moment counts them). */
   floatLifts = 0;
+  /** Who a Gravity Inverter has in the air, by slot: since when and for how long (ms), for their roll (floatRoll). */
+  private readonly floating = new Map<number, { born: number; ttl: number }>();
+
+  /** Rolls a lifted body about its middle, a metre up, so the feet swing and it stays where it is. */
+  private rollFloating(a: Avatar, slot: number, yaw: number, now: number): void {
+    const f = this.floating.get(slot);
+    if (!f) return;
+    if (!a.alive) return void this.floating.delete(slot);
+    const [x, z] = floatRoll(now - f.born, f.ttl, slot);
+    a.root.rotation.x = x;
+    a.root.rotation.z = z;
+    if (now - f.born >= f.ttl) return void this.floating.delete(slot);
+    // Where the roll takes the point a metre up its spine, taken back out of its place.
+    const side = -Math.sin(z);
+    const fore = Math.cos(z) * Math.sin(x);
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    a.root.position.addInPlaceFromFloats(-(side * c + fore * s), 1 - Math.cos(z) * Math.cos(x), -(fore * c - side * s));
+  }
 
   /**
-   * A Gravity Inverter went off at `at` (its `float` event): a soft amber ring spreads over the ground from it, and each
-   * lifted player in `slots` is wrapped in a faint amber column that follows them up and down for `ms` (eased in, faded
-   * out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
+   * A Gravity Inverter went off at `at` (its `float` event): a soft amber square spreads over the ground from it to the
+   * edge of what it lifts (a square of `float.across`), stones jump off the ground inside, and each lifted player in `slots` rolls a little
+   * (floatRoll) in a faint amber column that follows them up and down for `ms` (eased in, faded out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
    * nothing that flickers (Reduce flashing changes nothing here; the sparks are fewer with it).
    */
   floatLift(at: Vec3, slots: readonly number[], ms: number, pop = false): void {
     if (!pop) this.floatLifts++;
     const now = performance.now();
-    const ring = CreateTorus('floatRing', { diameter: 1, thickness: 0.05, tessellation: 40 }, this.scene);
+    // (1 m across outside at a scale of 1. Going off it is the square it lifts in, true to the map's axes: a torus of four sides, turned.)
+    const ring = CreateTorus('floatRing', pop ? { diameter: 0.95, thickness: 0.05, tessellation: 40 } : { diameter: Math.SQRT2 - 0.07, thickness: 0.07, tessellation: 4 }, this.scene);
+    if (!pop) ring.rotation.y = Math.PI / 4;
     ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
     ring.isPickable = false;
     ring.position.set(at.x, at.y + 0.04, at.z);
-    const reach = pop ? 1.2 : 3;
+    const across = THROWABLE_DEFS.inverter.projectile.float!.across;
+    const reach = pop ? 1.2 : across - 0.3;
     this.effects.push({
       mesh: ring,
       born: now,
-      ttl: pop ? 350 : 650,
+      ttl: pop ? 350 : BURST_MS,
       // (Its material is the one kept for the scene: projMat; a fresh one without stream effects, freed with it.)
       shared: STREAM_FX,
       update: (f) => {
@@ -3090,7 +3145,19 @@ export class GameView {
       this.impacts.sparkBurst(at, reduceFlashing() ? 4 : 10, 3);
       return;
     }
+    const stones = CreateIcoSphere('floatStones', { radius: 1, subdivisions: 1, flat: true }, this.scene);
+    stones.material = this.projMat('inverterChunkMat', INVERTER_CHUNK);
+    stones.isPickable = false;
+    stones.alwaysSelectAsActiveMesh = true;
+    const matrices = new Float32Array(16 * BURST_CHUNKS);
+    stones.metadata = { castsNoShadow: true, matrices };
+    stones.thinInstanceSetBuffer('matrix', matrices, 16, false);
+    stones.position.set(at.x, at.y - 0.06, at.z);
+    const seed = Math.round(Math.abs(at.x * 73 + at.z * 179) * 100) >>> 0;
+    burstChunks(stones, seed, across, 0);
+    this.effects.push({ mesh: stones, born: now, ttl: BURST_MS, shared: STREAM_FX, update: (f) => burstChunks(stones, seed, across, f) });
     for (const slot of slots) {
+      this.floating.set(slot, { born: now, ttl: ms });
       const column = CreateCylinder('floatColumn', { diameter: 1.1, height: 2.3, tessellation: 20, cap: 0 }, this.scene);
       column.material = this.projMat('floatColumnMat', FLOAT_AMBER, 0.7);
       column.isPickable = false;
@@ -4338,6 +4405,13 @@ export class GameView {
 
   /** A scope model of our own for a gun's optic (opticHousing.ts attachOptic: a kind's `scopeModel`). */
   private readonly opticModels: OpticModelLoader = (path) => this.models.instantiate(path, 'opticScope');
+
+  /** The same on a gun in others' hands: with its lower level of detail, like the gun. */
+  private async heldOpticModel(path: string): Promise<TransformNode> {
+    const node = await this.opticModels(path);
+    this.models.attachHeldLod(path, node);
+    return node;
+  }
 
   /**
    * Your own gun's fired look (view.spent: the grapple gun without its claw) for `ms`, then back to its loaded one.
@@ -5674,6 +5748,7 @@ export class GameView {
         const glide = chute === CHUTE_GLIDER;
         a.root.rotation.x = glide ? 1.1 : 0;
         if (glide) a.root.position.set(a.root.position.x - Math.sin(p.yaw) * 0.9, a.root.position.y + 0.8, a.root.position.z - Math.cos(p.yaw) * 0.9);
+        else if (this.floating.size) this.rollFloating(a, p.slot, p.yaw, now);
       }
       // Roulette: a team-colour outline (its Teams variant) and a jackpot's steady gold glow.
       if (this.auraOf) this.applyAura(a, p.alive ? this.auraOf(p.slot) : null);
@@ -6199,7 +6274,10 @@ export class GameView {
         if (!wanted()) return node.dispose();
         castSmall(node);
         made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model) };
-        if (!this.crowd) attachOptic(this.scene, node, def, false, opticFor(def, a.slot), this.opticModels);
+        if (!this.crowd) {
+          this.models.attachHeldLod(def.view.model, node);
+          attachOptic(this.scene, node, def, false, opticFor(def, a.slot), (path) => this.heldOpticModel(path));
+        }
         if (!old || !anim.swapHeld(old, node)) anim.holdPair(node);
         this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
       };
@@ -6307,7 +6385,11 @@ export class GameView {
       // The optic it carries, the one its player picked, as everyone sees it: the housing alone (crowds leave it off: a draw a gun).
       const optic = opticFor(def, a.slot);
       a.optic = avatarOpticKey(def, a.slot);
-      if (!this.crowd) attachOptic(this.scene, node, def, false, optic, this.opticModels);
+      if (!this.crowd) {
+        // Far off its lighter model, as a crowd's guns have (theirs are GPU instances that pick their own).
+        this.models.attachHeldLod(def.view.model, node);
+        attachOptic(this.scene, node, def, false, optic, (path) => this.heldOpticModel(path));
+      }
       // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
       a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
       if (a.attach) a.muzzle.local.z += muzzleReach(def, a.slot);
@@ -6989,17 +7071,10 @@ export class GameView {
           p.node.setEnabled(true);
         } else if (!md.aimed) p.node.setEnabled(false);
       } else if (look === 'inverter') {
-        // Armed (the host's armSeconds after it stopped): its ring eases in and stays, steady.
+        // Armed (the host's armSeconds after it stopped): clods rise over its reach. No ring and no light of its own.
         const still = now - (p.movedAt ?? p.born);
         const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
-        const shown = Math.max(0, Math.min(1, (still - arm) / 400));
-        for (const m of p.node.getChildMeshes()) {
-          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.5 * shown;
-          else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
-        }
-        // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
-        // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
-        if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
+        for (const m of p.node.getChildMeshes()) if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
       } else if (p.dial) {
         // A Rewind Mine: flat as it flies, turning; lying, its dial says how far it is (rewindMine.ts).
         const flying = moved.lengthSquared() > 1e-6;
@@ -7143,19 +7218,6 @@ export class GameView {
     if (look === 'rewind') plainDisc(this.scene, `rewindDisc_${id}`, node);
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
     if (look === 'inverter') {
-      // Its reach on the ground once armed: an amber ring, eased in, steady (updateProjectiles). A dark band just
-      // under it lets it read on pale road as well as on grass (lead, 2026-12-17: "faint against road and grass").
-      const d = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2;
-      const shade = CreateTorus(`inverter_${id}_ringShade`, { diameter: d, thickness: 0.09, tessellation: 48 }, this.scene);
-      shade.material = this.projMat('floatRingShadeMat', '#1a1206');
-      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: d, thickness: 0.05, tessellation: 48 }, this.scene);
-      ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
-      for (const [m, y] of [[shade, -0.055], [ring, -0.04]] as const) {
-        m.isPickable = false;
-        m.position.y = y;
-        m.visibility = 0;
-        m.parent = node;
-      }
       // Clods of dirt and grit lifted off the ground inside its reach (owner, 2026-12-17: "chunks of dirt or debris
       // the rise up"): thin instances of one rough stone, one draw a mine (updateProjectiles moves them).
       const chunks = CreateIcoSphere(`inverter_${id}_chunks`, { radius: 1, subdivisions: 1, flat: true }, this.scene);

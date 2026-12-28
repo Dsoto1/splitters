@@ -188,7 +188,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
-import { badMapExit } from './rejoinPolicy.ts';
+import { badMapExit, welcomeRefusal } from './rejoinPolicy.ts';
 import { loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
@@ -1200,7 +1200,7 @@ export class GameSession {
     // A soldier's marker is their rank badge (insignia.ts), players only (the roster has their look and name).
     // With Ranks & badges on, a player's marker is their rank badge (hud.rank; the roster has their look and name).
     this.view.insigniaOf = (slot) => (slot < NPC_ID_BASE ? this.hud.insignia(slot) : null);
-    this.view.sideColorOf = (slot) => this.hud.team(slot)?.color;
+    this.view.sideColorOf = (slot) => this.hud.team(slot)?.plate;
     this.hud.onRankUp = (slot) => this.view.rankUp(slot);
     this.hud.rankPoints = () => opts.career?.points?.() ?? 0;
     // The bot debug view (`?botdebug=1`): only where the match runs in this browser (offline, MapMaker TEST, Host game).
@@ -3270,6 +3270,9 @@ export class GameSession {
         // (The start's stage line is done: what the loading screen waits for next says so itself.)
         this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
+        // A host whose page is older than this one: this page leaves before it plays (rejoinPolicy.ts). A match on this page is its own host.
+        const older = this.opts.transport instanceof LocalTransport ? null : welcomeRefusal(msg);
+        if (older) return this.exit(older);
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
@@ -3461,7 +3464,7 @@ export class GameSession {
           this.rouletteHud = new RouletteHud(this.hud, this.input, loaded.map, () => this.rules, () => this.slot, this.opts.portraitOf);
           this.view.auraWarm = true;
           this.view.auraOf = (slot) => {
-            const outline = this.rules?.teamOutlines ? (this.hud.team(slot)?.color ?? null) : null;
+            const outline = this.rules?.teamOutlines ? (this.hud.team(slot)?.plate ?? null) : null;
             const glow = this.rlJackpot.has(slot) ? '#ffc93c' : null;
             return outline || glow ? { outline, glow } : null;
           };
