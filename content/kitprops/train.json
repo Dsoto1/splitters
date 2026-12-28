@@ -176,9 +176,9 @@
       },
       "lods": [{ "distance": 0 }, { "distance": 36 }, { "distance": 92 }],
       "variants": [
-        { "index": 0, "name": "blue", "seed": 73101, "look": { "iron": "#424448", "steel": "#7f8184", "paint": "#2c5274", "sill": "#424448", "trim": "#2c5274", "brass": "#b8862f", "wood": "#a07a4e", "dark": "#5a3f28", "rust": 0.35 } },
-        { "index": 1, "name": "red", "seed": 73102, "look": { "iron": "#424448", "steel": "#7f8184", "paint": "#7c2f26", "sill": "#424448", "trim": "#7c2f26", "brass": "#b8862f", "wood": "#a07a4e", "dark": "#5a3f28", "rust": 0.4 } },
-        { "index": 2, "name": "green", "seed": 73103, "look": { "iron": "#424448", "steel": "#7f8184", "paint": "#3c5a46", "sill": "#3a3431", "trim": "#3c5a46", "brass": "#b8862f", "wood": "#a07a4e", "dark": "#5a3f28", "rust": 0.6 } }
+        { "index": 0, "name": "blue", "seed": 73101, "look": { "iron": "#424448", "steel": "#7f8184", "paint": "#3a6ea8", "sill": "#424448", "trim": "#3a6ea8", "brass": "#b8862f", "wood": "#a07a4e", "dark": "#5a3f28", "rust": 0.35 } },
+        { "index": 1, "name": "red", "seed": 73102, "look": { "iron": "#424448", "steel": "#7f8184", "paint": "#b04033", "sill": "#424448", "trim": "#b04033", "brass": "#b8862f", "wood": "#a07a4e", "dark": "#5a3f28", "rust": 0.4 } },
+        { "index": 2, "name": "green", "seed": 73103, "look": { "iron": "#424448", "steel": "#7f8184", "paint": "#468554", "sill": "#3a3431", "trim": "#468554", "brass": "#b8862f", "wood": "#a07a4e", "dark": "#5a3f28", "rust": 0.6 } }
       ]
     },
     {
