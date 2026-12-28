@@ -1,6 +1,6 @@
 # Doors made of parts (MODULAR-DOORS)
 
-Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the owner on 28 December, 19:59 UTC (GPT's list, "modular-doors"): St. Jasper's first, then every tileset. It comes after map format 81. Read and counted on format 81 with the small MapMaker batch.
+Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the owner on 28 December, 19:59 UTC (GPT's list, "modular-doors"): St. Jasper's first, then every tileset. Accepted by lane A's lead at 21:50 UTC; the answers are written in. It comes after map format 81. Read and counted on format 81 with the small MapMaker batch.
 
 **In one line:** a door becomes a frame that belongs to its wall, one or more leaves from our kit, and one table that says how each leaf moves. Every door on a map today stays as it is, to the byte.
 
@@ -9,7 +9,7 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 | Part | Today | What is new |
 |---|---|---|
 | Opening | Doorway 3 × 3 m, Arched 3 × 3.6 m, Room 2 × 2.6 m. The Wide one (5 × 3.5 m) takes no door | a door for the Wide one; a pointed (Gothic) one |
-| Jamb and trim | the wall draws a frame round every opening; some door looks draw a second one of their own | the new doors use the wall's frame, in more shapes. "Keep current look" and painted frames then work for them too |
+| Jamb and trim | the wall draws a frame round every opening; some door looks draw a second one of their own | the new doors use the wall's frame, in more shapes, and a lining 6 cm thick inside the opening (none in the arched one). Both are part of the wall, so "Keep current look" and painted frames work for them too |
 | Threshold | none | a board, a stone or a metal strip, drawn only, at most 3 cm high |
 | Leaf | 8 looks, built of boxes in code. The kit makes better ones as still props: planks, glazed, diamond panels, framed, shop | the kit's leaf without its frame, so moving and still doors look alike |
 | Hardware | a ring, a knob, straps, part of each look | strap hinges, brass knob, push bar, pull, vents, a number plate |
@@ -50,9 +50,11 @@ Each entry: `kind` (swing, slide, rise) · `at` (where the hinge or track is, me
 
 The first line is what the code does; the others are proposals, to be tried by hand. A dorm door opens into the room because its leaf (1.88 m) would shut off the 2.4 m corridor.
 
+**The leaves as kit pieces** (step 2, drawn by the lead): the leaf only, its hinge edge at x = 0, reaching to +x, its foot at y = 0, the middle of its thickness at z = 0, both faces alike, one material. Dorm and Utility 1.88 × 2.54 m; Oak entrance and Gym 1.44 × 2.94 m, one leaf that is turned for the other side; Chapel 1.50 m wide, its top on the arch, from 2.1 m at the hinge to 3.6 m in the middle.
+
 **For lane B to settle:**
 1. `away` needs the side a door was opened to in its state; today that is only how far it is open.
-2. Does an open leaf stop a body, or only shots? The bots' ground knows nothing of leaves. I suggest shots only at first.
+2. Does an open leaf stop a body, or only shots? The bots' ground knows nothing of leaves. Shots only at first (the lead agrees); lane B decides it with its collision.
 3. By hand or by itself is `auto`, as today, no new field. Our presets lay automatic doors until lane B's bots open doors by hand; one constant turns that.
 
 ## 4. Cost: a corridor of 14 doors
@@ -84,19 +86,21 @@ The wall is cut to fit, as today. A plain wall gets the preset's own opening. Un
 | | What | Number? |
 |---|---|---|
 | 1 | `doorMotion` with today's doors only. Same picture, same play, proved over all 90 maps. **Lane B can begin on it** | no |
-| 2 | The five leaves from the kit, three levels of detail. Pictures, not placed yet | no |
+| 2 | The five leaves from the kit, three levels of detail. Pictures, not placed yet (the lead, `wip/door-leaves-20261228`) | no |
 | 3 | `style`, `parts`, the wide size, the pointed doorway; drawing; one of each on the coverage map | **82** |
 | 4 | MapMaker: the card, Parts, step lists | no |
-| 5 | St. Jasper's entrances, through its own edit lists, with Aldergrove. It has 18 doors that open: 16 oak, 2 arched | no |
+| 5 | St. Jasper's entrances, through its own edit lists, with Aldergrove. It has 18 doors that open: 16 oak, 2 arched. Bots tell the first 14 openings of a map apart, so the 14 that matter for routes come first in the map file | no |
 | 6 | Doors by hand, once lane B's bots open them | no |
+| 7 | A third size, 1.5 m, for the dorm rooms (below) | to be seen |
 
 **Still doors stay.** St. Jasper's has 228 leaves that never move, many of them cover. None is replaced by this.
 
-## Open, for the lead
+## The dorm rooms' own doors
 
-**The dorm rooms' own doors.** 154 of those 228 still leaves are 1.5 m wide, as the owner asked in November: the opening is 2 m, brought in by a jamb on either side (the piece's *Room doors* option; all 39 dorm pieces use it). A door that moves is 2 m at least, since bots can't find their way through 1.5 m by themselves; an open still leaf carries them on a link of its own (`sim/passages.ts`). Three ways:
-- **a. Leave them still (my recommendation for the first round).** The Dorm preset goes where the opening is 2 m.
-- **b. A third size, 1.5 m, with the same link,** shut off while the door is shut or locked. Lane B's bots have to know it. A step of its own after 6.
-- **c. The pieces' own choice "Wide (2 m)" with the Dorm preset in it.** No new code, but it goes back on the owner's word, so only if they say so.
+154 of those 228 still leaves are 1.5 m wide, as the owner asked in November: the opening is 2 m, brought in by a jamb on either side (the piece's *Room doors* option; all 39 dorm pieces use it). A door that moves is 2 m at least, since bots can't find their way through 1.5 m by themselves; an open still leaf carries them on a link of its own (`sim/passages.ts`).
 
-A second limit counts in b and c: bots tell only the first 14 openings of a map apart, and St. Jasper's has 18 doors already. Beyond them a **locked** door is walked up to in vain.
+- **First round: they stay still.** The Dorm preset goes where the opening is 2 m.
+- **After step 6: a third size, 1.5 m, with the same link,** shut off while the door is shut or locked. It keeps the owner's width. Lane B's bots have to know it.
+- **Not:** widening the openings to 2 m.
+
+Past the first 14 openings of a map a **locked** door is walked up to in vain. That counts for step 7; `OPENING_BITS` stays as it is now.
