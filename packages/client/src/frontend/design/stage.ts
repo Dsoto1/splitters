@@ -7,12 +7,15 @@ import { Turntable, type TurntableOptions } from './turntable.ts';
 /**
  * The stage of Characters (collection.ts; how a stage goes is turntable.ts): the live figure, its feet at the foot of `.c-stand`, which is a standard
  * body's room, feet to head. Behind it their painting or, of a look nobody painted, a dim close-up of its model; under it the ring and the shadow in it.
+ * A figure that can't be had is said in its place.
  */
 export interface StageOptions extends TurntableOptions {
   /** A still close-up of a look nobody painted (portraits.ts); null: there is none here, or it is no longer `wanted`. */
   closeUp(look: string, wanted: () => boolean): Promise<Blob | null>;
 }
 
+/** What it says when the figure of whoever is shown didn't come. */
+const NO_FIGURE = 'The 3D figure did not load. Check your connection.';
 /** The figure waits this long (ms) for its painting, so that the painting is there first; then it stands on the navy. */
 const PAINTING_MS = 600;
 /** Two paintings come at least this long (ms) apart: going through many of them fast is no flicker (docs/LOOK.md, "Reduce flashing"). */
@@ -26,6 +29,8 @@ export const artUrl = (file: string): string => `${import.meta.env.BASE_URL}art/
 export class Stage extends Turntable {
   private readonly paint: HTMLElement;
   private readonly still: HTMLElement;
+  private readonly failed: HTMLElement;
+  private readonly say = () => void (this.failed.hidden = !this.o.scene.missing);
   private look = '';
   /** When the last painting came. */
   private came = -CALM_MS;
@@ -38,6 +43,12 @@ export class Stage extends Turntable {
     super(o, [el('div', { class: 'c-dusk' }), el('div', { class: 'c-art' }, paint, still), el('div', { class: 'c-ring' })]);
     this.paint = paint;
     this.still = still;
+    const again = el('button', { type: 'button', id: 'char-again', textContent: 'Try again' });
+    again.addEventListener('click', () => o.scene.again(this.look));
+    this.failed = el('div', { class: 'c-failed', role: 'status' }, el('span', { textContent: NO_FIGURE }), again);
+    this.box.append(this.failed);
+    o.scene.onMissing = this.say;
+    this.say();
   }
 
   protected feet(room: DOMRect): Pick<Stand, 'x' | 'y' | 'metre'> {
@@ -60,7 +71,8 @@ export class Stage extends Turntable {
     this.box.classList.toggle('painted', !!art);
     this.box.classList.toggle('c-early', !!art && first);
     if (!art) return void this.draw(look);
-    this.paint.style.setProperty('--c-at', art.at);
+    ['--c-w', '--c-r', '--c-cut-top'].forEach((name, i) => this.paint.style.setProperty(name, `${art.at[i]}`));
+    this.paint.style.setProperty('--c-low', art.side);
     this.paint.style.setProperty('--c-phone', art.phone);
     const url = artUrl(art.backdrop);
     const img = new Image();
@@ -98,6 +110,12 @@ export class Stage extends Turntable {
     // (The picture has it now: nothing of it is kept under an address.)
     URL.revokeObjectURL(url);
     if (wanted()) this.still.replaceChildren(img);
+  }
+
+  override leave(): void {
+    // (The next page's stage may have it already.)
+    if (this.o.scene.onMissing === this.say) this.o.scene.onMissing = null;
+    super.leave();
   }
 
   /** A look may be next (the pointer or the focus rests on its tile): its painting ahead. */

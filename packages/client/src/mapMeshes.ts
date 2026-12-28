@@ -1185,8 +1185,8 @@ export class MapStyler {
     return sources;
   }
 
-  /** Materials and textures of this styler that nothing draws with any more (after a merge): freed, and made again if asked for. */
-  private dropUnused(): void {
+  /** Materials and textures of this styler that nothing draws with any more (after a merge, or with a map gone): freed, and made again if asked for. */
+  dropUnused(): void {
     const used = new Set<unknown>();
     for (const [key, mat] of this.materials) {
       if (mat.getBindedMeshes().length) {
