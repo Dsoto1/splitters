@@ -6286,7 +6286,10 @@ export class GameSession {
     this.view.updateDrops(this.drops, now);
     const shells = this.interp.sampleProjectiles(now);
     this.view.updateProjectiles(shells, this.slot);
+    // (Effects, for a recording: a new patch of oil or fire lays its mark and lights its flames here.)
+    const tZones = perfProbe.on ? performance.now() : 0;
     this.view.updateZones(this.zones, now);
+    if (tZones) perfProbe.add(SYS.fx, tZones);
     // Fires crackle, gas hisses, a gravity field pulls and a flare burns while they last (their makers' active sounds).
     // (A shared screen: by the nearest local player's ears.)
     if (!document.hidden) this.activeSound.update(this.zones, shells, this.earPlaces(this.view.cameraPosition()), performance.now());

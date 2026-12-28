@@ -21,6 +21,8 @@ made only on a commit that passed CI on a check branch.
 - Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's. Games opened before the update need their host to reload once.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
+- Big fights stutter less: several blasts at once, a match's first fire and the first pistol each character holds no longer pile up in one picture.
+- Fixed: a large scorch or pool on busy ground could lack pieces.
 - Fixed: a short hitch in big fights each time hot air began or stopped shimmering over a fire, a blast or an exhaust.
 - Settings, Advanced: performance: Compare graphics passes measures, while you stand still on High, what each part of the picture costs your graphics card.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
