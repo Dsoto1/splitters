@@ -1,14 +1,14 @@
 // ARMS-RUST: the colours the client reckons with for the shared first-person arms (client content/dye.ts ARM_PICTURES),
 // measured again from the arms and pictures that ship. New arms or pictures: put the measured numbers there.
-import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dequantize } from '@gltf-transform/functions';
 import sharp from 'sharp';
+import { expect, test } from 'vitest';
+import { mainColour } from '../arm-colours.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const DIR = join(ROOT, 'packages/client/public/characters');
@@ -65,8 +65,17 @@ test('the shared arms\' share of their pictures is what the client\'s dyes recko
   const list = (key) => known.match(new RegExp(`${key}: \\[([^\\]]+)\\]`))[1].split(',').map(Number);
   for (const [body, key] of [['m', '\\bmale'], ['f', '\\bfemale']]) {
     const m = await measure(body);
-    assert.ok(Math.abs(m.cloth - number('cloth')) < 0.01, `sleeve ${body}: ${m.cloth}`);
-    assert.ok(Math.abs(m.trim - number('trim')) < 0.02, `glove ${body}: ${m.trim}`);
-    m.hands.forEach((v, i) => assert.ok(Math.abs(v / list(key)[i] - 1) < 0.05, `hands ${body}: ${m.hands}`));
+    expect(Math.abs(m.cloth - number('cloth')), `sleeve ${body}: ${m.cloth}`).toBeLessThan(0.01);
+    expect(Math.abs(m.trim - number('trim')), `glove ${body}: ${m.trim}`).toBeLessThan(0.02);
+    m.hands.forEach((v, i) => expect(Math.abs(v / list(key)[i] - 1), `hands ${body}: ${m.hands}`).toBeLessThan(0.05));
   }
+});
+
+test('a part\'s colour is one it has: red and blue bricks are red or blue, not the violet between; a shaded sleeve keeps its median', () => {
+  const channels = (list) => [0, 1, 2].map((k) => list.map((c) => c[k]));
+  const bricks = channels([...Array(50).fill([20, 60, 180]), ...Array(40).fill([215, 20, 30]), ...Array(30).fill([230, 230, 230])]);
+  expect(mainColour(bricks)).toEqual([20, 60, 180]);
+  const sleeve = channels(Array.from({ length: 101 }, (_, i) => [100 + i / 5, 80 + i / 5, 60 + i / 5]));
+  expect(mainColour(sleeve)).toEqual([110, 90, 70]);
+  expect(mainColour([[], [], []])).toBeNull();
 });

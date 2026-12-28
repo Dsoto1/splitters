@@ -20,6 +20,13 @@ The first reading (bare arms drawn as sleeves and bracers in skin and rust, abou
 against the arms' part; gloves take the hand's colour; women's arms leave off the ranger's bracers with their buckles. The
 same draws (one fewer for women), no new file, no new download, no change to grips, bodies or part-built looks.
 
+**Ten colours read anew.** The colour of a part was the median of its red, green and blue apart: on Brickman (red, blue and
+white bricks) a violet nobody wears. Where hardly any of a part has its median colour, the reading now takes the one most of
+it is near (`mainColour`, arm-colours.mjs). Taken over for ten: Brickman, the clown, the pink and the fishbowl alien, the
+dark astronaut, the royal engineer, the penguin king, Rourke, the skeleton biker, T-350 in a suit. The other readings in
+`content/grip-fit.json` are as they were (many are a shade off today's models; the next grip fit brings them up to date.
+Look at Windup Bot's then: read anew his red sleeve comes out peach).
+
 ## Pictures
 
 - `close.jpg`: eight characters near: whole body, arms before, arms after.

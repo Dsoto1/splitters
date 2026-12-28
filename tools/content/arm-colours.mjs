@@ -6,7 +6,8 @@
 //   cloth  the sleeves: the forearms' skin (lower arm joints)
 //   trim   the upper arms' skin, darkened toward the cloth when it is near it (a cuff or strap reads as trim);
 //          first person no longer draws it: the gloves take the hand's colour (client content/dye.ts armDyes)
-// Each is the median of the texture's colour at those vertices (robust to a stray seam or a ring), in sRGB.
+// Each is the median of the texture's colour at those vertices (robust to a stray seam or a ring), in sRGB; where next to
+// none of them has that colour (red and blue bricks: violet), the one most of them are near.
 //
 //   node tools/content/arm-colours.mjs            print them
 //   import { armColours } from './arm-colours.mjs' (tools/content/grip-fit.mjs writes them to content/grip-fit.json)
@@ -32,6 +33,29 @@ const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[s.length >> 1];
 };
+/** How near two colours count as one (sRGB, 0-255), and the least share of a part's vertices its median must be near. */
+const NEAR = 40;
+const LEAST = 0.05;
+/** A part's colour: the median by channel, unless hardly anything has it (a mix of two): then the sample with most others near it. */
+export function mainColour(channels) {
+  const n = channels[0].length;
+  if (!n) return null;
+  const at = (i) => channels.map((c) => c[i]);
+  const near = (c, step = 1) => {
+    let k = 0;
+    for (let i = 0; i < n; i += step) if (Math.hypot(channels[0][i] - c[0], channels[1][i] - c[1], channels[2][i] - c[2]) < NEAR) k++;
+    return (k * step) / n;
+  };
+  const mid = channels.map(median);
+  if (near(mid) >= LEAST) return mid;
+  let best = mid;
+  let most = -1;
+  for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 300))) {
+    const k = near(at(i), Math.max(1, Math.floor(n / 1500)));
+    if (k > most) [best, most] = [at(i), k];
+  }
+  return best;
+}
 const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 /** The decoded pictures of a document's textures (RGBA, by texture). */
@@ -93,7 +117,7 @@ export async function armColours(file) {
       }
     }
   }
-  const col = (g) => (groups[g][0].length ? groups[g].map(median) : null);
+  const col = (g) => mainColour(groups[g]);
   const hand = col('hand');
   const forearm = col('forearm') ?? hand;
   const upper = col('upper') ?? forearm;

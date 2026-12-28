@@ -42,7 +42,7 @@ vi.mock('../src/content/retryLoad.ts', async (orig) => {
 });
 
 // (An outfit's dye is a picture, asked for on its own while the body already stands: pictureRetry's and dyeRetry's matter.)
-vi.mock('../src/content/dye.ts', () => ({ dyeTexture: async () => null }));
+vi.mock('../src/content/dye.ts', async (orig) => ({ ...((await orig()) as object), dyeTexture: async () => null }));
 
 /**
  * A character is made once a look: one whose model file failed its tries stood there as a capsule until the match
