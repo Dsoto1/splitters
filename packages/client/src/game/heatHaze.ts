@@ -6,6 +6,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { PostProcess } from '@babylonjs/core/PostProcesses/postProcess';
 import type { Vec3 } from '@tiletrigger/shared';
 import type { GraphicsQuality } from './graphicsSettings.ts';
+import { attachQuietly, detachQuietly } from './quietPass.ts';
 
 /**
  * Heat haze over fires, fresh blasts and vehicle exhausts (docs/LOOK.md, "Heat haze"; Look pass 1 item 6): the frame
@@ -578,7 +579,7 @@ export class HeatHaze {
   /** The pass on `camera`, or off (null). Made on first use. */
   private attach(camera: Camera | null): void {
     if (this.attachedTo === camera) return;
-    if (this.attachedTo && this.pp) this.attachedTo.detachPostProcess(this.pp);
+    if (this.attachedTo && this.pp) detachQuietly(this.attachedTo, this.pp);
     this.attachedTo = null;
     this.stats.attached = false;
     if (!camera) return;
@@ -587,7 +588,7 @@ export class HeatHaze {
     // yet would leave the screen blank (one blank frame is a flash).
     if (!pp.isReady()) return;
     const engine = this.scene.getEngine();
-    camera.attachPostProcess(pp);
+    attachQuietly(camera, pp);
     // Alone on the camera (Medium: no other pass), the frame is drawn into its target instead of the canvas: give it the
     // canvas's multisampling so edges stay smooth while the haze shows.
     const first = (camera as unknown as { _postProcesses: (PostProcess | null)[] })._postProcesses.find((p) => !!p) === pp;
