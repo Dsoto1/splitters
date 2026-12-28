@@ -225,3 +225,26 @@ export function apart(m, need) {
   for (const f of F) if (f.up) for (const v of f.ids) for (let k = 0; k < 3; k++) m.P[v * 3 + k] += f.n[k] * f.up;
   return m;
 }
+
+/**
+ * A generator whose middle and far level have their layers apart (`apart`), kept inside the family's size: a thin piece spreads its layers over the thickness
+ * it has, so they hold as far as that allows (a rug of 3 cm: to about 150 m).
+ */
+export const layered = (make) => (seed, size, g, look, level) => {
+  const m = make(seed, size, g, look, level);
+  // (Twice: what the first squeeze took away comes back.)
+  if (level) for (let k = 0; k < 2; k++) if (!squeezed(apart(m, layerStep(size, level)), size)) break;
+  return m;
+};
+/** Presses a mesh back into `size` where it sticks out; says whether it did. */
+function squeezed(m, size) {
+  const [lo, hi] = m.bounds();
+  const box = [[-size[0] / 2, size[0] / 2], [0, size[1]], [-size[2] / 2, size[2] / 2]];
+  return box.map(([a, b], k) => {
+    const [from, to] = [Math.max(a, lo[k]), Math.min(b, hi[k])];
+    if (from - lo[k] < 1e-6 && hi[k] - to < 1e-6) return false;
+    const s = (to - from) / (hi[k] - lo[k]);
+    for (let i = k; i < m.P.length; i += 3) m.P[i] = from + (m.P[i] - lo[k]) * s;
+    return true;
+  }).includes(true);
+}
