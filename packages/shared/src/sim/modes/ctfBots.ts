@@ -21,6 +21,8 @@ import { CtfParts, type CtfPart } from './ctfParts.ts';
  * first, then the careful and unaggressive; rushers last), and everyone else
  * attacks. When a teammate has the enemy flag, the attackers nearest the
  * carrier escort it home and the rest come along further back.
+ * (A side with enough attackers shares out the escort and the recovery instead:
+ * ctfParts.ts.)
  *
  * Whatever the role, the situation comes first:
  * - the carrier runs the enemy flag home (and keeps watch round its base while its own flag is away);

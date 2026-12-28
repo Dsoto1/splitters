@@ -630,7 +630,7 @@ every map that offers CTF, two seeds of five minutes each (numbers at the end of
   it; our flag carried off: the defenders and anyone within 22 m chase the carrier, and once our own carrier is home
   waiting on it, every attacker but its escorts too; enemies within 16 m of our flag at home: the defenders close
   in. A teammate carrying the enemy flag: the three attackers nearest it escort it (within 4 m), the rest come along
-  further back (10 m).
+  further back (10 m). (Since December 2026 larger sides share this out: "Escort and recovery" below.)
 - **Goals kept to** (`OrderGoal.push`, bots/brain.ts): an attacker, escort or responder turns aside only for a noise
   or an enemy that slipped away within 12 m (`PUSH_NOTICE`), takes cover only when hurt, low on ammo or reloading
   (not just for being shot at), leaves cover a second after losing sight of its enemy (2.5–5.5 s otherwise), and
@@ -739,6 +739,37 @@ Cost (`pnpm bench:96:clump`, 96 bots, Team Deathmatch, before and after run side
 load 9.5): bot thinking 1.46–2.04 ms a tick before, 1.54–2.12 after (Norman Shores spread 1.96 → 2.12, clumped
 2.04 → 2.07; Frost Basin 1.89 → 2.11 and 1.83 → 1.72; Riot Junction 1.48 → 1.54 and 1.46 → 1.63), within the
 2.5 ms budget. (An earlier pair at load 15 read 1.46–2.14 and 1.67–2.54.)
+
+### Escort and recovery (December 2026)
+
+Owner, 2026-12-28, on St. Jasper's with both flags away: the bots move as one wall, follow the carrier, and the two
+packs run into each other. Every attacker had the carrier's own place as its goal (4 m for three escorts, 10 m for the
+rest), and once a carrier was home waiting for its own flag all but the escorts got the enemy carrier's place in the
+same moment.
+
+**Now** (`sim/modes/ctfParts.ts`, numbers in `bots/playbooks.ts`, `CtfRoles.parts`): while a side has the enemy flag out
+(carried, or lying where the carrier fell) and at least five attackers besides the carrier, they share the work. Each
+has a place of its own, counted along the carrier's way home and to its side.
+
+- **Guards** (3, or 2 with fewer than ten attackers; 1 once the carrier is home among the defenders): beside it, off
+  its line. A dropped flag is picked up by them and by whoever is within 10 m; the others keep out of the heap.
+- **Vanguard** (18 m ahead and more), **flankers** (16 to 22 m to either side), **rear guard** (12 m behind and more).
+- **Recovery**, with our own flag away too: a third of them at once, long before our carrier is home; every third
+  straight at the thief, the others to its way home ahead of it. Our carrier home and waiting: half, and a tenth more
+  every ten seconds, up to 95 %. A thief already home: a third of the recovery runs for it as a run group does.
+- **Defenders** stay at the base and go after a thief only within 22 m.
+- **A fight goes first:** within 25 m of its place a bot in a fight (or up to 2 s after) isn't kept to it: it takes cover,
+  holds its ground and follows up as it likes. Guards stay with the carrier.
+- **Changes** go one bot at a time. A gap is filled by the nearest bot of a part that has too many, not by whoever comes
+  back from the spawn; a bot keeps its part at least 4 s.
+- A place in water, over a drop or across a wall (no short way to it from the route) is given up for the route itself, as
+  is any place of a bot in a vehicle.
+- **Cost:** one route search every 2 s per flag that is away, and a short one when a side place moves on.
+
+**Not changed:** sides with fewer than five attackers besides the carrier (6 v 6 and smaller: the old rule, to the
+event), Fort Wars (it has a whole Capture the Flag inside; its bots keep the old rule), scoring, maps.
+
+Measured with `tools/bots/ctfEscort.ts` (`--parts=0`: as before): docs/coordination/2026-12-28-ctf-escort/README.md.
 
 ## Standing still (November 2026)
 
