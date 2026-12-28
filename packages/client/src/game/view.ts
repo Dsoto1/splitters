@@ -2378,7 +2378,7 @@ export class GameView {
     this.eye = null;
     this.seatEyes = [];
     // The trees outside cast through static batches, in the first view's map on High (docs/perf/2026-12-22-forest-shadows).
-    const outsideSets = (name: 'forestshadows' | 'beltshadows') => ({ shadowSets: perfOn('smallcasters') && perfOn(name) && loadGraphicsQuality() === 'high' ? ('first' as const) : false, ...(perfOn('onewood') ? { wood: () => this.wood() } : {}) });
+    const outsideSets = (name: 'forestshadows' | 'beltshadows') => ({ shadowSets: perfOn('smallcasters') && perfOn(name) && loadGraphicsQuality() === 'high' ? ('first' as const) : false, ...(perfOn('onewood') && envBatchedOn() ? { wood: () => this.wood() } : {}) });
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE, outsideSets('beltshadows'));
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
