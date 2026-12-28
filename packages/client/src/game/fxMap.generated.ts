@@ -240,6 +240,20 @@ export const FX_MAP = {
         "scale": 0.1
       }
     },
+    "planks_as_sheet": {
+      "dust": "#8a6a45",
+      "dustSize": 0.9,
+      "chips": 4,
+      "chip": "#a07a4a",
+      "accent": null
+    },
+    "planks_as_concrete": {
+      "dust": "#8a6a45",
+      "dustSize": 0.9,
+      "chips": 4,
+      "chip": "#a07a4a",
+      "accent": null
+    },
     "energy": {
       "sparks": 4,
       "accent": null

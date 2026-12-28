@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: 17 pieces of our own for stations and labs, in five paints: terminals and consoles, a computer bank, a wall display, a globe and a map table, a power unit, a chair, a chest, a crate, canisters, a barrel and an ore skip. Their screens glow in the dark; they are in the Orbital Station Style Pack too.
+- MapMaker: our nightstand, dresser, chest of drawers, coffin, chest, cask and palisade splinter and knock like wood when shot; they rang like stone or sheet metal.
 - MapMaker has street and yard pieces of our own again: street lights with one arm or two, traffic lights, a street name sign, an overhead sign, a power line, a floodlight mast and a yard lamp whose glass shines at night, square guard frames, a pallet, a fuel and a storage tank, a steel water tower, a supply and a flatbed truck, each in three looks; and an elevated train line: cab, car and tail astride a concrete beam, its pylon and a pier, with windows that shine at night.
 - MapMaker's Steam Train is back, with a locomotive and flat wagons of our own in three paints each: ride a wagon, the footplate or the cab's roof. Both are in the props list too, to stand on a siding.
 - MapMaker has more railway of our own: a passenger car, a hopper, an ore, a timber, a container and a tank wagon, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and a tram in three looks each, track in two widths, and bare rails for a mine.

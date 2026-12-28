@@ -91,7 +91,16 @@ What is left on the palm and the coat stand is no hole: leaves, stems, hooks and
 
 [From 15 metres and from above](2026-12-28-home-interiors/sheet-far-above.jpg).
 
-**In rooms:** ten maps on trial copies are being taken; they follow in a later commit.
+**In rooms:** [ours on the old pieces' spots](2026-12-28-home-interiors/sheet-rooms.jpg), fifteen views on trial copies of ten maps, High and Low. No map is
+changed. What I saw in them:
+
+- Every piece stands on its floor or table where the old one stood, none in a wall, none floating.
+- The rugs and the fireplace gain the most: the old rug is a flat pink or brown disc, the old fireplace has no fire place on Low (a grey block).
+- Two old pieces were light where ours is dark in the look I tried: the coat stand in the Grand Marquee's dark cloakroom (only its red scarf shows) and the
+  speaker on Norman Shores. At the swap the oak coat stand and the walnut or white speaker belong in dark corners.
+- The palm's pot is much smaller than the old one, as measured above: the corner on Runway Nine hides less.
+- Two more views (Hollowmere's dining table with the larger candles, Maple Court's brick fireplace) missed: the camera stood in or behind a wall. They were not
+  taken again. The larger candles and the brick look have only been seen on the sheets above.
 
 ## 5. Dress
 
@@ -103,5 +112,15 @@ Dress gets the pieces back in a commit of its own, on top of *Dress room in any 
 - No two faces of different colour share a plane, on any level of any look (the kit's own check).
 - Content rebuilt and checked; the kit tests, the box test, MapMaker's palette and the retired pieces: 158 tests in 5 files.
 - Every picture opened and looked at. That changed six things: the white fireplace and the painted speakers took the grain of stone and wood and looked dirty; the coat stand's grain ran round its pole; a palm leaf glinted; the table's joints broke into dots; the basket pot let the sun through; the fireplace's far level had a gap under its shelf.
+
+**Wood that splinters like wood** (KIT-WOOD-HITS, last commit of this branch, on the surfaces of 47d88c15a). Six pieces whose looks are all wood stop a round as before, and now show wood's
+hole and splinters, with its sound and steps: the nightstand, the dresser and the chest of drawers, the coffin and the chest (`planks_as_concrete`), the cask (`planks_as_sheet`). The match's own
+shots from three weapons and eight sides end exactly as with the old class (test `surfaceTypes`). Models and boxes unchanged. The palisade (`kit.fence.palisade`)
+followed at the lead's word, with the same proof (`planks_as_concrete`); no map has one yet. Left as they are:
+
+- the single, king and bunk beds and the crew bunk: some looks are iron or steel (the lead's word);
+- the standing speaker: only the walnut one is wood to look at, the black and the white are painted;
+- the canvas shelter's bare frame: it stops a round as cloth does, and no wooden surface does that;
+- the anvil and the rails: iron, on a wooden block and on sleepers;
 
 **Not tried:** the whole unit suite and the browser flows (GitHub's check), a match, a phone, a real graphics card.
