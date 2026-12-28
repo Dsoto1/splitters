@@ -9,6 +9,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { InternalTexture, InternalTextureSource } from '@babylonjs/core/Materials/Textures/internalTexture';
 import { Atmosphere } from '../src/game/atmosphere.ts';
+import * as budget from '../src/game/deviceBudget.ts';
 import { DepthCopy, type ShadowCache } from '../src/game/shadowCache.ts';
 
 // SEAT-BORDER-SHADE: in split screen on High the second player's shadow map drew every still caster anew each frame, so the
@@ -118,20 +119,61 @@ describe("split screen on High: each seat keeps its still shadows", () => {
   });
 
   it('a door at rest beside the second player is kept there, drawn on top as it moves, and kept again', async () => {
-    const { scene, box, names, seat, settle } = split();
+    const { scene, own, box, seat, settle } = split();
+    // (A task between them: what casts for the first time has its shader then, and only what was drawn is kept.)
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) {
+        scene.render();
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    };
     const door = box('door', 43, false);
+    // (The near cascade alone: this engine draws no other, and a depth takes in only what was drawn.)
+    const drawnNear = () => {
+      (own as unknown as { _currentLayer: number })._currentLayer = 0;
+      return own.customAllowRendering(door.subMeshes[0]!);
+    };
     door.metadata = null;
     await settle();
-    for (let i = 0; i < 70; i++) scene.render();
-    expect([0, 1, 2].map(names), 'at rest').toEqual([[], [], []]);
+    await frames(70);
+    expect(drawnNear(), 'at rest').toBe(false);
     door.position.x += 0.5;
     scene.render();
-    expect(names(0), 'moving').toEqual(['door']);
+    expect(drawnNear(), 'moving').toBe(true);
     expect(drawing(seat()[0]!), 'its old place is wiped out of the near square at once').toContain(0);
     for (let i = 0; i < 5; i++) scene.render();
     expect(drawing(seat()[0]!), 'and then nothing still is drawn for it').toEqual([]);
-    for (let i = 0; i < 70; i++) scene.render();
-    expect([0, 1, 2].map(names), 'at rest again').toEqual([[], [], []]);
+    await frames(70);
+    expect(drawnNear(), 'at rest again').toBe(false);
+  });
+
+  it('the forest casts into every view that keeps its shadows by its kept set; into one that cannot, as it is drawn', async () => {
+    const { scene, box, own, settle, seat } = split();
+    const set = box('set', 44, true);
+    set.metadata = { staticCaster: true, shadowView: 'first' };
+    const drawn = box('drawn', 44, false);
+    drawn.metadata = { shadowView: 'further' };
+    const list = (pass: number) => (own.getShadowMap()!.getCustomRenderList!(pass, [], 0) ?? []).map((m) => m.name).filter((n) => n === 'set' || n === 'drawn');
+    await settle();
+    expect(list(0), 'kept').toEqual([]);
+    seat()[0]!.invalidate();
+    scene.render();
+    expect([0, 1, 2].map(list), 'taken in again').toEqual([['set'], ['set'], ['set']]);
+    // The device can't copy its depth after all: today's full draw, in every cascade, every frame.
+    (seat()[0] as unknown as { off: boolean }).off = true;
+    for (let i = 0; i < 3; i++) {
+      scene.render();
+      expect([0, 1, 2].map(list)).toEqual([['drawn'], ['drawn'], ['drawn']]);
+    }
+    (own as unknown as { _currentLayer: number })._currentLayer = 0;
+    expect(own.customAllowRendering(drawn.subMeshes[0]!)).toBe(true);
+  });
+
+  it('a device with a graphics budget keeps the first view\'s alone', async () => {
+    vi.spyOn(budget, 'thisDevice').mockReturnValue({ kind: 'ipad', textureCap: 1024, gpuBudgetMB: 900 } as ReturnType<typeof budget.thisDevice>);
+    const { seat, atmosphere } = split();
+    expect(atmosphere.cache).toBeTruthy();
+    expect(seat()).toEqual([]);
   });
 
   it('is made again after a lost graphics context, and goes with its seat', async () => {

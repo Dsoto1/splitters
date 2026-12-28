@@ -110,10 +110,11 @@ the mode tabs. It opens:
   structure turned there.) A plinth given there, or taken away, raises or lowers every copy by it, as the building card
   on the map does, so the ground outside stays where it is; so does Update to a newer version. (Until 2026-12-23 the
   copies kept their floor and the plinth went into the ground. A copy saved so before is raised with its Height.)
-- **What its copies hold of their own** ("Keep current look", maps from before v69) is the structure's own once it is
-  opened from that map: paint and parts left out held by part number, and the style and Materials that all of them hold
-  alike. The designer shows it as they look on the map, it stays with its parts through every change there, and Save takes
-  it off the copies (docs/MAPMAKER_DRESS.md, "Old data"). Where copies differ, each keeps its own through a Save, except
+- **What all its copies hold alike of their own** ("Keep current look", the same change on every copy) is the structure's own
+  once it is opened from that map: walls and openings, paint, parts left out, style and Materials. The designer shows it as
+  they look on the map, it stays with its parts through every change there, and Save takes it off the copies
+  (docs/MAPMAKER_DRESS.md, "Old data"; docs/MAPMAKER_BLOCKS.md 1.5). Where copies differ, each keeps its own through a Save
+  (on the same walls, also when the origin moves), except
   what was changed in the designer: a style or Materials chosen there show on every copy. Before 2026-12-22 the numbers
   stayed on the copies and pointed at other parts after a Save, the designer showed the map theme's look, and a style or
   paint given there did not show on the map.
@@ -193,8 +194,8 @@ Both edit the structure itself, so both change **every linked copy**; they diffe
   bigger: storeys, basements, the inside.
 
 Today (phase 1) editing a building whose definition another copy shares gives that copy its own `local.building_N`;
-1.5 replaces that with linked edits. Making one copy different is phase 4 (Make unique, Only this copy), shown in the
-inspector as disabled buttons until then.
+1.5 replaces that with linked edits. Making one copy different is phase 4 (Make unique, Only this copy: built since,
+docs/MAPMAKER_BLOCKS.md 1.5 and 1.6).
 
 ## 6. Linked copies, and how a copy shows it's linked
 
@@ -221,11 +222,12 @@ inspector as disabled buttons until then.
   changes nothing one sees or runs into, on no copy and no neighbour.
   - **It is named after the old one,** the next number free on the map and in your library: Hall bay 2,
     `local.hall_bay_2`; from Hall bay 2 it counts on to 3.
-  - **What the copy held of its own is the structure's:** its style, Materials, paint and left-out parts. The copy keeps its
+  - **What the copy held of its own is the structure's:** its walls and openings, style, Materials, paint and left-out parts. The
+    copy keeps its
     id, place, turn, mirror, seat, ground, height, options, breakable walls and group, and its place in the map's order (so a
     wall it shares with a neighbour is drawn by the same one of the two). One thing stays with the copy: where folding in a
-    left-out part or a floor painted in part would give the lights and props behind it other numbers, that paint and those
-    parts stay with it by number, as they are, because logic names a light by its number (fixed names come with landing 3).
+    left-out part or a floor painted in part would give a ladder or an unnamed door behind it another number, that paint and
+    those parts stay with it, as they are.
     On a building saved by older rules and not edited since, all of it stays with the copy: such a building is drawn as it
     was until its next edit.
   - **It is rev 1,** as after a structure's first Save. It must have a rev: that is what makes a building a placed copy, so a
@@ -237,7 +239,8 @@ inspector as disabled buttons until then.
     place the edit goes on, on its own structure. The designer has no such button: its scratch map holds the structure
     itself, not a copy of it.
   - Steps for a list: `{ "op": "unique", "id": "<the copy>" }` (docs/MAPMAKER_BUILD_TOOL.md).
-- **A change to one copy that stays linked** (Only this copy) is still to come (section 10).
+- **A change to one copy that stays linked** (Only this copy): built (map format v80; docs/MAPMAKER_BLOCKS.md 1.5 and 1.6). The
+  first change to a linked copy asks: all copies, only this copy, or Make unique.
 
 ## 7. Map data (format v61)
 
@@ -278,8 +281,14 @@ meets a copy, and props inside a building. So **one bump, v61**, all optional fi
 - **`seat`** is for MapMaker only (re-seating when the terrain changes; the inspector's choice). Free: `{ "mode": "free" }`.
 - **`ground`** feeds the ground as played (section 8). Absent is "none", so every v60 map plays as it did.
 - **`things`** are `PropEntity` / `LightEntity` without ids, as set-piece parts already are (`SetPiecePart`), their
-  `position` in the structure's frame (metres from its origin, y from the datum); expansion appends them to the derived parts (ids `sp_<copy>_<n>` as now). The
+  `position` in the structure's frame (metres from its origin, y from the datum); expansion appends them to the derived parts. The
   shipped `SetPiecePart` kinds already include props and lights, so the parts-only reader needs nothing new.
+  **Their names (map format v80, 27 Dec 2026):** each goes by a number of its own, its place in the list unless it has a
+  `ref`. In play it is `sp_<copy>_t<number>`, left out of a copy or the structure it is `0:thing:<number>`. Until v80
+  both counted the parts before it, so a rule that switched a lamp off switched off another one, or none, once a wall
+  of the building came or went. The designer keeps the numbers through a Save, and a new thing never takes one that
+  was used (`lastThing`). Old maps are translated as they open: logic and left-out things mean what they meant
+  (`migrate.ts` thingNamesV80; `thingNames.test.ts` on a save of v79).
 - **No new top level, no per-map code.** `migrate.ts` gets the identity step 60 → 61 (old maps have none of these).
   The build's branch claims v61 in HANDOFF (lane B keeps v61 free today; this spec takes no number).
 - **Limits** stay the schema's: 64 `setPieceDefs` a map, 1024 parts a definition (the designer warns at 900),
@@ -327,9 +336,8 @@ The phase 1 gates stay and cover the designer and placing (`pnpm perf:mapmaker`,
 
 ## 10. What phase 4 still adds
 
-- **Per-copy changes:** an opening, a style or material, a prop on one copy only, kept with the copy as overrides on its
-  placement (v60's `overrides` gains `edges` and `things`), with the change-all-or-only-this prompt once per edit and a
-  dot plus Reset on what differs.
+- **Per-copy changes:** built (docs/MAPMAKER_BLOCKS.md 1.5 and 1.6): walls and openings, a style, Materials, paint, a part left
+  out. A prop on one copy is a thing on the map, as before.
 - **Make unique**: built, section 6. **Explode** (a copy back into loose parts).
 - **Per-copy styles** (with phase 3's styles), repeat rules (the chapel's matching sides), MapMaker prop groups and
   room fit-outs, the linked-copies badge on the palette card, a structure inside a structure.
@@ -496,8 +504,8 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
 - Test structure starts you outside the first door with no bot option.
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
-  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold by
-  part number moves to the new version, by address.
+  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold of
+  their own stays on its parts, by address.
 - Double-click on a copy is still the bay inspector (part A).
 - ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
   (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues

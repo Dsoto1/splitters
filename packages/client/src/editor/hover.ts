@@ -27,6 +27,7 @@ import {
   NPC_PALETTE,
   placementCells,
   rosterSize,
+  standSays,
   SCENARIO_PALETTE,
   groundLayerAt,
   terrainHeightAt,
@@ -53,7 +54,7 @@ import { isSmallThing, pickRadius, type Hit } from './editorParts.ts';
 import { groundWords } from './paintTools.ts';
 import { raycastBoxes, type BoxHit } from './raycast.ts';
 import { PART_PICK_HINT } from './partPick.ts';
-import { boxLevels } from './surfaceBoxes.ts';
+import { boxLevels, isCutAway } from './surfaceBoxes.ts';
 import type { WallPick } from './wallCardPanel.ts';
 
 /** What's under the pointer: the pointer's ray onto the level, the ground and surfaces, picking, the hover card and status line, and the placing ghosts with why one is refused (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -171,7 +172,9 @@ export class Hover {
     // What the outliner hides or locks (editor-only) can't be picked: a set piece's parts follow their placement.
     const blocked = this.app.outliner.blocked;
     const free = (id: string) => !blocked.size || !(blocked.has(id) || blocked.has(partOf.get(id) ?? ''));
-    const ok = (e: MapEntity | undefined): e is MapEntity => !!e && free(e.id) && this.reachable(e) && this.app.view.entityShown(e.id);
+    // (Nor what isn't drawn: a building's roof and storeys above the level being edited, over the things in its rooms.)
+    const drawn = (e: MapEntity) => this.app.showAll || !partOf.has(e.id) || !isCutAway(view, e, this.app.level, this.app.view.deckLevels);
+    const ok = (e: MapEntity | undefined): e is MapEntity => !!e && free(e.id) && this.reachable(e) && this.app.view.entityShown(e.id) && drawn(e);
     // A tile with a cell on this level (asked only of the few tiles the ray meets, not of every tile on every move).
     let tilesById = this.tilesById.get(view.classicStructure.tiles);
     if (!tilesById) {
@@ -464,7 +467,7 @@ export class Hover {
       // Spawns, pickups and props stand on the ground where it is nearer than the level plane (not below ground,
       // where the ground is glass and things go on the level being edited).
       // (Tiles and set pieces go on the grid: the level being edited, not the ground.)
-      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain' && this.app.tool.kind !== 'build') {
+      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain' && this.app.tool.kind !== 'build' && this.app.tool.kind !== 'dressroom') {
         const dist = (p: Vec3) => Math.hypot(p.x - ray.origin.x, p.y - ray.origin.y, p.z - ray.origin.z);
         if (!this.app.hoverPoint || dist(hit) < dist(this.app.hoverPoint)) {
           this.app.hoverPoint = hit;
@@ -713,7 +716,7 @@ export class Hover {
     // Red where the click is refused (over nothing, outside the boundary: ghostWhy.ts).
     const refused = !this.app.looking && ghostRefuses(this.entityGhost()?.note);
     this.app.view.setPropGhost(ghost?.model ?? null, ghost?.at ?? null, ghost?.yaw ?? 0, ghost?.kind ?? 'prop', ghost?.scale !== undefined ? { scale: ghost.scale, ...(ghost.variant !== undefined ? { variant: ghost.variant } : {}) } : undefined, refused);
-    const objects = this.app.looking ? null : this.app.placing.objectGhost();
+    const objects = this.app.looking ? null : (this.app.propGroups.ghost() ?? this.app.placing.objectGhost());
     this.app.view.setEntityGhost(this.app.doc, objects?.key ?? null, objects?.entities ?? [], refused);
     this.app.pieces.updatePieceGhost();
     // Change style (MapMaker 3.2): the building or set piece under the pointer lit, and the status line says what the
@@ -767,8 +770,9 @@ export class Hover {
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
       return;
     }
-    if (this.app.tool.kind === 'measure') {
-      $('ed-target').textContent = this.app.measure.summary();
+    if (this.app.tool.kind === 'measure' || this.app.tool.kind === 'dressroom') {
+      if (this.app.tool.kind === 'dressroom') this.app.dress.redraw();
+      $('ed-target').textContent = this.app.tool.kind === 'measure' ? this.app.measure.summary() : this.app.dress.says();
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
@@ -851,6 +855,11 @@ export class Hover {
     } else if (refused) {
       const g = this.entityGhost()!;
       $('ed-target').textContent = `${g.title} can't be placed here: ${g.note.text.charAt(0).toLowerCase()}${g.note.text.slice(1)}`;
+    } else if (this.app.tool.kind === 'prop' && this.app.propOpts.walls) {
+      const wall = this.app.placing.wallSpot(this.app.tool.model);
+      $('ed-target').textContent = [wall && `${this.app.toolName(this.app.tool)} · ${standSays(wall)}`, this.app.placing.zoneNote()].filter(Boolean).join(' · ');
+    } else if (this.app.tool.kind === 'propgroup') {
+      $('ed-target').textContent = [this.app.propGroups.says(), this.app.placing.zoneNote()].filter(Boolean).join(' · ');
     } else $('ed-target').textContent = this.app.placing.zoneNote();
     const cell = this.app.hoverCell ? ([this.app.hoverCell[0], this.app.hoverCell[1], this.app.level] as [number, number, number]) : null;
     this.app.view.setHoverCell(this.app.doc, this.app.tool.kind === 'tile' || this.app.tool.kind === 'setpiece' || this.app.tool.kind === 'spawn' || this.app.tool.kind === 'pickup' || this.app.tool.kind === 'scenario' || this.app.tool.kind === 'npc' ? cell : null);
@@ -914,7 +923,8 @@ export class Hover {
     let model = '';
     if (t.kind === 'spawn') [kind, at, title] = ['spawn', this.app.placing.placeSpot(), 'Spawn point'];
     else if (t.kind === 'pickup') [kind, at, title] = ['pickup', this.app.placing.placeSpot(), getItem(t.item)?.displayName ?? 'Pickup'];
-    else if (t.kind === 'prop') [kind, at, title, model] = ['prop', this.app.placing.propSpot(t.model), getProp(t.model)?.displayName ?? 'Prop', t.model];
+    else if (t.kind === 'prop') [kind, at, title, model] = ['prop', this.app.placing.wallSpot(t.model)?.position ?? this.app.placing.propSpot(t.model), getProp(t.model)?.displayName ?? 'Prop', t.model];
+    else if (t.kind === 'propgroup') [kind, at, title] = ['prop', this.app.propGroups.spot()?.position ?? null, this.app.toolName(t)];
     else if (t.kind === 'mount') [kind, at, title] = ['mount', this.app.placing.placeSpot(), MOUNT_DEFS[t.model].displayName];
     else if (t.kind === 'npc') [kind, at, title] = ['npc', this.app.placing.placeSpot(), NPC_PALETTE.find((x) => x.key === t.key)?.label ?? 'NPC'];
     else if (t.kind === 'scenario') [kind, at, title] = [t.key.startsWith('spawn:') ? 'spawn' : 'object', this.app.placing.scenarioSpot(t.key)?.p ?? null, SCENARIO_PALETTE.find((x) => x.key === t.key)?.label ?? 'Object'];

@@ -20,6 +20,7 @@ import {
   borderStyles,
   coastSides,
   getProp,
+  groundPastBorder,
   resolveBackdrop,
   shoreSeaLevel,
   mapTimeOfDay,
@@ -36,9 +37,9 @@ import type { MapStyler } from './mapMeshes.ts';
 import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
-import { buildCoast } from './borderCoast.ts';
+import { buildCoast, matched, seaAroundWater, seaReflectsSky } from './borderCoast.ts';
 import { cloudReady } from './game/cloudShadows.ts';
-import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
+import { EnvScatter, type EnvCopy, type SharedWood } from './environment/envScatter.ts';
 
 type V3 = [number, number, number];
 
@@ -106,8 +107,8 @@ export class BorderVisuals {
     private readonly scene: Scene,
     private readonly styler: MapStyler,
     private readonly models?: ModelLibrary,
-    /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. */
-    private readonly options: { shadowSets?: boolean | 'first' | 'every' } = {},
+    /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. `wood`: it is drawn with the map's own trees. */
+    private readonly options: { shadowSets?: boolean | 'first'; wood?: SharedWood } = {},
   ) {}
 
   /** (Re)build for this map, a forest on the land outside as the backdrop drew it (build that first); cheap to call again when nothing changed. */
@@ -161,6 +162,7 @@ export class BorderVisuals {
     if (of('cliffs').length) this.cliffs(of('cliffs'), ctx);
     if (of('skyline').length) waits.push(this.skyline(of('skyline'), ctx, build));
     if (of('forest').length) waits.push(this.forest(of('forest'), onLand ? { ...ctx, ground: (x, z) => onLand.landAt(x, z) ?? ctx.ground(x, z) } : ctx, build));
+    if (backdrop.ground === 'water' && of('forest').length) this.woodland(of('forest'), ctx);
     if (of('fence').length) this.fence(of('fence'), ctx);
     if (of('water').length) this.water(of('water'), ctx);
     if (of('coast').length) waits.push(this.coast(ctx, build));
@@ -494,10 +496,60 @@ export class BorderVisuals {
       this.add(cone);
     }
     if (!copies.length) return;
-    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree', shadowSets: this.options.shadowSets });
+    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree', shadowSets: this.options.shadowSets, wood: this.options.wood });
     this.scatters.push(scatter);
     // (Built again meanwhile: update() has already disposed it, and it stops loading.)
     await scatter.set(copies);
+  }
+
+  /**
+   * The land a forest stands on where all else outside is water (the backdrop draws one flat sheet at sea level there,
+   * and the trees stood in the air over it, as high as the map's edge is): it carries on from the edge at its height
+   * (borderGround, where the trees stand) to behind the last row, then slopes down under the water all round.
+   */
+  private woodland(edges: BorderEdge[], ctx: Ctx): void {
+    const surface = groundPastBorder(ctx.snowy ? 'snow' : 'grass', ctx.doc.terrain)!;
+    const scale = this.styler.groundScale(surface);
+    const [top, foot] = [Color3.White(), Color3.FromHexString('#8d8a84')];
+    const under = ctx.floorY - 3;
+    const all = new Geo();
+    const t = ctx.doc.terrain;
+    for (const e of edges) {
+      const [prev, next] = ctx.neighbours(e);
+      const f = frame(e);
+      // How far along a way the map's ground bends (it can run on past the line): between two bends it is straight.
+      const bends = (way: [number, number], from: number, to: number) => {
+        const axis = way[0] ? 0 : 1;
+        const at = t ? Array.from({ length: axis ? t.rows : t.cols }, (_, k) => (t.origin[axis] + k * t.spacing - e.a[axis]) * way[axis]!) : [];
+        return [from, ...at.filter((d) => d > from && d < to), 0, to].sort((a, b) => a - b).filter((d, k, all) => !k || d > all[k - 1]! + 0.01);
+      };
+      // As far along and as far out as the last row goes, then down.
+      const [u0, u1] = [prev === 'forest' ? -80 : -50, e.length + (next === 'forest' ? 80 : 50)];
+      const us = [...bends(f.dir, u0, e.length), ...bends(f.dir, e.length, u1).filter((u) => u > e.length)];
+      const vs = bends(f.out, 0, 80);
+      const fall = (u: number) => (ctx.ground(...f.at(u, 0)) - under) * 1.2;
+      const cols = [us[0]! - fall(us[0]!), ...us, us.at(-1)! + fall(us.at(-1)!)];
+      const g = new Geo();
+      cols.forEach((u, i) => {
+        // (The first row, down again on the map's own side, is drawn past the corners only.)
+        [-fall(u), ...vs, 80 + fall(u)].forEach((v, r) => {
+          const down = i === 0 || i === cols.length - 1 || r === 0 || r > vs.length;
+          const [x, z] = f.at(u, v);
+          g.vert(x, down ? under : ctx.ground(x, z) - 0.02, z, down ? foot : top, x / scale, z / scale);
+        });
+      });
+      const rows = vs.length + 2;
+      for (let i = 0; i < cols.length - 1; i++) {
+        const past = cols[i + 1]! <= 0.01 || cols[i]! >= e.length - 0.01;
+        for (let r = past ? 0 : 1; r < rows - 1; r++) {
+          const [a, b] = [i * rows + r, (i + 1) * rows + r];
+          g.i.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+      }
+      g.orient(new Vector3(0, 1, 0));
+      all.append(g);
+    }
+    this.add(all.mesh('border_woodland', this.scene, this.material('woodland', { texture: this.styler.groundMaterial(surface).diffuseTexture, spec: 0.05 })));
   }
 
   // ---------------------------------------------------------------- fence
@@ -568,7 +620,7 @@ export class BorderVisuals {
 
   /** The coast sides (borderCoast.ts): the shore carried on past the line, headlands and dunes, the forest only inland. */
   private async coast(ctx: Ctx, build: number): Promise<void> {
-    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, terrain: ctx.doc.terrain });
+    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, entities: ctx.doc.entities, terrain: ctx.doc.terrain });
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
@@ -581,6 +633,7 @@ export class BorderVisuals {
   private water(edges: BorderEdge[], ctx: Ctx): void {
     const beach = new Geo();
     const sea = new Geo();
+    const levels: number[] = [];
     const scale = this.styler.groundScale('sand');
     const dry = Color3.FromHexString(ctx.snowy ? '#b9bcc0' : '#dcc58f');
     const wet = Color3.FromHexString(ctx.snowy ? '#7d8288' : '#9c875c');
@@ -616,13 +669,18 @@ export class BorderVisuals {
       // The sea: a strip from the shallows to the horizon, overlapping at corners.
       const s = new Geo();
       const far = 2600;
+      // (No shallows where the map's own water carries on: it is deep there already.)
+      const near = own.length && matched() ? deep : shallow;
       for (const u of [u0 - far, u1 + far]) {
-        for (const [v, c] of [[6, shallow], [60, deep], [far, deep]] as const) {
+        for (const [v, c] of [[6, near], [60, deep], [far, deep]] as const) {
           const [x, z] = f.at(u, v);
           s.vert(x, sea0, z, c);
         }
       }
       s.grid(2, 3);
+      levels.push(sea0);
+      seaAroundWater(s, sea0, ctx.doc.entities);
+      s.uv = s.p.flatMap((_, k) => (k % 3 ? [] : [0, 0]));
       s.orient(new Vector3(0, 1, 0));
       sea.append(s);
     }
@@ -630,6 +688,7 @@ export class BorderVisuals {
     this.add(beach.mesh('border_beach', this.scene, sand));
     const water = this.material('sea', { spec: 0.6 });
     water.specularPower = 96;
+    seaReflectsSky(water, levels, ctx.doc.entities);
     this.add(sea.mesh('border_sea', this.scene, water));
   }
 }
@@ -670,13 +729,13 @@ function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
   return `${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${h}|${g}`;
 }
 
-/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level. */
+/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level, in its colour. */
 function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
   const shores = edges.filter((e) => e.style === 'water' || e.style === 'coast');
   if (!shores.length) return [];
   const over = (a: number, b: number, at: number, size: number) => Math.max(a, b) >= at - size / 2 - 1 && Math.min(a, b) <= at + size / 2 + 1;
   return doc.entities.flatMap((w) =>
-    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size] : [],
+    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size, w.tint ?? ''] : [],
   );
 }
 

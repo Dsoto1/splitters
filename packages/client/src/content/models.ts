@@ -6,6 +6,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { Geometry } from '@babylonjs/core/Meshes/geometry';
+import type { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -25,11 +27,20 @@ import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
 import { applyLampPanes, panesOf } from './lampPanes.ts';
-import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
+import { lodWithHysteresis, propLodEdges, viewZoom } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
 import { enterMaterials } from './loadedMaterials.ts';
+import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader';
+import { measureSkinned, withoutBounds } from './pointCache.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+
+/**
+ * A model's file loaded with its first clip not started (the loader's own way): only the copies move. Playing, the hidden
+ * original was animated every picture, and every sheep thrown was copied in another moment of its trot, so none was
+ * measured or sized as the last.
+ */
+const STILL_GLB = { ...GLB, pluginOptions: { gltf: { animationStartMode: GLTFLoaderAnimationStartMode.NONE } } };
 
 /** A weapon's stand-in made from its own points (standInShapes.ts), by its id. */
 const SHAPE = 'procedural/shape/';
@@ -177,7 +188,7 @@ export class ModelLibrary {
     const url = versioned(own ? `${import.meta.env.BASE_URL}${path}` : `${MODEL_BASE}${path}`);
     // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
     // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
-    const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
+    const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, FIT_HEIGHTS.has(path) && perfOn('skinbounds') ? STILL_GLB : GLB));
     // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
     // (it has had its turn; queued again, it waited behind every character still loading).
     let tries = 0;
@@ -278,6 +289,26 @@ export class ModelLibrary {
       (c) => c.dispose(),
       () => undefined,
     );
+  }
+
+  /**
+   * Every model let go, with what it holds on the GPU (MapMaker left for the menu: EditorView.dropLoaded). Its copies must
+   * be disposed first. One still coming in goes when it is there; asked for again, a model loads again.
+   */
+  clear(): void {
+    const none = () => undefined;
+    const sources = (list: readonly Mesh[] | null) => {
+      for (const m of list ?? []) {
+        if (m.isDisposed()) continue;
+        for (const l of [...m.getLODLevels()]) l.mesh?.dispose(false, false);
+        m.dispose(false, false);
+      }
+    };
+    for (const p of this.whole.values()) void p.then((m) => (m?.material instanceof MultiMaterial && m.material.dispose(), m && sources([m])), none);
+    for (const p of this.merged.values()) void p.then(sources, none);
+    for (const p of this.containers.values()) void p.then((c) => c.dispose(), none);
+    for (const s of this.standing.values()) void s.coming?.then((c) => c.dispose(), none);
+    for (const kept of [this.whole, this.merged, this.containers, this.standing, this.swaps, this.lods, this.lodSources, this.atlasKinds]) kept.clear();
   }
 
   private readonly merged = new Map<string, Promise<Mesh[] | null>>();
@@ -593,6 +624,40 @@ export class ModelLibrary {
   }
 
   /**
+   * Give a plain copy of a one-mesh model (a gun in another player's hands, its scope) its lower levels of detail, each
+   * copy with a choice of its own that doesn't flicker at the line (game/propLod.ts). Called once the copy's muzzle is
+   * measured (the levels' points must not count there) and before anything is hung on it. The levels sit beside the
+   * mesh under the same node, so scaling, hiding, fading and disposing the gun reach them. Returns the mesh that
+   * carries the levels, or null when the model has none (it stays at full detail).
+   */
+  attachHeldLod(path: string, root: TransformNode): Mesh | null {
+    const levels = (this.lods.get(this.standIns.get(root)?.as ?? path) ?? []).filter((l) => !l.billboard);
+    const meshes = root.getChildMeshes(false).filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+    const mesh = meshes[0];
+    if (!levels.length || meshes.length !== 1 || !mesh || mesh.isAnInstance || mesh.skeleton || mesh.getLODLevels().length) return null;
+    root.computeWorldMatrix(true);
+    // The levels are in the model's space, the mesh draws under its own node's transform.
+    const toLocal = mesh.computeWorldMatrix(true).multiply(root.getWorldMatrix().clone().invert()).invert();
+    levels.forEach((l, i) => {
+      const lod = new Mesh(`${mesh.name}_lod${i + 1}`, this.scene);
+      // One buffer for every copy of the gun.
+      if (!l.held || l.held.isDisposed()) l.held = heldGeometry(l.data, toLocal, this.scene);
+      l.held.applyToMesh(lod);
+      lod.material = mesh.material;
+      lod.sideOrientation = mesh.sideOrientation;
+      lod.isPickable = false;
+      lod.parent = mesh.parent;
+      lod.position.copyFrom(mesh.position);
+      lod.rotationQuaternion = mesh.rotationQuaternion?.clone() ?? null;
+      if (!lod.rotationQuaternion) lod.rotation.copyFrom(mesh.rotation);
+      lod.scaling.copyFrom(mesh.scaling);
+      mesh.addLODLevel(l.distance, lod);
+    });
+    lodWithHysteresis(mesh, viewZoom);
+    return mesh;
+  }
+
+  /**
    * A copy asked for in a scene that went (the match left, or MapMaker's Test closed, while its file came in): an empty
    * root, disposed at once. Nothing live is made in the dead scene, and its caller (who checks `isDisposed`, or parents
    * it to a node of that dead scene) gets no rejection to handle and no wait that never ends.
@@ -616,10 +681,13 @@ export class ModelLibrary {
     const skinned = container.skeletons.length > 0;
     if (instanced && !skinned) this.instanceLods(as, container);
     enterMaterials(this.scene, container.materials);
-    const entries = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: !instanced || skinned });
+    const copy = () => container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: !instanced || skinned });
+    const fit = FIT_HEIGHTS.get(as);
+    // (A copy sized below by its own pose is measured there, once for all that stand alike, not in the copying too: pointCache.ts.)
+    const once = skinned && !!fit && perfOn('skinbounds');
+    const entries = once ? withoutBounds(copy) : copy();
     const root = new TransformNode(name, this.scene);
     this.noteStandIn(root, path, as);
-    const fit = FIT_HEIGHTS.get(as);
     const holder = skinned && fit ? new TransformNode(`${name}_fit`, this.scene) : null;
     if (holder) holder.parent = root;
     for (const node of entries.rootNodes) node.parent = holder ?? root;
@@ -637,16 +705,24 @@ export class ModelLibrary {
         for (const sk of entries.skeletons) sk.dispose();
       });
       if (holder && fit) {
-        // Sized by its bind pose: `fit` metres tall, centred on its bounds like the other throwables' models.
+        // Sized in its first clip's first moment (below): `fit` metres tall, centred on its bounds like the other throwables' models.
         // Babylon draws a skinned mesh as world matrix x bone matrices x vertices, the mesh node's own scale included
         // (the sheep's rig: centimetre vertices, bones that scale them up, a 0.01 armature above the mesh), so its
         // skinned bounds in world space are what is drawn: size by those as they are (dividing the node's scale back
         // out, as this once did, drew the sheep 7 mm tall).
+        // (In its first clip's first moment, the same for every copy: the file's own rest pose stands much taller.)
+        const first = once ? entries.animationGroups[0] : undefined;
+        if (first) {
+          first.start(false, 1, first.from, first.to);
+          first.goToFrame(first.from);
+          first.stop();
+        }
         root.computeWorldMatrix(true);
         for (const sk of entries.skeletons) sk.prepare(true);
         for (const m of root.getChildMeshes()) {
           m.computeWorldMatrix(true);
-          if (m.skeleton) m.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
+          if (m.skeleton && once) measureSkinned(m);
+          else if (m.skeleton) m.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
         }
         const { min, max } = holder.getHierarchyBoundingVectors(true);
         const k = fit / Math.max(1e-6, max.y - min.y);
@@ -669,6 +745,8 @@ export interface LodLevel {
    * part its own level (ModelLibrary.attachLods).
    */
   owner?: { name: string; data: VertexData };
+  /** Its geometry in its one mesh's own space, shared by the held copies (ModelLibrary.attachHeldLod). */
+  held?: Geometry;
   /** Camera distance (m) from which this level is drawn. */
   distance: number;
   material: Material | null;
@@ -708,6 +786,13 @@ function takeLods(container: AssetContainer): LodLevel[] {
     m.dispose(false, false);
   }
   return levels.sort((a, b) => a.lod - b.lod);
+}
+
+/** A level's geometry brought into its mesh's own space, as one buffer the copies share (it goes with the last of them). */
+function heldGeometry(data: VertexData, toLocal: Matrix, scene: Scene): Geometry {
+  const own = data.clone();
+  own.transform(toLocal);
+  return new Geometry(`held_lod_${scene.getUniqueId()}`, scene, own);
 }
 
 /** Swap an empty mesh for a transform node in its place (same transform, same children). */

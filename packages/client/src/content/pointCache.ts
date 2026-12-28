@@ -22,6 +22,8 @@ export function dropPointCaches(meshes: Iterable<AbstractMesh>): number {
 }
 
 let quiet = 0;
+/** Skinned meshes' bounds left for the caller (withoutBounds). */
+let unmeasured = 0;
 let patched = false;
 
 /**
@@ -31,6 +33,27 @@ let patched = false;
  * body's build garbage, docs/PERF_FLAVIUS_MEMORY_2026-11-16.md). The bounds come out the same; only the cache is left out.
  */
 export function withoutPointCaches<T>(fn: () => T): T {
+  patch();
+  quiet++;
+  try {
+    return fn();
+  } finally {
+    quiet--;
+  }
+}
+
+/** Run `fn` with the skinned meshes it clones not measured at all: for a caller who poses each copy and measures it then (`measureSkinned`). */
+export function withoutBounds<T>(fn: () => T): T {
+  patch();
+  unmeasured++;
+  try {
+    return fn();
+  } finally {
+    unmeasured--;
+  }
+}
+
+function patch(): void {
   if (!patched) {
     patched = true;
     // Mesh has its own (the clones'); AbstractMesh's serves the rest.
@@ -39,6 +62,7 @@ export function withoutPointCaches<T>(fn: () => T): T {
       const proto = cls.prototype as unknown as { refreshBoundingInfo(a?: boolean | object, b?: boolean): AbstractMesh };
       const refresh = proto.refreshBoundingInfo;
       proto.refreshBoundingInfo = function (this: AbstractMesh, a: boolean | object = false, b = false): AbstractMesh {
+        if (unmeasured && a === true && this.skeleton) return this;
         if (quiet && typeof a !== 'object') {
           if (a === true && reuseSkinnedBounds(this, b)) return this;
           return refresh.call(this, { applySkeleton: a, applyMorph: b, updatePositionsArray: false });
@@ -46,12 +70,6 @@ export function withoutPointCaches<T>(fn: () => T): T {
         return refresh.call(this, a, b);
       };
     }
-  }
-  quiet++;
-  try {
-    return fn();
-  } finally {
-    quiet--;
   }
 }
 
@@ -90,7 +108,7 @@ const sameNumbers = (x: Float32Array | null | undefined, y: Float32Array | null)
  * exactly as before). Only while instancing (`withoutPointCaches`), and only when the bones and morph influences are
  * the same numbers as when they were kept. True: done.
  */
-function reuseSkinnedBounds(mesh: AbstractMesh, morph: boolean): boolean {
+function reuseSkinnedBounds(mesh: AbstractMesh, morph: boolean, by?: object): boolean {
   const m = mesh as Skinned;
   const geometry = m.geometry;
   const skeleton = m.skeleton;
@@ -99,7 +117,7 @@ function reuseSkinnedBounds(mesh: AbstractMesh, morph: boolean): boolean {
   const bones = skeleton.getTransformMatrices(mesh);
   const influences = morph ? (m.morphTargetManager?.influences ?? null) : null;
   let bySkeleton = skinnedBounds.get(geometry);
-  const kept = bySkeleton?.get(skeleton);
+  const kept = bySkeleton?.get(by ?? skeleton);
   const bias = (geometry as { boundingBias?: unknown }).boundingBias ?? null;
   if (kept && sameNumbers(kept.bones, bones) && sameNumbers(kept.influences, influences)) {
     skinnedBoundsStats.reused++;
@@ -110,7 +128,17 @@ function reuseSkinnedBounds(mesh: AbstractMesh, morph: boolean): boolean {
   if (!data) return false;
   skinnedBoundsStats.computed++;
   if (!bySkeleton) skinnedBounds.set(geometry, (bySkeleton = new WeakMap()));
-  bySkeleton.set(skeleton, { data: data instanceof Float32Array ? data : new Float32Array(data), bones: new Float32Array(bones), influences: influences ? new Float32Array(influences) : null });
+  bySkeleton.set(by ?? skeleton, { data: data instanceof Float32Array ? data : new Float32Array(data), bones: new Float32Array(bones), influences: influences ? new Float32Array(influences) : null });
   m._refreshBoundingInfo(data, bias);
   return true;
+}
+
+/**
+ * A copy's bounds as its own skeleton stands, morphs left out (`refreshBoundingInfo({ applySkeleton: true })`, the same
+ * numbers): copies whose bones stand alike share what the first one computed, whichever skeleton each has. Every
+ * Exploding Sheep thrown read and skinned its 21,000 vertices anew (STJ-PEAKS, docs/perf/2026-12-28-stj-peaks).
+ */
+export function measureSkinned(mesh: AbstractMesh): void {
+  const geometry = (mesh as Skinned).geometry;
+  if (!geometry || !reuseSkinnedBounds(mesh, false, geometry)) mesh.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
 }

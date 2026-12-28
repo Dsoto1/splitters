@@ -684,7 +684,7 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   right-click menu). Name it; the dialog says what it holds (tiles, blocks, props, doors, ladders and lights; set
   pieces count as their parts; spawns and the like are left out), its size, ports, whether it mirrors, and whether its
   materials matched a look (then they become roles and the piece re-themes). It goes into **My set pieces**, kept in
-  this browser next to your maps (`cs.setpieces`, at most 64). Placed in a map, the map carries its definition
+  this browser next to your maps (`cs.setpieces`, at most 128 with your prop groups). Placed in a map, the map carries its definition
   (`setPieceDefs`), so the map plays anywhere.
 - **Your library:** pick one of your pieces to **Export…** it (a `.setpiece.json` file, with the styles of your own it
   wears) or **Delete** it; **Import…** (under My set pieces) adds pieces from a file, checked first (a piece naming a
@@ -692,6 +692,12 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   uploaded.
 - **The owner** also sees **Export for content/setpieces/**: the piece as a family file (its id `setpiece.<name>`) to
   add to `content/setpieces/` and ship, the way official maps are files (docs/CONTENT_PIPELINE.md, "Set pieces").
+- **Prop groups** (Dress → Props): a few props put down with one click, as ordinary props in a named group: a sink row, a
+  dorm corner, an office desk. Point at a wall and the group turns its back to it and stands against it; in a corner it
+  touches both walls. R turns it, Ctrl frees it, right-click takes a group away. Make your own: select two things or more
+  (props, blocks, doors, ladders, lights), **Save as prop group…** in the inspector; the dialog shows it from above with
+  the side that goes to the wall. **My prop groups** keeps it in this browser, with Export and Import as set pieces have;
+  **Prop groups on this map** lists the groups you gave a name. docs/MAPMAKER_BLOCKS.md, section 2.3.
 - **Replace all with a set piece…** (every tile's inspector; set pieces part 6): pick a piece, and every placement of
   that tile in the map becomes it at the same cell, level and turn, selected, one undo step. A piece bigger than the
   tile must fit where it lands (MapMaker says what's in the way).
@@ -1074,14 +1080,13 @@ Materials: Weathered Planks, Weathered Siding, Adobe, Dusty Road (ambientCG).
 | Tiles (15 new) | Saloon (2 × 2, two storeys: porch and false front, a double-height bar room, stairs to a gallery and rooms over the street), Bank (barred teller counter, a thick-walled vault with a 3 m doorway for a vault door), Jail (office, three barred cells off a corridor), General Store, Chapel (1 × 2: pews, dais, bell tower), Livery Stable (2 × 2: stalls, hay loft up the stairs), Rail Station (ticket office, covered platform), Water Tower (three storeys tall), Mine Entrance and Mine Tunnel (timbered, with cart rails), Main Street, Boardwalk Street, Rail Line, Rail Crossing, Corral (2 × 2) |
 | Facades | Frontier false front (siding; a plank front over the street door, stepped up in the middle, with an awning and boardwalk), Adobe (vigas under a rounded parapet) |
 | Props (56) | Mine Cart, Ore Cart, Dynamite Crate, Dynamite Bundle, Mine Timber Frame, Buffer Stop, Rail, Hitching Post, Water Trough, Wagon Wheel, Wanted Board, Outhouse, Tumbleweed, Covered Wagon, Wind Pump; plus barrels, crates, straw, a timber stack, a bucket, a hand cart, a headstone, tables and chairs, gold bars, and the *Mines & Caves* pieces |
-| Gameplay | **Saloon Doors** and **Vault Door** (door variants: louvred half-doors swinging on both posts; a round steel door swinging on one hinge, locked), **Steam Train** (on the maps that have one, off the palette until we have a train of our own: a locomotive and two flatbeds riding chassis blocks on a mover; ride the flatbed, and get out of its way: movers set to 4 m/s or more run over whoever they sweep into), **Mine Cart** (a cart on a block you can stand on, rolling along its rails and back), **Breakable Planks** (a breakable block in weathered planks), **Dynamite** (a throwable: 3 s fuse, 6 m blast; pick it up as an item), dynamite crates and bundles that go up when shot; board barricades, crates |
+| Gameplay | **Saloon Doors** and **Vault Door** (door variants: louvred half-doors swinging on both posts; a round steel door swinging on one hinge, locked), **Steam Train** (our own locomotive and two flat wagons, on the palette again since 28 December 2026: they ride hidden blocks on a mover; ride a wagon, the footplate or the cab roof, and get out of its way: movers set to 4 m/s or more run over whoever they sweep into), **Mine Cart** (a cart on a block you can stand on, rolling along its rails and back), **Breakable Planks** (a breakable block in weathered planks), **Dynamite** (a throwable: 3 s fuse, 6 m blast; pick it up as an item), dynamite crates and bundles that go up when shot; board barricades, crates |
 
 Props can ride movers (`MoverEntity.props`, map format v20, optional): they
 are drawn following the mover and never collide (the validator makes them
 non-solid; the mover's blocks are what you stand on and bump into). The
-Mine Cart palette entry places the blocks, the model and the mover in one
-step (the Steam Train did too; it is off the palette since 2026-12-23, until
-we have a train of our own); the mover inspector lists nearby props under
+Mine Cart and Steam Train palette entries place the blocks, the models and the
+mover in one step; the mover inspector lists nearby props under
 *Props riding along*. Doors take a *Look* (`DoorEntity.style`: sliding, blast,
 saloon or vault); the look never changes how a door opens, locks or blocks.
 
@@ -2107,6 +2112,11 @@ delete what they like; dressing again or re-rolling replaces them. The map
 panel's **Dress all bare rooms** dresses every room with no props in it as a
 type guessed from its size and the theme.
 
+`readRoom(map, rects, y)` (map/roomRead.ts) reads any other room the same way
+from what is built round it: a building's (`builtRoomAt`), a kit piece's, a
+rectangle drawn on a floor. In MapMaker that is Dress → Props → **Dress a
+room…** and the bay card in Tile View (docs/MAPMAKER_BLOCKS.md 3.3).
+
 **Hills and a volcano** (Environment → Sky → Scenery, any map): dry hills round the map and a lone volcano far to the
 north (`client/src/backdrop.ts` `volcano`): a cone scored with gullies, a steady ember glow on its crater floor (an
 unlit colour, no light) and a still plume of see-through smoke puffs leaning east. Nothing moves or flickers, so it is
@@ -2154,6 +2164,8 @@ template automatically.
   back; Esc clears it. Nothing measured goes in the map.
 - **Props drop onto what's under the pointer**: a tabletop, a roof, a ledge, the ground. The see-through preview shows
   where. Against a wall, the prop stands at its foot. Ctrl (or Shift) places it off the grid.
+- **Stand against walls** (above the props; off until ticked): a prop held at a wall turns its back to it and stands flat
+  against it, in a corner against both walls. R turns it from there by quarters, Ctrl frees it.
 - **Randomise** (above the props in Dress → Props, Ground → Cover and Game → Vehicles; off by default): each prop you
   place gets a random turn, size and variant within the ranges you pick, the preview showing the next one.
 - **Turning by mouse.** With Select, drag the yellow ring round the selection's gizmo: it turns by the selected

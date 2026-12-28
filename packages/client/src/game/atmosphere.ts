@@ -22,10 +22,11 @@ import { underSmall } from './shadowFlags.ts';
 import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
 import { onMeshMade } from './newInScene.ts';
 import { perfOn } from './perfSwitches.ts';
-import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
+import { giveDepth, registerShading } from './halfShading.ts';
+import { shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
-import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
-import { SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
+import { canCast, CasterKinds, keepStillCasterBounds } from './shadowBounds.ts';
+import { SHADOWS_END, SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
 import { type ViewBudget, viewBudget } from './viewBudget.ts';
 
@@ -59,9 +60,7 @@ const PARKED = 5000;
  * stop past SMALL_REACH_OUT (a band, no flicker at the line); before, a hard line at 15 m.
  */
 export const SMALL_CASTER_REACH = perfOn('smallcasters') ? SMALL_REACH_IN : 15;
-/** `casterlist`: the still casters' share of the shadow list is sorted again at least this often (frames). */
-const STILL_LIST_FRAMES = 60;
-/** `casterlist`: and tested again by distance once the camera has moved this far (m), with this much more reach. */
+/** `casterlist`: the still casters are tested again by distance once the camera has moved this far (m), with this much more reach. */
 const STILL_LIST_SLACK = 1;
 /** Static casters are merged into shadow proxies once none has come for this long (ms): the level and props load in bursts. */
 const STATIC_SETTLE_MS = 500;
@@ -105,7 +104,7 @@ export class Atmosphere {
       const csm = new CascadedShadowGenerator(2048, sun);
       csm.numCascades = 3;
       csm.lambda = 0.85;
-      csm.shadowMaxZ = 120;
+      csm.shadowMaxZ = SHADOWS_END;
       csm.stabilizeCascades = true;
       csm.cascadeBlendPercentage = 0.08;
       this.shadows = csm;
@@ -161,12 +160,14 @@ export class Atmosphere {
       this.observers.push({ remove: () => void (sun.getShadowDirection = own) } as unknown as Observer<unknown>);
     }
     const stillList = perfOn('casterlist');
-    const split = { list: null as readonly AbstractMesh[] | null, length: -1, frame: -1, still: [] as AbstractMesh[], moving: [] as AbstractMesh[], at: new Vector3(Number.NaN, 0, 0), near: [] as AbstractMesh[], nearMoving: [] as AbstractMesh[] };
+    const split = { version: -1, at: new Vector3(Number.NaN, 0, 0), near: [] as AbstractMesh[], nearMoving: [] as AbstractMesh[] };
+    const { kinds } = this;
+    const nobody: readonly AbstractMesh[] = [];
     // Split screen: the seats' cameras' places (a caster's distance is to the nearest), and whether any moved.
     const eyes: Vector3[] = [];
     const eyesMoved = new EyesMoved();
     // `casterbounds`: the cascades' depth range from the casters' box, the still casters' part kept (shadowCasters.ts).
-    if (csm && perfOn('casterbounds')) keepStillCasterBounds(csm, scene);
+    if (csm && perfOn('casterbounds')) keepStillCasterBounds(csm, scene, undefined, kinds);
     this.casterDepthTest = perfOn('cascadedepth');
     if (map) {
       const further: AbstractMesh[] = [];
@@ -180,8 +181,9 @@ export class Atmosphere {
         const frame = scene.getFrameId();
         if (frame === nearFrame) return;
         nearFrame = frame;
-        near.length = 0;
-        nearMoving.length = 0;
+        // (Written over from the front, not emptied first: emptied lists lose their store and grow a new one in every picture.)
+        let nearN = 0;
+        let movingN = 0;
         const c = this.camera.globalPosition;
         const many = this.cameras.length > 1;
         if (many) {
@@ -189,23 +191,14 @@ export class Atmosphere {
           this.cameras.forEach((cam, i) => (eyes[i] = cam.globalPosition));
         }
         const off = this.shadowless;
-        // `casterlist`: casters that never move (shadowBounds.ts stillCaster, not small clutter) are sorted out of the
-        // list once (again when it changes, and every STILL_LIST_FRAMES frames) and tested again only when the camera has
-        // moved STILL_LIST_SLACK metres, with that much more reach; the rest are tested every frame as before.
-        let to = length;
-        let order: readonly AbstractMesh[] = list;
+        // `casterlist`: casters that never move (shadowBounds.ts CasterKinds, not small clutter) are tested again only
+        // when the camera has moved STILL_LIST_SLACK metres, with that much more reach; the rest are tested every frame.
+        let first: readonly AbstractMesh[] = list;
+        let then = nobody;
         if (stillList) {
-          if (length !== split.length || list !== split.list || frame - split.frame >= STILL_LIST_FRAMES) {
-            split.list = list;
-            split.length = length;
-            split.frame = frame;
-            split.still.length = 0;
-            split.moving.length = 0;
-            for (let i = 0; i < length; i++) {
-              const m = list[i]!;
-              if (stillCaster(m) && !(m.metadata as { smallCaster?: boolean } | null)?.smallCaster) split.still.push(m);
-              else split.moving.push(m);
-            }
+          kinds.look(list, frame);
+          if (kinds.version !== split.version) {
+            split.version = kinds.version;
             split.at.set(Number.NaN, 0, 0);
             eyesMoved.reset();
           }
@@ -214,7 +207,7 @@ export class Atmosphere {
             else split.at.copyFrom(c);
             split.near.length = 0;
             split.nearMoving.length = 0;
-            for (const m of split.still) {
+            for (const m of kinds.still) {
               const b = m.getBoundingInfo().boundingSphere;
               if ((many ? nearestDist(eyes, b.centerWorld.x, b.centerWorld.y, b.centerWorld.z) : Vector3.Distance(b.centerWorld, c)) - b.radiusWorld > reach + STILL_LIST_SLACK) continue;
               const mask = (m.metadata as { shadowLayers?: number } | null)?.shadowLayers;
@@ -223,13 +216,15 @@ export class Atmosphere {
               if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) split.nearMoving.push(m);
             }
           }
-          for (const m of split.near) if (!m.isDisposed()) near.push(m);
-          for (const m of split.nearMoving) if (!m.isDisposed()) nearMoving.push(m);
-          order = split.moving;
-          to = split.moving.length;
+          for (const m of split.near) if (canCast(m)) near[nearN++] = m;
+          for (const m of split.nearMoving) if (canCast(m)) nearMoving[movingN++] = m;
+          first = kinds.moving;
+          then = kinds.clutter;
         }
-        for (let i = 0; i < to; i++) {
-          const m = order[i]!;
+        const firstN = first === list ? length : first.length;
+        for (let i = 0; i < firstN + then.length; i++) {
+          const m = i < firstN ? first[i]! : then[i - firstN]!;
+          if (!canCast(m)) continue;
           const b = m.getBoundingInfo().boundingSphere;
           const d = (many ? nearestDist(eyes, b.centerWorld.x, b.centerWorld.y, b.centerWorld.z) : Vector3.Distance(b.centerWorld, c)) - b.radiusWorld;
           if (d > reach) continue;
@@ -247,9 +242,11 @@ export class Atmosphere {
             }
           }
           if (off.size && underAny(m, off)) continue;
-          near.push(m);
-          if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) nearMoving.push(m);
+          near[nearN++] = m;
+          if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) nearMoving[movingN++] = m;
         }
+        near.length = nearN;
+        nearMoving.length = movingN;
         // Some cast into the first view's map alone, or the further views' alone (a map's forest border).
         nearFurther = byView(near, further);
         byView(nearMoving, furtherMoving);
@@ -259,19 +256,21 @@ export class Atmosphere {
         sortCasters(list, length);
         return cache && !cache.drawsStatic(pass) ? nearMoving : near;
       };
-      // A further seat's own cascades (setCameras) take the same casters but for one view's alone (byView); into a cascade that
-      // starts from that seat's own kept depth (`from`) only those it hasn't kept: its squares are its own, so what rests in
-      // one of them may still be on its way into another seat's.
-      this.castersNow = (from) => {
+      // A further seat's own cascades (setCameras) take the same casters. One that keeps its still shadows (`from`) casts as
+      // the first view's does, one that can't takes what is meant for a view that draws every caster every frame (byView).
+      // Into a cascade that starts from its kept depth only those it hasn't kept: its squares are its own, so what rests
+      // in one of them may still be on its way into another seat's.
+      this.castersNow = (from, pass) => {
         const list = map.renderList;
         if (list) sortCasters(list, list.length);
         if (!from) return nearFurther;
+        if (from.drawsStatic(pass)) return near;
         let own = seatMoving.get(from);
         if (!own) seatMoving.set(from, (own = { frame: -1, list: [] }));
         if (own.frame !== nearFrame) {
           own.frame = nearFrame;
           own.list.length = 0;
-          for (const m of nearFurther) if (!from.isStatic(m)) own.list.push(m);
+          for (const m of near) if (!from.isStatic(m)) own.list.push(m);
         }
         return own.list;
       };
@@ -294,7 +293,7 @@ export class Atmosphere {
           const layer = csm ? ((csm as unknown as { _currentLayer?: number })._currentLayer ?? 0) : 0;
           // A cascade that starts from its kept depth has this one in it already (a door at rest there that a further
           // cascade hasn't taken in yet, or whose copies move elsewhere: stillCasters.ts).
-          const kept = first ? cache : this.seatCaches.get(gen);
+          const kept = first ? cache : this.keptIn(gen);
           if (kept && !kept.drawsStatic(layer) && kept.isStatic(m, layer)) return false;
           // Instanced meshes always draw (their copies' visibility is kept per pass). A thin-instanced batch is one mesh
           // whose bounds cover its copies (the environment's and the props' batches by square), so it is tested as any
@@ -334,7 +333,7 @@ export class Atmosphere {
           // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
           // `seatdepth`: a further seat's map that keeps nothing from frame to frame (no cache of its own) asks its still
           // casters too, with the reach of their own height over the lowest ground.
-          const still = csm && layer > 0 && this.casterDepthTest ? (kept ? kept.isStatic(m, layer) : cache ? cache.isStatic(m) : isStaticCaster(m)) : false;
+          const still = csm && layer > 0 && this.casterDepthTest ? (kept ? kept.isStatic(m, layer) || kept.takesIn(m, layer) : cache ? cache.isStatic(m) : isStaticCaster(m)) : false;
           if (csm && layer > 0 && this.casterDepthTest && (!still || (!first && seatDepth && !kept))) {
             if (view.frame !== frame) {
               view.frame = frame;
@@ -423,9 +422,10 @@ export class Atmosphere {
       }
       if (fx.ssao) {
         try {
-          registerCombineShader();
-          // Occlusion worked out at half size, denoised at full size: denoised at half size too it was grainy.
-          this.ssao = new SSAO2RenderingPipeline('atmosAO', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
+          // Occlusion worked out and denoised at half size, laid over by depth (halfShading.ts).
+          const blurRatio = registerShading(perfOn('aohalf') && !scene.getEngine().isWebGPU);
+          this.ssao = new SSAO2RenderingPipeline('atmosAO', scene, { ssaoRatio: 0.5, blurRatio }, [camera]);
+          if (blurRatio < 1) giveDepth(scene, this.ssao);
           // Corners and contact: a tighter radius and more strength than before the world grade (docs/LOOK.md).
           this.ssao.radius = 1.3;
           this.ssao.totalStrength = 1.15;
@@ -467,7 +467,7 @@ export class Atmosphere {
   /** The cameras the world is drawn for: the one it was made with, or every seat's (setCameras). */
   private cameras: Camera[] = [];
   /** This frame's shadow casters, as the first view's map draws them (High: a further seat's cascades take them). */
-  private castersNow: (from: ShadowCache | null) => readonly AbstractMesh[] = () => [];
+  private castersNow: (from: ShadowCache | null, pass: number) => readonly AbstractMesh[] = () => [];
   /** The foot of the lowest thing that catches shadows (world y): how far down a still caster's shadow can fall. */
   private lowestGround = 0;
   /** Which casters a further seat's map draws into which cascade: the first map's rule, on that seat's own view. */
@@ -544,8 +544,8 @@ export class Atmosphere {
    * the first seat's view, and a second player elsewhere on the map had almost no shadows (owner, 2026-12-13). Babylon
    * keeps a light's shadow generators by camera and each view reads its own; every map is drawn once a frame, so a
    * seat costs one more shadow pass. Its casters are the first map's (castersNow, already sorted by the nearest
-   * seat). Each goes only into the cascades it can
-   * show in (castsInSeat), as in the first map; before, every one was drawn into all three. The same settings, so no material changes.
+   * seat). Each goes only into the cascades it can show in (castsInSeat), as in the first map; before, every one was drawn
+   * into all three. The same settings, so no material changes.
    * `seatcache`: the still ones are kept in a depth copy of that seat's own, as the first map's are (shadowCache.ts), and its
    * squares are laid out as the first map's: the two views' shade of one place is the same.
    */
@@ -580,25 +580,34 @@ export class Atmosphere {
         // view is drawn gets its shadow code only if the map's list isn't empty (with none, it went without shadows in
         // both views).
         map.renderList = [this.seatShadowKeep()];
-        const own = this.everySeatKeeps ? ShadowCache.attach(this.scene, gen, gen) : null;
+        const own = this.seatsKeep ? ShadowCache.attach(this.scene, gen, gen) : null;
         if (own) this.seatCaches.set(gen, own);
-        map.getCustomRenderList = (pass) => this.castersNow(own && !own.drawsStatic(pass) ? own : null) as AbstractMesh[];
+        map.getCustomRenderList = (pass) => this.castersNow(this.keptIn(gen), pass) as AbstractMesh[];
         this.watchShadowDraw(map, cam);
         if (this.castsInSeat) gen.customAllowRendering = this.castsInSeat(gen, cam);
       }
       // Its depth range fits the first map's casters, not its placeholder: Babylon fits it to the map's own list, and
       // a box round one empty mesh flattened every caster onto it (High's second view half as bright: SS-SEAT2-SHADOW).
-      keepStillCasterBounds(gen, this.scene, () => main.getShadowMap()?.renderList);
+      keepStillCasterBounds(gen, this.scene, () => main.getShadowMap()?.renderList, this.kinds);
       this.seatShadows.set(cam, gen);
     }
   }
 
-  /** The further seats' own caches of still shadows, by their cascades (none: `?perfoff=seatcache`, or where the first view has none). */
+  /** The further seats' own caches of still shadows, by their cascades. */
   private readonly seatCaches = new Map<ShadowGenerator, ShadowCache>();
 
-  /** Every seat's map keeps its still shadows: what is made never to change can cast into all of them at next to no cost. */
-  get everySeatKeeps(): boolean {
-    return !!this.cache && perfOn('seatcache');
+  /**
+   * Do the further seats keep their still shadows too (`seatcache`)? Not where the first view doesn't, and not on a device
+   * with a graphics budget (deviceBudget.ts): each copy takes as much as the seat's shadow map, 48 MB for two views'.
+   */
+  private get seatsKeep(): boolean {
+    return !!this.cache && perfOn('seatcache') && thisDevice().gpuBudgetMB === null;
+  }
+
+  /** A further seat's cache, or null when it has none that works (its map then draws every caster every frame). */
+  private keptIn(gen: ShadowGenerator): ShadowCache | null {
+    const own = this.seatCaches.get(gen);
+    return own?.works ? own : null;
   }
 
   /** The still scenery changed: every seat's kept shadows are drawn again. */
@@ -713,6 +722,21 @@ export class Atmosphere {
     this.rebuild(b);
   }
 
+  /**
+   * The loading gate (view.ts prewarm): what came in as several batches becomes one, so each square is drawn once in the
+   * shadow map, not once for every batch that has something in it.
+   */
+  joinStatic(): void {
+    if (!this.shadows || !perfOn('proxyjoin')) return;
+    this.sortNew();
+    if (this.batches.length + (this.staticQueue.length ? 1 : 0) < 2) return;
+    const old = this.batches.splice(0);
+    const b = { sources: [...old.flatMap((x) => x.sources), ...this.staticQueue.splice(0)].filter((m) => !m.isDisposed()), proxies: [] as AbstractMesh[], dirty: false };
+    for (const x of old) for (const p of x.proxies) p.dispose();
+    this.batches.push(b);
+    this.rebuild(b);
+  }
+
   /** (Re)build a batch's proxies: its sources still there and still static; those that no longer are cast on their own. */
   private rebuild(b: { sources: AbstractMesh[]; proxies: AbstractMesh[]; dirty: boolean }): void {
     const map = this.shadows?.getShadowMap();
@@ -748,6 +772,8 @@ export class Atmosphere {
   }
 
   private readonly watched = new Set<AbstractMesh>();
+  /** The first map's casters by what they do (every seat's cascades take theirs from it). */
+  private readonly kinds = new CasterKinds();
 
   /** Shadow proxies in use, and how many meshes they stand in for (tests and the perf probe). */
   get proxyStats(): { proxies: number; sources: number } {
@@ -784,7 +810,8 @@ export class Atmosphere {
     for (const m of this.pending.splice(0)) {
       if (!this.worldly(m)) continue;
       // Instances take it from their source mesh (setting it on one only logs a warning: thousands in a match).
-      if (!m.isAnInstance && !(m.metadata as { shadowOnly?: boolean } | null)?.shadowOnly) m.receiveShadows = true;
+      const meta = m.metadata as { shadowOnly?: boolean; takesNoShadow?: boolean } | null;
+      if (!m.isAnInstance && !meta?.shadowOnly && !meta?.takesNoShadow) m.receiveShadows = true;
       // (Not what is parked far under the map, a model's source: its copies are drawn from there.)
       m.computeWorldMatrix(true);
       const foot = m.getBoundingInfo().boundingBox.minimumWorld.y;

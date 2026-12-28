@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
 
 describe('the Armory, in the same design (design/armoryPage.css)', () => {
   const sheet = readFileSync(fileURLToPath(new URL('../src/frontend/design/armoryPage.css', import.meta.url)), 'utf8');
@@ -53,13 +54,13 @@ describe('Characters, in the design of December 2026 (design/collection.css)', (
 
   it('has no painted face under the ten', () => {
     // Where each face begins stands with its crops (`from`, in % of the painting's width; read off the paintings: a snout, the goggles, a cheek, a beak; the ear in Ziggy's variants, his goggles as a pilot: that ear reaches 5 px further).
-    const { looks } = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/character-art.json', import.meta.url)), 'utf8')) as { looks: Record<string, { from: number; backdrop: [x: number, y: number, width: number] }> };
-    const share = Number(/\.c-art \{[^}]*width: min\(100%, (\d+)vw\)/.exec(wide)![1]) / 100;
+    const { looks } = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/character-art.json', import.meta.url)), 'utf8')) as { looks: Record<string, { from: number }> };
+    const [, share, off] = /--p: min\(var\(--s\), (\d+)vw \/ 985\); --c-sink: \d+; --c-off: (\d+);/.exec(wide)!.map(Number);
     for (const size of [[1920, 1080], [1920, 950], [2560, 1080], [3440, 1440]] as const) {
       const unit = Math.min(1.6, Math.min(size[0] / 1600, size[1] / 900));
-      const art = Math.min(985 * unit, share * size[0]);
-      for (const [look, { from, backdrop: [x, , width] }] of Object.entries(looks)) {
-        const face = size[0] - art + art * ((x / 100) * (1 - width / 100) + (from / 100) * (width / 100));
+      const part = Math.min(unit, (share! / 100) * size[0] / 985);
+      for (const [look, { at: [width, right] }] of Object.entries(CHARACTER_ART)) {
+        const face = size[0] - part * (right + off! + width * (1 - looks[look]!.from / 100));
         expect(face, `${look} at ${size.join(' × ')}`).toBeGreaterThan(listEnd(size));
       }
     }

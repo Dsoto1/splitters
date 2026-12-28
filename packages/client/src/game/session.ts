@@ -188,7 +188,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
-import { badMapExit } from './rejoinPolicy.ts';
+import { badMapExit, welcomeRefusal } from './rejoinPolicy.ts';
 import { loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
@@ -242,6 +242,9 @@ import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawn
 import { uploadSpread } from './charWarmup.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
+import type { GodotVfx } from './godotVfx.ts';
+import { CompareRun } from './compareRun.ts';
+import { GpuTimes } from './gpuTimes.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
 import { NetTransport } from './netTransport.ts';
 import { HostPanel, type SetupView } from './hostPanel.ts';
@@ -339,7 +342,7 @@ import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
-import { currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
+import { loadGraphicsQuality, currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
 import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
@@ -1062,6 +1065,8 @@ export class GameSession {
       seats: 1 + this.others.length,
       renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
       scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
+      weaponSet: this.rules && this.map ? (weaponSetInPlay(this.rules, this.map)?.id ?? null) : null,
+      inverters: this.view.invertersLying(),
       gpuTimer: !!this.opts.engine.getCaps().timerQuery,
       ubo: this.opts.engine.supportsUniformBuffers,
       pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
@@ -1079,6 +1084,24 @@ export class GameSession {
         afterPlayMs: w.doneAt === null || w.playAt === null ? null : Math.max(0, Math.round(w.doneAt - w.playAt)),
       }))(this.warmTimes),
     };
+  }
+  /** The comparison of High's passes while it runs (compareRun.ts). */
+  private comparing: CompareRun | null = null;
+  /** Start it (standing still, once the menu is closed), or say why it can't. */
+  private startComparing(): string {
+    if (this.recorder) return 'Stop the recording first: both time the graphics chip.';
+    if (this.view.seatCount > 1) return 'One player only: the comparison looks at one view.';
+    if (loadGraphicsQuality() !== 'high') return 'This compares the passes of High: set Graphics to High first.';
+    const effects = (this.view as unknown as { vfx: Pick<GodotVfx, 'drawnWith'> }).vfx;
+    const run = new CompareRun(this.view.scene, () => effects.drawnWith(), () => this.recorderContext(), reduceFlashing(), (file, whole) => {
+      this.comparing = null;
+      if (file) downloadJson(`tiletrigger-passes-${fileStamp(this.map?.metadata.name ?? 'match')}.json`, file);
+      const said = file ? `${whole ? 'Comparison done' : 'Comparison stopped early'}: saved to your downloads.` : 'Comparison stopped.';
+      $('perf-record-note').textContent = said;
+      if (!this.closed) this.hud.showMessage(said, 5);
+    });
+    this.comparing = run;
+    return `Close this menu and stand still for ${run.seconds} seconds: parts of the picture go off and on in turns, then a file is saved. Opening the menu stops it.`;
   }
   /** Stop the recording and download it. */
   private stopRecording(): void {
@@ -1177,7 +1200,7 @@ export class GameSession {
     // A soldier's marker is their rank badge (insignia.ts), players only (the roster has their look and name).
     // With Ranks & badges on, a player's marker is their rank badge (hud.rank; the roster has their look and name).
     this.view.insigniaOf = (slot) => (slot < NPC_ID_BASE ? this.hud.insignia(slot) : null);
-    this.view.sideColorOf = (slot) => this.hud.team(slot)?.color;
+    this.view.sideColorOf = (slot) => this.hud.team(slot)?.plate;
     this.hud.onRankUp = (slot) => this.view.rankUp(slot);
     this.hud.rankPoints = () => opts.career?.points?.() ?? 0;
     // The bot debug view (`?botdebug=1`): only where the match runs in this browser (offline, MapMaker TEST, Host game).
@@ -1597,9 +1620,18 @@ export class GameSession {
           recordNote.textContent = 'Saved to your downloads: send that file.';
           return;
         }
-        this.recorder = new PerfRecorder(() => this.recorderContext());
+        if (this.comparing) return void (recordNote.textContent = 'The comparison of passes runs first: close the menu, or start it again to stop it.');
+        this.recorder = new PerfRecorder(() => this.recorderContext(), GpuTimes.make(this.view.scene));
         recordBtn.textContent = 'Stop and save';
         recordNote.textContent = 'Recording: play on. Stop here (or leave the match) to save the file.';
+      },
+      { signal },
+    );
+    $('perf-compare').addEventListener(
+      'click',
+      () => {
+        if (this.comparing) this.comparing.stop();
+        else recordNote.textContent = this.startComparing();
       },
       { signal },
     );
@@ -3098,6 +3130,8 @@ export class GameSession {
     this.detachShots = null;
     // A recording running when the match ends is saved, not lost.
     this.stopRecording();
+    // (And the passes a comparison left out are back before anything of the scene goes.)
+    this.comparing?.stop();
     perfProbe.use('overlay', false);
     this.reportCommunityPlays();
     window.removeEventListener('pagehide', this.pageHideReport);
@@ -3236,6 +3270,9 @@ export class GameSession {
         // (The start's stage line is done: what the loading screen waits for next says so itself.)
         this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
+        // A host whose page is older than this one: this page leaves before it plays (rejoinPolicy.ts). A match on this page is its own host.
+        const older = this.opts.transport instanceof LocalTransport ? null : welcomeRefusal(msg);
+        if (older) return this.exit(older);
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
@@ -3427,7 +3464,7 @@ export class GameSession {
           this.rouletteHud = new RouletteHud(this.hud, this.input, loaded.map, () => this.rules, () => this.slot, this.opts.portraitOf);
           this.view.auraWarm = true;
           this.view.auraOf = (slot) => {
-            const outline = this.rules?.teamOutlines ? (this.hud.team(slot)?.color ?? null) : null;
+            const outline = this.rules?.teamOutlines ? (this.hud.team(slot)?.plate ?? null) : null;
             const glow = this.rlJackpot.has(slot) ? '#ffc93c' : null;
             return outline || glow ? { outline, glow } : null;
           };
@@ -5864,6 +5901,7 @@ export class GameSession {
       // The pause menu is HUD.
       perfProbe.add(SYS.hud, t0);
     }
+    this.comparing?.frame(t0, !$('pause').hidden);
     // Snapshots that came in a burst and wait merged: this frame draws the newest, not the one before it.
     this.opts.transport.flush?.();
     // Then the local player, reconciled once with the newest of them.
@@ -6248,7 +6286,10 @@ export class GameSession {
     this.view.updateDrops(this.drops, now);
     const shells = this.interp.sampleProjectiles(now);
     this.view.updateProjectiles(shells, this.slot);
+    // (Effects, for a recording: a new patch of oil or fire lays its mark and lights its flames here.)
+    const tZones = perfProbe.on ? performance.now() : 0;
     this.view.updateZones(this.zones, now);
+    if (tZones) perfProbe.add(SYS.fx, tZones);
     // Fires crackle, gas hisses, a gravity field pulls and a flare burns while they last (their makers' active sounds).
     // (A shared screen: by the nearest local player's ears.)
     if (!document.hidden) this.activeSound.update(this.zones, shells, this.earPlaces(this.view.cameraPosition()), performance.now());
@@ -6455,6 +6496,7 @@ export class GameSession {
     const engine = this.view.scene.getEngine();
     this.perf.noteDrawn({ width: engine.getRenderWidth(), height: engine.getRenderHeight(), scaling: engine.getHardwareScalingLevel() });
     this.recorder?.noteFrame(counts);
+    this.comparing?.noteFrame();
   }
 }
 

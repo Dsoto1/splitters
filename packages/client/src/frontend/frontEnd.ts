@@ -87,6 +87,7 @@ import {
   emptyVouched,
   type LobbyListing,
   needsNewerGame,
+  olderGame,
   MAP_FORMAT_VERSION,
   type MapDocument,
   type MatchDefaults,
@@ -156,8 +157,8 @@ import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import type { CollectionPage } from './design/collection.ts';
-import { CHARACTER_ART } from './design/characterArt.generated.ts';
-import { home, type DirectMatch, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
+import { HOME_ART } from './design/homeArt.generated.ts';
+import { home, type DirectMatch, type HomeArt, type HomeEntry, type HomeNote, type HomePage, type QuickChoice } from './design/home.ts';
 import { DESIGN_KIT, header, kicker, lightTile, loadDesignFonts, mapTile, openWindow, playerButton, sign, title, type HeaderOptions, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { modeOrder } from './design/modeSigns.ts';
@@ -1225,11 +1226,10 @@ export class FrontEnd {
     { id: 'nav-mapmaker', label: 'MapMaker', sign: 'grid', tip: 'Make maps of your own', act: () => this.hooks.openEditor(), group: 'more' },
   ];
 
-  /** The painting Home stands on: the one of the character you play as, where they have one, else Balam's. */
-  homeArt(): { src: string; name: string; face: number; beside?: boolean } {
-    const face = CHARACTER_ART[this.look] ? this.look : HOME_LOOK;
-    const art = CHARACTER_ART[face]!;
-    return { src: `${import.meta.env.BASE_URL}art/characters/${art.backdrop}`, name: this.lookName(face), face: art.face, beside: art.beside };
+  /** The painting Home stands on: the one of the character you play as, where they have one and it comes, else Balam's. */
+  homeArt(look = HOME_ART[this.look] ? this.look : HOME_LOOK): HomeArt {
+    const { v, face, beside } = HOME_ART[look]!;
+    return { src: `${import.meta.env.BASE_URL}art/characters/${look}.webp?v=${v}`, name: this.lookName(look), face, beside, ...(look === HOME_LOOK ? {} : { other: this.homeArt(HOME_LOOK) }) };
   }
 
   private home(): HTMLElement {
@@ -1256,7 +1256,7 @@ export class FrontEnd {
         turn: (open) => (open ? this.openQuickPlay() : this.closeQuickPlay()),
       },
       version: __APP_VERSION__,
-      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.',
+      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups. We updated our privacy policy on 28 December 2026: open Privacy, beside News.',
       privacy: '/privacy/',
       note: this.homeNote(),
     });
@@ -2025,7 +2025,7 @@ export class FrontEnd {
       home: () => this.go('home'),
       back: { label: 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() },
       player: this.player(),
-      character: { name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
+      character: { look: this.look, name: this.lookName(this.look), picture: this.portrait(this.look), open: () => this.go('characters') },
       tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),
@@ -3638,8 +3638,10 @@ export class FrontEnd {
     const row = (g: LobbyListing) => {
       // A game on a map format this build can't read (GPT audit MV01): shown, not hidden, so the player knows to reload.
       const newer = needsNewerGame(g.mf);
-      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : g.players >= g.max ? 'Full' : 'Join' });
-      join.disabled = newer || g.players >= g.max;
+      // The other way round, its host's page older than this one: the match would send this page away again (rejoinPolicy.ts).
+      const older = olderGame(g.mf);
+      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : older ? 'Older' : g.players >= g.max ? 'Full' : 'Join' });
+      join.disabled = newer || older || g.players >= g.max;
       join.addEventListener('click', () => this.hooks.joinCode(g.code, this.displayName));
       const dedicated = g.hostType === 'dedicated';
       const hosted = el('span', { class: `gb-tag${dedicated ? ' dedicated' : ''}`, textContent: dedicated ? 'Dedicated host' : 'Player-hosted' });
@@ -3651,6 +3653,13 @@ export class FrontEnd {
         const update = el('span', { class: 'gb-tag update', textContent: 'Needs a newer game version' });
         update.dataset.tip = `This game runs a newer map format (v${g.mf}; yours reads up to v${MAP_FORMAT_VERSION}). Reload the page to update.`;
         tags.push(update);
+      }
+      if (older) {
+        const behind = el('span', { class: 'gb-tag update', textContent: dedicated ? 'Server on an older version' : 'Host on an older version' });
+        behind.dataset.tip = dedicated
+          ? `This server runs an older version of the game (map format v${g.mf}; yours is v${MAP_FORMAT_VERSION}). Try again later, or pick another game.`
+          : `This game's host runs an older version (map format v${g.mf}; yours is v${MAP_FORMAT_VERSION}). Ask them to reload their page, or pick another game.`;
+        tags.push(behind);
       }
       if (g.community) {
         const community = el('span', { class: 'gb-tag community', textContent: 'Community map' });

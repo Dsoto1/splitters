@@ -458,9 +458,10 @@ describe('who is shown', () => {
         paintings.at(-1)!.there();
         await vi.advanceTimersByTimeAsync(1000);
         const art = CHARACTER_ART[look]!;
-        expect([paint.backgroundImage, paint['--c-at'], paint['--c-phone']], look).toEqual([`url("/art/characters/${art.backdrop}")`, art.at, art.phone]);
+        // (How large and where in a window, and on a phone on its side and upright.)
+        expect([paint.backgroundImage, ...['--c-w', '--c-r', '--c-cut-top', '--c-low', '--c-phone'].map((v) => paint[v])], look).toEqual([`url("/art/characters/${art.backdrop}")`, ...art.at.map(String), art.side, art.phone]);
         expect(lit()).toEqual([ZIGGY]);
-        seen.push(art.backdrop, `${art.at} ${art.phone}`);
+        seen.push(art.backdrop, `${art.at} ${art.side} ${art.phone}`);
       }
       expect(new Set(seen).size).toBe(22);
     } finally {
@@ -535,6 +536,48 @@ describe('who is shown', () => {
       vi.useRealTimers();
     }
   });
+  it('a tile whose picture fails asks for it again without a new visit: the square of the painting first, then the portrait', async () => {
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const said = vi.spyOn(console, 'warn').mockImplementation(none);
+    try {
+      open();
+      const pic = tile(BALAM).querySelector('.c-pic')!;
+      const img = pic.querySelector('img')! as unknown as HTMLImageElement;
+      const asked: string[] = [];
+      let line = false;
+      img.decode = () => (asked.push(img.src.replace(/^.*\//, '').replace(/\?.*$/, '')), line ? Promise.resolve() : Promise.reject(new Error('no line')));
+      for (const f of frames.splice(0)) f();
+      await vi.advanceTimersByTimeAsync(0);
+      const once = [`${BALAM}.tile.webp`, `portrait:${BALAM}`];
+      expect(asked).toEqual(once);
+      // The list doesn't wait for it.
+      expect(one('.char-grid').getAttribute('aria-busy')).toBeNull();
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(asked).toEqual([...once, ...once]);
+      line = true;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(asked).toEqual([...once, ...once, once[0]]);
+      expect(pic.classList.contains('art')).toBe(true);
+      // There: nothing more is asked for. And nothing is for a list that is gone.
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(asked).toHaveLength(5);
+      open();
+      const other = tile(BALAM).querySelector('img')! as unknown as HTMLImageElement;
+      let tries = 0;
+      other.decode = () => (tries++, Promise.reject(new Error('no line')));
+      for (const f of frames.splice(0)) f();
+      await vi.advanceTimersByTimeAsync(0);
+      ui!.leave();
+      await vi.advanceTimersByTimeAsync(200_000);
+      expect(tries).toBe(2);
+    } finally {
+      said.mockRestore();
+      vi.useRealTimers();
+      vi.stubGlobal('requestAnimationFrame', none);
+    }
+  });
   it('comes before the portraits out of view: those wait for it, however long the list', async () => {
     const frames: (() => void)[] = [];
     vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
@@ -564,6 +607,36 @@ describe('the stage', () => {
     ui!.leave();
     tell(false);
     expect(scene.cover.mock.calls).toEqual([[false], [true], [false]]);
+  });
+
+  it('a figure that can not be had is said in its place, with another try; there after all, nothing is said', () => {
+    const its = Object.assign(scene, { again: vi.fn(), missing: false, onMissing: null as (() => void) | null });
+    const tell = (missing: boolean) => (Object.assign(its, { missing }), its.onMissing!());
+    try {
+      open();
+      expect(one('.c-failed').hidden).toBe(true);
+      press(tile(RIO));
+      tell(true);
+      expect(one('.c-failed').hidden).toBe(false);
+      expect(says('.c-failed')).toMatch(/^The 3D figure did not load/);
+      press(one('#char-again'));
+      expect(its.again.mock.calls).toEqual([[RIO]]);
+      tell(false);
+      expect(one('.c-failed').hidden).toBe(true);
+      // Opened while it is missing: said at once. The page gone, nobody is told; and the one before never takes it from the next.
+      its.missing = true;
+      const before = ui!;
+      gone = null;
+      ui = null;
+      open();
+      expect(one('.c-failed').hidden).toBe(false);
+      before.leave();
+      expect(its.onMissing).not.toBeNull();
+      ui!.leave();
+      expect(its.onMissing).toBeNull();
+    } finally {
+      its.missing = false;
+    }
   });
 });
 

@@ -13,8 +13,10 @@ import {
   CORNER_LABELS,
   CORNERS,
   DRESS_DENSITIES,
+  dressable,
   dressRoom,
   dressSpace,
+  dressTag,
   EDGE_STYLE_LABELS,
   EDGE_STYLES,
   edgeChoiceAt,
@@ -28,6 +30,7 @@ import {
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   guessRoomType,
+  isBuilding,
   levelName,
   modelBudget,
   moverGroupOf,
@@ -43,6 +46,7 @@ import {
   setPieceMirrorRefusal,
   setUpperFloorsCommand,
   SIDES,
+  standsAtAnyHeight,
   SURFACE_SLOT_LABELS,
   SURFACE_SLOTS,
   takesGround,
@@ -62,11 +66,11 @@ import {
   type SurfaceStyle,
   type TilePlacement,
 } from '@tiletrigger/shared';
+import { copyCard } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
 import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
-import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
 import { offeredTiles } from './paletteCatalog.ts';
@@ -90,6 +94,7 @@ export class Inspector {
     run: (label, cmd) => this.app.run(label, cmd),
     group: () => this.app.edits.group(),
     ungroup: () => this.app.edits.ungroup(),
+    saveAsPropGroup: () => this.app.propGroups.saveDialog(),
   };
 
   /**
@@ -133,7 +138,7 @@ export class Inspector {
    */
   private emptyStands(): boolean {
     const b = this.built;
-    if (this.app.designer.on) return false;
+    if (this.app.designer.on || this.app.tool.kind === 'dressroom') return false;
     if (!b || this.app.selCount() !== 0 || this.app.hints.selected()) return false;
     const doc = this.app.doc;
     if (this.app.modeKey !== b.ws) return false;
@@ -162,6 +167,8 @@ export class Inspector {
     const { tiles, entities } = this.app.selection;
     const pieces = this.app.selPieces();
     const doc = this.app.doc;
+    // Dress a room in hand: the room it picked, and what to furnish it as.
+    if (this.app.selCount() === 0 && this.app.tool.kind === 'dressroom') return void el.append(this.app.dress.card());
     if (this.app.selCount() === 0) {
       markWallPick(this.app, null);
       // Only what's selected (MapMaker UI spec §3, the owner's answer 3): one line that opens Map settings, then the
@@ -172,6 +179,11 @@ export class Inspector {
       this.built = { doc, ws: this.app.modeKey, placed: this.placedKey(doc) };
       return;
     }
+    // A linked copy: whom a change to it goes to, and what it has of its own, over everything that changes it (copyCard.ts).
+    const picked = pieces.length === 1 && tiles.length + entities.length === 0 ? this.app.placementOf(pieces[0]!) : undefined;
+    const pickedDef = picked && this.app.pieceDef(picked.piece);
+    const linked = picked && isBuilding(pickedDef) ? copyCard(this.app, picked, pickedDef) : null;
+    if (linked) el.append(linked);
     // One part of a building picked with Alt-click: what it is and its Delete first (partPick.ts).
     const part = this.app.partPick && pieces.includes(this.app.partPick.placement) ? this.app.partPick : null;
     if (part) el.append(partSection(this.app, part));
@@ -190,6 +202,14 @@ export class Inspector {
         const hint = small(`${PART_PICK_HINT} to delete just that. ${PART_PICK_HELP}`);
         hint.id = 'ed-part-hint';
         el.append(hint);
+      }
+      // A room of it: picked, or drawn, with Dress a room (a piece of blocks alone, a bridge or a wall, has none).
+      const def = placed && this.app.pieceDef(placed.piece);
+      if (!part && !boxParts && def && (isBuilding(def) || !standsAtAnyHeight(def))) {
+        const dress = button('Dress a room…', () => this.app.setTool({ kind: 'dressroom' }));
+        dress.id = 'ed-insp-dress-room';
+        dress.title = 'Furnish one of its rooms in one step: click the room, or drag a rectangle in it';
+        el.append(dress);
       }
       // A buried set piece (a Lit Tunnel Run): its Family (format v44) and a portal or a Dead End on each of its open ends, as for buried tiles.
       const parts = [...this.app.expansion.partOf].filter(([, piece]) => piece === pieces[0]).map(([id]) => id);
@@ -309,7 +329,9 @@ export class Inspector {
     const breakWalls = breakWallPanel(doc, [t.id], [], (label, cmd) => this.app.run(label, cmd));
     if (breakWalls) el.append(breakWalls);
     this.upperFloorsPanel(el, t);
-    if (def && dressable(def)) this.dressPanel(el, t);
+    // Dress room (dressTool.ts), storey by storey.
+    const storeys = [...new Set((def?.cells ?? []).map((c) => c[2]))].sort((a, b) => a - b);
+    if (dressable(def)) el.append(...this.app.dress.section(storeys.map((level) => ({ label: level === 0 ? 'Ground floor' : `Floor ${level + 1}`, room: { tile: t, level } }))));
     const h3 = document.createElement('h3');
     h3.textContent = 'Surfaces';
     el.append(h3);
@@ -387,89 +409,6 @@ export class Inspector {
     });
   }
 
-  /** Room type, density and re-roll count last used per room storey (by dressing tag). */
-  readonly dressChoices = new Map<string, { type: RoomType; density: DressDensity; roll: number }>();
-
-  /**
-   * "Dress room as…": furnish the room for a room type (shared/map/dressing.ts).
-   * The props are ordinary prop entities (IDs starting with the room's dressing
-   * tag), added in one undoable step; dressing again or re-rolling replaces
-   * them, so creators can dress, tweak and re-roll.
-   */
-  dressPanel(el: HTMLElement, t: TilePlacement): void {
-    const def = coreCatalog.get(t.tile)!;
-    const levels = [...new Set(def.cells.map((c) => c[2]))].sort((a, b) => a - b);
-    const head = document.createElement('h3');
-    head.textContent = 'Dress room';
-    el.append(head);
-    let level = levels[0] ?? 0;
-    const tag = () => dressTag(t.id, level);
-    const choice = () => this.dressChoices.get(tag());
-    const type = document.createElement('select');
-    type.id = 'ed-dress-type';
-    for (const r of ROOM_TYPES) type.append(new Option(ROOM_TYPE_LABELS[r], r));
-    const density = document.createElement('select');
-    density.id = 'ed-dress-density';
-    for (const d of DRESS_DENSITIES) density.append(new Option(d[0]!.toUpperCase() + d.slice(1), d));
-    const dressed = () => this.app.doc.entities.filter((e) => e.kind === 'prop' && e.id.startsWith(`${tag()}_`));
-    const clear = button('Clear', () => {
-      const old = dressed();
-      if (old.length) this.app.run('Clear room dressing', { kind: 'removeEntities', entities: old });
-    });
-    clear.id = 'ed-dress-clear';
-    const sync = () => {
-      const now = choice();
-      type.value = now?.type ?? guessRoomType(dressSpace(this.app.doc, roomCells(this.app.doc, t.x, t.y, t.z + level)), this.app.doc.classicStructure.theme, seededRandom(tag())());
-      density.value = now?.density ?? 'normal';
-      clear.disabled = !dressed().length;
-    };
-    if (levels.length > 1) {
-      const storey = document.createElement('select');
-      storey.id = 'ed-dress-storey';
-      for (const l of levels) storey.append(new Option(l === 0 ? 'Ground floor' : `Floor ${l + 1}`, String(l)));
-      storey.addEventListener('change', () => {
-        level = Number(storey.value);
-        sync();
-      });
-      el.append(row('Storey', storey));
-    }
-    sync();
-    el.append(row('Dress as', type), row('Density', density));
-    const go = (roll: number) => this.dressRoomAt(t, level, type.value as RoomType, density.value as DressDensity, roll);
-    const dress = button('Dress room', () => go(choice()?.roll ?? 0));
-    dress.id = 'ed-dress';
-    dress.title = 'Furnish the room as this room type (replaces what it was dressed with before)';
-    const reroll = button('Re-roll', () => go((choice()?.roll ?? 0) + 1));
-    reroll.id = 'ed-dress-reroll';
-    reroll.title = 'Dress it again with another arrangement';
-    const buttons = document.createElement('div');
-    buttons.className = 'buttons';
-    buttons.append(dress, reroll, clear);
-    el.append(buttons, small('Furniture backs onto the walls, groups stand in the middle, plants and lamps in the corners; doorways, windows, spawns and pickups stay clear, with a lane between the doorways. The pieces are ordinary props: move or delete them as you like.'));
-  }
-
-  /** Dress (or re-dress) one storey of a room in a single undoable step. */
-  dressRoomAt(t: TilePlacement, level: number, type: RoomType, density: DressDensity, roll: number): void {
-    const tag = dressTag(t.id, level);
-    const doc = this.app.doc;
-    const old = doc.entities.filter((e) => e.kind === 'prop' && e.id.startsWith(`${tag}_`));
-    const base: MapDocument = { ...doc, entities: doc.entities.filter((e) => !old.includes(e)) };
-    const props = dressRoom(dressSpace(base, roomCells(base, t.x, t.y, t.z + level)), type, {
-      seed: `${t.id}:${level}:${roll}`,
-      density,
-      models: modelBudget(base),
-      max: Math.max(0, Math.min(48, 1500 - base.entities.filter((e) => e.kind === 'prop').length)),
-    });
-    this.dressChoices.set(tag, { type, density, roll });
-    if (!props.length) {
-      this.app.toast(`Nothing fits in this room as a ${ROOM_TYPE_LABELS[type].toLowerCase()}`, true);
-      return;
-    }
-    const added = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
-    const commands: EditCommand[] = [...(old.length ? [{ kind: 'removeEntities', entities: old } as EditCommand] : []), { kind: 'addEntities', entities: added }];
-    if (this.app.run(`Dress room: ${ROOM_TYPE_LABELS[type]}`, { kind: 'batch', commands })) this.app.toast(`Dressed as a ${ROOM_TYPE_LABELS[type].toLowerCase()}: ${plural(added.length, 'prop')}`);
-  }
-
   /** Dress every room storey with no props in it yet, as a type guessed from its size and the theme. */
   dressAllRooms(): void {
     let doc = this.app.doc;
@@ -490,7 +429,7 @@ export class Inspector {
         const props = dressRoom(space, type, { seed: `${t.id}:${level}:0`, models: modelBudget(doc), max: Math.max(0, Math.min(48, 1500 - doc.entities.filter((e) => e.kind === 'prop').length)) });
         if (!props.length) continue;
         const mine = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
-        this.dressChoices.set(tag, { type, density: 'normal', roll: 0 });
+        this.app.dress.choices.set(tag, { type, density: 'normal', roll: 0 });
         added.push(...mine);
         doc = { ...doc, entities: [...doc.entities, ...mine] };
         rooms++;

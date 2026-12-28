@@ -498,7 +498,9 @@ upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
 id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
-`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
+`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
+`wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
+(docs/MAPMAKER_BLOCKS.md 1.5). Then
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
 set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point, {path: a style or
 `"any"`, near: [x, z], r} for the path passing nearest a point; `findAll` for a list.
@@ -514,9 +516,9 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   (the point on the surface); the step stops when something else stands on that line. `probe` with the same `from` and
   `at` paints nothing and answers what the click meets, written as a target a list can use
   (`{"id":"setpiece_…","part":11,"surface":"walls"}`). It refuses what the tool refuses: a ground on a wall, glass, a prop.
-- `place` with `pick: "scenario:light:<kind>"` or `"scenario:block:<kind>"` puts down that palette card (its
+- `place` with `pick: "scenario:light:<kind>"`, `"scenario:block:<kind>"` or `"scenario:mover:<kind>"` puts down that palette card (its
   `data-tool`), at `x`, `z` (to the half metre) on the level being edited; `pos` [x, height, z], `facing`, `fields` and
-  `selects` follow as in its inspector. The other cards (doors, movers, traps…) have rules of their own and are refused.
+  `selects` follow as in its inspector. A mover (Steam Train, Mine Cart…) is laid out along its `facing`. The other cards (doors, traps…) have rules of their own and are refused.
 - `set` types into a thing's inspector rows without moving it: `fields` for a block's `Width (X)`, `Thickness`,
   `Depth (Z)`, `Pitch`, `Roll`, a light's `Brightness`, `Reach (m)`, `Area radius (m)`, `Blinks per s`, `Colour`, a
   prop's `Scale` (a label may be shortened to its start); `selects` for a block's `Material` (an id or name, `""` the
@@ -572,6 +574,15 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   (straight across, those like it along the wall too) or `above` (the storeys above). With `id`, `find`, `ids` or `findAll`,
   `side` (N, E, S, W) and `times` (1 to 24): that many copies, each touching the one before it. It says how many went in, and
   what stopped it when the room ran out.
+- `propgroup` (docs/MAPMAKER_BLOCKS.md 2): a prop group's card clicked at `at` ([x, z]), looking straight down. `piece` names
+  the group. By a wall its back goes to it, in a corner its side to the other wall; `turns` is R, a quarter each; `"free":
+  true` is Ctrl: no wall, no grid. It says how many things went in, where, and at which wall.
+- `dressroom` (docs/MAPMAKER_BLOCKS.md 3.3): Dress a room…. The room at `at` ([x, z]), or a rectangle drawn on the floor in `rect`
+  ([west, south, east, north]), on `level`; furnished `as` one of the room types (`office`, `bedroom`, …), with `density` (`sparse`,
+  `normal`, `full`) and `roll` (Re-roll counts up from 0). `"clear": true` takes away what it put there. A rectangle that is no room
+  is refused with the card's reason.
+- `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
+  on anything in a group.
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

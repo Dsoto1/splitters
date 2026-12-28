@@ -1,3 +1,4 @@
+import { isLight, lightLimit } from '../lightSquares.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import type { LastingFx, LastingPlace } from './lastingFx.ts';
 import { LIGHT_AREA_KEY, areaPlace, gravityLift } from './areaFx.ts';
@@ -8,6 +9,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/instancedMesh';
 import { perfOn } from './perfSwitches.ts';
+import { tellTriangles } from './sideCopies.ts';
 import type { CharacterLibrary, Clip } from '../content/characters.ts';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -412,10 +414,27 @@ export class ScenarioVisuals {
 
   private mergeStill(meshes: Mesh[]): void {
     const groups = new Map<string, Mesh[]>();
+    // A material there is little of is one mesh, not one a square (lightSquares.ts). Its shadow is cut by squares all the
+    // same: the shadow proxies sort by triangle (shadowProxy.ts).
+    const limit = lightLimit(loadGraphicsQuality());
+    const much = new Map<number, { triangles: number; squares: Set<string> }>();
+    const squareOf = (m: Mesh): string => {
+      const c = m.computeWorldMatrix(true).getTranslation();
+      return `${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`;
+    };
+    for (const m of meshes) {
+      if (m.isDisposed()) continue;
+      const id = m.material?.uniqueId ?? -1;
+      let e = much.get(id);
+      if (!e) much.set(id, (e = { triangles: 0, squares: new Set() }));
+      e.triangles += m.getTotalIndices() / 3;
+      e.squares.add(squareOf(m));
+    }
     for (const m of meshes) {
       if (m.isDisposed() || m.skeleton || m.morphTargetManager || m.hasInstances || m.hasThinInstances || m.billboardMode !== Mesh.BILLBOARDMODE_NONE || !m.getTotalVertices()) continue;
-      const c = m.computeWorldMatrix(true).getTranslation();
-      const key = `${m.material?.uniqueId ?? -1}|${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`;
+      const e = much.get(m.material?.uniqueId ?? -1)!;
+      const whole = isLight(e.triangles, 0, e.squares.size, limit);
+      const key = `${m.material?.uniqueId ?? -1}|${whole ? 'whole' : squareOf(m)}`;
       let list = groups.get(key);
       if (!list) groups.set(key, (list = []));
       list.push(m);
@@ -432,6 +451,7 @@ export class ScenarioVisuals {
       if (!one) continue;
       for (const m of list) m.dispose();
       one.name = `sc_still_${mat?.name ?? 'plain'}`;
+      tellTriangles(one);
       one.material = mat;
       one.isPickable = false;
       one.freezeWorldMatrix();
@@ -463,6 +483,7 @@ export class ScenarioVisuals {
       if (!one) continue;
       for (const m of list) m.dispose();
       one.name = `sc_fixtures_${mat?.name ?? 'plain'}`;
+      tellTriangles(one);
       one.material = mat;
       one.isPickable = false;
       one.freezeWorldMatrix();
