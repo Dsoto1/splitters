@@ -12,6 +12,7 @@
 // part only). Nothing glows or blinks: the globe and the lantern are paint (a light entity beside them lights them).
 
 import { rng } from '../env/rng.mjs';
+import { behind } from './boxes.mjs';
 import { Mesh, bar, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -140,9 +141,10 @@ export function cairnMesh(seed, size, g, look, level) {
   const hw1 = g.head / 2;
   const hw = (y) => lerp(hw0, hw1, (y - P) / (top - P));
   if (level === 0) {
-    const steps = [P, lerp(P, top, 0.38), lerp(P, top, 0.7), top];
-    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2].map((k) => {
-      const e = hw(steps[k + 1]) - 0.02;
+    const steps = [0, 1, 2, 3, 4, 5, 6].map((k) => lerp(P, top, k / 6));
+    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2, 3, 4, 5].map((k) => {
+      // (The stones stand out of the shaft's slope a little: the step holds them at its foot. The plinth under it is wider still.)
+      const e = Math.min(w / 2, hw(steps[k]) + 0.05);
       return [-e, steps[k], -e, e, steps[k + 1], e];
     })];
   }
@@ -215,7 +217,7 @@ export function cairnMesh(seed, size, g, look, level) {
  * blocks (`blocks`: hex list, reddish and grey) as deep as the shaft's head, open through front to back, a small iron
  * bowl with a painted flame standing in it; a dark plaque low on the +z face (`plaque`: [w, h, y]). Settings as the
  * cairn's, and `ring` (the arch's thickness), `spring` (the springing's height over the shaft). Collides as the plinth,
- * steps up the shaft and the arch's two legs.
+ * steps up the shaft, the arch in steps round its opening and the bowl.
  */
 function archCairnMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -230,11 +232,27 @@ function archCairnMesh(seed, size, g, look, level) {
   const t = g.ring ?? 0.34;
   const spring = top + (g.spring ?? 0.5);
   if (level === 0) {
-    const steps = [P, lerp(P, top, 0.38), lerp(P, top, 0.7), top];
-    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2].map((k) => {
-      const e = hw(steps[k + 1]) - 0.02;
+    const steps = [0, 1, 2, 3, 4, 5, 6].map((k) => lerp(P, top, k / 6));
+    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2, 3, 4, 5].map((k) => {
+      // (The stones stand out of the shaft's slope a little: the step holds them at its foot. The plinth under it is wider still.)
+      const e = Math.min(w / 2, hw(steps[k]) + 0.05);
       return [-e, steps[k], -e, e, steps[k + 1], e];
-    }), [-hw1, top, -hw1, -hw1 + t, spring, hw1], [hw1 - t, top, -hw1, hw1, spring, hw1]];
+    }), [-hw1 - 0.04, top - 0.08, -hw1 - 0.04, hw1 + 0.04, top + 0.04, hw1 + 0.04]];
+    // The arch over it: its legs, then its two sides in steps up to the crown, open between them; the iron bowl in the opening.
+    const side = (half, y) => {
+      const Hc = h - spring - (half === hw1 ? 0 : t * 1.15);
+      const R = (Hc * Hc + half * half) / (2 * half);
+      return y >= spring + Hc ? 0 : Math.max(0, half - R + Math.sqrt(R * R - (y - spring) ** 2));
+    };
+    const rows = [top + 0.04, ...[0, 1, 2, 3, 4, 5, 6].map((k) => lerp(spring, h, k / 6))];
+    for (let k = 0; k + 1 < rows.length; k++) {
+      const [y0, y1] = [rows[k], rows[k + 1]];
+      const out = k ? side(hw1, y0) : hw1;
+      const within = k ? side(hw1 - t, y1) : hw1 - t;
+      if (within > 0) m.boxes.push([-out, y0, -hw1 - 0.004, -within, y1, hw1 + 0.004], [within, y0, -hw1 - 0.004, out, y1, hw1 + 0.004]);
+      else m.boxes.push([-out, y0, -hw1 - 0.004, out, y1, hw1 + 0.004]);
+    }
+    m.boxes.push([-0.24, top + 0.04, -0.24, 0.24, top + 0.52, 0.24]);
   }
   box(m, [-w / 2, 0, -w / 2], [w / 2, P * 0.55, w / 2], scale3(dressed, 0.92), ['ny']);
   box(m, [-w / 2 + 0.08, P * 0.55, -w / 2 + 0.08], [w / 2 - 0.08, P, w / 2 - 0.08], dressed, ['ny']);
@@ -439,7 +457,7 @@ export function fieldWallMesh(seed, size, g, look, level) {
  * (plain colours of the map's own, no mark). Settings `g`: `base` (its height), `shaft` (the lantern's foot),
  * `arm` (the arm's height), `banner` ([x0, x1, y0]: its sides and foot). `look`: `iron`, `glass` (the lantern's
  * panes), `banner` (hex), `band` (hex: the chevron and border), `trim` (hex, optional: a thin edge round the sides and
- * foot; none when unset). Collides as the post (its base's box to the top).
+ * foot; none when unset). Collides as the post (its base's box to the top) and the lantern.
  */
 export function bannerPostMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -447,7 +465,8 @@ export function bannerPostMesh(seed, size, g, look, level) {
   const iron = hex(look.iron ?? '#1b1c1e');
   const seg = level === 0 ? 10 : level === 1 ? 6 : 4;
   const b = g.base;
-  if (level === 0) m.boxes = [[-0.17, 0, -0.17, 0.17, h, 0.17]];
+  // (Its lantern is wider than the post and hangs over everybody's head. The banner stays drawn only: cloth.)
+  if (level === 0) m.boxes = [[-0.17, 0, -0.17, 0.17, h, 0.17], [-0.24, g.shaft - 0.03, -0.24, 0.24, h - 0.1, 0.24]];
   if (level >= 2) {
     box(m, [-0.12, 0, -0.12], [0.12, h, 0.12], iron, ['ny']);
     const [bx0, bx1, by0] = g.banner;
@@ -601,7 +620,7 @@ export function stoneBenchMesh(seed, size, g, look, level) {
  * width and length, the wall's height). Settings `g`: `kerb` ([width, height]), `wall` ([width, height]: the wall's
  * height is the size's), `clumps` (how many flower clumps), `clear` (the radius left bare round the middle for the
  * cairn's plinth). `look`: `kerb`, `stones`, `mortar`, `mulch`, `flowers` (hex list), `leaf`, `jitter`. Collides as
- * three boxes stepped round the oval, the wall's height.
+ * the oval, the wall's height (boxes.mjs).
  */
 export function islandBedMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -612,7 +631,13 @@ export function islandBedMesh(seed, size, g, look, level) {
   const seg = level === 0 ? 40 : level === 1 ? 20 : 12;
   const [kw, kh] = g.kerb;
   const [ww, wh] = g.wall;
-  if (level === 0) m.boxes = [[0.92, 0.42], [0.72, 0.72], [0.42, 0.92]].map(([kx, kz]) => [-rx * kx, 0, -rz * kz, rx * kx, wh, rz * kz]);
+  if (level === 0) {
+    // The middle in three boxes, and one behind each side of the kerb's outline (every other of its corners, so a finger's breadth out of the wider sides).
+    const sides = seg / 2;
+    const out = 1 / Math.cos(Math.PI / sides);
+    const rim = Array.from({ length: sides }, (_, k) => ((k + 0.5) * 2 * Math.PI) / sides).map((a) => [Math.cos(a) * rx * out, Math.sin(a) * rz * out]);
+    m.boxes = [...[[0.9, 0.4], [0.7, 0.7], [0.4, 0.9]].map(([kx, kz]) => [-rx * kx, 0, -rz * kz, rx * kx, wh, rz * kz]), ...behind(rim, 0, wh, 0.6)];
+  }
   const kerbC = hex(look.kerb ?? '#a7a49c');
   // The kerb: its outer face, its top, and its inner face down to the wall's foot.
   ovalShell(m, [[1, 0], [1, kh]], seg, kerbC, { rx, rz });

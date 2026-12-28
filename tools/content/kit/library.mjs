@@ -62,7 +62,8 @@ function ridgeBoxes(X, Z, kx, ky, yTop, s0, oh) {
   const boxes = [];
   // (The eave's overhang, outside the walls, is drawn only: the steps stop at the walls' outer face.)
   X = X - oh - 0.01;
-  Z = Z - 0.01;
+  // (Out to the gable's face, or a shot at it would strike nothing. A millimetre inside: a set piece's quarter turn is rounded, and what collides stays in its footprint.)
+  Z = Z - 0.001;
   const slope = (a) => ky + (yTop - ky) * (1 - a / kx);
   for (const [ai, ao, y0, y1] of slopeSteps(kx, slope)) for (const sg of [-1, 1]) boxes.push(sg > 0 ? [ai, y0, -Z, ao, y1, Z] : [-ao, y0, -Z, -ai, y1, Z]);
   for (const sg of [-1, 1]) boxes.push(sg > 0 ? [kx, Math.max(0, s0 - 0.1), -Z, X, ky, Z] : [-X, Math.max(0, s0 - 0.1), -Z, -kx, ky, Z]);
@@ -604,7 +605,8 @@ export function pressMesh(seed, size, g, look, level) {
     quadN(m, [-X + 0.05, 0.92, zb], [X - 0.05, 0.92, zb], [X - 0.05, 0.98, za], [-X + 0.05, 0.98, za], [0, -1, 0], scale3(c, 0.5));
     for (const x of [-X + 0.05, X - 0.05]) triN(m, [x, 1.1, za], [x, 0.98, zb], [x, 0.92, zb], [Math.sign(x), 0, 0], scale3(c, 0.8));
   }
-  const boxes = [[-X, 0, z0, X, H, z1]];
+  // (The cornice, over everybody's head. The reading ledge stays drawn only: it hangs into the way between the presses.)
+  const boxes = [[-X, 0, z0, X, H, z1], [-X - 0.08, top - 0.2, z0 - 0.08, X + 0.08, top, z1 + 0.08]];
   if (bench) {
     const bl = g.benchLength ?? L * 0.72;
     const bx1 = X - 0.05;
