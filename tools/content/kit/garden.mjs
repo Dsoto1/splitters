@@ -166,49 +166,98 @@ export const foxMesh = piece((m, seed, size, g, look, level) => {
 
 // ---------------------------------------------------------------- ruins
 
-/** One dressed block, its edges broken: [x0, x1] × [y0, y1], `Z` half as deep, pushed out by `dz`, a little out of true. */
-function block(m, r, [a0, a1, y0, y1], Z, colour, level) {
-  const j = 0.05;
-  const [x0, x1] = [a0 + r.range(0.001, 0.01), a1 - r.range(0.001, 0.01)];
-  const k = [-r.range(0, j), -r.range(0, j), r.range(-j, j), r.range(-j, j)]; // (its top never rises into the next course)
-  const dz = r.range(-0.03, 0.03);
-  const tone = r.range(0.8, 1.14);
-  const c = (p, n) => scale3(colour(p, n), tone);
-  // Its four corners on the wall's face, a bit out of square; the face stands proud of the joint by the bevel `e`.
-  const F = [[x0, y0], [x1, y0], [x1, y1 + k[0] * 0.5], [x0, y1 + k[1] * 0.5]];
-  const bevel = r.range(0.03, 0.06); // (drawn from the same row of numbers on every level, so that a block stands where it stood)
-  const e = level === 0 ? bevel : 0;
-  const I = [[x0 + e, y0 + e], [x1 - e, y0 + e], [x1 - e + k[2] * 0.4, y1 - e + k[0] * 0.5], [x0 + e + k[3] * 0.4, y1 - e + k[1] * 0.5]];
-  for (const s of [1, -1]) {
-    const f = s * Z + dz;
-    const n = [0, 0, s];
-    quadN(m, ...I.map(([x, y]) => [x, y, f]), n, (p) => c(p, n));
-    if (!e) continue;
-    for (let i = 0; i < 4; i++) {
-      const q = (i + 1) % 4;
-      const nn = norm([[0, -1, s], [1, 0, s], [0, 1, s], [-1, 0, s]][i]);
-      quadN(m, [...F[i], f - s * e * 0.8], [...F[q], f - s * e * 0.8], [...I[q], f], [...I[i], f], nn, (p) => scale3(c(p, nn), i === 0 ? 0.7 : 0.88));
-    }
-  }
-  const [a, b] = [Z - e * 0.8 + dz, -Z + e * 0.8 + dz];
-  for (const [i, n] of [[0, [0, -1, 0]], [1, [1, 0, 0]], [2, [0, 1, 0]], [3, [-1, 0, 0]]]) {
-    const q = (i + 1) % 4;
-    if (i === 0 && y0 < 0.01) continue;
-    quadN(m, [...F[i], a], [...F[q], a], [...F[q], b], [...F[i], b], n, (p) => scale3(c(p, n), i === 0 ? 0.6 : 0.92));
-  }
-}
+/** Whether [x, y] lies in the outline `F`. */
+const within = (F, x, y) => {
+  let odd = false;
+  for (let i = 0, k = F.length - 1; i < F.length; k = i++) if (F[i][1] > y !== F[k][1] > y && x < ((F[k][0] - F[i][0]) * (y - F[i][1])) / (F[k][1] - F[i][1]) + F[i][0]) odd = !odd;
+  return odd;
+};
 
-/** A wall of large blocks, broken off in steps: `g.blocks` are [x0, x1, y0, y1] (m), nothing between two that don't touch. `g.boxes`. `look`: `stone`, `moss`. */
+/**
+ * Dressed stones laid in a wall `Z` half as deep: each an outline [[x, y], …] seen from the front, its first corner one that sees all the others (it is
+ * filled from there). On the near level their edges are broken, so that the joints show; what lies against another stone isn't drawn. Every stone is
+ * pushed in or out a little and has a tone of its own, the same on every level.
+ */
+function masonry(m, seed, stones, Z, colour, level, uneven = 0.022) {
+  stones.forEach((outline, at0) => {
+    const r = rng(seed * 31 + at0 * 7919);
+    const [dz, tone, bevel] = [r.range(-0.028, 0.028), r.range(0.8, 1.14), r.range(0.028, 0.055)];
+    const c = (p, n, k = 1) => scale3(colour(p, n), tone * k);
+    const N = outline.length;
+    const area = outline.reduce((q, p, i) => q + p[0] * outline[(i + 1) % N][1] - outline[(i + 1) % N][0] * p[1], 0);
+    const w = area > 0 ? 1 : -1;
+    // Each side's outward direction, and whether it lies open (seen from three places along it).
+    const side = outline.map((p, i) => { const q = outline[(i + 1) % N]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(w * (q[1] - p[1])) / l, (-w * (q[0] - p[0])) / l]; });
+    const open = outline.map((p, i) => {
+      const q = outline[(i + 1) % N];
+      if (p[1] < 0.01 && q[1] < 0.01) return false;
+      return [0.08, 0.5, 0.92].some((t) => { const [x, y] = [lerp(p[0], q[0], t) + side[i][0] * 0.03, lerp(p[1], q[1], t) + side[i][1] * 0.03]; return !stones.some((o, k) => k !== at0 && within(o, x, y)); });
+    });
+    // Where it lies open it is a little out of true: never beyond its outline.
+    const F = outline.map((p, i) => { const k = [0, 1].map(() => r.range(0.2, 1) * uneven); const [u, v] = [side[(i + N - 1) % N], side[i]]; const [a, b] = [open[(i + N - 1) % N] ? k[0] : 0, open[i] ? k[1] : 0]; return [p[0] - u[0] * a - v[0] * b, p[1] < 0.01 ? 0 : p[1] - u[1] * a - v[1] * b]; });
+    const e = level === 0 ? bevel : 0;
+    const I = F.map((p, i) => { const [u, v] = [side[(i + N - 1) % N], side[i]]; const k = e / (1 + u[0] * v[0] + u[1] * v[1]); return [p[0] - (u[0] + v[0]) * k, p[1] - (u[1] + v[1]) * k]; });
+    const back = e * 0.8;
+    for (const s of [1, -1]) {
+      const f = s * Z + dz;
+      const n = [0, 0, s];
+      const ids = I.map(([x, y]) => m.vertex([x, y, f], n, [0, 0], c([x, y, f], n)));
+      for (let i = 1; i + 1 < N; i++) if (w * s > 0) m.tri(ids[0], ids[i], ids[i + 1]); else m.tri(ids[0], ids[i + 1], ids[i]);
+      if (e) for (let i = 0; i < N; i++) {
+        const q = (i + 1) % N;
+        const nn = norm([side[i][0], side[i][1], s]);
+        quadN(m, [...F[i], f - s * back], [...F[q], f - s * back], [...I[q], f], [...I[i], f], nn, (p) => c(p, nn, side[i][1] < -0.5 ? 0.7 : 0.88));
+      }
+    }
+    // A dark core behind the joints: neighbours stand in or out by a little, and nobody looks through between them.
+    if (level < 2) for (const s of [1, -1]) {
+      const n = [0, 0, s];
+      const ids = F.map(([x, y]) => m.vertex([x, y, s * (Z - 0.1)], n, [0, 0], c([x, y, 0], n, 0.4)));
+      for (let i = 1; i + 1 < N; i++) if (w * s > 0) m.tri(ids[0], ids[i], ids[i + 1]); else m.tri(ids[0], ids[i + 1], ids[i]);
+    }
+    for (let i = 0; i < N; i++) {
+      if (!open[i]) continue;
+      const q = (i + 1) % N;
+      const n = [side[i][0], side[i][1], 0];
+      const [z0, z1] = [Z - back + dz, back - Z + dz];
+      quadN(m, [...F[i], z0], [...F[q], z0], [...F[q], z1], [...F[i], z1], n, (p) => c(p, n, side[i][1] < -0.5 ? 0.62 : 0.94));
+    }
+  });
+}
+/** A block's outline from [x0, x1, y0, y1]. */
+const slab = ([x0, x1, y0, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+
+/**
+ * A wall of large blocks, whole or broken off: `g.blocks` are [x0, x1, y0, y1] (m), `g.stones` stones of any outline (an arch's); `g.far` what stands for
+ * them all far off. `g.boxes`. `look`: `stone`, `moss`.
+ */
 export const blockWallMesh = piece((m, seed, size, g, look, level) => {
-  const r = rng(seed);
   const c = stonework(seed, hex(look.stone), { moss: hex(look.moss), much: 0.55, reach: 0.7 });
-  const Z = size[2] / 2 - 0.03;
-  // A course's touching blocks as one: all there is far off, and near a core in the dark behind the joints.
+  const Z = size[2] / 2 - 0.028;
+  // Far off a course's touching blocks are one.
   const runs = [];
-  for (const b of g.blocks) { const q = runs.find((o) => o[2] === b[2] && o[3] === b[3] && Math.abs(o[1] - b[0]) < 0.03); if (q) q[1] = b[1]; else runs.push([...b]); }
-  if (level === 2) { for (const [x0, x1, y0, y1] of runs) block(m, r, [x0 + 0.015, x1 - 0.015, y0, y1], Z - 0.02, c, 2); return; }
-  for (const b of g.blocks) block(m, r, b, Z, c, level);
-  for (const [x0, x1, y0, y1] of runs) for (const s of [1, -1]) quadN(m, [x0 + 0.05, y0, s * Z * 0.7], [x1 - 0.05, y0, s * Z * 0.7], [x1 - 0.05, y1 - 0.03, s * Z * 0.7], [x0 + 0.05, y1 - 0.03, s * Z * 0.7], [0, 0, s], (p) => scale3(c(p, [0, 0, s]), 0.4));
+  for (const b of g.blocks ?? []) { const q = runs.find((o) => o[2] === b[2] && o[3] === b[3] && Math.abs(o[1] - b[0]) < 0.03); if (q) q[1] = b[1]; else runs.push([...b]); }
+  masonry(m, seed, level === 2 ? [...runs.map(slab), ...(g.far ?? g.stones ?? [])] : [...(g.blocks ?? []).map(slab), ...(g.stones ?? [])], Z, c, level);
+});
+
+/**
+ * A round arch of cut stones on two piers, an impost slab under each foot: `g.stones` are the arch's stones, `g.far` the same in fewer; `g.pier`:
+ * [inner face, outer face, half depth, its height, half the opening at the slab]. `g.boxes`. `look`: `stone`, `moss`.
+ */
+export const roundArchMesh = piece((m, seed, size, g, look, level) => {
+  const [w, , d] = size;
+  const c = stonework(seed, hex(look.stone), { moss: hex(look.moss), much: 0.4, reach: 0.8 });
+  const [x0, x1, z, top, xs] = g.pier;
+  masonry(m, seed, level === 2 ? g.far : g.stones, 0.225, c, level, 0.004);
+  for (const s of [-1, 1]) {
+    // The pier's outline at height y between |x| = a and b, canted a little at its corners.
+    const P = (y, a, b, hz, e = 0.06) => { const [lo, hi] = s > 0 ? [a, b] : [-b, -a]; const q = level === 2 ? 0 : e; const out = q ? [[hi, hz - q], [hi - q, hz], [lo + q, hz], [lo, hz - q], [lo, q - hz], [lo + q, -hz], [hi - q, -hz], [hi, q - hz]] : [[hi, hz], [lo, hz], [lo, -hz], [hi, -hz]]; return out.map(([x, k]) => [x, y, k]); };
+    const Z = d / 2;
+    const rows = level === 0
+      ? [P(0, x0 - 0.02, x1 + 0.02, z + 0.02), P(0.34, x0 - 0.02, x1 + 0.02, z + 0.02), P(0.39, x0, x1, z), P(top - 0.72, x0, x1, z), P(top - 0.6, x0 - 0.08, x1, z), P(top - 0.52, x0 - 0.08, x1, z), P(top - 0.38, xs + 0.02, x1, z), P(top - 0.32, xs + 0.02, x1, z), P(top - 0.24, xs, x1 + 0.05, z + 0.05, 0.03), P(top - 0.14, xs, w / 2, Z, 0.012), P(top - 0.012, xs, w / 2, Z, 0.012), P(top, xs + 0.012, w / 2 - 0.012, Z - 0.012, 0.012)]
+      : level === 1 ? [P(0, x0, x1, z), P(top - 0.7, x0, x1, z), P(top - 0.36, xs, x1, z), P(top - 0.14, xs, w / 2, Z, 0.02), P(top, xs, w / 2, Z, 0.02)] : [P(0, x0, x1, z), P(top - 0.6, x0, x1, z), P(top - 0.14, xs, w / 2, Z), P(top, xs, w / 2, Z)];
+    stacked(m, rows, c, { hollow: level === 0 ? [3, 5, 7] : [1, 2] });
+  }
 });
 
 /** A tall round column on a panelled base, its shaft in drums, a moulded head under a square slab. `g.boxes`. `look`: `stone`, `moss`. */
