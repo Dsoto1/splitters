@@ -754,7 +754,7 @@ export function lightGlobeMesh(seed, size, g, look, level) {
     const [la, lo] = [r.range(-0.8, 0.9), (k / 5) * Math.PI * 2 + r.range(-0.3, 0.3)];
     for (let j = 0; j < (level === 0 ? 5 : 2); j++) {
       const [a, b, q] = [la + r.range(-0.28, 0.28), lo + r.range(-0.34, 0.34), r.range(0.07, 0.13)];
-      const P = Array.from({ length: 6 }, (_, i) => { const t = (i / 6) * Math.PI * 2; return on(a + Math.sin(t) * q, b + (Math.cos(t) * q) / Math.max(0.4, Math.cos(a)), R - 0.004); });
+      const P = Array.from({ length: 6 }, (_, i) => { const t = (i / 6) * Math.PI * 2; return on(a + Math.sin(t) * q, b + (Math.cos(t) * q) / Math.max(0.4, Math.cos(a)), R - 0.014); });
       const nn = on(a, b, 1).map((v, i) => v - (i === 1 ? cy : 0));
       for (const s of [-1, 1]) lit(m, P, nn.map((v) => v * s), land, 0.7);
     }

@@ -243,7 +243,7 @@ export function valveMesh(seed, size, g, look, level) {
   const spokes = Math.max(1, g.spokes ?? 2);
   for (let k = 0; k < spokes; k++) {
     const a = (k / spokes) * Math.PI;
-    bar(m, [-Math.cos(a) * r0, yc - Math.sin(a) * r0, -Z + 0.0175], [Math.cos(a) * r0, yc + Math.sin(a) * r0, -Z + 0.0175], 0.035, wheel, { up: [0, 0, 1] });
+    bar(m, [-Math.cos(a) * r0, yc - Math.sin(a) * r0, -Z + 0.0215], [Math.cos(a) * r0, yc + Math.sin(a) * r0, -Z + 0.0215], 0.035, wheel, { up: [0, 0, 1] });
   }
   if (fine) {
     annulus(m, 2, 0, yc, zw, r0, r1, W, 1, wheel);

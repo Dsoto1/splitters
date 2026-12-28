@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 80,
   "metadata": {
     "id": "hollowmere_manor",
     "name": "Hollowmere Manor",
@@ -20,18 +20,13 @@
     ],
     "release": {
       "mapId": "m_wpy2pu3o6jy63qji",
-      "versionId": "v_4xzd22ub6xczager",
-      "revision": 2,
-      "contentHash": "sha256:c525bc69c085927f83df8681438d9274b96991e37df1ca337a2c6e9246db2bbc",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:32:00.477Z"
+      "versionId": "v_ovybyqlwuz7jzxiv",
+      "revision": 3,
+      "contentHash": "sha256:6d9b0b24a357e9ab63f9fd67a73dd9996e3bcc96cdf834c45c3ed5d0215b3a03",
+      "schemaVersion": 80,
+      "releasedAt": "2026-12-28T03:53:27.266Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "industrial"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -4919,9 +4914,9 @@
     {
       "id": "prop_240",
       "position": [
-        -8,
-        1.5,
-        27.65
+        -5,
+        1.1,
+        27.42
       ],
       "kind": "prop",
       "model": "prop.dg_banner",
@@ -4933,9 +4928,9 @@
     {
       "id": "prop_241",
       "position": [
-        8,
-        1.5,
-        27.65
+        5,
+        1.1,
+        27.42
       ],
       "kind": "prop",
       "model": "prop.dg_banner",
