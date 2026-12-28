@@ -50,21 +50,21 @@ Counted on the maps as the game opens them, set pieces included.
 | Ours | In place of | Looks | Shots meet | Breaks | Triangles near / middle / far | The old piece, at any distance |
 |---|---|---|---|---|---|---:|
 | Torch in a Wall Bracket, `kit.hall.wall_torch` | `dg_wall_torch` | black, rust, brass | walked through, as before | – | 505 / 112 / 50 | 386 |
-| Bench with a Leaning Back, `kit.hall.bench_backed` | `graveyard_bench` | oak, grey, green | planks_as_concrete | 80 health | 180 / 80 / 36 | 160 |
+| Bench with a Leaning Back, `kit.hall.bench_backed` | `graveyard_bench` | oak, grey, green | concrete, sounds like wood | 80 health | 180 / 80 / 36 | 160 |
 | Short Round Column, `kit.hall.column_short` | `rn_column_broken` | grey, sand, dark | concrete | – | 562 / 94 / 34 | 634 |
-| Bound Bale of Hay, `kit.hall.hay_bale` | `hay_bale` | fresh, old, green | planks_as_concrete | 30 health | 575 / 112 / 16 | 180 |
+| Bound Bale of Hay, `kit.hall.hay_bale` | `hay_bale` | fresh, old, green | concrete, sounds like wood | 30 health | 575 / 112 / 16 | 180 |
 | Cross on a Stepped Base, `kit.hall.cross_stone` | `gravestone_cross` | grey, sand, dark | stone | – | 147 / 92 / 50 | 222 |
-| Tall Cask, `kit.hall.cask_tall` | `dg_barrel` | brown, oak, grey | planks_as_sheet | 40 health | 488 / 132 / 40 | 1,384 |
-| Bare Forked Tree, `kit.hall.bare_tree` | `rn_dead_tree` | grey, pale, dark | bark | – | 628 / 98 / 44 | 444 |
-| Iron Fire Bowl, `kit.hall.fire_bowl` | `fire_basket` | black, rust, bronze | cast_iron | 30 health, blast | 1,046 / 182 / 100 | 196 |
+| Tall Cask, `kit.hall.cask_tall` | `dg_barrel` | brown, oak, grey | thin metal, sounds like wood | 40 health | 488 / 132 / 40 | 1,384 |
+| Bare Forked Tree, `kit.hall.bare_tree` | `rn_dead_tree` | grey, pale, dark | heavy wood | – | 628 / 98 / 44 | 444 |
+| Iron Fire Bowl, `kit.hall.fire_bowl` | `fire_basket` | black, rust, bronze | cast iron | 30 health, blast | 1,046 / 182 / 100 | 196 |
 | Pedestal of Bundled Shafts, `kit.hall.pedestal_cluster` | `dg_pedestal` | grey, sand, white | concrete | – | 1,008 / 220 / 84 | 1,844 |
-| Long Hanging Banner, `kit.hall.banner_hung` | `banner_red` | red, blue, green | planks_as_concrete | – | 460 / 70 / 34 | 98 |
+| Long Hanging Banner, `kit.hall.banner_hung` | `banner_red` | red, blue, green | concrete, sounds like wood | – | 460 / 70 / 34 | 98 |
 | Eight-sided Stone Pillar, `kit.hall.pillar_stone` | `stone_pillar_town` | grey, sand, dark | stone | – | 294 / 118 / 38 | 124 |
 | Trestle Table, `kit.hall.table_trestle` | `dg_table_small` | brown, oak, grey | wood | – | 376 / 106 / 66 | 804 |
 | Low Carved Chair, `kit.hall.chair_carved` | `dungeon_chair` | oak, brown, red | wood | 20 health | 252 / 104 / 72 | 208 |
 | Stump of a Headstone, `kit.hall.headstone_broken` | `gravestone_broken` | grey, sand, dark | stone | 40 health | 98 / 58 / 52 | 134 |
 | Swords in a Wall Rack, `kit.hall.sword_rack` | `dg_sword_mount` | brown, oak, black | walked through, as before | – | 552 / 258 / 118 | 2,382 |
-| Open Coffin, `kit.hall.coffin_open` | `coffin_old` | brown, grey, pale | planks_as_concrete | 30 health | 410 / 88 / 42 | 216 |
+| Open Coffin, `kit.hall.coffin_open` | `coffin_old` | brown, grey, pale | concrete, sounds like wood | 30 health | 410 / 88 / 42 | 216 |
 | Desk Computer, `kit.hall.desk_computer` | `computer` | beige, black, grey | concrete | 35 health | 400 / 90 / 58 | 140 |
 | Round-headed Headstone, `kit.hall.headstone_round` | `gravestone_round` | grey, sand, dark | stone | – | 193 / 48 / 32 | 178 |
 
@@ -107,7 +107,7 @@ Counted on the maps as the game opens them, set pieces included.
 - **Pedestal, headstones, coffin:** their boxes follow what is drawn, so people get 0.2 to 0.4 m² of ground back.
 - **Short column and pillar:** a little slimmer in the shaft (13 % and 9 % fewer shots).
 
-**What the boxes hold.** `node tools/content/outside-boxes.mjs hall`: within the test's limit, but for the banner (65 %: cloth beside the middle half metre) and the bare tree (33 %: its boughs). Both are free of boxes as the old ones were, and stand in the test's list with that word.
+**What the boxes hold.** `node tools/content/outside-boxes.mjs hall`: within the test's limit, but for the banner (65 %: cloth beside the middle half metre) and the bare tree (39 %: its boughs). Both are free of boxes as the old ones were, and stand in the test's list with that word.
 
 ## 5. No sun through the pieces
 
