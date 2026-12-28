@@ -79,7 +79,7 @@ The files of the 24 old pieces stay in the build for now: MapMaker opens the map
 
 ## 6. Whoever lands second rebuilds
 
-The new kits (steam train, home, streets) stand together on `wip/kit-streets-20261228`, which also changes `content/kitprops.json` and the generated tables; as text the two merge without a conflict. The second to land merges main and runs `pnpm content:rebuild`. If only pictures of the palette are missing, they can be made from the served source without building the client: `vite` in `packages/client`, then `node tools/content/build-palette-atlas.mjs <its address>`, then `pnpm content:rebuild`.
+The new kits (steam train, home, streets) stand together on `wip/kit-streets-20261228`, which also changes `content/kitprops.json` and the generated tables; as text only `packages/client/public/thumbs/palette.json` conflicts, the generated list of the palette's pictures: take either side, the rebuild writes it anew. The second to land merges main and runs `pnpm content:rebuild`. If only pictures of the palette are missing, they can be made from the served source without building the client: `vite` in `packages/client`, then `node tools/content/build-palette-atlas.mjs <its address>`, then `pnpm content:rebuild`.
 
 ## 7. To undo it
 
