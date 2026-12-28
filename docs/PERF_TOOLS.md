@@ -154,7 +154,8 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
 `format: "tiletrigger-perf-recording"`, version 1:
 
 - `machine`, `settings`, `match`: browser, cores, GPU, graphics / render scale / frame cap (and from 2026-12-15
-  `perfOff`, the savings the page's `?perfoff=` turned off: a with-and-without pair says which is which), map, mode,
+  `perfOff`, the savings the page's `?perfoff=` turned off: a with-and-without pair says which is which; from 2026-12-28 `overlay` and
+  `overlayAtEnd`, whether the F3 display was up at the start and at the end: it adds to `hud`, so leave it off), map, mode,
   players and whether it was a server.
 - `perSecond`: one row a second, fields named in `secondFields`: frames, frame avg / p95 / max, each
   system's average and slowest frame (`characters`, `charAnim`, `charSkin`, `effects`, `ragdolls`,

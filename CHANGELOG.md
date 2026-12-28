@@ -14,6 +14,7 @@ made only on a commit that passed CI on a check branch.
 - Clearer window glass: the room behind a pane, and whoever stands in it, is easier to make out from both sides.
 - Smoother big fights: players behind a wall, fallen bodies and sheep grenades you can't see are no longer drawn, flags and flying shots take fewer pieces, and doors, parked vehicles, fallen bodies and trodden grass are only worked out while they move. The picture is the same.
 - Fights throw less away as they go: fired nails, darts, rockets and the walking sheep use the bodies of the last ones again, so the browser has less to clean up.
+- Big matches on maps with parked vehicles take less work, and the performance display (F3) no longer slows the pictures it counts: its numbers change four times a second.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
 - Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
 - A gun new in your hands no longer holds up the picture as its paint comes in.
