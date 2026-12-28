@@ -216,10 +216,11 @@ const UNDER = 3;
  * The sea outside (triangles, `y` up, all at `level`) and the map's own water that carries on past the line into it: the two
  * lay 2 cm apart there, so on High the map's water took the other for a shore and foamed all over, and from above the two
  * showed through each other in patches. So the sea is cut along that water's sides: outside them as high as its surface,
- * beneath it well down.
+ * beneath it well down. On High only: on Medium that water has no scene depth to take for a shore, and what the sea outside
+ * hides of it there it needn't draw (Iron Coast, standing in the water: 15 % more a picture without it).
  */
 export function seaAroundWater(sea: { p: number[]; c: number[]; i: number[] }, level: number, entities: MapDocument['entities']): void {
-  if (!matched()) return;
+  if (!matched() || loadGraphicsQuality() !== 'high') return;
   for (const w of watersAt(level, entities)) {
     const [x, , z] = w.position;
     const [hx, hz] = [w.size[0] / 2, w.size[2] / 2];

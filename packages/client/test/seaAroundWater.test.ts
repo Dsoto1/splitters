@@ -41,8 +41,8 @@ describe('the sea outside round the map’s own water', () => {
     expect(same).toEqual(flat());
   });
 
-  it('stays as it was on Low', () => {
-    vi.stubGlobal('localStorage', { getItem: () => 'low', setItem: () => {}, removeItem: () => {} });
+  it.each(['low', 'medium'])('stays as it was on %s', (quality) => {
+    vi.stubGlobal('localStorage', { getItem: () => quality, setItem: () => {}, removeItem: () => {} });
     const sea = flat();
     seaAroundWater(sea, -0.05, [water(20, 0, 30, 20)]);
     expect(sea).toEqual(flat());
