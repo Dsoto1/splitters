@@ -3,6 +3,36 @@
 For lane A, who own `packages/shared/src/map/settle.ts`, from the campus session, 2026-12-22. Tried on throwaway copies;
 **no game code is changed on this branch,** and no branch is offered for landing. Beside this page: `lawn-edges.patch`.
 
+**Taken** with map format 80 (27 December 2026, lawn-edges-main.patch). Tried again there, on all 50 maps with ground of their
+own: the ground made a second time is the same; of 7,675 ways between starts, on the bots' mesh, none is lost before or after.
+202 are more than a metre longer or shorter (152 shorter, 50 longer). Two equal builds with it, on Iron Maw, six walks: host and
+guest agree to the millimetre, no correction (docs/verify/2026-12-27-only-this-copy says how that was tried). Two different
+versions don't play together any more.
+
+**Three maps play otherwise with it,** should their rows move in the bots' scorecard.
+
+| Map | Ways more than 5 m longer or shorter | What changes |
+|---|---|---|
+| Diamond Park | 77 of 270: 76 shorter, by up to 62 m; one longer, 6.5 m | a ditch along a floor's edge closed the sunken paths in the middle; they are ways now |
+| Cinder Foundry | 18 of 160, all shorter, by up to 19 m | a nearer way across the yard |
+| Iron Coast | 22 of 480: 3 shorter, by up to 28 m; 19 longer, by up to 16 m | nothing is closed: at two places (44.5, -41 and 33.6, -34) bots jump down the edge about 5 m further along; otherwise the search picks another way |
+
+On Diamond Park a person walking in from x 16, z -21 towards 15, -11.6 stuck in the ditch before the first step (15.1, -16.9)
+and had to jump; with it they walk through. St. Jasper's ways change by at most 2.8 m.
+
+**Bots on those three** (lane A's lead, 27 December): matches of 180 s, the same seeds without it and with it.
+
+| Map, mode | Pairs | Seconds stuck | Kills | Falls |
+|---|---|---|---|---|
+| Diamond Park, Team Deathmatch | 4 | 341 → 311 | 383 → 434 | 0 → 2 |
+| Diamond Park, Capture the Flag | 4 | 334 → 251 | 656 → 804 | 4 → 2 |
+| Cinder Foundry, Team Deathmatch | 4 | 210 → 151 | 166 → 177 | 20 → 20 |
+| Iron Coast, Capture the Flag | 4 | 273 → 241 | 1,004 → 1,090 | 14 → 8 |
+| Iron Coast, Team Deathmatch | 12 | 794 → 800 | 1,704 → 1,653 | 30 → 14 |
+
+Iron Coast's deathmatch had 510 → 400 kills over its first four pairs, so eight more were played: 1,194 → 1,253. Over twelve
+the difference is chance. Deaths from falls: 2 without it, 1 with it, both on Cinder Foundry.
+
 ## What is wrong
 
 The ground bends only at its own points, 1.25 to 3 m apart. A point under a floor goes down under the slab, 52 cm for most

@@ -87,6 +87,7 @@ import {
   emptyVouched,
   type LobbyListing,
   needsNewerGame,
+  olderGame,
   MAP_FORMAT_VERSION,
   type MapDocument,
   type MatchDefaults,
@@ -1256,7 +1257,7 @@ export class FrontEnd {
         turn: (open) => (open ? this.openQuickPlay() : this.closeQuickPlay()),
       },
       version: __APP_VERSION__,
-      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.',
+      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups. We updated our privacy policy on 28 December 2026: open Privacy, beside News.',
       privacy: '/privacy/',
       note: this.homeNote(),
     });
@@ -3638,8 +3639,10 @@ export class FrontEnd {
     const row = (g: LobbyListing) => {
       // A game on a map format this build can't read (GPT audit MV01): shown, not hidden, so the player knows to reload.
       const newer = needsNewerGame(g.mf);
-      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : g.players >= g.max ? 'Full' : 'Join' });
-      join.disabled = newer || g.players >= g.max;
+      // The other way round, its host's page older than this one: the match would send this page away again (rejoinPolicy.ts).
+      const older = olderGame(g.mf);
+      const join = el('button', { class: 'primary', textContent: newer ? 'Update' : older ? 'Older' : g.players >= g.max ? 'Full' : 'Join' });
+      join.disabled = newer || older || g.players >= g.max;
       join.addEventListener('click', () => this.hooks.joinCode(g.code, this.displayName));
       const dedicated = g.hostType === 'dedicated';
       const hosted = el('span', { class: `gb-tag${dedicated ? ' dedicated' : ''}`, textContent: dedicated ? 'Dedicated host' : 'Player-hosted' });
@@ -3651,6 +3654,13 @@ export class FrontEnd {
         const update = el('span', { class: 'gb-tag update', textContent: 'Needs a newer game version' });
         update.dataset.tip = `This game runs a newer map format (v${g.mf}; yours reads up to v${MAP_FORMAT_VERSION}). Reload the page to update.`;
         tags.push(update);
+      }
+      if (older) {
+        const behind = el('span', { class: 'gb-tag update', textContent: dedicated ? 'Server on an older version' : 'Host on an older version' });
+        behind.dataset.tip = dedicated
+          ? `This server runs an older version of the game (map format v${g.mf}; yours is v${MAP_FORMAT_VERSION}). Try again later, or pick another game.`
+          : `This game's host runs an older version (map format v${g.mf}; yours is v${MAP_FORMAT_VERSION}). Ask them to reload their page, or pick another game.`;
+        tags.push(behind);
       }
       if (g.community) {
         const community = el('span', { class: 'gb-tag community', textContent: 'Community map' });

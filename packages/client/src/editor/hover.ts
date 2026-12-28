@@ -53,7 +53,7 @@ import { isSmallThing, pickRadius, type Hit } from './editorParts.ts';
 import { groundWords } from './paintTools.ts';
 import { raycastBoxes, type BoxHit } from './raycast.ts';
 import { PART_PICK_HINT } from './partPick.ts';
-import { boxLevels } from './surfaceBoxes.ts';
+import { boxLevels, isCutAway } from './surfaceBoxes.ts';
 import type { WallPick } from './wallCardPanel.ts';
 
 /** What's under the pointer: the pointer's ray onto the level, the ground and surfaces, picking, the hover card and status line, and the placing ghosts with why one is refused (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -171,7 +171,9 @@ export class Hover {
     // What the outliner hides or locks (editor-only) can't be picked: a set piece's parts follow their placement.
     const blocked = this.app.outliner.blocked;
     const free = (id: string) => !blocked.size || !(blocked.has(id) || blocked.has(partOf.get(id) ?? ''));
-    const ok = (e: MapEntity | undefined): e is MapEntity => !!e && free(e.id) && this.reachable(e) && this.app.view.entityShown(e.id);
+    // (Nor what isn't drawn: a building's roof and storeys above the level being edited, over the things in its rooms.)
+    const drawn = (e: MapEntity) => this.app.showAll || !partOf.has(e.id) || !isCutAway(view, e, this.app.level, this.app.view.deckLevels);
+    const ok = (e: MapEntity | undefined): e is MapEntity => !!e && free(e.id) && this.reachable(e) && this.app.view.entityShown(e.id) && drawn(e);
     // A tile with a cell on this level (asked only of the few tiles the ray meets, not of every tile on every move).
     let tilesById = this.tilesById.get(view.classicStructure.tiles);
     if (!tilesById) {
