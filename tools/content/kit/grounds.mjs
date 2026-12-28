@@ -813,7 +813,7 @@ export function volleyNetMesh(seed, size, g, look, level) {
   for (const s of [-1, 1]) {
     const x = s * px;
     box(m, [x - g.plate / 2, 0, -d / 2], [x + g.plate / 2, 0.02, d / 2], plateC, ['ny']);
-    if (level >= 2) box(m, [x - hp, 0.02, -hp], [x + hp, h, hp], postC, ['ny']);
+    if (level >= 2) box(m, [x - hp, 0.02, -hp], [x + hp, h, hp], postC, ['ny', 'py']);
     else cyl(m, 1, 0, x, 0.02, h - 0.03, hp, level === 0 ? 8 : 4, postC, { caps: '1' });
     // A cap on the post's top (fills the height).
     box(m, [x - hp * 1.15, h - 0.03, -hp * 1.15], [x + hp * 1.15, h, hp * 1.15], scale3(postC, 0.8));

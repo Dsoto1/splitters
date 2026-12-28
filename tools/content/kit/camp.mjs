@@ -27,7 +27,7 @@ function woodColours(seed, wood, dark, reach = 0.35) {
 }
 
 /** A sapling for a pole from `a` to `b`: a hair bent, thinner at its far end, its cut ends pale. `steps` rings along it. */
-function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut = null, ends = true, square = false, broad = 1 } = {}) {
+export function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut = null, ends = true, square = false, broad = 1 } = {}) {
   const d = norm(sub(b, a));
   const side = norm(Math.abs(d[1]) > 0.9 ? cross(d, [1, 0, 0]) : cross(d, [0, 1, 0]));
   const over = cross(d, side);
@@ -71,7 +71,7 @@ function winding(m, c, d, rad, long, colour, sides = 6) {
  * A field stone: a rough block with its corners knocked off, `size` [across, high, deep], standing on `at`, turned by `yaw`.
  * Every face is flat, as split stone is.
  */
-function stone(m, r, at, size, yaw, colour, { cols = 7 } = {}) {
+export function stone(m, r, at, size, yaw, colour, { cols = 7 } = {}) {
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
   const put = (x, y, z) => [at[0] + (x * c + z * s) * size[0] * 0.5, at[1] + y * size[1], at[2] + (-x * s + z * c) * size[2] * 0.5];
   const knock = Array.from({ length: cols }, () => r.range(0.86, 1.04));
@@ -580,7 +580,7 @@ export function logMesh(seed, size, g, look, level) {
     const [s, c] = [Math.sin(tilt), Math.cos(tilt)];
     const from = [s * rx * 0.62, ry + c * ry * 0.62, z];
     const to = [s * rx * 0.62 + s * long, ry + c * ry * 0.62 + c * long, z + 0.02];
-    const n = level === 0 ? 6 : 4;
+    const n = level === 0 ? 6 : 3;
     const path = level === 0 ? [from, lerp3(from, to, 0.45), to] : [from, to];
     tube(m, path, level === 0 ? [rad * 1.45, rad * 1.05, rad] : [rad * 1.3, rad], n, (p, q) => col(p, q, 0));
     const dir = norm(sub(to, from));

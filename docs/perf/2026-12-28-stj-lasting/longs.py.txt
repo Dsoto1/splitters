@@ -1,0 +1,7 @@
+import json,sys
+for f in sys.argv[1:]:
+    F=json.load(open(f))['got']['frames']; F=[x for x in F if x['s']-F[0]['s']>60000]
+    # the body, drawing apart: all the page did in the picture less the drawing ("r"), and the messages between
+    for name,k in(('game part',lambda x:x['js']),('messages',lambda x:x['msg'])):
+        v=sorted(map(k,F),reverse=True); n=len(v); print(f,name,'pictures',n,'mean %.2f, 1 in 100 over %.1f, over 15 ms %d, over 30 ms %d, worst %s'%(sum(v)/n,v[n//100],sum(x>15 for x in v),sum(x>30 for x in v),[round(x) for x in v[:5]]))
+    t=sorted((x['dt'] for x in F),reverse=True); print(f,'picture to picture: over 50 ms %d, over 80 ms %d, worst %s'%(sum(x>50 for x in t),sum(x>80 for x in t),[round(x) for x in t[:5]]))

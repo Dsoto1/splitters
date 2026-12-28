@@ -163,7 +163,7 @@ export function stallMesh(seed, size, g, look, level) {
   if (level < 2) {
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) box(m, [Math.min(sx * lx, sx * (lx - g.leg)), 0, Math.min(sz * lz, sz * (lz - g.leg))], [Math.max(sx * lx, sx * (lx - g.leg)), ty - tt, Math.max(sz * lz, sz * (lz - g.leg))], tone(scale3(wood, 0.9), 2), ['ny', 'py']);
-    for (const sz of [-1, 1]) box(m, [-pole / 2, ty, sz < 0 ? -d / 2 : d / 2 - pole], [pole / 2, h - 0.02, sz < 0 ? -d / 2 + pole : d / 2], tone(scale3(wood, 0.85), 3), ['ny', 'py']);
+    for (const sz of [-1, 1]) box(m, [-pole / 2, ty, sz < 0 ? -d / 2 + 0.004 : d / 2 - pole], [pole / 2, h - 0.02, sz < 0 ? -d / 2 + pole : d / 2 - 0.004], tone(scale3(wood, 0.85), 3), ['ny', 'py']);
   }
   // The canopy: two slopes from the ridge to the eaves, in panels of alternate colours, with a hanging edge.
   const panels = level === 0 ? Math.max(2, g.stripes ?? 6) : 1;
