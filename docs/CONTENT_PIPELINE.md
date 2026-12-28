@@ -1069,7 +1069,8 @@ barrels and boxes first; fences and walls, then containers, come next.
   opening of 12 cm that wasn't there, 15 % of the area that stops a rifle, another material). A limit is a flag, not a
   verdict: the reason goes beside the swap, and the ways round the piece, its material and its cover are looked at on
   the maps it stands on all the same. The 77 pieces replaced so far, with their flags:
-  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md).
+  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md). The 23 camp and
+  vessel pieces and the old wall banner came after them: [coordination/2026-12-28-kit-takes-over.md](coordination/2026-12-28-kit-takes-over.md).
   **The next vehicle that goes** follows the same rule: its old data (`content/vehicles/<id>.json`, its model) stays
   in the build for one release after the swap, and as long as this build has it, `mapAsSent` leaves that vehicle on a
   match's map as the host sent it. Only a vehicle this build has none of any more becomes its replacement there, as the

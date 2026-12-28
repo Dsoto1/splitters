@@ -1341,6 +1341,127 @@
       "model": "kit.container.site_office",
       "variant": 0,
       "scale": 1
+    },
+    "prop.plant_small": {
+      "model": "kit.plant.small",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.lantern": {
+      "model": "kit.camp.lantern",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.campfire": {
+      "model": "kit.camp.fire",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.banner": {
+      "model": "kit.camp.banner",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.awning": {
+      "model": "kit.camp.awning",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_candles": {
+      "model": "kit.tomb.candles",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_pile": {
+      "model": "kit.tomb.coins",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_bag": {
+      "model": "kit.tomb.coin_bag",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_skull": {
+      "model": "kit.tomb.skull",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn": {
+      "model": "kit.vessel.urn",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn_broken": {
+      "model": "kit.vessel.urn_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_vase": {
+      "model": "kit.vessel.vase",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dungeon_barrel": {
+      "model": "kit.vessel.barrel",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.coffin": {
+      "model": "kit.tomb.coffin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_chest": {
+      "model": "kit.tomb.chest",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.stump": {
+      "model": "kit.camp.stump",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.log": {
+      "model": "kit.camp.log",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent": {
+      "model": "kit.camp.frame",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent_canvas": {
+      "model": "kit.camp.shelter",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_tent": {
+      "model": "kit.camp.tent_long",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cart": {
+      "model": "kit.camp.cart",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rowboat": {
+      "model": "kit.camp.rowboat",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.fountain": {
+      "model": "kit.monument.fountain",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_banner": {
+      "model": "kit.wall.banner",
+      "variant": 1,
+      "scale": 1,
+      "ownSize": true
     }
   }
 }
