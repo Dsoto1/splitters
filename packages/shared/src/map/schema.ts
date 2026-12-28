@@ -325,20 +325,20 @@ const TeamFilter = z
  * half-doors, `vault` a round bank-vault door that swings open. Looks only:
  * every style opens, locks and blocks the same way.
  */
-export const DOOR_STYLES = ['sliding', 'blast', 'saloon', 'vault', 'portcullis', 'oak', 'arched'] as const;
+export const DOOR_STYLES = ['sliding', 'blast', 'saloon', 'vault', 'portcullis', 'oak', 'arched', 'painted'] as const;
 export type DoorStyle = (typeof DOOR_STYLES)[number];
-export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding steel', blast: 'Blast door', saloon: 'Saloon doors', vault: 'Vault door', portcullis: 'Portcullis', oak: 'Oak door (iron-bound)', arched: 'Arched door' };
+export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding steel', blast: 'Blast door', saloon: 'Saloon doors', vault: 'Vault door', portcullis: 'Portcullis', oak: 'Oak door (iron-bound)', arched: 'Arched door', painted: 'Painted door' };
 
 /**
  * The doorways a door cuts in the wall it stands in (doors that fit themselves, v52: editor/doorFit.ts): the edge
  * style of a tile's side, or of a free block's `doorways`. Every look but the Arched door (v52: a round-headed oak
- * double door 3.6 m high) is square, 3 m by 3 m: the Doorway.
+ * double door 3.6 m high) is square, 3 m by 3 m: the Doorway; a door of `room` size has the Room doorway, 2 m by 2.6 m.
  */
-export const DOORWAY_STYLES = ['door', 'door_arched'] as const;
+export const DOORWAY_STYLES = ['door', 'door_arched', 'door_room'] as const;
 export type DoorwayStyle = (typeof DOORWAY_STYLES)[number];
 /** Edge styles a free block's doorway can be cut in (v60): every built style but a plain wall (`auto`, `open` and `wall` cut nothing). */
 export const OPENING_STYLES = EDGE_STYLES.filter((s) => s !== 'auto' && s !== 'open' && s !== 'wall') as unknown as readonly [Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>, ...Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>[]];
-export const doorwayOf = (style: DoorStyle | undefined): DoorwayStyle => (style === 'arched' ? 'door_arched' : 'door');
+export const doorwayOf = (style: DoorStyle | undefined, size?: 'room'): DoorwayStyle => (style === 'arched' ? 'door_arched' : size === 'room' ? 'door_room' : 'door');
 
 /** A sliding double door, sized for a Classic Grid doorway (3 m × 3 m). */
 export const DoorEntity = EntityBase.extend({
@@ -346,6 +346,11 @@ export const DoorEntity = EntityBase.extend({
   yaw: Yaw,
   /** Look (absent: sliding). */
   style: z.enum(DOOR_STYLES).optional(),
+  /**
+   * (The format step after v80) `room`: 2 m wide and 2.6 m high, for the Room doorway (a house's, a study's). Absent: 3 m
+   * by 3 m. Two sizes that fit two openings, no free width: a leaf fills its frame. The Arched door has one size only.
+   */
+  size: z.literal('room').optional(),
   startOpen: z.boolean().default(false),
   locked: z.boolean().default(false),
   /** Opens by itself when a player comes close (if unlocked). Otherwise players press E, or logic opens it. */
@@ -1522,7 +1527,10 @@ export type BuildingDoor = z.infer<typeof BuildingDoor>;
  */
 export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner').optional(), door: BuildingDoor.optional() })]);
 export type BuildingEdge = z.infer<typeof BuildingEdge>;
-/** The edge styles a door hangs in: a doorway with a leaf of its own (editor/building.ts DOOR_LEAF). */
+/**
+ * The edge styles a door hangs in: a doorway with a leaf of its own (editor/building.ts DOOR_LEAF). (A Room doorway,
+ * `door_room`, is one without: a door hangs in it where the edge says so, with `door`.)
+ */
 export const DOOR_EDGE_STYLES = ['door', 'door_arched'] as const;
 const OWN_EDGE_STYLES = BUILDING_EDGE_STYLES.filter((s) => !(DOOR_EDGE_STYLES as readonly string[]).includes(s)) as unknown as readonly [BuildingEdgeStyle, ...BuildingEdgeStyle[]];
 /**

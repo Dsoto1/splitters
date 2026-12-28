@@ -1,4 +1,5 @@
 import {
+  doorHeight,
   getProp,
   groupThings,
   isPropGroup,
@@ -372,7 +373,7 @@ export class PropGroupTools {
     const at = (x: number, z: number): [number, number] => [width / 2 - x * scale, 30 + (z + d / 2) * scale];
     const things = propGroupThere({ ...this.app.doc, terrain: null }, def, { position: [0, 0, 0], yaw: 0 }, { library: this.app.placeLib }).sort((a, b) => a.position[1] - b.position[1]);
     for (const e of things) {
-      const size = e.kind === 'prop' ? (getProp(e.model)?.size ?? [0.5, 0.5, 0.5]).map((v) => v * e.scale) : e.kind === 'block' ? e.size : e.kind === 'door' ? [2, 3, 0.2] : [0.3, 0.3, 0.3];
+      const size = e.kind === 'prop' ? (getProp(e.model)?.size ?? [0.5, 0.5, 0.5]).map((v) => v * e.scale) : e.kind === 'block' ? e.size : e.kind === 'door' ? [2, doorHeight(e), 0.2] : [0.3, 0.3, 0.3];
       const yaw = 'yaw' in e ? e.yaw : 0;
       const corners = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sz]) => {
         const [ox, oz] = yawXZ((sx * size[0]!) / 2, (sz * size[2]!) / 2, yaw);

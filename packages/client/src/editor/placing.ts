@@ -28,6 +28,7 @@ import {
   SCENARIO_PALETTE,
   bedsOn,
   snapMeasurePoint,
+  sizedToWall,
   snapDoorToBlockWall,
   snapsToDoorway,
   snapToDoorway,
@@ -120,7 +121,8 @@ export class Placing {
       const entity = placed[placed.length - 1]!;
       const label = SCENARIO_PALETTE.find((x) => x.key === (this.app.tool as { key: string }).key)?.label ?? 'object';
       // Doors that fit themselves: a door cuts the wall it goes in to its own doorway and hangs in the wall's middle.
-      const fit = entity.kind === 'door' ? fitDoor(this.app.doc, entity) : null;
+      // One put into a Room doorway takes that size.
+      const fit = entity.kind === 'door' ? fitDoor(this.app.doc, sizedToWall(this.app.doc, entity)) : null;
       if (fit) placed = placed.map((e) => (e.id === fit.door.id ? fit.door : e));
       const add = { kind: 'addEntities' as const, entities: placed };
       if (this.app.run(`Place ${label}`, fit?.commands.length ? { kind: 'batch', commands: [add, ...fit.commands] } : add)) {

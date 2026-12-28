@@ -498,7 +498,7 @@ point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md,
 upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
 id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
-`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
+`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, in a `door_room` one of room size, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
 `wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
 (docs/MAPMAKER_BLOCKS.md 1.5). Then

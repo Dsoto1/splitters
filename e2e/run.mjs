@@ -8630,7 +8630,7 @@ async function editorwallsFlow(browser) {
   const played = () =>
     page.evaluate(() => {
       const ed = window.__editor;
-      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
+      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, size: e.size ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
     });
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
@@ -8744,6 +8744,21 @@ async function editorwallsFlow(browser) {
   await settle();
   check((await page.evaluate(() => window.__editor.doc.logic.rules.length)) === 0, 'back to walking up: the rule goes');
 
+  // ---- A Room doorway (2 × 2.6 m) in the next wall: an opening without a door until the card hangs one of its size in it.
+  await clickWall([22, 2, 4]);
+  await page.selectOption('#ed-wall-style', 'door_room');
+  await settle();
+  const before = (await played()).length;
+  const empty = await page.evaluate(() => ({ kind: document.getElementById('ed-wall-door-kind')?.selectedOptions[0]?.textContent, opens: !!document.getElementById('ed-wall-door-opens'), arched: !!document.querySelector('#ed-wall-door-kind option[value="arched"]') }));
+  await page.selectOption('#ed-wall-door-kind', 'painted');
+  await settle();
+  const roomDoor = (await played()).find((d) => d.size === 'room');
+  await shot('room-door');
+  check(before === 2 && empty.kind === 'No door' && !empty.opens && !empty.arched && roomDoor?.style === 'painted' && Math.abs(roomDoor.x - 22) < 0.01 && (await page.isVisible('#ed-wall-door-opens')), `a Room doorway has no door until its card hangs one of its size in it (${JSON.stringify({ empty, roomDoor })})`);
+  await page.selectOption('#ed-wall-door-kind', '');
+  await settle();
+  check((await played()).length === 2 && (await page.inputValue('#ed-wall-style')) === 'door_room', 'and No door takes it out again, the doorway stays');
+
   // ---- A tile's side, on the same card: the starter room's south wall.
   await look([1, 5, -18], [1, 1.5, -4]);
   const tilePick = await clickWall([2.6, 2.2, -4]);
@@ -8760,6 +8775,13 @@ async function editorwallsFlow(browser) {
   check(tileDoor.length === 1 && tileDoor[0].style === 'blast' && Math.abs(tileDoor[0].z + 4) < 0.5, `the tile's doorway hangs a door, its kind a blast door (${JSON.stringify(tileDoor)})`);
   card = await cardText();
   check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
+  await page.selectOption('#ed-wall-door-size', 'room');
+  await settle();
+  const sized = await page.evaluate(() => ({ size: window.__editor.doc.entities.find((e) => e.kind === 'door').size, side: window.__editor.doc.classicStructure.tiles[0].edges, style: document.getElementById('ed-wall-style').value }));
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  const again = await page.evaluate(() => ({ size: window.__editor.doc.entities.find((e) => e.kind === 'door').size ?? null, style: document.getElementById('ed-wall-style').value }));
+  check(sized.size === 'room' && sized.style === 'door_room' && again.size === null && again.style === 'door', `Size: Room door cuts the wall's doorway to it, one undo step (${JSON.stringify({ sized, again })})`);
   await shot('after-tile-side');
 
   // ---- Repeat (docs/MAPMAKER_BLOCKS.md 1.4): a hall of ten bays by two on two storeys (x 0-40 m, z 20-28 m) gets one

@@ -1131,6 +1131,20 @@ doorway*); a door already placed is fitted with its inspector's *Fit the wall
 to this door*. A doorway cut in blocks is framed on both faces; a tile's
 outside wall keeps the Doorway framed inside only, as on every shipped map (the
 Arched doorway's voussoirs dress both faces).
+
+**Room doors** (28 Dec 2026, DOOR-NARROW; the format step after v80; `DoorEntity.size: "room"`,
+`sim/scenarioDefs.ts` `ROOM_DOOR`). A door has two sizes: 3 × 3 m, and 2 × 2.6 m for the *Room doorway*
+(`door_room`). Two that fit two openings, no free width: a leaf fills its frame. Every look takes both
+but the Arched door. One put into a Room doorway takes its size by itself; elsewhere the door's card has
+*Size*, and the wall is cut to it. New look: *Painted door* (`painted`, a framed house door with a knob
+and a letter plate: one leaf at the room size, two at the full one). In a drawn building the Room doorway is offered
+among the openings (it wasn't before: only step lists could put one in), and stays an opening without a door, as it always was, until its wall's card hangs one (`{ style: "door_room", door: { kind } }`).
+All of it works as every door does: what opens it, its lock, logic, its sound, the way it keeps clear.
+- *Clearance, measured* (`test/roomDoor.test.ts`): small, standard and large bodies walk through both ways, straight
+  and at 45 degrees; it doesn't shut on somebody in it, at the posts either; bots of all three sizes find their way through.
+- *Many doors:* the bots' routes tell the first 14 openings of a map apart (`OPENING_BITS`). A locked door past
+  those they take for an open way; its card says so. Doors that open by themselves are fine.
+- *Not for a 1.5 m opening:* bots can't pass one.
 Breakable props are rule targets for *Object destroyed* (a dynamite crate by
 the vault door can blow it open).
 

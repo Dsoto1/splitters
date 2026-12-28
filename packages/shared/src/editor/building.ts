@@ -647,8 +647,11 @@ function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: 
  * kind is chosen on the wall's card ("From the building's look"): the arched doorway its Arched door, the one leaf that
  * fits it; the square one the door of the building's look (`{ role: 'door' }`: Collegiate's oak door, Military's blast
  * door, Frontier's saloon doors), given its kind as the piece is placed (map/setPieces.ts setPieceParts).
+ * (A Room doorway is an opening without one, as it always was; where its edge has a `door`, one of its own size hangs in it.)
  */
 const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched' };
+/** The door of a Room doorway while no kind is chosen. */
+export const ROOM_LEAF = 'oak' as const;
 /** (v68) Porch steps under a raised ground floor: riser and tread (m), and how far the base and steps go into the ground. */
 export const PLINTH_RISE = 0.25;
 export const PLINTH_TREAD = 0.5;
@@ -1148,11 +1151,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       if (r.split) piece(s0, s1, doorways ? { doorways } as Partial<BlockPart> : {});
       else add(r.opening ? 'opening' : 'wall', site, block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
       if (s1 < r.b - 1e-6) piece(s1, r.b);
-      if (opening && opening.style in DOOR_LEAF) {
+      const inRoom = opening?.style === 'door_room' && !!opening.door;
+      if (opening && (inRoom || opening.style in DOOR_LEAF)) {
         const [dx, dz] = r.o === 'h' ? [opening.at, across] : [across, opening.at];
         // (v66) The door set on the wall's card: its kind, how it opens, its lock, its ref (its id in play).
         const o = opening.door;
-        const style = o?.kind ?? DOOR_LEAF[opening.style];
+        const style = o?.kind ?? (inRoom ? ROOM_LEAF : DOOR_LEAF[opening.style]);
         const door = {
           kind: 'door',
           position: [r3(dx), r3(r.y), r3(dz)],
@@ -1162,6 +1166,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
           auto: !o?.press,
           ...(o?.team ? { team: o.team } : {}),
           ...(style ? { style } : {}),
+          ...(inRoom ? { size: 'room' as const } : {}),
           ...(o?.ref ? { ref: o.ref } : {}),
         } as DoorPart;
         add('door', `${st.z}:door:${r.gk}`, door);

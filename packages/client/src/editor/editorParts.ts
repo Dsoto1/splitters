@@ -2,6 +2,7 @@ import {
   getItem,
   DEFAULT_GROUND_THEME,
   coreMaterials,
+  doorWidth,
   type GroundThemeDefinition,
   edgeSegments,
   getProp,
@@ -295,7 +296,7 @@ export function npcIcon(key: string): string {
 export function pickRadius(e: MapEntity): number {
   switch (e.kind) {
     case 'door':
-      return 1.6;
+      return doorWidth(e) / 2 + 0.1;
     case 'zone':
       return Math.max(0.9, Math.min(e.size[0], e.size[2]) / 2);
     case 'trap':
