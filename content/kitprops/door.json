@@ -1112,13 +1112,78 @@
         },
         {
           "index": 2,
+          "name": "light",
+          "seed": 79504,
+          "look": {
+            "wood": "#a67a4c",
+            "brass": "#b48a3a",
+            "jitter": 0.06,
+            "grime": 0.22
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.door.leaf_panel",
+      "displayName": "Door Leaf, Painted",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the dorm leaf's six panels under a coat of paint, for houses, halls and offices; the rail at 1.68-1.86 m is left plain for a room's number. A leaf without its frame, for doors put together from parts (docs/design/2026-12-28-modular-doors.md): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.88,
+        2.54,
+        0.206
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "glazed",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "dorm",
+        "thick": 0.07
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
           "name": "white",
           "seed": 79503,
           "look": {
-            "wood": "#d8d4c8",
+            "paint": "#dcd8cc",
             "brass": "#a9863f",
-            "jitter": 0.02,
-            "grime": 0.2
+            "grime": 0.18
+          }
+        },
+        {
+          "index": 1,
+          "name": "navy",
+          "seed": 79505,
+          "look": {
+            "paint": "#3a5070",
+            "brass": "#a9863f",
+            "grime": 0.18
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 79506,
+          "look": {
+            "paint": "#436a52",
+            "brass": "#a9863f",
+            "grime": 0.18
           }
         }
       ]

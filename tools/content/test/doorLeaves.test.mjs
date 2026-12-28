@@ -11,12 +11,13 @@ const corners = (m) => Array.from({ length: m.vertexCount }, (_, i) => ({ at: m.
 const key = (v) => v.map((x) => (Math.round(x * 1e4) / 1e4 + 0).toFixed(4)).join(' ');
 
 describe('door leaves', () => {
-  it('there are five, in the sizes the doors take', () => {
+  it('there are six, in the sizes the doors take', () => {
     expect(Object.fromEntries(leaves.map((p) => [p.id, p.size.slice(0, 2)]))).toEqual({
       'kit.door.leaf_dorm': [1.88, 2.54],
       'kit.door.leaf_entrance': [1.44, 2.94],
       'kit.door.leaf_chapel': [1.5, 3.6],
       'kit.door.leaf_gym': [1.44, 2.94],
+      'kit.door.leaf_panel': [1.88, 2.54],
       'kit.door.leaf_utility': [1.88, 2.54],
     });
   });
@@ -82,8 +83,8 @@ describe('door leaves', () => {
     }
   });
 
-  it('a dorm leaf’s rail from 1.68 to 1.86 m is plain between its stiles: the room’s number goes there', () => {
-    for (const { m, name } of made.filter((q) => q.p.id === 'kit.door.leaf_dorm' && q.level < 2)) {
+  it('a dorm or painted leaf’s rail from 1.68 to 1.86 m is plain between its stiles: the room’s number goes there', () => {
+    for (const { m, name } of made.filter((q) => q.p.generator.leaf === 'dorm' && q.level < 2)) {
       const inside = corners(m).filter(({ at: [x, y, z] }) => Math.abs(x) < 0.76 && y > 1.681 && y < 1.859 && Math.abs(z) > 0.01);
       expect(inside.length, name).toBe(0);
     }

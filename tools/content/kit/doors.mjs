@@ -332,7 +332,7 @@ function chapel(m, ctx) {
   });
 }
 
-/** Painted steel: even, a little darker toward the foot, worn lighter along the edges it is touched at. */
+/** Painted steel or wood: even, a little darker toward the foot, worn lighter along the edges it is touched at. */
 const paint = (c, grime = 0.2) => (p) => scale3(c, 1 - grime * 0.6 * (1 - clamp01(p[1] / 0.5)) ** 2);
 
 /** A pane: dark, the sky's light in its upper part and one broad slanting gleam. */
@@ -461,8 +461,9 @@ export function doorLeafMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const r = rng(seed);
   const T = g.thick ?? 0.07;
-  const wood = hex(look.wood ?? '#7a5232');
-  const tone = (c, k) => woodTone(c, r, look, seed + k);
+  const wood = hex(look.paint ?? look.wood ?? '#7a5232');
+  // Under paint every part of a leaf has the one colour; bare wood differs from board to board.
+  const tone = look.paint ? (c) => paint(c, look.grime) : (c, k) => woodTone(c, r, look, seed + k);
   const ctx = { w, h, z: T / 2, level, look, wood, tone, iron: hex(look.iron ?? '#26282b'), brass: hex(look.brass ?? '#b48a3a'), spring: g.spring ?? h - w };
   bothFaces(m, (half) => LEAVES[g.leaf](half, ctx));
   if (level === 0) {
