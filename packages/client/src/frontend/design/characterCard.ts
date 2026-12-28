@@ -8,15 +8,17 @@ import { weaponTableNow } from '../../weaponTableLoader.ts';
 import { el } from '../setupControls.ts';
 import { weaponIcon } from '../weaponIcons.ts';
 import { aboutSheet } from './aboutSheet.ts';
+import { CHARACTER_ART } from './characterArt.generated.ts';
 import { heading, note, sign, signButton } from './parts.ts';
 import { atRest } from './pickList.ts';
 import { shortName } from './shortNames.ts';
+import { artUrl } from './stage.ts';
 import { kitOf, startWeapon, type MatchNow } from './startKit.ts';
 
 /**
  * Who is shown on Characters (collection.ts), in the stage's lower left: whether they are yours, their name, who they are in a line or two,
  * their variants, and then the one thing to do: EQUIP or, of the one you have, their weapon and the way to the Armory. The "i" beside the
- * name opens a sheet with the rest: stats, what they start a match with, how they play as a bot, what kind they are.
+ * name opens the rest: their whole painting, stats, what they start a match with, how they play as a bot, what kind they are.
  */
 
 /** How something still locked opens, in a few words ("Reach level 4") and in a sentence. */
@@ -66,7 +68,7 @@ export function characterCard(o: CharacterCardOptions): CharacterCard {
   let at = '';
   const plate = el('p', { class: 'c-plate' });
   const name = el('h3', { class: 'c-full', id: 'char-name', ariaLive: 'polite' });
-  const more = signButton('info', '', () => openSheet(`About ${o.name(at)}`, () => about(at, o)), 'char-more');
+  const more = signButton('info', '', () => openSheet(`About ${o.name(at)}`, () => about(at, o), () => painting(at, o.name(at))), 'char-more');
   const words = el('p', { class: 'c-bio' });
   const variants = el('div', { class: 'c-variants', id: 'char-variants', role: 'group', ariaLabel: 'Variants', hidden: true });
   const acts = el('div', { class: 'c-acts' });
@@ -171,6 +173,13 @@ function tags(look: string): string[] {
   const branch = lookBranch(look);
   const outfits = [...new Set(l.parts.map((p) => partInfo(p)?.outfit).filter((x): x is keyof typeof OUTFITS => !!x))].map((x) => OUTFITS[x]).join(' / ');
   return [label, branch && CHARACTER_BRANCHES.find((b) => b.id === branch)!.label, ...(l.whole ? ['Original'] : [l.body === 'male' ? 'Male' : 'Female', outfits])].filter((t): t is string => !!t);
+}
+
+/** Their own painting, whole; null: nobody painted them. (Asked for here, as the sheet opens; the stage behind the figure mostly has it by then.) */
+function painting(look: string, name: string): HTMLImageElement | null {
+  const art = CHARACTER_ART[look];
+  // (Its size keeps its place until it is there.)
+  return art ? el('img', { class: 'c-painting', id: 'char-painting', alt: `${name}, painted`, width: 1672, height: 941, src: artUrl(art.backdrop) }) : null;
 }
 
 /** Everything else there is to know of a look. */
