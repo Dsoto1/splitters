@@ -21,7 +21,7 @@ const WOOD = { jitter: 0.04, grime: 0.2, groundReach: 0.3 };
 // ---------------------------------------------------------------- shared parts
 
 /** Turned about any axis: `rows` [[radius, how far along `dir` from `o`] …], followed so that the outside lies to the left. Smooth, but for the rows in `hard`. */
-function spun(m, o, dir, rows, seg, colour, { hard = [], phase = 0 } = {}) {
+export function spun(m, o, dir, rows, seg, colour, { hard = [], phase = 0 } = {}) {
   const d = norm(dir);
   const u = norm(cross(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d));
   const v = cross(d, u);
@@ -35,7 +35,7 @@ function spun(m, o, dir, rows, seg, colour, { hard = [], phase = 0 } = {}) {
  * A stuffed block with rounded edges: from `lo` to `hi`, its edges drawn in by `r`. `bend(p)` moves its corners (a back that leans, an arm that slopes).
  * `under`: its underside is drawn too.
  */
-function pillow(m, lo, hi, r, colour, level, { bend = (p) => p, under = false } = {}) {
+export function pillow(m, lo, hi, r, colour, level, { bend = (p) => p, under = false } = {}) {
   const [cx, cz] = [(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2];
   const [hx, hz, H] = [(hi[0] - lo[0]) / 2, (hi[2] - lo[2]) / 2, hi[1] - lo[1]];
   const n = [3, 2, 1][level];
@@ -56,7 +56,7 @@ function pillow(m, lo, hi, r, colour, level, { bend = (p) => p, under = false } 
 }
 
 /** Cloth or leather: paler above, darker towards the floor, a little uneven. */
-function covered(seed, c, k = 1) {
+export function covered(seed, c, k = 1) {
   const n = noise3(seed + 41);
   return (p, q) => scale3(c, k * groundShade(p[1], 0.35, 0.78) * (0.95 + 0.07 * n(p[0] * 5, p[1] * 5, p[2] * 5)) * (0.94 + 0.1 * clamp01(q[1])));
 }
@@ -77,7 +77,7 @@ function pull(m, [x0, y0], [x1, y1], z, metal, level) {
 }
 
 /** Painted metal or board: a shade darker at the floor, a little uneven. */
-function painted(seed, c, k = 1) {
+export function painted(seed, c, k = 1) {
   const n = noise3(seed + 7);
   return (p) => scale3(c, k * groundShade(p[1], 0.3, 0.84) * (0.97 + 0.05 * n(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3)));
 }
@@ -238,7 +238,7 @@ export function openShelfMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- plants
 
 /** A leaf on both faces along `spine` (points from its foot to its tip), as wide as `wide` at each, folded up by `fold`; `side` points across it. */
-function blade(m, spine, wide, side, fold, top, under, edge = null) {
+export function blade(m, spine, wide, side, fold, top, under, edge = null) {
   for (let i = 0; i + 1 < spine.length; i++) for (const s of [-1, 1]) {
     const at = (k, q = 1) => [0, 1, 2].map((j) => spine[k][j] + side[j] * wide[k] * s * q + fold[j] * wide[k] * q);
     let n = cross(sub(spine[i + 1], spine[i]), side.map((v, j) => v * s + fold[j]));
