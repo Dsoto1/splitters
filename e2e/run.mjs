@@ -21451,7 +21451,7 @@ async function coverageFlow(browser) {
     check(wall.hole === null && typeof wall.end === 'number' && rest, `a breakable wall blown open: a shot passes its hole, its end still stops one, its remains are drawn (${JSON.stringify(wall)}, remains ${rest})`);
     // And a wall behind a front (BREAK-FRONTS): the academy's admin bay at (-5, -19), its south wall in collegiate stone.
     // Whole, a shot at its plinth stops at the stone; blown open from the yard, a shot goes through the front and the wall
-    // at knee and chest height, and the page draws the hole's stone.
+    // at knee and chest height (the wall ends 2.5 m on; furniture stands against it inside), and the page draws the hole's stone.
     const faced = await sim(page, (m) => {
       const ray = (y) => m.physics.raycastWorld({ x: -40, y, z: -158 }, { x: 0, y: 0, z: 1 }, 3.5);
       const whole = [ray(0.3), ray(1.2)];
@@ -21459,7 +21459,7 @@ async function coverageFlow(browser) {
       return { whole, open: [ray(0.3), ray(1.2)] };
     }).catch((e) => ({ error: String(e) }));
     const stone = await page.waitForFunction(() => window.__cs.view.breakWalls.sections.some((s) => s.front?.length && !window.__cs.view.breakWalls.up[s.k]), null, { timeout: T(15000) }).then(() => true, () => false);
-    check(faced.open?.every((v) => v === null) && stone, `a breakable wall behind a stone front blown open: one hole through both (${JSON.stringify(faced)}, drawn ${stone})`);
+    check(faced.whole?.every((v) => v !== null && v < 2.1) && faced.open.every((v) => v === null || v > 2.5) && stone, `a breakable wall behind a stone front blown open: one hole through both (${JSON.stringify(faced)}, drawn ${stone})`);
     // The Tank turns its own gun (content/guns.json `parts`, MountDef.turret): its model's turret and barrel are parts,
     // each with its own lower level of detail, and a manned cannon seat's aim turns the turret and pitches the barrel.
     // The match runs in a worker: the tank's place in it (`at`) and its entity index (its node's name) from there.

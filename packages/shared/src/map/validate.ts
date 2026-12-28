@@ -698,7 +698,7 @@ export function breakWallIssues(map: MapDocument, catalog: TileCatalog = coreCat
   if (over) out.push({ severity: 'warning', code: 'breakwall.budget', message: `${over} breakable wall${over === 1 ? '' : 's'} past the map's ${MAX_BREAK_WALLS} stay solid: mark fewer walls breakable` });
   const solid = [...MODEL_FACADES].map((f) => FACADE_LABELS[f]).join(', ');
   for (const { sourceId, facade } of held) {
-    out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${sourceId}: its breakable walls behind the facade "${FACADE_LABELS[facade]}" stay solid. These facades can't break yet: ${solid}. The others break with their wall`, targetId: sourceId });
+    out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${sourceId}: its breakable walls with the facade "${FACADE_LABELS[facade]}" stay solid. To have them blown open, choose another facade: these can't break yet: ${solid}`, targetId: sourceId });
   }
   return out;
 }
@@ -715,7 +715,7 @@ function idleBreakWallIssues(map: MapDocument, ex: SetPieceExpansion, pieces: Re
   const has = new Set(tiles.map((id) => id && ex.partOf.get(id)));
   return marked
     .filter((p) => !has.has(p.id))
-    .map((p) => ({ severity: 'warning', code: 'breakwall.none', message: `set piece ${p.id} (${pieces.get(p.piece)?.displayName ?? p.piece}) is marked breakable, but it has no wall that can break: walls of rooms and halls do, walls built of blocks or models don't`, targetId: p.id }));
+    .map((p) => ({ severity: 'warning', code: 'breakwall.none', message: `${pieces.get(p.piece)?.displayName ?? p.piece} (${p.id}) is marked breakable, but nothing of it will break: its walls are built of blocks or models, which stay solid. To have a wall that can be blown open, place a room there and make the room's own wall breakable`, targetId: p.id }));
 }
 
 /** Glass options that do nothing: glass on a side with no window, glass on a block that isn't plain solid. */
