@@ -162,7 +162,8 @@ describe('after "Keep current look", a change to a building shows at once', () =
     const doc: MapDocument = { ...kept, setPieces: kept.setPieces!.map((p) => (p.id === 'copyA' ? { ...p, overrides: { ...p.overrides, hide: [3] } } : p)) };
     const after = applyCommand(doc, ok(clearPaintCommand(doc, ['copyA'], lib)));
     for (const id of ['copyA', 'copyB']) expect(Object.keys(looks(after, id)), id).toEqual(Object.keys(looks(doc, id)));
-    expect(after.setPieces!.map((p) => p.overrides)).toEqual([{ hide: [3] }, undefined]);
+    // (By its address from here on.)
+    expect(after.setPieces!.map((p) => p.overrides)).toEqual([{ hide: ['0:wall:h1,0'] }, undefined]);
   });
 
   it('a part left out by its number (an older map) is put back by its address', () => {
@@ -488,7 +489,9 @@ describe('two linked copies of a room, one of them moved', () => {
   it('their look kept, then the move undone: every part of both looks as it did, and the map is as it was', () => {
     for (const doc of [keep(near), keep(far)]) {
       const beside = doc.setPieces![1]!.x === 1;
-      expect(doc.setPieces!.map((p) => Object.keys(p.overrides!.paint!).length)).toEqual([22, beside ? 18 : 22]);
+      // (By address: a slab's four bays each have theirs.)
+      expect(doc.setPieces!.map((p) => Object.keys(p.overrides!.paint!).length)).toEqual([28, beside ? 24 : 28]);
+      expect(doc.setPieces!.flatMap((p) => Object.keys(p.overrides!.paint!)).filter((at) => !at.includes(':'))).toEqual([]);
       for (const id of ['copyA', 'copyB']) {
         const h = new EditHistory(doc);
         h.execute('Move', move(doc, id));
@@ -508,14 +511,22 @@ describe('two linked copies of a room, one of them moved', () => {
     }
   });
 
-  // KNOWN FAULT, for landing 3 to cure (docs/MAPMAKER_BLOCKS.md 1.1): a kept look is held by the parts' numbers, and the
-  // numbers after the shared wall shift as the copy takes that wall or leaves it. So today 6 of its 18 parts look
-  // otherwise once its neighbour has gone, and 4 once it has come. Held by address they won't: these two fail then
-  // ("Expect test to fail"), become plain `it`, and the count under them goes.
-  const lost = [near, far].map((doc) => otherwise(keep(doc)));
-  it.fails('their look kept, the first moved away: every part of the second keeps its look', () => expect(lost[0]).toEqual([]));
-  it.fails('their look kept, the first moved up to the second: every part of the second keeps its look', () => expect(lost[1]).toEqual([]));
-  it('(those two, as they are today: 6 and 4 parts look otherwise)', () => expect(lost.map((parts) => parts.length)).toEqual([6, 4]));
+  it('on two copies of a building of 1,024 bays, paint held for two thousand floors and ceilings each: the map opens again', () => {
+    // (Four rooms of 16 by 16 bays, one building: 32 by 32.)
+    const doc = [[0, 0], [16, 0], [0, 16], [16, 16]].reduce((d, [x, y]) => run(d, roomCommand(d, { x0: x!, y0: y!, x1: x! + 15, y1: y! + 15 }, 0)), blank());
+    expect(doc.setPieces).toHaveLength(1);
+    const p = doc.setPieces![0]!;
+    const kept = keep({ ...doc, setPieces: [{ ...p, id: 'copyA', x: -30 }, { ...p, id: 'copyB', x: 10 }] });
+    expect(Object.keys(kept.setPieces![1]!.overrides!.paint!).length).toBeGreaterThan(2000);
+    const again = loadMap(serializeMap(kept), undefined, { forEditing: true, openWithErrors: true });
+    expect(again.ok && again.map.setPieces).toEqual(kept.setPieces);
+  });
+
+  // (Held by the parts' numbers until map format v80: the numbers after the shared wall shift as the copy takes that wall
+  // or leaves it, and 6 of its 18 parts looked otherwise once its neighbour had gone, 4 once it had come.)
+  const moved = [near, far].map((doc) => otherwise(keep(doc)));
+  it('their look kept, the first moved away: every part of the second keeps its look', () => expect(moved[0]).toEqual([]));
+  it('their look kept, the first moved up to the second: every part of the second keeps its look', () => expect(moved[1]).toEqual([]));
 });
 
 describe('a house in the theme\'s style keeps it as its own: its materials, and its columns, ledges and skirting', () => {
