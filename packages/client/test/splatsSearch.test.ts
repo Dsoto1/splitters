@@ -223,6 +223,7 @@ describe('where a mark looks for triangles', () => {
 
   it('is one mesh whatever it lies on: the corners of all its parts, at the strongest depth offset among them', () => {
     const engine = new NullEngine();
+    const stencil = vi.spyOn(engine, 'isStencilEnable', 'get').mockReturnValue(true);
     engines.push(engine);
     const scene = new Scene(engine);
     scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
@@ -247,7 +248,7 @@ describe('where a mark looks for triangles', () => {
         const mat = m.material as StandardMaterial;
         const w = m.getWorldMatrix();
         const p = m.getVerticesData('position')!;
-        return { bias: [mat.zOffset, mat.zOffsetUnits], corners: Array.from({ length: p.length / 3 }, (_, i) => Vector3.TransformCoordinates(Vector3.FromArray(p, i * 3), w).asArray().map((v) => v.toFixed(4)).join()), uv: Array.from(m.getVerticesData('uv')!, (v) => v.toFixed(4)) };
+        return { stencil: mat.stencil.enabled ? mat.stencil.funcRef : 0, func: mat.stencil.func, bias: [mat.zOffset, mat.zOffsetUnits], corners: Array.from({ length: p.length / 3 }, (_, i) => Vector3.TransformCoordinates(Vector3.FromArray(p, i * 3), w).asArray().map((v) => v.toFixed(4)).join()), uv: Array.from(m.getVerticesData('uv')!, (v) => v.toFixed(4)) };
       });
       splats.clear();
       return got;
@@ -261,6 +262,15 @@ describe('where a mark looks for triangles', () => {
     // (The line's; the step's isn't counted, as nothing of the mark is on it.)
     expect(one[0]!.bias).toEqual([Math.min(...parts.map((x) => x.bias[0]!)), Math.min(...parts.map((x) => x.bias[1]!))]);
     expect(one[0]!.bias).toEqual([-2.5, -18]);
+    // Drawn once a pixel: a number of its own in the stencil, the uppermost surface (the line) first. Parts need none.
+    expect(one[0]!.stencil).toBeGreaterThan(0);
+    expect(one[0]!.func).toBe(517);
+    expect(one[0]!.corners[0]!.split(',')[1]).toBe('0.0320');
+    expect(parts.map((x) => x.stencil)).toEqual([0, 0, 0]);
+    expect(lay(true)[0]!.stencil).not.toBe(one[0]!.stencil);
+    // No stencil to draw it by (WebGPU): in parts, as before.
+    stencil.mockReturnValue(false);
+    expect(lay(true)).toHaveLength(3);
   });
 
   it("cut out here or by Babylon's own decal: the same mesh, bounds and all, and no array made for a triangle", () => {

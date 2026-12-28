@@ -146,6 +146,8 @@ interface Made {
   mesh: Mesh;
   uv: Float32Array;
   bias?: { factor: number; units: number };
+  /** 2: it lies on surfaces of more than one depth offset, which may cover each other. */
+  layers?: number;
 }
 
 /** Triangles gathered for a mark at most. */
@@ -586,7 +588,8 @@ export class Splats {
       this.stats.maxTriangles = Math.max(this.stats.maxTriangles, g.count);
     }
     // All of it one mesh, whatever it lies on: a mark across a road, its kerb and the ground was a mesh for each of them.
-    const whole = this.ownCut && this.oneMesh && groups.length > 1;
+    // (Not without a stencil, WebGPU's case: `once`.)
+    const whole = this.ownCut && this.oneMesh && groups.length > 1 && this.scene.getEngine().isStencilEnable;
     for (const group of whole ? [null] : groups) {
       if (group && !group.g.count) continue;
       t = performance.now();
@@ -605,6 +608,7 @@ export class Splats {
       const kind = `${look}|${pl.form}${variant}|${bias.factor}|${bias.units}`;
       // (Made with Babylon's scene-wide dirty walk skipped: content/freshMaterials.ts; it is on no mesh yet.)
       const mat = this.spare.get(kind)?.pop() ?? freshMaterials(() => this.material(look, color, data, pl.form, variant, bias));
+      this.once(mat, made.layers === 2);
       mesh.material = mat;
       this.stats.materialMs += performance.now() - t;
       out.push({ mesh, mat, kind, uv, scratch: null, form: pl.form, variant, main });
@@ -620,16 +624,34 @@ export class Splats {
 
   /** All of a mark in one mesh, at the strongest depth offset of what it lies on, so that no part of it sinks under its own surface. */
   private cutWhole(look: SplatLook, groups: readonly Group[], pl: Placement, size: Vector3, angle: number): Made | null {
-    const c = cutMark(groups.map((x) => x.g), pl.at, pl.normal, size, angle);
+    // (The surface that lies uppermost first: `once`.)
+    const from = [...groups].sort((a, b) => a.bias.units - b.bias.units || a.bias.factor - b.bias.factor);
+    const c = cutMark(from.map((x) => x.g), pl.at, pl.normal, size, angle);
     if (!c) return null;
     const bias = { factor: Infinity, units: Infinity };
-    groups.forEach((x, i) => {
+    from.forEach((x, i) => {
       if (!(c.from & (1 << i))) return;
       bias.factor = Math.min(bias.factor, x.bias.factor);
       bias.units = Math.min(bias.units, x.bias.units);
     });
-    return { ...this.meshOf(look, c, pl), bias };
+    return { ...this.meshOf(look, c, pl), bias, layers: c.from & (c.from - 1) ? 2 : 1 };
   }
+
+  /**
+   * A mark on several surfaces darkens a pixel once. The ground goes on under a road, and the part of the mark on it, pulled
+   * as far forward as the road's own, came through a second time. Each mark has a number of its own in the stencil
+   * (nothing else draws with it) and its uppermost surface first in its mesh: where that is drawn, the rest isn't.
+   */
+  private once(m: StandardMaterial, on: boolean): void {
+    m.stencil.enabled = on;
+    if (!on) return;
+    this.number = (this.number % 255) + 1;
+    m.stencil.funcRef = this.number;
+    m.stencil.func = m.stencil.backFunc = Constants.NOTEQUAL;
+  }
+
+  /** The last number given in the stencil, 1 to 255 (far more than marks lie at once). */
+  private number = 0;
 
   private meshOf(look: SplatLook, c: Cut, pl: Placement): Made {
     const mesh = new Mesh(`splat_${look}`, this.scene);
@@ -978,6 +1000,7 @@ export class Splats {
       g.metadata = { splat: true, castsNoShadow: true, effect: true };
       g.alphaIndex = 1;
       const m = freshMaterials(() => this.glowMaterial(p.mat.diffuseTexture as Texture, { factor: p.mat.zOffset, units: p.mat.zOffsetUnits }));
+      this.once(m, p.mat.stencil.enabled);
       g.material = m;
       g.freezeWorldMatrix();
       p.glow = g;
