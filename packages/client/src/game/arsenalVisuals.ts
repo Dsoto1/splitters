@@ -500,13 +500,19 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
       // The sheep's own model plays its walk clip while it moves (models.ts keeps the clips on the model's root).
       const clips = node.getChildren((c) => !!(c.metadata as { clips?: unknown } | null)?.clips, true)[0]?.metadata?.clips as AnimationGroup[] | undefined;
       if (clips) {
-        for (const g of clips) if (walking && !g.isPlaying) g.start(true); else if (!walking && g.isPlaying) g.pause();
+        for (const g of clips) if (walking && !g.isPlaying) sheepWalks(g); else if (!walking && g.isPlaying) g.pause();
       } else node.rotation.z = Math.sin(now * 0.03) * 0.12;
       break;
     default:
       break;
   }
 }
+
+/**
+ * A sheep walks on from the step it stood still in. Started anew its clip's playback was built again at every stop it made
+ * (docs/perf/2026-12-28-stj-garbage). `?perfoff=sheepwalk`: from the first step, built each time.
+ */
+const sheepWalks = (g: AnimationGroup): void => void (perfOn('sheepwalk') ? g.play(true) : g.start(true));
 
 interface ZoneMesh {
   /** Its key (its kind's spot): a burning patch's fire goes by it. */
