@@ -34,6 +34,28 @@ export function freshWorld(n: TransformNode): Matrix {
   }
 }
 
+/** A node up to date with everything above it, all of which stands still for now (settledUnder). */
+let settled: TransformNode | null = null;
+
+/**
+ * `work`, in which nothing from `base` up is moved: a chain that comes to `base` needn't be looked at any further. The hands
+ * are placed under a chest that is done for this picture, and every look at a finger went on up through the spine, the hips
+ * and the body's holders: in a fight of 64 the looking alone was 0.48 ms a picture, more than the matrices worked out
+ * (docs/perf/2026-12-28-parts-at-rest).
+ */
+export function settledUnder(base: TransformNode, work: () => void): void {
+  const was = settled;
+  if (gripFitOn()) {
+    freshWorld(base);
+    settled = base;
+  }
+  try {
+    work();
+  } finally {
+    settled = was;
+  }
+}
+
 function fresh(n: TransformNode): Matrix {
   const chain = CHAIN;
   let p: unknown = n;
@@ -43,6 +65,10 @@ function fresh(n: TransformNode): Matrix {
   // hold's seam measures 9 ms a frame (docs/perf/2026-12-07-hands-cost.md).
   let top: Inside | null = null;
   while (p) {
+    if (p === settled) {
+      top = p as unknown as Inside;
+      break;
+    }
     if (!(p instanceof TransformNode)) {
       if (!(p instanceof Camera) || p.parent) return forced(n);
       p.getWorldMatrix();

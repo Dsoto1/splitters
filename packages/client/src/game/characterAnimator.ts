@@ -20,7 +20,7 @@ import { palettePlausible, rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
 import { SHOT_KICK_3P, ShotKick, shotKickFor, type ShotKickSize } from './shotKick3p.ts';
-import { freshWorld, gripFitOn } from './freshWorld.ts';
+import { freshWorld, gripFitOn, settledUnder } from './freshWorld.ts';
 import { chainName, easeChains, handMesh, handSeams, skinPoints, skinReach, turnsOf } from './skinGuard.ts';
 import { GAIT, GAIT_CLIPS, clipCycleRate, clipGaitWeights, clipUpperWeights, gaitCycleRate, gaitWeights, matchClipPhase, matchPhase, strideWarp, type ClipLoop, type GaitClip } from './gait.ts';
 
@@ -2829,7 +2829,10 @@ export class CharacterAnimator {
     // (The perf overlay's `hands`: the rest of the pose is the aim's spine and the reactions.)
     const t0 = perfProbe.on ? performance.now() : 0;
     if (this.climbW > 0) this.climbLimbs(root);
-    this.placeHands(root, rootRot);
+    // (The chest is done and stays: but for a pair of guns, whose shoulders are squared as they are placed.)
+    const chestTop = this.weapon2 ? undefined : this.spine[this.spine.length - 1];
+    if (chestTop) settledUnder(chestTop, () => this.placeHands(root, rootRot));
+    else this.placeHands(root, rootRot);
     if (this.climbW > 0) {
       const slung = this.climbHands();
       this.climbSling(root, rootRot, this.weapon, slung, 1);
