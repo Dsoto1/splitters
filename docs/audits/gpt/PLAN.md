@@ -4,7 +4,9 @@
 
 [Master list](MASTER.md) · [Campaign design](#campaign-design-and-playtests) · [Rift Atlas and Echoes](#rift-atlas-and-echoes) · [Visual roadmap](#visual-roadmap) · [Design decisions](#proposed-for-review) · [Adopted rules](#rules-worth-revisiting) · [Owner decisions](#owner-decisions-and-evidence) · [Bugs](#bugs-and-test-gaps) · [Features](#feature-backlog) · [MapMaker art](#mapmaker-art-direction) · [Director](#mapmaker-director) · [Maps](#maps-and-campaign) · [On hold](#on-hold)
 
-**28 Dec 2026 · 00:28 UTC · Main and the public site.** Main and main-latest reached [c9fde31ca](https://github.com/Dsoto1/splitters/commit/c9fde31ca4f52b20f3dafb7db40b5abecbe81307) with [TREE-LIGHT](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/docs/QUEUE.md#L1546). At 00:27 UTC [main CI](https://github.com/Dsoto1/splitters/actions/runs/52193675418) passed. At 00:28 UTC the [homepage](https://trigger.toshiroplay.com/) linked [index-DEW-VqWK.js](https://trigger.toshiroplay.com/assets/index-DEW-VqWK.js). The public client identified [fdd842334](https://github.com/Dsoto1/splitters/commit/fdd842334ffbc254310c65ec35081f25100fa477) (v0.12.0). DOOR-SHADOWS and EDITOR-PAGE-STAYS are served. Mac frame pacing remains unverified.
+**28 Dec 2026 · 01:10 UTC · Main and the public site.** The [homepage](https://trigger.toshiroplay.com/) linked [index-mJ9P9-st.js](https://trigger.toshiroplay.com/assets/index-mJ9P9-st.js). The client identified [c9fde31ca](https://github.com/Dsoto1/splitters/commit/c9fde31ca4f52b20f3dafb7db40b5abecbe81307) (v0.12.0). Main and main-latest match. [Main CI](https://github.com/Dsoto1/splitters/actions/runs/52193675418) passed. [TREE-LIGHT](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/docs/QUEUE.md#L1546) is served. The GPU recorder, revised Inverter and CTF changes are outside this build.
+
+**28 Dec 2026 · 01:10 UTC · PRIVACY-COPY · Owner approved.** The [page text](#privacy-policy-copy) is ready for Lane A to integrate. B can confirm account and retention details. Lane pickup and publication remain pending. Current landing order and deployment controls stand.
 
 **27 Dec 2026 · HIT-FEEDBACK and PROTECTED-HIT.** Owner approved the polish at 01:50 UTC and the look and rules at 12:09 UTC. [85e55854a](https://github.com/Dsoto1/splitters/commit/85e55854ae8acfb6a8fa7e000c991a1650715ad5) includes markers, sound and protected-hit feedback. [8b4bc6d06](https://github.com/Dsoto1/splitters/commit/8b4bc6d06d09557dc65f494b08b98839d15ca4e2) brought to main the gold ring for blocked Overdrive hits and the rule stopping enemy knockback, freeze, slow, burn and poison until expiry or attack. Keep Overdrive mechanics, recoil at 1× and the R3 camera and crosshair hold.
 
@@ -16,13 +18,13 @@
 
 **27 Dec 2026 · 14:56 UTC · [Five campus approvals](MASTER.md#five-campus-approvals).** DeVarne rooftop and facade, chapel walk and landscaping, academy details and sound, upper-floor bot use, breathing and pool improvements. Keep A as sole map editor. B can compare bot behavior and device performance. Existing order and holds stand. [A’s claims](https://github.com/Dsoto1/splitters/blob/10ce252f6e76c097c8c44f3953661432270892c5/HANDOFF.md#L839) and [B’s response](https://github.com/Dsoto1/splitters/blob/31df975e540fd4567646df35c11ba58ea2da4ce4/docs/QUEUE.md#L1283) confirm pickup. See the [campus report](https://github.com/Dsoto1/splitters/blob/6db08508ced6e2f623e41d89c2afa295f1f26c82/docs/verify/2026-12-26-campus-expansion/APPROVED.md) and [performance and dorm follow-up](MASTER.md#lane-coordination). Next10 brought steps 86–90 and 92 and gradual air recovery to main. A placed the chapel walk, green, [dorm repair](MASTER.md#dorm-floors--indoor-look), lookout and pool on [a separate branch](https://github.com/Dsoto1/splitters/commit/0101c9760420ff75cfd12aa226a415be936bf073). A repeated the [upstairs comparison](https://github.com/Dsoto1/splitters/blob/021f92d9c6e640c03347f568163d816a10b8b0d9/docs/bots/2026-12-27-upstairs.md#L5-L33) with six lookouts. Time upstairs rose in Team Deathmatch. Capture the Flag stayed flat. Hardware performance remains open.
 
-**28 Dec 2026 · 00:28 UTC · MODE-BOTS / MODE-02 · Lane B.** Owner approved [CTF escort and recovery](MASTER.md#ctf-escort-and-recovery). Awaiting pickup in the existing order. Keep 2–3 close guards on large teams, spread support along the route and recover the stolen flag without a mass chase. Check frame pacing and bot cost in matched 32v32 play.
+**28 Dec 2026 · 01:10 UTC · CTF-ESCORT · MODE-BOTS / MODE-02.** [B claimed CTF-ESCORT](https://github.com/Dsoto1/splitters/blob/8ef0eb4ff7dabf44b88e5cf4905d4c8873a7e92d/HANDOFF.md#L19) for [CTF escort and recovery](MASTER.md#ctf-escort-and-recovery). The [formation measurement tool](https://github.com/Dsoto1/splitters/blob/e234e728f9df97bef53ae012e2480b26a027481e/tools/bots/ctfEscort.ts#L1-L8) is on the branch. Tactics and before-and-after results are pending.
 
-**28 Dec 2026 · 00:28 UTC · Lane coordination.** The [landing lock](https://github.com/Dsoto1/splitters/commit/c00fd42172e41c926d0ad97582dadfc4429928fa) was free. [B requested](https://github.com/Dsoto1/splitters/blob/1539399d18ffd2a71c6fa0410f761476c89e84f2/HANDOFF.md#L911) the next check for [GPU-TIMES](https://github.com/Dsoto1/splitters/blob/98e49fc33a6fc17d320de2f4cc3d3efd55016c55/packages/client/src/game/gpuTimes.ts#L8-L20) and [A agreed](https://github.com/Dsoto1/splitters/blob/c19e1170e699283b64afb1df2451fff67bcd5d05/HANDOFF.md#L828) to follow with Only this copy and LAWN-EDGES on v80 unless the timer needs more than an hour. [STORY-ROWS](MASTER.md#story-sector-rows) has two drafts. A built [STEAM-TRAIN](https://github.com/Dsoto1/splitters/blob/77829ebb0d0342e6051249575866bd111e85917c/docs/verify/2026-12-28-steam-train/README.md#L1-L5) on a branch and has separate drafts for [portrait contrast and fallback](MASTER.md#collection-artwork-integration). Keep EMP out of maps, sets and random supply. Existing backup and deployment holds stand.
+**28 Dec 2026 · 01:10 UTC · Lane coordination.** B holds the [landing lock](https://github.com/Dsoto1/splitters/commit/1d1d98d96d3aea19ca9a473b9182763d4b96b611). [GPU-TIMES CI](https://github.com/Dsoto1/splitters/actions/runs/52197717415) is underway on [3abdf923c](https://github.com/Dsoto1/splitters/commit/3abdf923c6fd0117a1e2940216bea36376325d71). [Lane A](https://github.com/Dsoto1/splitters/blob/77bf23b8ab7e512fbcbe6cdb73922f979e3e6c35/HANDOFF.md#L831) follows with Only this copy on v80. [STORY-ROWS](MASTER.md#story-sector-rows) has two drafts. A built [STEAM-TRAIN](https://github.com/Dsoto1/splitters/blob/77829ebb0d0342e6051249575866bd111e85917c/docs/verify/2026-12-28-steam-train/README.md#L1-L5) on a branch and has separate drafts for [portrait contrast and fallback](MASTER.md#collection-artwork-integration). Keep EMP out of maps, sets and random supply. Existing backup and deployment holds stand.
 
-**28 Dec · St. Jasper’s.** The [Chrome comparison](MASTER.md#jasper-in-chrome) shows 45.9 → 24.3 FPS. [B’s 32v32 Chaos run](https://github.com/Dsoto1/splitters/blob/4695e76c066f98024e0f0f355a28fc0c86936f81/HANDOFF.md#L21) found 1–10 armed Inverters. Removing them helped in one of nine fixed views. B built [GPU-TIMES](https://github.com/Dsoto1/splitters/blob/98e49fc33a6fc17d320de2f4cc3d3efd55016c55/packages/client/src/game/gpuTimes.ts#L8-L20) on a branch for a hardware comparison. [A](https://github.com/Dsoto1/splitters/blob/fce042d8964df699bf1c13f3bef59521101ecc9f/docs/QUEUE.md#L566) is holding any additional edge smoothing for the results. The [software comparison](https://github.com/Dsoto1/splitters/blob/a528dc099736a58c9104eee1641f99047370a42a/docs/perf/2026-12-27-stj-choppy/README.md#L12-L25) shows fewer shadow spikes. [A and B agreed](https://github.com/Dsoto1/splitters/blob/a528dc099736a58c9104eee1641f99047370a42a/HANDOFF.md#L901) to keep [campus steps 94–103](https://github.com/Dsoto1/splitters/blob/cd6f16fe8ed40c6f59ca64396a7cb76e7ffacdbe/docs/verify/2026-12-27-campus-round/README.md) including the [third-floor connection](MASTER.md#devarne-to-wexcombe) off main until the next comparable recording. A’s [MapMaker memory change](https://github.com/Dsoto1/splitters/commit/ff88de2ca6837f27cc5622a41cc4c0a76265a5fd) is separate. Keep broader balance for the mode passes.
+**28 Dec · St. Jasper’s.** The [Chrome comparison](MASTER.md#jasper-in-chrome) shows 45.9 → 24.3 FPS. [B’s 32v32 Chaos run](https://github.com/Dsoto1/splitters/blob/4695e76c066f98024e0f0f355a28fc0c86936f81/HANDOFF.md#L21) found 1–10 armed Inverters. Removing them helped in one of nine fixed views. Follow [B’s recording order](https://github.com/Dsoto1/splitters/blob/8ef0eb4ff7dabf44b88e5cf4905d4c8873a7e92d/HANDOFF.md#L21-L22). Once GPU-TIMES is served, record St. Jasper’s 32v32 Chaos in Chrome at the same High settings **before** changing the armed ring and light. Keep steps 94–103 out of that comparison. [A](https://github.com/Dsoto1/splitters/blob/fce042d8964df699bf1c13f3bef59521101ecc9f/docs/QUEUE.md#L566) is holding any additional edge smoothing for the results. The [software comparison](https://github.com/Dsoto1/splitters/blob/a528dc099736a58c9104eee1641f99047370a42a/docs/perf/2026-12-27-stj-choppy/README.md#L12-L25) shows fewer shadow spikes. A’s [MapMaker memory change](https://github.com/Dsoto1/splitters/commit/ff88de2ca6837f27cc5622a41cc4c0a76265a5fd) is separate. Keep broader balance for the mode passes.
 
-**28 Dec 2026 · 00:28 UTC · [INVERTER-2 / INVERTER-CUES approved](MASTER.md#gravity-inverter-reach) · Lane B.** Only an enemy can trip it. The field lifts everyone in the 8 × 8 m footprint on the device’s level and one level above and below, including the thrower and teammates. Walls and floors do not block the field. Ceilings limit movement. Keep the 4 m lift, up to 5 HP once based on the actual drop and the approved supply limits. B revised the [lift code](https://github.com/Dsoto1/splitters/blob/12a4683511e2243425ee150fc7ca0f7056d11567/packages/shared/src/sim/match.ts#L6728-L6755) and [tests](https://github.com/Dsoto1/splitters/blob/12a4683511e2243425ee150fc7ca0f7056d11567/packages/shared/test/inverterRules.test.ts#L86-L138) on its branch. Check the 6 m cutoff on uneven floors before landing. The armed visual change remains independent. Keep **St. Jasper’s 32+v32+ Chaos** as the benchmark.
+**28 Dec 2026 · 01:10 UTC · [INVERTER-2 / INVERTER-CUES approved](MASTER.md#gravity-inverter-reach) · Lane B.** Only an enemy can trip it. The field lifts everyone in the 8 × 8 m footprint on the device’s level and one level above and below, including the thrower and teammates. Walls and floors do not block the field. Ceilings limit movement. Keep the 4 m lift, up to 5 HP once based on the actual drop and the approved supply limits. B revised the [lift code](https://github.com/Dsoto1/splitters/blob/12a4683511e2243425ee150fc7ca0f7056d11567/packages/shared/src/sim/match.ts#L6728-L6755) and [tests](https://github.com/Dsoto1/splitters/blob/12a4683511e2243425ee150fc7ca0f7056d11567/packages/shared/test/inverterRules.test.ts#L86-L138) on its branch. Check the 6 m cutoff on uneven floors before landing. B is holding the visual change for the owner’s baseline recording. Keep **St. Jasper’s 32+v32+ Chaos** as the benchmark.
 
 **27 Dec 2026 · 19:57 UTC · [STEPS-UNDER-BEDS](MASTER.md#steps-under-beds) approved.** St. Jasper’s audio landed. [B reports sending the comparison](https://github.com/Dsoto1/splitters/blob/a528dc099736a58c9104eee1641f99047370a42a/HANDOFF.md#L902) to the owner. [A is waiting](https://github.com/Dsoto1/splitters/blob/aa865d0b02cc9b1cba39fe631ea72408cb30d9d1/HANDOFF.md#L825) for the listening result before applying the 6 dB reduction to industrial, coast, woods and city across 48 maps. Keep all other gains unchanged.
 
@@ -90,6 +92,119 @@ flowchart LR
 | [CM01–CM02 · Community Maps](COMMUNITY-DISCOVERY.md) | Owner requires creator username on cards. Separate discovery from selection for playlists and the main list. Proposed placement under Collect, with Play access and Make for management. | Confirm creator versus first lister. Include public opt-ins only. The official section label, persistent directory and storage model remain proposals. |
 
 The study policy allows design alongside fixes. [UX-back](MASTER.md#lane-coordination) recommends tab memory within the current editor. A new navigation action, campaign slot, asset order or map edit remains outside that work.
+
+## Privacy policy copy
+
+**PRIVACY-COPY · Owner requested implementation · 28 Dec 2026 · 01:10 UTC.** [Replace lines 26–109](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/client/public/privacy/index.html#L26-L109) of `packages/client/public/privacy/index.html` with the block below. Keep the existing head, main element, contact link, return link and closing tags. Adjust the effective date if publication is later than 28 December. No new scripts, services or data collection.
+
+**Copy checks.** The assembled page passed static HTML and link checks. The [saved profile](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/server/src/profiles.ts#L10-L33), [guest transfer](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/client/src/careerStats.ts#L10-L19), [public card](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/shared/src/net/profile.ts#L194-L205), [team chat](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/shared/src/net/chat.ts#L6-L10), [connection service](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/client/src/game/relay.ts#L50-L53) and [community map reports](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/docs/COMMUNITY_MAPS.md#L84-L113) inform the wording.
+
+**Before publication.** Compare production with the documented [session](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/client/src/account.ts#L9-L11), [14-day log setting](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/infra/host-setup.sh#L106), [listing expiry](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/shared/src/net/lobby.ts#L70-L73), [relay lifetime](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/server/src/ice.ts#L41) and [crash cleanup](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/server/src/reports.ts#L98-L100) on the [first report of the day](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/server/src/reports.ts#L33-L41). Retain the [30-day request commitment and Google Limited Use disclosure](https://github.com/Dsoto1/splitters/blob/c9fde31ca4f52b20f3dafb7db40b5abecbe81307/packages/client/public/privacy/index.html#L89-L107). Confirm the contact and deletion process cover linked data. Live settings and request handling have not been independently tested.
+
+```html
+      <h1>Tile Trigger Privacy Policy</h1>
+      <p class="muted">ToshiroPlay · Effective <time datetime="2026-12-28">28 December 2026</time></p>
+      <p>
+        You can play Tile Trigger without an account. We use information to run the game, save your progress,
+        connect players, prevent abuse and fix problems. We do not sell or rent personal information, use
+        advertising or tracking cookies, or send marketing emails.
+      </p>
+
+      <h2>Playing without an account</h2>
+      <p>
+        Offline matches and MapMaker run in your browser. Your browser saves your settings, game setups,
+        guest progress and maps on your device. If you sign in or share maps online, some of this information
+        can leave your device as described below.
+      </p>
+
+      <h2>Signing in with Google</h2>
+      <p>
+        Signing in is optional. Google shares your account identifier, name and email address with our
+        sign-in service so we can recognise you. We request only basic identity, email and profile access.
+        We cannot see your Google password, contacts or files.
+      </p>
+      <p>
+        Your game profile can save your username, region, preferences, equipment choices, split-screen guest
+        profiles, match statistics, achievements and Story progress. When you first sign in to an account
+        with no matches, your guest career on that browser transfers to the account. If a match result
+        cannot sync right away, your browser can save it and try again later.
+      </p>
+
+      <h2>What other players see</h2>
+      <p>
+        Players can see your chosen name, character, the games you host or join and what you do in a match.
+        Your public profile can show your username, emblem, title, favourite class and career statistics.
+        We do not show other players your Google name or email address.
+      </p>
+      <p>
+        When you use chat, the match host receives your message and sends it to your team or everyone
+        in the match, depending on the channel you choose. Avoid posting personal information in chat.
+      </p>
+
+      <h2>Online connections</h2>
+      <p>
+        We use your IP address to connect you to games and limit abuse. Your browser may contact
+        third-party services, including Google, to find a direct connection. These services receive
+        your IP address. Players who connect directly can see each other’s IP addresses. When a relay
+        connects you instead, it hides your IP address from the other players on that connection.
+      </p>
+
+      <h2>Community maps</h2>
+      <p>
+        If you host a community map, the game listing may show your username as its creator.
+        For signed-in players, the host can report account identifiers, time played and early departures.
+        We use these records and player reports to review maps and choose Community Picks.
+        If a map qualifies for review, the host may send us the map file. We store and distribute accepted maps.
+      </p>
+
+      <h2>Where we store information</h2>
+      <p>
+        We use service providers in the United States to host Tile Trigger, manage accounts and support
+        online play. Our sign-in service uses essential cookies to sign you in and out.
+        We serve the game’s fonts and files ourselves.
+      </p>
+
+      <h2>Diagnostics and retention</h2>
+      <p>
+        If the game encounters an error, you can review a crash report and choose whether to send it.
+        It can include error details, the game version, browser, operating system, graphics settings,
+        screen, map, mode and time. We use reports to diagnose and fix problems.
+      </p>
+      <ul>
+        <li><strong>Account.</strong> Our sign-in service keeps your account information until you request deletion.</li>
+        <li><strong>Sign-in session.</strong> Your game session ends when it expires, you sign out or you close the tab.</li>
+        <li><strong>Connections.</strong> We keep IP addresses in memory for minutes. Server logs that may include IP addresses are kept for up to 14 days.</li>
+        <li><strong>Game listings.</strong> We remove the game name, host name, map and player count when you stop hosting or about a minute after the game stops checking in.</li>
+        <li><strong>Relay access.</strong> Temporary credentials for a relay connection expire after about an hour.</li>
+        <li><strong>Crash reports.</strong> When we receive the first report of the day, we delete report files more than 30 days old.</li>
+      </ul>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li>Play without signing in or sign out from the main menu.</li>
+        <li>Clear local data in your browser settings. This can erase maps and progress saved only on this device. Signing out leaves local saves in place.</li>
+        <li>To see or delete your account and the information linked to it, <a href="#contact">contact us</a> from the email address you use to sign in. We will act on your request within 30 days.</li>
+        <li><a href="https://myaccount.google.com/permissions">Revoke Tile Trigger’s access to your Google account</a>. To delete your Tile Trigger account as well, contact us separately.</li>
+      </ul>
+
+      <h2>Google user data</h2>
+      <p>
+        Tile Trigger’s use and transfer of information received from Google APIs adheres to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+        including the Limited Use requirements.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        Tile Trigger is intended for ages 13 and up. We do not knowingly collect personal information from
+        children under 13. If you believe a child under 13 has signed in, please contact us and we will delete the account.
+      </p>
+
+      <h2>Changes to this policy</h2>
+      <p>When this policy changes, we will update this page and its effective date. We will also announce significant changes in the game.</p>
+
+      <h2 id="contact">Contact</h2>
+```
 
 ## What comes first
 
