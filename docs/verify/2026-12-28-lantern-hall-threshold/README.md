@@ -37,4 +37,14 @@ The point inside the house lies 5 cm under its floor where a seam between two fl
 
 `lawn-over-floor-case.mts <tree>` is the small case: a house floor in two parts, a bed before it, the lawn before the bed 20 cm higher. New rule: 2.6 cm of lawn over the floor. Old rule: 1.7 cm under it.
 
-**A cure (not made; the file is the game's):** a point is lifted only so far that the ground stays 2 cm under every lower floor that begins within the ground's next squares, not only under the floors right over the point.
+**A cure, ready but not in the game** (the file is the game's; it waits for the lead's word): `docs/map-briefs/st_johns/patches/lawn-keep-under.patch`, one function of 40 lines. What came up to meet one floor's edge goes back down as far as it would run over a lower floor beside it, never lower than the ground was. Tried on a throwaway copy, all 50 maps with ground of their own:
+
+| | Main's rule | With the cure |
+|---|---:|---:|
+| The small case, lawn over the house floor | 2.6 cm over | 1.7 cm under |
+| St. Jasper's, the four places, on the walk's map | 1.6 m² | 0.01 m² |
+| St. Jasper's, ditches of 12 cm and more along floors | 160 m | 161.8 m |
+| Iron Coast, the same ditches | 69.3 m | 73 m |
+| The other 48 maps | | unchanged |
+
+(Lawn over floors is counted on a grid of 10 cm at the four places.) Not run with it: the unit tests, bots' ways, pictures.
