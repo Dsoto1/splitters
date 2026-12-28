@@ -1,0 +1,29 @@
+{
+  "$comment": "Tile Trigger · MENU-DESIGN · Collection. Albert Einstein by Astra for the owner using OpenAI image generation. Lane A source handoff for the eye correction only. Retain the previous painting. The SHA-256 covers the supplied PNG. Crop values use CSS percentages [x, y, width]. The from value gives the left edge of the face as a percentage of canvas width.",
+  "looks": {
+    "core.einstein": {
+      "file": "core.einstein.png",
+      "sha256": "67f179a7d9e5c68721cc5f5095407c11332374a4d2b522b44a00e34d1e6b1c17",
+      "bytes": 2785441,
+      "width": 1672,
+      "height": 940,
+      "change": "revision",
+      "from": 66,
+      "grid": [
+        86.35,
+        0,
+        294
+      ],
+      "backdrop": [
+        100,
+        0,
+        189
+      ],
+      "phone": [
+        100,
+        0,
+        196
+      ]
+    }
+  }
+}
