@@ -1623,6 +1623,7 @@ export class GameView {
     // A material's dirty mark walks only the meshes it is drawn on, not the whole scene (content/freshMaterials.ts).
     installMaterialWalk();
     this.scene = new Scene(engine);
+    this.watchPageWidth(engine);
     // While a match loads, each mesh is asked for the shader play draws it with (askedAsDrawn.ts; `?perfoff=askdrawn`).
     if (perfOn('askdrawn')) {
       const dress = () => {
@@ -7921,6 +7922,38 @@ export class GameView {
     return n;
   }
 
+  /** The canvas's width on the page (CSS px), until something resizes it. */
+  private pageW = 0;
+
+  /**
+   * How wide the canvas is on the page (CSS px). Kept, not asked for with each point: asked while the HUD's markers
+   * have just moved, the page lays itself out on the spot. Read again after the engine, the window or the canvas
+   * itself was resized.
+   */
+  private pageWidth(): number {
+    const engine = this.scene.getEngine();
+    const canvas = engine.getRenderingCanvas();
+    if (!canvas) return engine.getRenderWidth();
+    if (!perfOn('hudwidth')) return canvas.clientWidth;
+    return (this.pageW ||= canvas.clientWidth);
+  }
+
+  /** The kept width let go whenever it may have changed (with the scene, the listeners go). */
+  private watchPageWidth(engine: AbstractEngine): void {
+    const drop = () => void (this.pageW = 0);
+    const resized = engine.onResizeObservable.add(drop);
+    const canvas = engine.getRenderingCanvas();
+    const box = canvas && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(drop) : null;
+    if (canvas) box?.observe(canvas);
+    const page = typeof window !== 'undefined' && canvas ? window : null;
+    page?.addEventListener('resize', drop);
+    this.scene.onDisposeObservable.addOnce(() => {
+      engine.onResizeObservable.remove(resized);
+      box?.disconnect();
+      page?.removeEventListener('resize', drop);
+    });
+  }
+
   /** Screen position (CSS px) of a world point, or null when it is behind the camera. */
   project(p: Vec3): { x: number; y: number } | null {
     const engine = this.scene.getEngine();
@@ -7929,15 +7962,13 @@ export class GameView {
     if (this.seats.length > 1) {
       // Split screen: in the current seat's own view, from its box's top left corner (its HUD lives in that box).
       const cam = this.camera;
-      const canvas = engine.getRenderingCanvas();
-      const scale = canvas ? canvas.clientWidth / w : 1;
+      const scale = this.pageWidth() / w;
       const m = cam.getViewMatrix(true).multiplyToRef(cam.getProjectionMatrix(true), PROJECT_SCRATCH);
       return projectInView(p, m.m, w * cam.viewport.width * scale, h * cam.viewport.height * scale);
     }
     const v = Vector3.Project(new Vector3(p.x, p.y, p.z), Matrix.IdentityReadOnly, this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(w, h));
     if (v.z < 0 || v.z > 1) return null;
-    const canvas = engine.getRenderingCanvas();
-    const scale = canvas ? canvas.clientWidth / w : 1;
+    const scale = this.pageWidth() / w;
     return { x: v.x * scale, y: v.y * scale };
   }
 
