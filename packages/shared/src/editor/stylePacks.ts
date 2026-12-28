@@ -306,9 +306,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
     style: 'Futuristic city',
     blurb: 'Wet asphalt streets and alleys between glass towers, neon trim, holographic billboards and signs. Elevators up the towers, sky trams between the roofs, a train on its beam over the street and rooftop traversal.',
     themes: ['core.neon_megacity'],
-    // (Its towers, shop and streets were the old packs': maps keep theirs, and it lists towers again once they are ours.)
+    // (Its towers and shop were the old packs': maps keep theirs, and it lists towers again once they are ours.)
     tiles: [
-      'core.street', 'core.intersection', 'core.yard', 'core.room', 'core.room_tall', 'core.stairwell', 'core.platform', 'core.platform_rail', 'core.bridge', 'core.terrace',
+      'city.street', 'city.crossroads', 'core.street', 'core.intersection', 'core.yard', 'core.room', 'core.room_tall', 'core.stairwell', 'core.platform', 'core.platform_rail', 'core.bridge', 'core.terrace',
     ],
     props: /* @__PURE__ */ props(
       'nc_neon_barrier', 'kit.sign.cone_slim', 'nc_vending', 'nc_holo_kiosk', 'nc_food_stall', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna',
@@ -628,14 +628,14 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '14',
     displayName: 'Urban & Civilian',
     style: 'Present-day town',
-    blurb: 'An ordinary town from pieces the game already has: houses and garages, shops and a gas station, streets and crossings, a warehouse and factory yard, a plaza. Street lights, signs, benches, bins, barriers, fences, parked cars, metro and shop fittings. Residential, downtown, parking and transit, warehouses, building sites and public squares.',
+    blurb: 'An ordinary town from pieces the game already has: houses and garages, shops and a gas station, brownstones and office blocks, streets and crossings, a warehouse and factory yard, a plaza. Street lights, signs, benches, bins, barriers, fences, parked cars, metro and shop fittings. Residential, downtown, parking and transit, warehouses, building sites and public squares.',
     themes: ['core.city', 'core.suburban', 'core.factory'],
     tiles: [
       // Residential and shops.
       'suburban.house', 'suburban.garage', 'suburban.store', 'suburban.gas_station', 'suburban.street', 'suburban.backyard', 'suburban.pool', 'suburban.playground',
       'core.house', 'core.shop', 'core.gas_station',
-      // Downtown. (The brownstones and office blocks were the old packs': maps keep theirs.)
-      'core.street', 'core.intersection', 'core.plaza',
+      // Downtown.
+      'city.street', 'city.crossroads', 'city.brownstone', 'city.midrise', 'city.highrise', 'core.street', 'core.intersection', 'core.plaza',
       // Warehouses and workshops.
       'core.warehouse', 'industrial.factory_hall', 'industrial.loading_bay', 'industrial.pipe_rack', 'industrial.catwalk_cross', 'industrial.conveyor_line', 'industrial.silo', 'industrial.control_room',
       // Rooms to dress with a facade, and the ways up: stairs, ramp, platforms (parking decks, bare frames).
