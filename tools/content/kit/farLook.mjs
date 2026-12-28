@@ -259,6 +259,7 @@ export function castColour(tg, o, d, tMax, plane = 0) {
   const score = (t) => (plane ? (t >= plane ? t - plane : (plane - t) * 1.5) : t);
   let best = plane ? Infinity : tMax;
   let hit = -1;
+  let how = 0;
   let bu = 0;
   let bv = 0;
   const inv = [1 / d[0], 1 / d[1], 1 / d[2]];
@@ -293,6 +294,7 @@ export function castColour(tg, o, d, tMax, plane = 0) {
     if (tt > 1e-6 && tt <= tMax && (score(tt) < best - 1e-9 || (Math.abs(score(tt) - best) <= 1e-9 && t < hit))) {
       best = score(tt);
       hit = t;
+      how = tt;
       bu = u;
       bv = v;
     }
@@ -307,7 +309,9 @@ export function castColour(tg, o, d, tMax, plane = 0) {
   if (hit < 0) return null;
   const b = hit * 9;
   const w = 1 - bu - bv;
-  return [C[b] * w + C[b + 3] * bu + C[b + 6] * bv, C[b + 1] * w + C[b + 4] * bu + C[b + 7] * bv, C[b + 2] * w + C[b + 5] * bu + C[b + 8] * bv];
+  const colour = [C[b] * w + C[b + 3] * bu + C[b + 6] * bv, C[b + 1] * w + C[b + 4] * bu + C[b + 7] * bv, C[b + 2] * w + C[b + 5] * bu + C[b + 8] * bv];
+  colour.far = how; // (How far along the ray.)
+  return colour;
 }
 
 // ---------------------------------------------------------------- palette
@@ -695,6 +699,106 @@ export function recolourLevel(level, m, { cell = 0.12, maxTriangles = 400, reach
   }
   out.bake = { cell: Math.round(size * 1000) / 1000, tries };
   return out;
+}
+
+// ---------------------------------------------------------------- the colours of the level before
+
+/** Colours no further apart than this (sRGB, the channel furthest off) count as one. */
+const SAME = 0.12;
+/** The share of a field that makes it clearly one colour's. */
+const CLEAR = 0.65;
+/** Less of a colour than this in a field, and it is as good as nowhere there. */
+const SOME = 0.2;
+/** Looks across a triangle: this many along each side. */
+const LOOKS = 7;
+
+/**
+ * Corrects the fields (four-sided ones, as quads or as two lone triangles) of a far level (`level`, changed in place) whose colour is wrong beside the
+ * level before it (`from`): not the average of what that level shows in the same place, and either as good as nowhere there (SOME) or beside a colour
+ * that clearly has the field (CLEAR). A few looks at a green board with a white line along it, and the field was pale grey from afar; a chest's dark
+ * sides had its lid's white. Such a field gets the colour that has at least half of it there, else the average. Fields that light up, those with
+ * nothing of the other level behind them, and panes with more corners (stained glass has a colour of its own from afar, not its leads') stay. Colours
+ * only; returns how many fields changed.
+ */
+export function coloursLike(level, from) {
+  const [mine, theirs] = [rayTarget(level), rayTarget(from)];
+  const [lo, hi] = meshBounds(level);
+  const long = Math.max(...hi.map((x, k) => x - lo[k]));
+  const srgb = (c) => [0, 1, 2].map((k) => toS(Math.min(1, Math.max(0, c[k]))));
+  const off = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+  const { I, P, C, UV } = level;
+  /** What is seen over the triangles `tris` from `at` m in front of them: pairs of this level's colour and the other's; null where the field does not show, or nothing is there. */
+  const look = (tris, at, deep) => {
+    const seen = [];
+    let [all, shown] = [0, 0];
+    for (const t of tris) {
+      const [a, b, c] = [0, 1, 2].map((q) => [0, 1, 2].map((k) => P[I[t + q] * 3 + k]));
+      const [e, g] = [b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])];
+      const cross = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]];
+      const area = Math.hypot(...cross);
+      if (area < 1e-9) continue;
+      const down = cross.map((x) => -x / area);
+      for (let i = 0; i < LOOKS; i++)
+        for (let j = 0; j < LOOKS - i; j++) {
+          const [u, w] = [(i + 1 / 3) / LOOKS, (j + 1 / 3) / LOOKS];
+          const o = a.map((x, k) => x + e[k] * u + g[k] * w - down[k] * at);
+          all += area;
+          const top = castColour(mine, o, down, at * 2);
+          if (!top || Math.abs(top.far - at) > 1e-3) continue;
+          shown += area;
+          const it = castColour(theirs, o, down, at + deep);
+          if (it) seen.push({ w: area, own: top, is: it, shade: srgb(it) });
+        }
+    }
+    return !seen.length || shown < all * 0.2 || seen.reduce((s, x) => s + x.w, 0) < shown * 0.1 ? null : seen;
+  };
+  const weight = (l) => l.reduce((s, x) => s + x.w, 0);
+  const mean = (l, of) => [0, 1, 2].map((k) => l.reduce((s, x) => s + x[of][k] * x.w, 0) / weight(l));
+  const wants = new Map(); // vertex -> the colours the fields it is in want there
+  let changed = 0;
+  const fields = [];
+  const lone = new Map(); // corner's place and colour -> the field of lone triangles it is in
+  const facing = (t) => {
+    const [a, b, c] = [0, 1, 2].map((q) => [0, 1, 2].map((k) => P[I[t + q] * 3 + k]));
+    const [e, g] = [b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])];
+    const n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]];
+    const l = Math.hypot(...n) || 1;
+    return n.map((x) => x / l);
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    if (t + 5 < I.length && I[t + 3] === I[t] && I[t + 4] === I[t + 2]) {
+      fields.push([t, t + 3]);
+      t += 3;
+      continue;
+    }
+    const n = facing(t);
+    const at = [0, 1, 2].map((q) => [0, 1, 2].map((k) => Math.round(P[I[t + q] * 3 + k] * 1e4)).concat([0, 1, 2].map((k) => Math.round(C[I[t] * 3 + k] * 20))).join());
+    const near = at.map((v) => lone.get(v)).find((f) => f && f.n[0] * n[0] + f.n[1] * n[1] + f.n[2] * n[2] > 0.999);
+    const f = near ?? { n, tris: [] };
+    if (!near) fields.push(f.tris);
+    f.tris.push(t);
+    for (const v of at) lone.set(v, f);
+  }
+  for (const tris of fields) {
+    const ids = new Set(tris.flatMap((q) => [I[q], I[q + 1], I[q + 2]]));
+    const first = I[tris[0]] * 2;
+    // From outside the model, as a player sees it; a field inside it (a shelf under its top) from close by. A pane that lights up stays.
+    const seen = tris.length > 2 || (UV[first] > 0 && UV[first + 1] === 0.5) ? null : (look(tris, long * 2, long * 2) ?? look(tris, long * 0.1, long * 0.1));
+    let colour = null;
+    const own = seen && srgb(mean(seen, 'own'));
+    if (seen && off(own, srgb(mean(seen, 'is'))) > SAME) {
+      const all = weight(seen);
+      const [most] = seen.map((x) => seen.filter((y) => off(x.shade, y.shade) <= SAME)).sort((x, y) => weight(y) - weight(x));
+      const absent = weight(seen.filter((x) => off(own, x.shade) <= SAME)) < all * SOME;
+      if (absent || weight(most) >= all * CLEAR) {
+        colour = mean(weight(most) >= all / 2 ? most : seen, 'is');
+        changed++;
+      }
+    }
+    for (const v of ids) (wants.get(v) ?? wants.set(v, []).get(v)).push(colour ?? [C[v * 3], C[v * 3 + 1], C[v * 3 + 2]]);
+  }
+  for (const [v, l] of wants) for (let k = 0; k < 3; k++) C[v * 3 + k] = l.length === 1 ? l[0][k] : l.reduce((s, c) => s + c[k], 0) / l.length;
+  return changed;
 }
 
 // ---------------------------------------------------------------- choosing by the picture

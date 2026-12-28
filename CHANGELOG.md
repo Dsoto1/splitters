@@ -8,7 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
-- Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars.
+- Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.

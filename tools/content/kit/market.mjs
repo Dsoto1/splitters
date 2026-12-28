@@ -144,8 +144,14 @@ export function bakeryMesh(seed, size, g, look, level) {
   const wickerC = hex(look.basket ?? '#a07a45');
   const m = new Mesh();
   if (level >= 2) {
-    box(m, [-X + 0.03, 0, -0.4], [X - 0.03, 0.9, Z], scale3(panelC, 0.9), ['ny']);
-    box(m, [-X, 0, -Z], [X, 1.5, 0.5], scale3(woodC, 0.85), ['ny']);
+    box(m, [-X + 0.03, 0, -0.4], [X - 0.03, 0.9, Z], scale3(panelC, 0.9), ['ny', 'nz']);
+    const back = scale3(woodC, 0.85);
+    box(m, [-X, 0, -Z], [X, 1.5, 0.5], back, ['ny', 'nz']);
+    // Its back, with the painted header between the pillars' tops.
+    face(m, -X, 0, X, 1.3, -Z, -1, back);
+    face(m, -X, 1.3, -0.72, 1.5, -Z, -1, back);
+    face(m, 0.72, 1.3, X, 1.5, -Z, -1, back);
+    face(m, -0.72, 1.3, 0.72, 1.5, -Z, -1, headC);
     return m;
   }
   // Solid: the two end pillars, the back board, the base in two steps, the baguette baskets, the roll bin, the rack

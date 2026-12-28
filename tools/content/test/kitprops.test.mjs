@@ -18,6 +18,7 @@ import { apart, closeLayers, depthStep, levelReach, levelStarts, onePlane, tinyA
 import { PROP_LOD_HYSTERESIS, propLodEdges } from '../../../packages/client/src/game/propLod.ts';
 import { detailCoords } from '../kit/glb.mjs';
 import { Mesh, hex, quadN } from '../kit/geom.mjs';
+import { castColour, coloursLike, rayTarget } from '../kit/farLook.mjs';
 import { loadSurfaces } from '../surfaces.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -386,6 +387,32 @@ describe('kit-prop generator', () => {
     }
     // (Edges and the widest in mm. A few squares of leaded glass and the foot of the framed pictures' cards, where more planes meet than a corner can follow.)
     expect(open).toEqual({ 'kit.window.stained': [6, 16], 'kit.school.pictures': [12, 11] });
+  }, 120000);
+
+  // 28 December 2026: from 165 m the bakery stands' green and red headers were pale grey: a few looks at the white line painted along them.
+  it('from afar a field has a colour the level before it shows there: a painted header keeps its colour', async () => {
+    const [green, white, wood] = [hex('#2f5d3a'), hex('#f0f0f0'), hex('#9c7044')];
+    const board = (m, x0, x1, y0, y1, z, c) => quadN(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], c);
+    const near = new Mesh();
+    board(near, 0, 2, 0, 1, 0, wood);
+    board(near, 0, 2, 1, 2, 0, green);
+    board(near, 0, 2, 1.45, 1.55, 0.01, white);
+    const far = new Mesh();
+    board(far, 0, 2, 0, 1, 0, wood);
+    board(far, 0, 2, 1, 2, 0, hex('#bab0a6'));
+    expect(coloursLike(far, near)).toBe(1);
+    const at = (m, x, y, side) => castColour(rayTarget(m), [x, y, side * 5], [0, 0, -side], 10).map((c) => Math.round(c * 1000) / 1000);
+    expect(at(far, 1, 1.5, 1)).toEqual(at(near, 1, 1.2, 1));
+    expect(at(far, 1, 0.5, 1)).toEqual(at(near, 1, 0.5, 1));
+    // The stands themselves, from behind.
+    first ??= await build(content, families);
+    const off = [];
+    for (const v of families.find((f) => f.id === 'kit.shop.bakery_stand').variants) {
+      const [, middle, last] = first.meshes.get(`kit.shop.bakery_stand#${v.name}`);
+      const [a, b] = [middle, last].map((m) => at(m, 0.3, 1.4, -1).map((c) => Math.sqrt(c)));
+      if (a.some((c, k) => Math.abs(c - b[k]) > 0.1)) off.push(`${v.name}: ${a.map((c) => c.toFixed(2))} and from afar ${b.map((c) => c.toFixed(2))}`);
+    }
+    expect(off).toEqual([]);
   }, 120000);
 
   it("the bars of the gym's half-round window stand in front of its glass, from outside and from inside", async () => {

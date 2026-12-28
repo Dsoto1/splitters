@@ -24,7 +24,7 @@ import { formatLock, readLock } from './lockfile.mjs';
 import { surfaceTypeIds } from './surface-types.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
 import { writeKitModel } from './kit/glb.mjs';
-import { farLevel } from './kit/farLook.mjs';
+import { coloursLike, farLevel } from './kit/farLook.mjs';
 import { FILE as WEAR_FILE, MACRO as WEAR_MACRO, TILE as WEAR_TILE, weatheringTexture } from './kit/weathering.mjs';
 import { binMesh, crateMesh, framedCrateMesh } from './kit/crate.mjs';
 import { drumMesh } from './kit/drum.mjs';
@@ -238,7 +238,7 @@ export async function build(content, families) {
       // (A weathered level 0 gives the colours its rust makes from afar, `farC`, for the lighter levels to bake from.)
       const full = made[0].farC ? Object.assign(Object.create(Object.getPrototypeOf(made[0])), made[0], { C: made[0].farC }) : made[0];
       const wear = f.wear ? { map: WEAR_FILE, tile: WEAR_TILE, macro: WEAR_MACRO } : null;
-      // `tight`: a variant whose file came out over the byte budget keeps every lighter level within the generator's own
+      // `tight`: a variant whose file came out over the budget (bytes, or its kind's triangles) keeps every lighter level within the generator's own
       // triangles (recoloured at most: a whole dome's level 1 grew to 900 triangles); remembered in the lock.
       const bake = (was, tight) => {
         const plans = [];
@@ -257,7 +257,8 @@ export async function build(content, families) {
         const was = kept.get(`${f.id}#${v.name}`) ?? [];
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
-        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear, f.panes)).length > maxBytesOf(m.budgets, f.generator.kind);
+        const most = m.budgets.triangles[f.generator.kind] ?? [];
+        const over = async () => levels.some((l, i) => l.mesh.triangles > (most[i] ?? Infinity)) || (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear, f.panes)).length > maxBytesOf(m.budgets, f.generator.kind);
         if (!was[0]?.tight && was[0]?.key !== 'own' && (await over())) far = bake([], true);
         // Still over: the generator's own levels as they were.
         if (far.some((p) => p.how !== 'own') && (await over())) {
@@ -265,6 +266,8 @@ export async function build(content, families) {
           far = far.map(() => ({ key: 'own', how: 'own', tight: true }));
         }
       }
+      // The farthest level's fields have the colours the one before shows there (kit/farLook.mjs).
+      for (let i = 2; i < levels.length; i++) coloursLike(levels[i].mesh, levels[i - 1].mesh);
       // From far away the depth buffer can't tell a pane from its frame: the lighter levels' layers stand further apart (kit/coplanar.mjs).
       drawn.set(`${f.id}#${v.name}`, levels.map((l) => Float64Array.from(l.mesh.P)));
       for (let i = 1; i < levels.length; i++) levels[i].mesh = layersApart(levels[i].mesh, f.lods.map((l) => l.distance), i, f.size);
