@@ -11,12 +11,12 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { DepthRenderer } from '@babylonjs/core/Rendering/depthRenderer';
 import '@babylonjs/core/Meshes/meshLODLevel';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { MapDocument, TerrainData, WaterEntity } from '@tiletrigger/shared';
-import { copiesChanged, copiesOf, tellThinCopies } from '../src/game/sideCopies.ts';
+import { copiesChanged, copiesOf, tellThinCopies, tellTriangles } from '../src/game/sideCopies.ts';
 import { wetGround } from '../src/game/wetGround.ts';
 import { SunCopies, coversSun } from '../src/game/skyEffects.ts';
 import { WaterVisuals } from '../src/game/waterVisuals.ts';
@@ -258,6 +258,47 @@ describe("the water's depth map", () => {
     expect(h.drawn()).toContain('fence');
     for (let i = 0; i < 40; i++) h.drawn();
     expect(h.drawn()).toEqual(['edge', 'pier', 'wading']);
+  });
+});
+
+describe('one piece that lies here and there', () => {
+  /** Lamps merged into one mesh, as the map's fixed fittings are. */
+  function fittings(s: Scene, places: readonly (readonly [number, number, number])[]): Mesh {
+    const all = places.map(([x, y, z], i) => {
+      const m = CreateBox(`lamp${i}`, { width: 1, height: 0.4, depth: 2 }, s);
+      m.position.set(x, y, z);
+      m.rotation.y = i;
+      return m;
+    });
+    const one = Mesh.MergeMeshes(all, true, true)!;
+    one.name = 'fittings';
+    one.freezeWorldMatrix();
+    return one;
+  }
+
+  it('is asked square by square: each of its points lies in a box, and no box is wider than what stands there', () => {
+    const s = scene();
+    const roll = dice(11);
+    const m = fittings(s, Array.from({ length: 60 }, () => [roll() * 200 - 100, roll() * 12, roll() * 200 - 100] as const));
+    tellTriangles(m);
+    const b = copiesOf(m)!.now;
+    expect(b.length / 6).toBeGreaterThan(30);
+    const p = m.getVerticesData('position')!;
+    for (let i = 0; i < p.length; i += 3) {
+      let held = false;
+      for (let k = 0; k < b.length && !held; k += 6) held = [0, 1, 2].every((a) => p[i + a]! >= b[k + a]! && p[i + a]! <= b[k + 3 + a]!);
+      expect(held).toBe(true);
+    }
+    for (let k = 0; k < b.length; k += 6) for (const a of [0, 2]) expect(b[k + 3 + a]! - b[k + a]!).toBeLessThan(16 + 2 * 2.3);
+  });
+
+  it('a mesh moved or turned as a whole is asked where it stands', () => {
+    const s = scene();
+    const m = CreateBox('land', { size: 4 }, s);
+    m.position.set(100, 3, -50);
+    tellTriangles(m, 1000);
+    const b = Array.from(copiesOf(m)!.now, (v) => Math.round(v));
+    expect(b).toEqual([98, 1, -52, 102, 5, -48]);
   });
 });
 
