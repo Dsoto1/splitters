@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Big fights stutter less: several blasts at once, a match's first fire and the first pistol each character holds no longer pile up in one picture.
+- Fixed: a large scorch or pool on busy ground could lack pieces.
 - Fixed: a short hitch in big fights each time hot air began or stopped shimmering over a fire, a blast or an exhaust.
 - Settings, Advanced: performance: Compare graphics passes measures, while you stand still on High, what each part of the picture costs your graphics card.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
