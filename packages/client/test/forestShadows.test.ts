@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -26,13 +27,16 @@ vi.mock('../src/environment/envModels.ts', async (real) => ({
   }),
 }));
 const { BorderVisuals } = await import('../src/borderVisuals.ts');
+const { BackdropVisuals } = await import('../src/backdrop.ts');
 
 const engines: NullEngine[] = [];
 afterEach(() => {
   for (const e of engines.splice(0)) e.dispose();
 });
 
-const town = loadMap(JSON.parse(readFileSync(new URL('../../../maps/market_town.json', import.meta.url), 'utf8')));
+const read = (key: string) => loadMap(JSON.parse(readFileSync(new URL(`../../../maps/${key}.json`, import.meta.url), 'utf8')));
+const town = read('market_town');
+const campus = read('st_johns');
 
 /** Where a batch's copies stand, summed up (its buffer: thinInstanceGetWorldMatrices keeps what it read first). */
 const places = (m: Mesh): string => {
@@ -53,6 +57,26 @@ async function forest(options?: { shadowSets?: boolean | 'first' }) {
   const border = new BorderVisuals(scene, {} as MapStyler, {} as ModelLibrary, options);
   border.update(map, buildMapGeometry(map));
   await border.ready;
+  return { ...seen(scene, camera), border };
+}
+
+/** The scenery past the border of a map without a forest border, its trees alone. */
+async function belt(options?: { shadowSets?: boolean | 'first' }) {
+  if (!campus.ok) throw new Error('st_johns did not load');
+  const engine = new NullEngine();
+  engines.push(engine);
+  const scene = new Scene(engine);
+  const camera = new FreeCamera('eye', new Vector3(0, 1.7, 0), scene);
+  scene.activeCamera = camera;
+  const styler = { groundMaterial: () => new StandardMaterial('g', scene), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', scene) } as unknown as MapStyler;
+  const backdrop = new BackdropVisuals(scene, styler, {} as ModelLibrary, undefined, options);
+  Object.assign(backdrop, { placeProps: () => {}, mergeBlocks: () => {} });
+  backdrop.build(campus.map, buildMapGeometry(campus.map));
+  await backdrop.scattered;
+  return { ...seen(scene, camera), backdrop };
+}
+
+function seen(scene: Scene, camera: FreeCamera) {
   const trees = () => scene.meshes.filter((m) => /^env(shadow)?_/.test(m.name) && !(m.metadata as { envTemplate?: boolean } | null)?.envTemplate) as Mesh[];
   /** The meshes that cast, and all that says where their copies stand. */
   const casters = () => trees().filter((m) => m.isEnabled() && !(m.metadata as { castsNoShadow?: boolean } | null)?.castsNoShadow);
@@ -65,7 +89,17 @@ async function forest(options?: { shadowSets?: boolean | 'first' }) {
   /** The casters one view's map takes (shadowCasters.ts byView). */
   const of = (view: View) => casters().filter((m) => ((m.metadata as { shadowView?: View } | null)?.shadowView ?? view) === view);
   const state = (view: View) => of(view).map((m) => `${m.name} ${m.thinInstanceCount} ${places(m)}`).sort();
-  return { trees, of, walk, state, border, scene };
+  /** The same without the squares they are drawn by (with static sets a kind may be drawn whole: lightSquares.ts): each kind's copies at each level, and where. */
+  const cast = (view: View) => {
+    const sums = new Map<string, [number, number]>();
+    for (const m of of(view)) {
+      const kind = m.name.replace(/_[^_]+$/, '');
+      const [n, at] = sums.get(kind) ?? [0, 0];
+      sums.set(kind, [n + m.thinInstanceCount, at + Number(places(m))]);
+    }
+    return [...sums].map(([k, [n, at]]) => `${k} ${n} ${at.toFixed(0)}`).sort();
+  };
+  return { trees, of, walk, state, cast, scene };
 }
 
 describe("the shadows of a map's forest border", () => {
@@ -103,9 +137,9 @@ describe("the shadows of a map's forest border", () => {
     const [f, was] = [await forest({ shadowSets: 'first' }), await forest()];
     for (const x of [f, was]) x.walk(-45, -70);
     expect(f.state('further').length).toBeGreaterThan(0);
-    expect(f.state('further')).toEqual(was.state('further'));
+    expect(f.cast('further')).toEqual(was.cast('further'));
     for (const x of [f, was]) cross(x);
-    expect(f.state('further')).toEqual(was.state('further'));
+    expect(f.cast('further')).toEqual(was.cast('further'));
     expect(f.of('further').some((m) => isStaticCaster(m))).toBe(false);
   });
 
@@ -115,5 +149,40 @@ describe("the shadows of a map's forest border", () => {
     expect(f.trees().length).toBeGreaterThan(0);
     f.border.dispose();
     expect(f.trees().filter((m) => !m.isDisposed())).toHaveLength(0);
+  });
+});
+
+describe('the shadows of the trees past the border (the belt)', () => {
+  const cross = (f: Awaited<ReturnType<typeof belt>>) => {
+    for (let i = 1; i <= 20; i++) f.walk(-200 + i * 20, -100 + i * 10);
+  };
+
+  it("in the first view's map stay in the still-shadow cache while the camera walks from one edge to the other", async () => {
+    const f = await belt({ shadowSets: 'first' });
+    f.walk(-200, -100);
+    const before = f.state('first');
+    expect(before.length).toBeGreaterThan(0);
+    cross(f);
+    expect(f.state('first')).toEqual(before);
+    expect(f.of('first').filter((m) => !isStaticCaster(m)).map((m) => m.name)).toEqual([]);
+  });
+
+  it("are every tree's, once, and no more meshes than the trees are drawn in from close by", async () => {
+    const f = await belt({ shadowSets: 'first' });
+    f.walk(-200, -100);
+    const count = (meshes: Mesh[]) => meshes.filter((m) => m.name.includes('_p0_')).reduce((n, m) => n + m.thinInstanceCount, 0);
+    const drawn = f.trees().filter((m) => m.isEnabled() && !m.name.startsWith('envshadow'));
+    expect(count(f.of('first'))).toBeGreaterThan(200);
+    expect(count(f.of('first'))).toBeLessThanOrEqual(count(drawn));
+    expect(f.of('first').length).toBeLessThan(150);
+  });
+
+  it("in a second player's map are the drawn trees', as they were for every view", async () => {
+    const [f, was] = [await belt({ shadowSets: 'first' }), await belt()];
+    for (const x of [f, was]) x.walk(-200, -100);
+    expect(was.state('first').length).toBeGreaterThan(0);
+    expect(f.cast('further')).toEqual(was.cast('further'));
+    for (const x of [f, was]) cross(x);
+    expect(f.cast('further')).toEqual(was.cast('further'));
   });
 });

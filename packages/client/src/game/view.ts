@@ -195,7 +195,7 @@ import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from '.
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
-import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
+import { buildPathMeshes, mergePathMeshes, pathLightLimit } from '../pathMeshes.ts';
 import { pathLifts } from '../pathLift.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
@@ -262,6 +262,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
+import { sameFields } from './sameFields.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
@@ -531,6 +532,8 @@ interface Avatar {
    */
   retired?: boolean;
   specKey: string;
+  /** What `specKey` was written from (compared first: the key is a new text each time). */
+  spec: AvatarSpec;
   /**
    * Team-colour marker over a teammate's head (Team Deathmatch): its own disc, or in crowds a plain node where the
    * disc goes, drawn through its colour's thin instances (GameView.drawTags).
@@ -1499,9 +1502,10 @@ export class GameView {
   /** When pickups were last updated (ms; their glows ease by the time since). */
   private pickupsAt = 0;
   /** Weapons the fallen dropped (snapshot `dw`), by drop ID: drawn lying where they fell. */
-  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number }>();
+  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number; /** The last look at the drops that had it (`dropsSeen`). */ seen: number }>();
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
+  private dropsSeen = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
   private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
@@ -2362,7 +2366,7 @@ export class GameView {
     // floors they run in under.
     const floors = doc.paths?.length ? new FloorsOverWalks(boxes) : undefined;
     buildRoadMeshes(this.scene, doc, styler, 'road', { floors });
-    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors));
+    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors), pathLightLimit(loadGraphicsQuality()));
     this.impacts.drawnOver = pathLifts(doc.paths, doc.terrain, floors);
     this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
@@ -2374,7 +2378,9 @@ export class GameView {
     this.eye?.dispose();
     this.eye = null;
     this.seatEyes = [];
-    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE);
+    // The trees outside cast through static batches, in the first view's map on High (docs/perf/2026-12-22-forest-shadows).
+    const outsideSets = (name: 'forestshadows' | 'beltshadows') => ({ shadowSets: perfOn('smallcasters') && perfOn(name) && loadGraphicsQuality() === 'high' ? ('first' as const) : false, ...(perfOn('onewood') ? { wood: () => this.wood() } : {}) });
+    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE, outsideSets('beltshadows'));
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
     const backdrop = backdropVisuals.build(lookDoc, boxes);
@@ -2384,7 +2390,7 @@ export class GameView {
     const t = doc.terrain;
     this.weatherGround = t ? t.baseY + [...t.heights].sort((a, b) => a - b)[Math.floor(t.heights.length * 0.2)]! / 100 : 0;
     this.border?.dispose();
-    this.border = new BorderVisuals(this.scene, styler, this.models, { shadowSets: perfOn('smallcasters') && perfOn('forestshadows') && loadGraphicsQuality() === 'high' ? 'first' : false });
+    this.border = new BorderVisuals(this.scene, styler, this.models, outsideSets('forestshadows'));
     this.border.cycling = !!cycle;
     this.border.update(lookDoc, boxes, backdropVisuals);
     this.city.setMap(doc);
@@ -2426,10 +2432,7 @@ export class GameView {
     // (A log given health breaks: it is drawn as an ordinary prop node below, as ?env=0 draws every species, so breakProp can switch it off.)
     const env = envBatchedOn() ? doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && !carried.has(e.id) && EnvironmentVisuals.draws(e) && !isBreakableProp(e)) : [];
     if (env.length) {
-      // With shadows, trees and rocks cast through static shadow-only batches (game/shadowCasters.ts; `?perfoff=smallcasters`:
-      // through the batches they are drawn with, as before).
-      this.environment ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { shadowSets: perfOn('smallcasters') && loadGraphicsQuality() !== 'low' });
-      void this.environment.setPlacements(env, doc.terrain);
+      void this.wood().setPlacements(env, doc.terrain);
     }
     const drawnAsEnv = new Set(env.map((e) => e.id));
     // Props flush on other props (a box on a crate, rail lengths laid end over end) are drawn a hair apart: no flicker.
@@ -2438,12 +2441,12 @@ export class GameView {
     // A batch reads a prop's matrix once its model is in (never in this loop), so the hung and flush lifts below are in it.
     this.propBatches?.dispose();
     // With `propmerge` (docs/PERF_PROPS_2026-11-23.md) still props are merged per square and material, those that can break
-    // too while they stand (`?perfoff=breakmerge`: in batches of their own, as before). On Low our own furniture's surfaces
-    // share a material there (kitOne.ts; `?perfoff=kitone`: a mesh a surface, as Medium and High have it for their grain).
+    // too while they stand (`?perfoff=breakmerge`: in batches of their own, as before). Our own furniture's surfaces share a
+    // material there (kitOne.ts; `?perfoff=kitone` on Low, `kitgrain` on Medium and High: a mesh a surface, as before).
     const merge = perfOn('propmerge');
     const breakMerged = perfOn('breakmerge');
     // With `propfade` a copy changing its level of detail dithers from one look to the other (game/propFade.ts).
-    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged, kitOne: kitOneOn(loadGraphicsQuality()), lightLimit: lightLimit(loadGraphicsQuality()) }) : null;
+    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade'), { mergeBreakable: breakMerged, kitOne: kitOneOn(loadGraphicsQuality(), this.scene.getEngine() as { isWebGPU?: boolean; webGLVersion?: number }), lightLimit: lightLimit(loadGraphicsQuality()) }) : null;
     const batches = this.propBatches;
     // Only models with enough copies on the map (PROP_BATCH_MIN) are batched.
     const copies = new Map<string, number>();
@@ -4287,6 +4290,15 @@ export class GameView {
     this.updateEffects();
   }
 
+  /**
+   * The trees, rocks and plants of our own (environment/environmentVisuals.ts), the map's and those outside it. With shadows
+   * the map's cast through static shadow-only batches (game/shadowCasters.ts; `?perfoff=smallcasters`: through the batches
+   * they are drawn with, as before).
+   */
+  private wood(): EnvironmentVisuals {
+    return (this.environment ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { shadowSets: perfOn('smallcasters') && loadGraphicsQuality() !== 'low' }));
+  }
+
   // ---------------------------------------------------------------- viewmodel
 
 
@@ -5471,7 +5483,7 @@ export class GameView {
       else if ((this.lyingDead.has(p.slot) || waitsForBody(p)) && !this.avatars.has(p.slot)) continue;
       let a = this.avatars.get(p.slot);
       const want = spec(p.slot);
-      const key = JSON.stringify(want);
+      const key = a && sameFields(a.spec, want) ? a.specKey : JSON.stringify(want);
       if (a && a.specKey !== key) {
         this.retireAvatar(a);
         a = undefined;
@@ -6451,7 +6463,7 @@ export class GameView {
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, spec, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     // (A file that didn't come: the body is made again a while later, as long as it is wanted. retryLoad.ts madeLater.)
     const wanted = () => !a.retired && !root.isDisposed();
     const { creature } = spec;
@@ -6932,19 +6944,21 @@ export class GameView {
     if (!drops.length && !this.drops.size) return;
     const dt = Math.min(0.1, Math.max(0, (now - this.dropsAt) / 1000));
     this.dropsAt = now;
-    const live = new Set<number>();
     const calm = reduceFlashing();
-    for (const [id, item, x, y, z, yaw, from] of drops) {
-      live.add(id);
+    // (Which of them still lie there is stamped on each: a set of their numbers was made anew in every picture.)
+    const seen = ++this.dropsSeen;
+    for (const drop of drops) {
+      const id = drop[0], item = drop[1], x = drop[2], y = drop[3], z = drop[4], from = drop[6];
       let d = this.drops.get(id);
       if (!d || d.item !== item) {
         // Never the materials: they're shared (see updatePickups).
         d?.root.dispose(false, false);
         const root = createPickupVisual(this.scene, this.models, item, `drop_${id}`, true, true);
-        root.rotation.y = yaw;
-        d = { root, item, y: from !== undefined && from > y ? from : y, vy: 0 };
+        root.rotation.y = drop[5];
+        d = { root, item, y: from !== undefined && from > y ? from : y, vy: 0, seen };
         this.drops.set(id, d);
       }
+      d.seen = seen;
       // Falling to its spot (DROP_GRAVITY), or lying on it.
       const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
@@ -6958,11 +6972,11 @@ export class GameView {
       const cam = this.nearEye({ x, y: d.y, z });
       if (level > 0 && !this.holdLootGlows && (x - cam.x) ** 2 + (d.y - cam.y) ** 2 + (z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) this.lasting.want(`drop:${id}`, 'loot.air', { x, y: d.y + DROP_LIE_HEIGHT, z }, { level, steady: calm });
     }
-    for (const [id, d] of this.drops) {
-      if (live.has(id)) continue;
+    this.drops.forEach((d, id) => {
+      if (d.seen === seen) return;
       d.root.dispose(false, false);
       this.drops.delete(id);
-    }
+    });
   }
 
   /** Dropped weapons' heights drawn now, above the ground they lie on (tests): [drop ID, y]. */
@@ -6979,10 +6993,11 @@ export class GameView {
 
   /** Breakable props follow the replicated state (already broken when you join). */
   applyPropStates(states: ReadonlyMap<number, readonly [number, number]>): void {
-    for (const [i, node] of this.props) {
+    // (`for (const [i, node] of …)` made an array for each of a map's 1,500 props in every picture.)
+    this.props.forEach((node, i) => {
       const s = states.get(i);
       if (s) this.setPropShown(node, s[0] > 0);
-    }
+    });
     this.breakWalls?.apply(states, this.physics);
   }
 
