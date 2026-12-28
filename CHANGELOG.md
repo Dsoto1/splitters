@@ -18,7 +18,6 @@ made only on a commit that passed CI on a check branch.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - Leaving MapMaker for the menu frees the memory of the map you had open; it used to stay behind every match you played afterwards.
 - Your left forearm no longer opens into a slit while you walk or sprint with a rifle in full-body first person (Cai, Teddy, Scary Larry and the Pharaoh Mummy Warrior).
-- 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - The privacy policy is written anew in plain words: accounts and saved progress, team chat, community maps, crash reports you choose to send, and how long each is kept. News on the main page says so too.
 - The Characters page shows more of each painting: less enlarged and sharper, it goes on behind the list and fades into the dark there, with no edge beside it.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
