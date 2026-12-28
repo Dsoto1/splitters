@@ -594,7 +594,7 @@ export type DoorMotionOf = (e: DoorEntity) => readonly LeafMotion[];
 interface DoorBodies {
   motion: readonly LeafMotion[];
   leaves: RAPIER.Collider[];
-  /** What stops bodies at a door that swings (its leaves stop shots only). */
+  /** What stops bodies at a door that swings (its leaves stop shots only once they move). */
   bar: RAPIER.Collider | null;
 }
 /** A swinging door lets bodies through from this far open. */
@@ -626,7 +626,7 @@ export class ScenarioBodies {
         const motion = this.motionOf(e);
         const leaves = motion.map((m) => {
           const b = leafBox(m, entityPos(e), e.yaw, 0);
-          return m.kind === 'swing' ? physics.createShotsOnlyBox(b.center, b.half, b.yaw) : physics.createBox(b.center, b.half, b.yaw);
+          return physics.createBox(b.center, b.half, b.yaw);
         });
         const way = doorway(e);
         const bar = motion.some((m) => m.kind === 'swing') ? physics.createBox(way.center, { ...way.half, z: DOOR.thickness / 2 }, way.yaw, undefined, true) : null;
@@ -704,8 +704,12 @@ export class ScenarioBodies {
     door.leaves.forEach((c, k) => {
       const m = door.motion[k]!;
       const b = leafBox(m, entityPos(e), e.yaw, open, side);
-      // A leaf that swings stops shots wherever it stands, and never a body: nobody is caught by it.
-      if (m.kind === 'swing') return this.physics.setBoxPose(c, b.center, b.yaw);
+      if (m.kind === 'swing') {
+        // Shut, a wall like any other. Once it moves it stops shots wherever it stands, and never a body: nobody is caught by it.
+        this.physics.setBoxPose(c, b.center, b.yaw);
+        this.physics.setShotsOnly(c, open > 0);
+        return;
+      }
       this.physics.moveBox(c, b.center);
       // Fully open leaves sit inside the wall; disabling them keeps the doorway clean for movement and shots.
       this.physics.setBoxEnabled(c, open < 0.999);

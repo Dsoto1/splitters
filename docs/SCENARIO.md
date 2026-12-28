@@ -18,10 +18,16 @@ Try it: main menu → **Play The Vault**, or MapMaker → Open… → **The Vaul
 | **Trigger Zone** | Invisible box (drawn in MapMaker only). Fires "Players enter zone" / "Player leaves zone". | Size; fires for any player, once N players are inside, or once every living player is inside; team only |
 | **Lift / Sliding Wall / Drawbridge** | A **mover** with the block it carries (v20): see *Movers* below. | Mode, speed, turn speed, wait, points, carried blocks |
 
-How a door's leaves move is one table (`sim/scenarioDefs.ts` `doorMotion`): slide, swing or rise. A leaf that swings stops
-shots and sight wherever it stands and never a body, so nobody is caught by it; the doorway itself stops bodies until the
+How a door's leaves move is one table (`sim/scenarioDefs.ts` `doorMotion`): slide, swing or rise. A leaf that swings is
+a wall while it is shut; once it moves it stops shots and sight wherever it stands and never a body, so nobody is caught
+by it; the doorway itself stops bodies until the
 door is half open. One that opens `away` goes to the other side from whoever opened it, and keeps that side until it is
-shut; the side is part of the door's state. No door on a map swings yet.
+shut; the side is part of the door's state. The five looks made of parts swing (`map/doorMakes.ts`); no map uses one yet.
+
+A door by hand (its own opening off): one press of Use opens it and it stays open, one more shuts it. It never shuts on
+somebody in its doorway: it waits, and shuts once they are out; pressed again meanwhile, it stays open. No door, by hand or by itself, shuts on a
+vehicle standing where its leaves go; one beside the doorway, or a wreck, holds nothing. The prompt says what
+Use will do. Each look sounds like its material (`game/doorSounds.ts`).
 
 Buttons, doors and zones take an optional **Team only** (v20): only that team
 (or NPC faction, or `players` in co-op) can press the button, opens the door by

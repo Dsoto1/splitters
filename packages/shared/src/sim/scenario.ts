@@ -24,6 +24,8 @@ import {
   wallBreakable,
   windowPaneIndex,
   type Breakable,
+  doorHeight,
+  doorWidth,
   doorway,
   oboxLocal,
   entityPos,
@@ -46,6 +48,7 @@ import {
 import { ELECTRIC_FENCE, borderFloor, borderRect, borderShockLines, borderStyles, fenceRun, shockLineNearest, type ShockLine } from '../map/border.ts';
 import { buildMapGeometry } from '../map/geometry.ts';
 import { BARREL_PHYSICS, Barrels } from './barrels.ts';
+import { footprintGap } from './mounts.ts';
 
 /** Someone the scenario reacts to; `team` (their team or faction) matters to team-only buttons, doors and zones. */
 export interface ScenarioActor {
@@ -65,6 +68,8 @@ export interface ScenarioHost {
   players(): readonly ScenarioActor[];
   /** Players and NPCs: doors open for them and traps hurt them. */
   actors(): readonly ScenarioActor[];
+  /** Vehicles in play, by the footprint they stand on: a door doesn't shut on one. */
+  vehicles?(): readonly { pos: Vec3; yaw: number; half: readonly [number, number, number] }[];
   /** The team (or faction) of an actor, for team-only buttons and doors used with E. */
   teamOf?(slot: number): string | null;
   hurt(slot: number, amount: number, weapon: string): void;
@@ -81,6 +86,9 @@ export interface ScenarioHost {
   /** A runtime budget was hit (once per kind and match): the host logs it. */
   budgetWarning?(text: string): void;
 }
+
+/** A door waits for a vehicle whose hull is this close to its leaves' path (m). */
+const VEHICLE_DOOR_GAP = 0.05;
 
 interface DoorRt {
   i: number;
@@ -670,8 +678,8 @@ export class Scenario {
       const speed = 1 / (d.seconds * TICK_RATE);
       if (d.open < d.target) d.open = Math.min(1, d.open + speed);
       else if (d.open > d.target) {
-        // Never close on someone standing in the doorway.
-        if (!players.some((p) => playerInOBox(way, p.pos))) d.open = Math.max(0, d.open - speed);
+        // Never close on someone standing in the doorway, nor on a vehicle in it.
+        if (!players.some((p) => playerInOBox(way, p.pos)) && !this.vehicleInDoor(d.e)) d.open = Math.max(0, d.open - speed);
       }
       this.bodies.setDoorOpen(d.i, Math.round(d.open * 1000) / 1000, d.side);
     }
@@ -681,6 +689,14 @@ export class Scenario {
   private sideAway(d: DoorRt, pos: Vec3): void {
     if (d.open > 0 || !this.bodies.opensAway(d.i)) return;
     d.side = oboxLocal(doorway(d.e), pos.x, pos.z)[1] > 0 ? -1 : 1;
+  }
+
+  /** Whether a vehicle's hull stands where the leaves go (one beside the doorway holds nothing). Asked only while a door shuts. */
+  private vehicleInDoor(e: DoorEntity): boolean {
+    const vehicles = this.host.vehicles?.();
+    if (!vehicles?.length) return false;
+    const slab = { pos: entityPos(e), yaw: e.yaw, half: [doorWidth(e) / 2, doorHeight(e) / 2, DOOR.thickness / 2 + VEHICLE_DOOR_GAP] as const };
+    return vehicles.some((v) => (footprintGap(slab, v)?.gap ?? 0) < 0);
   }
 
   private setDoor(d: DoorRt, target: 0 | 1, instigator: number | null): void {
@@ -1627,17 +1643,37 @@ export function pickUsable(map: MapDocument, eye: Vec3, yaw: number, pitch: numb
   const look = viewDirection(yaw, pitch);
   let best: number | null = null;
   let bestD = Infinity;
-  map.entities.forEach((e, i) => {
-    if ((e.kind !== 'button' && e.kind !== 'door') || !candidate(i)) return;
-    const target = e.kind === 'button' ? { x: e.position[0], y: e.position[1] + BUTTON.height, z: e.position[2] } : { ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) };
-    const reach = e.kind === 'button' ? BUTTON.reach : DOOR_USE_REACH;
+  for (const { i, target, reach } of usablesOf(map)) {
     const d = distance(eye, target);
-    if (d > reach || d >= bestD) return;
+    if (d > reach || d >= bestD || !candidate(i)) continue;
     const dir = { x: (target.x - eye.x) / (d || 1), y: (target.y - eye.y) / (d || 1), z: (target.z - eye.z) / (d || 1) };
     const facing = dir.x * look.x + dir.y * look.y + dir.z * look.z;
-    if (d > 0.5 && facing < BUTTON.facingCos) return;
+    if (d > 0.5 && facing < BUTTON.facingCos) continue;
     best = i;
     bestD = d;
-  });
+  }
   return best;
+}
+
+interface Usable {
+  i: number;
+  target: Vec3;
+  reach: number;
+}
+const usables = new WeakMap<readonly MapEntity[], { of: number; list: Usable[] }>();
+
+/**
+ * A map's buttons and doors, and where a hand goes to each: found once, not among all the map's things for every
+ * picture. (They stand where the map has them: nothing carries one.)
+ */
+function usablesOf(map: MapDocument): readonly Usable[] {
+  const known = usables.get(map.entities);
+  if (known?.of === map.entities.length) return known.list;
+  const list: Usable[] = [];
+  map.entities.forEach((e, i) => {
+    if (e.kind === 'button') list.push({ i, target: { x: e.position[0], y: e.position[1] + BUTTON.height, z: e.position[2] }, reach: BUTTON.reach });
+    else if (e.kind === 'door') list.push({ i, target: { ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) }, reach: DOOR_USE_REACH });
+  });
+  usables.set(map.entities, { of: map.entities.length, list });
+  return list;
 }
