@@ -768,7 +768,10 @@ export interface ThrowableView {
   fallback?: string;
   /** The deployed cover wall's model (sandbags: sized to the cover's box). */
   cover?: string;
-  /** A skinned, animated model (the sheep): drawn this many metres tall, centred, whatever size its download is in. */
+  /**
+   * A skinned, animated model (the sheep): drawn this many metres tall in its clip's first moment, centred, whatever size
+   * its download is in (the sheep: 0.69 to 0.76 through its trot). For the eye only: its hits and blast are `projectile`'s.
+   */
   fit?: number;
   /** Shown in your hands only (the Airstrike Flare: the flare gun you line the shot up with); in flight and where it lies the projectile keeps its own look. */
   handOnly?: boolean;

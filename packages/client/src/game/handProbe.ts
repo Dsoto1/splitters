@@ -244,7 +244,8 @@ export interface PalmCues {
 }
 
 /** How palms are told apart from the backs of hands: `joints` (the hand's own joints, see skinHandFrame) or `old` (the rule before 2026-11-05; the grip audit's "before"). */
-let palmRule: 'joints' | 'old' = 'joints';
+type PalmRule = 'joints' | 'old';
+let palmRule: PalmRule = 'joints';
 /** The grip tool's before/after switch (`__grips.palmRule`): hands built after this read their palms by `rule`. */
 export function setPalmRule(rule: 'joints' | 'old'): void {
   palmRule = rule;
@@ -285,107 +286,167 @@ function square(v: Vector3, axis: Vector3): Vector3 {
  * where a grip running up the knuckle line goes; a measured palm point can sit well toward one edge).
  * Null when the skin has too little on the hand to tell.
  */
-export function skinHandFrame(meshes: readonly AbstractMesh[], joint: (name: string) => TransformNode | undefined, side: 'l' | 'r', measuredPalm?: readonly number[]): ({ along: Vector3; palm: Vector3; centre: Vector3 } & PalmCues) | null {
-  const re = HAND(side);
+export interface HandFrame extends PalmCues {
+  along: Vector3;
+  palm: Vector3;
+  centre: Vector3;
+}
+
+export function skinHandFrame(meshes: readonly AbstractMesh[], joint: (name: string) => TransformNode | undefined, side: 'l' | 'r', measuredPalm?: readonly number[]): HandFrame | null {
   const hand = joint(`hand_${side}`);
   if (!hand) return null;
   for (const m of meshes) {
     const sk = m.skeleton;
     if (!sk || m.isDisposed()) continue;
-    const bi = m.getVerticesData(VertexBuffer.MatricesIndicesKind);
-    const bw = m.getVerticesData(VertexBuffer.MatricesWeightsKind);
-    const pos = m.getVerticesData(VertexBuffer.PositionKind);
-    if (!bi || !bw || !pos) continue;
-    const handBone = sk.bones.find((b) => b.getTransformNode() === hand);
-    if (!handBone) continue;
-    const bones = new Map(sk.bones.map((b) => [b.getTransformNode()?.name ?? b.name, b] as const));
-    const on = sk.bones.map((b) => re.test(b.getTransformNode()?.name ?? b.name));
-    // Everything in the mesh's own (bind, glTF: right-handed) space, then into the hand joint's.
-    const pts: Vector3[] = [];
-    const thumbBone = sk.bones.map((b) => /(?:^|_)thumb_0\d_/.test(b.getTransformNode()?.name ?? b.name));
-    /** The skin off the thumb (the hand's middle across its width: the thumb would pull it toward the index). */
-    const body = Vector3.Zero();
-    let bodyCount = 0;
-    const n = Math.min(pos.length / 3, bw.length / 4);
-    for (let v = 0; v < n; v++) {
-      let w = 0;
-      let wt = 0;
-      for (let k = 0; k < 4; k++) {
-        if (on[bi[v * 4 + k]!]) w += bw[v * 4 + k]!;
-        if (thumbBone[bi[v * 4 + k]!]) wt += bw[v * 4 + k]!;
-      }
-      if (w < 0.5) continue;
-      const p = new Vector3(pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!);
-      pts.push(p);
-      if (wt < 0.5) {
-        body.addInPlace(p);
-        bodyCount++;
-      }
-    }
-    if (pts.length < 24) return null;
-    const wrist = bindAt(bones, handBone.getTransformNode()?.name ?? handBone.name) ?? Vector3.Zero();
-    const centre = pts.reduce((a, p) => a.addInPlace(p), Vector3.Zero()).scale(1 / pts.length);
-    const far = pts.map((p) => ({ p, d: Vector3.Distance(p, wrist) })).sort((a, b) => b.d - a.d).slice(0, Math.max(3, Math.floor(pts.length * 0.15)));
-    const tip = far.reduce((a, x) => a.addInPlace(x.p), Vector3.Zero()).scale(1 / far.length);
-    const reach = Math.max(1e-4, Vector3.Distance(tip, wrist));
-    const along = tip.subtract(wrist).normalize();
-    const flat = square(thinnest(pts, centre), along).normalize();
-    const at = (f: string) => bindAt(bones, `${f}_${side}`);
-
-    // Handedness: the knuckles across the hand (index to little finger; the ring or middle finger where there's no little one).
-    let knuckles: number | null = null;
-    const index = at('index_01');
-    const little = at('pinky_01') ?? at('ring_01') ?? at('middle_01');
-    if (index && little) {
-      const across = square(index.subtract(little), along);
-      // Knuckles too close together across the fingers to say (under a fifth of the hand's length) don't count.
-      if (across.length() > 0.1 * reach) knuckles = Vector3.Dot(handedPalm(along, across.normalize(), side).normalize(), flat);
-    }
-    // The fingers' bend: each finger chain's turn from one bone to the next, toward the palm.
-    let bend = Vector3.Zero();
-    let links = 0;
-    for (const f of ['index', 'middle', 'ring', 'pinky']) {
-      const chain = [at(`${f}_01`), at(`${f}_02`), at(`${f}_03`), bindAt(bones, `${f}_04_leaf_${side}`)].filter((p): p is Vector3 => !!p);
-      for (let i = 2; i < chain.length; i++) {
-        const a = chain[i - 1]!.subtract(chain[i - 2]!);
-        const b = chain[i]!.subtract(chain[i - 1]!);
-        if (a.lengthSquared() < 1e-10 || b.lengthSquared() < 1e-10) continue;
-        bend = bend.add(square(b.normalize().subtract(a.normalize()), along));
-        links++;
-      }
-    }
-    // (A straight finger, as the re-fitted rigs' are, doesn't count: under about 6 degrees a link.)
-    const curl = links && bend.length() / links > 0.1 ? Vector3.Dot(bend.normalize(), flat) : null;
-    // The thumb's tip on the palm's side of the hand's flat (out of it by a tenth of the hand's length).
-    const thumbTip = at('thumb_03') ?? at('thumb_02');
-    const thumbOut = thumbTip ? Vector3.Dot(thumbTip.subtract(centre), flat) / reach : 0;
-    const thumb = Math.abs(thumbOut) > 0.1 ? Math.sign(thumbOut) : null;
-    const inv = handBone.getAbsoluteInverseBindMatrix();
-    const bind = inv.clone().invert();
-    const measured = measuredPalm ? Vector3.Dot(Vector3.TransformNormal(new Vector3(measuredPalm[0], measuredPalm[1], measuredPalm[2]), bind).normalize(), flat) : null;
-    const thumb1 = at('thumb_01');
-    const old = thumb1 ? Math.sign(Vector3.Dot(thumb1.subtract(wrist), flat)) || null : null;
-    // The first cue that speaks clearly decides.
-    const order: [PalmCues['by'], number | null, number][] = [
-      ['knuckles', knuckles, 0.5],
-      ['curl', curl, 0.3],
-      ['thumb', thumb, 0.5],
-      ['measured', measured, 0.3],
-      ['old', old, 0],
-    ];
-    const pick = (palmRule === 'old' ? order.slice(4) : order).find(([, v, least]) => v !== null && Math.abs(v) > least) ?? (['old', 1, 0] as const);
-    const sign = Math.sign(pick[1]!) || 1;
-    const palm = flat.scale(sign);
-    const say = (v: number | null) => (v === null ? null : Math.round(v * sign * 100) / 100);
-    return {
-      centre: Vector3.TransformCoordinates(bodyCount ? body.scale(1 / bodyCount) : centre, inv),
-      along: Vector3.TransformNormal(along, inv).normalize(),
-      palm: square(Vector3.TransformNormal(palm, inv), Vector3.TransformNormal(along, inv).normalize()).normalize(),
-      by: pick[0],
-      votes: { knuckles: say(knuckles), curl: say(curl), thumb: say(thumb), measured: say(measured), old: say(old) },
-    };
+    const at = sk.bones.findIndex((b) => b.getTransformNode() === hand);
+    if (at < 0) continue;
+    const frame = modelFrame(m, sk.bones, at, side, measuredPalm);
+    if (frame !== undefined) return frame;
   }
   return null;
+}
+
+/** A character model's hand frames as measured on the first of its bodies, with all they were read from but the skin. */
+interface ModelFrame {
+  side: 'l' | 'r';
+  hand: number;
+  rule: PalmRule;
+  palm: readonly number[] | undefined;
+  bind: Float32Array;
+  frame: HandFrame | null;
+}
+const frameCache = new WeakMap<object, ModelFrame[]>();
+
+/**
+ * A body's hand frame from its model's: read off the skin and the bind pose, which every body of a character shares, in
+ * the hand joint's own space. Every body built read its whole skin for each hand (280 times in a match's first 70 s for 128
+ * hands: STJ-PEAKS, docs/perf/2026-12-28-stj-peaks). Each gets vectors of its own. `?perfoff=handframes`: read for each body.
+ */
+function modelFrame(m: AbstractMesh, bones: readonly Bone[], hand: number, side: 'l' | 'r', palm: readonly number[] | undefined): HandFrame | null | undefined {
+  const geometry = (m as AbstractMesh & { geometry?: object | null }).geometry;
+  if (!geometry || !perfOn('handframes')) return measureHandFrame(m, bones, bones[hand]!, side, palm);
+  let known = frameCache.get(geometry);
+  if (!known) frameCache.set(geometry, (known = []));
+  let of = known.find((k) => k.side === side && k.hand === hand && k.rule === palmRule && samePalm(k.palm, palm) && sameBind(k.bind, bones));
+  if (!of) {
+    const frame = measureHandFrame(m, bones, bones[hand]!, side, palm);
+    if (frame === undefined) return undefined;
+    const bind = new Float32Array(bones.length * 16);
+    bones.forEach((b, i) => bind.set(b.getAbsoluteInverseBindMatrix().m, i * 16));
+    of = { side, hand, rule: palmRule, palm: palm && [...palm], bind, frame };
+    known.push(of);
+  }
+  const f = of.frame;
+  return f && { ...f, centre: f.centre.clone(), along: f.along.clone(), palm: f.palm.clone(), votes: { ...f.votes } };
+}
+
+function samePalm(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
+  return a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]));
+}
+
+function sameBind(bind: Float32Array, bones: readonly Bone[]): boolean {
+  if (bind.length !== bones.length * 16) return false;
+  for (let i = 0; i < bones.length; i++) {
+    const m = bones[i]!.getAbsoluteInverseBindMatrix().m;
+    for (let k = 0; k < 16; k++) if (bind[i * 16 + k] !== Math.fround(m[k]!)) return false;
+  }
+  return true;
+}
+
+/** skinHandFrame's work on one mesh (undefined: it has no skin to read; null: too little of it on the hand). */
+function measureHandFrame(m: AbstractMesh, skBones: readonly Bone[], handBone: Bone, side: 'l' | 'r', measuredPalm?: readonly number[]): HandFrame | null | undefined {
+  const re = HAND(side);
+  const bi = m.getVerticesData(VertexBuffer.MatricesIndicesKind);
+  const bw = m.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  const pos = m.getVerticesData(VertexBuffer.PositionKind);
+  if (!bi || !bw || !pos) return undefined;
+  handMarksWork.frames++;
+  const bones = new Map(skBones.map((b) => [b.getTransformNode()?.name ?? b.name, b] as const));
+  const on = skBones.map((b) => re.test(b.getTransformNode()?.name ?? b.name));
+  // Everything in the mesh's own (bind, glTF: right-handed) space, then into the hand joint's.
+  const pts: Vector3[] = [];
+  const thumbBone = skBones.map((b) => /(?:^|_)thumb_0\d_/.test(b.getTransformNode()?.name ?? b.name));
+  /** The skin off the thumb (the hand's middle across its width: the thumb would pull it toward the index). */
+  const body = Vector3.Zero();
+  let bodyCount = 0;
+  const n = Math.min(pos.length / 3, bw.length / 4);
+  for (let v = 0; v < n; v++) {
+    let w = 0;
+    let wt = 0;
+    for (let k = 0; k < 4; k++) {
+      if (on[bi[v * 4 + k]!]) w += bw[v * 4 + k]!;
+      if (thumbBone[bi[v * 4 + k]!]) wt += bw[v * 4 + k]!;
+    }
+    if (w < 0.5) continue;
+    const p = new Vector3(pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!);
+    pts.push(p);
+    if (wt < 0.5) {
+      body.addInPlace(p);
+      bodyCount++;
+    }
+  }
+  if (pts.length < 24) return null;
+  const wrist = bindAt(bones, handBone.getTransformNode()?.name ?? handBone.name) ?? Vector3.Zero();
+  const centre = pts.reduce((a, p) => a.addInPlace(p), Vector3.Zero()).scale(1 / pts.length);
+  const far = pts.map((p) => ({ p, d: Vector3.Distance(p, wrist) })).sort((a, b) => b.d - a.d).slice(0, Math.max(3, Math.floor(pts.length * 0.15)));
+  const tip = far.reduce((a, x) => a.addInPlace(x.p), Vector3.Zero()).scale(1 / far.length);
+  const reach = Math.max(1e-4, Vector3.Distance(tip, wrist));
+  const along = tip.subtract(wrist).normalize();
+  const flat = square(thinnest(pts, centre), along).normalize();
+  const at = (f: string) => bindAt(bones, `${f}_${side}`);
+
+  // Handedness: the knuckles across the hand (index to little finger; the ring or middle finger where there's no little one).
+  let knuckles: number | null = null;
+  const index = at('index_01');
+  const little = at('pinky_01') ?? at('ring_01') ?? at('middle_01');
+  if (index && little) {
+    const across = square(index.subtract(little), along);
+    // Knuckles too close together across the fingers to say (under a fifth of the hand's length) don't count.
+    if (across.length() > 0.1 * reach) knuckles = Vector3.Dot(handedPalm(along, across.normalize(), side).normalize(), flat);
+  }
+  // The fingers' bend: each finger chain's turn from one bone to the next, toward the palm.
+  let bend = Vector3.Zero();
+  let links = 0;
+  for (const f of ['index', 'middle', 'ring', 'pinky']) {
+    const chain = [at(`${f}_01`), at(`${f}_02`), at(`${f}_03`), bindAt(bones, `${f}_04_leaf_${side}`)].filter((p): p is Vector3 => !!p);
+    for (let i = 2; i < chain.length; i++) {
+      const a = chain[i - 1]!.subtract(chain[i - 2]!);
+      const b = chain[i]!.subtract(chain[i - 1]!);
+      if (a.lengthSquared() < 1e-10 || b.lengthSquared() < 1e-10) continue;
+      bend = bend.add(square(b.normalize().subtract(a.normalize()), along));
+      links++;
+    }
+  }
+  // (A straight finger, as the re-fitted rigs' are, doesn't count: under about 6 degrees a link.)
+  const curl = links && bend.length() / links > 0.1 ? Vector3.Dot(bend.normalize(), flat) : null;
+  // The thumb's tip on the palm's side of the hand's flat (out of it by a tenth of the hand's length).
+  const thumbTip = at('thumb_03') ?? at('thumb_02');
+  const thumbOut = thumbTip ? Vector3.Dot(thumbTip.subtract(centre), flat) / reach : 0;
+  const thumb = Math.abs(thumbOut) > 0.1 ? Math.sign(thumbOut) : null;
+  const inv = handBone.getAbsoluteInverseBindMatrix();
+  const bind = inv.clone().invert();
+  const measured = measuredPalm ? Vector3.Dot(Vector3.TransformNormal(new Vector3(measuredPalm[0], measuredPalm[1], measuredPalm[2]), bind).normalize(), flat) : null;
+  const thumb1 = at('thumb_01');
+  const old = thumb1 ? Math.sign(Vector3.Dot(thumb1.subtract(wrist), flat)) || null : null;
+  // The first cue that speaks clearly decides.
+  const order: [PalmCues['by'], number | null, number][] = [
+    ['knuckles', knuckles, 0.5],
+    ['curl', curl, 0.3],
+    ['thumb', thumb, 0.5],
+    ['measured', measured, 0.3],
+    ['old', old, 0],
+  ];
+  const pick = (palmRule === 'old' ? order.slice(4) : order).find(([, v, least]) => v !== null && Math.abs(v) > least) ?? (['old', 1, 0] as const);
+  const sign = Math.sign(pick[1]!) || 1;
+  const palm = flat.scale(sign);
+  const say = (v: number | null) => (v === null ? null : Math.round(v * sign * 100) / 100);
+  return {
+    centre: Vector3.TransformCoordinates(bodyCount ? body.scale(1 / bodyCount) : centre, inv),
+    along: Vector3.TransformNormal(along, inv).normalize(),
+    palm: square(Vector3.TransformNormal(palm, inv), Vector3.TransformNormal(along, inv).normalize()).normalize(),
+    by: pick[0],
+    votes: { knuckles: say(knuckles), curl: say(curl), thumb: say(thumb), measured: say(measured), old: say(old) },
+  };
 }
 
 /**
@@ -673,8 +734,8 @@ function nextAhead(): void {
   if (ahead.length) setTimeout(nextAhead, AHEAD_MS);
 }
 
-/** How often a hand's marks were measured on its whole skin (tests: once a character model and hand). */
-export const handMarksWork = { measured: 0 };
+/** How often a hand's marks (`measured`) and its frame (`frames`) were read off its whole skin (tests: once a character model and hand). */
+export const handMarksWork = { measured: 0, frames: 0 };
 
 export function measureHandMarks(m: AbstractMesh, joint: (name: string) => TransformNode | undefined, side: 'l' | 'r'): HandMarks | null {
   handMarksWork.measured++;

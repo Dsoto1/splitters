@@ -1,0 +1,11 @@
+# old garbage by our own nearest frame groups: exclusive share under chosen owners (first match from the leaf up)
+import json,sys,collections
+sys.setrecursionlimit(9000); d=json.load(open(sys.argv[1])); S=d['secs']; c=collections.Counter()
+OWN=[('build','characters: new body'),('blast','blast marks'),('scorch','blast marks'),('splat','blood marks'),('updateZones','ground patches'),('blastFx','blast effects'),('playGameplayFx','effects'),('updateProjectiles','projectiles'),('CharacterAnimator','animator made'),('updateAvatars','bodies drawn/animated'),('isReadyForSubMesh','readiness checks'),('scene.isReady','readiness checks'),('instantiate','models made'),('updateEffects','plants/effects'),('afterAnimations','poses after clips'),('animate','clips running'),('onMessage','messages'),('drain','events'),('render','drawing rest')]
+def w(n,p):
+    q=p+[n['callFrame']['functionName']]
+    if n['selfSize']:
+        k=next((v for f in reversed(q) for a,v in OWN if a==f),'other'); c[k]+=n['selfSize']
+    for x in n['children']: w(x,q)
+w(d['old']['head'],[]); t=sum(c.values()); print('old total %.2f MB/s'%(t/1048576/S))
+for k,v in c.most_common(): print('  %.2f  %2.0f%%  %s'%(v/1048576/S,100*v/t,k))
