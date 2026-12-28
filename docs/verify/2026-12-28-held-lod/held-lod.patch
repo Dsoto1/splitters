@@ -1,0 +1,360 @@
+diff --git a/packages/client/src/content/models.ts b/packages/client/src/content/models.ts
+index bdb46cf95..c24b2a84f 100644
+--- a/packages/client/src/content/models.ts
++++ b/packages/client/src/content/models.ts
+@@ -6,6 +6,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+ import { Color3 } from '@babylonjs/core/Maths/math.color';
+ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
++import { Geometry } from '@babylonjs/core/Meshes/geometry';
++import type { Matrix } from '@babylonjs/core/Maths/math.vector';
+ import { SubMesh } from '@babylonjs/core/Meshes/subMesh';
+ import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
+ import type { Material } from '@babylonjs/core/Materials/material';
+@@ -25,7 +27,7 @@ import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
+ import { GLB, versioned } from '../assetUrl.ts';
+ import { applyPropSurfaces } from './propSurfaces.ts';
+ import { applyLampPanes, panesOf } from './lampPanes.ts';
+-import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
++import { lodWithHysteresis, propLodEdges, viewZoom } from '../game/propLod.ts';
+ import { perfOn } from '../game/perfSwitches.ts';
+ import { parkSource } from './parked.ts';
+ import { enterMaterials } from './loadedMaterials.ts';
+@@ -592,6 +594,40 @@ export class ModelLibrary {
+     return n;
+   }
+ 
++  /**
++   * Give a plain copy of a one-mesh model (a gun in another player's hands, its scope) its lower levels of detail, each
++   * copy with a choice of its own that doesn't flicker at the line (game/propLod.ts). Called once the copy's muzzle is
++   * measured (the levels' points must not count there) and before anything is hung on it. The levels sit beside the
++   * mesh under the same node, so scaling, hiding, fading and disposing the gun reach them. Returns the mesh that
++   * carries the levels, or null when the model has none (it stays at full detail).
++   */
++  attachHeldLod(path: string, root: TransformNode): Mesh | null {
++    const levels = (this.lods.get(this.standIns.get(root)?.as ?? path) ?? []).filter((l) => !l.billboard);
++    const meshes = root.getChildMeshes(false).filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
++    const mesh = meshes[0];
++    if (!levels.length || meshes.length !== 1 || !mesh || mesh.isAnInstance || mesh.skeleton || mesh.getLODLevels().length) return null;
++    root.computeWorldMatrix(true);
++    // The levels are in the model's space, the mesh draws under its own node's transform.
++    const toLocal = mesh.computeWorldMatrix(true).multiply(root.getWorldMatrix().clone().invert()).invert();
++    levels.forEach((l, i) => {
++      const lod = new Mesh(`${mesh.name}_lod${i + 1}`, this.scene);
++      // One buffer for every copy of the gun.
++      if (!l.held || l.held.isDisposed()) l.held = heldGeometry(l.data, toLocal, this.scene);
++      l.held.applyToMesh(lod);
++      lod.material = mesh.material;
++      lod.sideOrientation = mesh.sideOrientation;
++      lod.isPickable = false;
++      lod.parent = mesh.parent;
++      lod.position.copyFrom(mesh.position);
++      lod.rotationQuaternion = mesh.rotationQuaternion?.clone() ?? null;
++      if (!lod.rotationQuaternion) lod.rotation.copyFrom(mesh.rotation);
++      lod.scaling.copyFrom(mesh.scaling);
++      mesh.addLODLevel(l.distance, lod);
++    });
++    lodWithHysteresis(mesh, viewZoom);
++    return mesh;
++  }
++
+   /**
+    * A copy asked for in a scene that went (the match left, or MapMaker's Test closed, while its file came in): an empty
+    * root, disposed at once. Nothing live is made in the dead scene, and its caller (who checks `isDisposed`, or parents
+@@ -669,6 +705,8 @@ export interface LodLevel {
+    * part its own level (ModelLibrary.attachLods).
+    */
+   owner?: { name: string; data: VertexData };
++  /** Its geometry in its one mesh's own space, shared by the held copies (ModelLibrary.attachHeldLod). */
++  held?: Geometry;
+   /** Camera distance (m) from which this level is drawn. */
+   distance: number;
+   material: Material | null;
+@@ -710,6 +748,13 @@ function takeLods(container: AssetContainer): LodLevel[] {
+   return levels.sort((a, b) => a.lod - b.lod);
+ }
+ 
++/** A level's geometry brought into its mesh's own space, as one buffer the copies share (it goes with the last of them). */
++function heldGeometry(data: VertexData, toLocal: Matrix, scene: Scene): Geometry {
++  const own = data.clone();
++  own.transform(toLocal);
++  return new Geometry(`held_lod_${scene.getUniqueId()}`, scene, own);
++}
++
+ /** Swap an empty mesh for a transform node in its place (same transform, same children). */
+ export function asNode(mesh: Mesh): TransformNode {
+   const node = new TransformNode(mesh.name, mesh.getScene());
+diff --git a/packages/client/src/game/propLod.ts b/packages/client/src/game/propLod.ts
+index df7306208..8e05469f6 100644
+--- a/packages/client/src/game/propLod.ts
++++ b/packages/client/src/game/propLod.ts
+@@ -92,8 +92,17 @@ export function propLodZoom(): number {
+ }
+ 
+ /** A copy's distance as the level choice reads it: farther by 1 / reach while the screen is split, nearer through a scope. */
+-export function reachDistance(d: number): number {
+-  return d / (reach * zoomReach);
++export function reachDistance(d: number, zoom = 1): number {
++  return d / (reach * Math.max(zoomReach, zoom));
++}
++
++/**
++ * How many times farther one view keeps its detail by its own field of view (1: no scope). For what's looked at through
++ * scopes on a shared screen too (guns in others' hands), where the props' own reach stays 1 (`setPropLodZoom`).
++ */
++export function viewZoom(camera: Camera): number {
++  const zoom = TAN_HALF_FOV / Math.tan(camera.fov / 2);
++  return zoom < SCOPE_FROM ? 1 : zoom;
+ }
+ 
+ /**
+@@ -144,9 +153,10 @@ export function pickPropLevel(d: number, edges: readonly number[], prev: number)
+  * Give a GPU-instance source mesh (ModelLibrary.mergeModel) a level choice with hysteresis: Babylon's own picks each
+  * instance's level from its distance alone, every frame, so a copy standing near the line flickered between the two
+  * as the view bobbed. Each copy (by its bounding sphere, one per instance) keeps the level it drew last until it is
+- * PROP_LOD_HYSTERESIS past the line. The levels' distances are the source's (`addLODLevel`, already by size).
++ * PROP_LOD_HYSTERESIS past the line. The levels' distances are the source's (`addLODLevel`, already by size). `zoomOf`:
++ * a view's own magnification, where that counts besides the props' reach.
+  */
+-export function lodWithHysteresis(src: Mesh): void {
++export function lodWithHysteresis(src: Mesh, zoomOf?: (camera: Camera) => number): void {
+   const plain = src.getLOD.bind(src);
+   const last = new WeakMap<BoundingSphere, number>();
+   let asc: { distanceOrScreenCoverage: number; mesh: Nullable<Mesh> }[] = [];
+@@ -164,7 +174,7 @@ export function lodWithHysteresis(src: Mesh): void {
+     const c = bs.centerWorld;
+     const p = camera.globalPosition;
+     const d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z);
+-    const level = pickPropLevel(reachDistance(d), edges, last.get(bs) ?? -1);
++    const level = pickPropLevel(reachDistance(d, zoomOf?.(camera)), edges, last.get(bs) ?? -1);
+     last.set(bs, level);
+     if (level === 0) return src;
+     const mesh = asc[level - 1]!.mesh;
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index 453ee6b51..eae292b64 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -4338,6 +4338,13 @@ export class GameView {
+   /** A scope model of our own for a gun's optic (opticHousing.ts attachOptic: a kind's `scopeModel`). */
+   private readonly opticModels: OpticModelLoader = (path) => this.models.instantiate(path, 'opticScope');
+ 
++  /** The same on a gun in others' hands: with its lower level of detail, like the gun. */
++  private async heldOpticModel(path: string): Promise<TransformNode> {
++    const node = await this.opticModels(path);
++    this.models.attachHeldLod(path, node);
++    return node;
++  }
++
+   /**
+    * Your own gun's fired look (view.spent: the grapple gun without its claw) for `ms`, then back to its loaded one.
+    * The spent model is built in the loaded one's frame, so it hangs under the kept viewmodel as it is: the hands,
+@@ -6198,7 +6205,10 @@ export class GameView {
+         if (!wanted()) return node.dispose();
+         castSmall(node);
+         made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model) };
+-        if (!this.crowd) attachOptic(this.scene, node, def, false, opticFor(def, a.slot), this.opticModels);
++        if (!this.crowd) {
++          this.models.attachHeldLod(def.view.model, node);
++          attachOptic(this.scene, node, def, false, opticFor(def, a.slot), (path) => this.heldOpticModel(path));
++        }
+         if (!old || !anim.swapHeld(old, node)) anim.holdPair(node);
+         this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
+       };
+@@ -6306,7 +6316,11 @@ export class GameView {
+       // The optic it carries, the one its player picked, as everyone sees it: the housing alone (crowds leave it off: a draw a gun).
+       const optic = opticFor(def, a.slot);
+       a.optic = avatarOpticKey(def, a.slot);
+-      if (!this.crowd) attachOptic(this.scene, node, def, false, optic, this.opticModels);
++      if (!this.crowd) {
++        // Far off its lighter model, as a crowd's guns have (theirs are GPU instances that pick their own).
++        this.models.attachHeldLod(def.view.model, node);
++        attachOptic(this.scene, node, def, false, optic, (path) => this.heldOpticModel(path));
++      }
+       // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
+       a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
+       if (a.attach) a.muzzle.local.z += muzzleReach(def, a.slot);
+diff --git a/packages/client/test/heldLod.test.ts b/packages/client/test/heldLod.test.ts
+new file mode 100644
+index 000000000..8a8981b01
+--- /dev/null
++++ b/packages/client/test/heldLod.test.ts
+@@ -0,0 +1,179 @@
++import { readFileSync } from 'node:fs';
++import { fileURLToPath } from 'node:url';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Scene } from '@babylonjs/core/scene';
++import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
++import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
++import { Mesh } from '@babylonjs/core/Meshes/mesh';
++import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
++import { Vector3 } from '@babylonjs/core/Maths/math.vector';
++import { CORE_WEAPONS, getWeapon, weaponCode } from '@tiletrigger/shared';
++import { OPTIC_KINDS, WEAPON_OPTICS } from '@tiletrigger/shared/optics';
++import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
++import type { ModelLibrary } from '../src/content/models.ts';
++import type { GameView } from '../src/game/view.ts';
++import { muzzlePoint } from '../src/game/muzzlePoint.ts';
++import { SPLIT_REACH, setPropLodReach, setPropLodZoom } from '../src/game/propLod.ts';
++
++// The models' files come from public/ on disk (the loader is handed their bytes).
++const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
++vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
++  const real = (await orig()) as typeof import('@babylonjs/core/Loading/sceneLoader');
++  return {
++    ...real,
++    LoadAssetContainerAsync: (src: string, scene: Scene, opts: object) =>
++      real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + src.replace(/\?.*$/, '').replace(/^\//, ''))), scene, opts),
++  };
++});
++
++// (Their finish is painted on a canvas.)
++vi.mock('../src/game/weaponFinish.ts', () => ({ finishWeapons: () => undefined }));
++
++/**
++ * HELD-LOD: outside crowds every gun in another player's hands was drawn at full detail at any distance (12,000
++ * triangles for a few pixels), though its file carries a lighter model. The real view method (setAvatarWeapon) on a
++ * bare GameView, with the real library and the guns' own files.
++ */
++describe('a gun in others’ hands far away', () => {
++  let engine: NullEngine;
++  let scene: Scene;
++  let camera: FreeCamera;
++  let models: ModelLibrary;
++  let View: typeof GameView;
++  const roots: TransformNode[] = [];
++
++  beforeAll(async () => {
++    const { ModelLibrary } = await import('../src/content/models.ts');
++    ({ GameView: View } = await import('../src/game/view.ts'));
++    engine = new NullEngine();
++    scene = new Scene(engine);
++    camera = new FreeCamera('cam', Vector3.Zero(), scene);
++    camera.fov = 1.35;
++    models = new ModelLibrary(scene);
++  }, 120_000);
++  afterEach(() => {
++    setPropLodReach(1);
++    setPropLodZoom(1);
++    camera.fov = 1.35;
++    for (const r of roots.splice(0)) r.dispose();
++  });
++  afterAll(() => {
++    scene.dispose();
++    engine.dispose();
++  });
++
++  /** `weapon` as setAvatarWeapon puts it in a player's hands (a capsule: the gun hangs on it). */
++  const held = async (weapon: string, crowd = false) => {
++    const root = new TransformNode('avatar', scene);
++    roots.push(root);
++    const a = { slot: 3, root, placeholder: root, weaponSlot: -1, weaponNode: undefined as TransformNode | undefined, muzzle: undefined as { local: Vector3 } | undefined };
++    const view = Object.assign(Object.create(View.prototype), { scene, models, crowd, remoteRigs: 0, opticModels: (path: string) => models.instantiate(path, 'opticScope') });
++    view.setAvatarWeapon(a, weaponCode(getWeapon(weapon)));
++    await vi.waitFor(() => expect(a.weaponNode).toBeTruthy(), { timeout: 20_000 });
++    return { ...a, node: a.weaponNode! };
++  };
++  const named = (node: TransformNode, re: RegExp) => node.getChildMeshes().filter((m): m is Mesh => m instanceof Mesh && re.test(m.name) && !/_lod\d/.test(m.name) && m.getTotalVertices() > 0);
++  /** What `m` is drawn with from `d` metres off: its triangles. */
++  const from = (m: Mesh, d: number) => {
++    m.computeWorldMatrix(true);
++    const c = m.getBoundingInfo().boundingSphere.centerWorld;
++    camera.position.set(c.x, c.y, c.z - d);
++    camera.computeWorldMatrix();
++    return (m.getLOD(camera) as Mesh).getTotalIndices() / 3;
++  };
++
++  it('is drawn from its lighter model far off, at full detail near, and keeps its choice on the line', async () => {
++    const [gun] = named((await held('core.rifle')).node, /^held_/);
++    const full = gun!.getTotalIndices() / 3;
++    expect(from(gun!, 4)).toBe(full);
++    expect(from(gun!, 13)).toBe(full);
++    expect(from(gun!, 14)).toBeLessThan(full / 3);
++    expect(from(gun!, 11)).toBeLessThan(full / 3);
++    expect(from(gun!, 10)).toBe(full);
++  });
++
++  it('stays at full detail farther off through a scope', async () => {
++    const [gun] = named((await held('core.rifle')).node, /^held_/);
++    const full = gun!.getTotalIndices() / 3;
++    setPropLodZoom(4);
++    expect(from(gun!, 40)).toBe(full);
++    expect(from(gun!, 60)).toBeLessThan(full);
++  });
++
++  it('stays at full detail in the view that looks through a scope while the screen is split, and only there', async () => {
++    const [gun] = named((await held('core.rifle')).node, /^held_/);
++    const full = gun!.getTotalIndices() / 3;
++    // (Split: the props' own zoom stays 1, their reach is 0.75.)
++    setPropLodReach(SPLIT_REACH);
++    camera.fov = 2 * Math.atan(Math.tan(1.35 / 2) / 4);
++    expect(from(gun!, 30)).toBe(full);
++    expect(from(gun!, 50)).toBeLessThan(full);
++    camera.fov = 1.35;
++    expect(from(gun!, 30)).toBeLessThan(full);
++  });
++
++  it('has a scope model of ours change with it', async () => {
++    const scoped = Object.keys(WEAPON_OPTICS).find((id) => WEAPON_OPTICS[id]!.default && OPTIC_KINDS[WEAPON_OPTICS[id]!.default!].scopeModel)!;
++    const { node } = await held(scoped);
++    await vi.waitFor(() => expect(named(node, /^opticScope/).length).toBe(1), { timeout: 20_000 });
++    const [scope] = named(node, /^opticScope/);
++    const full = scope!.getTotalIndices() / 3;
++    expect(from(scope!, 5)).toBe(full);
++    expect(from(scope!, 20)).toBeLessThan(full / 3);
++  });
++
++  it('leaves a crowd’s guns as they are: instances of one source, which picks each one’s level', async () => {
++    const add = vi.spyOn(models, 'attachHeldLod');
++    const { node } = await held('core.rifle', true);
++    const meshes = node.getChildMeshes();
++    expect(meshes).toHaveLength(1);
++    expect(meshes[0]!.isAnInstance).toBe(true);
++    expect(add).not.toHaveBeenCalled();
++    add.mockRestore();
++  });
++
++  it('shares one buffer between the copies and leaves nothing behind when the last goes', async () => {
++    const count = () => scene.meshes.filter((m) => /^held_.*_lod\d/.test(m.name)).length;
++    const [a, b] = [await held('core.smg'), await held('core.smg')];
++    const low = [a, b].map(({ node }) => named(node, /^held_/)[0]!.getLODLevels()[0]!.mesh!);
++    expect(low[0]!.geometry).toBe(low[1]!.geometry);
++    const geometry = low[0]!.geometry!;
++    a.root.dispose();
++    expect(geometry.isDisposed()).toBe(false);
++    b.root.dispose();
++    expect(geometry.isDisposed()).toBe(true);
++    expect(count()).toBe(0);
++    // And the next copy has its own again.
++    const [gun] = named((await held('core.smg')).node, /^held_/);
++    expect(from(gun!, 20)).toBeLessThan(gun!.getTotalIndices() / 9);
++  });
++
++  const guns = Object.values(CORE_WEAPONS).filter((w) => w.view.model?.startsWith('guns/') && !w.offhand);
++  it.each(guns.map((w) => w.id))('%s: the lighter model lies where the full one does, and the muzzle stays', async (id) => {
++    const def = getWeapon(id);
++    const plain = await models.instantiate(def.view.model, 'plain');
++    roots.push(plain);
++    const before = muzzlePoint(plain, def.view.muzzleAt, def.view.model);
++    const mesh = models.attachHeldLod(def.view.model, plain);
++    expect(muzzlePoint(plain, def.view.muzzleAt, def.view.model)).toEqual(before);
++    if (!mesh) return void expect(['guns/medkit.glb', 'guns/arc_cannon_turret.glb']).toContain(def.view.model);
++    const low = mesh.getLODLevels()[0]!.mesh!;
++    expect(low.material).toBe(mesh.material);
++    const box = (m: Mesh) => {
++      const p = m.getVerticesData(VertexBuffer.PositionKind)!;
++      const world = m.computeWorldMatrix(true);
++      const [lo, hi] = [new Vector3(1e9, 1e9, 1e9), new Vector3(-1e9, -1e9, -1e9)];
++      for (let i = 0; i < p.length; i += 3) {
++        const v = Vector3.TransformCoordinates(new Vector3(p[i], p[i + 1], p[i + 2]), world);
++        lo.minimizeInPlace(v);
++        hi.maximizeInPlace(v);
++      }
++      return { lo, hi };
++    };
++    const [n, f] = [box(mesh), box(low)];
++    const size = Vector3.Distance(n.lo, n.hi);
++    // Within 3 % of its size at every side.
++    expect(Vector3.Distance(n.lo, f.lo) / size).toBeLessThan(0.03);
++    expect(Vector3.Distance(n.hi, f.hi) / size).toBeLessThan(0.03);
++  });
++});
