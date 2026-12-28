@@ -1531,6 +1531,15 @@ on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to fro
 set for every 20 cm of the raked nose. Numbers and
 pictures: docs/verify/2026-12-28-streets-and-yards/.
 
+#### The station (28 December 2026, in place of the old packs')
+
+`content/kitprops/station.json`, drawn by `tools/content/kit/station.mjs`: consoles, a computer bank, a wall display, two tables that show things, a power
+unit, a chair, and what a hold keeps (chest, crate, canisters, barrel, ore skip), in the old pieces' sizes. A machine is put together on `face(origin,
+along, up)`, a flat of its own on which `strip`, `pad`, `vents`, `keys` and `display` lie by their place on it, so a leaning screen is drawn as a straight one.
+Round pieces are `rise`: rings from the foot up, each skin run 2.5 cm past every inward fold, so no sun comes through where two meet. Their
+collision boxes come from the same rings (`round`). Screens are `panes` as lamps are. A one-sided piece stands as the old one stood: `swapped`
+turns the left and the right about. Numbers and pictures: docs/verify/2026-12-28-station/.
+
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
 Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).
