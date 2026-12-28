@@ -1276,3 +1276,9 @@ button#ed-bld-why.on { border-color: rgba(120, 190, 255, 0.9); }
 /* Play test's ▾ menu: its line wraps instead of stretching the menu. */
 .ed-play-menu { max-width: 340px; }
 .ed-play-menu #ed-play-line { white-space: normal; }
+
+/* Prop groups (Dress → Props; propGroupTools.ts): the save dialog's plan, and no empty grid under a group's note. */
+.ed-pg-plan { display: flex; justify-content: center; margin: 6px 0; padding: 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: rgba(255, 255, 255, 0.03); }
+.ed-pg-plan:empty { display: none; }
+.ed-pg-plan svg { width: 100%; max-width: 360px; height: auto; max-height: 40vh; }
+.ed-pg-none .tiles, .ed-pg-none[data-group='propgroups:map'] { display: none; }

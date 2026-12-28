@@ -167,6 +167,7 @@ function maker(doc: MapDocument, library: SetPieceDefinition[], held = ID) {
     owner: false,
     terrain: { autoPaint: false },
     designer: { on: false, get mapDoc() { return history.doc; } },
+    propGroups: { render() {} },
     styles: { render: () => undefined },
     palette: { register: () => undefined, unregister: () => undefined, refresh: () => undefined },
     palettes: { stylePack: '' },

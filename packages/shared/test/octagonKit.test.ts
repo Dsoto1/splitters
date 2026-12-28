@@ -124,9 +124,13 @@ describe('the kit part `turned`', () => {
 });
 
 describe('the kit part `wallRun`', () => {
-  /** A one-cell room with one side's edge style chosen, and the boxes built on that side (collision and trim). */
+  /**
+   * A one-cell room with one side's edge style chosen, and the boxes built on that side (collision and trim). The sides beside it stand open: a run
+   * along a segment has no neighbours, and a side's boards end at its neighbours' walls (trimThrough.test.ts).
+   */
   const side = (style: WallRunPart['style'], s: 'N' | 'E' | 'S' | 'W') => {
-    const map = makeMap([{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { [`0,0,0:${s}`]: style } }]);
+    const beside = s === 'N' || s === 'S' ? (['E', 'W'] as const) : (['N', 'S'] as const);
+    const map = makeMap([{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { [`0,0,0:${s}`]: style, [`0,0,0:${beside[0]}`]: 'open', [`0,0,0:${beside[1]}`]: 'open' } }]);
     const onSide = (b: WorldBox) => {
       const { min, max } = b;
       const band = 1.2;

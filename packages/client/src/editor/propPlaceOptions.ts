@@ -7,6 +7,8 @@ import { PROP_RANDOM_DEFAULTS, PROP_RANDOM_SIZES, PROP_RANDOM_TURNS, rollProp, t
  */
 export class PropPlaceOptions {
   readonly opts: PropRandomOptions = { ...PROP_RANDOM_DEFAULTS };
+  /** Stand against walls (off until ticked): a prop near a wall turns its back to it and touches it (shared wallStand.ts), as a prop group always does. */
+  walls = false;
   readonly el: HTMLElement;
   /** Placements rolled so far: the ghost shows roll `n`, a click places it and moves on. */
   private n = 0;
@@ -19,6 +21,7 @@ export class PropPlaceOptions {
     el.id = 'ed-prop-place';
     el.className = 'ed-prop-place';
     el.innerHTML = `
+      <label class="check" title="A prop you hold at a wall turns its back to it and stands against it; in a corner it touches both walls. R turns it, Ctrl frees it"><input id="ed-prop-walls" type="checkbox" /> Stand against walls</label>
       <label class="check" title="Each prop you place gets a random turn, size and variant within these ranges; the see-through preview shows the next one"><input id="ed-prop-random" type="checkbox" /> Randomise each placement</label>
       <div class="ed-prop-random-opts">
         <label class="stack">Turn<select id="ed-prop-random-turn"></select></label>
@@ -26,6 +29,11 @@ export class PropPlaceOptions {
         <label class="check" title="Props with variants (the environment's species: summer, autumn, snow…) get a random one"><input id="ed-prop-random-variant" type="checkbox" /> Variant</label>
       </div>`;
     this.el = el;
+    const walls = el.querySelector<HTMLInputElement>('#ed-prop-walls')!;
+    walls.addEventListener('change', () => {
+      this.walls = walls.checked;
+      this.onChange();
+    });
     const on = el.querySelector<HTMLInputElement>('#ed-prop-random')!;
     const turn = el.querySelector<HTMLSelectElement>('#ed-prop-random-turn')!;
     const size = el.querySelector<HTMLSelectElement>('#ed-prop-random-size')!;
