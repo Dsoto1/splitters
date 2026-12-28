@@ -35,15 +35,15 @@
         {
           "joint": "spine_03",
           "box": [
-            -0.13,
+            -0.107,
             0.62,
             -0.14,
-            0.13,
+            0.107,
             0.8,
             -0.037
           ],
-          "blend": 0.05,
-          "except": "^(pelvis|spine_0|clavicle|upperarm|thigh)"
+          "blend": 0.04,
+          "except": "^(pelvis|spine_0|thigh)"
         }
       ]
     }

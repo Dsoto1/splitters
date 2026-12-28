@@ -2878,3 +2878,43 @@ of a quarter), grip fitted, hitboxes measured, portrait captured with the base's
 - Unlocks: a variant like the others (each look its own unlock through `characterUnlocked`); `wip/unlocks-up-front`
   makes a variant follow its base.
 - The name and bio are ours, for the owner to confirm or rename.
+
+### Seven famous people (owner, 2026-12-28)
+
+The owner made seven real people in Meshy (Meshy, owned) and asked for them in Historical by their real names. Built from
+the owner's Drive downloads (rigged and animated on Meshy, Mixamo joint names; 11,000 triangles, a far copy of a
+quarter), grips fitted, hit shapes measured, portraits captured; their paintings are Astra's for the owner. Every file in
+the Drive has the same name, so each was saved by its manifest's id (`meshy_<word>.glb`).
+
+| Character (look) | In the row | Starts with | Roulette signature | Set by hand in the manifest |
+|---|---|---|---|---|
+| Cleopatra (`core.cleopatra`) | after Julius Caesar | Scimitar | Spear | `heels`; `skin.near`: her dress and the cape over it bend together, the dress cut where the cape hides it |
+| Joan of Arc (`core.joanofarc`) | after Cleopatra | Gladiator Shield, Gladius | Spear | steel sleeves in first person (`firstPerson.cloth`) |
+| Leonardo da Vinci (`core.davinci`) | after Joan of Arc | Crossbow | Crossbow (the row's) | nothing |
+| Annie Oakley (`core.annieoakley`) | after Theodore Roosevelt | Heavy Revolver, Lever-Action | Marksman Rifle | `heels`; `skin.rigid`: her long hair rides the chest, not the head |
+| Rasputin (`core.rasputin`, large) | after Annie Oakley | Heavy Revolver | Heavy Revolver | `surface: rebake` |
+| Harry Houdini (`core.houdini`) | after Rasputin | Covert Pistol | Pistol | `surface: rebake`; white sleeves in first person |
+| Amelia Earhart (`core.ameliaearhart`) | after George S. Patton | Flare Gun | Flare Gun | `skin.rigid`: the scarf's end rides the chest, not the arm |
+
+- **Extra bones.** Five downloads carry more bones than a body (hair, scarf, wings, chain, beard). The importer gives each
+  one's skin to its nearest ancestor among the body's joints. Two of those were wrong in play and are set by hand: Annie
+  Oakley's hair hung from her head like a board and made her head shape 25 cm across its radius (now 16 cm), and Amelia
+  Earhart's scarf followed her left arm into her own view.
+- **Annie Oakley's hands** have a middle finger and a thumb only, two joints each, and her rig has no toe joints. The
+  importer shares the glove over four fingers as for any hand without finger joints, and levels a foot without toe joints
+  on its sole.
+- **Heels.** Annie Oakley's boots and Cleopatra's sandals keep the download's foot pitch (`heels`); without it their ankles
+  sat 6 to 8 cm down in the heel.
+- **Grips.** The rifle's fit is within 0.5 cm for the shooting hand and 1.9 cm for the support hand. The pistol's fit
+  could not move the hands (3.3 to 8.1 cm from the reference, outliers, "none" kept), as on Coach Hank 3000; in the
+  pictures both hands sit on the grip. The audit flags two holds, Cleopatra's open palm on the rifle and Joan of Arc's
+  elbow on the shotgun, and nothing on the pistol, the Spin Gun or the Spear.
+- **Known left.** Close up, a few small specks of Cleopatra's dress still show through her cape when she crouches, and in
+  a fast stride her back foot swings through it. Leonardo da Vinci's folded wings count as body, as other looks' back
+  packs do, and so does the start of Amelia Earhart's scarf.
+- **Swimming and ladders** have no motion of their own in the animator: the body keeps its walk or its pose in the air.
+- Pictures (`docs/pictures/`): `historical-seven-grips.jpg` (rifle, pistol, Spin Gun, shotgun, Spear),
+  `historical-seven-moves-1.jpg` and `-2.jpg` (standing, walking, running, crouching, prone, in the air, sliding),
+  `historical-seven-close.jpg` (Annie Oakley's hands, Leonardo da Vinci's wings, Harry Houdini's chain, Cleopatra
+  crouching), `historical-seven-first-person.jpg`, `historical-seven-far.jpg` (17 m, the full model, over 19 m, the far
+  one), `historical-seven-match.jpg` (a match on Low over High).
