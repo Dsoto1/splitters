@@ -1697,7 +1697,7 @@ function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): World
         const fit = Math.min(1, room / (band + key));
         const cutFrom = (s?: { material: string; tint: string | null }) => (s ? { surface: { material: s.material, tint: s.tint } } : {});
         const put = (p: SideTrim) => out.push(sideTrimBox(side, gx * cellSize, gy * cellSize, half, gz * levelHeight, { ...p, v0: p.v0 - base - depth, v1: p.v1 - base - depth }, occ.placement.id));
-        for (const p of archTrim({ ...arch, band: band * fit, key: key * fit, depth: proud }, 0, true, depth, {}, stone?.closed)) put({ ...p, ...cutFrom(p.tilt || p.v0 >= 0 ? stone : (stone?.key ?? stone)) });
+        for (const p of archTrim({ ...arch, band: band * fit, key: key * fit, depth: proud }, 0, true, depth, {}, { closed: stone?.closed })) put({ ...p, ...cutFrom(p.tilt || p.v1 > 0 ? stone : (stone?.key ?? stone)) });
         // The blocks a doorway's arch springs from.
         if (y0 <= 0) for (const [a, b] of [[u0 - band * fit, u0], [u1, u1 + band * fit]] as const) put({ u0: a, u1: b, y0: top - 0.15, y1: top, v0: -proud - 0.02, v1: 0, ...cutFrom(stone) });
       }

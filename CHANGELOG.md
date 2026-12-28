@@ -25,6 +25,7 @@ made only on a commit that passed CI on a check branch.
 - Fights throw less away as they go: fired nails, darts, rockets and the walking sheep use the bodies of the last ones again, so the browser has less to clean up.
 - Big matches on maps with parked vehicles take less work, and the performance display (F3) no longer slows the pictures it counts: its numbers change four times a second.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Stone arches: from below, no more light tabs and dotted lines between their stones.
 - Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
 - A gun new in your hands no longer holds up the picture as its paint comes in.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
