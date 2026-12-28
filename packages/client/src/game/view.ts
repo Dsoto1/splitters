@@ -651,6 +651,13 @@ export function bodiesPreference(): BodiesSetting {
 const MAX_CORPSES = 32;
 /** ...and in a mode where the bodies stay whatever the setting (Zombies: the field fills with them; `View.keepBodies`). */
 const MAX_CORPSES_KEPT = 96;
+/**
+ * Vehicles and turrets, every round in flight, chunks thrown about and a blast's plain ball take no scorch or blood (`?perfoff=markmovers`:
+ * as before): a mark stays where it landed and hung in the air once they had moved on, and wrapping one round a tank of
+ * 40,000 triangles took more time than all of the ground under it.
+ */
+const noMarks = <T extends { metadata: unknown }>(node: T): T => (perfOn('markmovers') ? keepSplatsOff(node) : node);
+
 /** Time (ms) a frame may spend starting dead bodies before further fresh deaths wait for the next frame (at least one starts). */
 const DEATH_START_MS = 4;
 /**
@@ -7045,7 +7052,7 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        p = { node: noMarks(this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
         const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
@@ -7472,7 +7479,7 @@ export class GameView {
 
   private plainBlast(): Mesh {
     if (this.plainBall && !this.plainBall.isDisposed()) return this.plainBall;
-    const ball = CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene);
+    const ball = noMarks(CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene));
     ball.material = glow(this.scene, 'boomMat', '#ffb347', 1);
     ball.isPickable = false;
     ball.setEnabled(false);
@@ -7641,7 +7648,7 @@ export class GameView {
   private debrisChunk(color: string, size: number): BatchPiece {
     let batch = this.debrisBatch;
     if (!batch || batch.mesh.isDisposed()) {
-      const base = CreateBox('debris', { size: 1 }, this.scene);
+      const base = noMarks(CreateBox('debris', { size: 1 }, this.scene));
       base.material = solid(this.scene, 'debrisMat', '#ffffff');
       this.debrisBatch = batch = new ThinBatch(base, false, true);
     }
@@ -7822,7 +7829,7 @@ export class GameView {
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
-        node = createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint);
+        node = noMarks(createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint));
         this.mountNodes.set(m.index, node);
       }
       const now = performance.now();

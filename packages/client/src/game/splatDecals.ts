@@ -771,6 +771,7 @@ export class Splats {
    * each splat (`meets`, `receives`).
    */
   private receiverIndex: ReceiverIndex<AbstractMesh> | null = null;
+  private readonly noMovers = perfOn('markmovers');
   /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
   private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
   private receiversAt = 0;
@@ -845,7 +846,8 @@ export class Splats {
   private info(m: AbstractMesh) {
     const mat = m.material as { alpha?: number; disableLighting?: boolean; disableColorWrite?: boolean } | null;
     let outside = false;
-    for (let p: { name: string; parent: unknown } | null = m; p; p = p.parent as typeof p) if (p.name.startsWith('backdrop_')) outside = true;
+    // (A singularity's ball is gone in a few seconds, and nothing to lay a mark on.)
+    for (let p: { name: string; parent: unknown } | null = m; p; p = p.parent as typeof p) if (p.name.startsWith('backdrop_') || (this.noMovers && p.name === 'zone_singularity')) outside = true;
     for (const e of this.exclude) if (m.isDescendantOf(e)) outside = true;
     // What moves or is carried (held guns, worn gear, pickups, the first-person head's shadow ball, rounds in flight):
     // a splat stays where it landed, so it would hang in the air once the thing moved on.
