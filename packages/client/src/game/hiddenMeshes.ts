@@ -1,5 +1,5 @@
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { BehindWalls, BESIDE, findPieces, HIDING_WIDTH, SHOWS, wallSquares, type FlatPiece, type LevelFaces, type WallSquare } from './behindWalls.ts';
+import { BEHIND, BehindWalls, BESIDE, findPieces, HIDING_WIDTH, SHOWS, wallSquares, type FlatPiece, type LevelFaces, type WallSquare } from './behindWalls.ts';
 import { copiesOf, type SideCopies } from './sideCopies.ts';
 
 /**
@@ -10,6 +10,9 @@ import { copiesOf, type SideCopies } from './sideCopies.ts';
  * fittings, the land past the border) and those that never move, by their bounds; everything else is drawn as before. Only a
  * camera's own pick is meant: shadows, the water's mirror and the sun's shafts keep their own lists. What showed is kept for
  * HOLD pictures, so nothing flickers in a gap finer than the depth picture's points.
+ *
+ * A player's body is asked more strictly: a gap finer than the points could show it some pictures late. It is left out only while
+ * one wall alone hides all of it (behindWalls.ts `covering`: worked out, not by points), and drawn again in the same picture.
  */
 
 /** Pictures a mesh is kept after something of it last showed: the depth picture's points come round again in as many. */
@@ -34,11 +37,11 @@ interface Known {
   shown: number;
 }
 
-/** One camera: its depth picture, what is known of the meshes and when each body last showed, and how many pictures it drew. */
+/** One camera: its depth picture, what is known of the meshes, the wall that hid each body last, and how many pictures it drew. */
 interface Eye {
   picture: BehindWalls;
   known: WeakMap<AbstractMesh, Known>;
-  bodies: WeakMap<object, number>;
+  bodies: WeakMap<object, FlatPiece>;
   n: number;
 }
 
@@ -145,11 +148,11 @@ export class HiddenMeshes {
     box[3] = b.x + b.half;
     box[4] = b.y + b.up;
     box[5] = b.z + b.half;
-    if (eye.picture.sees(box) === SHOWS) {
-      eye.bodies.set(root, eye.n);
-      return false;
-    }
-    return eye.n - (eye.bodies.get(root) ?? 0) >= HOLD;
+    if (eye.picture.sees(box) !== BEHIND) return false;
+    const last = eye.bodies.get(root) ?? null;
+    const wall = eye.picture.covering(box, 0, last);
+    if (wall && wall !== last) eye.bodies.set(root, wall);
+    return wall !== null;
   }
 
   private learn(mesh: AbstractMesh, k: Known, copies: SideCopies | undefined, n: number): void {

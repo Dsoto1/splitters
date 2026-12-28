@@ -228,7 +228,9 @@ describe('meshes a camera leaves out', () => {
     expect(at(0, 8)).toEqual(['skin']);
     // An arm's length past the wall's end is enough (it ends at 9.6 m, seen from here at 16 m).
     expect(at(10.6, 16)).toEqual(['skin']);
-    expect(Array.from({ length: HOLD }, () => at(0, 14).length)).toEqual([...Array.from({ length: HOLD - 1 }, () => 1), 0]);
+    // Out at once and back at once: a player never comes late.
+    expect(at(0, 14)).toEqual([]);
+    expect(at(10.6, 16)).toEqual(['skin']);
 
     const early = new HiddenMeshes([wall(10, [[-6, -3, 6, 3]])]);
     const other = viewer();
@@ -239,6 +241,58 @@ describe('meshes a camera leaves out', () => {
     while (!early.ready) early.gather(5);
     other.scene.render();
     expect(other.scene.getActiveMeshes().length).toBe(0);
+  });
+
+  it('but a body behind a slit, or behind two walls that hide it together, is drawn in every picture', () => {
+    const body = (level: LevelFaces[]) => {
+      const cull = new BodyCull();
+      const { scene, drawn } = match(level, cull);
+      const root = new TransformNode('bot', scene);
+      const skin = CreateBox('skin', { size: 1 }, scene);
+      skin.skeleton = new Skeleton('bones', 'bones', scene);
+      skin.parent = root;
+      skin.alwaysSelectAsActiveMesh = true;
+      cull.place(root, 0, 0, 14, { top: 1.8, bottom: 0, reach: 0.9 });
+      return Array.from({ length: 2 * HOLD }, () => drawn().length);
+    };
+    const always = Array.from({ length: 2 * HOLD }, () => 1);
+    expect(body([wall(10, [[-6, -3, 0, 3], [0, -3, 6, 3]])])).toEqual(always.map(() => 0));
+    // (4 mm wide, a tenth of a point of the depth picture.)
+    expect(body([wall(10, [[-6, -3, 0, 3], [0.004, -3, 6, 3]])])).toEqual(always);
+    expect(body([wall(10, [[-6, -3, 0.1, 3]]), wall(11, [[-0.1, -3, 6, 3]])])).toEqual(always);
+  });
+
+  it('one wall hides a box alone exactly when every line to it goes through the wall', () => {
+    let seed = 7;
+    const rnd = (a: number, b: number) => a + (b - a) * ((seed = (seed * 48271) % 2147483647) / 2147483647);
+    const found = [0, 0];
+    for (let round = 0; round < 60; round++) {
+      // A wall with a window somewhere in it.
+      const [wx, wy, ww, wh] = [rnd(-3, 2), rnd(-1.5, 1), rnd(0.02, 1.5), rnd(0.02, 1.5)];
+      const rects: [number, number, number, number][] = [[-5, -3, wx, 3], [wx + ww, -3, 5, 3], [wx, -3, wx + ww, wy], [wx, wy + wh, wx + ww, 3]];
+      // (12 m along x: the wall lies in one square of the map, else it would be cut in two there.)
+      const v = viewer(new Vector3(12, 0, 0));
+      const hide = picture([wall(8, rects.map(([x0, y0, x1, y1]) => [x0 + 12, y0, x1 + 12, y1]))]);
+      hide.look(v.transform());
+      const open = (x: number, y: number) => Math.abs(x) > 5 || Math.abs(y) > 3 || (x > wx && x < wx + ww && y > wy && y < wy + wh);
+      for (let n = 0; n < 40; n++) {
+        const [x, y, z, h] = [rnd(-9, 9), rnd(-4, 4), rnd(9, 20), rnd(0.1, 0.9)];
+        const b = box(x + 12, y, z, h);
+        // Lines through a fine net over the room its outline fills on the wall.
+        const at = (k: number) => [(x + (k & 1 ? h : -h)) * (8 / (z + (k & 4 ? h : -h))), (y + (k & 2 ? h : -h)) * (8 / (z + (k & 4 ? h : -h)))] as const;
+        const c = [0, 1, 2, 3, 4, 5, 6, 7].map(at);
+        const [x0, x1, y0, y1] = [Math.min(...c.map((q) => q[0])), Math.max(...c.map((q) => q[0])), Math.min(...c.map((q) => q[1])), Math.max(...c.map((q) => q[1]))];
+        let shows = false;
+        for (let i = 0; i <= 60 && !shows; i++) for (let j = 0; j <= 60 && !shows; j++) shows = open(x0 + ((x1 - x0) * i) / 60, y0 + ((y1 - y0) * j) / 60);
+        const hidden = hide.covering(b) !== null;
+        if (hidden) expect(shows, `round ${round}, box ${n}`).toBe(false);
+        found[hidden ? 1 : 0]!++;
+        // (The net can miss a window's thin edge, so only the clear cases the other way.)
+        if (!shows && !hidden) found.push(1);
+      }
+    }
+    expect(found[1]).toBeGreaterThan(300);
+    expect(found.length - 2).toBeLessThan(15);
   });
 
   it('many boxes are asked as a few that hold them all', () => {

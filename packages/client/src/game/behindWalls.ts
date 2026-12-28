@@ -622,4 +622,61 @@ export class BehindWalls {
     }
     return BEHIND;
   }
+
+  /**
+   * A wall that hides the whole box on its own (`last`: the one that did a moment ago, asked first), or null. Not by points but
+   * worked out: the box's outline, seen from the camera, falls onto filled fields of that wall alone, so no slit, however
+   * narrow, can show any of it. For whoever must never come late: a player.
+   */
+  covering(b: ArrayLike<number>, i = 0, last: FlatPiece | null = null): FlatPiece | null {
+    if (last && this.covers(last, b, i)) return last;
+    for (const k of this.order) {
+      const p = this.picked[k]!;
+      if (p !== last && this.covers(p, b, i)) return p;
+    }
+    return null;
+  }
+
+  private covers(p: FlatPiece, b: ArrayLike<number>, i: number): boolean {
+    const w = p.as.length - 1;
+    const h = p.bs.length - 1;
+    if (w < 1 || h < 1) return false;
+    const { eye, m, near } = this;
+    const { nx, ny, nz, d, a, b: up, as, bs, on, col, row } = p;
+    const ex = eye[0]!;
+    const ey = eye[1]!;
+    const ez = eye[2]!;
+    const before = nx * ex + ny * ey + nz * ez - d;
+    if (before < 0.01) return false;
+    const ea = a[0] * ex + a[1] * ey + a[2] * ez;
+    const eb = up[0] * ex + up[1] * ey + up[2] * ez;
+    let a0 = Infinity;
+    let a1 = -Infinity;
+    let b0 = Infinity;
+    let b1 = -Infinity;
+    for (let c = 0; c < 8; c++) {
+      const x = b[i + (c & 1 ? 3 : 0)]!;
+      const y = b[i + (c & 2 ? 4 : 1)]!;
+      const z = b[i + (c & 4 ? 5 : 2)]!;
+      const behind = d - (nx * x + ny * y + nz * z);
+      if (behind <= 0) return false;
+      // Where the line from the eye to this corner goes through the wall: so far along it.
+      const t = before / (before + behind);
+      // (Not where the camera's near plane cuts the wall away.)
+      if ((x * m[3]! + y * m[7]! + z * m[11]! + m[15]!) * t < near) return false;
+      const pa = ea + (a[0] * x + a[1] * y + a[2] * z - ea) * t;
+      const pb = eb + (up[0] * x + up[1] * y + up[2] * z - eb) * t;
+      if (pa < a0) a0 = pa;
+      if (pa > a1) a1 = pa;
+      if (pb < b0) b0 = pb;
+      if (pb > b1) b1 = pb;
+      if (a0 < as[0]! || a1 > as[w]! || b0 < bs[0]! || b1 > bs[h]!) return false;
+    }
+    let c0 = col[((a0 - as[0]!) / STEP) | 0]!;
+    while (c0 + 1 < w && as[c0 + 1]! <= a0) c0++;
+    let r0 = row[((b0 - bs[0]!) / STEP) | 0]!;
+    while (r0 + 1 < h && bs[r0 + 1]! <= b0) r0++;
+    for (let r = r0; r < h && bs[r]! < b1; r++) for (let c = c0; c < w && as[c]! < a1; c++) if (!on[r * w + c]) return false;
+    return true;
+  }
 }
