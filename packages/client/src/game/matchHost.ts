@@ -50,7 +50,7 @@ import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
 import type { StartStage } from './startProgress.ts';
-import type { BotDebugFrame, FortsMode, KothMode, ModeLogic, PrebuiltNav } from '@tiletrigger/shared/match';
+import type { BotDebugFrame, FortsMode, KothMode, LastManMode, ModeLogic, PrebuiltNav } from '@tiletrigger/shared/match';
 
 /** How often (ticks) the bot debug view gets a frame while on: four a second. */
 const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
@@ -1275,11 +1275,12 @@ export class MatchHost {
     const slots = match.combatants().map((c) => c.slot);
     // A mode's own state, in play (Zombies' and Horde's best wave between matches too).
     const playing = match.phase === 'playing';
-    const mode = playing ? (match.mode as (ModeLogic & Partial<Pick<KothMode, 'khState'> & Pick<FortsMode, 'fwState'>>) | null) : null;
+    const mode = playing ? (match.mode as (ModeLogic & Partial<Pick<KothMode, 'khState'> & Pick<FortsMode, 'fwState'> & Pick<LastManMode, 'lsState'>>) | null) : null;
     const zo = match.zombies?.zoState();
     const kh = mode?.khState?.();
     const fw = mode?.fwState?.();
     const rn = mode?.roundToPlay?.();
+    const ls = mode?.lsState?.((slot) => slots.indexOf(slot));
     // What it counts down itself is the clock in an untimed match, so the checkpoint's age can be told (`c`).
     const own = playing ? (zo?.[3] ?? kh?.[1] ?? fw?.s) : undefined;
     const timeLeft = match.timeLeftSeconds() || own || 0;
@@ -1303,6 +1304,7 @@ export class MatchHost {
       ...(zo ? { zo } : {}),
       ...(kh ? { kh } : {}),
       ...(rn ? { rn } : {}),
+      ...(ls ? { ls } : {}),
       ...(fw ? { fw } : {}),
       ...(lf.length ? { lf } : {}),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),

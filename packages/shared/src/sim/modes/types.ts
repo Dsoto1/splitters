@@ -18,7 +18,7 @@ import type { SpawnSpot } from '../spawns.ts';
  */
 export interface ModeHost {
   readonly tick: number;
-  /** The match's teams (team modes always have at least two). */
+  /** The match's teams (team modes always have at least two; none in Last Man Standing). */
   readonly teams: readonly Faction[];
   readonly rules: MatchRules;
   readonly map: MapDocument;
@@ -28,6 +28,8 @@ export interface ModeHost {
   emit(ev: GameEvent): void;
   /** End the round now: the top team score wins, or `winner` (a team ID; null: a draw) when given; `why`: a tie-break decided it. */
   endRound(winner?: string | null, why?: RoundWinWhy): void;
+  /** Without teams (Last Man Standing): end the match now, won by the player in this slot (null: a draw). */
+  endFor?(slot: number | null): void;
   /** A team's score reached the match's limit: the round ends at the end of this tick, on the scores then (Match.scoreLimitReached). */
   scoreLimitReached(): void;
   /** Hurt a player for the mode (Breakthrough: a defender left behind the line), with no attacker; `cause` names it in the kill feed. */
@@ -125,7 +127,7 @@ export interface ModeLogic {
   restoreScores?(scores: ReadonlyMap<string, number>, round?: number): void;
   /**
    * Coming into the match while it plays gives `team` nobody more to fight with now (Match.comeIn): a round mode's round
-   * in play, Breakthrough's attackers on an empty pool. Absent: joining is always open.
+   * in play, Breakthrough's attackers on an empty pool. Without teams `team` is ''. Absent: joining is always open.
    */
   livesFixed?(team: string): boolean;
   /** Someone sits out until the mode brings them in (Breakthrough: behind the others who fell on the empty pool). */

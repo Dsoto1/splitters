@@ -122,6 +122,7 @@ import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_P
 import { FortsMode } from './modes/forts.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
 import { KothMode, onHill } from './modes/koth.ts';
+import { LastManMode } from './modes/lastMan.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
@@ -1436,18 +1437,19 @@ export class Match {
       fire: (event, target, instigator) => this.scenario.fire(event, target, instigator),
       random: () => this.rng(),
     });
-    this.mode = this.teams
+    this.mode = this.teams || rules.mode === 'core.lastman'
       ? createMode(rules.mode, {
           get tick() {
             return match.tick;
           },
-          teams: this.teams,
+          teams: this.teams ?? [],
           rules,
           map,
           killY: this.killY,
           combatants: () => this.combatants(),
           emit: (ev) => this.pendingEvents.push(ev),
           endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
+          endFor: (slot) => this.endRound(slot),
           scoreLimitReached: () => this.scoreLimitReached(),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
           newRound: () => this.powerBack(),
@@ -2597,7 +2599,12 @@ export class Match {
     if (this.phase !== 'playing') return null;
     if (this.zombies) return this.zombies.fought;
     const m = this.mode;
-    return m?.roundToPlay && this.teams?.some((t) => m.livesFixed?.(t.id)) ? m.roundToPlay() : null;
+    return m?.roundToPlay && (this.teams ? this.teams.some((t) => m.livesFixed?.(t.id)) : this.livesFixed(null)) ? m.roundToPlay() : null;
+  }
+
+  /** Whether coming in now gives `side` no life (ModeLogic.livesFixed); a player without a side only where the match has no teams. */
+  private livesFixed(side: string | null | undefined): boolean {
+    return (!!side || !this.teams) && !!this.mode?.livesFixed?.(side ?? '');
   }
 
   /**
@@ -2618,7 +2625,7 @@ export class Match {
         this.wantPlace.set(c.slot, { tick: this.tick, after: 0, from });
         return this.sitOut(c);
       }
-    } else if (c.faction && this.mode?.livesFixed?.(c.faction) && (this.mode.roundToPlay ? this.combatants().some((o) => o !== c && o.faction === c.faction) : !left?.due)) {
+    } else if (this.mode && this.livesFixed(c.faction) && (this.mode.roundToPlay ? this.combatants().some((o) => o !== c && o.faction === c.faction) : !left?.due)) {
       // (With nobody else on their side a round mode's round starts anew; Breakthrough's empty pool stays empty.)
       // (Breakthrough's empty pool: whoever is back has a place someone standing gives up too, but no sooner than after a death.)
       const after = left && sitting === null ? this.rules.respawnDelayTicks : 0;
@@ -2654,7 +2661,7 @@ export class Match {
       const v = this.vacated.get(side ?? '');
       return this.combatants().some((o) => o.kind === 'bot' && !o.away) || (v?.bot && v.tick === this.tick) ? 'up' : undefined;
     }
-    return !!side && !!this.mode?.livesFixed?.(side) && !(left.due && !this.mode.roundToPlay) ? 'down' : undefined;
+    return this.livesFixed(side) && !(left.due && !this.mode!.roundToPlay) ? 'down' : undefined;
   }
 
   /** Which bots make room first for `c`, just back in the match (roomFrom); for someone with a life of their own one that is out, too. */
@@ -9213,7 +9220,8 @@ export class Match {
       if (scorer && r.swap && scorer.alive) this.swapLook(scorer, r.swap);
       for (const b of [victim, scorer]) if (b?.kind === 'bot' && !b.alive) this.roulette.botChoose(b, this.botBodyStyle(b));
     }
-    if (!credited || credited.npc || this.rules.scoreLimit <= 0) return;
+    // (Last Man Standing counts rounds won, not kills: its mode ends the match.)
+    if (!credited || credited.npc || this.rules.scoreLimit <= 0 || (this.mode && !this.teams)) return;
     const score = this.teams && credited.faction ? (this.teamScores().get(credited.faction) ?? 0) : credited.kills;
     if (score >= this.rules.scoreLimit) this.scoreLimitReached();
   }
@@ -10026,7 +10034,7 @@ export class Match {
    * The wave or the hill as the checkpoint has it (`zo`, `kh`), and how old it is (seconds), used the same way; `forts`:
    * Fort Wars is back as it was already (BotFiller.restore), so resume() leaves the mode as it is.
    */
-  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh'> & { age: number; forts?: boolean }) | null = null;
+  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh' | 'ls'> & { age: number; forts?: boolean; places?: ReadonlyMap<number, number> }) | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -10267,6 +10275,7 @@ export class Match {
       // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`; the hill, `kh`), back after the reset.
       if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
       if (this.handedState?.kh && this.mode instanceof KothMode) this.mode.restoreKhState(this.handedState.kh, this.handedState.age);
+      if (this.handedState?.ls && this.mode instanceof LastManMode) this.mode.restoreLsState(this.handedState.ls, this.handedState.age, this.handedState.places ?? new Map());
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
       if (ot) this.mode!.resumeOvertime!(timeLeft);
@@ -11564,7 +11573,7 @@ export class BotFiller {
       return c && this.match.slots[c.slot] === c ? [c.slot] : [];
     };
     this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
-    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age, ...(forts ? { forts } : {}) };
+    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), ...(cp.ls ? { ls: cp.ls, places: new Map([...placed.keys()].flatMap((i) => slotOf(i).map((slot): [number, number] => [i, slot]))) } : {}), age, ...(forts ? { forts } : {}) };
     this.match.handedRound = cp.rn ?? null;
     return mine;
   }

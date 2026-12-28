@@ -237,6 +237,11 @@ export interface MatchCheckpoint {
    */
   rn?: number;
   /**
+   * Last Man Standing, in play: its round (LastManMode.lsState), so whoever is out stays out. (A page that doesn't know
+   * the mode reads none of the checkpoint.)
+   */
+  ls?: LastManCheckpoint;
+  /**
    * Fort Wars, in play: the phase, the cycle and the forts (FortsMode.fwState). Older successors ignore it and start with
    * the first cycle's build phase and no forts: CHECKPOINT_READS 5.
    */
@@ -246,6 +251,25 @@ export interface MatchCheckpoint {
    * successors ignore it and take them for newcomers: CHECKPOINT_READS 5.
    */
   lf?: CheckpointLeaver[];
+}
+
+/** Last Man Standing's round: which one (the next, between two), the seconds it has run, each player's kills in it and who is out, by place in `players`. */
+export interface LastManCheckpoint {
+  r: number;
+  t: number;
+  k?: [number, number][];
+  o?: number[];
+}
+
+function parseLastMan(v: unknown, players: number): LastManCheckpoint | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const o = v as Record<string, unknown>;
+  const r = whole(o.r, 100_000);
+  const t = whole(o.t, 3600);
+  if (!r || t === null) return null;
+  const k = (Array.isArray(o.k) ? o.k.slice(0, players) : []).flatMap((e): [number, number][] => (Array.isArray(e) && whole(e[0], players - 1) !== null && whole(e[1], 10_000) !== null ? [[e[0], e[1]]] : []));
+  const out = parsePlaces(o.o, players);
+  return { r, t, ...(k.length ? { k } : {}), ...(out ? { o: out } : {}) };
 }
 
 /** How old a checkpoint is (seconds) as its match is restored, from what the page took off `timeLeft`; 0 where it doesn't say. */
@@ -616,6 +640,8 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   if (kh && kh[0] < kh[2]) cp.kh = kh;
   const rn = whole(o.rn, 100_000);
   if (rn) cp.rn = rn;
+  const ls = parseLastMan(o.ls, cp.players.length);
+  if (ls) cp.ls = ls;
   const fw = parseForts(o.fw);
   if (fw) cp.fw = fw;
   const lf = parseLeavers(o.lf);
