@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
@@ -12,6 +12,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { InternalTexture, InternalTextureSource } from '@babylonjs/core/Materials/Textures/internalTexture';
 import { PrepareDefinesForLight } from '@babylonjs/core/Materials/materialHelper.functions';
 import { Atmosphere } from '../src/game/atmosphere.ts';
+import { ShadowCache } from '../src/game/shadowCache.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -233,6 +234,33 @@ describe('split screen at High: each seat its own cascades', () => {
     scene.render();
     (kept as unknown as { _currentLayer: number })._currentLayer = 2;
     expect(kept.customAllowRendering(block.subMeshes[0]!)).toBe(true);
+  });
+
+  it("what a kept square takes in is drawn into it whether or not this picture sees its shadow: the square stays while the view turns", async () => {
+    // (No depth to copy in a NullEngine: a stand-in for the cache, whose squares all start from their kept depth.)
+    let takes = false;
+    const cache = { isStatic: () => false, drawsStatic: () => false, takesIn: () => takes, invalidate() {}, dispose() {} };
+    const attach = vi.spyOn(ShadowCache, 'attach').mockReturnValue(cache as unknown as ShadowCache);
+    const { scene, sun } = high();
+    attach.mockRestore();
+    const map = sun.getShadowGenerator() as CascadedShadowGenerator;
+    // Dropped 20 m behind the camera, which looks along +z.
+    const dropped = CreateBox('dropped', { size: 1 }, scene);
+    dropped.position.set(0, 0.5, -20);
+    map.getShadowMap()!.renderList!.push(dropped);
+    await new Promise((r) => setTimeout(r, 0));
+    scene.render();
+    scene.render();
+    const drawnIn = () => [0, 1, 2].filter((layer) => {
+      (map as unknown as { _currentLayer: number })._currentLayer = layer;
+      return map.customAllowRendering(dropped.subMeshes[0]!);
+    });
+    const onTop = drawnIn();
+    takes = true;
+    const taken = drawnIn();
+    expect(onTop).toEqual([]);
+    // (The far square reaches that far back; the middle one, fitted to the view here, doesn't.)
+    expect(taken).toEqual([2]);
   });
 
   it("the seat's map keeps the low levels of instanced props: they stand for copies, parked under the map as their source is", () => {

@@ -155,3 +155,20 @@ spikes.mjs names what ran in each effects span over 8 ms, gatherlog.mjs what eac
 - `markindex`: the list of what a mark may lie on is made again over 30 pictures (0.04 ms a picture) instead of whole within a mark (up to 30 ms).
 - The embers' heat: sums that come to nothing left out; the same to the last bit.
 - Flows blastview, physicsfx, flashing green on the commit before the ammo boxes.
+- The same three flows green on af933ec5e itself.
+
+### Effects in the walk over the scene's meshes: looked at, not built (16:07 UTC 28 Dec)
+walked.mjs: of 3,817 meshes in the scene 676 are handed to the walk in the mean picture of a fight, 38 of them off (nearly all pickup batches), 310 drawn. Pooled effects not in use are not among them: `meshSelection.ts` leaves out what is switched off. About 90 are effects in use: marks 27, blood drops 22, chips 18, smoke and dust 24.
+
+walkcost.mjs: each family left out of the walk in turns of 40 pictures, one page load, two fights of 150 s, software. The walk takes 2.5 to 3.3 ms.
+
+| Left out | How many | Saves, fight 1 | fight 2 |
+|---|---|---|---|
+| nothing (control) | 0 | 0.17 ms | 0.00 |
+| blood drops and chips | 12 | -0.05 | -0.09 |
+| smoke and dust | 9 to 16 | 0.01 | 0.36 |
+| marks | 13 to 20 | 0.15 | -0.24 |
+| far bodies (`_lod`) | 44 to 46 | 0.01 | -0.18 |
+| pickup batches | 43 to 48 | 0.29 | 0.19 |
+
+The control shows what a difference is worth here: some 0.2 ms either way. None of the effects stands clear of it in both fights. Only the pickup batches lean the same way twice, by little more than the control.

@@ -19,6 +19,7 @@ import { markWholeSceneDepth } from './sceneDepth.ts';
 import { perfOn } from './perfSwitches.ts';
 import { mistClearPools } from './mistClear.ts';
 import { copiesOf } from './sideCopies.ts';
+import { registerShafts, sunReach } from './shaftReach.ts';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 
 /**
@@ -434,6 +435,10 @@ export class SkyEffects {
     mat.emissiveColor = Color3.FromHexString(sky.light.sunColor);
     disc.material = mat;
     this.discMat = mat;
+    // Its walk towards the sun only where it can find light (shaftReach.ts).
+    const engine = this.scene.getEngine();
+    const reached = perfOn('shaftreach') && !engine.isWebGPU && (engine as { webGLVersion?: number }).webGLVersion !== 1;
+    registerShafts('sunRays', reached);
     const rays = new VolumetricLightScatteringPostProcess('sunRays', { postProcessRatio: 1, passRatio: 0.5 }, this.camera, disc, 64, Texture.BILINEAR_SAMPLINGMODE, this.scene.getEngine(), false, this.scene);
     rays.exposure = 0.2;
     rays.decay = 0.965;
@@ -505,6 +510,13 @@ export class SkyEffects {
       }
       inView = sunInView(camera, toSun);
     });
+    if (reached) {
+      const reach = { x: 0, y: 0 };
+      rays.onApplyObservable.add((effect) => {
+        sunReach(camera, toSun, Math.asin(SUN_DIAMETER / 2 / SUN_DISTANCE), pass.getSize().height, reach);
+        effect.setFloat2('sunReach', reach.x, reach.y);
+      });
+    }
     this.rays = rays;
     this.warmShafts = (on) => {
       warmAll = on;

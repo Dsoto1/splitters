@@ -24,6 +24,8 @@ export function dropPointCaches(meshes: Iterable<AbstractMesh>): number {
 let quiet = 0;
 /** Skinned meshes' bounds left for the caller (withoutBounds). */
 let unmeasured = 0;
+/** Still copies take their original's bounds (withSourceBounds). */
+let asSource = 0;
 let patched = false;
 
 /**
@@ -53,6 +55,32 @@ export function withoutBounds<T>(fn: () => T): T {
   }
 }
 
+/**
+ * Run `fn` (copying a model) with each still mesh it clones taking its original's bounds, which are the same numbers: a
+ * clone shares the geometry. Babylon reads every point again (a gun or vehicle has up to 87,000), in the one picture the
+ * copy is made in. A mesh with a skeleton or morphs, or in several parts with bounds of their own, is measured as before.
+ */
+export function withSourceBounds<T>(fn: () => T): T {
+  patch();
+  asSource++;
+  try {
+    return fn();
+  } finally {
+    asSource--;
+  }
+}
+
+function takeSourceBounds(mesh: AbstractMesh): boolean {
+  if (!(mesh instanceof Mesh) || mesh.skeleton || mesh.morphTargetManager || mesh.bakedVertexAnimationManager) return false;
+  const source = mesh.source;
+  if (!source || source.skeleton || !mesh.geometry || source.geometry !== mesh.geometry || !source.hasBoundingInfo) return false;
+  if (mesh.subMeshes?.length !== 1 || !mesh.subMeshes[0]!.IsGlobal) return false;
+  const { minimum, maximum } = source.getBoundingInfo();
+  // (Clones: a mesh's bounds are changed in place.)
+  (mesh as unknown as { _refreshBoundingInfoDirect(extend: object): void })._refreshBoundingInfoDirect({ minimum: minimum.clone(), maximum: maximum.clone() });
+  return true;
+}
+
 function patch(): void {
   if (!patched) {
     patched = true;
@@ -63,6 +91,7 @@ function patch(): void {
       const refresh = proto.refreshBoundingInfo;
       proto.refreshBoundingInfo = function (this: AbstractMesh, a: boolean | object = false, b = false): AbstractMesh {
         if (unmeasured && a === true && this.skeleton) return this;
+        if (asSource && a === true && takeSourceBounds(this)) return this;
         if (quiet && typeof a !== 'object') {
           if (a === true && reuseSkinnedBounds(this, b)) return this;
           return refresh.call(this, { applySkeleton: a, applyMorph: b, updatePositionsArray: false });

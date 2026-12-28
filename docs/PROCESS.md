@@ -200,7 +200,8 @@ So (owner, "recs"):
 2. **The lanes take turns with the lock**: one lane's train, then the other's.
 3. **Merged before the turn.** Before its turn a lane merges `origin/main` into each of its branches and runs
    `pnpm prepush` (and may trial-merge them onto the running train's candidate, which is about to be main), so its train
-   never stops on a conflict.
+   never stops on a conflict. After a version was cut meanwhile, the branch's own changelog lines may have slid into the
+   finished section: the prepush refuses that and names the line (`releasedNotesRefusal`, 2026-12-28).
 4. **The fast lane.** A branch whose green check commit already holds the latest main lands in minutes: the train's code
    equals the green commit, so CI skips it (lane B's split-screen fix landed this way in 9 minutes). Use it when one
    branch is ready alone; batch the rest into one train.

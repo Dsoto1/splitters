@@ -128,6 +128,10 @@
  * `wholepaths`: a kind of path there is little of is cut by squares like the others (pathMeshes.ts).
  * `onewood`: the forest round the map and the trees past it are drawn apart from the map's own, by squares
  * (environment/environmentVisuals.ts).
+ * `bodywalls`: a camera draws the players one wall of the level hides whole, too (game/oneWall.ts).
+ * `corpsecull`: every camera draws every fallen body on the map, in view or not (game/fallenBodies.ts); `sheepbounds`: and every sheep grenade, thrown or a pickup.
+ * `flagparts`: a flag and its stand are a draw for each of their six parts (game/partColors.ts).
+ * `shotshadows`: rockets and grenades cast a shadow wherever they are, not near you alone (game/shadowFlags.ts castAsShot).
  * `frontshadows`: the fronts of a map's buildings (window frames, cornices) cast into the shadow map anew in every picture, instead
  * of with the level (cityVisuals.ts).
  * What lies about, and windows (docs/perf/2026-12-28-lying-about) add `pickuplod`: a pickup far off drawn at its model's full detail, as
@@ -136,14 +140,29 @@
  * every picture, instead of kept with the still casters, by squares (glassVisuals.ts).
  * Plants as light as the ground they stand on (docs/LOOK.md, "The light on trees") adds `plantlight`: off, trees and grass take
  * a third of the light a wall does, as the engine gives it to physical materials (environment/envMaterials.ts PLANT_LIGHT).
+ * The kept shadows' redraws (docs/perf/2026-12-28-shadow-redraws) add `proxyjoin`: the merged shadow squares by winding and one set
+ * for every burst of meshes that came in while the map loaded, so a square was drawn several times over.
+ * `shadowadd`: a thing that came to rest (a door, a dropped gun) had each square it lies in drawn anew with everything that
+ * stands there; the kept depth takes it in alone now, as it is drawn on top.
+ * High's corner shading (docs/perf/2026-12-28-ao-half) adds `aohalf`: denoised at the picture's full size, instead of at half size and
+ * laid over by depth (halfShading.ts).
+ * The sun's shafts (docs/perf/2026-12-28-shafts) add `shaftreach`: 64 reads for every pixel of every picture, also where none can find
+ * light, instead of only where the sun's disc is within reach (shaftReach.ts).
  * Long pictures outside the drawing (docs/perf/2026-12-28-stj-peaks) add `skinbounds`: off, every copy of a thrown animal's model
  * (the Exploding Sheep) reads and skins all its vertices twice for its bounds, as before (content/pointCache.ts measureSkinned).
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
  * The heat haze's pass put on and taken off without every material asked again adds `quietpass` (quietPass.ts).
+ * `markmovers`: scorches and blood are laid on vehicles, rounds in flight and flying chunks too (splatPlace.ts noMarks).
+ * `markindex`: the list of what a mark could lie on is made again whole within the next mark, not over the frames before (splatDecals.ts remake).
+ * A gun's pictures decoded beside the page in play add `picbeside`: off, Chrome decodes them on the page as they are uploaded (lateUploads.ts).
  * Players never set it; everything is on by default.
  * `sharpread`: off, a character's whole file is read into the page for every sharp map taken out of it.
+ * What lasts (docs/perf/2026-12-28-stj-lasting) adds `bodyspare`: off, a full body pool drops its longest-kept body, a look's only one too (game/bodyPool.ts) and
+ * the pool is 32 on a computer too;
+ * `copybounds`: off, every copy of a still model is measured point by point (content/pointCache.ts withSourceBounds), and
+ * `shotshapes`: off, every shot's shapes are computed anew (game/arsenalVisuals.ts keptShape).
  */
-export type PerfSwitch = 'pickupview' | 'barshadows' | 'pickuplod' | 'frontshadows' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight' | 'quietpass' | 'markbox' | 'gridsahead' | 'handsahead' | 'scorchlater' | 'firelights' | 'markcut' | 'seasky' | 'handframes' | 'gllean' | 'markrest' | 'gradeonce' | 'skinbounds' | 'sharpread';
+export type PerfSwitch = 'markone' | 'markmovers' | 'markindex' | 'bodyspare' | 'copybounds' | 'shotshapes' | 'picbeside' | 'shotshadows' | 'flagparts' | 'sheepbounds' | 'corpsecull' | 'seasky' | 'handframes' | 'gllean' | 'markrest' | 'gradeonce' | 'skinbounds' | 'sharpread' | 'bodywalls' | 'shaftreach' | 'aohalf' | 'shadowadd' | 'proxyjoin' | 'pickupview' | 'barshadows' | 'pickuplod' | 'frontshadows' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight' | 'quietpass' | 'markbox' | 'gridsahead' | 'handsahead' | 'scorchlater' | 'firelights' | 'markcut';
 
 let off: Set<string> | null = null;
 
