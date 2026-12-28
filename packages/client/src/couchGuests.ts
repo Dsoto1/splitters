@@ -24,11 +24,11 @@ export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[] 
   { id: 'p1', name: "Player 1's picks" },
 ];
 
-/** A guest's own picks per gun, checked (weapon id → optic kind, at most 64), or null when there are none. */
+/** A guest's own picks per gun, checked (weapon id → optic kind, the newest 64), or null when there are none. */
 export function gunPicks(raw: unknown): Record<string, string> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(-64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
   return Object.keys(out).length ? out : null;
 }
 
