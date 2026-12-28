@@ -595,9 +595,10 @@
       "id": "kit.sign.honours",
       "displayName": "Honours Board",
       "category": "Decor",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 7: plaques and portraits in DeVarne's corridors): a portrait in a gilt frame (a dark oil of a head-and-shoulders shape: no face, nobody real) between two cast bronze plaques with raised borders and lines of relief standing for lettering (no words), 2.4 m across; its back on -z. Collides as nothing."
+        "1": "First version (St. Jasper's step 7: plaques and portraits in DeVarne's corridors): a portrait in a gilt frame (a dark oil of a head-and-shoulders shape: no face, nobody real) between two cast bronze plaques with raised borders and lines of relief standing for lettering (no words), 2.4 m across; its back on -z. Collides as nothing.",
+        "2": "The bronze plaques shine: a bright and a dark rim and a band of light across, without wood grain (kit/polish.mjs). Same size and collision."
       },
       "size": [
         2.4,

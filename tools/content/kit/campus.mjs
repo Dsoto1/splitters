@@ -18,6 +18,7 @@ import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
 import { clockFaceMesh } from './school.mjs';
 import { castPlate, classPhoto, letters, rollOfNames } from './keepsakes.mjs';
+import { cup, polishedPlate } from './polish.mjs';
 import { face, stencil, stencilWidth } from './wear.mjs';
 
 const TAU = Math.PI * 2;
@@ -1387,7 +1388,14 @@ export function trophyCaseMesh(seed, size, g, look, level) {
   box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, ['ny', 'py']);
   box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, ['ny', 'py']);
   const shelves = [baseH, baseH + (h - baseH - 0.12) * 0.36, baseH + (h - baseH - 0.12) * 0.68];
-  for (const y of shelves.slice(1)) box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []);
+  // (What isn't wood reads no grain of the case's: the glass shelves, and the metal, which is painted as polished: kit/polish.mjs.)
+  const smooth = [];
+  const bright = (draw) => {
+    const from = m.P.length / 3;
+    draw();
+    smooth.push([from, m.P.length / 3]);
+  };
+  for (const y of shelves.slice(1)) bright(() => box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []));
   // The front: a frame and glazing bars.
   // (A little inside the sides' own faces: in one plane with them it would flicker.)
   const [fz, fx] = [Z - 0.024, X - 0.034];
@@ -1402,20 +1410,14 @@ export function trophyCaseMesh(seed, size, g, look, level) {
       if ((k + si) % 4 === 3) {
         // A shield on a stand: a small plaque leaning on the lining.
         box(m, [x - 0.12, y, -Z + 0.06], [x + 0.12, y + 0.3, -Z + 0.09], tone, []);
-        box(m, [x - 0.08, y + 0.06, -Z + 0.09], [x + 0.08, y + 0.24, -Z + 0.095], col, []);
+        bright(() => polishedPlate(m, x - 0.08, y + 0.06, x + 0.08, y + 0.24, -Z + 0.095, col, { sheen: level === 0 }));
         continue;
       }
       if (g.season && level === 0 && si === 1 && k < 2) continue;
       const s = 0.7 + r.next() * 0.6;
-      if (g.season && level === 0) box(m, [x - 0.05, y, -Z + 0.31], [x + 0.05, y + 0.035, -Z + 0.318], hex('#a9863f'), ['ny', 'nz']);
-      const c = new Mesh();
-      lathe(c, [[0.07 * s, 0], [0.06 * s, 0.04 * s], [0.02 * s, 0.06 * s], [0.018 * s, 0.14 * s], [0.06 * s, 0.17 * s], [0.09 * s, 0.26 * s], [0.085 * s, 0.27 * s]], level === 0 ? 8 : 5, () => col);
-      for (let i = 0; i < c.P.length; i += 3) {
-        c.P[i] += x;
-        c.P[i + 1] += y;
-        c.P[i + 2] += -Z + 0.22;
-      }
-      append(m, c);
+      if (g.season && level === 0) bright(() => polishedPlate(m, x - 0.05, y, x + 0.05, y + 0.035, -Z + 0.318, hex('#a9863f'), { rim: 0.004, sheen: false }));
+      // (One looks down into those on the lower shelves.)
+      bright(() => cup(m, [x, y, -Z + 0.22], s, col, { mouth: level === 0 && si < 2, plain: level > 0 }));
     }
   }
   if (g.season) {
@@ -1430,26 +1432,26 @@ export function trophyCaseMesh(seed, size, g, look, level) {
     quadN(m, [0.1, py0, z + 0.001], [0.15, py0 + 0.005, z + 0.001], [0.15, py1 - 0.005, z + 0.001], [0.1, py1, z + 0.001], [0, 0, 1], hex('#e6dcc2'));
     // (Under the top rail, behind the front's own depth.)
     const [ny, nz] = [h - 0.195, Z - 0.045];
-    quadN(m, [px - 0.32, ny, nz], [px + 0.32, ny, nz], [px + 0.32, ny + 0.075, nz], [px - 0.32, ny + 0.075, nz], [0, 0, 1], hex('#a9863f'));
+    polishedPlate(m, px - 0.32, ny, px + 0.32, ny + 0.075, nz, hex('#a9863f'), { rim: 0.008, sheen: false });
     if (level === 0) letters(m, 'ACADEMY TROPHIES', px, ny + 0.018, nz + 0.002, 0.04, hex('#2b1d12'), { centre: true });
-    // (No grain of the case's wood on paper, felt and brass.)
-    plainCanvas(m, [from, m.P.length / 3]);
+    // (Nor paper, felt and brass.)
+    smooth.push([from, m.P.length / 3]);
   }
-  return m;
+  return plainCanvas(m, ...smooth);
 }
 
 // ---------------------------------------------------------------- the honours board
 
 /**
- * A mesh whose corners `from` to `to` are painted canvas: they all read (nearly) one spot of the family's detail picture, so
+ * A mesh whose corners in `parts` (each from, to) are painted canvas or metal: they all read (nearly) one spot of the family's detail picture, so
  * no wood grain runs over a painted face; every other corner reads it where it lies, as always (kit/glb.mjs).
  */
-function plainCanvas(m, [from, to]) {
+function plainCanvas(m, ...parts) {
   m.detail = [];
   for (let v = 0; v < m.P.length / 3; v++) {
     const [x, y, z] = [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]];
     const uv = detailCoords(x, y, z, [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]);
-    m.detail.push(...(v >= from && v < to ? uv.map((c) => c * 0.02) : uv));
+    m.detail.push(...(parts.some(([from, to]) => v >= from && v < to) ? uv.map((c) => c * 0.02) : uv));
   }
   return m;
 }
@@ -1524,11 +1526,14 @@ export function honoursMesh(seed, size, g, look, level) {
   // The plaques either side.
   const qw = g.plaque?.[0] ?? 0.5;
   const qh = g.plaque?.[1] ?? 0.7;
+  const cast = [];
   for (const s of [-1, 1]) {
     const qx = s * (pw / 2 + 0.15 + qw / 2);
     if (Math.abs(qx) + qw / 2 > w / 2 + 1e-6) continue;
     const qy = py + (ph - qh) / 2;
-    box(m, [qx - qw / 2, qy, back], [qx + qw / 2, qy + qh, back + d * 0.6], bronze, ['nz']);
+    const from = m.P.length / 3;
+    box(m, [qx - qw / 2, qy, back], [qx + qw / 2, qy + qh, back + d * 0.6], bronze, ['nz', 'pz']);
+    polishedPlate(m, qx - qw / 2, qy, qx + qw / 2, qy + qh, back + d * 0.6, bronze, { sheen: level === 0 });
     // Raised border and relief lines.
     const bz = back + d * 0.6 + 0.004;
     wallBand(m, [[qx - qw / 2 + 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + 0.03]], 0.02, bz, 1, scale3(bronze, 1.5));
@@ -1540,10 +1545,11 @@ export function honoursMesh(seed, size, g, look, level) {
         quadN(m, [qx - len / 2, y - 0.012, bz], [qx + len / 2, y - 0.012, bz], [qx + len / 2, y + 0.012, bz], [qx - len / 2, y + 0.012, bz], [0, 0, 1], scale3(bronze, 1.35));
       }
     }
+    cast.push([from, m.P.length / 3]);
   }
   // (No wood grain on the names and the cast plaques.)
   if (paper !== null) return plainCanvas(m, [paper, m.P.length / 3]);
-  return canvas ? plainCanvas(m, canvas) : m;
+  return plainCanvas(m, ...(canvas ? [canvas] : []), ...cast);
 }
 
 // ---------------------------------------------------------------- the gym's vault bay
