@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
 - Less to draw in big fights: a fallen body you can't see is no longer drawn. The picture is the same.
 - Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
 - MapMaker: Dress a room furnishes any room now, not tile rooms alone. Click a building's room, or drag a rectangle on any floor (half a hall, a room of a kit piece), then pick one of the 25 kinds of room. Drawn over a wall or a stairwell it says why not.

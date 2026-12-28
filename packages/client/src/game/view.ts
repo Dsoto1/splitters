@@ -3218,6 +3218,13 @@ export class GameView {
       a.root.setEnabled(true);
       a.anim.setDormant(false);
     }
+    // Killed before its first pose (a crowd come into view is posed over a few frames), its model was still held hidden,
+    // and nothing would show a fallen body again. It falls with its limbs in the death's own pose: it has none yet.
+    const unposed = !!a.awaitingPose;
+    if (unposed) {
+      a.awaitingPose = false;
+      a.anim.ch.root.setEnabled(true);
+    }
     const push = this.pushes.get(slot);
     // A blast's push goes with every body it killed, however many frames later the body starts (PUSH_KEEP_MS).
     const died = a.diedAt ?? performance.now();
@@ -3236,13 +3243,14 @@ export class GameView {
     const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
     const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist, down: m.body.down, fresh: m.body.fresh })));
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
-    this.ragdollTiers[fit.tier]++;
-    this.lastDeath = { slot, tier: fit.tier, dist: Math.round(dist * 10) / 10, seen };
+    const tier = unposed && fit.tier === 'full' ? 'cheap' : fit.tier;
+    this.ragdollTiers[tier]++;
+    this.lastDeath = { slot, tier, dist: Math.round(dist * 10) / 10, seen };
     try {
-      if (fit.tier === 'posed') this.layDown(a, v, !seen);
+      if (tier === 'posed') this.layDown(a, v, !seen);
       else {
-        a.anim.ragdoll(fit.tier === 'cheap' ? 'limp' : 'stop');
-        a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, fit.tier, facingOf(a));
+        a.anim.ragdoll(tier === 'cheap' ? 'limp' : 'stop');
+        a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, tier, facingOf(a));
       }
     } catch {
       a.ragdoll = undefined;
