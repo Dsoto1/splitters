@@ -446,7 +446,7 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
 ## Last Man Standing
 
 Everyone for themselves, one life a round (`packages/shared/src/sim/modes/lastMan.ts`; owner, 2026-12-28;
-docs/plans/last-man-standing.md). Not in the menus yet (`HIDDEN_MODES`).
+docs/plans/last-man-standing.md).
 
 - The last player alive wins the round; 3 s later the next one starts everybody afresh. The fallen, and whoever joins
   during a round, watch until then. One round is the whole match from 17 players (the setting "rounds to win").

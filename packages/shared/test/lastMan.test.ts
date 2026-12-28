@@ -180,7 +180,7 @@ describe('Last Man Standing', () => {
     expect(win).toMatchObject({ a: 'win', s: placed.get(0)!.slot, why: 'time' });
   });
 
-  it('is not offered in the menus yet', () => {
-    expect(playableModes(yard())).not.toContain('core.lastman');
+  it('is offered in the menus where Deathmatch is', () => {
+    expect(playableModes(yard())).toContain('core.lastman');
   });
 });

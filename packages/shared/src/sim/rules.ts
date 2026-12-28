@@ -14,9 +14,9 @@ export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulett
  * Modes put away until they're reworked (owner, 2026-11-30: Horde "is hardly built out at all, practically unplayable";
  * docs/QUEUE.md, "Parked"). Their sim code and tests stay, but no picker offers them: maps don't list them
  * (playableModes), Quick Play, Match setup, hosting, the map browser and rotations leave them out, and a saved setup,
- * playlist or old link that asks for one gets a normal mode instead. (Last Man Standing: until its HUD and menu lines are in.)
+ * playlist or old link that asks for one gets a normal mode instead.
  */
-export const HIDDEN_MODES: readonly GameMode[] = ['core.horde', 'core.lastman'];
+export const HIDDEN_MODES: readonly GameMode[] = ['core.horde'];
 
 export const isHiddenMode = (mode: string): boolean => (HIDDEN_MODES as readonly string[]).includes(mode);
 

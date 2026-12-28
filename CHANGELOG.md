@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 
+- New mode: Last Man Standing. Everyone for themselves with one life a round; the last one alive wins it. Works with bots, every weapon set, split screen and online.
 - Fixed: the kill feed says "Goblina fell" again; it had run the name and the word together.
 - On a phone, the line under whom you watch names the buttons on the screen, not keys.
 - Watching a friend from your party in a free-for-all, their marker no longer fills your view.
