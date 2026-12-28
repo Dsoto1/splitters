@@ -8,7 +8,7 @@ import { noise3 } from '../env/noise.mjs';
 import { rng } from '../env/rng.mjs';
 import { Mesh, bare, box, clamp01, cyl, groundShade, hex, lathe, mix3, ovalDisc, quadN, scale3, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
-import { along, fill, sheet, skin, tube } from './vessel.mjs';
+import { along, fill, plan, sheet, skin, tube } from './vessel.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -133,7 +133,7 @@ export function homeFireMesh(seed, size, g, look, level) {
   const brick = g.style === 'brick';
   const soot = hex('#191513');
   /** Its back, for where it stands free of a wall: plain, as wide as each part of it. */
-  const rear = (side) => { for (const [a, y0r, y1r] of [[X, 0, 0.4], [side, 0.4, h - 0.055], [X, h - 0.055, h]]) quadN(m, [-a, y0r, back], [a, y0r, back], [a, y1r, back], [-a, y1r, back], [0, 0, -1], (p) => scale3(body, 0.6 * groundShade(p[1], 0.35, 0.78))); };
+  const rear = (foot, side) => { for (const [a, y0r, y1r] of [[foot, 0, 0.355], [X, 0.355, 0.4], [side, 0.4, h - 0.055], [X, h - 0.055, h]]) quadN(m, [-a, y0r, back], [a, y0r, back], [a, y1r, back], [-a, y1r, back], [0, 0, -1], (p) => scale3(body, 0.6 * groundShade(p[1], 0.35, 0.78))); };
   // The front's planes, from the back: the firebox, the jambs, the plinth, the hearth slab.
   const [zj, zp, zs] = [0.15, 0.2, 0.222];
   const [ow, y0, y1] = [0.42, 0.4, 1.0];
@@ -144,7 +144,7 @@ export function homeFireMesh(seed, size, g, look, level) {
     box(m, [-X + 0.03, y1, back], [X - 0.03, shelf[0], zj], dull(body, 0.97), ['py', 'nz']);
     box(m, [-X, shelf[0], back], [X, h, d / 2], dull(brick ? hex(look.shelf) : body, 1.03), ['nz']);
     quadN(m, [-ow, y0, -0.1], [ow, y0, -0.1], [ow, y1, -0.1], [-ow, y1, -0.1], [0, 0, 1], soot);
-    rear(X - 0.03);
+    rear(X, X - 0.03);
     return Object.assign(fill(m, size), { boxes: g.boxes });
   }
   const near = level === 0;
@@ -152,7 +152,9 @@ export function homeFireMesh(seed, size, g, look, level) {
   const deep = (p) => scale3(mix3(soot, hex('#4a4039'), clamp01((p[2] + 0.12) / 0.28) * clamp01(1.25 - (p[1] - y0) / 0.7)), 1);
   const lip = zj - 0.03;
   const [bx, bz] = [ow - 0.1, -0.125];
-  quadN(m, [-bx, y0, bz], [bx, y0, bz], [bx, y1 + 0.03, bz + 0.03], [-bx, y1 + 0.03, bz + 0.03], [0, 0, 1], deep);
+  // (The back runs on behind the sides, or the sun would shine through their seam: vessel.mjs, "Shadows".)
+  const on = bx + 0.035;
+  quadN(m, [-on, y0, bz], [on, y0, bz], [on, y1 + 0.03, bz + 0.03], [-on, y1 + 0.03, bz + 0.03], [0, 0, 1], deep);
   for (const s of [-1, 1]) quadN(m, [s * bx, y0, bz], [s * ow, y0, lip], [s * ow, y1, lip], [s * bx, y1 + 0.03, bz + 0.03], [-s, 0, 0.3], deep);
   quadN(m, [-ow, y1, lip], [ow, y1, lip], [bx, y1 + 0.03, bz + 0.03], [-bx, y1 + 0.03, bz + 0.03], [0, -1, 0], soot);
   if (near) {
@@ -171,7 +173,7 @@ export function homeFireMesh(seed, size, g, look, level) {
       cyl(m, 0, y0 + y, z, x0, x1, rad, 7, (p, q) => (Math.abs(q[0]) > 0.9 ? cut : scale3(bark[i], 0.9 + 0.25 * n(p[0] * 11, p[1] * 20, p[2] * 20))), { caps: '01' });
     }
   }
-  rear(X - (brick ? 0.03 : 0.04));
+  rear(X - (brick ? 0.014 : 0.018), X - (brick ? 0.03 : 0.04));
   // The hearth slab, over the plinth.
   const top = y0;
   const under = y0 - 0.045;
@@ -220,7 +222,7 @@ function surround(m, f, tone, shade, slip, near) {
   const inner = ow + 0.075;
   for (const s of [-1, 1]) {
     const [a, b] = s < 0 ? [-X + 0.04, -inner] : [inner, X - 0.04];
-    box(m, [a, y0, back], [b, shelf - 0.075, zj + 0.018], tone, ['ny', 'nz', 'py']);
+    box(m, [a, y0, back], [b, shelf - 0.075, zj + 0.018], tone, ['ny', 'nz']);
     if (near) {
       box(m, [a - 0.016, y0, back], [b + 0.016, y0 + 0.075, zj + 0.04], tone, ['ny', 'nz']);
       box(m, [a - 0.02, y1 + 0.03, back], [b + 0.02, y1 + 0.068, zj + 0.044], tone, ['nz']);
@@ -418,7 +420,7 @@ export function bottleCrateMesh(seed, size, g, look, level) {
   const cap = hex(look.cap);
   const straw = hex(look.straw ?? '#b79a58');
   const H = g.wall;
-  const bed = H - 0.16;
+  const bed = H - 0.12;
   if (level === 2) {
     box(m, [-X, 0, -Z], [X, H, Z], (p) => scale3(wood, groundShade(p[1], 0.3, 0.75)), ['ny', 'py']);
     quadN(m, [-X, H, -Z], [X, H, -Z], [X, H, Z], [-X, H, Z], [0, 1, 0], mix3(straw, glass, 0.55));
@@ -465,7 +467,7 @@ export function bottleCrateMesh(seed, size, g, look, level) {
   const cells = near ? 5 : 1;
   const top = Array.from({ length: cells + 1 }, (_, j) => Array.from({ length: cells + 1 }, (_, i) => { const [x, z] = [-sx + (2 * sx * i) / cells, -sz + (2 * sz * j) / cells]; return [x, bed + (near ? 0.05 * nn(x * 5, 0.3, z * 5) : 0.02), z]; }));
   for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) quadN(m, top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i], [0, 1, 0], (p) => scale3(straw, 0.78 + 0.5 * clamp01(nn(p[0] * 21, 1.7, p[2] * 21) + 0.4)));
-  if (near) box(m, [-sx + 0.004, 0.02, -sz + 0.004], [sx - 0.004, bed + 0.02, sz - 0.004], scale3(straw, 0.3), ['py', 'ny']);
+  if (near) box(m, [-sx + 0.004, 0.02, -sz + 0.004], [sx - 0.004, bed - 0.045, sz - 0.004], scale3(straw, 0.3), ['ny']);
   quadN(m, [-sx, 0.024, -sz], [sx, 0.024, -sz], [sx, 0.024, sz], [-sx, 0.024, sz], [0, -1, 0], scale3(wood, 0.35));
   // The bottles.
   const [nx, nz] = g.grid;
@@ -726,12 +728,13 @@ export function openCartonMesh(seed, size, g, look, level) {
   if (level < 2) {
     // Inside: its walls down to what lies in it, and the boards' cut edge.
     const [ix, iz] = [bx - t, bz - t];
+    const round = (y) => plan(y, ix, -iz, iz, 0.01, 2).reverse();
+    skin(m, [round(deep - 0.1), round(bh)], (p) => inner(p), { wrap: true });
     for (const s of [-1, 1]) {
-      quadN(m, [s * ix, deep - 0.06, -iz], [s * ix, deep - 0.06, iz], [s * ix, bh, iz], [s * ix, bh, -iz], [-s, 0, 0], inner);
-      quadN(m, [-ix, deep - 0.06, s * iz], [ix, deep - 0.06, s * iz], [ix, bh, s * iz], [-ix, bh, s * iz], [0, 0, -s], inner);
       quadN(m, [s * ix, bh, -bz], [s * bx, bh, -bz], [s * bx, bh, bz], [s * ix, bh, bz], [0, 1, 0], scale3(board, 1.12));
       quadN(m, [-ix, bh, s * iz], [ix, bh, s * iz], [ix, bh, s * bz], [-ix, bh, s * bz], [0, 1, 0], scale3(board, 1.12));
     }
+    quadN(m, [-ix, deep - 0.075, -iz], [ix, deep - 0.075, -iz], [ix, deep - 0.075, iz], [-ix, deep - 0.075, iz], [0, 1, 0], scale3(board, 0.35));
     // The tape that held it shut, cut along the middle: down each short side.
     if (level === 0) for (const s of [-1, 1]) quadN(m, [-0.024, bh * 0.68, s * (bz + 0.0022)], [0.024, bh * 0.68, s * (bz + 0.0022)], [0.024, bh * 0.93, s * (bz + 0.0022)], [-0.024, bh * 0.93, s * (bz + 0.0022)], [0, 0, s], hex(look.tape));
     if (level === 0 && look.label) quadN(m, [bx + 0.0022, bh * 0.36, -0.06], [bx + 0.0022, bh * 0.36, 0.05], [bx + 0.0022, bh * 0.62, 0.05], [bx + 0.0022, bh * 0.62, -0.06], [1, 0, 0], hex(look.label));
@@ -766,7 +769,6 @@ export function openCartonMesh(seed, size, g, look, level) {
       box(m, [x, deep - 0.06, -iz + 0.012 * (k % 3)], [x + thick - 0.0015, high, iz - 0.02], (p, q) => (q[1] > 0.5 ? hex('#ddd3bb') : c), ['ny']);
       x += thick;
     }
-    quadN(m, [-ix, deep - 0.058, -iz], [ix, deep - 0.058, -iz], [ix, deep - 0.058, iz], [-ix, deep - 0.058, iz], [0, 1, 0], scale3(board, 0.4));
   } else {
     const cells = [6, 2, 1][level];
     const G = Array.from({ length: cells + 1 }, (_, j) => Array.from({ length: cells + 1 }, (_, i) => [-ix + (2 * ix * i) / cells, deep + (level === 0 ? 0.08 * (n(i * 1.9, 3.1, j * 1.9) + 0.1) : 0), -iz + (2 * iz * j) / cells]));
