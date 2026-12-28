@@ -188,18 +188,52 @@ export const doorWidth = (e: DoorShape): number => (isRoomDoor(e) ? ROOM_DOOR.wi
 /** How high a door's leaves stand: the Arched door's reach its arch's crown, every other look's DOOR.height (or the room size's). */
 export const doorHeight = (e: DoorShape): number => (e.style === 'arched' ? ARCHED_DOOR_HEIGHT : isRoomDoor(e) ? ROOM_DOOR.height : DOOR.height);
 
-/** The two sliding leaves of a double door; `open` 0..1 slides each leaf into the wall beside the doorway. */
-export function doorLeaves(e: Extract<MapEntity, { kind: 'door' }>, open: number): [OBox, OBox] {
+/**
+ * How one leaf of a door moves, in the door's own frame (x along the door, + to its right; z through it). The one place
+ * that says it: its body is worked out from it (leafBox), and so is the picture of a door made of parts (MODULAR-DOORS,
+ * docs/design/2026-12-28-modular-doors.md, section 3).
+ */
+export interface LeafMotion {
+  kind: 'slide' | 'swing' | 'rise';
+  /** Its outer edge, the one it hangs on or slides behind: metres from the door's middle. */
+  at: number;
+  /** Which way along x it reaches from there. */
+  way: 1 | -1;
+  width: number;
+  height: number;
+  thick: number;
+  /** How far it goes until it stands open: metres (back past `at`, or up), a swing's in radians. */
+  travel: number;
+  /** Seconds from shut to open. */
+  seconds: number;
+  /** A swing's side of the door along z, or `away`: from whoever opens it (leafBox's `side`). */
+  into?: 1 | -1 | 'away';
+}
+
+/** How each leaf of a door moves. Every look there is today is two leaves that slide into the wall, also where they are drawn swinging or rising. */
+export function doorMotion(e: DoorShape): readonly LeafMotion[] {
+  const half = doorWidth(e) / 2;
+  const leaf = (way: 1 | -1): LeafMotion => ({ kind: 'slide', at: -way * half, way, width: half, height: doorHeight(e), thick: DOOR.thickness, travel: half, seconds: DOOR.travelSeconds });
+  return [leaf(1), leaf(-1)];
+}
+
+/** The body of a leaf at `open` 0..1, for a door standing at `o`, turned by `yaw`. `side`: where one that opens `away` goes, along z. */
+export function leafBox(m: LeafMotion, o: Vec3, yaw: number, open: number, side: 1 | -1 = 1): OBox {
+  const half = { x: m.width / 2, y: m.height / 2, z: m.thick / 2 };
+  const go = open * m.travel;
+  if (m.kind === 'swing') {
+    const to = m.into === 1 || m.into === -1 ? m.into : side;
+    const center = localToWorld(o, yaw, m.at + m.way * half.x * Math.cos(go), half.y, to * half.x * Math.sin(go));
+    return { center, half, yaw: yaw - m.way * to * go };
+  }
+  const x = m.at + m.way * half.x;
+  return { center: localToWorld(o, yaw, m.kind === 'slide' ? x - m.way * go : x, m.kind === 'rise' ? half.y + go : half.y, 0), half, yaw };
+}
+
+/** The bodies of a door's leaves (doorMotion); `open` 0..1. */
+export function doorLeaves(e: Extract<MapEntity, { kind: 'door' }>, open: number): OBox[] {
   const o = entityPos(e);
-  const width = doorWidth(e);
-  const w = width / 4;
-  const h = doorHeight(e);
-  const half = { x: w, y: h / 2, z: DOOR.thickness / 2 };
-  const shift = open * (width / 2);
-  return [
-    { center: localToWorld(o, e.yaw, -w - shift, h / 2, 0), half, yaw: e.yaw },
-    { center: localToWorld(o, e.yaw, w + shift, h / 2, 0), half, yaw: e.yaw },
-  ];
+  return doorMotion(e).map((m) => leafBox(m, o, e.yaw, open));
 }
 
 /** The doorway volume; a door won't close on a player standing in it. */
@@ -546,7 +580,7 @@ export const trapDamage = (e: Extract<MapEntity, { kind: 'trap' }>): number => e
  * entity state, so movement against doors predicts like static walls.
  */
 export class ScenarioBodies {
-  private readonly doors = new Map<number, [RAPIER.Collider, RAPIER.Collider]>();
+  private readonly doors = new Map<number, RAPIER.Collider[]>();
   /** Each scenario body's colliders (one, or a breakable prop's `parts`). */
   private readonly solids = new Map<number, RAPIER.Collider[]>();
   /** A breakable wall's remains (sim/breakWalls.ts): they collide once it is broken. */
@@ -561,8 +595,7 @@ export class ScenarioBodies {
     const dynamic = dynamicBlockIds(map);
     map.entities.forEach((e, i) => {
       if (e.kind === 'door') {
-        const [a, b] = doorLeaves(e, 0);
-        const leaves: [RAPIER.Collider, RAPIER.Collider] = [physics.createBox(a.center, a.half, a.yaw), physics.createBox(b.center, b.half, b.yaw)];
+        const leaves = doorLeaves(e, 0).map((b) => physics.createBox(b.center, b.half, b.yaw));
         this.doors.set(i, leaves);
         this.doorOpen.set(i, 0);
         for (const c of leaves) this.byHandle.set(c.handle, i);

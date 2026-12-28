@@ -35,9 +35,9 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 
 ## 3. The table both lanes read
 
-Beside `DOOR` in `sim/scenarioDefs.ts`: `doorMotion(door)` gives a list, one entry a leaf. A list, because a wide door may have four. The picture and `doorLeaves` (shots, movement) are both worked out from it.
+**Built with today's doors (step 1).** Beside `DOOR` in `sim/scenarioDefs.ts`: `doorMotion(door)` gives a list, one entry a leaf, and `leafBox(leaf, …, open, side)` its body at any moment. A list, because a wide door may have four. The picture and `doorLeaves` (shots, movement) are both worked out from it.
 
-Each entry: `kind` (swing, slide, rise) · `at` (where the hinge or track is, metres from the door's middle, + to its right) · `way` (which way the leaf reaches from there) · `width`, `height`, `thick` · `travel` (degrees or metres) · `seconds` · `into` (`+z`, `-z` or `away` from who opens it).
+Each entry: `kind` (swing, slide, rise) · `at` (where the hinge or track is, metres from the door's middle, + to its right) · `way` (which way the leaf reaches from there) · `width`, `height`, `thick` · `travel` (radians or metres; the table below says degrees) · `seconds` · `into` (`+z`, `-z` or `away` from who opens it).
 
 | Door | Leaves | Hinge or track | Travel | Seconds | Swings to |
 |---|---|---|---|---|---|
