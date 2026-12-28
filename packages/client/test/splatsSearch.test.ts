@@ -224,6 +224,8 @@ describe('where a mark looks for triangles', () => {
   it("cut out here or by Babylon's own decal: the same mesh, bounds and all, and no array made for a triangle", () => {
     const splats = pile();
     const scene = (splats as unknown as { scene: Scene }).scene;
+    // (A mark spreads in by the clock: both at the same moment.)
+    vi.spyOn(performance, 'now').mockReturnValue(5000);
     const rnd = seeded(41);
     let laid = 0;
     for (let i = 0; i < 40; i++) {
