@@ -13,7 +13,10 @@ many came out as they were.
 | a picture | worked out | as they were |
 |---|---|---|
 | before | 1,981 | 1,216 |
-| after | AFTER | AFTER |
+| after | 745 | 135 |
+
+Two runs are never the same fight, so the counts carry what happened in each as well. What is left as it was is mostly spines and bodies between
+two evaluations of their clips.
 
 ## What changed
 

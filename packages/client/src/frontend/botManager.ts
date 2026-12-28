@@ -378,6 +378,9 @@ export function botManager(o: BotManagerOptions): HTMLElement {
     }
   });
   render();
-  requestAnimationFrame(() => (document.getElementById('bm-add') as HTMLElement | null)?.focus());
+  // (On the next picture, once the window is in the page; whatever was pressed in it before that keeps the keys.)
+  requestAnimationFrame(() => {
+    if (!root.contains(document.activeElement)) document.getElementById('bm-add')?.focus();
+  });
   return root;
 }
