@@ -6,15 +6,15 @@ import { nextInDirection, type Dir } from '../padNav.ts';
 import type { QuickMode } from '../quickPlay.ts';
 import { el } from '../setupControls.ts';
 import { missionToShow, objective, placeToOpen, places, sizeWord, timeWord, type Mission, type Place } from './atlasData.ts';
-import { recoveryLog } from './atlasList.ts';
-import { cardId, sectorRows, type UnlocksAt } from './atlasRows.ts';
+import { recoveryLog } from './atlasLog.ts';
+import { UNLOCKS_AT, cardId, sectorRows, type UnlocksAt } from './atlasRows.ts';
 import { footer, header, kicker, link, lowBar, portrait, sign, title, type FootKey, type HeaderOptions } from './parts.ts';
 import './atlas.css';
 
 /**
- * Story, the Rift Atlas (docs/design/MENU_REDESIGN.md, "Story"): a sector's missions as stations on a path over the open one's map, what the chosen one
- * is and gives, how good its bots are, START MISSION; behind LIST VIEW every place there is. What is said comes from atlasData.ts; the front end has the
- * data, the player's progress and the start of a match.
+ * Story, the Rift Atlas (docs/design/MENU_REDESIGN.md, "Story"): every sector a row of mission cards (atlasRows.ts), beside them (on a phone under them)
+ * what the chosen one is and gives, how good its bots are, START MISSION; behind it all its map. What is said comes from atlasData.ts; the front end has
+ * the data, the player's progress and the start of a match.
  */
 export type Skill = 'easy' | 'normal' | 'hard';
 
@@ -41,14 +41,10 @@ export interface Someone {
 export interface AtlasKept {
   place: string | null;
   mission: number | null;
-  /** (LIST VIEW was open: nothing any more, the rows are the page.) */
-  list: boolean;
-  /** DRAFT: where the unlocks stand, until the owner has picked (?unlocks=end shows the other). */
-  unlocks?: UnlocksAt;
   /** Picked here; null: as many a match says (a new player's first are easy). */
   skill: Skill | null;
 }
-export const atlasKept = (): AtlasKept => ({ place: null, mission: null, list: false, skill: null });
+export const atlasKept = (): AtlasKept => ({ place: null, mission: null, skill: null });
 
 export interface AtlasOptions extends Pick<HeaderOptions, 'home' | 'player'> {
   data: CampaignData;
@@ -60,13 +56,15 @@ export interface AtlasOptions extends Pick<HeaderOptions, 'home' | 'player'> {
   most: number;
   /** The bots' skill while none is picked, and the line that says why, if there is one. */
   skill: { now: Skill; why: string };
+  /** Where the unlocks stand, if not as picked (the tests look at both). */
+  unlocks?: UnlocksAt;
   launch(owner: string, map: string, skill: Skill): Promise<void>;
 }
 
 export interface AtlasPage {
   root: HTMLElement;
   leave(): void;
-  /** The next or previous place (Q and E, LB and RB). */
+  /** The next or previous sector's row (Q and E, LB and RB). */
   step(dir: 1 | -1): void;
   /** A key, a controller's button, its right stick: whether the page took it. */
   key(e: KeyboardEvent): boolean;
@@ -79,40 +77,6 @@ const WAYS: Readonly<Record<string, Dir>> = { ArrowLeft: 'left', ArrowRight: 'ri
 const PAD_WAYS = new Map<number, Dir>([[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right']]);
 const two = (n: number): string => String(n).padStart(2, '0');
 
-/** Where the stations stand: `t` along the way (0, the first, to 1, the last), `d` how far off the first one's height (1: as far up as the drawn second one's). */
-export function stations(n: number): { t: number; d: number }[] {
-  return Array.from({ length: n }, (_, i) => {
-    const t = n < 2 ? 0 : (i / (n - 1)) ** 1.152;
-    return { t, d: (443 * t - 382 * t * t) / 122 };
-  });
-}
-
-/** The way off the straight line between two stations, as drawn: under it from the first to the second, over it to the third, and so on in turns. */
-const BENDS: readonly (readonly (readonly [along: number, off: number])[])[] = [
-  [[0.076, 50], [0.208, 85], [0.383, 68], [0.515, 34], [0.803, 42], [0.913, 19]],
-  [[0.071, -36], [0.198, -76], [0.341, -88], [0.486, -70], [0.594, -14], [0.703, 15], [0.811, 19.5], [0.917, 10]],
-];
-/** The path through the stations, in a box 1000 wide with the first one's height at 0 (122 up: the second one's). */
-export function pathThrough(at: readonly { t: number; d: number }[]): string {
-  const all: [number, number][] = [];
-  at.forEach((b, i) => {
-    const a = at[i - 1];
-    if (a) {
-      const wide = b.t - a.t;
-      const bend = Math.min(1, wide / 0.45);
-      for (const [along, off] of BENDS[(i - 1) % 2]!) all.push([(a.t + wide * along) * 1000, -122 * (a.d + (b.d - a.d) * along) + off * bend]);
-    }
-    all.push([b.t * 1000, -122 * b.d]);
-  });
-  const num = (v: number) => String(Math.round(v * 10) / 10);
-  // (A smooth line through all of them: each piece's handles a sixth of the way between its neighbours.)
-  return all.map(([x, y], i) => {
-    if (!i) return `M${num(x)} ${num(y)}`;
-    const [p, a, c] = [all[i - 2] ?? all[i - 1]!, all[i - 1]!, all[i + 1] ?? all[i]!];
-    return `C${num(a[0] + (x - p[0]) / 6)} ${num(a[1] + (y - p[1]) / 6)} ${num(x - (c[0] - a[0]) / 6)} ${num(y - (c[1] - a[1]) / 6)} ${num(x)} ${num(y)}`;
-  }).join('');
-}
-
 export function atlas(o: AtlasOptions): AtlasPage {
   const { kept } = o;
   const all = places(o.data, o.progress);
@@ -121,7 +85,7 @@ export function atlas(o: AtlasOptions): AtlasPage {
   const skill = (): Skill => kept.skill ?? o.skill.now;
   /** A mission's map is on its way: one press starts it once. */
   let going = false;
-  const unlocks: UnlocksAt = kept.unlocks ?? (new URLSearchParams(globalThis.location?.search).get('unlocks') === 'end' ? 'end' : 'cards');
+  const unlocks = o.unlocks ?? UNLOCKS_AT;
 
   const bar = lowBar('story-bar');
   const root = el('div', { class: 'screen story tt-design' });
@@ -149,7 +113,7 @@ export function atlas(o: AtlasOptions): AtlasPage {
     show(src, small);
   };
 
-  // ---------------------------------------------------------------- the map of a sector
+  // ---------------------------------------------------------------- the rows, and the chosen mission
 
   const main = el('main', { class: 't-main' });
   const rows = el('div', { class: 't-board' });
@@ -217,16 +181,20 @@ export function atlas(o: AtlasOptions): AtlasPage {
       ),
       el('div', { class: 't-do' }, el('h4', { class: 't-head', textContent: 'Difficulty' }), levels, ...why, ...prize, real),
     );
-    // (The slim bar says which: on a phone the briefing is below the rows.)
+    // (On a phone the briefing is below the rows, however many they are: the slim bar says which mission and how good its bots are, and brings it.)
+    const level = SKILLS.find(([id]) => id === skill())![1];
+    const brief = el('button', { type: 'button', class: 't-brief', id: 'story-brief', tabIndex: -1, title: 'To the briefing' }, el('small', {}, el('span', { textContent: `${two(m.n)} · ${level}` }), sign('down')), el('b', { textContent: nameOf(m.map) }));
+    brief.addEventListener('click', () => panel.scrollIntoView({ block: 'start' }));
     const slim = start(m, 'story-again');
-    slim.querySelector('b')!.textContent = `${m.state === 'done' ? 'Replay' : 'Start'} ${nameOf(m.map)}`;
-    bar.show(slim, real);
+    slim.tabIndex = -1;
+    slim.querySelector('b')!.textContent = m.state === 'done' ? 'Replay' : 'Start';
+    bar.show(el('div', { class: 't-slim' }, brief, slim), real);
   };
 
   const drawAtlas = () => {
     const back = { label: 'Home', tip: 'Back to the main menu (Esc)', go: () => o.home() };
     const log = link('Recovery log', () => recoveryLog(root, o.data, o.progress, nameOf, (id) => o.someone(id).name), { id: 'story-log', sign: 'log', tip: 'What you have won, repaired and unlocked' });
-    main.replaceChildren(el('div', { class: 't-in t-rowed d-inner' }, el('div', { class: 't-over' }, el('div', {}, kicker('Story'), title('Rift Atlas')), log), rows, panel));
+    main.replaceChildren(el('div', { class: 't-in d-inner' }, el('div', { class: 't-over' }, el('div', {}, kicker('Story'), title('Rift Atlas')), log), rows, panel));
     drawRows();
     drawPanel();
     lookAt(mission);
@@ -307,6 +275,8 @@ export function atlas(o: AtlasOptions): AtlasPage {
   };
 
   drawAtlas();
+  // (With more rows than fit, the chosen one's is in view once the page stands.)
+  queueMicrotask(() => root.isConnected && byId(cardId(place, mission.n))?.scrollIntoView({ block: 'nearest' }));
 
   return {
     root,

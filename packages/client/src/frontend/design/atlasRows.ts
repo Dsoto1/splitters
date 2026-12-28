@@ -22,8 +22,10 @@ export function lanes(data: CampaignData, progress: CampaignProgress, all: reado
   ]);
 }
 
-/** Where the characters a win unlocks stand: on the mission's own card, or together at the row's end (the draft shows both; the owner picks one). */
+/** Where the characters a win unlocks stand: each on its mission's own card (A), or all together at the row's end (B). */
 export type UnlocksAt = 'cards' | 'end';
+/** The page's: this line is the whole choice between the two. */
+export const UNLOCKS_AT: UnlocksAt = 'cards';
 
 export interface RowsOptions {
   data: CampaignData;
@@ -39,13 +41,21 @@ export interface RowsOptions {
 }
 
 const two = (n: number): string => String(n).padStart(2, '0');
-export const cardId = (p: Place, n: number): string => `story-mission-${p.id}-${n}`;
+export const cardId = (p: { id: string }, n: number): string => `story-mission-${p.id}-${n}`;
 
 export function sectorRows(o: RowsOptions): HTMLElement {
   const rows = lanes(o.data, o.progress, o.all);
   const nameOf = (id: string) => o.all.find((p) => p.id === id)!.name;
   const joined = new Set(rows.flatMap((r) => r.of));
   const faces = (ids: readonly string[]) => ids.map((id) => o.someone(id)).map((w) => Object.assign(portrait(w.picture), { title: w.name }));
+
+  /** (Of three and more one stands for all: the card's number and state are beside it.) */
+  const shown = (ids: readonly string[]) => (ids.length > 2 ? ids.slice(0, 1) : ids);
+  /** What the page says of a sector at the pointer: what it is, who fights at one's side; who waits at its end once that mission is open. */
+  const about = (p: Place) => {
+    const names = (ids: readonly string[]) => ids.map((id) => o.someone(id).name).join(', ');
+    return [p.description, ...(p.allies.length ? [`Local allies: ${names(p.allies)}`] : []), ...(p.boss ? [`Boss encounter: ${names(p.boss.who)}`] : [])].join('\n');
+  };
 
   const card = (p: Place, m: Mission) => {
     const on = p === o.at.place && m === o.at.mission;
@@ -62,7 +72,7 @@ export function sectorRows(o: RowsOptions): HTMLElement {
       { type: 'button', class: `t-mission ${m.state}${on ? ' on' : ''}`, id: cardId(p, m.n), ariaLabel: `${p.name}, mission ${m.n}, ${word.toLowerCase()}: ${name}` },
       ...(map?.picture ? [el('img', { class: 't-shot', alt: '', decoding: 'async', src: map.picture })] : []),
       el('span', { class: 't-state' }, el('span', { textContent: two(m.n) }), el('span', { textContent: word }), ...(m.state === 'done' ? [sign('check')] : [])),
-      ...(o.unlocks === 'cards' && m.unlocks.length ? [el('span', { class: `t-faces${m.state === 'done' ? '' : ' to-come'}` }, ...faces(m.unlocks.slice(0, 2)), ...(m.unlocks.length > 2 ? [el('i', { textContent: `+${m.unlocks.length - 2}` })] : []))] : []),
+      ...(o.unlocks === 'cards' && m.unlocks.length ? [el('span', { class: `t-faces${m.state === 'done' ? '' : ' to-come'}` }, ...faces(shown(m.unlocks)), ...(m.unlocks.length > 2 ? [el('i', { textContent: `+${m.unlocks.length - 1}` })] : []))] : []),
       el('span', { class: 't-plays' }, el('small', { textContent: MODE_LABELS[o.mode(m)] }), el('b', { textContent: name })),
     );
     b.setAttribute('aria-pressed', String(on));
@@ -91,7 +101,7 @@ export function sectorRows(o: RowsOptions): HTMLElement {
       const lane = el(
         'section',
         { class: `t-lane${r.of.length ? ' conv' : ''}${ties}${p === o.at.place ? ' on' : ''}`, id: r.of.length ? `story-conv-${p.id}` : `story-sector-${p.id}`, ariaLabel: `${p.name}, ${p.won} of ${p.missions.length} won` },
-        el('div', { class: 't-lane-head' }, emblem(p.kind), el('small', { textContent: p.era }), el('b', { textContent: p.name }), el('span', { class: 'story-status' }, `${p.won} / ${p.missions.length} `, el('i', { textContent: r.of.length ? 'won' : 'repaired' }))),
+        el('div', { class: 't-lane-head', title: about(p) }, emblem(p.kind), el('small', { textContent: p.era }), el('b', { textContent: p.name }), el('span', { class: 'story-status' }, `${p.won} / ${p.missions.length} `, el('i', { textContent: r.of.length ? 'won' : 'repaired' }))),
         el('div', { class: `t-cards${p.missions.length === 1 ? ' one' : ''}` }, ...p.missions.map((m) => card(p, m))),
         el('div', { class: 't-end' }, ...end(r)),
       );
