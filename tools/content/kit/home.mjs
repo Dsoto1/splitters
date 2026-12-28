@@ -189,15 +189,13 @@ export function homeFireMesh(seed, size, g, look, level) {
     }
   }
   rear(X - (brick ? 0.014 : 0.018), X - (brick ? 0.03 : 0.04));
-  // Painted wood is smooth: none of the stone's grain on it.
-  const paint = (draw) => (look.paint ? bare(m, draw) : draw());
   // The hearth slab, over the plinth.
   const top = y0;
   const under = y0 - 0.045;
   const stone = dull(slab);
   box(m, [-X, under, back], [X, top, zs], (p, q) => stone(p).map((v) => v * (q[1] > 0.5 ? 1.06 : 1)), ['nz']);
   if (brick) brickwork(m, { X, back, zp, zj, ow, y0, y1, under, shelf: shelf[0] }, hex(look.body), hex(look.mortar), seed, near);
-  else paint(() => surround(m, { X, back, zp, zj, ow, y0, y1, under, shelf: shelf[0], lip }, dull(body), dull(body, 0.93), dull(slip), near));
+  else surround(m, { X, back, zp, zj, ow, y0, y1, under, shelf: shelf[0], lip }, dull(body), dull(body, 0.93), dull(slip), near);
   // The shelf: an oak beam, or a board on a moulding.
   if (brick) {
     const oak = woodTone(hex(look.shelf), r, { jitter: 0.05, grime: 0.2, groundReach: 0.1 }, seed + 9);
@@ -211,20 +209,18 @@ export function homeFireMesh(seed, size, g, look, level) {
       for (const s of [0, 1]) sheet(m, near ? ends[s] : ends[s].filter((_, i) => i !== 0 && i !== 3), [s ? 1 : -1, 0, 0], (p) => scale3(oak(p), 0.82));
     });
   } else {
-    paint(() => {
-      const board = dull(body, 1.04);
-      if (near) {
-        box(m, [-X, shelf[0] + 0.012, back], [X, h, d / 2], (p) => board(p), ['nz']);
-        // Under it the moulding: a cove from the frieze out to the shelf's edge, round its three sides.
-        const steps = [[shelf[0] - 0.075, 0.0], [shelf[0] - 0.062, 0.014], [shelf[0] - 0.05, 0.02], [shelf[0] - 0.012, 0.075], [shelf[0] + 0.012, 0.1]];
-        const cove = dull(body, 0.98);
-        const at = ([y, o]) => [[-X + 0.108 - o, y, back], [-X + 0.108 - o, y, zj + 0.036 + o], [X - 0.108 + o, y, zj + 0.036 + o], [X - 0.108 + o, y, back]];
-        skin(m, steps.map(at).map((q) => q.reverse()), (p) => cove(p), { seam: () => true });
-      } else {
-        box(m, [-X, shelf[0], back], [X, h, d / 2], (p) => board(p), ['nz']);
-        box(m, [-X + 0.05, shelf[0] - 0.06, back], [X - 0.05, shelf[0], zj + 0.09], dull(body, 0.95), ['nz', 'py']);
-      }
-    });
+    const board = dull(body, 1.04);
+    if (near) {
+      box(m, [-X, shelf[0] + 0.012, back], [X, h, d / 2], (p) => board(p), ['nz']);
+      // Under it the moulding: a cove from the frieze out to the shelf's edge, round its three sides.
+      const steps = [[shelf[0] - 0.075, 0.0], [shelf[0] - 0.062, 0.014], [shelf[0] - 0.05, 0.02], [shelf[0] - 0.012, 0.075], [shelf[0] + 0.012, 0.1]];
+      const cove = dull(body, 0.98);
+      const at = ([y, o]) => [[-X + 0.108 - o, y, back], [-X + 0.108 - o, y, zj + 0.036 + o], [X - 0.108 + o, y, zj + 0.036 + o], [X - 0.108 + o, y, back]];
+      skin(m, steps.map(at).map((q) => q.reverse()), (p) => cove(p), { seam: () => true });
+    } else {
+      box(m, [-X, shelf[0], back], [X, h, d / 2], (p) => board(p), ['nz']);
+      box(m, [-X + 0.05, shelf[0] - 0.06, back], [X - 0.05, shelf[0], zj + 0.09], dull(body, 0.95), ['nz', 'py']);
+    }
   }
   return Object.assign(fill(m, size), { boxes: g.boxes });
 }

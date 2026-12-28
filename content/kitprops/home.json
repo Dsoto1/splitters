@@ -167,7 +167,7 @@
     0.633
    ],
    "surface": "concrete",
-   "detail": "stone",
+   "detail": "plastic",
    "generator": {
     "kind": "homefire",
     "style": "panel",
@@ -241,8 +241,7 @@
      "look": {
       "body": "#ddd7ca",
       "slip": "#33383a",
-      "slab": "#4a4e50",
-      "paint": true
+      "slab": "#4a4e50"
      }
     },
     {
