@@ -426,11 +426,11 @@
    }
   },
   "meshy_annieoakley": {
-   "hash": "23c2e62e8f807b34",
+   "hash": "d49ce96dee6fd7c9",
    "arms": {
-    "skin": "#683618",
-    "cloth": "#744431",
-    "trim": "#0d1a36"
+    "skin": "#663618",
+    "cloth": "#744533",
+    "trim": "#0d1a37"
    },
    "grip": {
     "gripLong": [
@@ -439,7 +439,7 @@
      -0.004
     ],
     "supportLong": [
-     -0.016,
+     -0.015,
      -0.017,
      0
     ]
@@ -453,7 +453,7 @@
      "flags": [],
      "outlier": false,
      "auto": 1.49,
-     "none": 3.277
+     "none": 3.236
     },
     "pistol": {
      "pick": "none",

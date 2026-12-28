@@ -225,7 +225,7 @@ The sections as Character Select lists them (2026-11-29: the owner's Character M
 | Toys (`toys`) | Bricksby, Clangers, Cpl. Tinwhistle, Pvt. Plastic, Jolly Springjack, Patchwork Polly, Teddy, Tik Winderly |
 | Holiday (`holiday`) | Hopsworth Eggleton, Cousin Spangle, Hazel Hexley, Punkin, Gobbles Plymouth, Chilly Flakesworth, Jingle Tinsel, Kris Kringleton |
 | Machines (`machines`) | Baseball Robot, Slugger Boltsworth, Botboy, CRT Robot, Emerald Robot, Field Medic Automaton, Fuse Hollister, Inspector Bigotes, Mummy Bot, T-TreeFitty |
-| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Winston Churchill, George S. Patton, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
+| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, Cleopatra, Joan of Arc, Leonardo da Vinci, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Annie Oakley, Rasputin, Harry Houdini, Winston Churchill, George S. Patton, Amelia Earhart, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
 | Legends (`legends`) | Tetl Stonewarden, Dredge Marrow, Ser Castor Brightmoor, Ignatius Slagg, Madame Zephyrine, Sigrun Frostmane, Aurelio Dawnmantle |
 | Otherworldly (`space`) | Ryker Voss, Dusty Orebeck, Space Marine, Spacewalker, Starfarer, The Veiled Vanguard, The Visitor, Blix Orrin, Zorp Gleebix, Ricochet, Cool Hands Rex, Iron Knight, Ser Aurelian Dawnshield, Astor Moonvale |
 | Horrors & Creatures (`horror`) | Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped, Count Bonesworth, Dez Kickley, Dog Tag Doyle, Fearsome Undead (MapMaker only), Freaky Frida, Goblina, Gorgle, Grimspire, Groaner (MapMaker only), Mujina, Scary Larry, Shambler (MapMaker only), The Pale Stranger, Wisp Linenwick |
@@ -412,13 +412,17 @@ manifests. No character is special-cased in code.
 | Abraham Lincoln (`core.abe`) | Heavy Revolver, Lever-Action |
 | Zorp Gleebix (`core.abnormalalien`) | Laser Blaster |
 | The Visitor (`core.visitor`) | Laser Blaster |
+| Amelia Earhart (`core.ameliaearhart`) | Flare Gun |
+| Annie Oakley (`core.annieoakley`) | Heavy Revolver, Lever-Action |
 | Spacewalker (`core.astronaut`) | Laser Rifle |
 | Balam Nightclaw (`core.aztecjaguar`) | Spear |
 | Julius Caesar (`core.caesar`) | Gladiator Shield, Gladius |
 | Winston Churchill (`core.churchill`) | Submachine Gun |
+| Cleopatra (`core.cleopatra`) | Scimitar |
 | Dusty Ranger (`core.dustycolt`) | Heavy Revolver, Lever-Action |
 | Dex Calloway (`core.crewgunslinger`) | Heavy Revolver |
 | Starfarer (`core.darkastronaut`) | Laser Rifle |
+| Leonardo da Vinci (`core.davinci`) | Crossbow |
 | Talon Skycrest (`core.eagleclan`) | Spear |
 | Elder Tomo (`core.elder`) | Katana |
 | Emir Tariq Falconsword (`core.emir`) | Scimitar |
@@ -427,7 +431,9 @@ manifests. No character is special-cased in code.
 | Benjamin Franklin (`core.franklin`) | Flintlock Pistol |
 | Decimus Stonejaw (`core.gladiator`) | Gladiator Shield, Gladius |
 | Valeria Sandstorm (`core.gladiatrix`) | Gladiator Shield, Spear |
+| Harry Houdini (`core.houdini`) | Covert Pistol |
 | Imperial Guard (`core.imperialguard`) | Spear |
+| Joan of Arc (`core.joanofarc`) | Gladiator Shield, Gladius |
 | Kato Emberline (`core.kato`) | Battle Axe |
 | Genghis Khan (`core.khan`) | Scimitar, Crossbow |
 | Lancer Mei (`core.mei`) | Spear |
@@ -436,6 +442,7 @@ manifests. No character is special-cased in code.
 | Cap'n Ezra Blackwake (`core.piratecaptain`) | Scimitar, Flintlock Pistol |
 | Sgt. Mackie (`core.pruitt`) | Riot Shield, Pistol |
 | Col. Josiah Beaumont (`core.rebelcommander`) | Heavy Revolver, Lever-Action |
+| Rasputin (`core.rasputin`) | Heavy Revolver |
 | Theodore Roosevelt (`core.roosevelt`) | Heavy Revolver, Lever-Action |
 | Shaka Mpande (`core.shaka`) | Zulu Shield, Spear |
 | Space Marine (`core.spacemarine`) | Plasma Rifle |

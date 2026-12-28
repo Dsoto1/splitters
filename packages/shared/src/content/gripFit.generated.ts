@@ -11,7 +11,7 @@ export const GRIP_FITS: Readonly<Record<string, { grip?: GripTune; arms?: { skin
   'core.afropi': { grip: { gripLong: [0.016, 0.004, -0.001], supportLong: [-0.007, -0.019, 0], gripPistol: [0.016, -0.005, 0.002], supportPistol: [-0.017, -0.01, -0.008] }, arms: { skin: '#874c2e', cloth: '#d09e24', trim: '#ecb326' } },
   'core.ameliaearhart': { grip: { gripLong: [-0.003, 0.009, -0.024], supportLong: [-0.015, 0.005, 0] }, arms: { skin: '#3a2115', cloth: '#704729', trim: '#b31d23' } },
   'core.ankhmummy': { grip: { gripLong: [0.02, -0.028, -0.012], supportLong: [0.013, -0.031, 0], gripPistol: [0.011, 0, 0.004], supportPistol: [0.004, -0.021, -0.027] }, arms: { skin: '#473e36', cloth: '#968773', trim: '#5d5447' } },
-  'core.annieoakley': { grip: { gripLong: [0.017, 0.011, -0.004], supportLong: [-0.016, -0.017, 0] }, arms: { skin: '#683618', cloth: '#744431', trim: '#0d1a36' } },
+  'core.annieoakley': { grip: { gripLong: [0.017, 0.011, -0.004], supportLong: [-0.015, -0.017, 0] }, arms: { skin: '#663618', cloth: '#744533', trim: '#0d1a37' } },
   'core.ansel': { grip: { gripLong: [0.01, -0.016, -0.014], supportLong: [0.007, -0.03, 0], gripPistol: [0.008, -0.001, -0.002], supportPistol: [-0.006, -0.019, -0.012] }, arms: { skin: '#d08365', cloth: '#44271a', trim: '#2a1810' } },
   'core.anubis': { grip: { gripLong: [0.003, 0.005, -0.007], supportLong: [0.005, -0.007, 0], gripPistol: [0.011, -0.001, -0.001], supportPistol: [0.059, -0.007, 0.045] }, arms: { skin: '#2b2b2d', cloth: '#876e51', trim: '#232328' } },
   'core.apexscrapper': { grip: { gripLong: [0, -0.004, 0.005], supportLong: [0.016, -0.01, 0], gripPistol: [0.004, -0.013, 0.012], supportPistol: [0.013, -0.002, -0.016] }, arms: { skin: '#313130', cloth: '#424240', trim: '#242020' } },
