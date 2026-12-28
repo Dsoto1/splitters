@@ -52,7 +52,7 @@ where the piece is drawn, less than 40 cm from it, which is how near a body come
 
 **On the domes.** A box can't lean, so the steps stand a little outside the round: whoever gets onto a closed dome stands 0.3 m over the shell on average, more beside its cap.
 Before, the steps lay inside the shell and nobody hung in the air, but the shots went through. The seven on Sandgate stand on roofs, and a
-player can pull themselves up onto one from the parapet. Lower steps would halve it, for some 20 more boxes a dome.
+player can pull themselves up onto one from the parapet. Lower steps would lessen it, for more boxes a dome (not tried).
 
 **More boxes.** St. Jasper's has 18,169 instead of 17,411, Sandgate 1,303 instead of 897, Cinder Foundry 835 instead of 779. Building the physics took 188 instead of 177 ms on St. Jasper's, a
 rough reading with other work on the machine.
