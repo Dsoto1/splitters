@@ -91,7 +91,16 @@ What is left on the palm and the coat stand is no hole: leaves, stems, hooks and
 
 [From 15 metres and from above](2026-12-28-home-interiors/sheet-far-above.jpg).
 
-**In rooms:** ten maps on trial copies are being taken; they follow in a later commit.
+**In rooms:** [ours on the old pieces' spots](2026-12-28-home-interiors/sheet-rooms.jpg), fifteen views on trial copies of ten maps, High and Low. No map is
+changed. What I saw in them:
+
+- Every piece stands on its floor or table where the old one stood, none in a wall, none floating.
+- The rugs and the fireplace gain the most: the old rug is a flat pink or brown disc, the old fireplace has no fire place on Low (a grey block).
+- Two old pieces were light where ours is dark in the look I tried: the coat stand in the Grand Marquee's dark cloakroom (only its red scarf shows) and the
+  speaker on Norman Shores. At the swap the oak coat stand and the walnut or white speaker belong in dark corners.
+- The palm's pot is much smaller than the old one, as measured above: the corner on Runway Nine hides less.
+- Two more views (Hollowmere's dining table with the larger candles, Maple Court's brick fireplace) missed: the camera stood in or behind a wall. They were not
+  taken again. The larger candles and the brick look have only been seen on the sheets above.
 
 ## 5. Dress
 
