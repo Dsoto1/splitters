@@ -26,10 +26,9 @@
   {"op": "move", "id": "prop_cd8ouk6n7p", "to": [null, null, 13.4]},
   {"op": "move", "id": "prop_3pdqmisdlu", "to": [null, null, 12.65]},
   {"op": "move", "id": "prop_8sjdkfap94", "to": [null, null, 13.15]},
-  {"op": "flatten", "points": [[42.5, 23.75]], "y": -0.06, "radius": 1.6, "hold": 5000, "what": "the lawn goes down to the doorsill under the paving"},
-  {"op": "place", "pick": "scenario:block:solid", "x": 39.8, "z": 24, "pos": [39.8, -0.1, 24], "facing": 0, "fields": {"Width": 3.6, "Thickness": 0.32, "Depth": 4.5}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "the entrance's landing"},
-  {"op": "place", "pick": "scenario:block:solid", "x": 42.2, "z": 24, "pos": [42.2, -0.3, 24], "facing": 0, "fields": {"Width": 1.2, "Thickness": 0.41, "Depth": 4.5}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "a step down"},
-  {"op": "place", "pick": "scenario:block:solid", "x": 43.4, "z": 24, "pos": [43.4, -0.3, 24], "facing": 0, "fields": {"Width": 1.2, "Thickness": 0.3, "Depth": 6.4}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "the doorsill, as wide as the two leaves standing open"},
-  {"op": "place", "pick": "scenario:block:solid", "x": 34.6, "z": 24, "pos": [34.6, -0.1, 24], "facing": 0, "fields": {"Width": 6.8, "Thickness": 0.32, "Depth": 2.4}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "the way from the walk to the landing"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 39.8, "z": 24, "pos": [39.8, 0.1, 24], "facing": 0, "fields": {"Width": 3.6, "Thickness": 0.1, "Depth": 4.5}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "the entrance's landing"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 42.2, "z": 24, "pos": [42.2, 0, 24], "facing": 0, "fields": {"Width": 1.2, "Thickness": 0.1, "Depth": 4.5}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "a step down"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 43.4, "z": 24, "pos": [43.4, -0.1, 24], "facing": 0, "fields": {"Width": 1.2, "Thickness": 0.1, "Depth": 6.4}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "the doorsill, as wide as the two leaves standing open"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 34.15, "z": 24, "pos": [34.15, 0.1, 24], "facing": 0, "fields": {"Width": 7.7, "Thickness": 0.1, "Depth": 2}, "rowSelects": {"Material": "core.pbr_limestone"}, "what": "the way from the walk to the landing"},
   {"op": "move", "id": "prop_4lntah85ij", "to": [null, 0, null], "what": "the leaves down on the sill"}
 ]}
