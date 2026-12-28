@@ -1494,7 +1494,7 @@ export class CharacterAnimator {
     const to = climbParts.sling(this.ch, this.grip?.grip ?? [0, 0, 0], k * heldScaleOf(weapon), k, side);
     const t = share * share * (3 - 2 * share);
     Vector3.LerpToRef(weapon.position, Vector3.TransformCoordinates(to.pos, Matrix.Invert(root.getWorldMatrix())), t, weapon.position);
-    weapon.rotationQuaternion = Quaternion.Slerp(weapon.rotationQuaternion ?? Quaternion.Identity(), Quaternion.Inverse(rootRot).multiply(to.rot), t);
+    putRot(weapon, Quaternion.Slerp(weapon.rotationQuaternion ?? Quaternion.Identity(), Quaternion.Inverse(rootRot).multiply(to.rot), t));
   }
 
   /** 0..1: how far the gait has faded from the run into the sprint. */
@@ -1758,7 +1758,7 @@ export class CharacterAnimator {
     const cs = this.clipGait;
     if (!cs || this.strideGain <= 1.001) return;
     for (const [joint, mid] of cs.neutral) {
-      if (joint.rotationQuaternion) joint.rotationQuaternion = scaleTurn(mid, joint.rotationQuaternion, this.strideGain);
+      if (joint.rotationQuaternion) giveTurn(joint, scaleTurn(mid, joint.rotationQuaternion, this.strideGain));
     }
   }
 
@@ -2881,7 +2881,7 @@ export class CharacterAnimator {
     const pos = at.subtract(new Vector3(g[0], g[1], g[2]).scale(scale).applyRotationQuaternion(rot));
     const node = shield.node;
     node.position.copyFrom(Vector3.TransformCoordinates(pos, root.getWorldMatrix().clone().invert()));
-    node.rotationQuaternion = Quaternion.Inverse(rootRot).multiply(rot);
+    putRot(node, Quaternion.Inverse(rootRot).multiply(rot));
     freshWorld(node);
     const pole = shoulder.add(right.scale(-0.4 * scale)).add(new Vector3(0, -0.3 * scale, 0));
     viewMirrored = true;
@@ -2987,7 +2987,7 @@ export class CharacterAnimator {
       const rotC = hand.rot.multiply(this.inHand.rot);
       const atC = hand.pos.add(this.inHand.pos.scale(scaleC).applyRotationQuaternion(hand.rot));
       weapon.position.copyFrom(Vector3.TransformCoordinates(atC, root.getWorldMatrix().clone().invert()));
-      weapon.rotationQuaternion = Quaternion.Inverse(rootRot).multiply(rotC);
+      putRot(weapon, Quaternion.Inverse(rootRot).multiply(rotC));
       if (this.unplaced) {
         this.unplaced = false;
         weapon.setEnabled(true);
@@ -3264,7 +3264,7 @@ export class CharacterAnimator {
 
     // Into the root's space.
     weapon.position.copyFrom(Vector3.TransformCoordinates(at, root.getWorldMatrix().clone().invert()));
-    weapon.rotationQuaternion = Quaternion.Inverse(rootRot).multiply(rot);
+    putRot(weapon, Quaternion.Inverse(rootRot).multiply(rot));
     if (this.unplaced) {
       this.unplaced = false;
       weapon.setEnabled(true);
@@ -3312,7 +3312,7 @@ export class CharacterAnimator {
       const rot = aim.multiply(Quaternion.RotationAxis(Vector3.Forward(), -side * h.roll)).multiply(Quaternion.RotationAxis(Vector3.Right(), -h.pitch));
       const gripped = { rot, pos: at.subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale * heldScaleOf(gun)).applyRotationQuaternion(rot)) };
       gun.position.copyFrom(Vector3.TransformCoordinates(gripped.pos, toRoot));
-      gun.rotationQuaternion = invRoot.multiply(gripped.rot);
+      putRot(gun, invRoot.multiply(gripped.rot));
       freshWorld(gun);
       if (w > 0) {
         const pole = shoulder.add(outward.scale(side * 0.35 * scale)).add(new Vector3(0, -0.3 * scale, 0));
@@ -3334,7 +3334,7 @@ export class CharacterAnimator {
       if (w < 0.999 && kept.valid) {
         const carried = { rot: hand.rot.multiply(kept.rot), pos: hand.pos.add(kept.pos.scale(scale).applyRotationQuaternion(hand.rot)) };
         gun.position.copyFrom(Vector3.TransformCoordinates(Vector3.Lerp(carried.pos, gripped.pos, w), toRoot));
-        gun.rotationQuaternion = invRoot.multiply(Quaternion.Slerp(carried.rot, gripped.rot, w));
+        putRot(gun, invRoot.multiply(Quaternion.Slerp(carried.rot, gripped.rot, w)));
       }
     }
     if (this.unplaced) {
@@ -3687,7 +3687,7 @@ export class CharacterAnimator {
     const set = (t: number) =>
       chains.forEach((c, i) =>
         c.forEach((j, k) => {
-          j.rotationQuaternion = Quaternion.Slerp(open[i]![k]!, closed[i]![k]!, t);
+          giveTurn(j, Quaternion.Slerp(open[i]![k]!, closed[i]![k]!, t));
           j.markAsDirty();
         }),
       );
@@ -4006,6 +4006,25 @@ export class CharacterAnimator {
 }
 
 
+/** What a turn is worked out in, written over each time: a pose reads some hundred of them, and each was a matrix and turns thrown away. */
+const IN_SPACE = new Matrix();
+const TURN = new Quaternion();
+const NO_TURN = Quaternion.Identity();
+
+/** The object in which each joint keeps the turn a pose gives it. */
+const OWN_TURN = new WeakMap<TransformNode, Quaternion>();
+
+/**
+ * Turn a joint, in an object of its own that is used again each time: a new one for every joint of every pose lives just long
+ * enough to end up in the memory's old part. (Not written into the object found there: that one may be a clip's.)
+ */
+function giveTurn(n: TransformNode, q: Quaternion): void {
+  let own = OWN_TURN.get(n);
+  if (!own) OWN_TURN.set(n, (own = new Quaternion()));
+  own.copyFrom(q);
+  if (n.rotationQuaternion !== own) n.rotationQuaternion = own;
+}
+
 /**
  * The skeleton's own space (its root joint's). The glTF import mirrors the
  * scene above the skeleton, so world matrices of joints are not pure rotations;
@@ -4028,20 +4047,20 @@ export class SkeletonSpace {
     return this.point(n.getAbsolutePosition());
   }
 
-  rot(n: TransformNode): Quaternion {
-    if (n === this.rootJoint) return Quaternion.Identity();
+  /** A joint's turn in this space (in `to`, or in an object of the caller's own). */
+  rot(n: TransformNode, to = new Quaternion()): Quaternion {
+    if (n === this.rootJoint) return to.copyFromFloats(0, 0, 0, 1);
     freshWorld(n);
-    const m = n.getWorldMatrix().multiply(this.toSpace);
-    const q = new Quaternion();
-    m.decompose(undefined, q);
-    return q;
+    n.getWorldMatrix().multiplyToRef(this.toSpace, IN_SPACE).decompose(undefined, to);
+    return to;
   }
 
   /** Set a joint's rotation in this space (blended by `weight` from its current pose). */
   setRot(n: TransformNode, rot: Quaternion, weight: number): void {
-    const parent = n.parent as TransformNode;
-    const local = Quaternion.Inverse(this.rot(parent)).multiply(rot);
-    n.rotationQuaternion = weight >= 1 ? local : Quaternion.Slerp(n.rotationQuaternion ?? Quaternion.Identity(), local, weight);
+    this.rot(n.parent as TransformNode, TURN);
+    Quaternion.InverseToRef(TURN, TURN).multiplyToRef(rot, TURN);
+    if (weight < 1) Quaternion.SlerpToRef(n.rotationQuaternion ?? NO_TURN, TURN, weight, TURN);
+    giveTurn(n, TURN);
     freshWorld(n);
   }
 }
