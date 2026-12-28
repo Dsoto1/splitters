@@ -1471,9 +1471,10 @@ export class GameView {
   /** When pickups were last updated (ms; their glows ease by the time since). */
   private pickupsAt = 0;
   /** Weapons the fallen dropped (snapshot `dw`), by drop ID: drawn lying where they fell. */
-  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number }>();
+  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number; /** The last look at the drops that had it (`dropsSeen`). */ seen: number }>();
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
+  private dropsSeen = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
   private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
@@ -6856,19 +6857,21 @@ export class GameView {
     if (!drops.length && !this.drops.size) return;
     const dt = Math.min(0.1, Math.max(0, (now - this.dropsAt) / 1000));
     this.dropsAt = now;
-    const live = new Set<number>();
     const calm = reduceFlashing();
-    for (const [id, item, x, y, z, yaw, from] of drops) {
-      live.add(id);
+    // (Which of them still lie there is stamped on each: a set of their numbers was made anew in every picture.)
+    const seen = ++this.dropsSeen;
+    for (const drop of drops) {
+      const id = drop[0], item = drop[1], x = drop[2], y = drop[3], z = drop[4], from = drop[6];
       let d = this.drops.get(id);
       if (!d || d.item !== item) {
         // Never the materials: they're shared (see updatePickups).
         d?.root.dispose(false, false);
         const root = createPickupVisual(this.scene, this.models, item, `drop_${id}`, true, true);
-        root.rotation.y = yaw;
-        d = { root, item, y: from !== undefined && from > y ? from : y, vy: 0 };
+        root.rotation.y = drop[5];
+        d = { root, item, y: from !== undefined && from > y ? from : y, vy: 0, seen };
         this.drops.set(id, d);
       }
+      d.seen = seen;
       // Falling to its spot (DROP_GRAVITY), or lying on it.
       const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
@@ -6882,11 +6885,11 @@ export class GameView {
       const cam = this.nearEye({ x, y: d.y, z });
       if (level > 0 && !this.holdLootGlows && (x - cam.x) ** 2 + (d.y - cam.y) ** 2 + (z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) this.lasting.want(`drop:${id}`, 'loot.air', { x, y: d.y + DROP_LIE_HEIGHT, z }, { level, steady: calm });
     }
-    for (const [id, d] of this.drops) {
-      if (live.has(id)) continue;
+    this.drops.forEach((d, id) => {
+      if (d.seen === seen) return;
       d.root.dispose(false, false);
       this.drops.delete(id);
-    }
+    });
   }
 
   /** Dropped weapons' heights drawn now, above the ground they lie on (tests): [drop ID, y]. */

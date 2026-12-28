@@ -150,11 +150,14 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
   return { positions, normals, tangents, uvs, uvs2, colors, indices, ranges };
 }
 
-/** The indices of the items `shown` says draw, in item order (into `out` when it is big enough; a view of it). */
+/**
+ * The indices of the items `shown` says draw, in item order: a view of `out` when it is big enough, else of a new array with a
+ * quarter to spare (the caller keeps that one: `new Uint32Array(view.buffer)`).
+ */
 export function shownIndices(all: Uint32Array, ranges: Int32Array, shown: (item: number) => boolean, out?: Uint32Array): Uint32Array {
   let total = 0;
   for (let k = 0; k < ranges.length / 2; k++) if (shown(k)) total += ranges[k * 2 + 1]!;
-  const buf = out && out.length >= total ? out : new Uint32Array(total);
+  const buf = out && out.length >= total ? out : new Uint32Array(Math.min(all.length, Math.ceil(total * 1.25)));
   let n = 0;
   for (let k = 0; k < ranges.length / 2; k++) {
     if (!shown(k)) continue;
