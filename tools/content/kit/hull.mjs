@@ -363,7 +363,7 @@ function rowsWall(m, level, c, rows, x0, x1, { ends = true, top = true, solid = 
 /**
  * A wall of plates from floor to ceiling, 4 m wide; sections stand side by side. `g`: `rows` (its cross-section, as `rowsWall` takes it), `joints` ([[x …], from, to,
  * front, rear]: dark seams between the plates), `bands` ([[from, to, at z, the side it looks to, 'trim' | 'iron' | 'light', half its length] …]), `ribs` ([[x …],
- * half its width, [[[z, y] …] …]]: convex outlines), `duct` ([from, to, at z, the side it is open to]: an open tray with three cables in it), `window` ([from, to, z0, z1, [the bars' x …], a
+ * half its width, [[[z, y] …] …], the level from which on they are left out]: convex outlines), `duct` ([from, to, at z, the side it is open to]: an open tray with three cables in it), `window` ([from, to, z0, z1, [the bars' x …], a
  * cross-bar's height]: an opening with bars, too narrow for a body), `marks` (rows of short bars on the plates). `look` as the airlock's.
  */
 export function hullWallMesh(seed, size, g, look, level) {
@@ -383,7 +383,7 @@ export function hullWallMesh(seed, size, g, look, level) {
     part(m, level, [-X, cross - 0.04, z0 + 0.015], [X, cross + 0.04, z1 - 0.015], c.iron(1.05), { b: 0.015, skip: ['nx', 'px'] });
     if (level === 0) for (let k = 0; k + 1 < bars.length; k++) for (const [a, b] of [[y0, cross - 0.04], [cross + 0.04, y1]]) if ((k + (a > y0 ? 1 : 0)) % 2 === 0) glints(m, [bars[k] + 0.05, a, bars[k + 1] - 0.05, b], (z0 + z1) / 2, mix3(ink, [1, 1, 1], 0.6));
   }
-  for (const [xs, half, outlines] of g.ribs ?? []) for (const x of xs) for (const o of outlines) {
+  for (const [xs, half, outlines, until = 3] of g.ribs ?? []) if (level < until) for (const x of xs) for (const o of outlines) {
     prism(m, 0, o, x - half, x + half, c.paint(1.08));
     const ys = o.map((p) => p[1]);
     const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
@@ -663,6 +663,56 @@ export function floorWindowMesh(seed, size, g, look, level) {
   if (level === 2) return done(m, size);
   for (const z of [-0.6, 0.6]) part(m, level, [-X + e, h - 0.05, z - 0.04], [X - e, h - 0.004, z + 0.04], c.iron(1.1), { b: 0.012, skip: ['ny', 'nx', 'px'] });
   if (level === 0) for (const z of [-1.2, 0, 1.2]) for (const [a, t] of [[-0.7, 0.09], [-0.5, 0.03]]) quadN(m, [a, h - 0.017, z + 0.3], [a + t, h - 0.017, z + 0.3], [a + t + 0.5, h - 0.017, z - 0.35], [a + 0.5, h - 0.017, z - 0.35], [0, 1, 0], mix3(glass, ink, 0.4));
+  return done(m, size);
+}
+
+/**
+ * A round window to hang on a wall: a broad ring with four clamps, a line of light in its bezel, a dark pane with a few pale points in it (painted: the
+ * sky outside). One sees a wall's worth of dark, not through it. `look`: `glass` (the pane), `ink` (the light). Nobody collides with it.
+ */
+export function viewportMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const { m, c, ink, glass, r } = begin(seed, look);
+  const [R, D, cy] = [w / 2, d / 2, h / 2];
+  const seg = [28, 16, 10][level];
+  const put = (rows, colour) => turned(m, 'z', [0, cy, 0], rows, seg, colour);
+  const F = D - 0.012;
+  if (level === 2) { put([[0, -D], [R, -D]], c.iron(0.8)); put([[R, -D], [R, F], [R - 0.25, F]], c.paint(1)); }
+  else {
+    put([[0, -D], [R - 0.08, -D]], c.iron(0.8));
+    put([[R - 0.08, -D], [R, -D + 0.06], [R, F - 0.06], [R - 0.07, F], [R - 0.21, F]], c.paint(1));
+    put([[R - 0.21, F], [R - 0.25, F - 0.03]], c.trim(1));
+  }
+  put([[R - 0.25, F - 0.03], [R - 0.34, F - 0.08]], c.iron(1));
+  const at = (a, q, z) => [Math.cos(a) * q, cy + Math.sin(a) * q, z];
+  const ring = Array.from({ length: seg }, (_, k) => (k / seg) * Math.PI * 2);
+  sheet(m, ring.map((a) => at(a, R - 0.335, F - 0.076)), [0, 0, 1], mix3(glass, ink, 0.03));
+  ring.forEach((a, k) => { const b = ((k + 1) / seg) * Math.PI * 2; const z = (q) => F - 0.03 - ((R - 0.25 - q) / 0.09) * 0.05 + 0.003; const [o, i] = [R - 0.275, R - 0.315]; glow(m, [at(a, i, z(i)), at(a, o, z(o)), at(b, o, z(o)), at(b, i, z(i))], [0, 0, 1], ink); });
+  // (Its front is at +z, as the old one's: `done` turns it once more.)
+  const end = () => { turnRound(m); return Object.assign(done(m, size), { boxes: undefined }); };
+  if (level === 2) return end();
+  for (const x of [-1, 1]) for (const y of [-1, 1]) { const q = (R - 0.13) * Math.SQRT1_2; part(m, level, [x * q - 0.075, cy + y * q - 0.075, F - 0.03], [x * q + 0.075, cy + y * q + 0.075, D], c.iron(1.2), { b: 0.008, solid: false, skip: ['nz'] }); }
+  const pale = mix3(ink, [1, 1, 1], 0.6);
+  for (let k = 0; k < (level === 0 ? 16 : 7); k++) { const [a, q, e] = [r.range(0, Math.PI * 2), Math.sqrt(r.range(0.02, 0.9)) * (R - 0.42), r.range(0.006, 0.016)]; const [x, y] = [Math.cos(a) * q, cy + Math.sin(a) * q]; quadN(m, [x, y - e, F - 0.073], [x + e, y, F - 0.073], [x, y + e, F - 0.073], [x - e, y, F - 0.073], [0, 0, 1], scale3(pale, r.range(0.5, 0.95))); }
+  return end();
+}
+
+/** A low stand to put a thing on show: two stepped plates, on them a flared dish with a ring of light in it. Collides as it is drawn. */
+export function itemStandMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const { m, c, ink, dark } = begin(seed, look);
+  const [X, Z] = [w / 2, d / 2];
+  part(m, level, [-X, 0, -Z], [X, 0.11, Z], c.iron(1), { b: 0.035, skip: ['ny'] });
+  part(m, level, [-X + 0.08, 0.1, -Z + 0.07], [X - 0.08, 0.2, Z - 0.07], c.paint(1), { b: 0.03, skip: ['ny'] });
+  const seg = [18, 10, 6][level];
+  const put = (rows, colour) => turned(m, 'y', [0, 0, 0], rows, seg, colour);
+  if (level < 2) put([[0.15, 0.19], [0.16, 0.235]], c.trim(1));
+  put(level < 2 ? [[0.16, 0.235], [0.235, 0.39], [0.25, h - 0.01], [0.24, h], [0.205, h]] : [[0.16, 0.2], [0.25, h], [0.205, h]], c.paint(1.04));
+  put([[0.205, h], [0.185, h - 0.05], [0, h - 0.055]], scale3(dark, 0.8));
+  for (let k = 0; k < seg; k++) { const [a, b] = [k, k + 1].map((i) => (i / seg) * Math.PI * 2); const at = (t, q) => [Math.sin(t) * q, h - 0.047, Math.cos(t) * q]; glow(m, [at(a, 0.165), at(b, 0.165), at(b, 0.125), at(a, 0.125)], [0, 1, 0], ink); }
+  if (level < 2) for (const s of [-1, 1]) flat(m, -0.16, 0.128, 0.16, 0.165, s * (Z - 0.068), s, c.trim(1));
+  round(m, 0.2, 0.2, 0.32);
+  round(m, 0.25 / Math.cos(Math.PI / 8), 0.32, h);
   return done(m, size);
 }
 

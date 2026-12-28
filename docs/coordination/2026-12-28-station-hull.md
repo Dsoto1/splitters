@@ -2,7 +2,7 @@
 
 28 December 2026, lane A, St. Jasper's helper session, on `wip/kit-hull-20261228` (home pieces and SHOTS-PAST-PIECES are in it). For *Kenney and Quaternius out of the game*: the frames, walls, columns and floors of the station and laboratory maps. Built in-house in code (`tools/content/kit/hull.mjs`); nothing bought, downloaded or generated. Pieces only: no old id points at them and no map uses them yet.
 
-**In short:** 26 pieces in three looks each (white, slate, graphite; the floor plate has two more with a dark strip). Each has the size of the old piece it can stand in for, with its front on the same side. The old ones stand 126 times on the maps. **For the lead to decide before a swap: the window wall, the doorway and the globe** (section 2).
+**In short:** 30 pieces in three looks each (white, slate, graphite; the floor plate has two more with a dark strip). Each has the size of the old piece it can stand in for, with its front on the same side. The old ones stand 136 times on the maps. **Decided by the lead (28 December): the old window wall stays for now, the doorway and the globe are accepted** (section 2).
 
 The lead's station machines (`kit.station.*`: consoles, tables, chair, chest, crate, canisters, skip) are a branch of their own; colours and lights are the same family.
 
@@ -36,6 +36,10 @@ The lead's station machines (`kit.station.*`: consoles, tables, chair, chest, cr
 | Round Platform, `kit.hull.platform_round` | `sf_round_platform` (none placed) | 5.99 × 0.17 × 5.99 | concrete | 688 / 304 / 152 | 720 |
 | Floor Window, `kit.hull.floor_window` | `sf_glass_floor` (none placed) | 2.88 × 0.41 × 4 | glass | 184 / 64 / 52 | 460 |
 | Globe of Light, `kit.hull.globe` | `os_holo_globe` (3 on 3) | 1.4 × 2.25 × 1.38 | concrete | 1,484 / 876 / 290 | 848 |
+| Round Viewport, `kit.hull.viewport` | `os_viewport` (4 on 1) | 2.4 × 2.4 × 0.26 | walked over or through, as before | 598 / 308 / 98 | 920 |
+| Station Wall, Low (1 m), `kit.hull.wall_low` | `sf_low_wall_plates` (2 on 1, and `sf_low_wall_triangles`, 2 on 1) | 4 × 1 × 0.2 | cast iron | 134 / 90 / 50 | 4 |
+| Station Wall, Half Height (2 m), `kit.hull.wall_half` | `sf_low_wall_band` (1 on 1) | 4 × 2 × 0.2 | cast iron | 138 / 94 / 50 | 4 |
+| Item Stand, `kit.hull.item_stand` | `sf_item_holder` (1 on 1) | 0.82 × 0.44 × 0.73 | concrete | 334 / 174 / 74 | 198 |
 
 - **Lights** (the line round a column, along a wall, in a jamb, the bars of the gate, the globe) glow steadily and at every distance. Nothing blinks, turns or fades, so *Reduce flashing* has nothing to calm.
 - **The gate of light stops nobody and hurts nobody,** like the old one: for that a map sets a zone.
@@ -70,11 +74,16 @@ The lead's station machines (`kit.station.*`: consoles, tables, chair, chest, cr
 | sf round platform | `kit.hull.platform_round` | 9 → 18 | 0 | same | same | −5.2 +2.3 | −0.9 +16.8 | 2.6 | 0 | concrete | 0.89 → 1.02 | 0.88 → 1 | 0.88 → 0.82 | – |
 | sf glass floor | `kit.hull.floor_window` | 7 → 8 | 17.25 | −0 +0.01 | same | −5.9 +8.4 | −0.6 +17.1 | 4.4 | 0 | glass | 1.12 → 1.4 | 1.12 → 1.4 | 1.12 → 1.4 | rifle |
 | os holo globe | `kit.hull.globe` | 11 → 12 | 4.3 | −0.42 +0.02 | −0 +3.96 | −57 +1.2 | −50.6 +2.1 | 54.8 | 0.63 | concrete | 1.67 → 0.87 | 1.58 → 0.82 | 1.19 → 0.55 | ground, bots' ground, shots, worst side, gap, rifle |
+| sf low wall plates | `kit.hull.wall_low` | 1 → 22 | 4.43 | same | same | −0.4 +0 | −0 +5.2 | 0 | 0 | metal → cast iron | 2.37 → 2.5 | 2.37 → 2.5 | 2.37 → 2.5 | material |
+| sf low wall triangles | `kit.hull.wall_low` | 1 → 22 | 4.43 | same | same | −0.4 +0 | −0 +5.2 | 0 | 0 | concrete → cast iron | 2.37 → 2.5 | 2.37 → 2.5 | 2.37 → 2.5 | material |
+| sf low wall band | `kit.hull.wall_half` | 1 → 22 | 4.43 | −0.02 +0 | same | −0.5 +0 | −0 +4.9 | 0 | 0 | concrete → cast iron | 4.82 → 5.11 | 4.82 → 5.11 | 4.82 → 5.11 | material |
+| sf item holder | `kit.hull.item_stand` | 3 → 10 | 1.53 | −0.16 +0 | −0 +2.4 | −11.7 +3 | −6 +28.5 | 10.7 | 0 | concrete | 0.22 → 0.26 | 0.19 → 0.23 | 0.09 → 0.15 | ground, bots' ground, rifle |
+| sf railing 4 | `kit.fence.stair_rail` ×1.12 | 1 → 31 | 4.58 | −0.46 +0 | same | seen through | −59.5 +167.3 | 76 | 0 | concrete → **thin metal** | 0.27 → 0.24 | 0.01 → 0.13 | 0.01 → 0.12 | ground, shots, worst side, rifle, material |
 
 **What needs a word before a swap:**
 
-- **The window wall has no panes.** The old one's panes stopped every round and hid from bots, while a player looked through. Our kit has no see-through material, so ours is an opening with bars and a few painted glints: one sees and shoots through it, nobody climbs through. That is another wall in a fight. It stands 11 times in Creature Lab. Either the lab becomes more open there, or this one waits for a see-through pane in the kit.
-- **The doorway is metal and was wood.** A rifle's rounds went through the old jambs nearly a metre thick; ours stops them. One stands in Creature Lab.
+- **The window wall has no panes.** The old one's panes stopped every round and hid from bots, while a player looked through. Our kit has no see-through material, so ours is an opening with bars and a few painted glints: one sees and shoots through it, nobody climbs through. That is another wall in a fight. It stands 11 times in Creature Lab. **Decided:** the old one stays for now; when Creature Lab gets its own rework, our frame goes in with one of MapMaker's glass blocks behind it.
+- **The doorway is metal and was wood.** A rifle's rounds went through the old jambs nearly a metre thick; ours stops them. One stands in Creature Lab. **Decided:** accepted as it is.
 - **The globe is drawn in thin lines.** The old one was a solid ball that hid a head and stopped rounds; one sees and shoots past ours, and only the stand gives cover. That was the order (a see-through globe). Three are placed.
 - **Bots' ground.** Bots come closer to our round and eight-sided bodies (columns, shut airlock, fan, globe), up to 4 m² more. They lose 1.6 m² at the ribbed wall and 1 m² at the doorway. The ways round each placed piece are to be walked at the swap.
 - **The gate, the round column's sides, the fan, the floor light:** a few more shots strike ours, because our boxes hold what is drawn.
@@ -115,6 +124,10 @@ The lead's station machines (`kit.station.*`: consoles, tables, chair, chest, cr
 | `kit.hull.platform_round` | 134 (888) | 136 |
 | `kit.hull.floor_window` | 26 | 38 |
 | `kit.hull.globe` | 36 | 67 |
+| `kit.hull.viewport` | 46 | 135 |
+| `kit.hull.wall_low` | 40 | 175 |
+| `kit.hull.wall_half` | 28 | 144 |
+| `kit.hull.item_stand` | 33 | 54 |
 
 This also found two real holes: the pipes of the pipe column and of the hull section had no tops, so one looked into them from above. They are closed. What is left are slim parts near each other (pipes in their cage, bars, cables, collars), whose shadows shrink apart.
 
@@ -130,27 +143,24 @@ In every picture the old piece stands at the left, then ours.
 
 ![Second group](2026-12-28-station-hull/sheet-second-group.jpg)
 
-**Looked at:** both groups on High and Low from the front, from behind, at 15 m and from above; the three levels on High; the palette pictures in MapMaker. What the pictures changed:
+**Looked at:** both groups and the leftovers on High and Low from the front, from behind, at 15 m and from above; the three levels on High; the palette pictures in MapMaker. What the pictures changed:
 
 - The cable duct and the hanging cables are open at the back now, as the old ones are.
 - The gate's lights were thin lines that vanished against white; they are bars of light now, redder.
 - The pipe column's pipes were too slim for its cage.
+- The viewport faced the wrong way, and its far level had no back.
 - The far level of the white pipe column was a black box, and the floor plate with a strip lost the strip.
 - On Low the painted plates have no grain, like every piece there.
 
-## 5. Not built
+## 5. The leftovers
 
-Of the same two groups of old pieces these are still placed and have nothing of ours yet:
+Four more on the lead's word (06:05 UTC), the last four rows of the table in section 1: a round viewport, one low wall in two heights and an item stand.
 
-| Old piece | Placed | What I would do |
-|---|---|---|
-| `os_viewport` (Space Viewport) | 4, Halcyon Station | a round window with a dark pane; small |
-| `sf_low_wall_plates`, `sf_low_wall_triangles` (1 m), `sf_low_wall_band` (2 m) | 2, 2 and 1 (Creature Lab, the coverage map) | one low wall in two heights with the panels' looks |
-| `sf_railing_4` | 3, Creature Lab | see first whether one of our railings fits |
-| `sf_stairs_wide` | 1, Creature Lab | the stairs MapMaker has |
-| `sf_item_holder` | 1, Creature Lab | a small pedestal |
-| `sf_vent_wide` | 1, Iron Tide | our floor vent, smaller |
-| five floor markings (`sf_decal_*`) | 5, Creature Lab | painted marks, not props |
+![The leftovers](2026-12-28-station-hull/sheet-leftovers.jpg)
+
+- **The viewport** has its front at +z, like the old one (four hang in Halcyon Station, so turned); its pane is dark with a few pale painted points, dimmer than the old one's bright squares.
+- **Railing:** no new piece. Our iron stair rail (`kit.fence.stair_rail`) at 1.12 of its size has the length of `sf_railing_4` (three in Creature Lab). It is 1.12 m high instead of 0.86, and its bars are closer: a shot through it meets iron more often. The table's last row; in a swap the scale goes into the alias.
+- **Left to Creature Lab's own rework,** no pieces: the wide stair (1) and the five floor markings. The slot vent on Iron Tide (`sf_vent_wide`, 1) can take our floor vent, smaller.
 
 The rest of the two groups (floor plates, corners, broken walls, ramps, doors) stands on no map.
 
