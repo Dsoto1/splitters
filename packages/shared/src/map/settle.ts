@@ -599,6 +599,8 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
   // What the walks need under a floor's top: at the floor's edge, and anywhere on the ground's squares round a point under it.
   const walk = walkRoom(map.paths, s / 2);
   const around = walkRoom(map.paths, s);
+  // (The most any of them needs: ground further under a floor's top than this is left without asking for the walks there.)
+  const room = Math.max(UNDER_TOP, walk.most);
   for (const b of floors) {
     const top = b.max[1];
     const c0 = Math.max(0, Math.ceil((b.min[0] - 0.01 - t.origin[0]) / s));
@@ -614,10 +616,11 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
         const i = r * t.cols + c;
         const h = (heights ?? t.heights)[i]!;
         const y = t.baseY + h / 100;
+        if (y <= top - room || y > top + FLOOR_REACH) continue;
         // The edge at a step's foot (a flight starting on the floor's edge) stays only STEP_GAP under the top.
         const footBase = edge ? foot.get(i) : undefined;
         const gap = footBase !== undefined && Math.abs(top - footBase) < 0.06 ? STEP_GAP : edge ? Math.max(UNDER_TOP, walk(x, z)) : UNDER_TOP;
-        if (y <= top - gap + 1e-6 || y > top + FLOOR_REACH) continue;
+        if (y <= top - gap + 1e-6) continue;
         const want = cm(edge ? top - gap : Math.min(top - FLOOR_GAP, b.min[1] - 0.02));
         if (h > want) {
           heights ??= [...t.heights];
@@ -628,10 +631,14 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
   }
   let out = heights ? { ...t, heights } : t;
   // The ground outside a floor's edge may be a step's foot, and come up itself: until neither moves (twice, at most three times).
+  // (After the first turn only where the last one moved something: a point's answer hangs on its own height and those
+  // round it, so elsewhere it is the one it has.)
+  let near: Uint8Array | null = null;
   for (let turn = 0; turn < 4; turn++) {
-    const met = meetFloors(out, floors, walk, around) ?? out;
+    const met = meetFloors(out, floors, walk, around, near) ?? out;
     const next = stepFeet(met, foot, floors) ?? met;
     if (next === out) break;
+    near = pointsNear(out, next, 2);
     out = next;
   }
   // The same terrain when the passes together changed nothing (a rim's pin undone by a neighbour's step foot is two
@@ -667,14 +674,22 @@ const EDGE_FALL = WALK_SLOPE - 0.05;
  * things, no edge gets a bank or a ditch of more than EDGE_SLACK for another (but for a ditch no deeper than the slab). No
  * ground is brought down so far that the open ground beside the floor gets too steep to walk (EDGE_FALL). Only ground right
  * under a slab moves (UNDER_SLAB): never into a room, a pit or the air under a bridge. Null when nothing changed.
+ * `only`: the points asked for (1), all when null.
  */
-function meetFloors(t: TerrainData, floors: readonly WorldBox[], walk: (x: number, z: number) => number, around: (x: number, z: number) => number): TerrainData | null {
+function meetFloors(t: TerrainData, all: readonly WorldBox[], walk: (x: number, z: number) => number, around: (x: number, z: number) => number, only: Uint8Array | null): TerrainData | null {
   const { cols, rows, baseY, spacing: s } = t;
   const [x0, z0] = t.origin;
   const span = (b: WorldBox) => [
     Math.max(0, Math.ceil((b.min[0] - 0.01 - x0) / s)), Math.min(cols - 1, Math.floor((b.max[0] + 0.01 - x0) / s)),
     Math.max(0, Math.ceil((b.min[2] - 0.01 - z0) / s)), Math.min(rows - 1, Math.floor((b.max[2] + 0.01 - z0) / s)),
   ] as const;
+  // (Its neighbours' ground is looked at too, so the floors over those count.)
+  const asked = only && spread(only, cols, rows, 1);
+  const floors = !asked ? all : all.filter((b) => {
+    const [c0, c1, r0, r1] = span(b);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (asked[r * cols + c]) return true;
+    return false;
+  });
   // The points right under a floor, and on which of a point's four sides (a bit for each): the ground there isn't open
   // (under a deck or an upper storey it is). A point on a seam between floors has one on all four, as if it were one floor.
   const covered = new Uint8Array(cols * rows);
@@ -692,23 +707,22 @@ function meetFloors(t: TerrainData, floors: readonly WorldBox[], walk: (x: numbe
   // Only a point with open ground beside it has anything to meet (most lie in the middle of a floor).
   const open = (c: number, r: number) => c >= 0 && r >= 0 && c < cols && r < rows && !covered[r * cols + c];
   const byOpen = (c: number, r: number) => open(c - 1, r) || open(c + 1, r) || open(c, r - 1) || open(c, r + 1) || open(c - 1, r - 1) || open(c + 1, r + 1);
-  // Heights for each point, over every floor it is under: under the lowest top (by UNDER_TOP, or what a walk on one of the
+  // Heights for each point, over every floor it is under: under the lowest top (`lowest`; by UNDER_TOP, or what a walk on one of the
   // squares round it needs); just under the slab; the highest ground outside; the most it may come up without a bank, and
   // the least without a ditch; the most for the floors' edges; the least that leaves the open ground beside it walkable.
-  type Reach = { lid: number; slab: number; out: number; bank: number; ditch: number; edge: number; fall: number };
+  type Reach = { slab: number; out: number; bank: number; ditch: number; edge: number; fall: number };
   const points = new Map<number, Reach>();
+  const lowest = new Float64Array(cols * rows).fill(Infinity);
   for (const b of floors) {
     const top = b.max[1] - UNDER_TOP;
     const [c0, c1, r0, r1] = span(b);
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
-        if (!byOpen(c, r)) continue;
         const i = r * cols + c;
+        if ((only && !only[i]) || !byOpen(c, r)) continue;
         const y = baseY + t.heights[i]! / 100;
         if (y > b.max[1] + FLOOR_REACH) continue;
-        let p = points.get(i);
-        if (!p) points.set(i, p = { lid: Infinity, slab: Infinity, out: -Infinity, bank: Infinity, ditch: -Infinity, edge: Infinity, fall: -Infinity });
-        p.lid = Math.min(p.lid, b.max[1] - Math.max(UNDER_TOP, around(x0 + c * s, z0 + r * s)));
+        lowest[i] = Math.min(lowest[i]!, b.max[1]);
         if (y < b.min[1] - UNDER_SLAB) continue;
         const west = (x0 + c * s - b.min[0]) / s;
         const east = (b.max[0] - x0 - c * s) / s;
@@ -716,6 +730,8 @@ function meetFloors(t: TerrainData, floors: readonly WorldBox[], walk: (x: numbe
         const north = (b.max[2] - z0 - r * s) / s;
         // A point on the edge itself is in the open: it moves only where it went under the slab, as older maps have it.
         if (y >= b.min[1] && covered[i] !== 15) continue;
+        let p = points.get(i);
+        if (!p) points.set(i, p = { slab: Infinity, out: -Infinity, bank: Infinity, ditch: -Infinity, edge: Infinity, fall: -Infinity });
         p.slab = Math.min(p.slab, top, b.min[1] - 0.02);
         // The ground's next point outside, `share` of the way to which the floor ends.
         const look = (dc: number, dr: number, share: number) => {
@@ -748,7 +764,8 @@ function meetFloors(t: TerrainData, floors: readonly WorldBox[], walk: (x: numbe
   for (const [i, p] of points) {
     if (p.out === -Infinity) continue;
     const h = t.heights[i]!;
-    const cap = Math.min(p.lid, Math.max(p.edge, Math.min(p.slab, p.ditch), Math.min(baseY + h / 100, p.fall)));
+    const lid = lowest[i]! - Math.max(UNDER_TOP, around(x0 + (i % cols) * s, z0 + Math.floor(i / cols) * s));
+    const cap = Math.min(lid, Math.max(p.edge, Math.min(p.slab, p.ditch), Math.min(baseY + h / 100, p.fall)));
     const to = Math.min(Math.max(h, cm(Math.min(p.out, p.bank))), cm(cap));
     if (to === h) continue;
     heights ??= [...t.heights];
@@ -757,13 +774,33 @@ function meetFloors(t: TerrainData, floors: readonly WorldBox[], walk: (x: numbe
   return heights ? { ...t, heights } : null;
 }
 
-/** How far under a floor's top the ground has to be for the walks drawn over it at (x, z) and up to `margin` beside them to end under the floor (WALK_UNDER); 0 where there is none. */
-function walkRoom(paths: MapDocument['paths'], margin: number): (x: number, z: number) => number {
+/** `points` (1 each) and those up to `d` rows and columns from one. */
+function spread(points: Uint8Array, cols: number, rows: number, d: number): Uint8Array {
+  const out = new Uint8Array(points.length);
+  for (let i = 0; i < points.length; i++) {
+    if (!points[i]) continue;
+    const c = i % cols;
+    const r = (i - c) / cols;
+    for (let q = Math.max(0, r - d); q <= Math.min(rows - 1, r + d); q++) out.fill(1, q * cols + Math.max(0, c - d), q * cols + Math.min(cols - 1, c + d) + 1);
+  }
+  return out;
+}
+
+/** The points of `b` that lie at another height than in `a`, and those up to `d` rows and columns from one. */
+function pointsNear(a: TerrainData, b: TerrainData, d: number): Uint8Array {
+  const moved = new Uint8Array(b.heights.length);
+  for (let i = 0; i < moved.length; i++) if (b.heights[i] !== a.heights[i]) moved[i] = 1;
+  return spread(moved, b.cols, b.rows, d);
+}
+
+/** How far under a floor's top the ground has to be for the walks drawn over it at (x, z) and up to `margin` beside them to end under the floor (WALK_UNDER): 0 where there is none, `most` anywhere. */
+function walkRoom(paths: MapDocument['paths'], margin: number): ((x: number, z: number) => number) & { readonly most: number } {
   const lift = pathLiftNear(paths, margin);
-  return (x, z) => {
+  const room = (x: number, z: number) => {
     const up = lift(x, z);
     return up && up + WALK_UNDER;
   };
+  return Object.assign(room, { most: lift.most && lift.most + WALK_UNDER });
 }
 
 /** Whether (x, z) is within `d` metres of a box's footprint (a turned box by its turn). */
