@@ -46,3 +46,32 @@ So bots throw their own side up less than before. Against bots it was, and is, h
 **Not done:** pictures with two to four views (each seat's own prediction is tested, the lift takes the same path); perf's before and after at 32 v 32; a hand at the controls; a check run, prepush.
 
 **Files beyond the claim:** `content/pickups.json`, `sim/{weapons,pickupRoll,weaponSetDefs}.ts`, `tools/content/{weapons,weapon-sets}.mjs`, `docs/{GUNPLAY_SPEC,BOTS,ARSENAL}.md`, `e2e/run.mjs`, fixtures and `roundsInFlightScene.ts`. No map, no protocol, no storage.
+
+## 3. Benchmark at 32 v 32 on Chaos (main fdd842334 against `wip/inverter-2` 259876425)
+
+St. Jasper's, Team Deathmatch. **Software drawing on a four-core cloud machine: a second and more a picture. Read the differences, not the milliseconds; it says nothing about a real graphics chip.**
+
+**The simulation** (no picture; 64 bots, 32 a side; 240 s of match after 20 s of warm-up; four seeds, each side twice, order main, new, new, main)
+
+| | mean ms a step (60 a second) | armed on the map, mean | most at once |
+|---|---|---|---|
+| main | 4.93 (4.54 to 5.21) | 4.9 to 7.7 | 9 to 15 |
+| new | 5.03 (4.77 to 5.52) | 2.2 to 2.9 | 4 |
+
+No difference to be told: the same match run twice differs by up to 0.64 ms. The 95th and 99th percentiles are as close (6.6 to 8.0 and 7.9 to 9.8 on main; 6.9 to 8.6 and 8.1 to 11.1 new).
+
+**The picture** (High, 640 x 360, 63 fighters held in the same places, the same three views, the same traps put down by the script; runs in the order main, new, new, main; what armed traps add to the same picture without any, each run by itself)
+
+| view | armed | main | new |
+|---|---|---|---|
+| across the lawn, traps 6 to 20 m off | 4 | +6, +8 % | -6, +3 % |
+| | 10 | +11, +11 % | -5, +3 % |
+| one at one's feet, others round it | 4 | +14, +9 % | +2, +3 % |
+| | 10 | +22, +16 % | +2, +3 % |
+| from 45 m and above | 4 | +12, +1 % | -6, -5 % |
+| | 10 | +13, +4 % | -7, -5 % |
+
+- The view from afar and anything within about 6 % is noise here. Near by the gain is plain: ring, beam and light cost up to a fifth of the picture, the stones alone hardly anything. Drawings: 4 traps add 30 to 32 on main and 8 new; 10 add 64 to 74 and 14 to 16.
+- **Ten armed at once can't happen any more** (four a match). So on Chaos the worst case goes from main's +11 to +22 % to the new +2 to +3 %.
+- **Burst and lift:** no dearer than on main or than the picture before it (burst measured 8 times new, 4 times main: 1,028 to 1,139 ms against 1,092 to 1,232). In the first round the new burst looked a quarter dearer; measured again it was not.
+- **Not shown:** that the Inverters are the owner's stutter. These are steady costs of a picture, not hitches; the owner's recording says more.
