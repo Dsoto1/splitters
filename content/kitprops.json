@@ -57,7 +57,8 @@
       "container": 320000,
       "set": 200000,
       "stainedglass": 280000,
-      "tenniscourt": 320000
+      "tenniscourt": 320000,
+      "palm": 170000
     },
     "triangles": {
       "crate": [
@@ -902,6 +903,21 @@
         230,
         106,
         60
+      ],
+      "coatrack": [
+        1500,
+        420,
+        80
+      ],
+      "homefire": [
+        650,
+        110,
+        48
+      ],
+      "palm": [
+        1950,
+        640,
+        110
       ]
     }
   },

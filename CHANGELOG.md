@@ -21,6 +21,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
 - MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day.
 - MapMaker: seven bedroom pieces of our own, each in three looks: a single and a king bed, a bunk bed with a leaning ladder, a nightstand, a dresser, a long chest of drawers and a crew bunk for ships and stations.
+- MapMaker has more of our own home pieces: a coat stand, burning candles, a small fireplace (white, brick or stone) and a large palm in its pot.
 - MapMaker: seven washroom pieces of our own, each in three looks: two toilets, a wash basin, a shower with its curtain, a kitchen sink and two bathtubs.
 - MapMaker: a cannon of our own, a short naval gun on an oak carriage, in iron, in bronze and with a white carriage for parade grounds.
 - St. Jasper's refectory and MapMaker's Refectory Bay: a purple and white banner of our own hangs on the wall beside the windows; the old one was hidden inside the wall.

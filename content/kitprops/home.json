@@ -1,0 +1,342 @@
+{
+ "$comment": "Home interiors (tools/content/kit/home.mjs): a coat stand, burning candles, a small fireplace and a large palm. Each has the size, the boxes and the cover of an old piece it can stand in for.",
+ "type": "home",
+ "props": [
+  {
+   "id": "kit.home.coat_rack",
+   "displayName": "Coat Stand",
+   "category": "Decor",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a turned pole on four curved feet with four long hooks and four short ones; in oak, in walnut with a hat and a scarf left on it, and in black iron. The size of the old Coat Rack (`prop.coat_rack`); nobody collides with it, as with that one."
+   },
+   "size": [
+    0.638,
+    1.8,
+    0.638
+   ],
+   "collide": "none",
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "coatrack"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 32
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "oak",
+     "seed": 66101,
+     "look": {
+      "wood": "#9a6c3f"
+     }
+    },
+    {
+     "index": 1,
+     "name": "walnut",
+     "seed": 66102,
+     "look": {
+      "wood": "#5d3c26",
+      "tip": "#b08d4c",
+      "hat": "#4b4a44",
+      "band": "#26221e",
+      "scarf": "#7c2f2a",
+      "stripe": "#cdbf9f"
+     },
+     "set": {
+      "wear": [
+       "hat",
+       "scarf"
+      ]
+     }
+    },
+    {
+     "index": 2,
+     "name": "iron",
+     "seed": 66103,
+     "look": {
+      "metal": "#2b2d30",
+      "tip": "#8f8a7c"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.candles",
+   "displayName": "Burning Candles",
+   "category": "Gothic",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): three thick candles in one pool of wax, a still flame on each: painted, it gives no light and never flickers. The size of the old Candles (`prop.candles`). Seven burned-down ones with their wicks out are `kit.tomb.candles`."
+   },
+   "size": [
+    0.382,
+    0.3,
+    0.4
+   ],
+   "collide": "none",
+   "surface": "plastic",
+   "detail": "plastic",
+   "generator": {
+    "kind": "candles",
+    "flame": 0.046,
+    "candles": [
+     [
+      0.03,
+      -0.055,
+      0.068,
+      0.256
+     ],
+     [
+      -0.09,
+      0.055,
+      0.06,
+      0.182
+     ],
+     [
+      0.075,
+      0.1,
+      0.052,
+      0.118
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 10
+    },
+    {
+     "distance": 28
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "tallow",
+     "seed": 66201,
+     "look": {
+      "wax": "#e6dcc2",
+      "old": "#b39a6c"
+     }
+    },
+    {
+     "index": 1,
+     "name": "beeswax",
+     "seed": 66202,
+     "look": {
+      "wax": "#d9a94a",
+      "old": "#8a5f22"
+     }
+    },
+    {
+     "index": 2,
+     "name": "red",
+     "seed": 66203,
+     "look": {
+      "wax": "#a83428",
+      "old": "#5e1e18",
+      "warm": "#ff9a55"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.fireplace",
+   "displayName": "Small Fireplace",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a raised hearth, a firebox with cold logs on a grate, a frieze and a shelf; a painted surround with slate round the opening, brick with an oak beam, and cut stone. The size and the boxes of the old Fireplace (`prop.hm_fireplace`), its two sides made alike; it stops a round as that one does (class concrete)."
+   },
+   "size": [
+    1.776,
+    1.4,
+    0.633
+   ],
+   "surface": "concrete",
+   "detail": "stone",
+   "generator": {
+    "kind": "homefire",
+    "style": "panel",
+    "boxes": [
+     [
+      -0.888,
+      0,
+      -0.3165,
+      0.888,
+      1.4,
+      -0.15
+     ],
+     [
+      -0.888,
+      0,
+      -0.15,
+      0.888,
+      0.4,
+      0.222
+     ],
+     [
+      0.42,
+      0.4,
+      -0.15,
+      0.87,
+      1.0,
+      0.15
+     ],
+     [
+      -0.87,
+      0.4,
+      -0.15,
+      -0.42,
+      1.0,
+      0.15
+     ],
+     [
+      -0.888,
+      1.0,
+      -0.15,
+      0.888,
+      1.3,
+      0.15
+     ],
+     [
+      -0.888,
+      1.3,
+      -0.15,
+      0.888,
+      1.4,
+      0.3165
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 16
+    },
+    {
+     "distance": 45
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 66301,
+     "look": {
+      "body": "#ddd7ca",
+      "slip": "#33383a",
+      "slab": "#4a4e50"
+     }
+    },
+    {
+     "index": 1,
+     "name": "brick",
+     "seed": 66302,
+     "look": {
+      "body": "#93503a",
+      "mortar": "#b9ad9c",
+      "slab": "#7d7a74",
+      "shelf": "#7a5432"
+     },
+     "set": {
+      "style": "brick"
+     }
+    },
+    {
+     "index": 2,
+     "name": "stone",
+     "seed": 66303,
+     "look": {
+      "body": "#b3a68f",
+      "slip": "#6f675a",
+      "slab": "#8d8474"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.palm",
+   "displayName": "Large Palm",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a feather palm, twelve fronds arching over a large pot: a glazed one, a clay one, a woven basket. The size of the old Potted Palm (`prop.hm_potted_palm`); nobody collides with it, as with that one."
+   },
+   "size": [
+    1.933,
+    1.6,
+    1.996
+   ],
+   "collide": "none",
+   "surface": "fabric",
+   "detail": "plastic",
+   "generator": {
+    "kind": "palm",
+    "pot": "glazed",
+    "fronds": 12
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "glazed",
+     "seed": 66401,
+     "look": {
+      "pot": "#d8d5cb"
+     }
+    },
+    {
+     "index": 1,
+     "name": "clay",
+     "seed": 66402,
+     "look": {
+      "pot": "#a65f3f",
+      "leaf": "#4a7638"
+     },
+     "set": {
+      "pot": "clay"
+     }
+    },
+    {
+     "index": 2,
+     "name": "basket",
+     "seed": 66403,
+     "look": {
+      "pot": "#b08d5a",
+      "weave": "#6d4f2e",
+      "leaf": "#356238"
+     },
+     "set": {
+      "pot": "basket"
+     }
+    }
+   ]
+  }
+ ]
+}

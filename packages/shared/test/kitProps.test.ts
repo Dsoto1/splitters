@@ -100,7 +100,7 @@ const NO_COLLISION = new Set([
   'kit.sign.gateway',
   // The camp and vessel kit (2026-12-27): the old pieces they are made to take over from collided with nobody either.
   'kit.camp.fire', 'kit.camp.lantern', 'kit.camp.banner', 'kit.camp.awning', 'kit.plant.small',
-  'kit.tomb.coins', 'kit.tomb.coin_bag', 'kit.tomb.skull', 'kit.tomb.candles',
+  'kit.tomb.coins', 'kit.tomb.coin_bag', 'kit.tomb.skull', 'kit.home.candles', 'kit.home.coat_rack', 'kit.home.palm', 'kit.tomb.candles',
 ]);
 
 describe('kit families', () => {
