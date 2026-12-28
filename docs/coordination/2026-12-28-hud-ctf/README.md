@@ -37,6 +37,13 @@ every one; their next recording has to say how much of it is gone.
 mid-match; the marker's picture is the same byte for byte. 827 neighbouring tests pass; `hudAsks.test.ts` fails twice
 without the cure.
 
+**Was it F3 (the lead's question)? No, not here.** One page load, CTF, flag home, none of the three savings (`f3pace`, `hudtext`,
+`hudwidth`): F3 up 0.70, 0.89, 0.92, 0.68 ms with 12 to 15 % of the pictures over 1 ms; F3 down 0.55, 0.34, 0.43, 0.38 with
+8 to 19 %. F3 costs 0.3 to 0.4 in every picture, and the dear pictures do not become more: its text is written after the
+minimap is drawn, so the page restyles it at the picture's end, outside the HUD's piece. No other element of the HUD is written
+in every picture here either (counted), so the owner's nearly-every-picture is still open. What is left is the sign's own text on
+a Mac (setting the font, or finding ⌂ in another font); a trace with style events inside that piece decides it.
+
 ## The count of "game" (21:50 UTC)
 
 `game` is no part of its own: it is the page's own work less characters, effects, ragdolls, flames and the HUD
