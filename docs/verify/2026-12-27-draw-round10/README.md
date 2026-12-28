@@ -2,7 +2,7 @@
 
 27 December 2026, St. Jasper's helper session (lane A), for lane A's lead. The round is `wip/draw-round10-20261227` 35922038e, on c3e89e444: LIGHT-SQUARES and TRIM-THROUGH. Software drawing on a machine with four cores: pictures, draws and triangles count, times don't.
 
-**In short:** both parts hold where I measured them. No board ends in the open on any map, and on Cradle of Idols on High no view is over 650 draws any more; at its three dearest places not one pixel changes. The part left out, and why, is section 5. With two players on one screen a third fewer draws and no difference either (section 3). The browser flows are still open (section 4).
+**In short:** both parts hold where I measured them. No board ends in the open on any map, and on Cradle of Idols on High no view is over 650 draws any more; at its three dearest places not one pixel changes. The part left out, and why, is section 5. With two players on one screen a third fewer draws and no difference either (section 3). The first four browser flows pass; the rest go through CI with the landing (section 4).
 
 ## Which state each part was taken on
 
@@ -10,7 +10,7 @@
 |---|---|
 | Boards along a wall (section 1), Cradle of Idols (section 2), the part left out (section 5) | `wip/draw-round10-20261226` 36e40d640 with main 3eb890453 merged in, on a copy that was not pushed: content check, typecheck and client build exit 0 |
 | Two players on one screen (section 3) | e73a67a9a9: the round with main ff095365e merged in |
-| The browser flows (section 4) | open |
+| The browser flows (section 4) | 380236cc4, the round with main in it, its own client build |
 
 ## 1. The boards along a wall end inside the next one (TRIM-THROUGH)
 
@@ -62,7 +62,7 @@ Cradle on High, each player held at one of the dearest starts, the world frozen,
 
 ## 4. The browser flows
 
-None run on this round's code. Asked for: `warmvariants2`, `physicsfx`, `flashing4` and `coverage` first, then `vault`, `outpost`, `sandgate`, `citadel`, `canyon`, `scenery`, `setpieces` and `visual`.
+`warmvariants2`, `physicsfx`, `flashing4` and `coverage` pass on the round's own build (28 December, `E2E_ONLY=<flow> node e2e/run.mjs`; `physicsfx` with CI's waits, `CI=1`: on this machine the match starts later than the flow waits without them, on main's build as well). The others (`vault`, `outpost`, `sandgate`, `citadel`, `canyon`, `scenery`, `setpieces`, `visual`) run in the landing's check on GitHub.
 
 ## 5. Left out, and why: the forest's shade in the second view (SEAT-BORDER-SHADE)
 
