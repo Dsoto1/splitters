@@ -15,6 +15,7 @@ import {
   type ItemDefinition,
   CORE_WEAPONS,
   coreMaterials,
+  dressingOf,
   DESTRUCTIBLE_MODELS,
   DESTRUCTIBLE_SPECS,
   PHYSICAL_MODELS,
@@ -326,7 +327,7 @@ export class EntityInspector {
           const fill = document.createElement('button');
           fill.id = 'ed-block-fill';
           fill.textContent = e.doorways.length === 1 ? 'Fill in its doorway' : `Fill in its ${e.doorways.length} doorways`;
-          fill.addEventListener('click', () => update('Fill in doorways', { doorways: undefined }));
+          fill.addEventListener('click', () => update('Fill in doorways', { doorways: undefined, frames: undefined }));
           el.append(row('Doorways', fill));
           if (!blockTakesDoorways(e)) el.append(small('Its doorways show only on a plain solid block standing level.'));
         }
@@ -338,6 +339,15 @@ export class EntityInspector {
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
         mats.addEventListener('change', () => update('Block material', mats.value === '@solids' ? { material: null, paint: 'solids' } : { material: mats.value || null, paint: undefined }));
         el.append(row('Material', mats));
+        if (e.doorways?.length && blockTakesDoorways(e) && !dressingOf(e.material)) {
+          // What frames its openings: the theme's trim, or a material of their own ("Keep current look" gives them the old theme's).
+          const frames = document.createElement('select');
+          frames.id = 'ed-block-frames';
+          frames.append(new Option("The theme's trim", '', false, !e.frames));
+          for (const m of coreMaterials.all()) if (m.category !== 'Ground' || m.id === e.frames?.material) frames.append(new Option(m.displayName, m.id, false, m.id === e.frames?.material));
+          frames.addEventListener('change', () => update('Frames', { frames: frames.value ? { material: frames.value, tint: null } : undefined }));
+          el.append(row('Frames', frames));
+        }
         if (e.material && coreMaterials.get(e.material)?.emissive && e.behaviour === 'solid' && !e.field && !e.glass) glowLight(e.glowLight);
         if (e.behaviour === 'crumble' || e.behaviour === 'trapdoor') {
           choose('Set off by', [['step', 'someone standing on it'], ['logic', 'logic only (destroy action)']], e.trigger, (v) => ({ trigger: v as typeof e.trigger }));

@@ -525,6 +525,9 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
         e.material = paint.material;
         e.tint = paint.tint ?? null;
       }
+      // The frames of its openings, where the copy (or its look) keeps them in one of their own.
+      const frames = e.kind === 'block' && e.doorways && !e.frames ? roleValue('frames', p, def, pack) : undefined;
+      if (frames && e.kind === 'block') e.frames = { material: frames.material, tint: frames.tint ?? null };
       entities.push(MapEntity.parse(e));
     }
   });

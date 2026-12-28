@@ -680,6 +680,11 @@ export const BlockEntity = EntityBase.extend({
    */
   glass: z.enum(GLASS_KINDS).optional(),
   /**
+   * What the frames of its openings are in where they would follow the theme's trim (the format step after v80;
+   * docs/MAPMAKER_PAINTING_PLAN.md, "Keep current look"). A finish that brings a dressing of its own frames them in that.
+   */
+  frames: SurfaceStyle.optional(),
+  /**
    * Doorways cut through it (v52, doors that fit themselves: a door placed in a wall of free blocks cuts its doorway;
    * map/blockDoorways.ts builds it). Each is an edge style's doorway (`style`) across the block's long side: its
    * middle `at` metres along that side from the block's middle, its sill `y` metres up from the block's bottom (absent:
@@ -1319,8 +1324,11 @@ export type GlassSettings = z.infer<typeof GlassSettings>;
  */
 export const SET_PIECE_MATERIAL_ROLES = ['stone', 'trim', 'floor', 'paving', 'roof', 'wood', 'metal'] as const;
 export type SetPieceMaterialRole = (typeof SET_PIECE_MATERIAL_ROLES)[number];
-/** And the roles that are a look rather than a material: the facade rooms wear, the doors' style, the windows' glass. */
-export const SET_PIECE_ROLES = [...SET_PIECE_MATERIAL_ROLES, 'facade', 'door', 'glass'] as const;
+/**
+ * And the roles no part names: looks rather than materials (the facade rooms wear, the doors' style, the windows' glass),
+ * and what the frames of openings in built walls are in (`frames`: a material, in place of the theme's trim).
+ */
+export const SET_PIECE_ROLES = [...SET_PIECE_MATERIAL_ROLES, 'facade', 'door', 'glass', 'frames'] as const;
 export type SetPieceRole = (typeof SET_PIECE_ROLES)[number];
 
 /** What each role is: a material role a library material (and tint), `facade` a facade, `door` a door style, `glass` a glass kind or none. */
@@ -1335,6 +1343,8 @@ export const SetPieceRoleValues = z.object({
   facade: z.enum(FACADES).optional(),
   door: z.enum(DOOR_STYLES).optional(),
   glass: z.enum([...GLASS_KINDS, 'none']).optional(),
+  /** (The format step after v80) the frames of its walls' openings, where they would follow the theme's trim (a block's `frames`). */
+  frames: SurfaceStyle.optional(),
 });
 export type SetPieceRoleValues = z.infer<typeof SetPieceRoleValues>;
 export type SetPieceRoleValuesInput = z.input<typeof SetPieceRoleValues>;
