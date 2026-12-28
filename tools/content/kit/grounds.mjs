@@ -1,6 +1,6 @@
 // Grounds pieces (St. Jasper's step 4; docs/map-briefs/st_johns, PLAN_2026-11-12.md §3.2 C and §3.5): the entrance's
 // fieldstone cairn and its kerbed island bed, fieldstone gate piers (one with a caged globe lamp) and low fieldstone
-// walls, a black lamp post with a banner, a dark marker stone, a stone bench. All generated here from seeds: our own
+// walls, a row of parking bays before such a wall, a black lamp post with a banner, a dark marker stone, a stone bench. All generated here from seeds: our own
 // shapes and colours, nothing downloaded, nothing drawn from a photograph; banners and the marker carry no school mark.
 //
 // Fieldstone (`fieldFace`): rows of rounded stones of mixed colour laid on a face, each a stone face standing a few
@@ -417,7 +417,7 @@ export function fieldWallMesh(seed, size, g, look, level) {
     [(s, t) => [xb, t * y1, -s * zb], [1, 0, 0], zb * 2],
     [(s, t) => [xa, t * y1, s * zb], [-1, 0, 0], zb * 2],
   ];
-  for (const [at, n, W] of faces) fieldFace(m, r, look, { at, n, H: y1, W: () => W, row: [0.2, 0.32], wide: [0.25, 0.5], level });
+  for (const [at, n, W] of faces) fieldFace(m, r, look, { at, n, H: y1, W: () => W, row: [0.2, 0.32], wide: g.wide ?? [0.25, 0.5], level });
   // The cap: flat stones edge to edge, each its own tone and a few millimetres of height, over a dark bed.
   box(m, [xa, y1 - 0.01, za], [xb, y1 + 0.01, zb], hex(look.mortar ?? '#4a4640'), ['ny']);
   let x = -X;
@@ -432,6 +432,54 @@ export function fieldWallMesh(seed, size, g, look, level) {
 }
 
 // ---------------------------------------------------------------- the lamp post with a banner
+
+/**
+ * A row of parking bays against a low fieldstone wall: the wall along the back (−z), a strip of ground left open before
+ * it, then `bays` bays side by side, open to +z. Each has its painted lines and one short concrete wheel stop near the
+ * wall. The ground between is the map's own (lay it on level asphalt); the lines are paint, a centimetre over it.
+ * `size` is [bays' wall, wall height, wall to the bays' open end]; `g.bay` a bay's width, `g.depth` its length,
+ * `g.wall` the wall's thickness, `g.stop` a wheel stop's [length, height, width, distance from the bay's end].
+ */
+export function parkingRowMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const back = -d / 2;
+  // The wall, made as the Low Fieldstone Wall is, set against the back.
+  const m = fieldWallMesh(seed, [w, h, g.wall], g, look, level);
+  for (let i = 2; i < m.P.length; i += 3) m.P[i] += back + g.wall / 2;
+  if (level === 0) m.boxes = [[-w / 2, 0, back, w / 2, h, back + g.wall]];
+  const r = rng(seed + 1);
+  const paint = hex(look.paint ?? '#dbd9d0');
+  const z0 = d / 2 - g.depth;
+  const y = level >= 2 ? 0.02 : 0.012;
+  const run = (g.bay * g.bays) / 2;
+  for (let k = 0; k <= g.bays; k++) {
+    const x = -run + k * g.bay;
+    const n = level === 0 ? 5 : 1;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [z0 + (g.depth * i) / n, z0 + (g.depth * (i + 1)) / n];
+      quadN(m, [x - g.line / 2, y, a], [x + g.line / 2, y, a], [x + g.line / 2, y, b], [x - g.line / 2, y, b], [0, 1, 0], scale3(paint, 1 - r.range(0, 0.16)));
+    }
+  }
+  // The wheel stops: slim kerbs with sloped shoulders, a flat face at the ends.
+  const [sl, sh, sw, off] = g.stop;
+  const zs = z0 + off;
+  for (let k = 0; k < g.bays; k++) {
+    const x = -run + (k + 0.5) * g.bay;
+    const c = scale3(hex(look.stop ?? '#b4b1a8'), 1 + r.range(-1, 1) * 0.06);
+    const under = scale3(c, 0.8);
+    const [xa, xb] = [x - sl / 2, x + sl / 2];
+    if (level === 0) m.boxes.push([xa, 0, zs - sw / 2, xb, sh, zs + sw / 2]);
+    if (level >= 2) {
+      box(m, [xa, 0, zs - sw / 2], [xb, sh, zs + sw / 2], (p, n) => (n[1] > 0.5 ? c : under), ['ny']);
+      continue;
+    }
+    const t = sw * 0.28; // the top's half width
+    for (const s of [-1, 1]) quadN(m, [xa, 0, zs + (s * sw) / 2], [xb, 0, zs + (s * sw) / 2], [xb, sh, zs + s * t], [xa, sh, zs + s * t], [0, 0.2, s], under);
+    quadN(m, [xa, sh, zs - t], [xb, sh, zs - t], [xb, sh, zs + t], [xa, sh, zs + t], [0, 1, 0], c);
+    for (const [e, s] of [[xa, -1], [xb, 1]]) quadN(m, [e, 0, zs - sw / 2], [e, 0, zs + sw / 2], [e, sh, zs + t], [e, sh, zs - t], [s, 0, 0], under);
+  }
+  return m;
+}
 
 /**
  * A black lamp post with a lantern head and a banner arm: a fluted base, a slim round shaft, a four-sided lantern

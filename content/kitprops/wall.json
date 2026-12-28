@@ -225,6 +225,24 @@
       ]
     },
     {
+      "id": "kit.wall.parking_row",
+      "displayName": "Parking Row at a Fieldstone Wall (four bays)",
+      "category": "Fences & Walls",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 105; owner: bays about 2.9 m wide along the hall frontage, a slim concrete wheel stop near the wall end of each, stops grouped by row): the Low Fieldstone Wall 12 m long, a strip of 1.25 m open before it, then four bays 2.9 × 5 m with painted lines and a wheel stop 1.75 m long and 11 cm high in each. No ground of its own: lay it on level asphalt (Terrain, Flatten and Ground paint). Collides as the wall and the four stops."
+      },
+      "size": [12, 0.9, 6.75],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": { "kind": "parkingrow", "cap": 0.1, "wide": [0.28, 0.54], "wall": 0.5, "bays": 4, "bay": 2.9, "depth": 5, "line": 0.1, "stop": [1.75, 0.11, 0.17, 0.6] },
+      "lods": [{ "distance": 0 }, { "distance": 18 }, { "distance": 60 }],
+      "variants": [
+        { "index": 0, "name": "fieldstone", "seed": 11321, "look": { "stones": ["#8d877c", "#a39a88", "#7a7268", "#9b7f6a", "#b0a593", "#6f6a63", "#a08a74", "#857b6e", "#94887a"], "mortar": "#4c4740", "dressed": "#bdb6a6", "jitter": 0.08, "cap": "#a19a8d", "paint": "#dbd9d0", "stop": "#b4b1a8" } },
+        { "index": 1, "name": "limestone", "seed": 11322, "look": { "stones": ["#bdb4a0", "#b0a690", "#c8c0ae", "#a89e8a"], "mortar": "#5a554c", "cap": "#c2baa8", "jitter": 0.06, "paint": "#dfddd5", "stop": "#bdbab2" } }
+      ]
+    },
+    {
       "id": "kit.wall.fieldstone_short",
       "displayName": "Low Fieldstone Wall (2 m)",
       "category": "Fences & Walls",
