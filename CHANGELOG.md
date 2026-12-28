@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
 - Less to draw in big fights: a fallen body you can't see is no longer drawn. The picture is the same.
+- MapMaker: mark single walls breakable, on set pieces too. Press Choose walls… under Breakable walls and click or tap the walls you want; the card counts them against the 64 a map can have.
 - Breakable walls with a stone, concrete, timber or other built facade can be blown open too: one ragged hole goes through the wall and its front. Walls behind City brick, Shopfront, Painted plaster, hull, glass and neon fronts stay solid for now, and MapMaker's check says which.
 - MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
 - MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.

@@ -194,7 +194,7 @@ export const Rotation = z.union([z.literal(0), z.literal(1), z.literal(2), z.lit
  * see-through side (fences, bars) never break.
  */
 export const BreakWalls = z.object({
-  /** The sides that break (tile-local edge keys, as `edges`); absent: every wall side of the piece. */
+  /** The sides that break (tile-local edge keys, as `edges`; a set piece's, of its own frame); absent: every wall side of the piece. */
   sides: z.array(EdgeKey).max(256).optional(),
   /** Damage it takes before it gives way; absent: BREAK_WALL_HEALTH.default. */
   health: z.number().int().min(BREAK_WALL_HEALTH.min).max(BREAK_WALL_HEALTH.max).optional(),
@@ -1768,8 +1768,12 @@ export const SetPiecePlacement = z.object({
    * that don't come in it are left as they are.
    */
   family: z.string().regex(/^[a-z][a-z0-9_]*$/).max(32).optional(),
-  /** (Format v54) every wall of its tile parts breakable (BreakWalls without `sides`), as a placed tile's `breakWalls`. */
-  breakWalls: BreakWalls.omit({ sides: true }).optional(),
+  /**
+   * (Format v54) walls of its tile parts breakable, as a placed tile's `breakWalls`: every one, or (the format step after
+   * v80) only its `sides`, cell sides of the piece's own frame, "dx,dy,dz:S" before its turn and mirroring. So they stay
+   * the same walls however the copy stands, and whichever of two parts in a cell an option picks.
+   */
+  breakWalls: BreakWalls.optional(),
   /**
    * Small per-placement tweaks: a role's value, parts left out (by index), and (format v41) paint on single parts by
    * index: a tile part's surfaces (`{ "walls": … }`) or a block part's material (`{ "material": …, "tint": … }`). Paint

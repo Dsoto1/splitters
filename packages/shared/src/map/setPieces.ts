@@ -21,8 +21,8 @@
  */
 import { edgesLeftToNeighbours } from '../editor/buildingJoins.ts';
 import { isAddress, pieceWith } from '../editor/ownChanges.ts';
-import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
-import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
+import { SIDES, coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
+import { blockBox, boxCorners, cellKey, edgeKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
 import { doorwaysReversed } from './blockDoorways.ts';
 import { deriveStored, thingParts } from '../editor/building.ts';
 import { boardEnds } from '../editor/buildingShapes.ts';
@@ -37,6 +37,7 @@ import {
   type DoorStyle,
   type MapDocument,
   type Rotation,
+  type BreakWalls,
   type SetPieceMaterialRole,
   type SetPiecePart,
   type SetPiecePlacement,
@@ -154,6 +155,27 @@ export function placeCell(p: Pose, def: Pick<SetPieceDefinition, 'footprint'>, d
   const mx = p.mirror ? mirrorWidth(def) - dx : dx;
   const [rx, ry] = rotateXZ(mx, dy, p.rotation);
   return [p.x + rx, p.y + ry];
+}
+
+/** A side of a cell on the map in the piece's own frame (placeCell and placeSide taken back), as an edge key: "dx,dy,dz:S". */
+export function pieceSideOf(p: Pose, def: Pick<SetPieceDefinition, 'footprint'>, cell: readonly [number, number, number], side: Side): string {
+  const back = ((4 - p.rotation) % 4) as Rotation;
+  const [mx, dy] = rotateXZ(cell[0] - p.x, cell[1] - p.y, back);
+  const own = rotateSide(side, back);
+  return `${(p.mirror ? mirrorWidth(def) - mx : mx) + 0},${dy + 0},${cell[2] - p.z}:${p.mirror ? MIRROR_SIDE[own] : own}`;
+}
+
+/** What a placed tile part has of its copy's breakable walls: all of them, or its own among the sides chosen. */
+function partBreakWalls(p: SetPiecePlacement, def: SetPieceDefinition, t: TilePlacement, catalog: TileCatalog): BreakWalls | undefined {
+  if (!p.breakWalls?.sides) return p.breakWalls && { ...p.breakWalls };
+  const { sides, ...rest } = p.breakWalls;
+  const chosen = new Set(sides);
+  const own: string[] = [];
+  for (const c of catalog.get(t.tile)?.cells ?? []) {
+    const [cx, cy] = rotateXZ(c[0], c[1], t.rotation);
+    for (const s of SIDES) if (chosen.has(pieceSideOf(p, def, [t.x + cx, t.y + cy, t.z + c[2]], rotateSide(s, t.rotation)))) own.push(edgeKey(c, s));
+  }
+  return own.length ? { sides: own, ...rest } : undefined;
 }
 
 /** A side of a cell of the piece's frame, on the map. */
@@ -488,8 +510,9 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
         if (own && own.family !== p.family && catalog.familiesOf(t.tile).some((d) => d.familyOf!.family === p.family)) t.family = p.family;
         else if (own && own.family === p.family) delete t.family;
       }
-      // Breakable walls (format v54): every wall of every tile part, as the placement says.
-      if (p.breakWalls) t.breakWalls = { ...p.breakWalls };
+      // Breakable walls (format v54): every wall of every tile part, or those the placement names.
+      const breaks = partBreakWalls(p, def, t, catalog);
+      if (breaks) t.breakWalls = breaks;
       if (paint && !('material' in paint)) {
         const s = { ...t.surfaces };
         for (const [slot, v] of Object.entries(paint) as [keyof typeof s, SurfaceStyle | undefined][]) if (v) s[slot] = { material: v.material, tint: v.tint ?? null };

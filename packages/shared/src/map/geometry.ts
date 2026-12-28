@@ -131,6 +131,57 @@ export interface HeldWall {
   facade: Facade;
 }
 
+const facadeOf = (occ: CellOccupant | undefined): Facade | undefined => (occ?.placement.options?.facade === 'none' ? undefined : occ?.placement.options?.facade);
+
+/** The wall a cell itself builds on a side: none (no boxes), or see-through (never breaks). */
+function wallOn(map: MapDocument, cells: Map<string, CellOccupant>, x: number, y: number, z: number, side: Side): 'none' | 'lattice' | 'wall' {
+  const { cellSize, levelHeight } = map.classicStructure;
+  const style = resolveEdge(cells, x, y, z, side);
+  const segs = edgeSegments(style, cellSize / 2, levelHeight);
+  if (!segs.length) return 'none';
+  return segs.some((seg) => edgeLattice(style, seg)) ? 'lattice' : 'wall';
+}
+
+/**
+ * The wall on the line between a cell and the one beyond `side` as one upright box, its openings filled (a click on a
+ * window means the wall it is in); null where neither builds one.
+ */
+export function wallSlab(map: MapDocument, cells: Map<string, CellOccupant>, x: number, y: number, z: number, side: Side): WorldBox | null {
+  const { cellSize, levelHeight } = map.classicStructure;
+  const half = cellSize / 2;
+  const [dx, dy] = SIDE_DIRS[side];
+  const of = (cx: number, cy: number, s: Side): WorldBox | null => {
+    const occ = cells.get(cellKey(cx, cy, z));
+    const high = occ ? Math.max(0, ...edgeSegments(resolveEdge(cells, cx, cy, z, s), half, levelHeight).map((g) => g[3])) : 0;
+    return high ? sideBox(s, cx * cellSize, cy * cellSize, half, -half, half, z * levelHeight, z * levelHeight + high, 0, TILE_DIMENSIONS.wallThickness, occ!.placement.id, 'wall') : null;
+  };
+  const [a, b] = [of(x, y, side), of(x + dx, y + dy, OPPOSITE[side])];
+  if (!a || !b) return a ?? b;
+  const at = (k: 0 | 1 | 2) => [Math.min(a.min[k], b.min[k]), Math.max(a.max[k], b.max[k])] as const;
+  const [ex, ey, ez] = [at(0), at(1), at(2)];
+  return { ...a, min: [ex[0], ey[0], ez[0]], max: [ex[1], ey[1], ez[1]] };
+}
+
+/**
+ * What stands on the line between a cell and the one beyond `side`, as breakable walls go: a wall that can break, `none`,
+ * a see-through side (`lattice`), or a wall behind a front drawn from models (`front`: its facade), which can't yet.
+ */
+export function breakableSide(map: MapDocument, cells: Map<string, CellOccupant>, x: number, y: number, z: number, side: Side): { is: 'wall' | 'none' | 'lattice' } | { is: 'front'; facade: Facade } {
+  const [dx, dy] = SIDE_DIRS[side];
+  const [here, there] = [cells.get(cellKey(x, y, z)), cells.get(cellKey(x + dx, y + dy, z))];
+  const a = here ? wallOn(map, cells, x, y, z, side) : 'none';
+  const b = there ? wallOn(map, cells, x + dx, y + dy, z, OPPOSITE[side]) : 'none';
+  if (a === 'lattice' || b === 'lattice') return { is: 'lattice' };
+  if (a === 'none' && b === 'none') return { is: 'none' };
+  /** The front drawn from models on a side of a piece, if it wears one there (as frontsOn has it). */
+  const modelled = (occ: CellOccupant | undefined, beyond: CellOccupant | undefined, cx: number, cy: number, s: Side): Facade | undefined => {
+    const facade = facadeOf(occ);
+    return facade && MODEL_FACADES.has(facade) && (!beyond || beyond.def.open) && FACADE_WALLS.has(resolveEdge(cells, cx, cy, z, s)) ? facade : undefined;
+  };
+  const facade = modelled(here, there, x, y, side) ?? modelled(there, here, x + dx, y + dy, OPPOSITE[side]);
+  return facade ? { is: 'front', facade } : { is: 'wall' };
+}
+
 /**
  * Which cell sides are breakable walls, as section numbers: a side of a piece with `breakWalls` (its `sides`, or all),
  * and the facing side of the piece beyond it (a wall between two pieces is one wall). Not one behind a front drawn from
@@ -145,25 +196,10 @@ export function breakWallEdges(map: MapDocument, cells: Map<string, CellOccupant
   const held = new Map<string, HeldWall>();
   let over = 0;
   if (!map.classicStructure.tiles.some((t) => t.breakWalls)) return { bySide, sections, over, held: [] };
-  const { cellSize, levelHeight } = map.classicStructure;
-  const half = cellSize / 2;
-  const facadeOf = (occ: CellOccupant | undefined): Facade | undefined => (occ?.placement.options?.facade === 'none' ? undefined : occ?.placement.options?.facade);
-  /** The front drawn from models on a side of a piece, if it wears one there (as frontsOn has it). */
-  const modelled = (occ: CellOccupant | undefined, beyond: CellOccupant | undefined, x: number, y: number, z: number, side: Side): Facade | undefined => {
-    const facade = facadeOf(occ);
-    return facade && MODEL_FACADES.has(facade) && (!beyond || beyond.def.open) && FACADE_WALLS.has(resolveEdge(cells, x, y, z, side)) ? facade : undefined;
-  };
   const marks = (occ: CellOccupant | undefined, side: Side) => {
     const bw = occ?.placement.breakWalls;
     if (!bw) return false;
     return !bw.sides || bw.sides.includes(edgeKey(occ.local, localSide(side, occ.placement.rotation)));
-  };
-  // A side's wall: none (no boxes), or see-through (never breaks).
-  const wallOf = (x: number, y: number, z: number, side: Side): 'none' | 'lattice' | 'wall' => {
-    const style = resolveEdge(cells, x, y, z, side);
-    const segs = edgeSegments(style, half, levelHeight);
-    if (!segs.length) return 'none';
-    return segs.some((seg) => edgeLattice(style, seg)) ? 'lattice' : 'wall';
   };
   for (const fronted of [false, true]) for (const [key, occ] of cells) {
     const [gx, gy, gz] = key.split(',').map(Number) as [number, number, number];
@@ -175,13 +211,11 @@ export function breakWallEdges(map: MapDocument, cells: Map<string, CellOccupant
       if (bySide.has(here)) continue;
       const mine = marks(occ, side);
       if (!mine && !marks(there, OPPOSITE[side])) continue;
-      const a = wallOf(gx, gy, gz, side);
-      const b = there ? wallOf(gx + dx, gy + dy, gz, OPPOSITE[side]) : 'none';
-      if (a === 'lattice' || b === 'lattice' || (a === 'none' && b === 'none')) continue;
+      const wall = breakableSide(map, cells, gx, gy, gz, side);
+      if (wall.is === 'lattice' || wall.is === 'none') continue;
       const giver = mine ? occ : there!;
-      const models = fronted && (modelled(occ, there, gx, gy, gz, side) ?? modelled(there, occ, gx + dx, gy + dy, gz, OPPOSITE[side]));
-      if (models) {
-        held.set(`${giver.placement.id}:${models}`, { sourceId: giver.placement.id, facade: models });
+      if (wall.is === 'front') {
+        held.set(`${giver.placement.id}:${wall.facade}`, { sourceId: giver.placement.id, facade: wall.facade });
         continue;
       }
       if (sections.length >= MAX_BREAK_WALLS) {
@@ -198,11 +232,11 @@ export function breakWallEdges(map: MapDocument, cells: Map<string, CellOccupant
       const lineX = side === 'N' ? gx : side === 'E' ? gx + 1 : gx;
       const lineY = side === 'N' ? gy + 1 : gy;
       const edge = `${lineX},${lineY},${gz}:${side === 'N' || side === 'S' ? 'S' : 'W'}`;
-      if (a !== 'none') {
+      if (wallOn(map, cells, gx, gy, gz, side) !== 'none') {
         bySide.set(here, k);
         glassOf(occ, side);
       }
-      if (b !== 'none') {
+      if (there && wallOn(map, cells, gx + dx, gy + dy, gz, OPPOSITE[side]) !== 'none') {
         bySide.set(`${cellKey(gx + dx, gy + dy, gz)}:${OPPOSITE[side]}`, k);
         glassOf(there, OPPOSITE[side]);
       }

@@ -412,6 +412,14 @@ beside one side in a single-cell tile's Walls rows; **Health** (300 unless set; 
 **Shots break it too** (off: explosives only: grenades, rockets, barrels). The map keeps it as a tile's (or a set piece
 placement's) `breakWalls: { sides?, health?, shots? }`.
 
+**Single walls** (owner, 2026-11-29; NEXT-FORMAT 1): **Choose walls…** on the same card, or **More → Choose breakable
+walls…**: a click or a tap on a wall marks that wall alone, another takes the mark off; a window or doorway counts as its
+wall, right-click only takes off, Esc ends it, each click is one undo step. The status line names the wall and says why
+one stays solid; the card and the line count the marked walls against the 64 a map plays. A copy of a set piece keeps
+them as `sides` in the piece's **own** frame ("0,0,0:S" before its turn and mirroring), so they are the same walls
+however the copy stands and whichever part an option puts there; other copies are left alone. In a step list:
+`breakwalls` with `sides`. Code: `editor/breakWallEdit.ts` (`toggleBreakWallCommand`), client `breakWallTool.ts`.
+
 **The mark** (owner, 2026-11-26; `editor/breakWallMarks.ts`): in MapMaker's 3D view every breakable wall's faces carry a
 faint orange tint, thin diagonal orange hatching and a steady dashed outline round the whole wall (both faces; a
 doorway or window in it stays clear; an arch's thin slices are only inside the outline), drawn with the level's depth. On a wall whose

@@ -715,7 +715,7 @@ function idleBreakWallIssues(map: MapDocument, ex: SetPieceExpansion, pieces: Re
   const has = new Set(tiles.map((id) => id && ex.partOf.get(id)));
   return marked
     .filter((p) => !has.has(p.id))
-    .map((p) => ({ severity: 'warning', code: 'breakwall.none', message: `${pieces.get(p.piece)?.displayName ?? p.piece} (${p.id}) is marked breakable, but nothing of it will break: its walls are built of blocks or models, which stay solid. To have a wall that can be blown open, place a room there and make the room's own wall breakable`, targetId: p.id }));
+    .map((p) => ({ severity: 'warning', code: 'breakwall.none', message: `${pieces.get(p.piece)?.displayName ?? p.piece} (${p.id}) ${p.breakWalls!.sides ? "has walls chosen as breakable that aren't there any more: choose them again (Breakable walls on its card)" : "is marked breakable, but nothing of it will break: its walls are built of blocks or models, which stay solid. To have a wall that can be blown open, place a room there and make the room's own wall breakable"}`, targetId: p.id }));
 }
 
 /** Glass options that do nothing: glass on a side with no window, glass on a block that isn't plain solid. */
