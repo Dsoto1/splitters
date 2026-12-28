@@ -721,10 +721,24 @@ export function rugMesh(seed, size, g, look, level) {
     }
     return m;
   }
-  rect(-X, -Z, X, Z, y, fringe);
-  rect(-X, -Z + 0.08, X, Z - 0.08, (y += 0.002), worn(border));
-  if (level < 2) rect(-X + 0.16, -Z + 0.24, X - 0.16, Z - 0.24, (y += 0.002), worn(motif));
-  rect(-X + 0.22, -Z + 0.3, X - 0.22, Z - 0.3, (y += 0.002), worn(field));
+  if (level === 0) {
+    rect(-X, -Z, X, Z, y, fringe);
+    rect(-X, -Z + 0.08, X, Z - 0.08, (y += 0.002), worn(border));
+    rect(-X + 0.16, -Z + 0.24, X - 0.16, Z - 0.24, (y += 0.002), worn(motif));
+    rect(-X + 0.22, -Z + 0.3, X - 0.22, Z - 0.3, (y += 0.002), worn(field));
+  } else {
+    // From further off nobody could tell those 2 mm apart: the same bands lie side by side in one plane, each round the next.
+    const bands = level === 1 ? [[0, 0, fringe], [0, 0.08, worn(border)], [0.16, 0.24, worn(motif)], [0.22, 0.3, worn(field)]] : [[0, 0, worn(border)], [0.22, 0.3, worn(field)]];
+    bands.forEach(([a, b, c], i) => {
+      const [x0, z0, x1, z1] = [-X + a, -Z + b, X - a, Z - b];
+      const next = bands[i + 1];
+      if (!next) return rect(x0, z0, x1, z1, y, c);
+      const [u0, v0, u1, v1] = [-X + next[0], -Z + next[1], X - next[0], Z - next[1]];
+      rect(x0, z0, x1, v0, y, c);
+      rect(x0, v1, x1, z1, y, c);
+      if (u0 > x0) { rect(x0, v0, u0, v1, y, c); rect(u1, v0, x1, v1, y, c); }
+    });
+  }
   if (level === 0) {
     y += 0.002;
     const loz = (cx, cz, a, b, c) => quadN(m, [cx - a, y, cz], [cx, y, cz - b], [cx + a, y, cz], [cx, y, cz + b], [0, 1, 0], c);

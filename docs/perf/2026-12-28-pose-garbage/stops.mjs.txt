@@ -1,0 +1,38 @@
+// node draws.mjs <out.json> [quality] [samples]: BASE=<finished build served>: a Chaos match of 64 on St. Jasper's played by a script; what draws each picture is made of, by pass and by kind of mesh.
+// The draw calls are counted, not made (so a minute of fight is a minute of fight here too).
+import { writeFileSync } from 'node:fs';
+import { chromium } from '/home/user/wt-check/node_modules/playwright/index.mjs';
+const [OUT, Q = 'high', N = '14'] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 2400, height: 1197 } });
+await ctx.addInitScript((q) => {
+  localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0');
+  const P = WebGL2RenderingContext.prototype; window.__tris = 0;
+  for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[f] = function (...a) { window.__tris += ((f.startsWith('drawE') ? a[1] : a[2]) / 3) * (/Inst/.test(f) ? a[a.length - 1] : 1); };
+}, Q);
+const page = await ctx.newPage(); page.setDefaultTimeout(0);
+page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
+await page.goto(`${process.env.BASE}/?offline=${process.env.MAP ?? 'st_johns'}&gamemode=core.tdm&weapons=chaos&test=1&seed=1&god=1&bots=64&govern=${process.env.GOVERN ?? 'auto'}${process.env.MORE ?? ''}`);
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && __cs.phase() === 'playing' && __cs.local?.alive, null, { polling: 300 });
+console.log('playing', ((await page.evaluate(() => performance.now())) / 1000).toFixed(0) + ' s', await page.evaluate(() => window.__match?.rules?.weaponSet ?? window.__match?.weaponSet ?? '?').catch(() => '?'));
+await page.evaluate(() => {
+  const t0 = performance.now();
+  setInterval(() => { const c = window.__cs; if (!c?.input) return; const t = (performance.now() - t0) / 1000, k = Math.floor(t) % 12; c.input.yaw += 0.035 * Math.sin(t / 2.3) + 0.012; c.input.pitch = 0.08 * Math.sin(t / 3); let buttons = 128 * +(k < 3); if (k === 4 || k === 5 || k === 8) buttons |= 2; if (k === 7 || k === 8) buttons |= 8; if (k === 9) buttons |= 4; if (k === 3) buttons |= 1; if (k === 10) buttons |= 64; window.__autoInput = { forward: k === 7 || k === 8 ? 0 : 1, right: Math.sin(t / 1.7), buttons }; }, 33);
+});
+
+await new Promise((r) => setTimeout(r, 15000));
+await page.evaluate(() => {
+  const s = __cs.view.scene, A = s._activeAnimatables[0].constructor.prototype, G = s.animationGroups[0].constructor.prototype; const R = (window.__stops = { stops: [], starts: 0, startMs: 0, frames: 0, by: {} });
+  let end = 0, inner = 0, n = 0, disp = 0; const raise = A._raiseOnAnimationEnd, stop = G.stop, start = G.start, one = A.stop;
+  A._raiseOnAnimationEnd = function () { const t = performance.now(); const f = this.onAnimationEnd; if (f) f.call(this); const t2 = performance.now(); this.onAnimationEndObservable.notifyObservers(this); const t3 = performance.now(); end += t2 - t; inner += t3 - t2; n++; };
+  A.stop = function (...a) { const t = performance.now(); one.apply(this, a); disp += performance.now() - t; };
+  G.stop = function (...a) { if (!this.isStarted) return stop.apply(this, a); end = inner = n = disp = 0; const len = s._activeAnimatables.length, own = this.animatables.length, obs = [this.onAnimationEndObservable.observers.length, this.onAnimationGroupEndObservable.observers.length]; const t = performance.now(); const r = stop.apply(this, a); const ms = performance.now() - t; R.stops.push([this.name, +ms.toFixed(2), len, own, n, +disp.toFixed(2), +end.toFixed(2), +inner.toFixed(2), obs.join('/'), s.getFrameId()]); return r; };
+  G.start = function (...a) { const t = performance.now(); const r = start.apply(this, a); R.startMs += performance.now() - t; R.starts++; return r; };
+  R.f0 = s.getFrameId(); R.t0 = performance.now();
+});
+await new Promise((r) => setTimeout(r, 25000));
+const o = await page.evaluate(() => ({ ...window.__stops, frames: __cs.view.scene.getFrameId() - window.__stops.f0, secs: (performance.now() - window.__stops.t0) / 1000 }));
+writeFileSync(OUT, JSON.stringify(o));
+const S = [...o.stops].sort((a, b) => b[1] - a[1]); console.log('frames', o.frames, 'in', o.secs.toFixed(1), 's; stops', S.length, 'ms', S.reduce((a, x) => a + x[1], 0).toFixed(1), 'starts', o.starts, 'ms', o.startMs.toFixed(1));
+console.log('name, ms, running, own, ended, parts, of it end, observers ms, observers, frame'); for (const x of S.slice(0, 25)) console.log(x.join(' | ')); const f = new Map(); for (const x of S) f.set(x[9], (f.get(x[9]) ?? 0) + x[1]); console.log('worst pictures', [...f.values()].sort((a, b) => b - a).slice(0, 20).map((x) => x.toFixed(1)).join(' '));
+await b.close();
