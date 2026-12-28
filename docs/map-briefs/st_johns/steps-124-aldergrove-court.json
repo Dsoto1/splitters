@@ -31,5 +31,11 @@
   {"op": "place", "what": "flowers between them", "pick": "prop:env.flower.meadow", "x": 34.68, "z": 39.5, "facing": 257, "fields": {"Scale": 1}},
   {"op": "place", "what": "flowers between them", "pick": "prop:env.flower.meadow", "x": 34.94, "z": 41.0, "facing": 103, "fields": {"Scale": 1}},
   {"op": "place", "what": "flowers between them", "pick": "prop:env.flower.meadow", "x": 34.7, "z": 41.2, "facing": 327, "fields": {"Scale": 1}},
-  {"op": "place", "what": "flowers between them", "pick": "prop:env.flower.meadow", "x": 34.58, "z": 42.8, "facing": 36, "fields": {"Scale": 1}}
+  {"op": "place", "what": "flowers between them", "pick": "prop:env.flower.meadow", "x": 34.58, "z": 42.8, "facing": 36, "fields": {"Scale": 1}},
+  {"op": "move", "id": "block_iwqfhdvi73", "to": [null, -0.16, null], "what": "the bed under the wing's windows down to the way, its edge stood 30 cm high"},
+  {"op": "move", "id": "prop_wpczmxho2i", "to": [null, 0.14, null], "what": "its bushes and grass with it"},
+  {"op": "move", "id": "prop_7l83v7k0nd", "to": [null, 0.14, null]},
+  {"op": "move", "id": "prop_ji2roygo4y", "to": [null, 0.14, null]},
+  {"op": "move", "id": "prop_cxex51jbf7", "to": [null, 0.14, null]},
+  {"op": "move", "id": "prop_w8tnz1wsko", "to": [null, 0.14, null]}
 ]}

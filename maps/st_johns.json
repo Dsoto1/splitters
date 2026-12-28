@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_mw74pnc2tb5neh7j",
+      "versionId": "v_3dev7a7lpskzy72d",
       "revision": 197,
-      "contentHash": "sha256:0c572bcfd372fbe1349d41f85ef6a6f65e44395a9a5d236f6f58bf83b79ded1b",
+      "contentHash": "sha256:6c175d1d160890404b13bae61709bc8a56943ad257942cc68f2d05342dd86e53",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T20:28:30.510Z"
+      "releasedAt": "2026-12-28T20:42:25.647Z"
     },
     "category": "modern"
   },
@@ -14959,7 +14959,7 @@
       "id": "block_iwqfhdvi73",
       "position": [
         39.15,
-        -0.04,
+        -0.16,
         27.18
       ],
       "kind": "block",
@@ -18009,7 +18009,7 @@
       "id": "prop_wpczmxho2i",
       "position": [
         37,
-        0.26,
+        0.14,
         27
       ],
       "kind": "prop",
@@ -18023,7 +18023,7 @@
       "id": "prop_7l83v7k0nd",
       "position": [
         38.75,
-        0.26,
+        0.14,
         27
       ],
       "kind": "prop",
@@ -18037,7 +18037,7 @@
       "id": "prop_ji2roygo4y",
       "position": [
         40.75,
-        0.26,
+        0.14,
         27
       ],
       "kind": "prop",
@@ -18051,7 +18051,7 @@
       "id": "prop_cxex51jbf7",
       "position": [
         38,
-        0.26,
+        0.14,
         26.75
       ],
       "kind": "prop",
@@ -18065,7 +18065,7 @@
       "id": "prop_w8tnz1wsko",
       "position": [
         39.75,
-        0.26,
+        0.14,
         26.75
       ],
       "kind": "prop",
@@ -34994,7 +34994,7 @@
       "kind": "block",
       "size": [
         6.8,
-        0.31,
+        0.32,
         2.4
       ],
       "yaw": 0,
