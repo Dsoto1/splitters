@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -13,7 +14,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Splats } from '../src/game/splatDecals.ts';
-import { GRID_STEP, boxInto, copiesNear, gatherTriangles, triangleGrid, triangleGridSteps, type Box3, type Gathered } from '../src/game/splatSurfaces.ts';
+import { GRID_STEP, boxInto, copiesNear, gatherTriangles, triangleGrid, triangleGridSteps, Soup, type Box3 } from '../src/game/splatSurfaces.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -112,7 +113,7 @@ describe('the triangles near a mark', () => {
         if (Vector3.Dot(f, Vector3.TransformNormal(Vector3.FromArray(mesh.normals, t * 3), world)) < 0) f.scaleInPlace(-1);
         if (Vector3.Dot(f, n) >= 0.3) want.push(t);
       }
-      const got: Gathered = { positions: [], normals: [], indices: [] };
+      const got = new Soup();
       expect(gatherTriangles(got, { ...mesh, world: world.m }, boxInto(all, Matrix.Invert(world).m), 4000, { n: [n.x, n.y, n.z], min: 0.3 })).toBe(want.length);
       const first = want.map((t) => Vector3.TransformCoordinates(Vector3.FromArray(mesh.positions, t * 3), world).x.toFixed(4));
       expect(got.positions.filter((_, i) => i % 9 === 0).map((x) => x.toFixed(4))).toEqual(first);
@@ -125,7 +126,7 @@ describe('the triangles near a mark', () => {
     for (let i = 0; i < 1000; i++) positions.push(1, 0, i * 0.01, 1, 2, i * 0.01, 1, 0, i * 0.01 + 0.5);
     let read = 0;
     const normals = new Proxy(positions.map((_, i) => (i % 3 === 0 ? -1 : 0)), { get: (o, k) => (read++, o[k as unknown as number]) });
-    const got: Gathered = { positions: [], normals: [], indices: [] };
+    const got = new Soup();
     expect(gatherTriangles(got, { positions, normals, indices: positions.slice(0, 3000).map((_, i) => i), world: Matrix.Translation(4, 0, 0).m }, all, 4000, { n: [0, 1, 0], min: 0.3 })).toBe(0);
     expect(read).toBe(0);
   });
@@ -219,6 +220,40 @@ describe('where a mark looks for triangles', () => {
     }
     return new Splats(scene, () => null);
   }
+
+  it("cut out here or by Babylon's own decal: the same mesh, bounds and all, and no array made for a triangle", () => {
+    const splats = pile();
+    const scene = (splats as unknown as { scene: Scene }).scene;
+    // (A mark spreads in by the clock: both at the same moment.)
+    vi.spyOn(performance, 'now').mockReturnValue(5000);
+    const rnd = seeded(41);
+    let laid = 0;
+    for (let i = 0; i < 40; i++) {
+      const n = new Vector3(rnd() * 2 - 1, i % 3 ? rnd() + 0.2 : 0, rnd() * 2 - 1).normalize();
+      const p = { x: rnd() * 6 - 3, y: rnd() * 6 - 3, z: rnd() * 6 - 3 };
+      const size = 0.3 + rnd() * 4;
+      vi.spyOn(Math, 'random').mockReturnValue(rnd());
+      const mark = (own: boolean) => {
+        splats.ownCut = own;
+        splats.land('blood', p, n, size);
+        const got = scene.meshes.filter((m) => m.metadata?.splat).map((m) => {
+          const b = m.getBoundingInfo();
+          return {
+            name: m.name, frozen: m.isWorldMatrixFrozen, at: Array.from(m.getWorldMatrix().m), indices: Array.from(m.getIndices()!),
+            // (As the graphics card gets them; Babylon's own keeps the page's copy in doubles.)
+            data: ['position', 'normal', 'uv'].map((k) => Array.from(Float32Array.from(m.getVerticesData(k)!))), updatable: ['position', 'normal', 'uv'].map((k) => (m as Mesh).isVertexBufferUpdatable(k)),
+            box: [b.boundingBox.minimumWorld.asArray(), b.boundingBox.maximumWorld.asArray(), b.boundingSphere.centerWorld.asArray(), [b.boundingSphere.radiusWorld]].map((x) => x.map((v) => +v.toFixed(5))),
+          };
+        });
+        splats.clear();
+        return got;
+      };
+      const [a, b] = [mark(true), mark(false)];
+      expect(a).toEqual(b);
+      laid += a.length;
+    }
+    expect(laid).toBeGreaterThan(25);
+  });
 
   it('is only where it is cut from: the very same mark, whichever way it faces and is turned, from far fewer', () => {
     const splats = pile();

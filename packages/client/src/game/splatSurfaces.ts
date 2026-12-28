@@ -14,11 +14,41 @@ export interface Box3 {
   max: [number, number, number];
 }
 
-/** Gathered triangles, world space: positions and normals (xyz per vertex), three indices per triangle. */
-export interface Gathered {
-  positions: number[];
-  normals: number[];
-  indices: number[];
+/** Triangles gathered for a mark (world space), in arrays that grow and are used again. */
+export class Soup {
+  p = new Float64Array(9 * 256);
+  n = new Float64Array(9 * 256);
+  /** Triangles in it. */
+  count = 0;
+
+  /** One more: its corners and their normals (nine numbers each). */
+  add(p: ArrayLike<number>, n: ArrayLike<number>): void {
+    const at = this.count++ * 9;
+    if (at + 9 > this.p.length) {
+      const [a, b] = [new Float64Array(this.p.length * 2), new Float64Array(this.p.length * 2)];
+      a.set(this.p);
+      b.set(this.n);
+      this.p = a;
+      this.n = b;
+    }
+    for (let k = 0; k < 9; k++) {
+      this.p[at + k] = p[k]!;
+      this.n[at + k] = n[k]!;
+    }
+  }
+
+  /** What it holds, as plain arrays (tests). */
+  get positions(): number[] {
+    return Array.from(this.p.subarray(0, this.count * 9));
+  }
+
+  get normals(): number[] {
+    return Array.from(this.n.subarray(0, this.count * 9));
+  }
+
+  get indices(): number[] {
+    return Array.from({ length: this.count * 3 }, (_, i) => i);
+  }
 }
 
 /** Grid cell (m, in the mesh's own space) for a big mesh's triangle grid. */
@@ -126,9 +156,10 @@ function applyDir(m: ArrayLike<number>, x: number, y: number, z: number, out: nu
   out[at + 2] = c / l;
 }
 
+const corner = new Float64Array(3);
 /** A world box taken into a mesh's own space (the box round the 8 corners after `inverse`). */
 export function boxInto(box: Box3, inverse: ArrayLike<number>): Box3 {
-  const p: number[] = [];
+  const p = corner;
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
   const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < 8; i++) {
@@ -187,7 +218,7 @@ export function copiesNear(matrices: ArrayLike<number>, count: number, world: Ar
  * added.
  */
 export function gatherTriangles(
-  into: Gathered,
+  into: Soup,
   mesh: { positions: ArrayLike<number>; normals: ArrayLike<number> | null; indices: ArrayLike<number>; world: ArrayLike<number>; grid?: TriangleGrid | null },
   local: Box3,
   limit = 4000,
@@ -256,11 +287,12 @@ export function gatherTriangles(
       }
     }
     if (facing && nx * facing.n[0] + ny * facing.n[1] + nz * facing.n[2] < facing.min) return;
-    const base = into.positions.length / 3;
-    into.positions.push(p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!, p[6]!, p[7]!, p[8]!);
-    if (normals) into.normals.push(q[0]!, q[1]!, q[2]!, q[3]!, q[4]!, q[5]!, q[6]!, q[7]!, q[8]!);
-    else into.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    into.indices.push(base, base + 1, base + 2);
+    if (!normals) for (let k = 0; k < 9; k += 3) {
+      q[k] = nx;
+      q[k + 1] = ny;
+      q[k + 2] = nz;
+    }
+    into.add(p, q);
     added++;
   };
   if (grid) {
@@ -278,7 +310,7 @@ export function gatherTriangles(
       for (let i = i0; i <= i1; i++) {
         const k = j * grid.nx + i;
         for (let q = grid.start[k]!; q < grid.start[k + 1]!; q++) {
-          if (into.indices.length / 3 >= limit) return added;
+          if (into.count >= limit) return added;
           const t = grid.tris[q]!;
           if (grid.seen[t / 3] === stamp) continue;
           grid.seen[t / 3] = stamp;
@@ -288,7 +320,7 @@ export function gatherTriangles(
     }
   } else {
     for (let t = 0; t < indices.length; t += 3) {
-      if (into.indices.length / 3 >= limit) break;
+      if (into.count >= limit) break;
       take(t);
     }
   }

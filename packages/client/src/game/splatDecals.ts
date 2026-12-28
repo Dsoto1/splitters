@@ -22,7 +22,8 @@ import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
 import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid } from './splatSurfaces.ts';
+import { cutMark } from './splatClip.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -132,10 +133,16 @@ interface Splat {
 /** How deep a splat reaches into and out of its surface (m): enough to wrap a kerb or a road's lift over the ground. */
 export const splatDepth = (size: number): number => Math.max(0.35, Math.min(2.5, size * 0.4));
 
+/** What a mark lies on, by its meshes' depth offset. */
+interface Group {
+  bias: { factor: number; units: number };
+  g: Soup;
+}
+
 /** Triangles gathered for a mark at most. */
 const GATHER_MAX = 4000;
 /** gatherTriangles' limit for `g`, which counts what `g` holds already: what is left of the mark's own, `total` taken so far. */
-const room = (g: Gathered, total: number): number => g.indices.length / 3 + GATHER_MAX - total;
+const room = (g: Soup, total: number): number => g.count + GATHER_MAX - total;
 
 /** A decal only takes triangles facing within this of its surface (a pool doesn't smear down walls). */
 const FACING = 0.3;
@@ -193,6 +200,9 @@ export class Splats {
 
   /** Looks for triangles only where the mark is (`?perfoff=markbox`: in a cube round it, as before). */
   fitted = perfOn('markbox');
+
+  /** Cuts marks out itself (splatClip.ts; `?perfoff=markcut`: Babylon's CreateDecal, the same mark). */
+  ownCut = perfOn('markcut');
 
   /** Splats lying now (not already going). */
   get count(): number {
@@ -552,34 +562,16 @@ export class Splats {
     const angle = pl.form === 'drip' ? 0 : Math.random() * Math.PI * 2;
     const size = pl.size * (pl.form === 'drip' ? 1 : 0.85 + Math.random() * 0.3);
     const out: Piece[] = [];
-    for (const [bias, g] of groups) {
-      if (!g.indices.length) continue;
-      const tris = g.indices.length / 3;
+    for (const { bias, g } of groups) {
+      if (!g.count) continue;
+      const tris = g.count;
       this.stats.triangles += tris;
       this.stats.maxTriangles = Math.max(this.stats.maxTriangles, tris);
-      const source = {
-        skeleton: null,
-        morphTargetManager: null,
-        getIndices: () => g.indices,
-        getVerticesData: (kind: string) => (kind === VertexBuffer.PositionKind ? g.positions : kind === VertexBuffer.NormalKind ? g.normals : null),
-        getWorldMatrix: () => Matrix.IdentityReadOnly,
-        getScene: () => this.scene,
-      };
       t = performance.now();
-      const mesh = CreateDecal(`splat_${look}`, source as unknown as Mesh, {
-        position: new Vector3(pl.at.x, pl.at.y, pl.at.z),
-        normal: new Vector3(pl.normal.x, pl.normal.y, pl.normal.z),
-        size: new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth),
-        angle,
-        cullBackFaces: true,
-      });
-      if (!mesh.getTotalIndices()) {
-        mesh.dispose();
-        continue;
-      }
-      const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
-      // Its texture coordinates change as it spreads in (only then): an updatable buffer.
-      mesh.setVerticesData(VertexBuffer.UVKind, uv.slice(), true);
+      const across = new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth);
+      const made = this.ownCut ? this.cut(look, g, pl, across, angle) : this.decal(look, g, pl, across, angle);
+      if (!made) continue;
+      const { mesh, uv } = made;
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.metadata = { splat: true, castsNoShadow: true };
@@ -598,15 +590,63 @@ export class Splats {
     return out;
   }
 
+  /** One piece's mesh, cut out here (splatClip.ts): its texture coordinates change as it spreads in, only then, so they alone are updatable. */
+  private cut(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): { mesh: Mesh; uv: Float32Array } | null {
+    const c = cutMark(g, pl.at, pl.normal, size, angle);
+    if (!c) return null;
+    const mesh = new Mesh(`splat_${look}`, this.scene);
+    mesh.setVerticesData(VertexBuffer.PositionKind, c.positions, false);
+    mesh.setVerticesData(VertexBuffer.NormalKind, c.normals, false);
+    mesh.setVerticesData(VertexBuffer.UVKind, c.uvs.slice(), true);
+    const indices = c.count > 65535 ? new Uint32Array(c.count) : new Uint16Array(c.count);
+    for (let i = 0; i < c.count; i++) indices[i] = i;
+    mesh.setIndices(indices);
+    mesh.position.set(pl.at.x, pl.at.y, pl.at.z);
+    mesh.rotation = c.rotation;
+    mesh.computeWorldMatrix(true);
+    return { mesh, uv: c.uvs };
+  }
+
+  /** The same by Babylon's own decal. */
+  private decal(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): { mesh: Mesh; uv: Float32Array } | null {
+    const [indices, positions, normals] = [g.indices, g.positions, g.normals];
+    const source = {
+      skeleton: null,
+      morphTargetManager: null,
+      getIndices: () => indices,
+      getVerticesData: (kind: string) => (kind === VertexBuffer.PositionKind ? positions : kind === VertexBuffer.NormalKind ? normals : null),
+      getWorldMatrix: () => Matrix.IdentityReadOnly,
+      getScene: () => this.scene,
+    };
+    const mesh = CreateDecal(`splat_${look}`, source as unknown as Mesh, {
+      position: new Vector3(pl.at.x, pl.at.y, pl.at.z),
+      normal: new Vector3(pl.normal.x, pl.normal.y, pl.normal.z),
+      size,
+      angle,
+      cullBackFaces: true,
+    });
+    if (!mesh.getTotalIndices()) {
+      mesh.dispose();
+      return null;
+    }
+    const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
+    mesh.setVerticesData(VertexBuffer.UVKind, uv.slice(), true);
+    return { mesh, uv };
+  }
+
+  /** (gather's own, used again from mark to mark: what it found, by depth offset, and the arrays that is in.) */
+  private readonly groups: Group[] = [];
+  private readonly soups: Soup[] = [];
   /** (gather's own: a batch's copies near the mark, and one copy's placement and its inverse.) */
   private readonly copies: number[] = [];
   private readonly placed = new Matrix();
   private readonly inverse = new Matrix();
 
   /** The drawn triangles near a placement, by their mesh's depth offset. */
-  private gather(pl: Placement, depth: number): Map<{ factor: number; units: number }, Gathered> {
+  private gather(pl: Placement, depth: number): readonly Group[] {
     const box = this.fitted ? markBox(pl.at, pl.normal, pl.size, depth) : splatBox(pl.at, pl.size * 1.3, depth);
-    const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
+    const groups = this.groups;
+    groups.length = 0;
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
     for (const m of this.receivers(box)) {
@@ -622,10 +662,15 @@ export class Splats {
       if (!positions || !indices || !indices.length) continue;
       const normals = this.floatData(geometry, VertexBuffer.NormalKind);
       const mat = m.material as { zOffset?: number; zOffsetUnits?: number } | null;
-      const bias = { factor: (mat?.zOffset ?? 0) + BIAS.factor, units: (mat?.zOffsetUnits ?? 0) + BIAS.units };
-      const key = `${bias.factor}|${bias.units}`;
-      let group = byBias.get(key);
-      if (!group) byBias.set(key, (group = { bias, g: { positions: [], normals: [], indices: [] } }));
+      const factor = (mat?.zOffset ?? 0) + BIAS.factor;
+      const units = (mat?.zOffsetUnits ?? 0) + BIAS.units;
+      let group: Group | null = null;
+      for (const x of groups) if (x.bias.factor === factor && x.bias.units === units) group = x;
+      if (!group) {
+        const g = (this.soups[groups.length] ??= new Soup());
+        g.count = 0;
+        groups.push((group = { bias: { factor, units }, g }));
+      }
       const grid = this.gridOf(positions, indices);
       const meshWorld = m.getWorldMatrix();
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
@@ -640,7 +685,7 @@ export class Splats {
         total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), room(group.g, total), facing);
       }
     }
-    return new Map([...byBias.values()].map((x) => [x.bias, x.g]));
+    return groups;
   }
 
   /**
