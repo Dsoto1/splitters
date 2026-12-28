@@ -1,0 +1,40 @@
+# STJ-FRAMES: fewer draws at St. Jasper's (28 December 2026)
+
+The owner's aim (28 December, 02:54 UTC): 45 frames a second and fewer stutters in a crowded fight on St. Jasper's, on High, with the same
+picture. Their recording (32 against 32, Chaos, CTF, a laptop with an M1 Pro, 2400 × 1197) has 28.1 frames a second. The page's own work is
+the limit there, 32 ms a picture, and its scene part follows the number of things drawn almost alone (0.94). So these steps draw fewer
+things. The fight's own effects are lane B's part (STJ-FIGHT).
+
+**Not known yet: what they give on a real graphics card.** This machine has none. Draws and triangles carry over, times don't; the answer is
+the owner's next recording on the same settings. Each step has a switch (`?perfoff=<name>`) for that comparison.
+
+## The steps
+
+| Step | Switch | What it does |
+|---|---|---|
+| 1. Drawing round 10 | `lightsquares` | Light kinds of props and plants are drawn whole, not cut by map squares ([its page](../2026-12-26-coi01-draws/README.md)) |
+| 2. The belt's shadows | `beltshadows` | The trees past the map's edge cast from the kept part of the shadow map. They were cast anew in every picture |
+| 3. Furniture in one material | `kitgrain` | A square's furniture is one mesh on Medium and High too, as on Low; the surfaces' grain comes from the layers of one picture. WebGL2 only |
+| 4. Paths drawn whole | `wholepaths` | A kind of road or walk there is little of (up to 30,000 triangles, on Low 5,000) is one mesh: 34 pieces become 14 |
+| 5. One wood | `onewood` | The map's own trees, the forest round the map and the belt behind it had a renderer each, so the same oak was drawn up to three times a level. They share one now, each with its own shadow sets and levels |
+| 6. The fronts' shadows | `frontshadows` | The brick fronts, window trims and cornices of a room never move, and were cast anew in every picture. They cast from the kept part now. The water's depth map and the sun's shafts ask each copy where it stands, of the fronts, the map's fittings, the far ground and its ridge |
+| Beside them | | A tree is two crossed cards from 140 m on. Toward the picture's sides, where the shadows still reach, its own full shape striped them; those cards take no shade now, as straight ahead |
+
+## Counted
+
+`walk.mjs.txt`: every start of the map, four ways round (41 × 4 = 164 views), nobody else about, High, 2400 × 1197. Draws a picture:
+
+| | Middle | 95 of 100 | Mean |
+|---|---|---|---|
+| Before | 345 | 533 | 346 |
+| With step 1 | 304 | 468 | 306 |
+| With 1 and 2 | 271 | 425 | 265 |
+| With 1, 2, 4 and 5 | 238 | 377 | 231 |
+| With 1 to 5 | 222 | 345 | 213 |
+| **All six** | **194** | **310** | **195** |
+
+One step left out, to see that each does its part: 1, 2 and 5 without 4: 246, 397, 242; 1, 2 and 4 without 5: 261, 405, 252.
+
+Step 6 by pass, the mean: the sun's shadow maps 17.6 → 8.4 draws, the water's depth map 13.5 → 6.7, the sun's shafts 7.8 → 5.5; the
+picture itself 166. At a run, where the kept shadows are drawn again as one moves, step 2 alone takes the mean from 317 to 289.
+
