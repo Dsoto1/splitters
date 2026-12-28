@@ -20,8 +20,10 @@ import { FX_MAP } from './fxMap.generated.ts';
 import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
+import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid } from './splatSurfaces.ts';
+import { cutMark } from './splatClip.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -75,7 +77,7 @@ export interface LandOptions {
   wall?: boolean;
   /**
    * A lasting splat no one waits for (a kill's pool, which spreads in anyway): when this frame's splat time is
-   * already spent, it is built in a later frame (`update`), one or more a frame, oldest first. Never skipped.
+   * already spent, it is built in a later frame (`update`), a third of those waiting a frame or more, oldest first. Never skipped.
    */
   later?: boolean;
 }
@@ -131,6 +133,17 @@ interface Splat {
 /** How deep a splat reaches into and out of its surface (m): enough to wrap a kerb or a road's lift over the ground. */
 export const splatDepth = (size: number): number => Math.max(0.35, Math.min(2.5, size * 0.4));
 
+/** What a mark lies on, by its meshes' depth offset. */
+interface Group {
+  bias: { factor: number; units: number };
+  g: Soup;
+}
+
+/** Triangles gathered for a mark at most. */
+const GATHER_MAX = 4000;
+/** gatherTriangles' limit for `g`, which counts what `g` holds already: what is left of the mark's own, `total` taken so far. */
+const room = (g: Soup, total: number): number => g.count + GATHER_MAX - total;
+
 /** A decal only takes triangles facing within this of its surface (a pool doesn't smear down walls). */
 const FACING = 0.3;
 /** Draws over its receiver: one step past its receiver's own depth offset (a road over the ground, a decal over the road). */
@@ -185,6 +198,12 @@ export class Splats {
     private readonly physics: () => EffectsWorld | null,
   ) {}
 
+  /** Looks for triangles only where the mark is (`?perfoff=markbox`: in a cube round it, as before). */
+  fitted = perfOn('markbox');
+
+  /** Cuts marks out itself (splatClip.ts; `?perfoff=markcut`: Babylon's CreateDecal, the same mark). */
+  ownCut = perfOn('markcut');
+
   /** Splats lying now (not already going). */
   get count(): number {
     let n = 0;
@@ -205,7 +224,7 @@ export class Splats {
   land(look: SplatLook, at: V3, normal: V3, size: number, o: LandOptions = {}): number {
     if (o.later && !o.optional && !this.budget.room()) {
       // A burst of kills round the camera built every pool in one frame (40-50 ms frames in a 65-player fight).
-      this.waiting.push({ look, at, normal, size, o: { ...o, later: false } });
+      this.waiting.push({ look, at: { x: at.x, y: at.y, z: at.z }, normal: { x: normal.x, y: normal.y, z: normal.z }, size, o: { ...o, later: false } });
       this.stats.waited++;
       if (this.waiting.length > SPLATS_WAITING_MAX) {
         const w = this.waiting.shift()!;
@@ -331,8 +350,10 @@ export class Splats {
       this.receiverIndex = null;
       this.added.length = 0;
     }
-    // What earlier frames put off: at least one a frame, then while the frame's splat time lasts.
-    for (let n = 0; this.waiting.length && (n === 0 || this.budget.room()); n++) {
+    // What earlier frames put off: a third of it at least, so that nothing waits for long (six blasts at once all lie four
+    // pictures on), then while the frame's splat time lasts.
+    const least = Math.ceil(this.waiting.length / 3);
+    for (let n = 0; this.waiting.length && (n < least || this.budget.room()); n++) {
       const w = this.waiting.shift()!;
       this.land(w.look, w.at, w.normal, w.size, w.o);
     }
@@ -402,6 +423,7 @@ export class Splats {
     const data = SPLATS.looks.scorch;
     const pieces = this.build({ at, normal: { x: 0, y: 1, z: 0 }, size: 3, form: 'pool' }, 'scorch', hexColor(data.color ?? '#6a0a0a').scale(data.shade ?? 1), data, true);
     this.keep(pieces);
+    if (perfOn('gridsahead')) this.prepare();
   }
 
   /**
@@ -454,21 +476,50 @@ export class Splats {
   }
 
   /**
-   * The big meshes' triangle grids, made ahead in idle moments (one mesh a tick, a few seconds after loading, when the
-   * map's models are in), so a fight's first splat on the terrain or a merged level doesn't pay for its grid.
+   * The big meshes' triangle grids, made ahead (a millisecond at a time, from a few seconds after loading, when the
+   * map's models are in, and again from the loading screen's end, `?perfoff=gridsahead` leaves that out: much of what the
+   * map is merged into comes after the first), so a fight's first splat on the terrain or a merged level doesn't pay for
+   * its grid.
    */
   private prepare(): void {
+    const turn = ++this.preparing;
     let queue: AbstractMesh[] | null = null;
-    const step = () => {
-      if (this.scene.isDisposed) return;
-      queue ??= this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && receives(this.info(m)));
+    let making: { positions: FloatArray; steps: Generator<void, TriangleGrid, void> } | null = null;
+    const next = (): boolean => {
+      if (!queue) {
+        queue = this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && mayReceive(m) && receives(this.info(m)));
+        // The nearest to the camera first (taken from the end): where the first fight is.
+        const eye = this.scene.activeCamera?.globalPosition;
+        if (eye) {
+          const far = new Map(queue.map((m) => [m, Vector3.DistanceSquared(m.getBoundingInfo().boundingSphere.centerWorld, eye)]));
+          queue.sort((a, b) => far.get(b)! - far.get(a)!);
+        }
+      }
       const m = queue.pop();
-      if (!m) return;
+      if (!m) return false;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
-      const g = src.geometry;
+      const g = m.isDisposed() ? null : src.geometry;
       const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
       const indices = g?.getIndices();
-      if (g && positions && indices && !m.isDisposed()) this.gridOf(positions, indices);
+      if (positions && indices && !this.grids.has(positions)) making = { positions, steps: triangleGridSteps(positions, indices) };
+      return true;
+    };
+    const step = () => {
+      // (Asked again meanwhile: that one goes over them all.)
+      if (this.scene.isDisposed || turn !== this.preparing) return;
+      // About a millisecond at a time: many small ones, or a part of a big one.
+      for (const end = performance.now() + 1; ; ) {
+        // (Not at all if a mark needed it first.)
+        if (making && this.grids.has(making.positions)) making = null;
+        if (making) {
+          const s = making.steps.next();
+          if (s.done) {
+            this.grids.set(making.positions, s.value);
+            making = null;
+          }
+        } else if (!next()) return;
+        if (performance.now() >= end) break;
+      }
       setTimeout(step, 30);
     };
     setTimeout(step, 4000);
@@ -511,34 +562,16 @@ export class Splats {
     const angle = pl.form === 'drip' ? 0 : Math.random() * Math.PI * 2;
     const size = pl.size * (pl.form === 'drip' ? 1 : 0.85 + Math.random() * 0.3);
     const out: Piece[] = [];
-    for (const [bias, g] of groups) {
-      if (!g.indices.length) continue;
-      const tris = g.indices.length / 3;
+    for (const { bias, g } of groups) {
+      if (!g.count) continue;
+      const tris = g.count;
       this.stats.triangles += tris;
       this.stats.maxTriangles = Math.max(this.stats.maxTriangles, tris);
-      const source = {
-        skeleton: null,
-        morphTargetManager: null,
-        getIndices: () => g.indices,
-        getVerticesData: (kind: string) => (kind === VertexBuffer.PositionKind ? g.positions : kind === VertexBuffer.NormalKind ? g.normals : null),
-        getWorldMatrix: () => Matrix.IdentityReadOnly,
-        getScene: () => this.scene,
-      };
       t = performance.now();
-      const mesh = CreateDecal(`splat_${look}`, source as unknown as Mesh, {
-        position: new Vector3(pl.at.x, pl.at.y, pl.at.z),
-        normal: new Vector3(pl.normal.x, pl.normal.y, pl.normal.z),
-        size: new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth),
-        angle,
-        cullBackFaces: true,
-      });
-      if (!mesh.getTotalIndices()) {
-        mesh.dispose();
-        continue;
-      }
-      const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
-      // Its texture coordinates change as it spreads in (only then): an updatable buffer.
-      mesh.setVerticesData(VertexBuffer.UVKind, uv.slice(), true);
+      const across = new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth);
+      const made = this.ownCut ? this.cut(look, g, pl, across, angle) : this.decal(look, g, pl, across, angle);
+      if (!made) continue;
+      const { mesh, uv } = made;
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.metadata = { splat: true, castsNoShadow: true };
@@ -557,19 +590,67 @@ export class Splats {
     return out;
   }
 
+  /** One piece's mesh, cut out here (splatClip.ts): its texture coordinates change as it spreads in, only then, so they alone are updatable. */
+  private cut(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): { mesh: Mesh; uv: Float32Array } | null {
+    const c = cutMark(g, pl.at, pl.normal, size, angle);
+    if (!c) return null;
+    const mesh = new Mesh(`splat_${look}`, this.scene);
+    mesh.setVerticesData(VertexBuffer.PositionKind, c.positions, false);
+    mesh.setVerticesData(VertexBuffer.NormalKind, c.normals, false);
+    mesh.setVerticesData(VertexBuffer.UVKind, c.uvs.slice(), true);
+    const indices = c.count > 65535 ? new Uint32Array(c.count) : new Uint16Array(c.count);
+    for (let i = 0; i < c.count; i++) indices[i] = i;
+    mesh.setIndices(indices);
+    mesh.position.set(pl.at.x, pl.at.y, pl.at.z);
+    mesh.rotation = c.rotation;
+    mesh.computeWorldMatrix(true);
+    return { mesh, uv: c.uvs };
+  }
+
+  /** The same by Babylon's own decal. */
+  private decal(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): { mesh: Mesh; uv: Float32Array } | null {
+    const [indices, positions, normals] = [g.indices, g.positions, g.normals];
+    const source = {
+      skeleton: null,
+      morphTargetManager: null,
+      getIndices: () => indices,
+      getVerticesData: (kind: string) => (kind === VertexBuffer.PositionKind ? positions : kind === VertexBuffer.NormalKind ? normals : null),
+      getWorldMatrix: () => Matrix.IdentityReadOnly,
+      getScene: () => this.scene,
+    };
+    const mesh = CreateDecal(`splat_${look}`, source as unknown as Mesh, {
+      position: new Vector3(pl.at.x, pl.at.y, pl.at.z),
+      normal: new Vector3(pl.normal.x, pl.normal.y, pl.normal.z),
+      size,
+      angle,
+      cullBackFaces: true,
+    });
+    if (!mesh.getTotalIndices()) {
+      mesh.dispose();
+      return null;
+    }
+    const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
+    mesh.setVerticesData(VertexBuffer.UVKind, uv.slice(), true);
+    return { mesh, uv };
+  }
+
+  /** (gather's own, used again from mark to mark: what it found, by depth offset, and the arrays that is in.) */
+  private readonly groups: Group[] = [];
+  private readonly soups: Soup[] = [];
   /** (gather's own: a batch's copies near the mark, and one copy's placement and its inverse.) */
   private readonly copies: number[] = [];
   private readonly placed = new Matrix();
   private readonly inverse = new Matrix();
 
   /** The drawn triangles near a placement, by their mesh's depth offset. */
-  private gather(pl: Placement, depth: number): Map<{ factor: number; units: number }, Gathered> {
-    const box = splatBox(pl.at, pl.size * 1.3, depth);
-    const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
+  private gather(pl: Placement, depth: number): readonly Group[] {
+    const box = this.fitted ? markBox(pl.at, pl.normal, pl.size, depth) : splatBox(pl.at, pl.size * 1.3, depth);
+    const groups = this.groups;
+    groups.length = 0;
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
     for (const m of this.receivers(box)) {
-      if (total >= 4000) break;
+      if (total >= GATHER_MAX) break;
       this.stats.looked++;
       if (!this.meets(m, box) || !receives(this.info(m))) continue;
       this.stats.meshes++;
@@ -581,25 +662,30 @@ export class Splats {
       if (!positions || !indices || !indices.length) continue;
       const normals = this.floatData(geometry, VertexBuffer.NormalKind);
       const mat = m.material as { zOffset?: number; zOffsetUnits?: number } | null;
-      const bias = { factor: (mat?.zOffset ?? 0) + BIAS.factor, units: (mat?.zOffsetUnits ?? 0) + BIAS.units };
-      const key = `${bias.factor}|${bias.units}`;
-      let group = byBias.get(key);
-      if (!group) byBias.set(key, (group = { bias, g: { positions: [], normals: [], indices: [] } }));
+      const factor = (mat?.zOffset ?? 0) + BIAS.factor;
+      const units = (mat?.zOffsetUnits ?? 0) + BIAS.units;
+      let group: Group | null = null;
+      for (const x of groups) if (x.bias.factor === factor && x.bias.units === units) group = x;
+      if (!group) {
+        const g = (this.soups[groups.length] ??= new Soup());
+        g.count = 0;
+        groups.push((group = { bias: { factor, units }, g }));
+      }
       const grid = this.gridOf(positions, indices);
       const meshWorld = m.getWorldMatrix();
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
       if (thin) {
         const b = this.localBounds(geometry, positions);
         for (const i of copiesNear(thin, (m as Mesh).thinInstanceCount, meshWorld.isIdentity() ? null : meshWorld.m, b.c, b.r, box, this.copies)) {
-          if (total >= 4000) break;
+          if (total >= GATHER_MAX) break;
           const world = Matrix.FromArrayToRef(thin, i * 16, this.placed).multiplyToRef(meshWorld, this.placed);
-          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), 4000 - total, facing);
+          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), room(group.g, total), facing);
         }
       } else {
-        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), 4000 - total, facing);
+        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), room(group.g, total), facing);
       }
     }
-    return new Map([...byBias.values()].map((x) => [x.bias, x.g]));
+    return groups;
   }
 
   /**
@@ -614,6 +700,8 @@ export class Splats {
   /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
   private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
   private receiversAt = 0;
+  /** Which going-over of the big meshes is the latest (`prepare`). */
+  private preparing = 0;
   private readonly added: AbstractMesh[] = [];
   private watching = false;
 

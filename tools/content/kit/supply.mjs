@@ -11,12 +11,12 @@ import { barrelMesh, along, fan, fill, sheet, skin, tube } from './vessel.mjs';
 import { pole, stone } from './camp.mjs';
 import { blade, covered, painted, pillow, spun } from './house.mjs';
 import { lit } from './roads.mjs';
-import { apart } from './coplanar.mjs';
+import { apart, layerStep } from './coplanar.mjs';
 
-/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
-const APART = [0, 0.0085, 0.0125];
+/** How far a layer stands off what is under it at the middle and the far level (m; kit/coplanar.mjs), but no more than a small thing bears: from that far its layers are less than a pixel. */
+const step = (size, level) => Math.min(layerStep(size, level), 0.04 * Math.min(...size));
 const TAU = Math.PI * 2;
-const done = (m, size, level, g) => Object.assign(fill(apart(m, APART[level]), size), g.boxes ? { boxes: g.boxes } : {});
+const done = (m, size, level, g) => Object.assign(fill(apart(m, step(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 const lerp = (a, b, t) => a + (b - a) * t;
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
@@ -314,7 +314,7 @@ export function powderKegMesh(seed, size, g, look, level) {
     path.push([Math.cos(a) * (rim - 0.015), h - 0.0065, Math.sin(a) * (rim - 0.015)], [Math.cos(a) * (rim + 0.012), h - 0.03, Math.sin(a) * (rim + 0.012)], [Math.cos(a) * (rim + 0.026), h - 0.13, Math.sin(a) * (rim + 0.026)]);
     tube(m, path, 0.0062, 4, (p) => scale3(cord, p[1] < h - 0.1 ? 0.35 : 1), { caps: true });
   }
-  return Object.assign(fill(apart(m, APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, step(size, level)), size), { boxes: g.boxes });
 }
 
 /** Loose planks thrown on a heap. `g`: `planks` [[x, y, z, yaw, tilt, length, width] …], from the lowest up, `t` (how thick), `boxes`. `look`: `wood` (a list), `cut`. */
@@ -411,7 +411,7 @@ export function ironSheetMesh(seed, size, g, look, level) {
   // Two rails behind it and the feet they stand on.
   const zr = Z - deep - 0.002;
   for (const y of [0.05, h - 0.3]) box(m, [-X + 0.02, y - 0.05, zr - 0.045], [X - 0.02, y + 0.05, zr], (p, q) => scale3(rail, q[1] > 0.5 ? 1.1 : 0.9));
-  for (const s of [-1, 1]) box(m, [s * (X - 0.24) - 0.035, 0, -Z + (level === 2 ? 0.05 : 0)], [s * (X - 0.24) + 0.035, h - 0.2, -Z + 0.07], (p, q) => scale3(rail, (q[1] > 0.5 ? 1.1 : 0.85) * groundShade(p[1], 0.3, 0.75)), ['ny']);
+  for (const s of [-1, 1]) box(m, [s * (X - 0.24) - 0.035, 0, -Z], [s * (X - 0.24) + 0.035, h - 0.2, -Z + 0.07], (p, q) => scale3(rail, (q[1] > 0.5 ? 1.1 : 0.85) * groundShade(p[1], 0.3, 0.75)), ['ny']);
   if (level === 0) for (const s of [-1, 1]) { const x = s * (X - 0.24); for (const y of [0.05, h - 0.3]) box(m, [x - 0.02, y - 0.03, -Z + 0.068], [x + 0.02, y + 0.03, zr - 0.043], scale3(rail, 0.7), ['pz', 'nz']); }
   if (level === 0) for (const [x, y] of bolts) spun(m, [x, y, Z - 0.012], [0, 0, 1], [[0.024, 0], [0.024, 0.004], [0.012, 0.0045], [0.012, 0.011], [0, 0.012]], 6, () => scale3(iron, r.range(0.7, 1)), { hard: [1, 2, 3] });
   return done(m, size, level, g);
@@ -445,9 +445,10 @@ export function shovelMesh(seed, size, g, look, level) {
   if (level < 2) for (const s of [-1, 1]) tube(m, level === 0 ? [[0, top - 0.02, 0], [s * 0.03, top + 0.03, 0], [s * (X - 0.017), top + 0.075, 0], [s * (X - 0.014), bar, 0]] : [[0, top - 0.02, 0], [s * (X - 0.015), top + 0.06, 0], [s * (X - 0.014), bar, 0]], [0.016, 0.0125, 0.0115, 0.0115], [7, 4, 3][level], () => grip);
   else for (const f of [1, -1]) for (const s of [-1, 1]) quadN(m, [0, top - 0.02, 0], [s * 0.02, top - 0.02, 0], [s * X, bar, 0], [s * (X - 0.025), bar, 0], [0, 0, f], grip);
   tube(m, [[-X, bar, 0], [X, bar, 0]], [[0.014, 0.014]], [8, 5, 3][level], () => scale3(grip, 1.1), { caps: true });
-  // (Its depth: the socket's roundness and the dish.)
-  if (level === 0) box(m, [-0.012, yb + 0.05, -Z], [0.012, yb + 0.062, Z], scale3(blade_, 1.2));
-  return done(m, size, level, g);
+  // (A rivet through the socket: its depth, at every level, else the whole would be drawn out to it.)
+  box(m, [-0.012, yb + 0.05, -Z], [0.012, yb + 0.062, Z], scale3(blade_, 1.2));
+  // (No `apart`: its shaft would be pushed out through its socket, and nothing on it is a pixel wide from that far.)
+  return fill(m, size);
 }
 
 // ---------------------------------------------------------------- packs and sets
@@ -508,8 +509,8 @@ export function radioMesh(seed, size, g, look, level) {
     skin(m, rows, (p) => body(p), { wrap: true, hard: [0, 1, 2, 3], seam: () => true });
     sheet(m, rows[3], [0, 1, 0], (p) => scale3(body(p), 1.08));
     sheet(m, rows[0], [0, -1, 0], (p) => scale3(body(p), 0.5));
-  } else box(m, [-X, 0, -Z + 0.004], [X, top, Z - 0.012], (p, n) => scale3(body(p), n[1] > 0.5 ? 1.08 : 1));
-  const zf = Z - 0.012;
+  } else box(m, [-X, 0, level === 2 ? -Z : -Z + 0.004], [X, top, Z - (level === 2 ? 0.003 : 0.012)], (p, n) => scale3(body(p), n[1] > 0.5 ? 1.08 : 1));
+  const zf = Z - (level === 2 ? 0.003 : 0.012);
   const face = (x0, y0, x1, y1, o, c) => quadN(m, [x0, y0, zf + o], [x1, y0, zf + o], [x1, y1, zf + o], [x0, y1, zf + o], [0, 0, 1], c);
   face(-X + 0.014, 0.018, X - 0.075, 0.104, 0.0015, cloth);
   if (level === 0) for (let i = 1; i < 7; i++) face(-X + 0.014, 0.018 + i * 0.0123 - 0.0012, X - 0.075, 0.018 + i * 0.0123 + 0.0012, 0.003, scale3(cloth, 0.55));

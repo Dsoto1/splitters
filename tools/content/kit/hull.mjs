@@ -9,9 +9,11 @@
 import { rng } from '../env/rng.mjs';
 import { Mesh, box, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { fill, sheet, tube } from './vessel.mjs';
+import { apart, layerStep } from './coplanar.mjs';
 import { paints, turnRound, turned } from './train.mjs';
 import { lit } from './roads.mjs';
 import { prism } from './depot.mjs';
+
 
 // ---------------------------------------------------------------- parts and their boxes
 
@@ -183,7 +185,7 @@ export function airlockMesh(seed, size, g, look, level) {
     const e = 0.026;
     for (const n of [[0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) glow(m, n[1] ? [[-ox + 0.06, y + n[1] * e, -e], [ox - 0.06, y + n[1] * e, -e], [ox - 0.06, y + n[1] * e, e], [-ox + 0.06, y + n[1] * e, e]] : [[-ox + 0.06, y - e, n[2] * e], [ox - 0.06, y - e, n[2] * e], [ox - 0.06, y + e, n[2] * e], [-ox + 0.06, y + e, n[2] * e]], n, ink);
   }
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /** An airlock's two leaves: heavy plates that meet in a stepped seam, ribs across them; `window`: an opening with a rim and a bar in it at eye height. */
@@ -258,7 +260,7 @@ export function hullSectionMesh(seed, size, g, look, level) {
     glow(m, [[x - 0.025, 1.14, back + 0.004], [x + 0.025, 1.14, back + 0.004], [x + 0.025, h - 0.66, back + 0.004], [x - 0.025, h - 0.66, back + 0.004]], [0, 0, 1], ink);
   }
   if (level === 0) for (let k = 0; k < 6; k++) for (const s of [-1, 1]) flat(m, s * 1.22 - 0.11, 2.75 + k * 0.09, s * 1.22 + 0.11, 2.79 + k * 0.09, back + 0.002, 1, c.iron(0.55));
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 // ---------------------------------------------------------------- columns
@@ -292,7 +294,7 @@ export function hullColumnMesh(seed, size, g, look, level) {
   // Upright joints on the shaft of a round one.
   if (level === 0 && g.joints) for (const [y0, y1, r] of g.joints) for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + Math.PI / 4; const [cx, sz] = [Math.cos(a), Math.sin(a)]; const q = r * Math.cos(Math.PI / sides) + 0.003; quadN(m, [cx * q + sz * 0.012, y0, sz * q - cx * 0.012], [cx * q - sz * 0.012, y0, sz * q + cx * 0.012], [cx * q - sz * 0.012, y1, sz * q + cx * 0.012], [cx * q + sz * 0.012, y1, sz * q - cx * 0.012], [cx, 0, sz], c.iron(0.6)); }
   for (const [r, y0, y1] of g.hold) round(m, r, y0, y1, 8);
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /**
@@ -306,7 +308,7 @@ export function pipeColumnMesh(seed, size, g, look, level) {
   const t = 0.075;
   m.boxes.push([-X, 0, -Z, X, h, Z]);
   // (From afar one box in the colour the cage and its pipes have together.)
-  if (level === 2) { box(m, [-X, 0, -Z], [X, h, Z], mix3(hex(look.iron), hex(look.paint), 0.4), ['ny']); return done(m, size); }
+  if (level === 2) { box(m, [-X, 0, -Z], [X, h, Z], mix3(hex(look.iron), hex(look.paint), 0.4), ['ny']); return done(apart(m, layerStep(size, level)), size); }
   const seg = [10, 6][level];
   const P = [[-0.16, -0.14, 0.19, 'steel'], [0.2, -0.17, 0.15, 'trim'], [0.06, 0.18, 0.17, 'paint'], [-0.24, 0.22, 0.09, 'iron']];
   for (const [x, z, r, tone] of P) turned(m, 'y', [x, 0, z], [[r, 0.02], [r, h - 0.02], [0, h - 0.02]], seg, c[tone](1));
@@ -333,7 +335,7 @@ export function pipeColumnMesh(seed, size, g, look, level) {
       if (level === 0) quadN(m, at(p0[0], p0[1], 0.012), at(p0[0], p0[1] + e * 2.4, 0.012), at(p1[0], p1[1], 0.012), at(p1[0], p1[1] - e * 2.4, 0.012), N.map((v) => -v), c.iron(0.6));
     }
   }
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 // ---------------------------------------------------------------- full-height walls
@@ -383,8 +385,10 @@ export function hullWallMesh(seed, size, g, look, level) {
     part(m, level, [-X, cross - 0.04, z0 + 0.015], [X, cross + 0.04, z1 - 0.015], c.iron(1.05), { b: 0.015, skip: ['nx', 'px'] });
     if (level === 0) for (let k = 0; k + 1 < bars.length; k++) for (const [a, b] of [[y0, cross - 0.04], [cross + 0.04, y1]]) if ((k + (a > y0 ? 1 : 0)) % 2 === 0) glints(m, [bars[k] + 0.05, a, bars[k + 1] - 0.05, b], (z0 + z1) / 2, mix3(ink, [1, 1, 1], 0.6));
   }
-  for (const [xs, half, outlines, until = 3] of g.ribs ?? []) if (level < until) for (const x of xs) for (const o of outlines) {
-    prism(m, 0, o, x - half, x + half, c.paint(1.08));
+  // (`straight`: from further off a rib doesn't slope back into the plate, where nobody could tell the two apart.)
+  for (const [xs, half, outlines, until = 3, straight = 0] of g.ribs ?? []) if (level < until) for (const x of xs) for (const o of outlines) {
+    const out = Math.max(...o.map(([z]) => z));
+    prism(m, 0, straight && level ? o.map(([z, y]) => [Math.sign(z) * out, y]) : o, x - half, x + half, c.paint(1.08));
     const ys = o.map((p) => p[1]);
     const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
     slabs(m, o, x - half, x + half, Array.from({ length: 9 }, (_, k) => lo + ((hi - lo) * k) / 8));
@@ -394,7 +398,7 @@ export function hullWallMesh(seed, size, g, look, level) {
     const q = [[-half, y0, z], [half, y0, z], [half, y1, z], [-half, y1, z]];
     if (tone === 'light') { if (level < 2) quadN(m, ...q.map(([x, y, a], i) => [x + (i === 1 || i === 2 ? 0.02 : -0.02), y + (i > 1 ? 0.02 : -0.02), a]), [0, 0, s], dark); glow(m, q.map(([x, y, a]) => [x, y, a + s * 0.002]), [0, 0, s], ink); } else quadN(m, ...q, [0, 0, s], c[tone](1));
   }
-  if (level === 2) return done(m, size);
+  if (level === 2) return done(apart(m, layerStep(size, level)), size);
   if (g.duct) {
     const [y0, y1, z, s] = g.duct;
     flat(m, -X + 0.25, y0, X - 0.25, y1, z, s, dark);
@@ -404,10 +408,10 @@ export function hullWallMesh(seed, size, g, look, level) {
     }
     for (const x of level === 0 ? [-1.2, 0, 1.2] : [0]) part(m, level, [x - 0.06, y0 - 0.02, Math.min(z, z + s * 0.055)], [x + 0.06, y1 + 0.02, Math.max(z, z + s * 0.055)], c.iron(1.2), { b: 0.008, solid: false, skip: [s > 0 ? 'nz' : 'pz'] });
   }
-  if (level > 0) return done(m, size);
+  if (level > 0) return done(apart(m, layerStep(size, level) * 1.3), size); // (A thin wall is squeezed back into its 20 cm: a little more, then.)
   for (const [xs, y0, y1, f, r] of g.joints ?? []) for (const x of xs) for (const [z, s] of [[f, 1], [r, -1]]) if (z !== null) flat(m, x - 0.011, y0, x + 0.011, y1, z + s * 0.003, s, c.iron(0.55));
   for (const [x, y, z, s] of g.marks ?? []) for (let k = 0; k < 3; k++) flat(m, x - 0.14, y + k * 0.05, x + 0.14 - k * 0.07, y + 0.026 + k * 0.05, z + s * 0.003, s, c.trim(1));
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /**
@@ -435,7 +439,7 @@ export function hullDoorwayMesh(seed, size, g, look, level) {
   const ys = [0, k1[1], ...Array.from({ length: 6 }, (_, k) => k1[1] + ((k2[1] - k1[1]) * (k + 1)) / 6)];
   for (let i = 0; i + 1 < ys.length; i++) for (const s of [-1, 1]) { const e = edge(ys[i + 1]); m.boxes.push([s < 0 ? -w / 2 : e, ys[i], -Z, s < 0 ? -e : w / 2, ys[i + 1], Z]); }
   m.boxes.push([-w / 2, k2[1], -Z, w / 2, h, Z]);
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 // ---------------------------------------------------------------- open frameworks
@@ -480,7 +484,7 @@ export function frameworkMesh(seed, size, g, look, level) {
       }
     }
   }
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 // ---------------------------------------------------------------- floors and what lies on them
@@ -496,17 +500,19 @@ export function floorPlateMesh(seed, size, g, look, level) {
     quadN(m, [-X, 0, Z], [X, 0, Z], [X, h, Z], [-X, h, Z], [0, 0, 1], dark);
     return done(m, size);
   }
-  lay(-X, -Z, X, Z, h - 0.004, scale3(dark, 1.2));
+  // (The seams between the plates show the dark sheet under them. Further off nobody could tell those 4 mm apart: there the plates meet.)
+  if (level === 0) lay(-X, -Z, X, Z, h - 0.004, scale3(dark, 1.2));
   for (const s of [-1, 1]) { quadN(m, [-X, 0, s * Z], [X, 0, s * Z], [X, h - 0.004, s * Z], [-X, h - 0.004, s * Z], [0, 0, s], dark); quadN(m, [s * X, 0, -Z], [s * X, 0, Z], [s * X, h - 0.004, Z], [s * X, h - 0.004, -Z], [s, 0, 0], dark); }
   const tile = (x0, z0, x1, z1, colour, q = 0.07) => {
     const [a, b, e, f] = [x0 + 0.012, z0 + 0.012, x1 - 0.012, z1 - 0.012];
-    if (level) { lay(a, b, e, f, h, colour); return; }
+    if (level) { lay(x0, z0, x1, z1, h, colour); return; }
     sheet(m, [[a + q, h, b], [e - q, h, b], [e, h, b + q], [e, h, f - q], [e - q, h, f], [a + q, h, f], [a, h, f - q], [a, h, b + q]], [0, 1, 0], colour);
   };
   if (g.plan === 'centre') {
-    for (const s of [-1, 1]) for (let k = 0; k < 2; k++) tile(s < 0 ? -X : 0.98, -Z + k * Z, s < 0 ? -0.98 : X, k * Z, c.paint(k ? 1 : 0.95));
-    for (let k = 0; k < 4; k++) tile(-0.84, -Z + k * (Z / 2), 0.84, -Z + (k + 1) * (Z / 2), c.iron(k % 2 ? 1.1 : 1.2), 0.12);
-    for (const s of [-1, 1]) lay(s * 0.91 - 0.045, -Z + 0.01, s * 0.91 + 0.045, Z - 0.01, h, c.trim(1));
+    const [side, mid, end] = level ? [0.955, 0.865, Z] : [0.98, 0.84, Z - 0.01];
+    for (const s of [-1, 1]) for (let k = 0; k < 2; k++) tile(s < 0 ? -X : side, -Z + k * Z, s < 0 ? -side : X, k * Z, c.paint(k ? 1 : 0.95));
+    for (let k = 0; k < 4; k++) tile(-mid, -Z + k * (Z / 2), mid, -Z + (k + 1) * (Z / 2), c.iron(k % 2 ? 1.1 : 1.2), 0.12);
+    for (const s of [-1, 1]) lay(s * 0.91 - 0.045, -end, s * 0.91 + 0.045, end, h, c.trim(1));
   } else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) tile(-X + i * (X / 2), -Z + j * (Z / 2), -X + (i + 1) * (X / 2), -Z + (j + 1) * (Z / 2), c.paint((i + j) % 2 ? 1 : 0.93));
   return done(m, size);
 }
@@ -523,7 +529,7 @@ export function floorFanMesh(seed, size, g, look, level) {
   round(m, R / Math.cos(Math.PI / 8), 0, 0.1);
   round(m, 0.78 / Math.cos(Math.PI / 8), 0.1, h / 2);
   round(m, 0.71 / Math.cos(Math.PI / 8), h / 2, h);
-  if (level === 2) { put([[0.56, h], [0, h]], c.iron(0.6)); return done(m, size); }
+  if (level === 2) { put([[0.56, h], [0, h]], c.iron(0.6)); return done(apart(m, layerStep(size, level)), size); }
   put([[0.56, h], [0.56, 0.1]], c.iron(0.7));
   put([[level === 0 ? 0.6 : 0.56, 0.1], [0, 0.1]], scale3(hex(look.dark ?? '#1d2126'), 0.6));
   put([[0.13, 0.1], [0.13, 0.27], [0.06, 0.3], [0, 0.3]], c.steel(0.9));
@@ -544,7 +550,7 @@ export function floorFanMesh(seed, size, g, look, level) {
     const n = [u[0] * (h - 0.1), R - 0.74, u[1] * (h - 0.1)];
     quadN(m, at(A[0], A[1] + 0.012, -0.035), at(A[0], A[1] + 0.012, 0.035), at(B[0] + 0.012, B[1], 0.03), at(B[0] + 0.012, B[1], -0.03), n, c.trim(1));
   }
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /** A low light on the floor: a wedge with a lit pane on its slope and cut ends. Collides as its body, in two steps. */
@@ -569,7 +575,7 @@ export function floorLightMesh(seed, size, g, look, level) {
   glow(m, [at(-0.43, 0.18, 0.005), at(0.43, 0.18, 0.005), at(0.41, 0.84, 0.005), at(-0.41, 0.84, 0.005)], N, ink);
   if (level === 0) for (const x of [-0.14, 0.14]) quadN(m, at(x - 0.012, 0.17, 0.008), at(x + 0.012, 0.17, 0.008), at(x + 0.012, 0.85, 0.008), at(x - 0.012, 0.85, 0.008), nn, dark);
   m.boxes.push([-X, 0, -Z, X, 0.1, Z], [-X + 0.09, 0.1, -Z, X - 0.09, h, 0.17]);
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /** A vent grille in the floor, a frame with slats in it. Walked over. `g.slats`. */
@@ -583,10 +589,10 @@ export function floorVentMesh(seed, size, g, look, level) {
     prism(m, 2, [[s * X, 0], [s * X, 0.02], [s * (X - 0.05), h], [s * (X - bx), h], [s * (X - bx), 0]], -Z + bz, Z - bz, c.paint(1.03), { ends: false, skip: [4] });
   }
   { const [u, v] = [X - bx + 0.04, Z - bz + 0.04]; quadN(m, [-u, 0.01, -v], [u, 0.01, -v], [u, 0.01, v], [-u, 0.01, v], [0, 1, 0], scale3(dark, 0.6)); }
-  if (level === 2) return done(m, size);
+  if (level === 2) return done(apart(m, layerStep(size, level)), size);
   const n = level === 0 ? g.slats : Math.round(g.slats / 2);
   for (let k = 0; k < n; k++) { const x = -X + bx + ((k + 0.5) * (w - 2 * bx)) / n; const t = ((w - 2 * bx) / n) * 0.28; for (const s of [-1, 1]) quadN(m, [x - t, 0.022, -Z + bz], [x + t, h - 0.012, -Z + bz], [x + t, h - 0.012, Z - bz], [x - t, 0.022, Z - bz], [-s * 0.4, s, 0], c.iron(s > 0 ? 1.25 : 0.5)); }
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /** Cables: `g.runs` [[radius, 'trim' | 'paint' | 'iron' | 'steel', [[x, y, z] …]] …] along smooth paths, `g.joints` ([run, share of its length]: a coupling there), `g.clamps` ([x, z, width, depth]: a plate across them on the floor), `g.tray` (the box they come out of, [y0, y1]). Nobody collides with them. */
@@ -623,7 +629,7 @@ export function cablesMesh(seed, size, g, look, level) {
   }
   // (`back`: the side the tray is open to is the back, as the old piece has it.)
   if (g.back) turnRound(m);
-  return Object.assign(done(m, size), { boxes: undefined });
+  return Object.assign(done(apart(m, layerStep(size, level)), size), { boxes: undefined });
 }
 
 /** A round platform one step high: a plate with a trim ring, a dark well in its middle, a line of light round its rim. Collides as its round. */
@@ -643,7 +649,7 @@ export function platformMesh(seed, size, g, look, level) {
   // (Straight boxes laid across one another make its round, at most 18 cm past the drawn rim, twelve high: the bots' map finds no floor on turned ones.)
   for (const [r, y0, y1, n] of [[R * 1.06, 0, 0.12, 12], [2.68, 0.12, h, 6]]) for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n) * (Math.PI / 2); const [x, z] = [Math.cos(a), Math.sin(a)].map((v) => Math.min(R, v * r)); m.boxes.push([-x, y0, -z, x, y1, z]); }
   if (level === 0) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.2; const [s, z] = [Math.sin(a), Math.cos(a)]; const at = (r, t) => [s * r + z * t, 0.13 + (h - 0.134) * (1 - (r - 0.9) / 1.55) + 0.003, z * r - s * t]; quadN(m, at(0.95, -0.012), at(0.95, 0.012), at(2.42, 0.012), at(2.42, -0.012), [0, 1, 0], c.iron(0.6)); }
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /** A window in the floor: a heavy frame round dark panes one walks on (nothing is seen through them; the glints say glass). Collides as its block. */
@@ -660,10 +666,10 @@ export function floorWindowMesh(seed, size, g, look, level) {
   const lay = (x0, z0, x1, z1, y, colour) => quadN(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, 1, 0], colour);
   lay(-X + e, -Z + e, X - e, Z - e, h - 0.02, mix3(glass, ink, 0.06));
   m.boxes.push([-X + e, h - 0.12, -Z + e, X - e, h - 0.018, Z - e]);
-  if (level === 2) return done(m, size);
+  if (level === 2) return done(apart(m, layerStep(size, level)), size);
   for (const z of [-0.6, 0.6]) part(m, level, [-X + e, h - 0.05, z - 0.04], [X - e, h - 0.004, z + 0.04], c.iron(1.1), { b: 0.012, skip: ['ny', 'nx', 'px'] });
   if (level === 0) for (const z of [-1.2, 0, 1.2]) for (const [a, t] of [[-0.7, 0.09], [-0.5, 0.03]]) quadN(m, [a, h - 0.017, z + 0.3], [a + t, h - 0.017, z + 0.3], [a + t + 0.5, h - 0.017, z - 0.35], [a + 0.5, h - 0.017, z - 0.35], [0, 1, 0], mix3(glass, ink, 0.4));
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /**
@@ -689,7 +695,7 @@ export function viewportMesh(seed, size, g, look, level) {
   sheet(m, ring.map((a) => at(a, R - 0.335, F - 0.076)), [0, 0, 1], mix3(glass, ink, 0.03));
   ring.forEach((a, k) => { const b = ((k + 1) / seg) * Math.PI * 2; const z = (q) => F - 0.03 - ((R - 0.25 - q) / 0.09) * 0.05 + 0.003; const [o, i] = [R - 0.275, R - 0.315]; glow(m, [at(a, i, z(i)), at(a, o, z(o)), at(b, o, z(o)), at(b, i, z(i))], [0, 0, 1], ink); });
   // (Its front is at +z, as the old one's: `done` turns it once more.)
-  const end = () => { turnRound(m); return Object.assign(done(m, size), { boxes: undefined }); };
+  const end = () => { turnRound(m); return Object.assign(done(apart(m, layerStep(size, level)), size), { boxes: undefined }); };
   if (level === 2) return end();
   for (const x of [-1, 1]) for (const y of [-1, 1]) { const q = (R - 0.13) * Math.SQRT1_2; part(m, level, [x * q - 0.075, cy + y * q - 0.075, F - 0.03], [x * q + 0.075, cy + y * q + 0.075, D], c.iron(1.2), { b: 0.008, solid: false, skip: ['nz'] }); }
   const pale = mix3(ink, [1, 1, 1], 0.6);
@@ -713,7 +719,7 @@ export function itemStandMesh(seed, size, g, look, level) {
   if (level < 2) for (const s of [-1, 1]) flat(m, -0.16, 0.128, 0.16, 0.165, s * (Z - 0.068), s, c.trim(1));
   round(m, 0.2, 0.2, 0.32);
   round(m, 0.25 / Math.cos(Math.PI / 8), 0.32, h);
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }
 
 /**
@@ -753,5 +759,5 @@ export function lightGlobeMesh(seed, size, g, look, level) {
       for (const s of [-1, 1]) lit(m, P, nn.map((v) => v * s), land, 0.7);
     }
   }
-  return done(m, size);
+  return done(apart(m, layerStep(size, level)), size);
 }

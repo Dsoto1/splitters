@@ -69,4 +69,12 @@ box (9 % now). It counts surface, not shots; a face behind another counts too, s
 **Checked.** The set pieces of the campus and the academy, the flicker of faces in one plane (`zfight`), `facesUpdate`, the bots' map (`navMemory`, `nav`, `navAudit`), all maps, the kit's tests
 and the story maps: 763 tests. 761 passed at once; two of the academy's failed, since they knew the open doors with one box and a dorm bay with at most 138. They say three and 150 now, and
 pass (run again by themselves). The content check is OK without
-a rebuild, since no model changed. **Not run:** the browser flows, a match, a phone.
+a rebuild, since no model changed.
+
+**The whole `pnpm prepush`** on f14434088: 13,345 tests passed, 26 failed in three files, all three about how many boxes a piece has:
+- `paintLooks` (23 maps) counts every box of every piece. Beside main's: no style of any face is new or gone on any of the 94 maps; only the number of boxes differs, and only on the pieces of
+  the table. Its record is written anew.
+- `doorLeafBots` counted one box an open door. It now asks more: a bot's way keeps a body off the leaf **and** the post it hangs on, wide and slim, every turn.
+- `headstones`: the obelisk's boxes were up to 5 cm wider than its leaning stone. They fit within 1 to 4 cm now, seven in place of six, and one still sees past it at 0.3 m from its middle.
+
+**Not run:** the browser flows, a match, a phone.

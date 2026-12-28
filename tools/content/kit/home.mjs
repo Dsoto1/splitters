@@ -9,6 +9,8 @@ import { rng } from '../env/rng.mjs';
 import { Mesh, bare, box, clamp01, cyl, groundShade, hex, lathe, mix3, ovalDisc, quadN, scale3, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { along, fill, plan, sheet, skin, tube } from './vessel.mjs';
+import { apart, layerStep } from './coplanar.mjs';
+
 
 const TAU = Math.PI * 2;
 
@@ -24,7 +26,7 @@ export function coatRackMesh(seed, size, g, look, level) {
   // Iron is painted: none of the wood's grain on it.
   if (look.metal) bare(m, () => coatStand(m, seed, size, g, look, level));
   else coatStand(m, seed, size, g, look, level);
-  return fill(m, size);
+  return fill(apart(m, layerStep(size, level)), size);
 }
 
 function coatStand(m, seed, size, g, look, level) {
@@ -159,7 +161,7 @@ export function homeFireMesh(seed, size, g, look, level) {
     box(m, [-X, shelf[0], back], [X, h, d / 2], dull(brick ? hex(look.shelf) : body, 1.03), ['nz']);
     quadN(m, [-ow, y0, -0.242], [ow, y0, -0.242], [ow, y1, -0.242], [-ow, y1, -0.242], [0, 0, 1], soot);
     rear(X, X - 0.03);
-    return Object.assign(fill(m, size), { boxes: g.boxes });
+    return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
   }
   const near = level === 0;
   // The firebox: a back leaning forward, sides that draw in, a floor of ash; darker towards the back and the top.
@@ -222,7 +224,7 @@ export function homeFireMesh(seed, size, g, look, level) {
       box(m, [-X + 0.05, shelf[0] - 0.06, back], [X - 0.05, shelf[0], zj + 0.09], dull(body, 0.95), ['nz', 'py']);
     }
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /** The painted or cut surround: plinth, pilasters with a sunk panel each, slips round the opening, a frieze with a tablet. */
@@ -415,7 +417,7 @@ export function palmMesh(seed, size, g, look, level) {
       }
     }
   }
-  return fill(m, size);
+  return fill(apart(m, layerStep(size, level)), size);
 }
 
 // ---------------------------------------------------------------- crate of bottles
@@ -440,7 +442,7 @@ export function bottleCrateMesh(seed, size, g, look, level) {
     box(m, [-X, 0, -Z], [X, H, Z], (p) => scale3(wood, groundShade(p[1], 0.3, 0.75)), ['ny', 'py']);
     quadN(m, [-X, H, -Z], [X, H, -Z], [X, H, Z], [-X, H, Z], [0, 1, 0], mix3(straw, glass, 0.55));
     for (const [x, z] of [[-0.2, -0.26], [0.2, -0.02], [-0.16, 0.24], [0.22, 0.3]]) box(m, [x - 0.05, H, z - 0.05], [x + 0.05, h, z + 0.05], (p) => (p[1] > H + 0.1 ? mix3(glass, cap, 0.5) : glass), ['ny']);
-    return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+    return Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
   }
   const near = level === 0;
   const t = 0.022;
@@ -510,7 +512,7 @@ export function bottleCrateMesh(seed, size, g, look, level) {
       sheet(m, P[P.length - 1], [0, 1, 0], scale3(cap, 1.1));
     });
   }
-  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 }
 
 // ---------------------------------------------------------------- standing speaker
@@ -573,7 +575,7 @@ export function speakerMesh(seed, size, g, look, level) {
       if (level === 0) quadN(m, [-0.016, foot + 0.05, zf + 0.0025], [0.016, foot + 0.05, zf + 0.0025], [0.016, foot + 0.057, zf + 0.0025], [-0.016, foot + 0.057, zf + 0.0025], [0, 0, 1], hex('#a9a7a0'));
     }
   });
-  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 }
 
 // ---------------------------------------------------------------- round rug
@@ -637,7 +639,7 @@ export function roundRugMesh(seed, size, g, look, level) {
     quadN(m, q0, q1, z1, z0, up, worn(inside ? petal : heart));
     triN(m, c, z0, z1, up, worn(petal));
   }
-  return fill(m, size);
+  return fill(apart(m, layerStep(size, level)), size);
 }
 
 // ---------------------------------------------------------------- long table
@@ -664,7 +666,7 @@ export function longTableMesh(seed, size, g, look, level) {
       box(m, [-g.post[0], g.foot[1] * 0.6, z - g.post[1]], [g.post[0], y0, z + g.post[1]], tone(frame, 0.9), ['ny', 'py']);
       box(m, [-g.foot[0], 0, z - g.post[1] * 0.8], [g.foot[0], g.foot[1] * 0.8, z + g.post[1] * 0.8], tone(frame, 0.85), ['ny']);
     }
-    return Object.assign(fill(m, size), { boxes: g.boxes });
+    return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
   }
   const near = level === 0;
   // The top: planks with open joints between them, a cross board at each end.
@@ -720,7 +722,7 @@ export function longTableMesh(seed, size, g, look, level) {
   const c = tone(frame, 1.02);
   along(m, [0, 0, 1], () => box(m, [-bx, b0, -bz], [bx, b1, bz], (p) => c(p), []));
   if (near) for (const s of [-1, 1]) box(m, [-0.014, b0 - 0.045, s * (g.trestle + g.post[1] + 0.018) - 0.012], [0.014, b1 + 0.05, s * (g.trestle + g.post[1] + 0.018) + 0.012], hex(look.peg ?? '#3a2a1c'), []);
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 // ---------------------------------------------------------------- open carton
@@ -805,7 +807,7 @@ export function openCartonMesh(seed, size, g, look, level) {
       sheet(m, ring(1, high), [0, 1, 0], scale3(tin, 0.92));
     }
   }
-  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 }
 
 // ---------------------------------------------------------------- first aid case
@@ -859,5 +861,5 @@ export function firstAidMesh(seed, size, g, look, level) {
     }
     tube(m, [[-0.062, top + 0.008, 0], [-0.052, h - 0.012, 0], [0.052, h - 0.012, 0], [0.062, top + 0.008, 0]], [[0.012, 0.0095]], level === 0 ? 7 : 4, grip === null ? metal : () => grip);
   } else box(m, [-0.062, top, -0.01], [0.062, h, 0.01], grip, ['ny']);
-  return fill(m, size);
+  return fill(apart(m, layerStep(size, level)), size);
 }

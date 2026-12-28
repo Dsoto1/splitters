@@ -2812,6 +2812,11 @@ export class GodotVfx {
     };
   }
 
+  /** The materials its pieces are drawn with (the comparison of passes leaves them out by these: passCompare.ts). */
+  drawnWith(): Iterable<ShaderMaterial> {
+    return this.materials.values();
+  }
+
   /**
    * How many more lasting effects may start now (by graphics quality). One that was stopped and is fading out no
    * longer counts: it is on its way out (0.2-0.6 s), and on Low a flame trap cycling out of sight held one of the four
@@ -2987,6 +2992,8 @@ export class GodotVfx {
     let m = this.meshes.get(key);
     if (!m) {
       m = godotMesh(this.scene, spec, `gvBase_${this.meshes.size}`);
+      // (No caster of shadows either: a fight's 319 of them stood in the shadow map's list, atmosphere.ts worldly.)
+      m.metadata = EFFECT;
       m.setEnabled(false);
       this.meshes.set(key, m);
     }

@@ -219,8 +219,27 @@ are picked up in later pictures when they are there; nothing waits for them. In 
   the chip stood idle for part of the picture, and the wait is the browser's.
 - `gpu.disjoint`: readings dropped because the browser said the timing was disturbed. `gpu` null: no timer in this browser.
 
-The parts needn't add up to the whole: a chip works on several at once, and cutting the work to time a part makes it a little dearer.
+**The parts are no shares of the whole, and no order of cost.** A chip that draws in tiles (every Mac with an M chip, phones) works on several
+passes at once, and a part's clock runs on while others draw and while it waits: on the owner's M1 Pro the parts came to 108 ms in a picture of
+32, ambient occlusion alone read longer than the whole picture in 34 of 73 seconds. Trust `gpuMs`; for what a pass costs use the
+comparison below. `gpuMs` too runs from the picture's first pass to its last, so it may hold waiting for the page's next draw call.
 `compare.mjs` prints all of it.
+
+## Comparing High's passes
+
+**Esc → Settings → Advanced: performance → Compare graphics passes**, on High, one player. Close the menu and stand still for a minute and a half,
+best where a fight is in view. Then `tiletrigger-passes-<map>-<time>.json` is downloaded; opening the menu or leaving the match ends it early (the
+file then says so).
+
+One part at a time is left out for 1.25 s: ambient occlusion's passes, bloom, fog and sun shafts, drawing the shadow maps, the combat
+effects, and all of them together. Each such turn stands between two ordinary ones and is held against the two, so what the fight does
+meanwhile cancels; six rounds, each in another order, say how far the answers scatter. Every picture is timed whole. The first 0.35 s of a turn isn't
+counted. With Reduce flashing on (the default) a turn lasts 1.7 s and there are four rounds.
+
+`node tools/perf/compare.mjs <file>` prints for each part how much shorter a picture is without it, by the chip, by the game's own work and in its
+length, each with ± (the standard error), and says where that can't be told apart from nothing (95 of 100, for as many turns as there were). Not in it: the final look (without
+it the picture jumps in brightness), 4× multisampling (changing it builds the passes anew), and heat haze (there only while something burns).
+Ambient occlusion's saving leaves out what it has the scene do besides (three pictures at once): that stays on.
 
 ## Owner hardware checks
 

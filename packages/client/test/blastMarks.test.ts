@@ -5,7 +5,7 @@ type V3 = { x: number; y: number; z: number };
 
 /** Flat ground at y 0 and, if `wallAt`, a wall across x = wallAt facing -x. */
 function host(wallAt: number | null, oil = false) {
-  const calls = { scorch: [] as { at: V3; normal: V3; size: number }[], burn: [] as string[], drift: [] as { key: string; kind: string }[], debris: 0, puffs: 0, grass: [] as number[] };
+  const calls = { scorch: [] as { at: V3; normal: V3; size: number; when?: string }[], burn: [] as string[], drift: [] as { key: string; kind: string }[], debris: 0, puffs: 0, grass: [] as number[] };
   const h: BlastHost = {
     raycast(from, dir, max) {
       if (dir.y < -0.5) return from.y >= 0 && from.y <= max ? { dist: from.y, normal: { x: 0, y: 1, z: 0 } } : null;
@@ -16,7 +16,7 @@ function host(wallAt: number | null, oil = false) {
       return null;
     },
     surface: () => ({ chip: '#6b5a44', dust: '#9a8a70', glass: false }),
-    scorch: (at, normal, size) => (calls.scorch.push({ at, normal, size }), calls.scorch.length),
+    scorch: (at, normal, size, _from, when) => (calls.scorch.push({ at, normal, size, when }), calls.scorch.length),
     burn: (key) => void calls.burn.push(key),
     drift: (key, o) => void calls.drift.push({ key, kind: o.kind }),
     debris: (_at, _c, _s, count) => void (calls.debris += count),
@@ -103,5 +103,18 @@ describe('blast marks', () => {
     expect(calls.scorch).toHaveLength(0);
     expect(calls.drift.map((d) => d.kind)).toEqual(['plume']);
     expect(calls.grass).toHaveLength(0);
+  });
+
+  it('the ground\'s scorch may come a picture later, a wall\'s may be left out, burning ground is always on time', () => {
+    const { h, calls } = host(1.5);
+    new BlastMarks(h).blast({ x: 0, y: 0.3, z: 0 }, 3, { incendiary: true });
+    const by = (w: string | undefined) => calls.scorch.filter((c) => c.when === w);
+    expect(by('later')).toHaveLength(1);
+    expect(by('later')[0]!.normal.y).toBe(1);
+    expect(by('optional').length).toBeGreaterThan(0);
+    expect(by('optional').every((c) => c.normal.y === 0)).toBe(true);
+    // Each patch that burns lies on a splat laid at once.
+    expect(by(undefined)).toHaveLength(calls.burn.length);
+    expect(calls.burn.length).toBeGreaterThan(0);
   });
 });

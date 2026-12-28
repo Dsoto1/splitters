@@ -9,6 +9,7 @@ import { cross, sub } from '../env/mesh.mjs';
 import { Mesh, bar, box, groundShade, hex, mix3, quadN, scale3 } from './geom.mjs';
 import { fill, sheet, skin, tube } from './vessel.mjs';
 import { paints, turned } from './train.mjs';
+import { apart, layerStep } from './coplanar.mjs';
 
 /** Cast concrete: grey, blotched, darker at its foot. */
 export function concrete(seed, tone = '#a09b90') {
@@ -124,7 +125,7 @@ export function roadLightMesh(seed, size, g, look, level) {
     if (level < 2) turned(m, 'y', [0, 0, z0], [[0.075, y - bend - 0.2], [0.082, y - bend - 0.19], [0.082, y - bend + 0.02], [0, y - bend + 0.06]], near ? 8 : 5, c.paint(0.95));
   }
   for (const s of g.arms) lampHead(m, [0, y], s * (reach - long), s * reach, wide, tall, c, look, level);
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 const LENSES = ['red', 'amber', 'green'];
@@ -145,7 +146,7 @@ function signalHead(m, { x, y0, y1, z, deep, half, visor }, c, look, level) {
   }
   LENSES.forEach((name, i) => {
     const y = y1 - (i + 0.5) * H;
-    const [front, share] = [x - (level === 2 ? 0.02 : 0.006), name === 'amber' ? 1 : 0];
+    const [front, share] = [x - [0.006, 0.024, 0.03][level], name === 'amber' ? 1 : 0];
     const n = level === 0 ? 12 : level === 1 ? 6 : 4;
     const rim = Array.from({ length: n }, (_, k) => { const a = ((k + 0.5) / n) * Math.PI * 2; return [front, y + Math.sin(a) * R * 0.94, z + Math.cos(a) * R * 0.94]; });
     lit(m, rim, [-1, 0, 0], tone[name], share);
@@ -208,7 +209,7 @@ export function trafficLightMesh(seed, size, g, look, level) {
     box(m, [px - 0.06, y, z - 0.02], [px + 0.06, y + 0.22, z + 0.055], c.trim(1), ['nz']);
     turned(m, 'z', [px, y + 0.09, 0], [[0.032, z + 0.05], [0.028, z + 0.068], [0, z + 0.068]], 8, c.iron(1.1));
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /** The street name sign: a slim post with two blank plates, one along each street. `g`: `post` [x, z], `foot`, `plates` [the lower one's foot and height, the upper one's]. */
@@ -239,7 +240,7 @@ export function nameSignMesh(seed, size, g, look, level) {
       for (const y of [y0 + 0.045, y0 + tall - 0.045]) turned(m, 'y', [x, 0, z], [[0.034, y - 0.02], [0.056, y - 0.02], [0.056, y + 0.02], [0.034, y + 0.02]], 8, c.iron(1.1));
     }
   });
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /** An arrow lying before a sign's face at depth `z`, its tip at (x, y) pointing down (`turn` 0) or up and to the side. */
@@ -295,7 +296,7 @@ export function signGantryMesh(seed, size, g, look, level) {
     box(m, [l0, yl, d / 2 - 0.2], [l1, yl + 0.1, d / 2], c.iron(1.1), ['nz']);
     lit(m, [[l0, yl, d / 2 - 0.2], [l1, yl, d / 2 - 0.2], [l1, yl + 0.1, d / 2 - 0.2], [l0, yl + 0.1, d / 2 - 0.2]], [0, 0, -1], hex(look.glass), 0.9);
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /**
@@ -345,5 +346,5 @@ export function powerLineMesh(seed, size, g, look, level) {
     const q = i % 2 ? 1 : -1;
     bar(m, [s * g.poles, y, q * 0.1], [s * g.poles, y, q * 0.27], 0.02, c.steel(0.8), { ends: true });
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }

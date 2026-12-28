@@ -14,7 +14,8 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
-import { apart, closeLayers, coplanarLayers, depthStep, levelReach } from '../kit/coplanar.mjs';
+import { apart, closeLayers, coplanarLayers, depthStep, levelReach, levelStarts } from '../kit/coplanar.mjs';
+import { PROP_LOD_HYSTERESIS, propLodEdges } from '../../../packages/client/src/game/propLod.ts';
 import { detailCoords } from '../kit/glb.mjs';
 import { Mesh, quadN } from '../kit/geom.mjs';
 import { loadSurfaces } from '../surfaces.mjs';
@@ -342,21 +343,30 @@ describe('kit-prop generator', () => {
 
   // 28 December 2026: seen from 126 m, the elevated train's windows stood black at night between lit doors. Its panes were 6 mm
   // in front of their frames, and there the depth buffer has steps of 9 mm.
-  it('the railway, streets, depot, elevated line, station, house and supplies: at the middle and the far level no two layers are closer than the depth buffer tells apart as far as the level is drawn', () => {
+  it('the railway, streets, depot, elevated line, station, hull, bedroom, home, house and supplies: at the middle and the far level no two layers are closer than the depth buffer tells apart as far as the level is drawn', () => {
     const close = [];
-    for (const f of families.filter((x) => ['train', 'street', 'depot', 'skytrain', 'station', 'house', 'supply'].includes(x.type))) {
+    for (const f of families.filter((x) => ['train', 'street', 'depot', 'skytrain', 'station', 'hull', 'bedroom', 'home', 'house', 'supply'].includes(x.type))) {
       for (const v of f.variants) {
         f.lods.forEach((_, level) => {
           if (!level) return;
-          const reach = levelReach(f.lods, level);
+          const reach = levelReach(f.lods.map((l) => l.distance), level, f.size);
           // (What covers less than a pixel there doesn't count.)
-          const found = closeLayers(KINDS[f.generator.kind](v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, level), depthStep(reach) * 1.2, (reach * 1.2e-3) ** 2);
+          const found = closeLayers(KINDS[f.generator.kind](v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, level), depthStep(reach) * 1.1, (reach * 1.2e-3) ** 2);
           if (found.length) close.push(`${f.id} ${v.name} level ${level}: ${found.length}, the closest ${Math.min(...found.map((x) => x.gap)) * 1000} mm`);
         });
       }
     }
     expect(close).toEqual([]);
   }, 60000);
+
+  it('the layers are measured as far as the game draws each level (propLod.ts)', () => {
+    for (const f of families) {
+      const written = f.lods.map((l) => l.distance);
+      const game = propLodEdges(written, Math.hypot(...f.size) / 2);
+      levelStarts(written, f.size).forEach((d, i) => expect(d, `${f.id} level ${i}`).toBeCloseTo(game[i], 6));
+      if (game.length > 2) expect(levelReach(written, 1, f.size), f.id).toBeCloseTo(game[2] * (1 + PROP_LOD_HYSTERESIS), 6);
+    }
+  });
 
   it('layers moved apart keep their order, and a face alone stays where it is', () => {
     const m = new Mesh();

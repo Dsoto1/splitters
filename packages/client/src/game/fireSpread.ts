@@ -293,7 +293,8 @@ export function emberTexels(
       const h = heat.a[i]! * (1 - o.mix) + heat.b[i]! * o.mix;
       let k = h;
       if (k > 0) {
-        const delay = (o.spread * Math.min(1, Math.hypot(u - o.from.u, v - o.from.v) / far)) * (0.85 + 0.15 * heat.noise[i]!);
+        // (Math.sqrt, not Math.hypot: that one makes a little something on every call, for every texel here.)
+        const delay = (o.spread * Math.min(1, Math.sqrt((u - o.from.u) * (u - o.from.u) + (v - o.from.v) * (v - o.from.v)) / far)) * (0.85 + 0.15 * heat.noise[i]!);
         k *= catchLevel(o.age, delay, 0.25);
         if (o.dying > 0) k *= Math.max(0, Math.min(1, (outAt(thick(i), heat.noise[i]!) - o.dying) / 0.18));
       }

@@ -5786,6 +5786,128 @@ async function editordressFlow(browser) {
   await shot('own-style-imported');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
+  await editorDressRoomChecks(browser);
+}
+
+/**
+ * Dress a room… (MAPMAKER_BLOCKS landing 7): a click picks the room there, a drag draws one on any floor, and its card furnishes it, one
+ * undo step at a time; over a wall it says why not. The same card is a building's, for the bay picked in Tile View.
+ */
+async function editorDressRoomChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editordress-room-${name}.png` }).catch(() => {}) : Promise.resolve());
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  // A house of 8 m (its walls' inner faces 3.5 m out), a wall down its middle: two rooms of 3.25 × 7 m. (The west one's front is
+  // a doorway between two posts, which stand 10 cm proud of the wall: 6.9.)
+  await newMap(page, 0, { start: 'room' });
+  await page.evaluate(() => {
+    const v = window.__editor.view;
+    v.yaw = 0;
+    v.pitch = -1.0;
+    v.applyCamera();
+    v.camera.position.set(0, 13, -7.5);
+  });
+  const spot = (x, z) => page.evaluate(([x, z]) => window.__editor.view.projectInView({ x, y: 0, z }), [x, z]);
+  const move = async (x, z) => {
+    const s = await spot(x, z);
+    await page.mouse.move(s.x, s.y, { steps: 4 });
+    await frames(page, 3);
+  };
+  const click = async (x, z, button = 'left') => {
+    await move(x, z);
+    const s = await spot(x, z);
+    await page.mouse.click(s.x, s.y, { button });
+    await frames(page, 4);
+  };
+  /** A drag; what the status line says before the button comes up. */
+  const drag = async (from, to, name) => {
+    await move(...from);
+    await page.mouse.down();
+    await move(...to);
+    const says = await page.evaluate(() => document.getElementById('ed-target').textContent);
+    if (name) await shot(name);
+    await page.mouse.up();
+    await frames(page, 4);
+    return says;
+  };
+  const now = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const text = (id) => document.getElementById(id)?.textContent ?? null;
+    return { props: ed.doc.entities.filter((e) => e.kind === 'prop').map((e) => ({ id: e.id, x: e.position[0], z: e.position[2] })), undo: ed.history.undoStack.length, label: ed.history.undoLabel, tool: ed.tool.kind, room: text('ed-dress-room'), why: text('ed-dress-why'), clear: document.getElementById('ed-dress-clear')?.disabled === false, toast: text('ed-toast'), lines: !!ed.view.scene.getMeshByName('dressLines') };
+  });
+  const ids = (s) => s.props.map((p) => p.id).join();
+  await page.evaluate(() => window.__editor.setTool({ kind: 'build', part: 'wall', style: 'door', stair: 'straight' }));
+  await drag([0, -3.6], [0, 3.6]);
+
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-dress-tool');
+  await frames(page, 2);
+  const start = await now();
+  await click(-1.8, 0.5);
+  const west = await now();
+  check(start.tool === 'dressroom' && start.props.length === 0 && !start.room && !start.lines && west.room === '3.3 × 6.9 m · Ground · in a building' && west.lines && west.undo === start.undo, `Dress a room…: a click in a house's room picks it, outlined, its size on the card, nothing changed (${JSON.stringify(west)})`);
+  await page.selectOption('#ed-dress-type', 'bedroom');
+  await page.click('#ed-dress');
+  await frames(page, 4);
+  const dressed = await now();
+  await shot('dressed');
+  check(dressed.props.length >= 3 && dressed.props.every((p) => p.x < -0.2 && p.x > -3.5 && Math.abs(p.z) < 3.5) && dressed.undo === start.undo + 1 && dressed.label === 'Dress room: Bedroom' && dressed.clear, `Dress room puts a bedroom's things in that room alone, one undo step (${JSON.stringify(dressed)})`);
+
+  const over = await drag([-2.5, -2], [2.5, 2], 'refused');
+  const refused = await now();
+  check(/^5\.0 × 4\.0 m · can't dress it: a wall runs through it: draw it inside one room$/.test(over) && /a wall runs through it/.test(refused.why ?? '') && !refused.room && ids(refused) === ids(dressed) && refused.undo === dressed.undo, `a rectangle over the wall is refused as it is drawn, and the card says why (${over}; ${refused.why})`);
+
+  // Half of the other room, drawn a little short of its walls: out to them, and no further than the line drawn across the floor.
+  const half = await drag([0.7, -3], [3, 0.5], 'drawn');
+  const drawn = await now();
+  await page.selectOption('#ed-dress-type', 'storage');
+  await page.click('#ed-dress');
+  await frames(page, 4);
+  const both = await now();
+  const added = both.props.filter((p) => p.x > 0);
+  await shot('both');
+  check(/release to pick it$/.test(half) && drawn.room === '3.3 × 4.0 m · Ground · as drawn' && added.length >= 2 && added.every((p) => p.z < 0.6) && dressed.props.every((p) => both.props.some((q) => q.id === p.id)), `half a room drawn is furnished as far as its walls and the line drawn, the other room as it was (${half}; ${JSON.stringify({ room: drawn.room, added })})`);
+  await click(2, -1.5, 'right');
+  const cleared = await now();
+  await page.keyboard.press('Control+z');
+  await frames(page, 3);
+  check(ids(cleared) === ids(dressed) && ids(await now()) === ids(both), `a right-click clears that half alone, and one undo brings it back (${cleared.props.length} of ${both.props.length} props left)`);
+  await page.keyboard.press('Escape');
+  await frames(page, 2);
+  const let1 = await now();
+  await page.keyboard.press('Escape');
+  await frames(page, 2);
+  const let2 = await now();
+  check(let1.tool === 'dressroom' && !let1.room && !let1.lines && let2.tool === 'select', `Esc lets the room go, then the tool (${JSON.stringify([let1.tool, let1.room, let2.tool])})`);
+
+  // The same card on the building itself: the bay picked in Tile View, and the button that takes the tool.
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [window.__editor.doc.setPieces[0].id] }));
+  await frames(page, 3);
+  const onCard = await page.evaluate(() => document.getElementById('ed-insp-dress-room')?.textContent);
+  await page.evaluate(() => window.__editor.openTileView());
+  await page.waitForFunction(() => document.getElementById('ed-bay-dress'), null, { timeout: T(5000) });
+  const bay = await page.evaluate(() => ({ type: document.getElementById('ed-bay-dress-type').value, clear: !document.getElementById('ed-bay-dress-clear').disabled }));
+  await page.click('#ed-bay-dress-clear');
+  await frames(page, 3);
+  const bare = await now();
+  check(onCard === 'Dress a room…' && bay.type === 'bedroom' && bay.clear && bare.props.length === added.length && bare.props.every((p) => p.x > 0), `a building's bay has the same card: its room is the bedroom furnished before, and Clear there empties it (${JSON.stringify({ onCard, bay, left: bare.props.length })})`);
+  // A room picked, then another map: it isn't that map's.
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-dress-tool');
+  await click(2, 2);
+  const here = await now();
+  await newMap(page, 0, { start: 'room' });
+  await frames(page, 4);
+  const other = await now();
+  check(!!here.room && other.tool === 'dressroom' && !other.room && !other.why && !other.lines, `a new map opens with no room picked (${here.room} → ${other.room})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
@@ -19359,19 +19481,38 @@ async function arsenalFlow(browser) {
   });
   // (In hand on the page too before the trigger: pressed sooner, the gun before it fires there, and nothing charges.)
   await page.waitForFunction(() => window.__cs.local.weapon?.id === 'core.emp', null, { timeout: T(12000) }).catch(() => {});
+  // (From where you stand, else from the start farthest from anybody you can hurt that has it: some of the canyon's own have
+  // rock over them all round, and who came up there never saw the orb: 2 of 3 runs, 2026-12-28.)
   const sky = await sim(page, (m, me) => {
-    for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
-      const yaw = me.yaw + (i * Math.PI) / 8;
-      const flat = Math.cos(pitch);
-      if (!m.physics.raycastHit(m.eyeOf(me), { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+    const at = me.move.pos;
+    const eye = m.eyeOf(me);
+    const open = (p) => {
+      const from = { x: p.x + eye.x - at.x, y: p.y + eye.y - at.y, z: p.z + eye.z - at.z };
+      for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
+        const yaw = me.yaw + (i * Math.PI) / 8;
+        const flat = Math.cos(pitch);
+        if (!m.physics.raycastHit(from, { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+      }
+      return null;
+    };
+    const here = open(at);
+    if (here) return here;
+    const foes = m.combatants().filter((c) => c.alive && m.canHurt(me, c)).map((c) => c.move.pos);
+    const alone = (p) => Math.min(Infinity, ...foes.map((f) => Math.hypot(f.x - p.x, f.z - p.z)));
+    for (const s of [...m.spawnPoints].sort((a, b) => alone(b.pos) - alone(a.pos))) {
+      const look = open(s.pos);
+      if (!look) continue;
+      me.move = { ...me.move, pos: { ...s.pos }, vx: 0, vz: 0, velY: 0, grounded: true };
+      return { ...look, moved: true };
     }
     return null;
   });
+  check(sky, 'the EMP: somewhere on the map with open sky to fire into, where you stand or at one of its starts');
   const emp0 = await page.evaluate((sky) => {
-    Object.assign(window.__cs.input, sky);
+    Object.assign(window.__cs.input, { yaw: sky.yaw, pitch: sky.pitch });
     window.__autoInput = { buttons: 2 };
     return window.__cs.view.empFx.counts.bursts;
-  }, sky ?? {});
+  }, sky ?? { yaw: 0, pitch: 1 });
   const empFull = await page.waitForFunction(() => (window.__cs.local.windNow ?? 0) >= 1, null, { timeout: T(12000) }).then(() => true, () => false);
   const empRoom = await simWait(page, (m, me) => !m.combatants().some((c) => c.alive && m.canHurt(me, c) && Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z) < 4), null, T(20000));
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));

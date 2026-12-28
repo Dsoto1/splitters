@@ -48,7 +48,7 @@ import {
 import { materialThumbnail } from '../materials/patterns.ts';
 import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
-import { $, escapeHtml, listsSayAll, small } from './editorDom.ts';
+import { $, escapeHtml, listsSayAll, small, button } from './editorDom.ts';
 import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
 import { Palette } from './palette.ts';
@@ -675,10 +675,23 @@ export class PaletteBuilder {
     });
   }
 
+  /** Dress → Props, first: Dress a room… (dressTool.ts). */
+  private dressRow(): HTMLElement {
+    const b = button('Dress a room…', () => this.app.setTool({ kind: 'dressroom' }));
+    b.id = 'ed-dress-tool';
+    b.dataset.tool = 'dressroom';
+    b.title = 'Furnish a room in one step: click a tile room or a building’s room, or drag a rectangle on any floor; then pick what it is in Properties';
+    const el = document.createElement('div');
+    el.className = 'ed-row ed-sp-actions';
+    el.append(b);
+    return el;
+  }
+
   /** Props by theme group (each one atlas), then by their own category; Nature and parked vehicles have their own tabs. */
   buildPropPalette(): void {
     // Retired props (RETIRED_PROPS: the two old asset packs, and what our species and kit families replaced) have no card; maps placing them still load.
     const offered = new Map(offeredProps());
+    $('ed-props').prepend(this.dressRow());
     this.app.propGroups.buildPalette($('ed-props'));
     PROP_GROUPS.forEach((g, i) => {
       const grid = this.app.palette.group($('ed-props'), `props:${g.id}`, g.label, { open: i === 0 });

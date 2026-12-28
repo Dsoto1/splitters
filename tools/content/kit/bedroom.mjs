@@ -13,6 +13,8 @@ import { rng } from '../env/rng.mjs';
 import { Mesh, box, clamp01, groundShade, hex, quadN, scale3 } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { fan, fill, plan, sheet, skin, tube } from './vessel.mjs';
+import { apart, layerStep } from './coplanar.mjs';
+
 
 // ---------------------------------------------------------------- cloth
 
@@ -129,14 +131,15 @@ function cushion(m, cx, [px, hw, z0, z1, y0, y1], colour, level) {
 /** A throw across the bed, hanging down both sides in folds, a stripe near each end. */
 function thrown(m, b, look, seed, level) {
   const [cx, hx] = b.x;
-  const [z0, z1, left, right, w] = b.throw;
+  const [z0, z1, left, right, wide] = b.throw;
+  const w = level === 0 ? wide : wide + 0.012; // (Clear of the rail it hangs over, seen from further off too: `apart` leaves bent skins alone.)
   const y1 = b.y[1] + 0.014;
   const base = cloth(seed + 41, hex(look.throw), 0.3);
   const line = cloth(seed + 43, hex(look.stripe ?? look.throw), 0.3);
   const wave = noise3(seed + 51);
   const cols = level === 0 ? 4 : 1;
   const zs = Array.from({ length: cols + 1 }, (_, c) => z0 + ((z1 - z0) * c) / cols);
-  const shoulder = [hx - 0.004, y1 - 0.05];
+  const shoulder = [level === 0 ? hx - 0.004 : w, y1 - 0.05];
   // Over the bed, from its left edge to its right one: seen from above alone.
   const over = level === 0 ? [[-shoulder[0], shoulder[1]], [-hx + 0.03, y1 - 0.002], [-hx + 0.09, y1 + 0.01], [0, y1 + 0.022], [hx - 0.09, y1 + 0.01], [hx - 0.03, y1 - 0.002], shoulder] : [[-shoulder[0], shoulder[1]], [-hx + 0.05, y1 + 0.01], [0, y1 + 0.022], [hx - 0.05, y1 + 0.01], shoulder];
   skin(m, over.map(([x, y]) => zs.map((z) => [cx + x, y, z])).reverse(), (p) => base(p, 1.03));
@@ -179,7 +182,7 @@ export function bedsteadMesh(seed, size, g, look, level) {
     box(m, [-hx + pw, g.head - 0.05, -hz + pd * 0.2], [hx - pw, g.head, -hz + pd * 0.8], flat, ['nx', 'px']);
     box(m, [-hx, r0, -hz + pd], [hx, r1, hz - pd], flat, ['py', 'pz', 'nz']);
     bedding(m, g.bed, look, seed, 2);
-    return Object.assign(fill(m, size), { boxes: g.boxes });
+    return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
   }
   const body = tone(1);
   // Posts.
@@ -244,7 +247,7 @@ export function bedsteadMesh(seed, size, g, look, level) {
     box(m, [-inner, r0, hz - pd * 0.82], [inner, g.foot - 0.03, hz - pd * 0.18], (p) => end(p), ['nx', 'px']);
   }
   bedding(m, g.bed, look, seed, level);
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /** A round knob of radius `r`, `h` high, on `at`. */
@@ -333,7 +336,7 @@ export function bunkBedMesh(seed, size, g, look, level) {
     if (level === 0) box(m, [at(y) - 0.012, y - 0.014, lz0 + 2 * st], [at(y) + 0.012, y + 0.014, lz1 - 2 * st], (p) => lad(p, 1.04), ['nz', 'pz']);
     else quadN(m, [at(y), y - 0.014, lz0 + 2 * st], [at(y), y - 0.014, lz1 - 2 * st], [at(y), y + 0.014, lz1 - 2 * st], [at(y), y + 0.014, lz0 + 2 * st], [-1, 0, 0], (p) => lad(p, 1.04));
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 // ---------------------------------------------------------------- drawers
@@ -398,7 +401,7 @@ export function drawersMesh(seed, size, g, look, level) {
       if (level === 0) for (const s of [-1, 1]) box(m, [x + s * (w - 0.03) - 0.008, y - 0.008, zp], [x + s * (w - 0.03) + 0.008, y + 0.008, zp + 0.017], scale3(pull, 0.8), ['nz', 'pz']);
     }
   }
-  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 }
 
 // ---------------------------------------------------------------- crew bunk
@@ -452,7 +455,7 @@ export function crewBunkMesh(seed, size, g, look, level) {
   const rim = 0.05;
   if (level === 2) {
     quadN(m, [-ex, top, -hz], [ex, top, -hz], [ex, top, hz], [-ex, top, hz], [0, 1, 0], (p) => pads(p, 0.95));
-    return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+    return Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
   }
   const face = (a, b, c, d) => quadN(m, [a, top, c], [b, top, c], [b, top, d], [a, top, d], [0, 1, 0], (p) => col(p, 1.06));
   face(-ex, ex, -hz, -hz + rim);
@@ -486,5 +489,5 @@ export function crewBunkMesh(seed, size, g, look, level) {
     quadN(m, [a + 0.02, rh - 0.008, head - 0.05], [b - 0.02, rh - 0.008, head - 0.05], [b - 0.02, y - 0.014, head + 0.01], [a + 0.02, y - 0.014, head + 0.01], [0, 0.5, 1], (p) => rest(p, 0.85));
     for (const [x, w] of [[a + 0.02, -1], [b - 0.02, 1]]) quadN(m, [x, y - 0.014, c], [x, rh, c + 0.02], [x, rh - 0.008, head - 0.05], [x, y - 0.014, head + 0.01], [w, 0, 0], (p) => rest(p, 0.7));
   }
-  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), g.boxes ? { boxes: g.boxes } : {});
 }

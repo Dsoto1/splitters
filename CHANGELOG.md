@@ -7,6 +7,13 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
+- On High, trees some way off at the sides of the picture no longer show dark stripes.
+- No more thin dark strokes in the sky above trees far away.
+- Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
+- Shots strike what you see: open doors, market stalls, lamps' lanterns, washstand mirrors, headstones, great windows, hoppers, pipes and the closed domes of Sandgate let some of them through.
+- MapMaker: Dress room has fifteen kinds of rooms with more in them: a coat stand by the door, a small fireplace, a large palm, a long table in one piece, a round rug in the reading corner, candles on the altar and in the crypt, speakers and a crate of bottles in the bar, an open carton among the stores, a first aid case on the armoury's wall.
+- MapMaker: Dress a room furnishes any room now, not tile rooms alone. Click a building's room, or drag a rectangle on any floor (half a hall, a room of a kit piece), then pick one of the 25 kinds of room. Drawn over a wall or a stairwell it says why not.
 - MapMaker: 17 machines and stores of our own for stations and laboratories, each in three looks: Station Terminal, Desk, Corner, Standing and Wide Console, Computer Bank, Big Display, Globe Table, Map Table, Power Unit, Station Chair, Supply Chest, Cargo Crate, Supply and Tall Canister, Station Barrel and Ore Skip. Their screens glow in the dark; they are in the Orbital Station Style Pack too.
 - MapMaker: 30 pieces of our own for space stations and laboratories, each in three looks: airlocks (open, shut, with a window, with a gate of light), full-height walls and a wall of windows, a tall doorway, columns, open frames, floor plates, a floor window, lights, vents and a ventilator, cables, a round platform, low walls, a round viewport, an item stand and a globe drawn in light.
 - MapMaker: our palisade splinters and knocks like wood when shot; it rang like stone.
@@ -20,6 +27,7 @@ made only on a commit that passed CI on a check branch.
 - Chaos deals the Gravity Inverter half as often: one grenade in eight, at spawn and from pickups.
 - Coming down from a Gravity Inverter costs up to 5 health by how far you drop (nothing on water, a pad, a ladder or under a parachute), and a second one can't lift you again straight away.
 - Dark team colours can be read on the HUD: the score's digits turn light on a dark plate, and team marks, names and the flag and hill lines take a lighter shade of the same colour. Bright team colours look as before.
+- Your arms match your character wherever only the arms are drawn (split screen, or First person: Arms only): Cai's are no longer rust-red, and nobody's are too dark.
 - MapMaker: a click picks the things in a room under a roof. The roof, cut away on the level you edit, still took the click, and the whole building was picked.
 - MapMaker: a map holds 256 groups, and MapMaker says so when it is full. One more could be made before, and the saved map didn't open again.
 - The lawn meets the floors of buildings on every map: no ditch along a wall any more, no grass over a floor's edge. On Diamond Park you walk into the sunken paths without a jump.
@@ -27,7 +35,10 @@ made only on a commit that passed CI on a check branch.
 - Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's. Games opened before the update need their host to reload once.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
-- Shots strike what you see: open doors, market stalls, lamps' lanterns, washstand mirrors, headstones, great windows, hoppers, pipes and the closed domes of Sandgate let some of them through.
+- Big fights stutter less: several blasts at once, a match's first fire and the first pistol each character holds no longer pile up in one picture.
+- Fixed: a large scorch or pool on busy ground could lack pieces.
+- Fixed: a short hitch in big fights each time hot air began or stopped shimmering over a fire, a blast or an exhaust.
+- Settings, Advanced: performance: Compare graphics passes measures, while you stand still on High, what each part of the picture costs your graphics card.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - Leaving MapMaker for the menu frees the memory of the map you had open; it used to stay behind every match you played afterwards.
 - Your left forearm no longer opens into a slit while you walk or sprint with a rifle in full-body first person (Cai, Teddy, Scary Larry and the Pharaoh Mummy Warrior).
