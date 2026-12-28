@@ -1,6 +1,6 @@
 # What a fighter costs in draws (St. Jasper's, 45 FPS)
 
-Lane A, helper 3, 28 December 2026, for STJ-FRAMES. Counted, nothing changed in the game.
+Lane A, helper 3, 28 December 2026, for STJ-FRAMES. Counted first; what was changed after it is under "Done".
 
 **In short:** a fighter in view is one draw, and everyone's guns together are 4 to 7. What costs are things nobody sees and things drawn one by one: **fallen bodies out of view (16 to 19 draws a picture)** and **marks on the ground (33 to 55)**.
 
@@ -35,9 +35,25 @@ Two matches on 5cb4cb8e2 (St. Jasper's, 64 fighters, Chaos, capture the flag, Hi
 
 What burns or freezes on a fighter is drawn with the particles and couldn't be told apart. There are no name plates in the picture itself.
 
+## Done: fallen bodies nobody sees (`?perfoff=corpsecull`)
+
+Each camera now asks about the fallen as it does about the living, by a room round the pelvis, where physics has the body in this picture (fallenBodies.ts). It reaches as far as the body is tall, or its arms are wide, plus 0.4 m. Worked out for all 195 characters and the mannequin with every joint free to turn any way, no point of their skin gets out of it; the closest stays half a metre inside. A wall that hides the whole room counts too. A body being laid down (three pictures) and creatures are drawn as ever; shadows, the water's depth and the sun's shafts keep their lists.
+
+The same fight as above on the next round (118d70a6cc with this step), seed 2, 40 pictures each, about 26 bodies lying about:
+
+| | Off | On |
+|---|---|---|
+| Fallen bodies in the picture | 25.8 draws, 77,300 triangles | 1.2 draws, 3,500 |
+
+(8 to 9 of them were ahead of the camera, most of those behind a wall. Two runs of a fight are never the same fight, so the pictures' whole draws, 338 and 318, are only a hint.)
+
+**The same moment with and without it**, clock and wind held, 14 moments of a drawn Chaos fight with 32 bodies about, drawn in turn: with, without, with, without (`same.mjs.txt`). In the middle, half out over the left and the right edge, just past them, beside and behind. In 11 not one point differs, in either pair. In 3 one single point differs by 1 to 3 of 255 in the first pair and none in the second. In 1 the scene itself didn't come to rest (78 points without any change of ours).
+
+![Eight of the moments: all bodies drawn, and only those that can be seen](fallen.jpg)
+
 ## What comes one by one, or for nothing
 
-1. **Fallen bodies are drawn in every picture, in view or not.** Up to 32 lie about, and all were drawn, also in the 26 of 40 and 30 of 60 pictures that had none in view: 19 and 16 draws, 58,000 and 49,000 skinned triangles a picture for nothing, and for each player's view on a split screen. The view asks each camera about the living only (meshSelection.ts `BodyCull`; view.ts "Not ragdolls or bodies falling dead"), and a body's meshes skip the bounds test. A box round the pelvis joint, where the body really lies, would do.
+1. **Fallen bodies are drawn in every picture, in view or not.** Up to 32 lie about, and all were drawn, also in the 26 of 40 and 30 of 60 pictures that had none in view: 19 and 16 draws, 58,000 and 49,000 skinned triangles a picture for nothing, and for each player's view on a split screen. The view asks each camera about the living only (meshSelection.ts `BodyCull`; view.ts "Not ragdolls or bodies falling dead"), and a body's meshes skip the bounds test. Done, see above.
 2. **Every mark on the ground is a mesh and a draw of its own:** scorch 14 / 34, goo and oil 14.5 / 13, blood 4 / 8.5, of 14 (blood) to 173 (scorch) triangles on average. Marks of one look share their picture and could lie in one mesh a look. Not free: they spread in, dry and fade one at a time, and scorch lies over blood in the order they came (splatDecals.ts, lane B).
 3. **The sheep grenade** has 9,243 triangles, no lighter level, and is drawn whichever way one looks. In fight 1 four pickups held it: 4 draws and 37,000 triangles in every picture. The skinned bodies in flight (3.6 / 3.7 draws) are the same sheep, thrown. A bounds test would leave most of them out; drawing the ones in view as one needs them in one pose, since each moves on its own skeleton.
 4. **Shots cast shadows at full detail:** micro rockets, rockets and inverter cubes, 6 to 7 draws and 45,000 to 72,000 triangles in the shadow maps, for specks.
