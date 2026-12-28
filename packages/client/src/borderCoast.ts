@@ -216,8 +216,9 @@ const UNDER = 3;
  * The sea outside (triangles, `y` up, all at `level`) and the map's own water that carries on past the line into it: the two
  * lay 2 cm apart there, so on High the map's water took the other for a shore and foamed all over, and from above the two
  * showed through each other in patches. So the sea is cut along that water's sides: outside them as high as its surface,
- * beneath it well down. On High only: on Medium that water has no scene depth to take for a shore, and what the sea outside
- * hides of it there it needn't draw (Iron Coast, standing in the water: 15 % more a picture without it).
+ * beneath it well down. On High only (1 to 2 % a picture there): on Medium that water has no scene depth to take for a
+ * shore, and the cut costs 3 to 14 % a picture along Iron Coast's line, for that water is then drawn where the sea hid it.
+ * (It hides it by a rounding error over triangles kilometres long: a graphics card without it draws both alike.)
  */
 export function seaAroundWater(sea: { p: number[]; c: number[]; i: number[] }, level: number, entities: MapDocument['entities']): void {
   if (!matched() || loadGraphicsQuality() !== 'high') return;
