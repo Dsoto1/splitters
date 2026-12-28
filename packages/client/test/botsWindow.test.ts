@@ -60,6 +60,21 @@ describe('the Bots window keeps the focus', () => {
     expect(root.contains(page.activeElement)).toBe(true);
   });
 
+  it('on whatever was picked before its first frame: it takes the keys as it opens only when nobody in it has them', () => {
+    const frames: FrameRequestCallback[] = [];
+    const later = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
+    const drawn = () => frames.splice(0).forEach((f) => f(0));
+    open();
+    $('bm-from').focus();
+    drawn();
+    expect((page.activeElement as El | null)?.id).toBe('bm-from');
+    root.remove();
+    open();
+    drawn();
+    expect((page.activeElement as El | null)?.id).toBe('bm-add');
+    later.mockRestore();
+  });
+
   it('on Add bot once the list is cleared, and on the window once a saved set is deleted (both buttons go dead)', () => {
     open({ name: 'Mine', fill: 'random', entries: [{ name: 'Ann' }] });
     press('bm-clear');

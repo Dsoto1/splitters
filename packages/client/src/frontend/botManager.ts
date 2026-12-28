@@ -378,6 +378,9 @@ export function botManager(o: BotManagerOptions): HTMLElement {
     }
   });
   render();
-  requestAnimationFrame(() => (document.getElementById('bm-add') as HTMLElement | null)?.focus());
+  // (Not from under someone who is quicker than that frame and already on one of its controls.)
+  requestAnimationFrame(() => {
+    if (!root.contains(document.activeElement)) document.getElementById('bm-add')?.focus();
+  });
   return root;
 }
