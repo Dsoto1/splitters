@@ -60,7 +60,7 @@ describe('tiles generator (tools/content/tiles.mjs)', () => {
     tile(c, 'core.dead_end').solids.push({ cube: [0, 0, 0, 1, 1, 1] });
     tile(c, 'core.yard_crates').solids[0].surface = { material: 'core.nothing' };
     tile(c, 'core.pit').extraFloors[0].box = [4, 0, 0, -4, 1, 1];
-    tile(c, 'city.street').model.file = 'city/nowhere.glb';
+    tile(c, 'city.midrise').model.file = 'city/nowhere.glb';
     tile(c, 'core.room_long').cells = [[0, 0, 0]];
     c.core.tiles.push(clone(tile(c, 'core.platform')));
     const p = tiles.build(c).problems.join('\n');
@@ -72,7 +72,7 @@ describe('tiles generator (tools/content/tiles.mjs)', () => {
     expect(p).toMatch(/\(core\.dead_end\)\.solids\[1\]: unknown field "cube"/);
     expect(p).toMatch(/\(core\.yard_crates\)\.solids\[0\]\.surface\.material: one of /);
     expect(p).toMatch(/\(core\.pit\): extraFloors\[0\]: box is \[x0, y0, z0, x1, y1, z1\]/);
-    expect(p).toMatch(/\(city\.street\): model packages\/client\/public\/city\/nowhere\.glb not found/);
+    expect(p).toMatch(/\(city\.midrise\): model packages\/client\/public\/city\/nowhere\.glb not found/);
     expect(p).toMatch(/\(core\.room_long\): give one of "cells" or "footprint"/);
     expect(p).toMatch(/id core\.platform is listed twice/);
   });

@@ -272,10 +272,13 @@ describe('MapActions', () => {
   it('nor a tile drawn with a model of theirs; the streets of ours go down as before', () => {
     const m = new MapActions(blank());
     for (const id of LEGACY_PACK_TILES) expect(() => m.placeTile(id, 8, 8), id).toThrow(/old asset pack/);
-    expect(() => m.step({ op: 'tile', tile: 'city.street', x: 8, y: 8 })).toThrow('City Street (city.street) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)');
+    expect(() => m.step({ op: 'tile', tile: 'neon.shop_a', x: 8, y: 8 })).toThrow('Corner Shop Block (neon.shop_a) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)');
     expect(m.history).toEqual([]);
     m.step({ op: 'tile', tile: 'core.street', x: 8, y: 8 });
-    expect(m.doc.classicStructure.tiles.map((t) => t.tile)).toEqual(['core.room', 'core.street']);
+    // (The city's streets and whole buildings are our own since 2026-12-28.)
+    m.step({ op: 'tile', tile: 'city.street', x: 12, y: 8 });
+    m.step({ op: 'tile', tile: 'city.brownstone', x: 16, y: 8 });
+    expect(m.doc.classicStructure.tiles.map((t) => t.tile)).toEqual(['core.room', 'core.street', 'city.street', 'city.brownstone']);
   });
 
   it('sets an option as the inspector does: the first choice is the default, left unset', () => {

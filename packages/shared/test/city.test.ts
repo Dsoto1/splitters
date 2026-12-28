@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FACADE_PIECES, buildFacades, buildMapGeometry, tileModels, validateMap, type MapDocument, type Rotation } from '../src/index.ts';
+import { FACADE_PIECES, buildFacades, buildMapDecor, buildMapGeometry, coplanarOverlaps, tileModels, validateMap, visibleFaces, type MapDocument, type Rotation } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 type Tile = MapDocument['classicStructure']['tiles'][number];
@@ -67,5 +67,13 @@ describe('city kit', () => {
     const boxes = buildMapGeometry(map);
     expect(boxes.filter((b) => b.kind === 'wall' && ['x', 's', 'n'].includes(b.sourceId) && b.min[0] > 2 && b.max[0] < 30 && b.min[2] > 2 && b.max[2] < 30)).toEqual([]);
     expect(boxes.filter((b) => b.kind === 'floor' && b.sourceId === 's').every((b) => b.max[1] === 0)).toBe(true);
+    // Drawn as boxes of our own that are never in the way, up to 7 cm high; no two faces of theirs in one plane over each other, across the seams too.
+    expect(tileModels(map)).toEqual([]);
+    expect(boxes.filter((b) => b.kind === 'trim')).toEqual([]);
+    const drawn = buildMapDecor(map).filter((b) => ['x', 's', 'n'].includes(b.sourceId));
+    expect(['x', 's', 'n'].map((id) => drawn.filter((b) => b.sourceId === id).length)).toEqual([127, 13, 13]);
+    expect(drawn.every((b) => b.kind === 'trim' && b.surface && b.min[1] >= 0 && b.max[1] <= 0.07)).toBe(true);
+    const all = [...boxes, ...drawn];
+    expect(coplanarOverlaps(all, { faces: visibleFaces(all) })).toEqual([]);
   });
 });

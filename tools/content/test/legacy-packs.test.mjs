@@ -16,7 +16,7 @@ const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
  * How many files by the two still ship. Lower it with every file that goes; only the owner may raise it (2026-12-22:
  * "we dont want kenny or quaternius assets used. we want modular additions if needed or build them in house").
  */
-const STILL_SHIP = 695;
+const STILL_SHIP = 690;
 
 describe("the old packs' list", () => {
   const list = readLegacyPacks();
@@ -33,9 +33,9 @@ describe("the old packs' list", () => {
 
   it('and the tiles: every one drawn with a model on it, and no other', () => {
     expect([...LEGACY_PACK_TILES]).toEqual(tilesDrawnWith(list.files));
-    expect(tilesDrawnWith(['city/street.glb', 'props/crate.glb'])).toEqual(['city.street']);
+    expect(tilesDrawnWith(['packs/neon_shop_a.glb', 'props/crate.glb'])).toEqual(['neon.shop_a']);
     // One whose model leaves the list is a tile like any other again.
-    expect(tilesDrawnWith(list.files.filter((f) => f !== 'city/street.glb'))).toEqual(LEGACY_PACK_TILES.filter((id) => id !== 'city.street'));
+    expect(tilesDrawnWith(list.files.filter((f) => f !== 'packs/neon_shop_a.glb'))).toEqual(LEGACY_PACK_TILES.filter((id) => id !== 'neon.shop_a'));
   });
 });
 

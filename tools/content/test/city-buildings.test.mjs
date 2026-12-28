@@ -1,10 +1,12 @@
-// The city's whole buildings as they are drawn (tools/content/city-buildings.mjs): inside their budgets, no two faces of one
+// The city's whole buildings as they ship (tools/content/city-buildings.mjs, packs/city_<name>.glb): inside their budgets, no two faces of one
 // building in one plane over each other (they would flicker), nothing drawn in front of the box that stops a shot but
 // what is meant to stand out, and the coarse copy as large as the building it stands for.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUILDINGS, FAR, cityBuilding } from '../city-buildings.mjs';
+import { FAR } from '../city-buildings.mjs';
 
 const tiles = JSON.parse(readFileSync(fileURLToPath(new URL('../../../content/tiles/core.json', import.meta.url)), 'utf8')).tiles;
 /** What each replaces had (triangles), and the box its walls stand on, about the building's middle. */
@@ -16,8 +18,8 @@ const box = (name) => {
 };
 const made = {};
 beforeAll(async () => {
-  for (const [name, make] of Object.entries(BUILDINGS)) {
-    const { doc } = await cityBuilding(make, 'test');
+  for (const name of Object.keys(BEFORE)) {
+    const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(fileURLToPath(new URL(`../../../packages/client/public/${tiles.find((t) => t.id === `city.${name}`).model.file}`, import.meta.url)));
     const meshes = doc.getRoot().listNodes().map((node) => {
       const p = node.getMesh().listPrimitives()[0];
       const [pos, nrm, uv, idx] = [p.getAttribute('POSITION'), p.getAttribute('NORMAL'), p.getAttribute('TEXCOORD_0'), p.getIndices()];
@@ -30,7 +32,7 @@ beforeAll(async () => {
     });
     made[name] = { doc, near: meshes[0], far: meshes[1] };
   }
-}, 120_000);
+});
 
 const span = (tris, a) => [Math.min(...tris.flatMap((t) => t.v.map((p) => p[a]))), Math.max(...tris.flatMap((t) => t.v.map((p) => p[a])))];
 const area = (p) => p.reduce((s, [x, y], i) => s + x * p[(i + 1) % p.length][1] - y * p[(i + 1) % p.length][0], 0) / 2;
@@ -66,7 +68,7 @@ function doubled(tris) {
   return out;
 }
 
-describe.each(Object.keys(BUILDINGS))('the %s', (name) => {
+describe.each(Object.keys(BEFORE))('the %s', (name) => {
   it('is one mesh in one material on one picture, a quarter of what it replaces', () => {
     const { doc, near, far } = made[name];
     expect(doc.getRoot().listMaterials()).toHaveLength(1);

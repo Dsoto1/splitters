@@ -25,6 +25,14 @@
       "license": "Owned",
       "licenseFile": "assets-src/tiletrigger-city-fronts/License.txt",
       "retrieved": "2026-12-28"
+    },
+    "tiletrigger-city-buildings": {
+      "title": "City buildings (Brownstone, Midrise, Office Block)",
+      "creator": "Tile Trigger team (modelled and painted in code by tools/content/city-buildings.mjs)",
+      "url": "tools/content/city-buildings.mjs",
+      "license": "Owned",
+      "licenseFile": "assets-src/tiletrigger-city-fronts/License.txt",
+      "retrieved": "2026-12-28"
     }
   },
   "budgets": { "maxBytes": 400000, "maxTriangles": 8000 }

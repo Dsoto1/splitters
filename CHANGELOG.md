@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The city's whole buildings (Brownstone, Midrise, Office Block) and its streets are our own now. They look much as before; from far off they are simpler, so a city map has less to draw.
 - The brick, plaster and shop fronts of city buildings are our own now: bricks you can tell apart, dark window panes with bars, a stone line along the top of brick walls, and no more light dots or dark seams between two panels. A map's fronts take about half the triangles they did.
 - Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
@@ -266,7 +267,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: MapMaker's Vehicles heading and the line on the tool in hand name the key you play with, also after you change it in Options without reloading the page.
 - Fixed: a hip roof from MapMaker's Build tool has straight edges with a board along each, no longer teeth like a saw, and is closed at the eaves. Houses already on a map get it with their next edit and keep their paint.
 - Fixed: in MapMaker, Twin windows and Twin sash windows stay whole where an inner wall meets the wall between them; they were cut to half windows without frames. Classroom windows and a Shopfront leave no room for a wall there, and the tool now says so. A building saved before is mended at its next edit.
-- Changed: MapMaker no longer offers the last building and street tiles in the older models by Kenney and Quaternius (Brownstone, Midrise, Office Block, City Street and City Crossroads, Neon Megacity's towers, shop and apartment block). Take Street and Intersection, or rooms with a facade. A map that has them opens, plays and saves as before.
+- Changed: MapMaker no longer offers the last building tiles in the older models by Kenney and Quaternius (Neon Megacity's towers, shop and apartment block). Take rooms with a facade. A map that has them opens, plays and saves as before.
 - The Neon Megacity reward shows one of its pieces, no longer a plain grey slab.
 - Fixed: in MapMaker, the boards along the ends of a gable or lean-to roof reach right down to the eaves. A small dark gap showed under each board's lower end, and at a lean-to's high wall a strip of the roof stuck out past the board. Houses already on a map look right at once.
 - St. Jasper's Military Academy: small mends in the first buildings: porches in smooth white paint, a sash window and a head board for the long house's garage, and in the health center and four houses furniture moved so that every body size gets round it; a stone pier closes a corner of Harlan Pryce's west wing.

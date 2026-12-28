@@ -9,6 +9,8 @@
 //                                                block; the city's brick, plaster and shop
 //                                                fronts, tools/content/city-fronts.mjs), one
 //                                                node per piece, also ours
+//   packages/client/public/packs/city_<name>.glb  the city's whole buildings (the tiles Brownstone,
+//                                                Midrise, Office Block), tools/content/city-buildings.mjs
 //   packages/client/public/packs/neon_<tower>.glb   glass towers from Kenney's City Kit
 //                                                (Commercial) (CC0), fitted to whole cells
 //
@@ -29,6 +31,7 @@ import { Logger, NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, weld } from '@gltf-transform/functions';
 import sharp from 'sharp';
+import { BUILDINGS, cityBuilding } from './city-buildings.mjs';
 import { cityFronts } from './city-fronts.mjs';
 import { Piece, piecesDocument } from './pieces.mjs';
 import { writeLock } from './lockfile.mjs';
@@ -470,6 +473,15 @@ for (const [set, make] of [...Object.entries(FACADES), ['city', null]]) {
   writeFileSync(join(OUT, `facades_${set}.glb`), glb);
   files.push(entry(`packs/facades_${set}.glb`, make ? 'tiletrigger-stylepacks' : 'tiletrigger-city-fronts', make ? `tools/content/prepare-packs.mjs (${set})` : 'tools/content/city-fronts.mjs', glb, doc));
   console.log(`facades_${set}.glb ${triangles(doc)} tris ${glb.byteLength} B`);
+}
+// The city's whole buildings (city-buildings.mjs): one joined mesh each, and a coarse copy for far away.
+for (const make of Object.values(BUILDINGS)) {
+  const { name, doc } = await cityBuilding(make, 'tiletrigger prepare-packs');
+  await doc.transform(dedup(), prune());
+  const glb = Buffer.from(await io.writeBinary(doc));
+  writeFileSync(join(OUT, `${name}.glb`), glb);
+  files.push(entry(`packs/${name}.glb`, 'tiletrigger-city-buildings', 'tools/content/city-buildings.mjs', glb, doc));
+  console.log(`${name}.glb ${triangles(doc)} tris ${glb.byteLength} B`);
 }
 const built = new Map(oldLock.files.map((f) => [f.file, f]));
 for (const t of TOWERS) {

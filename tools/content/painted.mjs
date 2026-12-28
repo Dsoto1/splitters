@@ -60,8 +60,8 @@ export class Sheet {
   swatch(at, base, salt) {
     return this.patch(at, 0.5, 0.5, 144, stone(hex(base), 0.5, 0.5, salt));
   }
-  async picture() {
-    return new Uint8Array(await sharp(this.pixels, { raw: { width: this.size, height: this.size, channels: 3 } }).jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer());
+  async picture(quality) {
+    return new Uint8Array(await sharp(this.pixels, { raw: { width: this.size, height: this.size, channels: 3 } }).jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer());
   }
 }
 
@@ -233,11 +233,11 @@ export function norm(v) {
 }
 
 /** `pieces` as nodes of one document, all in one material with `sheet` as its picture. */
-export async function paintedDocument(pieces, sheet, { scene: title, picture: name, material: called, generator }) {
+export async function paintedDocument(pieces, sheet, { scene: title, picture: name, material: called, generator, quality = 86 }) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const scene = doc.createScene(title);
-  const picture = doc.createTexture(name).setImage(await sheet.picture()).setMimeType('image/jpeg');
+  const picture = doc.createTexture(name).setImage(await sheet.picture(quality)).setMimeType('image/jpeg');
   const material = doc.createMaterial(called).setBaseColorTexture(picture).setMetallicFactor(0).setRoughnessFactor(0.85);
   const list = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
   for (const p of pieces) {

@@ -1,11 +1,12 @@
-Tile Trigger originals: city fronts modelled and painted in code
+Tile Trigger originals: city fronts and buildings modelled and painted in code
 
 These pieces (the brick, plaster and shop fronts that dress a room's walls,
-packages/client/public/packs/facades_city.glb) are made by the Tile Trigger
-team as code in tools/content/city-fronts.mjs: the shapes from boxes and flat
-panels, the picture on them (bricks, stone, render, paint, panes) drawn pixel
-by pixel. No asset pack, scan, photo, generated model or third-party file is
-used.
+packages/client/public/packs/facades_city.glb, and the whole buildings
+Brownstone, Midrise and Office Block, packs/city_<name>.glb beside it) are made
+by the Tile Trigger team as code in tools/content/city-fronts.mjs and
+tools/content/city-buildings.mjs: the shapes from boxes and flat panels, the
+picture on them (bricks, stone, render, paint, panes) drawn pixel by pixel. No
+asset pack, scan, photo, generated model or third-party file is used.
 
 They are owned by the game and ship as part of it. Re-run
 `node tools/content/prepare-packs.mjs` to rebuild them exactly.

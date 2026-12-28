@@ -792,5 +792,5 @@ export const BUILDINGS = { brownstone, midrise, highrise };
 export async function cityBuilding(make, generator) {
   const { name, sheet, near, far } = make();
   far.extras = { lod: 1, distance: FAR };
-  return { name, doc: await paintedDocument([near, far], sheet, { scene: name, picture: name, material: 'CityBuilding', generator }) };
+  return { name, doc: await paintedDocument([near, far], sheet, { scene: name, picture: name, material: 'CityBuilding', generator, quality: 82 }) };
 }

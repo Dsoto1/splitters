@@ -228,7 +228,7 @@ describe("the two old asset packs' tiles", () => {
   it('are the ones the game goes by: every tile drawn with a model on the list', () => {
     expect([...LEGACY_PACK_TILES]).toEqual(old);
     // One that gets a model of ours leaves the list and is offered again by itself: lower this with it.
-    expect(old).toHaveLength(11);
+    expect(old).toHaveLength(6);
   });
 
   it('have no card and no picture in the palette; every other tile is offered as before', () => {
