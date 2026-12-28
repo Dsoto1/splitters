@@ -9,6 +9,10 @@ import { Mesh, bar, box, clamp01, groundShade, hex, mix3, quadN, scale3 } from '
 import { along, fill, ringAt, sheet, skin, tube } from './vessel.mjs';
 import { paints, turned } from './train.mjs';
 import { concrete, lit, shell, stack } from './roads.mjs';
+import { apart } from './coplanar.mjs';
+
+/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
+const APART = [0, 0.0085, 0.033];
 
 /**
  * A bar of one cross-section along x (`axis` 0: the outline's points are [z, y]) or along z (2: [x, y]), from `t0` to `t1`:
@@ -479,5 +483,5 @@ export function armyTruckMesh(seed, size, g, look, level) {
     box(m, [s * 0.95 - 0.1, bed - 0.155, b1 - 0.012], [s * 0.95 + 0.1, bed - 0.075, b1], hex('#7d1c17'), ['nz']);
     box(m, [s * 0.95 - 0.24, 0.3, g.axles[1] + g.r + 0.1], [s * 0.95 + 0.24, bed - 0.16, g.axles[1] + g.r + 0.115], c.iron(0.7));
   }
-  return Object.assign(fill(m, size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, APART[level]), size), { boxes: g.boxes });
 }

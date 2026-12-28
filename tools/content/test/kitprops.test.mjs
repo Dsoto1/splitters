@@ -14,8 +14,9 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
-import { coplanarLayers } from '../kit/coplanar.mjs';
+import { apart, closeLayers, coplanarLayers, depthStep, levelReach } from '../kit/coplanar.mjs';
 import { detailCoords } from '../kit/glb.mjs';
+import { Mesh, quadN } from '../kit/geom.mjs';
 import { loadSurfaces } from '../surfaces.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -338,6 +339,33 @@ describe('kit-prop generator', () => {
     expect([...now].filter((id) => !COPLANAR_KNOWN.has(id)), 'new coplanar layers').toEqual([]);
     expect([...COPLANAR_KNOWN].filter((id) => !now.has(id)), 'fixed: take these off COPLANAR_KNOWN').toEqual([]);
   }, 60000);
+
+  // 28 December 2026: seen from 126 m, the elevated train's windows stood black at night between lit doors. Its panes were 6 mm
+  // in front of their frames, and there the depth buffer has steps of 9 mm.
+  it('the railway, streets, depot, elevated line and station: at the middle and the far level no two layers are closer than the depth buffer tells apart as far as the level is drawn', () => {
+    const close = [];
+    for (const f of families.filter((x) => ['train', 'street', 'depot', 'skytrain', 'station'].includes(x.type))) {
+      for (const v of f.variants) {
+        f.lods.forEach((_, level) => {
+          if (!level) return;
+          const reach = levelReach(f.lods, level);
+          // (What covers less than a pixel there doesn't count.)
+          const found = closeLayers(KINDS[f.generator.kind](v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, level), depthStep(reach) * 1.2, (reach * 1.2e-3) ** 2);
+          if (found.length) close.push(`${f.id} ${v.name} level ${level}: ${found.length}, the closest ${Math.min(...found.map((x) => x.gap)) * 1000} mm`);
+        });
+      }
+    }
+    expect(close).toEqual([]);
+  }, 60000);
+
+  it('layers moved apart keep their order, and a face alone stays where it is', () => {
+    const m = new Mesh();
+    const flat = (x0, x1, z, colour) => quadN(m, [x0, 0, z], [x1, 0, z], [x1, 1, z], [x0, 1, z], [0, 0, 1], colour);
+    flat(0, 2, 0, [0.5, 0.5, 0.5]); flat(0.2, 0.8, 0.006, [0, 0, 0]); flat(0.3, 0.7, 0.012, [0.9, 0.9, 0.9]); flat(3, 4, 0.006, [0, 0, 0]);
+    apart(m, 0.02);
+    expect([0, 4, 8, 12].map((i) => +m.P[i * 3 + 2].toFixed(4))).toEqual([0, 0.02, 0.04, 0.006]);
+    expect(closeLayers(m, 0.0199)).toEqual([]);
+  });
 
   // St. Jasper's chapel (owner, 2026-12-26: a middle aisle under the gallery, more detail in its glass, "keep the current exterior").
   describe("the chapel's glass and the front of its gallery", () => {

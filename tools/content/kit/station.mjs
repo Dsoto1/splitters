@@ -15,6 +15,10 @@ import { fill, sheet, tube } from './vessel.mjs';
 import { paints, turned } from './train.mjs';
 import { lit } from './roads.mjs';
 import { prism } from './depot.mjs';
+import { apart } from './coplanar.mjs';
+
+/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
+const APART = [0, 0.0045, 0.018];
 
 // ---------------------------------------------------------------- outlines and their boxes
 
@@ -231,7 +235,7 @@ export function terminalMesh(seed, size, g, look, level) {
     }
   }
   const boxes = [[-0.27, 0, -Z, 0.27, 0.05, Z], ...slabs([[-0.255, 0.04], [0.214, 0.04], [0.214, 0.86], [-0.255, 0.86]], -0.254, 0.254, 1), ...slabs([[-0.255, 0.86], [0.2, 0.86], [0.06, 1.3], [-0.255, 1.3]], -0.254, 0.254, 3), [-0.215, 0.955, 0, 0.215, 1.075, 0.27], ...slabs(head, -W, W, 6)];
-  return done(m, size, boxes);
+  return done(apart(m, APART[level]), size, boxes);
 }
 
 // ---------------------------------------------------------------- the desk terminal and the corner console (one sits at -z)
@@ -300,7 +304,7 @@ export function stationdeskMesh(seed, size, g, look, level) {
   const flip = (o) => o.map(([d, y]) => [Z - d, y]);
   const straight = [...slabs(flip([[0, 0], [knee[0], 0], [brow[0], brow[1]], [0, brow[1]]]), -W, W, 1), ...slabs(flip([[0, brow[1]], brow, crown, [0, crown[1]]]), -W, W, 3), ...slabs(flip(g.shelf), -W, W, 1), ...g.feet.map((x) => [x - 0.032, 0, Z - tip[0] + 0.04, x + 0.032, g.shelf[0][1] + 0.02, Z - knee[0]])];
   const turnedArm = g.corner ? [...slabs(flip([[0, 0], [knee[0], 0], [brow[0], brow[1]], [0, brow[1]]]), -W, W, 1), ...slabs(flip([[0, brow[1]], brow, crown, [0, crown[1]]]), -W, W, 3), ...slabs(flip(g.shelf), -W, W, 1)].map(([, y0, z0, , y1, z1]) => [-W + (Z - z1), y0, -Z, -W + (Z - z0), y1, Z]).concat(g.feetZ.map((z) => [-W + knee[0], 0, z - 0.032, -W + tip[0] - 0.04, g.shelf[0][1] + 0.02, z + 0.032])) : [];
-  return g.corner ? swapped(done(m, size, [...straight, ...turnedArm])) : done(m, size, [...straight, ...turnedArm]);
+  return g.corner ? swapped(done(apart(m, APART[level]), size, [...straight, ...turnedArm])) : done(apart(m, APART[level]), size, [...straight, ...turnedArm]);
 }
 
 // ---------------------------------------------------------------- the console one stands at, and the wide one (at +z)
@@ -333,7 +337,7 @@ export function standconsoleMesh(seed, size, g, look, level) {
     const back = face([W, 0.66, -Z], [-1, 0, 0], [0, 1, 0]);
     vents(m, back, 0.12, 2 * W - 0.12, 0.08, 0.36, 7, 0.003, c.iron(0.75));
   }
-  return done(m, size, [...slabs(foot, -0.31, 0.31, 1), ...slabs(post, -0.225, 0.225, 2), ...slabs(head, -W, W, 5), ...slabs(shelf, -0.31, 0.31, 2)]);
+  return done(apart(m, APART[level]), size, [...slabs(foot, -0.31, 0.31, 1), ...slabs(post, -0.225, 0.225, 2), ...slabs(head, -W, W, 5), ...slabs(shelf, -0.31, 0.31, 2)]);
 }
 
 /** A wide console: three displays side by side on a slab that leans back on two legs, a key shelf in front of it. */
@@ -366,7 +370,7 @@ export function wideconsoleMesh(seed, size, g, look, level) {
     // Knobs between the keys and the displays.
     for (let i = 0; i < 9; i++) { const x = 0.2 + i * 0.21; pad(m, F, x, 0.235, x + 0.05, 0.28, 0.02, 0.01, i % 3 ? c.iron(1.3) : c.trim(1)); }
   }
-  return done(m, size, [...slabs(slab, -W, W, 7), ...slabs(leg, 0.53, 0.78, 4), ...slabs(leg, -0.78, -0.53, 4), ...slabs(shelf, -0.65, 0.65, 2), [-0.54, 0.24, -0.26, 0.54, 0.34, -0.16]]);
+  return done(apart(m, APART[level]), size, [...slabs(slab, -W, W, 7), ...slabs(leg, 0.53, 0.78, 4), ...slabs(leg, -0.78, -0.53, 4), ...slabs(shelf, -0.65, 0.65, 2), [-0.54, 0.24, -0.26, 0.54, 0.34, -0.16]]);
 }
 
 // ---------------------------------------------------------------- the computer bank and the wall display (at +z)
@@ -432,7 +436,7 @@ export function computerbankMesh(seed, size, g, look, level) {
   }
   const both = (o, n) => [...slabs(o, 0.8, 1.2, n), ...slabs(o, -1.2, -0.8, n)];
   const upper = (o, y) => o.filter((p) => p[1] >= y);
-  return done(m, size, [[-W, 0, -0.915, W, 1.12, 0.695], ...slabs([[-0.9, 1.12], ...upper(core, 1.12).filter((p) => p[1] > 1.121), [0.68, 1.12]].sort(byAngle), -W, W, 4), ...both([[-Z, 0], [1.012, 0], [1.012, 0.98], [-Z, 0.98]], 1), ...both([[-Z, 0.98], [1.0, 0.98], [0.32, 1.88], [0.18, h], [-0.96, h], [-Z, 1.72]].map(([z, y]) => [z > 0.15 && y < h ? z + 0.012 : z, y]), 7), ...slabs(hood, -0.68, 0.68, 5), ...slabs(shelf, -0.62, 0.62, 2)]);
+  return done(apart(m, APART[level]), size, [[-W, 0, -0.915, W, 1.12, 0.695], ...slabs([[-0.9, 1.12], ...upper(core, 1.12).filter((p) => p[1] > 1.121), [0.68, 1.12]].sort(byAngle), -W, W, 4), ...both([[-Z, 0], [1.012, 0], [1.012, 0.98], [-Z, 0.98]], 1), ...both([[-Z, 0.98], [1.0, 0.98], [0.32, 1.88], [0.18, h], [-0.96, h], [-Z, 1.72]].map(([z, y]) => [z > 0.15 && y < h ? z + 0.012 : z, y]), 7), ...slabs(hood, -0.68, 0.68, 5), ...slabs(shelf, -0.62, 0.62, 2)]);
 }
 /** Round a convex outline's middle, so its points stand in order. */
 function byAngle(a, b) { const [cz, cy] = [-0.1, 1.4]; return Math.atan2(a[1] - cy, a[0] - cz) - Math.atan2(b[1] - cy, b[0] - cz); }
@@ -464,7 +468,7 @@ export function walldisplayMesh(seed, size, g, look, level) {
       for (const s of [-1, 1]) for (const z of [-0.7, -0.52]) turned(m, 'y', [s * 0.61, 0.14, z], [[0.03, z < -0.6 ? 0.1 : 0.2], [0.03, z < -0.6 ? 0.25 : 0.62], [0, z < -0.6 ? 0.25 : 0.62]].map(([r, t]) => [r, t - 0.1]), 6, c.steel(1));
     }
   }
-  return done(m, size, [...slabs(slab, -W, W, 9), ...slabs(hood, -W + 0.1, W - 0.1, 3), ...slabs(brace, 0.4, 0.82, 9), ...slabs(brace, -0.82, -0.4, 9), ...slabs(beam, -W, W, 1)]);
+  return done(apart(m, APART[level]), size, [...slabs(slab, -W, W, 9), ...slabs(hood, -W + 0.1, W - 0.1, 3), ...slabs(brace, 0.4, 0.82, 9), ...slabs(brace, -0.82, -0.4, 9), ...slabs(beam, -W, W, 1)]);
 }
 
 // ---------------------------------------------------------------- tables with something to look at
@@ -522,7 +526,7 @@ export function globetableMesh(seed, size, g, look, level) {
   const moon = Q(0.7, 0.52);
   if (level < 2) ball(m, moon, 0.045, near ? 8 : 5, near ? 5 : 3, () => [mix3(dark, ice, 0.75), 0.35]);
   const globe = Array.from({ length: 5 }, (_, i) => { const [a, b] = [-R + (2 * R * i) / 5, -R + (2 * R * (i + 1)) / 5]; const y = a * b < 0 ? 0 : Math.min(Math.abs(a), Math.abs(b)); const r = Math.sqrt(R * R - y * y); return round(r, cy + a, cy + b, [0, 0], 0); }).flat();
-  return done(m, size, [...round(A, 0, 0.14), ...round(A - 0.04, 0.14, 0.24), ...round(0.7, 0.24, 0.352), [-0.03, 0.32, -0.03, 0.03, cy - R + 0.01, 0.03], ...globe, [moon[0] - 0.045, moon[1] - 0.045, moon[2] - 0.045, moon[0] + 0.045, moon[1] + 0.045, moon[2] + 0.045]]);
+  return done(apart(m, APART[level]), size, [...round(A, 0, 0.14), ...round(A - 0.04, 0.14, 0.24), ...round(0.7, 0.24, 0.352), [-0.03, 0.32, -0.03, 0.03, cy - R + 0.01, 0.03], ...globe, [moon[0] - 0.045, moon[1] - 0.045, moon[2] - 0.045, moon[0] + 0.045, moon[1] + 0.045, moon[2] + 0.045]]);
 }
 
 /** A table whose top is a map: a display lying flat, a model of a station standing on it, a key shelf at its front. */
@@ -556,7 +560,7 @@ export function maptableMesh(seed, size, g, look, level) {
     vents(m, front, 0.45, 0.95, 0.05, 0.22, 5, 0.003, c.iron(0.75));
   }
   const cuts = (hx, hz, k, y0, y1) => [[hx, hz - k], [hx - k, hz], [hx - k / 2, hz - k / 2]].map(([p, q]) => [-p, y0, at[1] - q, p, y1, at[1] + q]);
-  return done(m, size, [...cuts(W, D, 0.2, 0, 0.12), ...cuts(0.905, D - 0.085, 0.18, 0.12, 0.48), ...cuts(1.0, D, 0.2, 0.48, 0.705), ...slabs(shelf, -0.4, 0.4, 2), ...model.map(([x0, z0, x1, z1, y]) => [x0, 0.69, z0, x1, y, z1 + 0.003])]);
+  return done(apart(m, APART[level]), size, [...cuts(W, D, 0.2, 0, 0.12), ...cuts(0.905, D - 0.085, 0.18, 0.12, 0.48), ...cuts(1.0, D, 0.2, 0.48, 0.705), ...slabs(shelf, -0.4, 0.4, 2), ...model.map(([x0, z0, x1, z1, y]) => [x0, 0.69, z0, x1, y, z1 + 0.003])]);
 }
 
 // ---------------------------------------------------------------- the power unit
@@ -597,7 +601,7 @@ export function powerunitMesh(seed, size, g, look, level) {
   }
   // (The coil as square rings of boxes: what is drawn of it lies in them, the hole stays open to a shot.)
   const q = r + 0.04;
-  return swapped(done(m, size, [[-W, 0, -0.594, 0.877, 0.093, 0.594], [-0.863, 0.085, -Z, 0.826, 0.21, Z], ...slabs([[-0.456, 0.2], [0.678, 0.2], [0.678, 0.84], [-0.456, 0.84]], x0 - 0.016, x1 + 0.007, 1), ...slabs([[-0.44, 0.84], [0.66, 0.84], [0.62, 0.92], [0.5, h - 0.02], [0.42, h], [-0.2, h], [-0.3, h - 0.02], [-0.44, 0.88]], x0 - 0.004, x1 + 0.007, 3), ...CROSS[0].map(([a, b]) => [cx - q * a, cy - q * b, -Z, cx + q * a, cy + q * b, -0.58]), [cx - 0.05, cy + r - 0.09, -Z, cx + 0.05, cy + r - 0.034, -0.43]]));
+  return swapped(done(apart(m, APART[level]), size, [[-W, 0, -0.594, 0.877, 0.093, 0.594], [-0.863, 0.085, -Z, 0.826, 0.21, Z], ...slabs([[-0.456, 0.2], [0.678, 0.2], [0.678, 0.84], [-0.456, 0.84]], x0 - 0.016, x1 + 0.007, 1), ...slabs([[-0.44, 0.84], [0.66, 0.84], [0.62, 0.92], [0.5, h - 0.02], [0.42, h], [-0.2, h], [-0.3, h - 0.02], [-0.44, 0.88]], x0 - 0.004, x1 + 0.007, 3), ...CROSS[0].map(([a, b]) => [cx - q * a, cy - q * b, -Z, cx + q * a, cy + q * b, -0.58]), [cx - 0.05, cy + r - 0.09, -Z, cx + 0.05, cy + r - 0.034, -0.43]]));
 }
 
 // ---------------------------------------------------------------- the chair (its front towards +z)
@@ -638,7 +642,7 @@ export function stationchairMesh(seed, size, g, look, level) {
     else box(m, [x - 0.012, 0.42, -0.08], [x + 0.012, 0.61, 0.02], c.iron(1.1), ['py']);
   }
   const arm = W;
-  return done(m, size, [...round(0.236, 0, 0.076), [-0.05, 0.05, -0.05, 0.05, 0.38, 0.05], ...slabs(seat, -0.27, 0.27, 1), [-0.24, 0.46, -0.21, 0.24, 0.502, 0.25], [-0.23, 0.4, -0.235, 0.23, 1.0, -0.062], [-0.16, 0.9, -Z, 0.16, h, -0.08], ...[-1, 1].flatMap((s) => { const [a, b] = [Math.min(s * arm, s * (arm - 0.095)), Math.max(s * arm, s * (arm - 0.095))]; const x = s * (W - 0.0475); return [[a, 0.6, -0.17, b, 0.645, 0.17], [x - 0.013, 0.4, -0.08, x + 0.013, 0.61, 0.02], [Math.min(s * 0.24, x), 0.4, -0.08, Math.max(s * 0.24, x), 0.43, 0.02]]; })]);
+  return done(apart(m, APART[level]), size, [...round(0.236, 0, 0.076), [-0.05, 0.05, -0.05, 0.05, 0.38, 0.05], ...slabs(seat, -0.27, 0.27, 1), [-0.24, 0.46, -0.21, 0.24, 0.502, 0.25], [-0.23, 0.4, -0.235, 0.23, 1.0, -0.062], [-0.16, 0.9, -Z, 0.16, h, -0.08], ...[-1, 1].flatMap((s) => { const [a, b] = [Math.min(s * arm, s * (arm - 0.095)), Math.max(s * arm, s * (arm - 0.095))]; const x = s * (W - 0.0475); return [[a, 0.6, -0.17, b, 0.645, 0.17], [x - 0.013, 0.4, -0.08, x + 0.013, 0.61, 0.02], [Math.min(s * 0.24, x), 0.4, -0.08, Math.max(s * 0.24, x), 0.43, 0.02]]; })]);
 }
 
 // ---------------------------------------------------------------- stores
@@ -652,7 +656,7 @@ export function supplychestMesh(seed, size, g, look, level) {
   const [z, x] = [Z - 0.022, W - 0.022];
   const tub = near ? [[-z + 0.05, 0.02], [z - 0.05, 0.02], [z, 0.07], [z, 0.44], [-z, 0.44], [-z, 0.07]] : [[-z, 0.0], [z, 0.0], [z, 0.44], [-z, 0.44]];
   const lid = [[-z, 0.462], [z, 0.462], [z, 0.6], [z - 0.09, h - 0.012], [-z + 0.09, h - 0.012], [-z, 0.6]];
-  if (level === 2) { prism(m, 0, [[-Z, 0], [Z, 0], [Z, 0.6], [Z - 0.1, h], [-Z + 0.1, h], [-Z, 0.6]], -W, W, c.paint(1), { skip: [0], only: { 3: c.paint(1.08) } }); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.2, 0.34, W - 0.06, 0.4, 0.003, hex(look.ink ?? '#7fd0ea'), 0.5); return done(m, size, chestBoxes(size)); }
+  if (level === 2) { prism(m, 0, [[-Z, 0], [Z, 0], [Z, 0.6], [Z - 0.1, h], [-Z + 0.1, h], [-Z, 0.6]], -W, W, c.paint(1), { skip: [0], only: { 3: c.paint(1.08) } }); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.2, 0.34, W - 0.06, 0.4, 0.003, hex(look.ink ?? '#7fd0ea'), 0.5); return done(apart(m, APART[level]), size, chestBoxes(size)); }
   prism(m, 0, tub, -x, x, c.paint(0.97), { skip: near ? [] : [0] });
   prism(m, 0, lid, -x, x, c.paint(1.04));
   box(m, [-x + 0.012, 0.43, -z + 0.012], [x - 0.012, 0.47, z - 0.012], c.iron(0.7), ['py', 'ny']);
@@ -670,7 +674,7 @@ export function supplychestMesh(seed, size, g, look, level) {
     const top = face([-W, h - 0.012, 0.2], [1, 0, 0], [0, 0, -1]);
     for (const [a, b] of [[0.13, 0.28], [0.52, 0.98], [1.22, 1.37]]) for (let i = 0; i < 4; i++) strip(m, top, a, 0.05 + i * 0.085, b, 0.09 + i * 0.085, 0.003, c.paint(0.82));
   }
-  return done(m, size, chestBoxes(size));
+  return done(apart(m, APART[level]), size, chestBoxes(size));
 }
 const chestBoxes = ([w, h, d]) => [[-w / 2, 0, -d / 2, w / 2, 0.61, d / 2], ...slabs([[-d / 2, 0.6], [d / 2, 0.6], [d / 2 - 0.1 + 0.005, h], [-d / 2 + 0.1 - 0.005, h]], -w / 2, w / 2, 3)];
 
@@ -721,7 +725,7 @@ export function canisterMesh(seed, size, g, look, level) {
   if (g.hatch) out.push([-0.16, g.hatch[1], -g.hatch[0] - 0.014, 0.16, g.hatch[2], 0]);
   if (g.wheel) out.push(...round(g.wheel[1] + 0.018, h - 0.036, h, [0, 0], 0), [-0.05, g.wheel[0], -0.05, 0.05, h, 0.05]);
   if (g.handle) out.push([-g.handle[0] - 0.011, g.handle[1], -0.012, g.handle[0] + 0.011, h, 0.012]);
-  return done(m, size, out);
+  return done(apart(m, APART[level]), size, out);
 }
 
 /** A cargo crate: a frame of rails round six panels, corner caps, a lit strip at its front. */
@@ -729,7 +733,7 @@ export function cargocrateMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const c = paints(seed, look);
   const [W, h, Z] = [size[0] / 2, size[1], size[2] / 2];
-  if (level === 2) { box(m, [-W, 0, -Z], [W, h, Z - 0.004], c.paint(0.97), ['ny']); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.16, h * 0.27, W + 0.16, h * 0.37, 0, hex(look.ink ?? '#7fd0ea'), 0.6); return done(m, size, [[-W, 0, -Z, W, h, Z]]); }
+  if (level === 2) { box(m, [-W, 0, -Z], [W, h, Z - 0.004], c.paint(0.97), ['ny']); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.16, h * 0.27, W + 0.16, h * 0.37, 0, hex(look.ink ?? '#7fd0ea'), 0.6); return done(apart(m, APART[level]), size, [[-W, 0, -Z, W, h, Z]]); }
   const near = level === 0;
   const [r, k] = [0.1, 0.03];
   // The body behind its frame, then on every side four rails that stand proud of it.
@@ -755,7 +759,7 @@ export function cargocrateMesh(seed, size, g, look, level) {
     if (i === 0) { for (let q = 0; q < 4; q++) glow(m, F, a / 2 - 0.14 + q * 0.075, b * 0.3, a / 2 - 0.085 + q * 0.075, b * 0.36, -k + 0.0185, hex(look.ink ?? '#7fd0ea'), q === 2 ? 0.3 : 0.95); }
     if (i === 2 || i === 3) { strip(m, F, a / 2 - 0.17, b * 0.34, a / 2 + 0.17, b * 0.47, -k + 0.0185, c.iron(0.6)); strip(m, F, a / 2 - 0.17, b * 0.405, a / 2 + 0.17, b * 0.435, -k + 0.022, c.steel(1)); }
   });
-  return done(m, size, [[-W, 0, -Z, W, h, Z]]);
+  return done(apart(m, APART[level]), size, [[-W, 0, -Z, W, h, Z]]);
 }
 
 // ---------------------------------------------------------------- the ore skip
@@ -809,5 +813,5 @@ export function oreskipMesh(seed, size, g, look, level) {
   }
   const lean = [];
   for (let i = 0; i < 3; i++) { const [y0, y1] = [0.1 + (0.68 * i) / 3, 0.1 + (0.68 * (i + 1)) / 3]; const f = (i + 1) / 3; lean.push([-(0.46 + 0.105 * f + 0.03), y0, -(0.8 + (Z - 0.85) * f + 0.012), 0.46 + 0.105 * f + 0.03, y1, 0.8 + (Z - 0.85) * f + 0.012]); }
-  return done(m, size, [[-0.43, 0, -0.86, 0.43, 0.12, 0.86], ...lean, [-W, rim - 0.16, -Z, W, rim, Z], [-W * 0.86, rim, -Z * 0.88, W * 0.86, rim + 0.17, Z * 0.88], [-W * 0.6, rim + 0.17, -Z * 0.7, W * 0.6, h, Z * 0.7]]);
+  return done(apart(m, APART[level]), size, [[-0.43, 0, -0.86, 0.43, 0.12, 0.86], ...lean, [-W, rim - 0.16, -Z, W, rim, Z], [-W * 0.86, rim, -Z * 0.88, W * 0.86, rim + 0.17, Z * 0.88], [-W * 0.6, rim + 0.17, -Z * 0.7, W * 0.6, h, Z * 0.7]]);
 }

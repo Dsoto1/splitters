@@ -1515,6 +1515,12 @@ corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. Ma
 **Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
 a mover's props never collide; change a piece's shape and those blocks want another look.
 
+**Layers stand further apart from far away.** The depth buffer tells two faces apart only when they are d² × 6e-7 m apart (5 mm at 95 m,
+22 mm at 190 m; docs/LOOK.md, "Depth buffer"). A pane 6 mm in front of its frame is right up close and goes black and light again from there.
+`apart(mesh, need)` (`kit/coplanar.mjs`) moves the layers of the middle and the far level out, each off the one under it; the railway's, yards',
+elevated line's and station's generators call it last, before `fill`. `kitprops.test.mjs` measures it over each level's whole range for these and the
+streets. A new kit does the same.
+
 #### Streets and yards (28 December 2026, in place of the old pack's)
 
 `content/kitprops/street.json` and `depot.json`: `tools/content/kit/roads.mjs` draws the street lights, the traffic lights, the
