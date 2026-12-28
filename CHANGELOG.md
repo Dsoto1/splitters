@@ -20,6 +20,8 @@ made only on a commit that passed CI on a check branch.
 - Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's. Games opened before the update need their host to reload once.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
+- Fixed: a short hitch in big fights each time hot air began or stopped shimmering over a fire, a blast or an exhaust.
+- Settings, Advanced: performance: Compare graphics passes measures, while you stand still on High, what each part of the picture costs your graphics card.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - Capture the Flag: on larger teams the bots no longer follow the flag carrier in one heap. A few stay beside it, others clear the way ahead, cover the sides and hold off whoever follows, and with both flags away some go after yours at once.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
