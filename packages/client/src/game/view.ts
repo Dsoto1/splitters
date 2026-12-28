@@ -287,6 +287,7 @@ import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
+import { attachPieces, pickedPieces, piecesFor } from './gunPieces.ts';
 import { ghostOf, seeThrough, solidOf } from './seeThrough.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
@@ -2633,7 +2634,7 @@ export class GameView {
           },
           () => undefined,
         ),
-      ]),
+      ]).concat(this.warmPieces(guns, stage)),
     );
     if (this.scene.isDisposed) return 0;
     for (const c of copies) for (const m of c?.getChildMeshes() ?? []) m.alwaysSelectAsActiveMesh = true;
@@ -2689,6 +2690,30 @@ export class GameView {
           ]
         : []),
     ]);
+  }
+
+  /**
+   * The guns somebody has pieces picked for (gunPieces.ts: a finish is a shader of its own), copied onto the warm-up's
+   * stage with them: yours as you hold it, everyone's as others see it. Once more besides the plain copies: a gun is
+   * plain in anybody else's hands. None while nobody has any.
+   */
+  private warmPieces(guns: readonly string[], stage: TransformNode, spot?: (n: TransformNode, i: number, row: number) => void): Promise<TransformNode | undefined>[] {
+    return pickedPieces(WEAPONS_BY_SLOT.filter((w) => guns.includes(w.view.model)), (slot) => this.seatOfSlot(slot) >= 0).flatMap(({ def, pieces, mine }, n) => [false, ...(mine ? [true] : [])].map(async (own) => {
+      const i = guns.indexOf(def.view.model);
+      const node = await this.models.instantiate(def.view.model, `prewarm_gun_${i}_pieces${own ? '_view' : ''}`).catch(() => undefined);
+      if (!node || stage.isDisposed()) return void node?.dispose();
+      node.parent = own ? this.viewRoot : stage;
+      if (own) {
+        node.position.set(0, -10000, 0);
+        for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+      } else {
+        spot?.(node, n, 6);
+        node.position.y = 1.2;
+        this.models.attachHeldLod(def.view.model, node);
+      }
+      await attachPieces(node, def.id, own, pieces, own ? this.opticModels : (path) => this.heldPieceModel(path)).catch(() => undefined);
+      return node.isDisposed() ? undefined : node;
+    }));
   }
 
   /** Whether this map has anything to sit in (buildMap): a seat shows your arms alone. */
@@ -2776,7 +2801,7 @@ export class GameView {
       stage.rotation.y = Math.atan2(f.x, f.z) + Math.PI;
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
-    const gunCopies = this.warmGuns(guns, stage, spot);
+    const gunCopies = [...this.warmGuns(guns, stage, spot), ...this.warmPieces(guns, stage, spot)];
     const ownArms = this.warmArms(o.own, guns, stage);
     // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
     const endAuras = warmAuras(this.scene, stage);
@@ -4420,6 +4445,7 @@ export class GameView {
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
       // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
       attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+      void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
       const v: KeptViewmodel = { node, ...size, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
@@ -4488,6 +4514,13 @@ export class GameView {
   private async heldOpticModel(path: string): Promise<TransformNode> {
     const node = await this.opticModels(path);
     this.models.attachHeldLod(path, node);
+    return node;
+  }
+
+  /** A gun piece (gunPieces.ts) for a gun in others' hands: with its own lower level of detail. */
+  private async heldPieceModel(path: string): Promise<TransformNode> {
+    const node = await this.opticModels(path);
+    this.models.attachLods(path, 'opticScope', node);
     return node;
   }
 
@@ -4707,6 +4740,7 @@ export class GameView {
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
+        void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -5059,6 +5093,7 @@ export class GameView {
             node.parent = root;
             for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
             attachOptic(this.scene, node, def, true, this.viewmodels.get(def.id)?.optic ?? opticFor(def, this.pickSlot), this.opticModels, this.atmosphere.quality);
+            void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
             node.setEnabled(false);
             made.node = node;
           }),
@@ -6370,6 +6405,7 @@ export class GameView {
         if (!this.crowd) {
           this.models.attachHeldLod(def.view.model, node);
           attachOptic(this.scene, node, def, false, opticFor(def, a.slot), (path) => this.heldOpticModel(path));
+          void attachPieces(node, def.id, false, piecesFor(def, a.slot), (path) => this.heldPieceModel(path));
         }
         if (!old || !anim.swapHeld(old, node)) anim.holdPair(node);
         this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
@@ -6482,6 +6518,7 @@ export class GameView {
         // Far off its lighter model, as a crowd's guns have (theirs are GPU instances that pick their own).
         this.models.attachHeldLod(def.view.model, node);
         attachOptic(this.scene, node, def, false, optic, (path) => this.heldOpticModel(path));
+        void attachPieces(node, def.id, false, piecesFor(def, a.slot), (path) => this.heldPieceModel(path));
       }
       // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
       a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
