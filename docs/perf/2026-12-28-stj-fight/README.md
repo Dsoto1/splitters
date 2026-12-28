@@ -54,3 +54,24 @@ Each its own commit and switch on `wip/stj-fight`.
 With only the marks' first two commits the count of long pictures had not fallen (193 and 295): the pile-up of blasts was the reason, hence `scorchlater`.
 
 Left in the longest pictures: a vehicle's explosion (its burning ground, several marks and flames, all on time: 23 ms of a 172 ms picture), closing pistol fingers round the trigger (`padOnTrigger`, in `characterAnimator.ts`, lane A's), and drawing many different things.
+
+## What the effects throw away
+Two Chaos starts, 63 bots, High, 75 s each, draw calls left out; every object and array by the code that made it (garbage.mjs, garbage.py), megabytes a second. The fights differ from run to run.
+
+| | start 1 before | now | start 2 before | now |
+|---|---|---|---|---|
+| Everything on the page's heap | 70.8 | 64.4 | 75.6 | 60.6 |
+| All effects | 19.0 | 9.7 | 25.0 | 9.7 |
+| of them marks | 9.1 | 1.5 | 8.7 | 1.2 |
+| the effects' colours on High (`wayBack`) | 1.4 | 0.2 | 7.5 | 0.6 |
+| fires | 1.6 | 1.8 | 1.7 | 1.4 |
+| sparks, debris, lights, zones, blast effects together | 0.7 | 0.8 | 1.0 | 0.9 |
+| Drawing the scene (not ours) | | 36.7 | | 33.2 |
+| Characters (not ours) | | 14.7 | | 14.9 |
+
+- b7c740e7e, `?perfoff=markcut`: marks cut out in arrays used again (`splatClip.ts`) in place of Babylon's decal. Every corner, normal and texture coordinate equal as the graphics card gets them. A 6 m scorch 0.9 to 0.6 ms (median), 4.6 to 1.6 (most).
+- 499a6a948, no switch, as the result is the same to the last bit (300 looks compared): `frameFit.ts` fits 728 colours again whenever the look shifts a little; it made arrays for each. 1.8 to 1.0 ms a time.
+
+**Full clean-ups:** before 1 and 1 in 75 s, after the marks 0 and 1 (two drops in one moment), at the end 0 and 0. Too few to call it a gain.
+
+What is left in the effects is spread thin: particle steps about 1.5, bullet holes and tracers 1.3, fires 1.5. Not worth more work now.
