@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- On Medium and High the sea outside a map looks like the map's own water: it reflects the sky and takes that water's colour, with no dark or turquoise band and no white strip of foam where the two meet.
+- On Medium and High the sea outside a map looks like the map's own water: it reflects the sky and takes that water's colour, with no dark or turquoise band and, on High, no white strip of foam where the two meet.
 - Outside a map by the sea, no trees float over the water or stand in it any more (Iron Coast, Shingle Point, Norman Shores).
 - MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
 - An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
