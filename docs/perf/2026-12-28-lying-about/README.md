@@ -30,7 +30,7 @@ At 14 m 2 to 53 points of a box change by more than 24 of 255, at 10.5 m 13 to 1
 
 ![The three switches off and on, High and Low: a medkit at 15, 13 and 9.8 m, ten kinds put together at 11.5 to 15 m, a barred window from inside and from outside](on-off.jpg)
 
-On Low both windows are the same to the point; on High what differs is leaves, grass and the shadows of trees and clouds, which move between two runs. St. Jasper's never shows more than two pickups at once from 9 to 24 m in one clear view, so the ten were put together for the picture.
+On Low both windows are the same to the point; on High what differs is leaves, grass and the shadows of trees and clouds, which move between two runs. My search round every pickup of St. Jasper's found no place that shows more than two at once at such a distance, so the ten were put together for the picture.
 
 ![The sun through barred windows: before, now, and with the new shadow meshes switched off](bar-shadows.jpg)
 
@@ -40,5 +40,6 @@ The sun patches are the same before and now, to the point; with the shadow meshe
 
 - **The bars without their two hidden ends** (12 triangles to 8, no draw saved): at the arched windows an end shows from close by.
 - **The panes in 64 m squares** instead of 32: 6.4 draws to 4.1. But split screen leaves far windows out of a view by those squares, and it would have left out other ones.
+- **Panes and bars telling where each window stands** (sideCopies.ts, as the pickups do): alone it saves 0.13 draws and 4,400 triangles a view, the bars in the sun's shafts. With what stands behind walls left out as well (that step is off: fewer draws, but more time a picture) it would be 3 draws and 9,800 triangles more. Counted with `../2026-12-28-stj-frames/walk.mjs.txt`, 164 views.
 
 **Not tried:** a real graphics card, a match with other people, the time a frame takes.
