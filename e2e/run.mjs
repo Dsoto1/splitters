@@ -1197,6 +1197,54 @@ async function mapmakerRecoveryFlow(browser) {
   await fileItem(page, 'ed-open');
   const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
   check(lib.some((t) => t.startsWith('Kept map')) && lib.some((t) => t.startsWith('Same id import copy')) && lib.some((t) => t.startsWith('Unsaved draft (Unsaved work,')), `Open… lists the saved map as it was, the copy and the draft (${lib.slice(0, 4).join(' / ')})`);
+  await page.keyboard.press('Escape');
+
+  // Quit to the menu: the map that was open goes (EditorApp.leave), and MapMaker opens on a blank one again. A big map
+  // left like this stayed in memory behind every later match.
+  const big = JSON.parse(readFileSync(new URL('../maps/sandgate.json', import.meta.url), 'utf8'));
+  const openBig = async () => {
+    await page.setInputFiles('#ed-import-file', { name: 'big.cmap.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...big, metadata: { ...big.metadata, id: 'map_e2e_big', name: 'Big import' } })) });
+    await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Big import', null, { timeout: T(20000) });
+  };
+  await openBig();
+  // (Its models in: their pictures are what fills a phone.)
+  await page.waitForFunction(() => window.__editor.view.models.containers.size >= 20 && window.__editor.view.scene.textures.length >= 30 && window.__editor.view.scene.meshes.length > 250, null, { timeout: T(30000) });
+  // What is drawn with a material or a picture that is gone: none, now or on the way back in.
+  // (A pickup wears the material of its model's file, which stands in no list of the scene's.)
+  const stale = () => page.evaluate(async () => {
+    const { scene, models } = window.__editor.view, files = await Promise.all([...models.containers.values()].map((p) => p.catch(() => null)));
+    const mats = new Set([...scene.materials, ...scene.multiMaterials, ...files.flatMap((c) => c?.materials ?? [])]), pictures = new Set([...scene.textures, ...files.flatMap((c) => c?.textures ?? [])]);
+    return scene.meshes.filter((m) => m.isEnabled() && m.material && (!mats.has(m.material) || m.material.getActiveTextures().some((x) => x.getScene() === scene && !pictures.has(x)))).map((m) => m.name);
+  });
+  const shown = await page.evaluate(() => {
+    const ed = window.__editor;
+    window.__leftMap = new WeakRef(ed.doc);
+    return { meshes: ed.view.scene.meshes.length, textures: ed.view.scene.textures.length, models: ed.view.models.containers.size };
+  });
+  const staleBefore = await stale();
+  await page.click('#ed-home');
+  await page.click('#ed-quit-discard', { timeout: T(3000) }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(20000) });
+  const cdp = await context.newCDPSession(page);
+  // (Pictures that stay: the sky's, the ground's, the icons, and the bark and rock every plant wears.)
+  let left = null;
+  for (let k = 0; k < 20 && left?.map !== false; k++) {
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    await cdp.send('HeapProfiler.collectGarbage');
+    left = await page.evaluate(() => ({ map: !!window.__leftMap.deref(), meshes: window.__editor.view.scene.meshes.length, textures: window.__editor.view.scene.textures.length, models: window.__editor.view.models.containers.size, signs: window.__editor.view.scene.textures.filter((t) => /^ed_site_/.test(t.name)).length, undo: window.__editor.history.canUndo, checking: window.__editor.checks.navRunning }));
+  }
+  check(!left.map && left.meshes < shown.meshes / 4 && left.textures < shown.textures * 0.65 && !left.models && !left.signs && !left.undo && !left.checking, `out at the menu the map that was open is gone from memory, its models and pictures too (${JSON.stringify(shown)}, now ${JSON.stringify(left)})`);
+  check(await page.evaluate(() => !sessionStorage.getItem('tiletrigger.editorResume')), 'and a reload from the menu opens the menu, not MapMaker');
+  await page.evaluate(() => window.__front.hooks.openEditor());
+  await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(20000) });
+  const back = await doc();
+  check(back.metadata.name === 'Untitled Map' && back.entities.length < 10, `MapMaker opens on a blank map again (${back.metadata.name}, ${back.entities.length} things)`);
+  // The same map once more: every model and picture comes in again.
+  await openBig();
+  await page.waitForFunction((was) => { const v = window.__editor.view; return v.models.containers.size >= was.models && v.scene.textures.length >= was.textures && v.scene.meshes.length >= was.meshes; }, shown, { timeout: T(30000) }).catch(() => {});
+  const again = await page.evaluate(() => { const v = window.__editor.view; return { meshes: v.scene.meshes.length, textures: v.scene.textures.length, models: v.models.containers.size }; });
+  const staleAfter = await stale();
+  check(again.meshes >= shown.meshes && again.textures >= shown.textures && again.models >= shown.models && !staleBefore.length && !staleAfter.length, `the same map opened again shows all of it (${JSON.stringify(again)}; drawn with something that is gone: ${staleBefore.length} before, ${staleAfter.length} now ${staleAfter.slice(0, 3)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -3992,6 +4040,145 @@ async function editorpiecesFlow(browser) {
   await editorGroundChecks(browser);
   await editorMeasureChecks(browser);
   await editorAddRuleChecks(browser);
+  await editorPropGroupChecks(browser);
+}
+
+/**
+ * Prop groups (docs/MAPMAKER_BLOCKS.md section 2, landing 6), with the mouse in the house a new map starts with: a
+ * shipped group at a wall and in a corner, one undo step each; a click under the roof picks it; Save as prop group…, the
+ * page opened again, and it is put down once more; a file and a kept group that name what the game hasn't got; and
+ * "Stand against walls" for a prop on its own, off until ticked. Pictures with E2E_SHOTS (`editorpieces-groups-*`).
+ */
+async function editorPropGroupChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorpieces-groups-${name}.png` }).catch(() => {}) : Promise.resolve());
+  /** MapMaker open on a new map with its house (8 m, its walls' inner faces 3.5 m out, posts at 3.4), seen from over the south wall; Dress open. */
+  const open = async () => {
+    await page.goto(`${CLIENT}/?mode=editor&test=1`);
+    await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+    await newMap(page, 0, { start: 'room' });
+    await page.click('#ed-modes [data-ws="props"]');
+    await page.evaluate(() => {
+      const v = window.__editor.view;
+      v.yaw = 0;
+      v.pitch = -1.0;
+      v.applyCamera();
+      v.camera.position.set(0, 13, -7.5);
+    });
+    await frames(page, 4);
+  };
+  const openGroup = async (id) => {
+    if (!(await page.evaluate((id) => document.querySelector(`#ed-props [data-group="${id}"]`).classList.contains('open'), id))) await page.click(`#ed-props [data-group="${id}"] .ed-group-head`);
+  };
+  const point = async (x, y, z, click = false) => {
+    const s = await page.evaluate((q) => window.__editor.view.projectInView({ x: q[0], y: q[1], z: q[2] }), [x, y, z]);
+    await page.mouse.move(s.x, s.y);
+    await frames(page, 3);
+    if (click) {
+      await page.mouse.click(s.x, s.y);
+      await frames(page, 4);
+    }
+  };
+  const says = () => page.evaluate(() => document.getElementById('ed-target').textContent);
+  const toast = () => page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  const now = () => page.evaluate(() => {
+    const ed = window.__editor;
+    return { props: ed.doc.entities.filter((e) => e.kind === 'prop').map((e) => ({ id: e.id, model: e.model, at: e.position, yaw: e.yaw })), groups: (ed.doc.groups ?? []).map((g) => ({ name: g.name, members: g.members })), pieces: (ed.doc.setPieces ?? []).length, undo: ed.history.undoStack.length, label: ed.history.undoLabel };
+  });
+
+  await open();
+  const cards = await page.evaluate(() => ({ shipped: [...document.querySelectorAll('#ed-pg-shipped [data-tool]')].map((b) => b.dataset.tool), inPieces: document.querySelectorAll('#ed-setpieces [data-tool*="group_"]').length, walls: document.getElementById('ed-prop-walls').checked }));
+  check(cards.shipped.length >= 7 && cards.inPieces === 0 && !cards.walls, `Dress → Props has the prop groups we ship, the Set pieces tab none of them; "Stand against walls" is off (${JSON.stringify(cards)})`);
+
+  // At the north wall, then in the corner beside it: each one undo step.
+  await openGroup('propgroups:shipped');
+  const row = '#ed-pg-shipped [data-tool="propgroup:setpiece.group_sink_row"]';
+  const cardAt = () => page.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top), row);
+  const [rest, start] = [await cardAt(), await now()];
+  await page.click(row);
+  await frames(page, 2);
+  const taken = await cardAt();
+  await point(0.6, 1.5, 3.5);
+  const wallSays = await says();
+  await shot('wall');
+  await point(0.6, 1.5, 3.5, true);
+  const wall = await now();
+  const backs = (props) => props.map((p) => 3.5 - (p.at[2] + 0.326));
+  check(taken === rest && wallSays === 'Sink row · 2 things · against the north wall', `the card stays where it is as it is picked, and the status line says where the group stands (${rest} → ${taken} px; ${wallSays})`);
+  check(wall.props.length === 2 && wall.pieces === start.pieces && wall.undo === start.undo + 1 && wall.label === 'Place Sink row' && wall.groups.length === 1 && wall.groups[0].name === 'Sink row' && wall.groups[0].members.join() === wall.props.map((p) => p.id).join() && backs(wall.props).every((b) => b > 0 && b < 0.01) && wall.props.every((p) => Math.abs(Math.abs(p.yaw) - Math.PI) < 0.01), `a click puts two ordinary props in a group named Sink row, their backs flat at the wall, one undo step (${JSON.stringify(wall)}; off the wall ${backs(wall.props).map((b) => b.toFixed(3)).join()})`);
+  await page.keyboard.press('Control+z');
+  await frames(page, 3);
+  const undone = await now();
+  await page.keyboard.press('Control+y');
+  await frames(page, 3);
+  check(undone.props.length === 0 && undone.groups.length === 0 && (await now()).props.length === 2, `one undo takes the whole group back, one redo brings it again (${JSON.stringify(undone)})`);
+  await point(-3.0, 0, 3.0);
+  const cornerSays = await says();
+  await point(-3.0, 0, 3.0, true);
+  const corner = await now();
+  const inCorner = corner.props.slice(2);
+  const west = Math.min(...inCorner.map((p) => p.at[0])) - (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.326 : 0.475);
+  const north = Math.max(...inCorner.map((p) => p.at[2])) + (Math.abs(Math.sin(inCorner[0]?.yaw ?? 0)) > 0.5 ? 0.475 : 0.326);
+  check(cornerSays === 'Sink row · 2 things · in the north-west corner' && inCorner.length === 2 && corner.undo === wall.undo + 1 && west > -3.51 && west < -3.38 && north < 3.51 && north > 3.38, `in the corner it touches both walls and goes into neither (${cornerSays}; its west side at ${west.toFixed(3)}, its north side at ${north.toFixed(3)})`);
+
+  // A click in the room reaches it, though the house has a roof: the whole group picked.
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await point(wall.props[0].at[0], 0.8, wall.props[0].at[2], true);
+  const picked = await page.evaluate(() => window.__editor.selection);
+  check(picked.entities.length === 2 && picked.entities.every((id) => wall.props.some((p) => p.id === id)) && !picked.setPieces?.length, `a click under the roof picks the group, not the house round it (${JSON.stringify(picked)})`);
+
+  // Save it, open the page again, put it down on another map.
+  await page.click('#ed-save-propgroup');
+  await page.waitForFunction(() => document.getElementById('ed-pg-save-dialog').open, null, { timeout: T(5000) });
+  const dialog = await page.evaluate(() => ({ name: document.getElementById('ed-pg-save-name').value, says: document.getElementById('ed-pg-save-summary').textContent, drawn: document.querySelectorAll('#ed-pg-save-plan polygon').length, why: document.getElementById('ed-pg-save-why').textContent }));
+  await shot('save');
+  await page.fill('#ed-pg-save-name', 'Our sinks');
+  await page.click('#ed-pg-save-ok');
+  await frames(page, 4);
+  check(dialog.name === 'Sink row' && /^2 things · 2\.\d m wide, 0\.7 m deep$/.test(dialog.says) && dialog.drawn === 2 && !dialog.why && /Saved "Our sinks"/.test(await toast()), `Save as prop group… draws the group from above with its back at the wall it stands at (${JSON.stringify(dialog)}; ${await toast()})`);
+  // (Beside it, one kept by a game that knew more: what a page finds that is older than its library.)
+  await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('cs.setpieces'));
+    const def = structuredClone(list[0].def);
+    localStorage.setItem('cs.setpieces', JSON.stringify([...list, { savedAt: list[0].savedAt, def: { ...def, id: 'local.odd_chairs', displayName: 'Odd chairs', parts: def.parts.map((p) => ({ ...p, model: 'prop.never_made' })) } }]));
+  });
+  await open();
+  await openGroup('propgroups:mine');
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.our_sinks"]');
+  await point(3.4, 1.3, 0.5, true);
+  const again = await now();
+  check(again.props.length === 2 && again.groups[0]?.name === 'Our sinks' && again.props.every((p) => p.model === 'kit.cabinet.sink_mirror' && Math.abs(p.at[0] - 3.169) < 0.01 && Math.abs(p.yaw + Math.PI / 2) < 0.01), `after the page is opened again it is put down at another wall of another map (${JSON.stringify(again)})`);
+  await page.click('#ed-pg-mine [data-tool="propgroup:local.odd_chairs"]');
+  await point(-3.4, 1.3, 0.5, true);
+  const odd = { toast: await toast(), after: await now() };
+  check(/doesn’t have prop\.never_made/.test(odd.toast) && odd.after.props.length === 2 && odd.after.undo === again.undo, `a kept group that names a prop the game hasn't got is refused by name, the map as it was (${odd.toast})`);
+  const fileOf = (id, name, model) => ({ id: `local.${id}`, displayName: name, family: 'groups', category: 'Mine', footprint: { cells: [[0, 0]], levels: [0, 0] }, parts: [-0.5, 0.5].map((x) => ({ kind: 'prop', model, position: [x, 0, 0], yaw: 0 })) });
+  await page.setInputFiles('#ed-sp-import-file', { name: 'groups.setpiece.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([fileOf('two_chairs', 'Two chairs', 'kit.seat.chair'), fileOf('odd_ones', 'Odd ones', 'prop.never_made')])) });
+  await page.waitForFunction(() => /Import/.test(document.getElementById('ed-toast')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+  const brought = { toast: await toast(), cards: await page.evaluate(() => [...document.querySelectorAll('#ed-pg-mine [data-tool]')].map((b) => b.dataset.tool)) };
+  check(brought.toast.startsWith('Imported 1 of 2 prop groups into My prop groups (Odd ones: this version of the game doesn’t have prop.never_made)') && brought.cards.includes('propgroup:local.two_chairs') && !brought.cards.includes('propgroup:local.odd_ones'), `a file of two groups: the one the game knows comes in, the other is named and left out (${JSON.stringify(brought)})`);
+
+  // A prop on its own: where the pointer is, as before; with the tick, its back to the wall.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.bookcase.tall' }));
+  await frames(page, 2);
+  await point(-3.4, 1.3, -1.5, true);
+  const loose = (await now()).props.at(-1);
+  await page.keyboard.press('Control+z');
+  await page.check('#ed-prop-walls');
+  await point(-3.4, 1.3, -1.5);
+  const propSays = await says();
+  await point(-3.4, 1.3, -1.5, true);
+  const stood = (await now()).props.at(-1);
+  await shot('prop');
+  check(loose.yaw === 0 && Math.abs(stood.yaw - Math.PI / 2) < 0.01 && Math.abs(stood.at[0] + 3.5 - 0.284) < 0.01 && propSays === 'Bookcase · against the west wall', `a bookcase stands as it always did until "Stand against walls" is ticked, then with its back flat at the wall (${JSON.stringify({ loose, stood })}; ${propSays})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
@@ -11378,12 +11565,13 @@ async function editorSetPieceChecks(browser) {
     return g && { ok: g.ok, reason: g.reason, blocked: g.blocked, at: [g.placement.x, g.placement.y, g.placement.z], rotation: g.placement.rotation, mirror: g.placement.mirror, pack: g.placement.pack ?? null, shown: !!node?.isEnabled() && meshes.length > 0, seeThrough: meshes.length > 0 && meshes.every((m) => m.visibility < 1 && !m.isPickable), tip: document.getElementById('ed-tip').className, tipText: document.getElementById('ed-tip').textContent };
   });
 
-  // The tab: every shipped piece, grouped by family, pictured from the set pieces' atlas; search finds them by name.
+  // The tab: every shipped piece but the prop groups, grouped by family, pictured from the set pieces' atlas; search finds them by name.
   await page.click('#ed-pal-tabs [data-pane="setpieces"]');
   await page.waitForFunction(() => document.querySelector('#ed-setpieces .thumb.atlas .spr'), null, { timeout: T(30000) }).catch(() => {});
   const tab = await page.evaluate(() => ({
     cards: document.querySelectorAll('#ed-setpieces .sp-btn[data-tool^="setpiece:setpiece."]').length,
-    shipped: window.__editor.setPieceLib.pieces.size,
+    // (The prop groups have their cards in Dress → Props: editorPropGroupChecks.)
+    shipped: [...window.__editor.setPieceLib.pieces.values()].filter((d) => d.family !== 'groups').length,
     groups: [...document.querySelectorAll('#ed-setpieces .ed-group .ttl')].map((t) => t.textContent),
     atlas: document.querySelector('#ed-setpieces .thumb.atlas')?.dataset.atlas,
   }));
@@ -12059,7 +12247,7 @@ async function offlineFlow(browser) {
   // at 10 to a row the drag-to-turn zone covered the 9th and 10th tiles; now it is the whole stage, and lies under the list).
   const charHits = async (size) => {
     await page.waitForFunction((s) => innerWidth === s.width && innerHeight === s.height, size, { timeout: T(5000) }).catch(() => {});
-    return page.evaluate(() => {
+    return page.evaluate((faces) => {
       const list = document.querySelector('.char-grid');
       // (From its top on: whole rows. A section's last one may hold fewer.)
       list.scrollTop = 0;
@@ -12070,16 +12258,23 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      // (The paintings' faces begin at 14 to 27% of the picture from its left, Pilot Ziggy's goggles first.)
-      const art = document.querySelector('.c-art').getBoundingClientRect();
-      const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
-      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
-    });
+      // How far the list reaches past where the painted face begins (px): the painting as the browser draws it, wherever the sheet puts it (everybody's: charSelectGrid.test.ts).
+      const paint = document.querySelector('.c-paint');
+      const box = paint.getBoundingClientRect();
+      const css = getComputedStyle(paint);
+      const px = (sum, whole) => [...sum.replace(/([+-]) /g, '$1').matchAll(/([+-]?[\d.]+)(%|px)/g)].reduce((all, [, n, unit]) => all + (unit === '%' ? (whole * n) / 100 : Number(n)), 0);
+      const width = px(css.backgroundSize.split(' ')[0], box.width);
+      const look = document.querySelector('.char-tile.previewing')?.dataset.look;
+      const over = Math.round(g.right - 4 - (box.left + px(css.backgroundPositionX, box.width - width) + (width * faces[look]) / 100));
+      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over, look };
+    }, faces);
   };
+  // (Where each painted face begins, in % across the painting.)
+  const faces = Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../content/character-art.json', import.meta.url), 'utf8')).looks).map(([look, art]) => [look, art.from]));
   const charsSize = page.viewportSize();
   const hitBad = [];
   const overFace = [];
-  const clear = (size, h) => h.over > 14 && overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
+  const clear = (size, h) => !(h.over < 0) && overFace.push(`${size.width}x${size.height}: ${h.over} px of ${h.look}'s`);
   // Halfway down it, the first portrait in view: in a window of another size (F11, a turned phone) other rows, and that one in view still.
   const halfway = () => page.evaluate(() => new Promise((done) => {
     const g = document.querySelector('.char-grid');
@@ -18249,7 +18444,7 @@ async function weaponsetsFlow(browser) {
   const lives = [await myKit(page2)];
   for (let i = 0; i < 5; i++) lives.push(await respawn(page2));
   const mains = await sim(page2, (m, _me, _a, mod) => mod.setMainGuns(m.weaponSet).map((w) => w.id));
-  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster', 'inverter'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)), `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (every kind in four lives: the Gravity Inverters joined Chaos, 2026-12-18) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
+  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)) && lives.filter((l) => l.grenade === 'inverter').length <= 1, `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (a sheep, a holy bomb and a cluster within four lives, the Gravity Inverter once in eight: owner, 2026-12-27) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
   check(new Set(lives.map((l) => l.held)).size >= 3, `the spawn gun changes from life to life (${lives.map((l) => l.held?.replace('core.', '')).join(', ')})`);
   if (shots) {
     // Your own oddball in the picture, with the pause menu (headless pages open it) out of the way: the page draws the
@@ -19110,11 +19305,11 @@ async function arsenalFlow(browser) {
     });
   }
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model with its ring.
-  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 2 }));
+  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model, its clods over it once armed.
+  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 1 }));
   await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
-  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_ring$/.test(m.name)), null, { timeout: T(8000) }).then(() => true, () => false);
-  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, with its ring');
+  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_chunks$/.test(m.name) && m.isEnabled()), null, { timeout: T(8000) }).then(() => true, () => false);
+  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, its clods up once armed');
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   // Broken as a round breaks it (popMine): left armed until its time ran out, it lifted the bot the pistol check below
   // stands 4 m out, right on it, on a slow page (the shot went over its head: "health lost 0", 2026-12-17).
@@ -23725,10 +23920,11 @@ const FLASHING_DAY = {
       },
       {
         // The Gravity Inverter (new kinds, group 1, 2026-12-15: docs/weapons/2026-12-14-group1-plan.md, section 4): a
-        // bot 3 m ahead standing on one as it arms, by day: its amber ring easing in, then the lift (a soft ring over
-        // the ground, a faint amber column round the bot floating up 4 m and down). Steady and dim: nothing flashes.
+        // bot 3 m ahead standing on one as it arms, by day: its burst (a soft amber ring over the ground to 4 m, you inside
+        // it, small stones up and down) and the lift (a faint amber column round the bot rolling up 4 m and down). Steady
+        // and dim: nothing flashes.
         name: 'inverter',
-        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its ring easing in, the lift: a soft ring, a faint amber column round the bot floating up and down)',
+        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its burst: a soft square out to 8 x 8 m and small stones; the lift: a faint amber column round the bot floating up and down)',
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: 0.15 },
@@ -23738,6 +23934,9 @@ const FLASHING_DAY = {
             page,
             (m, me, spec) => {
               const bot = m.combatants().find((c) => c.bot);
+              // (The recording before lifted it too: it may be lifted again at once.)
+              bot.lifted = bot.liftFrom = undefined;
+              bot.shieldUntil = 0;
               // Planted under the bot, arming a quarter second in (Match.stepProjectiles lifts it then).
               m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
             },

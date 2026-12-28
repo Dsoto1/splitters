@@ -4,7 +4,7 @@
  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
  * tool (tools/content/palette-items.ts) and the tests read the same rules.
  */
-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, RETIRED_PROPS, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
+import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, RETIRED_PROPS, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
 
 /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
 export const PALETTE_CATEGORIES = {
@@ -168,7 +168,7 @@ export function atlasGroup(key: string, propPack?: string): string {
   if (key.startsWith('prop:env.')) return 'environment';
   if (key.startsWith('prop:kit.')) return 'kitprops';
   if (key.startsWith('mount:')) return 'vehicles';
-  if (key.startsWith('setpiece:')) return 'setpieces';
+  if (key.startsWith('setpiece:') || key.startsWith('propgroup:')) return 'setpieces';
   return propPack ? `props-${propPack}` : 'other';
 }
 
@@ -185,7 +185,8 @@ export function pictureKeys(): { key: string; tile?: string; file?: string; setP
     ...GROUND_COVER_IDS.map((id) => ({ key: `prop:${id}`, file: envModelFile(id)! })),
     ...ENV_SPECIES.filter((s) => !GROUND_COVER_IDS.includes(s.id)).map((s) => ({ key: `prop:${s.id}`, file: envModelFile(s.id)! })),
     ...MOUNT_MODELS.map((m) => ({ key: `mount:${m}`, file: MOUNT_DEFS[m].model })),
-    ...[...builtInSetPieces().pieces.keys()].map((id) => ({ key: `setpiece:${id}`, setPiece: id })),
+    // (A prop group's card is in Dress → Props, by a key of its own.)
+    ...[...builtInSetPieces().pieces.values()].map((d) => ({ key: `${isPropGroup(d) ? 'propgroup' : 'setpiece'}:${d.id}`, setPiece: d.id })),
   ];
 }
 

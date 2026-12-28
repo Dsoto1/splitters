@@ -119,15 +119,19 @@ describe('change-based selection', () => {
       expect(s.full).toBe(false);
       expect(s.flows).toEqual(expect.arrayContaining(['arsenal', 'vehicles', 'offline', ...CHARACTER_FLOWS]));
     });
-    it('a painting of the Characters page runs the flows that go through its portraits, with the provenance list it comes with', () => {
-      const flows = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson'];
-      const art = ['content/character-art.json', 'content/character-art.lock.json', 'packages/client/public/art/characters/core.flamingo.webp', 'packages/client/public/art/characters/core.flamingo.tile.webp', 'packages/client/src/frontend/design/characterArt.generated.ts'];
+    it('a painting of the characters runs the flows that go through their portraits and the menu\'s baseline, with the provenance list it comes with', () => {
+      const flows = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson', 'visual'];
+      const art = ['content/character-art.json', 'content/character-art.lock.json', 'packages/client/public/art/characters/core.flamingo.webp', 'packages/client/public/art/characters/core.flamingo.tile.webp', 'packages/client/src/frontend/design/homeArt.generated.ts', 'packages/client/src/frontend/design/characterArt.generated.ts', 'tools/content/character-art.mjs', 'assets-src/astra-paintings/License.txt'];
       for (const p of art) expect(sel(p), p).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'] });
       const whole = selectForPaths([...art, 'content/provenance.json', 'docs/ASSET_SOURCES.md'], mapIds);
       expect(whole).toMatchObject({ full: false, flows: FLOWS.filter((f) => flows.includes(f)), unit: ['client', 'content'], reasons: [] });
       // The list hides nothing else that changed, and other pictures there aren't theirs.
       expect(selectForPaths([...art, 'content/provenance.json', 'packages/client/public/props/crate.glb'], mapIds).full).toBe(true);
       expect(sel('packages/client/public/art/title.webp').full).toBe(true);
+      expect(sel('assets-src/lamps/lamp.blend').full).toBe(true);
+      expect(sel('tools/content/build.mjs').full).toBe(true);
+      // Their own test alone: no flow.
+      expect(sel('tools/content/test/character-art.test.mjs')).toMatchObject({ full: false, flows: [], unit: ['content'] });
     });
     it('a map\'s pictures run the flows that show them; with its map, the flows that open it too', () => {
       const flows = ['offline', 'story', 'setupscreens', 'unlocks'];

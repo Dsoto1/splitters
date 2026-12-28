@@ -27,6 +27,8 @@ export interface WeaponSetDef {
   weapons?: readonly string[] | 'all';
   /** The set's grenades ("all": every one); absent: as placed, and frags at spawn. */
   throwables?: readonly ThrowableKind[] | 'all';
+  /** One of `throwables` dealt once in every `every` deals (a life's grenade, a grenade pickup); the others share the rest evenly (dealRare). */
+  rare?: { kind: ThrowableKind; every: number };
 }
 
 /** The set a map or match plays when none is named. */

@@ -381,6 +381,19 @@ describe('pathLiftNear: how high the walks are drawn over the ground at a place'
     expect(pathLiftNear(undefined, 1)(0, 0)).toBe(0);
     expect(pathLiftNear([road({ uses: ['route'] })], 1)(10, 0)).toBe(0);
   });
+
+  it('is found once for a list of paths: MapMaker asks after every edit, and the paths seldom move', () => {
+    const paths = [road(), road({ id: 'b', points: [[0, 0, -20], [0, 0, 20]] })];
+    const lift = pathLiftNear(paths, 1);
+    expect(pathLiftNear(paths, 1)).toBe(lift);
+    // (Another margin, or another list, is another question.)
+    expect(pathLiftNear(paths, 2)).not.toBe(lift);
+    const moved = [paths[0]!, { ...paths[1]!, points: [[60, 0, -20], [60, 0, 20]] as MapPath['points'] }];
+    expect(pathLiftNear(moved, 1)).not.toBe(lift);
+    // The highest anywhere: what is further under a floor than that needs no asking.
+    const all = Array.from({ length: 41 * 41 }, (_, i) => lift((i % 41) - 20, Math.floor(i / 41) - 20));
+    expect(Math.max(...all)).toBe(lift.most);
+  });
 });
 
 describe('onDrawnPath: where the ground\'s own plants keep off (owner, 2026-12-14)', () => {
