@@ -138,7 +138,7 @@ export function airlockMesh(seed, size, g, look, level) {
   // The portal itself, then a collar round it, further out.
   const [O, I] = [path(X - 0.05, h - 0.03, cut), path(ox, oy, 0.26)];
   ring(m, O, I, -Z + 0.2, Z - 0.2, c.paint(1), { inside: c.iron(0.9) });
-  const [O2, I2] = [path(X, h, cut + 0.02), path(ox + 0.2, oy + 0.24, 0.3)];
+  const [O2, I2] = [path(X - 0.012, h, cut + 0.02), path(ox + 0.2, oy + 0.24, 0.3)];
   if (level < 2) for (const s of [-1, 1]) ring(m, O2, I2, s < 0 ? -Z + 0.1 : Z - 0.24, s < 0 ? -Z + 0.24 : Z - 0.1, c.paint(1.05));
   // Feet and shoulders, the deepest parts; a trim cap on each foot.
   for (const s of [-1, 1]) {
@@ -171,9 +171,9 @@ export function airlockMesh(seed, size, g, look, level) {
       flat(m, -0.36, oy + 0.46, 0.36, oy + 0.6, z + s * 0.003, s, c.trim(1));
     }
     const px = X - 0.32;
-    part(m, level, [px - 0.12, 1.5, Z - 0.03], [px + 0.12, 1.86, Z - 0.001], c.iron(0.7), { b: 0.012, solid: false, skip: ['nz'] });
-    flat(m, px - 0.085, 1.68, px + 0.085, 1.82, Z, 1, dark);
-    for (let k = 0; k < 3; k++) glow(m, [[px - 0.07 + k * 0.05, 1.72, Z + 0.0005], [px - 0.035 + k * 0.05, 1.72, Z + 0.0005], [px - 0.035 + k * 0.05, 1.78, Z + 0.0005], [px - 0.07 + k * 0.05, 1.78, Z + 0.0005]], [0, 0, 1], ink, k === 1 ? 1 : 0.45);
+    part(m, level, [px - 0.12, 1.5, Z - 0.03], [px + 0.12, 1.86, Z - 0.008], c.iron(0.7), { b: 0.012, solid: false, skip: ['nz'] });
+    flat(m, px - 0.085, 1.68, px + 0.085, 1.82, Z - 0.004, 1, dark);
+    for (let k = 0; k < 3; k++) glow(m, [[px - 0.07 + k * 0.05, 1.72, Z], [px - 0.035 + k * 0.05, 1.72, Z], [px - 0.035 + k * 0.05, 1.78, Z], [px - 0.07 + k * 0.05, 1.78, Z]], [0, 0, 1], ink, k === 1 ? 1 : 0.45);
   }
   if (g.fill === 'shut' || g.fill === 'window') leaves(m, level, c, g, [ox, oy], dark, ink);
   if (g.fill === 'gate') for (let k = 0; k < 6; k++) {
@@ -213,7 +213,8 @@ function leaves(m, level, c, g, [ox, oy], dark, ink) {
   // The window's rim, a bar down its middle, and the glints of its glass.
   const [x0, y0, x1, y1] = W;
   const [e, k] = [0.075, T + 0.05];
-  for (const [a, b, p, q] of [[x0 - e, y0 - e, x1 + e, y0], [x0 - e, y1, x1 + e, y1 + e], [x0 - e, y0, x0, y1], [x1, y0, x1 + e, y1]]) part(m, level, [a, b, -k], [p, q, k], c.iron(1.1), { b: 0.015 });
+  const o = 0.008;
+  for (const [a, b, p, q, skip] of [[x0 - e, y0 - e, x1 + e, y0 + o, []], [x0 - e, y1 - o, x1 + e, y1 + e, []], [x0 - e, y0 + o, x0 + o, y1 - o, ['ny', 'py']], [x1 - o, y0 + o, x1 + e, y1 - o, ['ny', 'py']]]) part(m, level, [a, b, -k], [p, q, k], c.iron(1.1), { b: 0.015, skip });
   part(m, level, [-0.025, y0, -0.03], [0.025, y1, 0.03], c.iron(1), { b: 0.008, skip: ['ny', 'py'] });
   if (level === 0) for (const [a, b] of [[x0, -0.025], [0.025, x1]]) glints(m, [a, y0, b, y1], 0.01, mix3(ink, [1, 1, 1], 0.6));
 }
@@ -229,19 +230,19 @@ export function hullSectionMesh(seed, size, g, look, level) {
   const { m, c, ink, dark } = begin(seed, look);
   const [X, Z] = [w / 2, d / 2];
   const back = -Z + 0.3;
-  part(m, level, [-X, 0, -Z], [X, h, back], c.paint(1), { b: 0.03 });
+  part(m, level, [-X, 0, -Z + 0.006], [X, h, back], c.paint(1), { b: 0.03 });
   // The outside: a dark foot, joints between its plates.
   if (level < 2) {
-    flat(m, -X + 0.03, 0.03, X - 0.03, 0.82, -Z - 0.0005, -1, c.iron(1.1));
-    if (level === 0) { for (const x of [-X / 3, X / 3]) flat(m, x - 0.012, 0.86, x + 0.012, h - 0.05, -Z - 0.0005, -1, c.iron(0.8)); flat(m, -X + 0.04, 2.5, X - 0.04, 2.524, -Z - 0.0005, -1, c.iron(0.8)); }
+    flat(m, -X + 0.03, 0.03, X - 0.03, 0.82, -Z + 0.003, -1, c.iron(1.1));
+    if (level === 0) { for (const x of [-X / 3, X / 3]) flat(m, x - 0.012, 0.86, x + 0.012, h - 0.05, -Z + 0.003, -1, c.iron(0.8)); flat(m, -X + 0.04, 2.5, X - 0.04, 2.524, -Z, -1, c.iron(0.8)); }
   }
   for (const s of [-1, 1]) {
     const [a, b] = s < 0 ? [-X, -X + 0.46] : [X - 0.46, X];
-    part(m, level, [a, 0, back - 0.02], [b, h - 0.03, 0.04], c.paint(1.04), { b: 0.05, skip: ['nz', 'ny'] });
+    part(m, level, [a + 0.008, 0, back - 0.02], [b - 0.008, h - 0.03, 0.04], c.paint(1.04), { b: 0.05, skip: ['nz', 'ny'] });
     part(m, level, [a, 0, back], [b, 0.92, 0.12], c.trim(1), { b: 0.05, skip: ['nz', 'ny'] });
     if (level < 2) part(m, level, [s < 0 ? -X + 0.05 : X - 0.41, 1.6, 0.0], [s < 0 ? -X + 0.41 : X - 0.05, 2.25, 0.1], c.iron(1.1), { b: 0.03, skip: ['nz'] });
   }
-  part(m, level, [-X + 0.44, 0, back - 0.02], [X - 0.44, 0.92, -0.05], c.trim(0.92), { b: 0.04, skip: ['nz', 'ny', 'nx', 'px'] });
+  part(m, level, [-X + 0.44, 0, back - 0.02], [X - 0.44, 0.9, -0.05], c.trim(0.92), { b: 0.04, skip: ['nz', 'ny', 'nx', 'px'] });
   part(m, level, [-X + 0.44, h - 0.5, back - 0.02], [X - 0.44, h - 0.05, -0.02], c.paint(0.98), { b: 0.04, skip: ['nz', 'nx', 'px'] });
   // The risers and their block.
   part(m, level, [-0.56, 0, -0.1], [0.56, 0.42, Z], c.iron(1.05), { b: 0.06, skip: ['ny'] });
@@ -264,12 +265,12 @@ export function hullSectionMesh(seed, size, g, look, level) {
 
 /**
  * A column that carries a deck: an eight-sided shaft between two collars on a broad foot, a dark band with a line of light round its waist. `g`: `rows`
- * ([[radius, height, 'paint' | 'trim' | 'iron' | 'steel' | 'light'] …], radius to the corners, each row's colour up to the next), `sides`. Collides as it is drawn.
+ * ([[radius, height, 'paint' | 'trim' | 'iron' | 'steel' | 'light'] …], radius to the corners, each row's colour up to the next; a fourth number: the level from which on it is left out), `sides`. Collides as it is drawn.
  */
 export function hullColumnMesh(seed, size, g, look, level) {
   const { m, c, ink } = begin(seed, look);
   const sides = level === 0 ? g.sides : level === 1 ? (g.sides > 8 ? 12 : 8) : 4;
-  const rows = level === 2 ? g.rows.filter((r) => !r[3]) : g.rows;
+  const rows = g.rows.filter((r) => (r[3] ?? 3) > level);
   // (A round one has corners on the axes, an eight-sided one its flats.)
   const phase = level === 2 || g.sides <= 8 ? Math.PI / sides : 0;
   const at = (r, y, k) => { const a = phase + (k / sides) * Math.PI * 2; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
@@ -304,7 +305,7 @@ export function pipeColumnMesh(seed, size, g, look, level) {
   m.boxes.push([-X, 0, -Z, X, h, Z]);
   if (level === 2) { box(m, [-X, 0, -Z], [X, h, Z], c.iron(0.9), ['ny']); return done(m, size); }
   const seg = [10, 6][level];
-  const P = [[-0.13, -0.1, 0.14, 'steel'], [0.16, -0.08, 0.11, 'trim'], [0.02, 0.17, 0.125, 'paint']];
+  const P = [[-0.16, -0.14, 0.19, 'steel'], [0.2, -0.17, 0.15, 'trim'], [0.06, 0.18, 0.17, 'paint'], [-0.24, 0.22, 0.09, 'iron']];
   for (const [x, z, r, tone] of P) turned(m, 'y', [x, 0, z], [[r, 0.02], [r, h - 0.02]], seg, c[tone](1));
   for (const [x, z, r] of P) if (level === 0) for (const y of [0.9, 2.45, 4.0]) turned(m, 'y', [x, 0, z], [[r, y], [r + 0.025, y + 0.02], [r + 0.025, y + 0.1], [r, y + 0.12]], seg, c.iron(1.2));
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(m, [x < 0 ? -X : X - t, 0, z < 0 ? -Z : Z - t], [x < 0 ? -X + t : X, h, z < 0 ? -Z + t : Z], c.iron(1.1), ['ny']);
@@ -446,10 +447,10 @@ export function frameworkMesh(seed, size, g, look, level) {
     const sq = (r, y0, y1, colour, opt) => part(m, level, [cx - r, y0, cz - r], [cx + r, y1, cz + r], colour, opt);
     sq(g.post / 2, 0, h, c.paint(1), { b: 0.045, skip: ['ny'] });
     if (fh) sq(fw / 2, 0, fh, c.trim(1), { b: 0.05, skip: ['ny'] });
-    if (level < 2 && g.collar) for (const [y0, y1, tone] of g.collar) sq(g.post / 2 + 0.02, y0, y1, c[tone](1), { b: 0.02, solid: false });
+    if (level < 2 && g.collar) for (const [y0, y1, tone] of g.collar) sq(g.post / 2 + 0.02, y0, y1, c[tone](1), { b: 0.02, solid: !fh });
   }
   for (const [y0, y1, t, tone] of g.beams) {
-    const [ix, iz] = [X - e - g.inset - t, Z - e - g.inset - t];
+    const [ix, iz] = [X - e - g.inset - 0.008 - t, Z - e - g.inset - 0.008 - t];
     const [lx, lz] = [X - e - g.post, Z - e - g.post];
     for (const s of [-1, 1]) {
       part(m, level, [-lx - 0.01, y0, s < 0 ? -iz - t : iz], [lx + 0.01, y1, s < 0 ? -iz : iz + t], c[tone](1), { b: 0.025, skip: ['nx', 'px'] });
@@ -563,8 +564,8 @@ export function floorVentMesh(seed, size, g, look, level) {
   const [X, Z] = [w / 2, d / 2];
   const [bx, bz] = [0.16, 0.12];
   for (const s of [-1, 1]) {
-    prism(m, 0, [[s * Z, 0], [s * Z, 0.02], [s * (Z - 0.05), h], [s * (Z - bz), h], [s * (Z - bz), 0]], -X + 0.04, X - 0.04, c.paint(1), { ends: false });
-    prism(m, 2, [[s * X, 0], [s * X, 0.02], [s * (X - 0.05), h], [s * (X - bx), h], [s * (X - bx), 0]], -Z + 0.02, Z - 0.02, c.paint(1.03));
+    prism(m, 0, [[s * Z, 0], [s * Z, 0.02], [s * (Z - 0.05), h], [s * (Z - bz), h], [s * (Z - bz), 0]], -X + 0.03, X - 0.03, c.paint(1), { skip: [4] });
+    prism(m, 2, [[s * X, 0], [s * X, 0.02], [s * (X - 0.05), h], [s * (X - bx), h], [s * (X - bx), 0]], -Z + bz, Z - bz, c.paint(1.03), { ends: false, skip: [4] });
   }
   quadN(m, [-X + bx, 0.01, -Z + bz], [X - bx, 0.01, -Z + bz], [X - bx, 0.01, Z - bz], [-X + bx, 0.01, Z - bz], [0, 1, 0], scale3(dark, 0.6));
   if (level === 2) return done(m, size);
@@ -600,9 +601,10 @@ export function cablesMesh(seed, size, g, look, level) {
   if (g.tray) {
     const [y0, y1] = g.tray;
     const [X, Z] = [size[0] / 2, size[2] / 2];
-    prism(m, 0, [[-Z, y0 + 0.2], [-Z + 0.06, y0], [Z - 0.1, y0], [Z, y0 + 0.14], [Z, y0 + 0.5], [-Z + 0.12, y0 + 0.78], [-Z + 0.12, y1], [-Z, y1]].slice(0, 6), -X, X, c.paint(1));
-    box(m, [-X, y0 + 0.7, -Z], [X, y1, -Z + 0.12], c.paint(0.96), ['ny']);
-    if (level < 2) { flat(m, -X + 0.2, y0 + 0.2, X - 0.2, y0 + 0.42, Z + 0.0005, 1, dark); for (const x of [-1.35, -0.45, 0.45, 1.35]) flat(m, x - 0.03, y0 + 0.18, x + 0.03, y0 + 0.44, Z + 0.001, 1, c.iron(1.2)); }
+    const F = Z - 0.006;
+    prism(m, 0, [[-Z, y0 + 0.2], [-Z + 0.06, y0], [F - 0.1, y0], [F, y0 + 0.14], [F, y0 + 0.5], [-Z + 0.12, y0 + 0.78], [-Z, y0 + 0.78]], -X, X, c.paint(1));
+    box(m, [-X, y0 + 0.78, -Z], [X, y1, -Z + 0.12], c.paint(0.96), ['ny']);
+    if (level < 2) { flat(m, -X + 0.2, y0 + 0.2, X - 0.2, y0 + 0.42, Z - 0.003, 1, dark); for (const x of [-1.35, -0.45, 0.45, 1.35]) flat(m, x - 0.03, y0 + 0.18, x + 0.03, y0 + 0.44, Z, 1, c.iron(1.2)); }
   }
   // (`back`: the side the tray is open to is the back, as the old piece has it.)
   if (g.back) turnRound(m);
@@ -623,8 +625,9 @@ export function platformMesh(seed, size, g, look, level) {
   put([[2.45, 0.13], [0.9, h - 0.004], [0.88, h]], c.paint(1));
   put([[0.88, h], [0.7, h]], c.trim(0.9));
   put([[0.7, h], [0, h - 0.01]], c.iron(1.1));
-  round(m, R / Math.cos(Math.PI / 16), 0, 0.12, 16);
-  round(m, 2.62 / Math.cos(Math.PI / 16), 0.12, h, 16);
+  // (Its round in turned boxes, for shots at the rim; over them straight ones a hair higher, since the bots' map finds no floor on turned ones.)
+  round(m, R / Math.cos(Math.PI / 16), 0, 0.114, 16);
+  for (const [r, y0, y1] of [[R, 0.05, 0.12], [2.62, 0.12, h]]) for (const a of [14, 30, 45, 60, 76]) { const [x, z] = [Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]; m.boxes.push([-x, y0, -z, x, y1, z]); }
   if (level === 0) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.2; const [s, z] = [Math.sin(a), Math.cos(a)]; const at = (r, t) => [s * r + z * t, 0.13 + (h - 0.134) * (1 - (r - 0.9) / 1.55) + 0.003, z * r - s * t]; quadN(m, at(0.95, -0.012), at(0.95, 0.012), at(2.42, 0.012), at(2.42, -0.012), [0, 1, 0], c.iron(0.6)); }
   return done(m, size);
 }

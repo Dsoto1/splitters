@@ -65,7 +65,7 @@
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
-      "airlock": [3000, 900, 200], "hullsection": [3000, 900, 200], "hullcolumn": [3000, 900, 200], "pipecolumn": [3000, 900, 200], "framework": [3000, 900, 200], "hullwall": [4000, 1200, 400], "hulldoorway": [4000, 1200, 400], "floorplate": [4000, 1200, 400], "floorfan": [4000, 1200, 400], "floorlight": [4000, 1200, 400], "floorvent": [4000, 1200, 400], "cables": [4000, 1200, 400], "platform": [4000, 1200, 400], "floorwindow": [4000, 1200, 400], "lightglobe": [4000, 1200, 400],
+      "airlock": [990, 390, 120], "hullsection": [880, 420, 90], "hullcolumn": [670, 390, 30], "pipecolumn": [1170, 340, 20], "framework": [710, 210, 160], "hullwall": [410, 140, 140], "hulldoorway": [290, 180, 50], "floorplate": [120, 50, 10], "floorfan": [470, 270, 70], "floorlight": [30, 30, 30], "floorvent": [120, 90, 60], "cables": [1160, 360, 150], "platform": [660, 320, 150], "floorwindow": [200, 70, 60], "lightglobe": [1560, 920, 310],
       "crate": [
         700,
         140,

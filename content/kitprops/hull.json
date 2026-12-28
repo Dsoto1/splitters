@@ -445,19 +445,19 @@
       0.66,
       0.4,
       "trim",
-      1
+      2
      ],
      [
       0.487,
       0.48,
       "paint",
-      1
+      2
      ],
      [
       0.487,
       0.6,
       "trim",
-      1
+      2
      ],
      [
       0.62,
@@ -469,13 +469,13 @@
       0.67,
       0.76,
       "trim",
-      1
+      2
      ],
      [
       0.67,
       1.0,
       "trim",
-      1
+      2
      ],
      [
       0.62,
@@ -492,7 +492,7 @@
       0.487,
       1.86,
       "iron",
-      1
+      2
      ],
      [
       0.5,
@@ -504,25 +504,25 @@
       0.5,
       1.92,
       "light",
-      1
+      2
      ],
      [
       0.5,
       1.98,
       "iron",
-      1
+      2
      ],
      [
       0.487,
       2.02,
       "paint",
-      1
+      2
      ],
      [
       0.487,
       3.22,
       "trim",
-      1
+      2
      ],
      [
       0.62,
@@ -534,13 +534,13 @@
       0.67,
       3.38,
       "trim",
-      1
+      2
      ],
      [
       0.67,
       3.64,
       "trim",
-      1
+      2
      ],
      [
       0.62,
@@ -552,7 +552,7 @@
       0.487,
       3.8,
       "iron",
-      1
+      2
      ],
      [
       0.487,
@@ -748,7 +748,7 @@
       0.5,
       0.2,
       "iron",
-      1
+      2
      ],
      [
       0.468,
@@ -771,7 +771,7 @@
       0.5,
       1.62,
       "paint",
-      1
+      2
      ],
      [
       0.478,
@@ -783,7 +783,7 @@
       0.478,
       1.72,
       "light",
-      1
+      2
      ],
      [
       0.478,
@@ -795,19 +795,19 @@
       0.5,
       1.86,
       "trim",
-      1
+      2
      ],
      [
       0.5,
       2.02,
       "paint",
-      1
+      2
      ],
      [
       0.5,
       4.55,
       "iron",
-      1
+      2
      ],
      [
       0.468,
@@ -825,7 +825,7 @@
       0.5,
       4.74,
       "iron",
-      1
+      2
      ],
      [
       0.5,
@@ -1055,7 +1055,7 @@
      ],
      [
       2.7,
-      3,
+      2.985,
       0.3,
       "trim"
      ]
@@ -1076,7 +1076,7 @@
     {
      "index": 0,
      "name": "white",
-     "seed": 61101,
+     "seed": 70101,
      "look": {
       "paint": "#cdd1d2",
       "trim": "#d08a35",
@@ -1091,7 +1091,7 @@
     {
      "index": 1,
      "name": "slate",
-     "seed": 61102,
+     "seed": 70102,
      "look": {
       "paint": "#5b666f",
       "trim": "#4aa6bb",
@@ -1106,7 +1106,7 @@
     {
      "index": 2,
      "name": "graphite",
-     "seed": 61103,
+     "seed": 70103,
      "look": {
       "paint": "#4a4e52",
       "trim": "#8d2f2c",
@@ -1126,14 +1126,14 @@
    "category": "Orbital Station",
    "assetVersion": 1,
    "notes": {
-    "1": "First version (28 December 2026): thin plates over a sloping foot, a trim band at waist height. Four metres wide, floor to ceiling, one beside the other. The size, the front and the bullet class (concrete) of the old Banded Wall, Full Height (`prop.sf_wall_band_tall`)."
+    "1": "First version (28 December 2026): thin plates over a sloping foot, a trim band at waist height. Four metres wide, floor to ceiling, one beside the other. The size and the front of the old Banded Wall, Full Height (`prop.sf_wall_band_tall`), and it stops every round as that one does (surface cast_iron)."
    },
    "size": [
     4,
     5,
     0.208
    ],
-   "surface": "concrete",
+   "surface": "cast_iron",
    "detail": "painted_metal",
    "generator": {
     "kind": "hullwall",
@@ -1253,7 +1253,7 @@
     {
      "index": 0,
      "name": "graphite",
-     "seed": 61201,
+     "seed": 70201,
      "look": {
       "paint": "#4a4e52",
       "trim": "#8d2f2c",
@@ -1268,7 +1268,7 @@
     {
      "index": 1,
      "name": "slate",
-     "seed": 61202,
+     "seed": 70202,
      "look": {
       "paint": "#5b666f",
       "trim": "#4aa6bb",
@@ -1283,7 +1283,7 @@
     {
      "index": 2,
      "name": "white",
-     "seed": 61203,
+     "seed": 70203,
      "look": {
       "paint": "#cdd1d2",
       "trim": "#d08a35",
@@ -1303,14 +1303,14 @@
    "category": "Orbital Station",
    "assetVersion": 1,
    "notes": {
-    "1": "First version (28 December 2026): plates under an open duct over head height with three cables in it, a line of light below it; the duct is on the back, as on the old one. The size, the front and the bullet class (concrete) of the old Cable Duct Wall, Full Height (`prop.sf_wall_cables_tall`)."
+    "1": "First version (28 December 2026): plates under an open duct over head height with three cables in it, a line of light below it; the duct is on the back, as on the old one. The size and the front of the old Cable Duct Wall, Full Height (`prop.sf_wall_cables_tall`), and it stops every round as that one does (surface cast_iron)."
    },
    "size": [
     4,
     5,
     0.384
    ],
-   "surface": "concrete",
+   "surface": "cast_iron",
    "detail": "painted_metal",
    "panes": "#9fdcf0",
    "generator": {
@@ -1383,8 +1383,8 @@
        -1,
        1
       ],
-      0.6,
-      2.7,
+      0.63,
+      2.55,
       0.128,
       0.02
      ],
@@ -1488,14 +1488,14 @@
    "category": "Orbital Station",
    "assetVersion": 1,
    "notes": {
-    "1": "First version (28 December 2026): a wall of plates over a deep plinth with a line of light in it, set back over head height. The size, the front and the bullet class (concrete) of the old Panelled Wall, Full Height (`prop.sf_wall_plastic_tall`)."
+    "1": "First version (28 December 2026): a wall of plates over a deep plinth with a line of light in it, set back over head height. The size and the front of the old Panelled Wall, Full Height (`prop.sf_wall_plastic_tall`), and it stops every round as that one does (surface cast_iron)."
    },
    "size": [
     4,
     5.018,
     0.768
    ],
-   "surface": "concrete",
+   "surface": "cast_iron",
    "detail": "painted_metal",
    "panes": "#9fdcf0",
    "generator": {
@@ -1517,14 +1517,14 @@
      ],
      [
       0.46,
-      0.384,
+      0.378,
       0.1,
       "iron",
       "iron"
      ],
      [
       0.88,
-      0.384,
+      0.378,
       0.1,
       "iron",
       "iron"
@@ -1619,7 +1619,7 @@
      [
       0.6,
       0.64,
-      0.3845,
+      0.382,
       1,
       "light",
       1.8
@@ -1733,14 +1733,14 @@
      ],
      [
       0.46,
-      0.3855,
+      0.3815,
       0.1,
       "iron",
       "iron"
      ],
      [
       0.88,
-      0.3855,
+      0.3815,
       0.1,
       "iron",
       "iron"
@@ -1805,7 +1805,7 @@
      [
       0.6,
       0.64,
-      0.386,
+      0.3855,
       1,
       "trim",
       1.8
@@ -1890,14 +1890,14 @@
    "category": "Orbital Station",
    "assetVersion": 1,
    "notes": {
-    "1": "First version (28 December 2026): plates that lean in to a cornice at three metres, a strong rib in the middle of each section, a flat wall over it. The size, the front and the bullet class (concrete) of the old Ribbed Wall, Full Height (`prop.sf_wall_astra_tall`)."
+    "1": "First version (28 December 2026): plates that lean in to a cornice at three metres, a strong rib in the middle of each section, a flat wall over it. The size and the front of the old Ribbed Wall, Full Height (`prop.sf_wall_astra_tall`), and it stops every round as that one does (surface cast_iron)."
    },
    "size": [
     4,
     5.006,
     1.209
    ],
-   "surface": "concrete",
+   "surface": "cast_iron",
    "detail": "painted_metal",
    "generator": {
     "kind": "hullwall",
@@ -1975,7 +1975,15 @@
          -0.2,
          3.14
         ]
-       ],
+       ]
+      ]
+     ],
+     [
+      [
+       0
+      ],
+      0.148,
+      [
        [
         [
          -0.6045,
