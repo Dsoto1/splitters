@@ -1,9 +1,10 @@
-import { MODE_LABELS } from '@tiletrigger/shared';
+import { MODE_LABELS, getLook } from '@tiletrigger/shared';
 import type { ArcadeMap, FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
 import { mapThumbs, pictureSource, shippedCardPicture } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
 import { mapSheet, type AboutMap } from './mapSheet.ts';
 import { footer, header, kicker, lightStar, lowBar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
+import { shortName } from './shortNames.ts';
 import { botsWords, setupFoot, setupTabs, startButton, starts, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
 
 /**
@@ -17,7 +18,7 @@ import { botsWords, setupFoot, setupTabs, startButton, starts, UPRIGHT, type Bes
 const BRIEF = '(max-width: 1023.98px), (max-width: 1499.98px) and (pointer: coarse)';
 
 export interface MatchSetupOptions extends HeaderOptions {
-  character: { name: string; picture: Promise<string>; open(): void };
+  character: { look: string; name: string; picture: Promise<string>; open(): void };
   tabs: readonly { id: SetupTab; label: string; pane: string }[];
   /** The tab that is open, and opening another. */
   tab(): SetupTab;
@@ -277,12 +278,9 @@ function inLine(row: HTMLElement | null, at: number): void {
   else if (b.right > r.right - 28) row.scrollLeft += b.right - r.right + 28;
 }
 
-/** A character's name breaks after a word that can stand alone ("Balam", never "Sgt."): the card shows its first line. */
-const byWord = (name: string): string => name.replace(/^(?:(?:The|Ser|El|King|Count|Elder|Master|Madame|Coach|Old|\S+\.) )+/, (t) => t.replaceAll(' ', '\u00a0'));
-
-/** Who you play as: a small card that opens Character Select. */
+/** Who you play as, by their short name: a small card that opens Character Select. */
 function character(c: MatchSetupOptions['character']): HTMLElement {
-  const b = el('button', { type: 'button', class: 'd-char', id: 'setup-character', title: `Character: ${c.name}. Pick another` }, portrait(c.picture), el('span', {}, el('small', { textContent: 'Character' }), el('b', { textContent: byWord(c.name) })), sign('on'));
+  const b = el('button', { type: 'button', class: 'd-char', id: 'setup-character', title: `Character: ${c.name}. Pick another` }, portrait(c.picture), el('span', {}, el('small', { textContent: 'Character' }), el('b', { textContent: shortName(c.look, c.name, !!getLook(c.look).variantOf) })), sign('on'));
   b.setAttribute('aria-label', `Character: ${c.name}. Pick another`);
   b.addEventListener('click', () => c.open());
   return b;

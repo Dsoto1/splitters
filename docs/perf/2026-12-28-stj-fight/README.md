@@ -1,0 +1,56 @@
+# STJ-FIGHT: the fight's part of 45 FPS on St. Jasper's
+
+Branch `wip/stj-fight` (6bb90a89b) off main d9d3b17a5. Every time here is from software drawing in a test browser: it says what makes a picture long, not how long it is on a player's machine.
+
+## Step 1: comparing High's passes
+Pause → Settings → Advanced: performance → **Compare graphics passes** (button.png). Close the menu and stand still for about 90 s; a file is saved. `node tools/perf/compare.mjs <file>` prints it. Six turns of 1.25 s for each part; with Reduce flashing on (the default) four of 1.7 s. Opening the menu, resizing the window or leaving stops it and puts everything back.
+
+A whole run by the button (64 fighters, Chaos, High, 640×320, turns lengthened to 9 s because software draws a picture in 1.4 s): printout.txt. Afterwards every pass was in its old place, the shadow map as before, no graphics error. In this run ambient occlusion and the combat effects could not be told apart from nothing; the report says so.
+
+## The hitch when heat haze starts or ends
+Putting a screen pass on or taking it off made Babylon ask every material again (883 on this map). The picture after it: 60 to 197 ms before, 22 to 53 with the mend (usual ones 21 to 49). Pictures with the haze on and off are the same pixel for pixel. In the owner's recording of 02:41, 21 pictures have 28 to 55 ms of scene work, nearly all at the edges of seconds with haze: it names the two scene peaks at 31 and 39 s. Only a new recording can show the gain there. Off with `?perfoff=quietpass`.
+
+## What makes pictures long in a Chaos fight (step 2's list)
+Two starts, 63 bots, High, 75 s, draw calls left out, profiler on (so all times are too long; compare them only with each other). Pictures over 50 ms: 189 of 2,360 and 270 of 2,247. Time inside those pictures, ms:
+
+| Cause | start 1: pictures, sum, most | start 2 |
+|---|---|---|
+| Marks laid on surfaces (scorch, blood, burning ground) | 47, 672, 81 | 75, 1,200, 111 |
+| of it: finding the triangles under them | 23, 211, 44 | 50, 375, 50 |
+| Two hands on a pistol, third person | 57, 733, 79 | 68, 845, 48 |
+| of it: measuring a character model's hand, its first pistol | 24, 327, 49 | 35, 395, 27 |
+| Garbage collection | 44, 237, 15 | 72, 695, 180 |
+| A new light: every surface asked again | none | 1, 33, 33 |
+
+Garbage collection's 180 and 119 ms pictures (59 s, start 2) are software's; how long it takes on the owner's machine isn't known.
+
+## Step 2, first part: marks, hands, a new light
+Each its own commit and switch on `wip/stj-fight`.
+
+| Commit | What | `?perfoff=` |
+|---|---|---|
+| f12d26e44 | A mark looks for triangles only where it lies, not in a cube round it; and it takes them all (the limit of 4,000 was counted twice, so big marks on busy ground lacked pieces) | markbox |
+| 28426eb26, 4fd0b7cde | Big surfaces get their triangle grid after loading too, a millisecond at a time, nearest first | gridsahead |
+| de85fef56 | Each character's hand is measured soon after its first body is built, one at a time | handsahead |
+| ad1ac857f, aa3dd16fe | The ground's scorch waits when the picture's time for marks is spent; a third of those waiting is laid each picture | scorchlater |
+| 5b81967a4 | The fires' two lights are made with the map | firelights |
+
+**One scorch of 6 m at 120 spots of St. Jasper's (marks.mjs, no fight, no profiler), ms, median / 90 of 100 / most:** before 2.1 / 3.6 / 9.0, now 0.9 / 1.9 / 6.1. The first time at a spot: 1.0 / 2.7 / 15.4. Triangles gathered: 620 to 54 (median). Laid both ways in one page, all 120 have the same corners once the limit is mended; before that two of 120 lacked pieces. Surfaces that got their grid only at the first mark: 28 to 0.
+
+**Six blasts in one picture (blasts.mjs, Cedar Lane):** that picture's marks 26 to 5 ms; all six lie four pictures on; same corners, and no pixel of the ground compared differs by more than 6 of 255 (six-scorches.png: at once above, put off below). Burning ground is laid at once as before.
+
+**The same two starts of the Chaos fight (bots don't fight the same fight twice, so read this as a direction; profiler on):**
+
+| | start 1 before | now | start 2 before | now |
+|---|---|---|---|---|
+| Pictures over 50 ms | 189 of 2,360 | 111 of 2,587 | 270 of 2,247 | 281 of 2,387 |
+| over 75 ms, after the first 5 s | 15 | 4 | 54 | 39 |
+| over 100 ms, after the first 5 s | 3 | 2 | 10 | 5 |
+| Two hands on a pistol in those pictures, ms | 733 | 236 | 845 | 268 |
+| of it measuring | 327 | 34 | 395 | 86 |
+| Marks in those pictures, ms | 672 | 558 | 1,200 | 755 |
+| 95 of 100 pictures under, ms | 56 | 49 | 64 | 62 |
+
+With only the marks' first two commits the count of long pictures had not fallen (193 and 295): the pile-up of blasts was the reason, hence `scorchlater`.
+
+Left in the longest pictures: a vehicle's explosion (its burning ground, several marks and flames, all on time: 23 ms of a 172 ms picture), closing pistol fingers round the trigger (`padOnTrigger`, in `characterAnimator.ts`, lane A's), and drawing many different things.

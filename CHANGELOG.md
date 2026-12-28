@@ -9,11 +9,17 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - MapMaker: 17 machines and stores of our own for stations and laboratories, each in three looks: Station Terminal, Desk, Corner, Standing and Wide Console, Computer Bank, Big Display, Globe Table, Map Table, Power Unit, Station Chair, Supply Chest, Cargo Crate, Supply and Tall Canister, Station Barrel and Ore Skip. Their screens glow in the dark; they are in the Orbital Station Style Pack too.
 - MapMaker: 30 pieces of our own for space stations and laboratories, each in three looks: airlocks (open, shut, with a window, with a gate of light), full-height walls and a wall of windows, a tall doorway, columns, open frames, floor plates, a floor window, lights, vents and a ventilator, cables, a round platform, low walls, a round viewport, an item stand and a globe drawn in light.
-- MapMaker: our coffin, chest, cask and palisade splinter and knock like wood when shot; they rang like stone or sheet metal.
-- MapMaker has street and yard pieces of our own again, each in three looks: Street Light and Double Street Light, two Traffic Lights, Street Name Sign, Overhead Sign Gantry, Power Line, Floodlight Mast, Yard Lamp, two Guard Frames, Pallet, Fuel Tank, Storage Tank, Steel Water Tower, Supply Truck and Flatbed Truck. The lamps' glass shines at night.
+- MapMaker: our palisade splinters and knocks like wood when shot; it rang like stone.
+- MapMaker has street and yard pieces of our own, each in three looks: Street Light and Double Street Light, two Traffic Lights, Street Name Sign, Overhead Sign Gantry, Power Line, Floodlight Mast, Yard Lamp, two Guard Frames, Pallet, Fuel Tank, Storage Tank, Steel Water Tower, Supply Truck and Flatbed Truck. The lamps' glass shines at night.
 - MapMaker: an elevated train line of our own in three looks: Skytrain Cab, Car and Tail astride the Skytrain Beam, its Pylon and the Elevated Pier. The windows shine at night.
-- MapMaker's Steam Train is back, with a locomotive and flat wagons of our own: ride a wagon, the footplate or the cab's roof. With it come 15 more railway pieces, most in three looks: five other wagons and a passenger car, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and an old tram, track in two widths and bare rails.
+- MapMaker's Steam Train is one of our own now, a locomotive and flat wagons: ride a wagon, the footplate or the cab's roof. With it come 15 more railway pieces, most in three looks: five other wagons and a passenger car, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and an old tram, track in two widths and bare rails.
 - MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
+- An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
+- The Gravity Inverter waits for an enemy: you and your team can walk over it. When an enemy steps on it, everybody within one map tile (8 x 8 m) goes up, you and your team too, on that level and the ones above and below, through walls and floors.
+- Gravity Inverters come one at a time: one carried, one set per player, two per team and four in a match. If yours can't be set, you keep it and read why.
+- Chaos deals the Gravity Inverter half as often: one grenade in eight, at spawn and from pickups.
+- Coming down from a Gravity Inverter costs up to 5 health by how far you drop (nothing on water, a pad, a ladder or under a parachute), and a second one can't lift you again straight away.
+- Dark team colours can be read on the HUD: the score's digits turn light on a dark plate, and team marks, names and the flag and hill lines take a lighter shade of the same colour. Bright team colours look as before.
 - MapMaker: a click picks the things in a room under a roof. The roof, cut away on the level you edit, still took the click, and the whole building was picked.
 - MapMaker: a map holds 256 groups, and MapMaker says so when it is full. One more could be made before, and the saved map didn't open again.
 - The lawn meets the floors of buildings on every map: no ditch along a wall any more, no grass over a floor's edge. On Diamond Park you walk into the sunken paths without a jump.
@@ -23,9 +29,19 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
 - Shots strike what you see: open doors, market stalls, lamps' lanterns, washstand mirrors, headstones, great windows, hoppers, pipes and the closed domes of Sandgate let some of them through.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
+- Leaving MapMaker for the menu frees the memory of the map you had open; it used to stay behind every match you played afterwards.
+- Your left forearm no longer opens into a slit while you walk or sprint with a rifle in full-body first person (Cai, Teddy, Scary Larry and the Pharaoh Mummy Warrior).
+- Capture the Flag: on larger teams the bots no longer follow the flag carrier in one heap. A few stay beside it, others clear the way ahead, cover the sides and hold off whoever follows, and with both flags away some go after yours at once.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+- The privacy policy is written anew in plain words: accounts and saved progress, team chat, community maps, crash reports you choose to send, and how long each is kept. News on the main page says so too.
+- The Characters page shows more of each painting: less enlarged and sharper, it goes on behind the list and fades into the dark there, with no edge beside it.
+- Where the painting of who you play as doesn't load, the menu's main page shows Balam Nightclaw's instead of an empty ground.
+- On the Characters and Armory pages a picture that didn't load comes by itself once the connection is back; before, its tile stayed empty until you opened the page again.
+- The Characters page says so when a character's 3D figure doesn't load, with a button to try again; the one before stood there under the new name.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
+- In the Armory and Gunsmith a weapon stays as large in the picture with a light or a laser on it: only the weapon and its parts are shown there, without the light's cone or the laser's line.
+- On a wide screen the painting on the menu's main page is a tenth smaller and sharper, with some air round the figure.
 - A chapel and an indoor pool sound like one: a shot rings on for three seconds under a stone vault, and slaps bright between a pool hall's tiles.
 - Fixed: a match played after a visit to MapMaker no longer keeps MapMaker's own page behind it, which made each change on the match's screen dearer.
 - Trees, bushes and grass take the sun and the sky as the ground they stand on does, on every graphics setting; before, they stood nearly black in the shade.
@@ -115,6 +131,7 @@ made only on a commit that passed CI on a check branch.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - The snow on distant mountains thins out along the ridge; before, a white cap could end in one straight cut across the mountain.
+- No more small dark ticks where two walls meet at an outside corner: the skirting board and the board under the ceiling end inside the wall round the corner instead of poking through it.
 - A door, gate or parked vehicle that comes to rest or moves off costs less: on High the shadow map is drawn again only for the part of the view it stands in, one part a frame, not all of it at once.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
 - Bots that end up on a narrow edge, a shelf under a low beam or in a ditch beside a wall get off or climb out again instead of standing there for the rest of the match.
@@ -182,6 +199,7 @@ made only on a commit that passed CI on a check branch.
 - Bots that come to a ladder from behind or from the side walk round to its front and climb; some went back and forth under the ledge above, or hung there.
 - Bots walk round an ammo box in their way; they ran into it and stood there for a second or two.
 - Bots that end up behind an open door or in a corner indoors find their way out again; under a low ceiling some hopped on the spot.
+- Small maps give the graphics card less to draw: props, trees and plants there are only a few of are drawn in one go, no longer cut in four at the middle of the map.
 - On High, maps with water or a low sun give the graphics card less to draw: trees, plants and props far from the water or out of the sun's line no longer count for the water's depth and the sun's shafts.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
 - MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
@@ -335,6 +353,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
 - Fixed: on a map of your own, Custom Match suggests as many bots as on ours: enough for the players the map is made for. It said 4 on every one, so a copy of Runway Nine began Deathmatch with 5 players where Runway Nine begins with 12.
+- Fixed: on Match Setup's character card a name of two words lost its second one on a phone ("Cyber" for Cyber Lion); the card is as wide as the name now.
 - Fixed: on Match Setup's large picture a long map name could run into the match's size beside it (St. Jasper's Military Academy and "12 PLAYERS"). It ends in dots before the size.
 - Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
 - Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.
@@ -518,7 +537,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a player who takes the place of a bot sitting in a vehicle appears at their own start at once; they were drawn gliding there from the vehicle's seat for a quarter of a second.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
 - Fixed: joining a game whose host runs an older version now shows the host's own cover and ground, so what you hide behind and stand on is what the host plays.
-- Changed: MapMaker's palette, Dress room and the Style Packs offer our own pieces and no longer the older ones by Kenney and Quaternius. The eleven headings that held only theirs are gone (the five plain Sci-Fi ones, Pirate & Coast, Castle & Siege, Trains & Rail, Survival, Ruins, Dungeon), and so is the Steam Train's card until we have a train of our own. A map that has any of it opens, plays and can be edited as before.
+- Changed: MapMaker's palette, Dress room and the Style Packs offer our own pieces and no longer the older ones by Kenney and Quaternius. The ten headings that held only theirs are gone (the five plain Sci-Fi ones, Pirate & Coast, Castle & Siege, Survival, Ruins, Dungeon). A map that has any of it opens, plays and can be edited as before.
 - When a game's map has something new that your open page doesn't know yet, the menu now says to reload the page, at once. Before, it said "invalid map", or tried again for a minute or two.
 - Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side; servers filled past a map's team sizes).
 - Fixed: the tall buildings of the city outside six maps (Apex Ring, Serene City, Capitol Mall, Diamond Park, Express Lobby and Mercy Ward) are lit by the sky and the sun again; on High they stood there black, by day too. And an electric fence's warning sign shows its bolt from both sides.

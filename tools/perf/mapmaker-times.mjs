@@ -285,6 +285,8 @@ try {
       ed.setTool({ kind: 'build', part: 'opening', style: ['door', 'window', 'door_arched', 'window_arched'][i % 4], stair: 'straight' });
       ed.hoverPoint = { x, y: 0, z: z - 1.7 };
       ed.setLevel(ed.placementOf(window.__testHouse).z, true);
+      // (Its first change asks whom it is for, client editor/copyScope.ts: all its copies, which is what is timed here.)
+      ed.copyScope.set(window.__testHouse, 'all');
       ed.build.update();
       ed.build.pointerDown(false);
     }, ROUNDS, spot);
