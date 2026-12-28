@@ -166,11 +166,8 @@ const hexColor = (hex: string): Color3 => Color3.FromHexString(hex);
  * to what never takes a splat is caught). */
 const RECEIVERS_MS = 2000;
 
-/** The same box (within a centimetre). */
-function sameBox(a: Box3, b: Box3): boolean {
-  for (let k = 0; k < 3; k++) if (Math.abs(a.min[k]! - b.min[k]!) > 0.01 || Math.abs(a.max[k]! - b.max[k]!) > 0.01) return false;
-  return true;
-}
+/** Over how many frames the index is made again (`markindex`). */
+const REMAKE_FRAMES = 30;
 
 /** Could this mesh ever take a splat? No for what never does (splatPlace.ts `receives` decides for each splat). */
 function mayReceive(m: AbstractMesh): boolean {
@@ -363,7 +360,9 @@ export class Splats {
     this.lastFrame = now;
     // An index past its time is made again for the next mark anyway: let go of it now, with the meshes made since (a
     // player who came and went on this screen stayed in memory until somebody was hit).
-    if (this.receiverIndex && now - this.receiversAt >= RECEIVERS_MS) {
+    // (`markindex`: made again meanwhile, a part in each frame, and then changed for the old one.)
+    if (this.steadyIndex) this.remake(now);
+    else if (this.receiverIndex && now - this.receiversAt >= RECEIVERS_MS) {
       this.receiverIndex = null;
       this.added.length = 0;
     }
@@ -775,6 +774,9 @@ export class Splats {
   /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
   private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
   private receiversAt = 0;
+  /** The index being made anew: over which meshes, how far it is, and those added to the scene since it was begun. */
+  private remaking: { index: ReceiverIndex<AbstractMesh>; of: AbstractMesh[]; at: number; added: AbstractMesh[] } | null = null;
+  private readonly steadyIndex = perfOn('markindex');
   /** Which going-over of the big meshes is the latest (`prepare`). */
   private preparing = 0;
   private readonly added: AbstractMesh[] = [];
@@ -791,28 +793,57 @@ export class Splats {
       this.watching = true;
       this.scene.onNewMeshAddedObservable.add((m) => {
         if (this.receiverIndex) this.added.push(m);
+        this.remaking?.added.push(m);
       });
     }
     const now = performance.now();
-    if (!this.receiverIndex || now - this.receiversAt >= RECEIVERS_MS) {
+    if (!this.receiverIndex || (!this.steadyIndex && now - this.receiversAt >= RECEIVERS_MS)) {
       this.receiversAt = now;
       this.added.length = 0;
-      const items: { item: AbstractMesh; still: Box3 | null }[] = [];
-      for (const m of this.scene.meshes) {
-        if (!mayReceive(m)) continue;
-        const bb = m.getBoundingInfo().boundingBox;
-        const now3: Box3 = { min: [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z], max: [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z] };
-        const was = this.lastBoxes.get(m);
-        this.lastBoxes.set(m, now3);
-        // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
-        const still = m.isWorldMatrixFrozen || (was !== undefined && sameBox(was, now3));
-        items.push({ item: m, still: still ? now3 : null });
-      }
-      this.receiverIndex = new ReceiverIndex(items);
+      this.receiverIndex = new ReceiverIndex<AbstractMesh>([]);
+      for (const m of this.scene.meshes) this.index(m, this.receiverIndex);
     }
     for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverIndex.add(m);
     this.added.length = 0;
     return this.receiverIndex.near(box);
+  }
+
+  /** Put `m` into `index`, if it could ever take a mark. */
+  private index(m: AbstractMesh, index: ReceiverIndex<AbstractMesh>): void {
+    if (m.isDisposed() || !mayReceive(m) || (this.noMovers && underNoSplat(m))) return;
+    const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
+    let box = this.lastBoxes.get(m);
+    // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
+    const still = m.isWorldMatrixFrozen || (box !== undefined && Math.abs(box.min[0] - lo.x) <= 0.01 && Math.abs(box.min[1] - lo.y) <= 0.01 && Math.abs(box.min[2] - lo.z) <= 0.01 && Math.abs(box.max[0] - hi.x) <= 0.01 && Math.abs(box.max[1] - hi.y) <= 0.01 && Math.abs(box.max[2] - hi.z) <= 0.01);
+    // (Its box written over, not made anew: a map has thousands.)
+    if (!box) this.lastBoxes.set(m, (box = { min: [0, 0, 0], max: [0, 0, 0] }));
+    box.min[0] = lo.x;
+    box.min[1] = lo.y;
+    box.min[2] = lo.z;
+    box.max[0] = hi.x;
+    box.max[1] = hi.y;
+    box.max[2] = hi.z;
+    index.put(m, still ? box : null);
+  }
+
+  /**
+   * Once a frame: an index past its time is made again over the next REMAKE_FRAMES frames and then takes the old one's
+   * place, so no mark waits for it (it was made whole within the next mark: up to 15 ms of a map of 4,000 meshes).
+   * Not before the first mark.
+   */
+  private remake(now: number): void {
+    let r = this.remaking;
+    if (!r) {
+      if (!this.receiverIndex || now - this.receiversAt < RECEIVERS_MS) return;
+      this.remaking = r = { index: new ReceiverIndex<AbstractMesh>([]), of: this.scene.meshes.slice(), at: 0, added: [] };
+    }
+    for (const end = Math.min(r.of.length, r.at + Math.ceil(r.of.length / REMAKE_FRAMES)); r.at < end; r.at++) this.index(r.of[r.at]!, r.index);
+    if (r.at < r.of.length) return;
+    this.remaking = null;
+    this.receiverIndex = r.index;
+    this.receiversAt = now;
+    this.added.length = 0;
+    for (const m of r.added) this.added.push(m);
   }
 
   /**
