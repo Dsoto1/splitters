@@ -673,6 +673,21 @@ export class Atmosphere {
     this.rebuild(b);
   }
 
+  /**
+   * The loading gate (view.ts prewarm): what came in as several batches becomes one, so each square is drawn once in the
+   * shadow map, not once for every batch that has something in it.
+   */
+  joinStatic(): void {
+    if (!this.shadows || !perfOn('proxyjoin')) return;
+    this.sortNew();
+    if (this.batches.length + (this.staticQueue.length ? 1 : 0) < 2) return;
+    const old = this.batches.splice(0);
+    const b = { sources: [...old.flatMap((x) => x.sources), ...this.staticQueue.splice(0)].filter((m) => !m.isDisposed()), proxies: [] as AbstractMesh[], dirty: false };
+    for (const x of old) for (const p of x.proxies) p.dispose();
+    this.batches.push(b);
+    this.rebuild(b);
+  }
+
   /** (Re)build a batch's proxies: its sources still there and still static; those that no longer are cast on their own. */
   private rebuild(b: { sources: AbstractMesh[]; proxies: AbstractMesh[]; dirty: boolean }): void {
     const map = this.shadows?.getShadowMap();
