@@ -73,6 +73,8 @@ export class BackdropVisuals {
     private readonly models?: ModelLibrary,
     /** The side of the land's mixed pictures (outsideGround.ts). */
     private readonly mixSize = MIX_SIZE,
+    /** `shadowSets`: the belt's trees cast through static batches (envScatter.ts), as a map's forest border does (borderVisuals.ts). */
+    private readonly options: { shadowSets?: boolean | 'first' } = {},
   ) {
     // The engine outlives a match's scene (MapMaker's view after a Test), and a match's view lets its scene go without
     // disposing this: the watch goes with the scene too, or the engine keeps the ended match in memory.
@@ -791,11 +793,12 @@ export class BackdropVisuals {
   /**
    * Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as
    * stand-ins only. `shadows` false: they cast none (the belt's rocks, as the belt's props: a draw a cascade each, for
-   * shadows nobody could tell were there).
+   * shadows nobody could tell were there). The belt's trees do: with `shadowSets` through batches that never change, in
+   * squares as wide as they are drawn in (a second set of small ones would be hundreds of meshes round a large map).
    */
   private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200, shadows = true): void {
     if (!copies.length) return;
-    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows });
+    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows, ...(farOnly || !shadows ? {} : { shadowSets: this.options.shadowSets, shadowSquare: sector }) });
     this.scatters.push(sc);
     this.scatterLoads.push(sc.set(copies));
   }

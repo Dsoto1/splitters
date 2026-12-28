@@ -2339,7 +2339,9 @@ export class GameView {
     this.eye?.dispose();
     this.eye = null;
     this.seatEyes = [];
-    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE);
+    // The trees outside cast through static batches, in the first view's map on High (docs/perf/2026-12-22-forest-shadows).
+    const outsideSets = (name: 'forestshadows' | 'beltshadows') => ({ shadowSets: perfOn('smallcasters') && perfOn(name) && loadGraphicsQuality() === 'high' ? ('first' as const) : false });
+    const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE, outsideSets('beltshadows'));
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
     const backdrop = backdropVisuals.build(lookDoc, boxes);
@@ -2349,7 +2351,7 @@ export class GameView {
     const t = doc.terrain;
     this.weatherGround = t ? t.baseY + [...t.heights].sort((a, b) => a - b)[Math.floor(t.heights.length * 0.2)]! / 100 : 0;
     this.border?.dispose();
-    this.border = new BorderVisuals(this.scene, styler, this.models, { shadowSets: perfOn('smallcasters') && perfOn('forestshadows') && loadGraphicsQuality() === 'high' ? 'first' : false });
+    this.border = new BorderVisuals(this.scene, styler, this.models, outsideSets('forestshadows'));
     this.border.cycling = !!cycle;
     this.border.update(lookDoc, boxes, backdropVisuals);
     this.city.setMap(doc);

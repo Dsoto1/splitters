@@ -132,6 +132,8 @@ export class EnvironmentVisuals {
   private readonly shadowSets: boolean | 'first';
   /** False: no copy casts a shadow at any level (the backdrop's rocks). */
   private readonly shadows: boolean;
+  /** The shadow sets' squares are this wide at least (m; 0: as shadowCasters.ts has them). */
+  private readonly shadowSquare: number;
   /** The ground the placements cover, for their squares (null: the world's grid, `?perfoff=middlesquares`). */
   private span: Span | null = null;
   /**
@@ -148,7 +150,7 @@ export class EnvironmentVisuals {
   constructor(
     private readonly scene: Scene,
     quality: string,
-    options: { sector?: number; shadowSets?: boolean | 'first'; shadows?: boolean } = {},
+    options: { sector?: number; shadowSets?: boolean | 'first'; shadows?: boolean; shadowSquare?: number } = {},
   ) {
     this.tier = ENV_TIERS[quality] ?? ENV_TIERS.medium!;
     this.light = lightLimit(quality);
@@ -156,6 +158,7 @@ export class EnvironmentVisuals {
     this.sector = options.sector ?? SECTOR;
     this.shadowSets = options.shadowSets ?? false;
     this.shadows = options.shadows ?? true;
+    this.shadowSquare = options.shadowSquare ?? 0;
   }
 
   /** Show or hide every copy (the bench's border-off comparison). */
@@ -215,7 +218,7 @@ export class EnvironmentVisuals {
         }
         const every = shared ? shared.set.groups.flatMap((o) => o.copies) : g.copies;
         const all = set.front === undefined ? every : every.filter((c) => c.front === set.front);
-        const size = envShadowSector(set.mask);
+        const size = Math.max(this.shadowSquare, envShadowSector(set.mask));
         for (const [sq, copies] of bySquare(all, size, this.span)) {
           const buffer = new Float32Array(copies.length * 16);
           copies.forEach((c, i) => buffer.set(c.matrix, 16 * i));
