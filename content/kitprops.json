@@ -54,12 +54,18 @@
   "budgets": {
     "maxBytes": 140000,
     "maxBytesByKind": {
+      "lightglobe": 196000,
       "container": 320000,
       "set": 200000,
       "stainedglass": 280000,
-      "tenniscourt": 320000
+      "tenniscourt": 320000,
+      "palm": 170000,
+      "flatwagon": 170000,
+      "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
+      "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "airlock": [990, 390, 120], "hullsection": [880, 420, 100], "hullcolumn": [670, 280, 50], "pipecolumn": [1170, 350, 20], "framework": [710, 210, 160], "hullwall": [430, 140, 140], "hulldoorway": [290, 180, 50], "floorplate": [120, 50, 10], "floorfan": [490, 270, 70], "floorlight": [30, 30, 30], "floorvent": [110, 80, 50], "cables": [1160, 360, 150], "platform": [700, 320, 160], "floorwindow": [200, 70, 60], "lightglobe": [1560, 920, 310], "viewport": [620, 320, 100], "itemstand": [340, 180, 80],
       "crate": [
         700,
         140,
@@ -515,6 +521,18 @@
         440,
         330
       ],
+      "locomotive": [
+        5200,
+        1120,
+        400
+      ], "passenger": [3900, 760, 180], "hopperwagon": [3000, 820, 190], "railtrack": [1240, 180, 64], "containercar": [3300, 930, 110], "tankcar": [4050, 820, 200], "lightwagon": [2400, 710, 270], "diesel": [4000, 880, 150], "metrocar": [3200, 750, 100], "tram": [1800, 590, 210],
+      "skytrain": [1000, 256, 176], "guideway": [230, 100, 12], "skypylon": [320, 288, 148], "skypier": [230, 206, 54],
+      "roadlight": [660, 226, 70], "trafficlight": [550, 265, 55], "namesign": [390, 134, 26], "signgantry": [652, 363, 115], "powerline": [1510, 640, 164], "guardframe": [412, 252, 118], "floodmast": [567, 152, 103], "yardlamp": [351, 173, 55], "pallet": [227, 213, 45], "fueltank": [930, 414, 95], "storagetank": [2480, 714, 154], "watertower": [2060, 565, 160], "armytruck": [2460, 600, 336],
+      "flatwagon": [
+        2700,
+        600,
+        130
+      ],
       "candles": [
         660,
         200,
@@ -882,6 +900,141 @@
         320,
         220,
         80
+      ],
+      "bedstead": [
+        1170,
+        310,
+        92
+      ],
+      "bunkbed": [
+        1050,
+        340,
+        200
+      ],
+      "drawers": [
+        500,
+        270,
+        66
+      ],
+      "crewbunk": [
+        230,
+        106,
+        60
+      ],
+      "coatrack": [
+        1500,
+        420,
+        80
+      ],
+      "homefire": [
+        650,
+        110,
+        48
+      ],
+      "palm": [
+        1950,
+        640,
+        110
+      ],
+      "bottlecrate": [
+        1450,
+        470,
+        60
+      ],
+      "speaker": [
+        400,
+        250,
+        24
+      ],
+      "roundrug": [
+        1080,
+        460,
+        130
+      ],
+      "longtable": [
+        300,
+        160,
+        50
+      ],
+      "opencarton": [
+        480,
+        160,
+        32
+      ],
+      "firstaid": [
+        330,
+        150,
+        56
+      ],
+      "terminal": [
+        210,
+        76,
+        30
+      ],
+      "stationdesk": [
+        410,
+        150,
+        50
+      ],
+      "standconsole": [
+        210,
+        68,
+        48
+      ],
+      "wideconsole": [
+        530,
+        114,
+        60
+      ],
+      "computerbank": [
+        1090,
+        154,
+        84
+      ],
+      "walldisplay": [
+        410,
+        104,
+        84
+      ],
+      "globetable": [
+        850,
+        254,
+        62
+      ],
+      "maptable": [
+        360,
+        150,
+        92
+      ],
+      "powerunit": [
+        670,
+        250,
+        94
+      ],
+      "stationchair": [
+        210,
+        174,
+        106
+      ],
+      "supplychest": [
+        186,
+        116,
+        20
+      ],
+      "cargocrate": [
+        210,
+        102,
+        12
+      ],
+      "canister": [
+        530,
+        300,
+        154
+      ],
+      "oreskip": [
+        312,
+        130,
+        68
       ]
     }
   },

@@ -3,7 +3,7 @@
 import type { SurfaceTypeDefinition, SurfaceTypeId } from '../sim/surfaceTypes.ts';
 
 /** Every surface type id, in content/surface-types.json order. */
-export const SURFACE_TYPE_IDS = ['concrete', 'stone', 'rock', 'brick', 'plaster', 'wood', 'thin_wood', 'bark', 'foliage', 'metal', 'sheet_metal', 'glass', 'dirt', 'grass', 'sand', 'gravel', 'snow', 'ice', 'water', 'flesh', 'fabric', 'plastic', 'armor', 'cast_iron', 'energy'] as const;
+export const SURFACE_TYPE_IDS = ['concrete', 'stone', 'rock', 'brick', 'plaster', 'wood', 'thin_wood', 'bark', 'foliage', 'metal', 'sheet_metal', 'glass', 'dirt', 'grass', 'sand', 'gravel', 'snow', 'ice', 'water', 'flesh', 'fabric', 'plastic', 'armor', 'cast_iron', 'planks_as_sheet', 'planks_as_concrete', 'energy'] as const;
 
 /** Each surface type: its ballistic class, its impact (decal, debris, sound family) and footstep family. */
 export const SURFACE_TYPE_LIST: readonly SurfaceTypeDefinition[] = [
@@ -31,6 +31,8 @@ export const SURFACE_TYPE_LIST: readonly SurfaceTypeDefinition[] = [
   { id: 'plastic', name: 'Plastic', ballistic: 'drywall', impact: { decal: 'hole', debris: ['dust', 'chips'], sound: 'hard' }, footstep: 'hard' },
   { id: 'armor', name: 'Armour plate (vaults, bulletproof glass)', ballistic: 'armor', impact: { decal: 'hole', debris: ['dust', 'sparks'], sound: 'metal' }, footstep: 'metal' },
   { id: 'cast_iron', name: 'Cast iron (posts no round gets through, and none glances off)', ballistic: 'energy', impact: { decal: 'hole', debris: ['dust', 'sparks'], sound: 'metal' }, footstep: 'metal' },
+  { id: 'planks_as_sheet', name: 'Planks that stop a round as thin metal does', ballistic: 'thin_metal', impact: { decal: 'hole', debris: ['dust', 'splinters'], sound: 'wood' }, footstep: 'wood' },
+  { id: 'planks_as_concrete', name: 'Planks that stop a round as concrete does', ballistic: 'concrete', impact: { decal: 'hole', debris: ['dust', 'splinters'], sound: 'wood' }, footstep: 'wood' },
   { id: 'energy', name: 'Energy (force fields)', ballistic: 'energy', impact: { decal: 'none', debris: ['sparks'], sound: 'none' } },
 ];
 

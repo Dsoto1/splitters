@@ -12,6 +12,8 @@ const MOST = 0.08;
  * have a box without taking ground from people.
  */
 const OPEN = {
+  'kit.hull.globe': 18, // a globe of light
+  'kit.depot.water_tower': 16, // a ladder, two railings and crossed rods between the legs, 2 to 4 cm thick
   'kit.fence.chainlink': 40, // wire mesh
   'kit.fence.chainlink_gate': 36, // wire mesh
   'kit.fence.site_panel': 38, // wire mesh
@@ -73,7 +75,7 @@ const pieces = readdirSync(new URL('../../../content/kitprops/', import.meta.url
   .filter((p) => p.mesh);
 
 test('a kit piece draws its walls inside its collision boxes, so shots strike what one sees', () => {
-  expect(pieces.length).toBeGreaterThan(140);
+  expect(pieces.length).toBeGreaterThan(160);
   const wrong = [];
   for (const { id, mesh } of pieces) {
     const share = outsideShare(mesh);
