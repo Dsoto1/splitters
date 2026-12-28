@@ -370,7 +370,7 @@ const RULES = [
   // Moving clouds and their shadows on every lit material (game/cloudLayer.ts, cloudShadows.ts): the scenery flow's ground
   // without uniform buffers (a Mac's Chrome), the flicker check's clouds moment.
   [/^packages\/client\/src\/game\/(cloudLayer|cloudShadows)\.ts$/, ['scenery', 'offline', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/heatHaze\.ts$/, ['blastview', 'physicsfx', 'vehicles', 'webgpu', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(heatHaze|quietPass)\.ts$/, ['blastview', 'physicsfx', 'vehicles', 'webgpu', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(reduceFlashing|steadyArcs|hurtVignette)\.ts$/, ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', ...FLASHING_FLOWS], ['client']],
   // Pickups' floor glows (Binbun's Loot VFX): the flicker check records them; the flows that walk over pickups.
   // Power-ups' looks (the HUD line, the glow and shimmer on bodies, MapMaker's palette icons): the flicker check's
@@ -383,7 +383,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/statusFx\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(fixtureFx|areaFx)\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   // The match recording (Pause → Settings → Record performance): no flow records; a match loads it.
-  [/^packages\/client\/src\/game\/(perfRecorder|gpuTimes)\.ts$/, ['offline'], ['client']],
+  [/^packages\/client\/src\/game\/(perfRecorder|gpuTimes|passCompare|compareRun)\.ts$/, ['offline'], ['client']],
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
   [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
