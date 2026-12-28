@@ -152,12 +152,12 @@ export function airlockMesh(seed, size, g, look, level) {
   const steps = 4;
   m.boxes.push([-ox, oy, -Z + 0.1, ox, top, Z - 0.1]);
   for (let k = 0; k < steps; k++) { const y = top + ((h - top) * k) / steps; m.boxes.push([-X + Math.max(0, y - top - 0.03), y, -Z + 0.1, X - Math.max(0, y - top - 0.03), top + ((h - top) * (k + 1)) / steps, Z - 0.1]); }
-  if (level < 2) {
-    // A line of light down the inside of each post and across the head.
+  {
+    // A line of light down the inside of each post and across the head, from every distance.
     const e = 0.028;
     for (const s of [-1, 1]) {
       const x = s * (ox - 0.003);
-      quadN(m, [x, 0.3, -e * 2], [x, oy - 0.5, -e * 2], [x, oy - 0.5, e * 2], [x, 0.3, e * 2], [-s, 0, 0], dark);
+      if (level < 2) quadN(m, [x, 0.3, -e * 2], [x, oy - 0.5, -e * 2], [x, oy - 0.5, e * 2], [x, 0.3, e * 2], [-s, 0, 0], dark);
       glow(m, [[x - s * 0.002, 0.33, -e], [x - s * 0.002, oy - 0.53, -e], [x - s * 0.002, oy - 0.53, e], [x - s * 0.002, 0.33, e]], [-s, 0, 0], ink);
     }
     glow(m, [[-ox + 0.4, oy - 0.004, -e], [ox - 0.4, oy - 0.004, -e], [ox - 0.4, oy - 0.004, e], [-ox + 0.4, oy - 0.004, e]], [0, -1, 0], ink);
@@ -253,8 +253,8 @@ export function hullSectionMesh(seed, size, g, look, level) {
     if (level < 2) for (const y of [0.42, 1.18, 3.42]) turned(m, 'y', [x, 0, 0.08], [[0.17, y], [0.225, y + 0.03], [0.225, y + 0.17], [0.17, y + 0.2]], seg, c.trim(1));
   }
   if (level < 2) for (const y of [1.2, 3.44]) part(m, level, [-0.52, y, 0.0], [0.52, y + 0.14, 0.13], c.iron(1), { b: 0.02 });
-  if (level < 2) for (const x of [-0.95, 0.95]) {
-    quadN(m, [x - 0.05, 1.1, back + 0.002], [x + 0.05, 1.1, back + 0.002], [x + 0.05, h - 0.62, back + 0.002], [x - 0.05, h - 0.62, back + 0.002], [0, 0, 1], dark);
+  for (const x of [-0.95, 0.95]) {
+    if (level < 2) quadN(m, [x - 0.05, 1.1, back + 0.002], [x + 0.05, 1.1, back + 0.002], [x + 0.05, h - 0.62, back + 0.002], [x - 0.05, h - 0.62, back + 0.002], [0, 0, 1], dark);
     glow(m, [[x - 0.025, 1.14, back + 0.004], [x + 0.025, 1.14, back + 0.004], [x + 0.025, h - 0.66, back + 0.004], [x - 0.025, h - 0.66, back + 0.004]], [0, 0, 1], ink);
   }
   if (level === 0) for (let k = 0; k < 6; k++) for (const s of [-1, 1]) flat(m, s * 1.22 - 0.11, 2.75 + k * 0.09, s * 1.22 + 0.11, 2.79 + k * 0.09, back + 0.002, 1, c.iron(0.55));
@@ -381,11 +381,12 @@ export function hullWallMesh(seed, size, g, look, level) {
     const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
     slabs(m, o, x - half, x + half, Array.from({ length: 9 }, (_, k) => lo + ((hi - lo) * k) / 8));
   }
-  if (level === 2) return done(m, size);
   for (const [y0, y1, z, s, tone, half = X - 0.02] of g.bands ?? []) {
+    if (level === 2 && tone !== 'light') continue;
     const q = [[-half, y0, z], [half, y0, z], [half, y1, z], [-half, y1, z]];
-    if (tone === 'light') { quadN(m, ...q.map(([x, y, a], i) => [x + (i === 1 || i === 2 ? 0.02 : -0.02), y + (i > 1 ? 0.02 : -0.02), a]), [0, 0, s], dark); glow(m, q.map(([x, y, a]) => [x, y, a + s * 0.002]), [0, 0, s], ink); } else quadN(m, ...q, [0, 0, s], c[tone](1));
+    if (tone === 'light') { if (level < 2) quadN(m, ...q.map(([x, y, a], i) => [x + (i === 1 || i === 2 ? 0.02 : -0.02), y + (i > 1 ? 0.02 : -0.02), a]), [0, 0, s], dark); glow(m, q.map(([x, y, a]) => [x, y, a + s * 0.002]), [0, 0, s], ink); } else quadN(m, ...q, [0, 0, s], c[tone](1));
   }
+  if (level === 2) return done(m, size);
   if (g.duct) {
     const [y0, y1, z, s] = g.duct;
     flat(m, -X + 0.25, y0, X - 0.25, y1, z, s, dark);
@@ -419,7 +420,7 @@ export function hullDoorwayMesh(seed, size, g, look, level) {
     if (level === 0) for (const x of [-1, 1]) { for (const y of [0.9, 2.1, 3.3, 4.5]) flat(m, x * 2.2 - 0.14, y, x * 2.2 + 0.14, y + 0.02, s * (Z - 0.057), s, c.iron(0.6)); flat(m, x * 2.2 - 0.16, 0.02, x * 2.2 + 0.16, 0.5, s * (Z - 0.057), s, c.iron(1.1)); }
   }
   // The light runs up the inside of each slope.
-  for (const q of [[1, 2], [4, 3]]) { const [a, b] = q.map((i) => g.inner[i]); const s = Math.sign(a[0]); const n = [-s * Math.abs(b[1] - a[1]), -Math.abs(b[0] - a[0]), 0]; const L = Math.hypot(n[0], n[1]); const at = (t, z) => [a[0] + (b[0] - a[0]) * t + (n[0] / L) * 0.004, a[1] + (b[1] - a[1]) * t + (n[1] / L) * 0.004, z]; if (level < 2) { quadN(m, at(0.05, -0.07), at(0.95, -0.07), at(0.95, 0.07), at(0.05, 0.07), n, dark); glow(m, [at(0.06, -0.035), at(0.94, -0.035), at(0.94, 0.035), at(0.06, 0.035)].map((p) => [p[0] + (n[0] / L) * 0.002, p[1] + (n[1] / L) * 0.002, p[2]]), [n[0] / L, n[1] / L, 0], ink); } }
+  for (const q of [[1, 2], [4, 3]]) { const [a, b] = q.map((i) => g.inner[i]); const s = Math.sign(a[0]); const n = [-s * Math.abs(b[1] - a[1]), -Math.abs(b[0] - a[0]), 0]; const L = Math.hypot(n[0], n[1]); const at = (t, z) => [a[0] + (b[0] - a[0]) * t + (n[0] / L) * 0.004, a[1] + (b[1] - a[1]) * t + (n[1] / L) * 0.004, z]; if (level < 2) quadN(m, at(0.05, -0.07), at(0.95, -0.07), at(0.95, 0.07), at(0.05, 0.07), n, dark); glow(m, [at(0.06, -0.035), at(0.94, -0.035), at(0.94, 0.035), at(0.06, 0.035)].map((p) => [p[0] + (n[0] / L) * 0.002, p[1] + (n[1] / L) * 0.002, p[2]]), [n[0] / L, n[1] / L, 0], ink); }
   // Boxes: a jamb each side, stepped along its slope, and the head.
   const [, k1, k2] = g.inner;
   const edge = (y) => (y <= k1[1] ? Math.abs(k1[0]) : Math.abs(k1[0]) + ((Math.abs(k2[0]) - Math.abs(k1[0])) * (y - k1[1])) / (k2[1] - k1[1]));
@@ -619,8 +620,8 @@ export function platformMesh(seed, size, g, look, level) {
   const seg = [32, 16, 8][level];
   const put = (rows, colour) => turned(m, 'y', [0, 0, 0], rows, seg, colour);
   put([[R, 0], [R, 0.05]], c.iron(1));
-  if (level < 2) { const n = seg; for (let k = 0; k < n; k++) { const at = (i, r, y) => { const a = (i / n) * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r]; }; const a = ((k + 0.5) / n) * Math.PI * 2; glow(m, [at(k, R, 0.05), at(k + 1, R, 0.05), at(k + 1, R, 0.075), at(k, R, 0.075)], [Math.sin(a), 0, Math.cos(a)], ink); } }
-  put([[R, level < 2 ? 0.075 : 0.05], [R - 0.03, 0.11], [2.62, 0.115]], c.iron(1.1));
+  { const n = seg; for (let k = 0; k < n; k++) { const at = (i, r, y) => { const a = (i / n) * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r]; }; const a = ((k + 0.5) / n) * Math.PI * 2; glow(m, [at(k, R, 0.05), at(k + 1, R, 0.05), at(k + 1, R, 0.075), at(k, R, 0.075)], [Math.sin(a), 0, Math.cos(a)], ink); } }
+  put([[R, 0.075], [R - 0.03, 0.11], [2.62, 0.115]], c.iron(1.1));
   put([[2.62, 0.115], [2.6, 0.13], [2.45, 0.13]], c.trim(1));
   put([[2.45, 0.13], [0.9, h - 0.004], [0.88, h]], c.paint(1));
   put([[0.88, h], [0.7, h]], c.trim(0.9));

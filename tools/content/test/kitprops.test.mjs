@@ -34,7 +34,7 @@ describe('kit-prop generator', () => {
     first ??= await build(content, families);
     const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
     const lamps = families.filter((f) => f.panes && f.type === 'lamp');
-    expect(lamps.map((f) => f.id).sort()).toEqual(['kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.column', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_light', 'kit.hull.globe', 'kit.hull.platform_round', 'kit.hull.section', 'kit.hull.wall_ducts', 'kit.hull.wall_panelled', 'kit.lamp.lantern_post', 'kit.lamp.post', 'kit.lamp.post_double']);
+    expect(lamps.map((f) => f.id).sort()).toEqual(['kit.lamp.lantern_post', 'kit.lamp.post', 'kit.lamp.post_double']);
     for (const f of lamps) {
       const lanterns = f.generator.lanterns?.length ?? 1;
       for (const v of f.variants) {
@@ -78,7 +78,7 @@ describe('kit-prop generator', () => {
     first ??= await build(content, families);
     const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
     const lamps = families.filter((f) => f.panes && f.type !== 'lamp');
-    expect(lamps.map((f) => f.id).sort()).toEqual(['kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.tail', 'kit.street.light', 'kit.street.light_double', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging']);
+    expect(lamps.map((f) => f.id).sort()).toEqual(['kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.column', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_light', 'kit.hull.globe', 'kit.hull.platform_round', 'kit.hull.section', 'kit.hull.wall_ducts', 'kit.hull.wall_panelled', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.tail', 'kit.street.light', 'kit.street.light_double', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging']);
     for (const f of lamps) for (const v of f.variants) {
       const doc = await io.readBinary(first.files.get(`kit/${f.type}.${f.id.split('.')[2]}.${v.name}.glb`));
       const meshes = doc.getRoot().listMeshes();
@@ -91,7 +91,8 @@ describe('kit-prop generator', () => {
         const share = prim.getAttribute('TEXCOORD_0').getArray().filter((_, i) => i % 2 === 0);
         const top = Math.max(...share);
         expect(top, where).toBeGreaterThan(0);
-        expect(share.filter((u) => u > 0).length, where).toBeLessThan(share.length / 2);
+        // (The globe of light is drawn in light: most of it shines.)
+        expect(share.filter((u) => u > 0).length, where).toBeLessThan(share.length * (f.id === 'kit.hull.globe' ? 0.9 : 0.5));
       }
     }
   }, 60000);
