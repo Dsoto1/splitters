@@ -9,10 +9,8 @@ import { Mesh, bar, box, clamp01, groundShade, hex, mix3, quadN, scale3 } from '
 import { along, fill, ringAt, sheet, skin, tube } from './vessel.mjs';
 import { paints, turned } from './train.mjs';
 import { concrete, lit, shell, stack } from './roads.mjs';
-import { apart } from './coplanar.mjs';
+import { apart, layerStep } from './coplanar.mjs';
 
-/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
-const APART = [0, 0.0085, 0.033];
 
 /**
  * A bar of one cross-section along x (`axis` 0: the outline's points are [z, y]) or along z (2: [x, y]), from `t0` to `t1`:
@@ -202,11 +200,12 @@ export function fuelTankMesh(seed, size, g, look, level) {
   skin(m, rings, shade, { wrap: true });
   cap(rings[0], a, -1);
   cap(rings[rings.length - 1], b, 1);
+  const strap = near ? 0.012 : 0.024; // (Seen from further off it stands out more: `apart` leaves bent skins alone.)
   for (const x of g.saddles) {
     stack(m, [x, 0], [[0.24, 0, d / 2], [0.24, 0.11, d / 2]], concrete(seed, look.base)());
     const web = [[-r * 0.86, 0.1], [r * 0.86, 0.1], [r * 0.8, y - r * 0.42], [-r * 0.8, y - r * 0.42]];
     prism(m, 0, web, x - 0.07, x + 0.07, c.iron(1.05), { skip: [0, 2] });
-    if (level < 2) turned(m, 'x', [0, y, 0], [[r - 0.02, x - 0.045], [r + 0.012, x - 0.045], [r + 0.012, x + 0.045], [r - 0.02, x + 0.045]], seg, c.iron(1.1), { phase: seg % 4 ? Math.PI / seg : 0 });
+    if (level < 2) turned(m, 'x', [0, y, 0], [[r - 0.02, x - 0.045], [r + strap, x - 0.045], [r + strap, x + 0.045], [r - 0.02, x + 0.045]], seg, c.iron(1.1), { phase: seg % 4 ? Math.PI / seg : 0 });
   }
   const mid = (g.saddles[0] + g.saddles[1]) / 2;
   if (level < 2) {
@@ -483,5 +482,5 @@ export function armyTruckMesh(seed, size, g, look, level) {
     box(m, [s * 0.95 - 0.1, bed - 0.155, b1 - 0.012], [s * 0.95 + 0.1, bed - 0.075, b1], hex('#7d1c17'), ['nz']);
     box(m, [s * 0.95 - 0.24, 0.3, g.axles[1] + g.r + 0.1], [s * 0.95 + 0.24, bed - 0.16, g.axles[1] + g.r + 0.115], c.iron(0.7));
   }
-  return Object.assign(fill(apart(m, APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }

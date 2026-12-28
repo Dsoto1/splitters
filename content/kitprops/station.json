@@ -88,6 +88,7 @@
       "id": "kit.station.desk_terminal",
       "displayName": "Desk Console",
       "category": "Orbital Station",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version (STATION, 2026-12-28): a low console one sits at, waist-high cover from behind. The size of the old pack's Desk Terminal (`prop.os_terminal`)."
@@ -227,6 +228,7 @@
       "id": "kit.station.corner_console",
       "displayName": "Corner Console",
       "category": "Orbital Station",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version (STATION, 2026-12-28): two arms round whoever sits in the corner. The size of the old pack's Corner Console (`prop.os_console_corner`)."

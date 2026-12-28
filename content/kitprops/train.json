@@ -6,6 +6,7 @@
       "id": "kit.train.locomotive",
       "displayName": "Steam Locomotive",
       "category": "Trains & Rail",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version: a boiler with brass bands, sand and steam domes, a bell, a lamp and a balloon stack; a panelled cab under an arched roof, a coal bunker behind it; two pairs of spoked drivers with their rods, small wheels before and behind, a slatted pilot. The front is towards -z, wheels on y = 0. It collides as 18 boxes; nobody gets into the cab."
@@ -289,6 +290,7 @@
       "id": "kit.train.diesel_shunter",
       "displayName": "Diesel Shunter",
       "category": "Trains & Rail",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version: a cab between a long bonnet in front and a low one behind, engine doors, a radiator, an exhaust and a fan on top; a walk with railings round it, steps at the corners, striped beams at both ends, two trucks. The front is towards -z, wheels on y = 0. Nobody gets into the cab; one can stand on the walk, 1.12 m up. It collides as 23 boxes."
