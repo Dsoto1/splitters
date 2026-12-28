@@ -1399,8 +1399,9 @@ export function trophyCaseMesh(seed, size, g, look, level) {
   // The front: a frame and glazing bars.
   // (A little inside the sides' own faces: in one plane with them it would flicker.)
   const [fz, fx] = [Z - 0.024, X - 0.034];
-  for (const x of [-fx, 0, fx]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, ['ny', 'py']);
-  box(m, [-X + 0.004, baseH, fz - 0.018], [X - 0.004, baseH + 0.05, fz + 0.018], tone, ['ny']);
+  // (Nor are their ends drawn inside the sides: moved apart farther off, those would push the case's own sides out.)
+  for (const x of [-fx, 0, fx]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, ['ny', 'py', ...(x < 0 ? ['nx'] : x > 0 ? ['px'] : [])]);
+  box(m, [-X + 0.004, baseH, fz - 0.018], [X - 0.004, baseH + 0.05, fz + 0.018], tone, ['ny', 'nx', 'px']);
   // Cups and shields on each shelf.
   for (const [si, y] of shelves.entries()) {
     const n = level === 0 ? 4 : 2;
@@ -3216,8 +3217,8 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       if (g.pictures === 'classes') {
         // A class photograph in a dark wooden frame, proud of the plain one it lies on.
         const wood = hex(look.frame ?? '#3a2417');
-        box(m, [x0, 0, z0], [x1, h, z0 + 0.05], wood, ['nz']);
         const f = 0.028;
+        box(m, [x0, 0, z0], [x1, h, z0 + 0.05], wood, level === 1 ? ['nz', 'pz'] : ['nz']); // (its front lies behind the mount and the frame)
         if (level < 2) for (const [p, q] of [[[x0, 0], [x1, f]], [[x0, h - f], [x1, h]], [[x0, f], [x0 + f, h - f]], [[x1 - f, f], [x1, h - f]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.064], scale3(wood, 1.25), ['nz']);
         classPhoto(m, x0 + f, x1 - f, f, h - f, z0 + 0.053, (g.first ?? 0) + i, (look.years ?? ['1949', '1962', '1931'])[i], level);
         return;

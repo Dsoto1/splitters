@@ -34,12 +34,19 @@ export function classPhoto(m, x0, x1, y0, y1, z, who, year, level) {
   const r = rng(who * 7919 + 17);
   const [mount, print, wall, dark, light, brass] = ['#d9cfb8', '#b8a587', '#9c8768', '#4a3b2c', '#d3bd98', '#a9863f'].map(hex);
   const w = x1 - x0;
-  plate(m, x0, y0, x1, y1, z, mount);
   const [a, b, lo, hi] = [x0 + 0.05, x1 - 0.05, y0 + 0.1, y1 - 0.05];
-  plate(m, a, lo, b, hi, z + 0.002, print);
-  if (level >= 2) return;
   const H = hi - lo;
-  plate(m, a, lo + H * 0.42, b, hi, z + 0.003, wall);
+  if (level === 1) {
+    // (Mount, print and wall side by side in one plane: every layer needs a centimetre at this level, and the frame is 7 cm deep.)
+    for (const [p, q, r2, s2] of [[x0, y0, x1, lo], [x0, hi, x1, y1], [x0, lo, a, hi], [b, lo, x1, hi]]) plate(m, p, q, r2, s2, z, mount);
+    plate(m, a, lo, b, lo + H * 0.42, z, print);
+    plate(m, a, lo + H * 0.42, b, hi, z, wall);
+  } else {
+    plate(m, x0, y0, x1, y1, z, mount);
+    plate(m, a, lo, b, hi, z + 0.002, print);
+    if (level >= 2) return;
+    plate(m, a, lo + H * 0.42, b, hi, z + 0.003, wall);
+  }
   const cx = (a + b) / 2;
   if (level === 0) poly(m, [[cx - 0.05, lo + H * 0.42], [cx + 0.05, lo + H * 0.42], [cx + 0.05, hi - H * 0.2], [cx, hi - H * 0.1], [cx - 0.05, hi - H * 0.2]], z + 0.004, scale3(dark, 1.2));
   // Three rows, the last standing on a step, the first sitting: shoulders, a head, a cap on most.
@@ -52,12 +59,12 @@ export function classPhoto(m, x0, x1, y0, y1, z, who, year, level) {
       const x = a + ((b - a) * (i + 0.5)) / n + r.range(-0.004, 0.004);
       const up = r.range(-0.006, 0.008);
       // (Each beside the next a little further out: shoulders that overlap in one plane would flicker.)
-      const zz = z + 0.005 + k * 0.003 + ((level > 0 ? i >> 1 : i) % 2) * 0.0007;
+      const zz = z + 0.005 + k * 0.003 + (level > 0 ? 0 : (i % 2) * 0.0007);
       const coat = mix3(dark, wall, r.next() * 0.18);
       const base = Math.max(lo, y - s * 0.95);
       if (level > 0) {
         if (i % 2 === 0) plate(m, x - s * 0.42, base, Math.min(b, x + s * 0.42 + (b - a) / n), y + s * 0.1, zz, coat);
-        plate(m, x - s * 0.17, y + s * 0.1, x + s * 0.17, y + s * 0.62, z + 0.0065 + k * 0.003 + (i % 2) * 0.0007, light);
+        plate(m, x - s * 0.17, y + s * 0.1, x + s * 0.17, y + s * 0.62, zz, light);
         continue;
       }
       poly(m, [[x - s * 0.44, base], [x + s * 0.44, base], [x + s * 0.4, y + up], [x + s * 0.15, y + s * 0.16 + up], [x - s * 0.15, y + s * 0.16 + up], [x - s * 0.4, y + up]], zz, coat);

@@ -7,6 +7,21 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
+- St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
+- St. Jasper's Military Academy: a stone path crosses the lawn from the junction to the gym, between two low welcome walls.
+- St. Jasper's Military Academy: a fountain corner across the avenue from Brennock Hall's tower: a small round fountain in the bend of a low wall, with stone tiers to sit on.
+- St. Jasper's Military Academy: shade trees stand along the central lawns and by Aldergrove Hall, and groups of trees and bushes on the outer lawns.
+- St. Jasper's Military Academy: Brennock Hall's west stair goes on to the roof, and its corner tower ends as a corner of the battlements, without a ladder.
+- St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
+- St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
+- St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
+- St. Jasper's Military Academy: pictures, boards, cases and a clock hang and stand clear of the walls and of the doors beside them.
+- St. Jasper's Military Academy: no grass shows any more in the doorway between Lantern Hall's library and its annex.
+- The academy's cups, shields and plaques shine like polished metal, and no wood grain runs over them or over a trophy case's glass shelves.
+- MapMaker: a Class Stone in ten shapes, a Mulched Bed, both together with two benches, a Parking Row at a fieldstone wall, a Fountain Corner and an Officer's Desk with its Chair are new pieces.
+- MapMaker: the Stair End Bay's roof stair can come up into a low open well behind the battlements, and the Square Corner Tower can end as a corner of them.
+- MapMaker: the Rounded Hall End with a doorway has a floor in the doorway; the ground showed there.
 - St. Jasper's Military Academy: a straight brick walk leads from the avenue to the chapel's steps, with a pale edge, stone benches, planted beds and an oak on either side.
 - St. Jasper's Military Academy: class photographs, an honor roll and a season's trophy case in its halls, a cap and a stencilled footlocker in the cadets' rooms, and a name plate by the door of five halls.
 - St. Jasper's Military Academy: bots watch the campus from six look-outs on its upper floors and on DeVarne Hall's roof.
