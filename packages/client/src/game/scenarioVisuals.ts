@@ -79,7 +79,7 @@ import {
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
-import { GlassVisuals, glassMaterial } from './glassVisuals.ts';
+import { GLASS_MIDDLE, GlassVisuals, glassMaterial } from './glassVisuals.ts';
 import { WaterVisuals } from './waterVisuals.ts';
 import { rayBoxLocalHit, type LocalHit } from './blockHoles.ts';
 import { loadGraphicsQuality } from './atmosphere.ts';
@@ -1663,7 +1663,7 @@ export class ScenarioVisuals {
     let m = this.mats.get(key);
     if (!m) {
       m = glassMaterial(this.scene, tint).clone(`glassFrost_${tint ?? 'clear'}_${step}`) as StandardMaterial;
-      m.alpha = 0.1 + step * 0.12;
+      m.alpha = (0.1 + step * 0.12) * (0.32 / GLASS_MIDDLE);
       m.diffuseColor = m.diffuseColor.add(new Color3(0.08, 0.08, 0.08).scale(step));
       this.mats.set(key, m);
     }
