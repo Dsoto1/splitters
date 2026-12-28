@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_tmepgohvidopnxog",
-      "revision": 196,
-      "contentHash": "sha256:236c41f8d354d10633cbf1e99d7e202e40886f65939d7c89af54a621ee04f806",
+      "versionId": "v_mw74pnc2tb5neh7j",
+      "revision": 197,
+      "contentHash": "sha256:0c572bcfd372fbe1349d41f85ef6a6f65e44395a9a5d236f6f58bf83b79ded1b",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T20:28:22.307Z"
+      "releasedAt": "2026-12-28T20:28:30.510Z"
     },
     "category": "modern"
   },
@@ -35005,6 +35005,454 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
+    },
+    {
+      "id": "prop_1jnxsk47em",
+      "kind": "prop",
+      "position": [
+        37.5,
+        0.17,
+        14.5
+      ],
+      "model": "env.broadleaf.maple",
+      "yaw": 2.478,
+      "scale": 0.85,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_nbhxxpka2w",
+      "kind": "prop",
+      "position": [
+        32,
+        0.15,
+        22.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.566,
+      "scale": 0.38,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_46erb3esyb",
+      "kind": "prop",
+      "position": [
+        33,
+        0.16,
+        22.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.74,
+      "scale": 0.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_53jk92bysx",
+      "kind": "prop",
+      "position": [
+        34.25,
+        0.17,
+        22.5
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.059,
+      "scale": 0.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zj5gx9iu4t",
+      "kind": "prop",
+      "position": [
+        35.25,
+        0.17,
+        22.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.688,
+      "scale": 0.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3erwcllycl",
+      "kind": "prop",
+      "position": [
+        36.25,
+        0.17,
+        22.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.489,
+      "scale": 0.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3cpbcd76i5",
+      "kind": "prop",
+      "position": [
+        37.25,
+        0.17,
+        22.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.942,
+      "scale": 0.35,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_p1wsu4tkle",
+      "kind": "prop",
+      "position": [
+        32,
+        0.16,
+        25.75
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.995,
+      "scale": 0.36,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_7hg6akhuoq",
+      "kind": "prop",
+      "position": [
+        33,
+        0.17,
+        25.75
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.977,
+      "scale": 0.38,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_tawy1mc6zt",
+      "kind": "prop",
+      "position": [
+        34,
+        0.17,
+        25.75
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.536,
+      "scale": 0.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_72xy10tj9p",
+      "kind": "prop",
+      "position": [
+        35.25,
+        0.17,
+        25.5
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.71,
+      "scale": 0.34,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ulm3dlyg3u",
+      "kind": "prop",
+      "position": [
+        36.25,
+        0.17,
+        25.75
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.593,
+      "scale": 0.36,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_hjrfmr2zox",
+      "kind": "prop",
+      "position": [
+        37.25,
+        0.17,
+        25.75
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.698,
+      "scale": 0.37,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_nefpz6n8s4",
+      "kind": "prop",
+      "position": [
+        38.5,
+        0.17,
+        21.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.541,
+      "scale": 0.36,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xmvnxi6zfv",
+      "kind": "prop",
+      "position": [
+        39.5,
+        0.12,
+        21.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.536,
+      "scale": 0.33,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ncp1iaj8m1",
+      "kind": "prop",
+      "position": [
+        40.5,
+        0.02,
+        21.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -2.094,
+      "scale": 0.36,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_o7lmd3e07e",
+      "kind": "prop",
+      "position": [
+        41.75,
+        -0.04,
+        21.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.716,
+      "scale": 0.36,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lp1k1b88oa",
+      "kind": "prop",
+      "position": [
+        34,
+        0.17,
+        29.75
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.244,
+      "scale": 0.4,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_rq211lugfw",
+      "kind": "prop",
+      "position": [
+        34,
+        0.17,
+        30.75
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.414,
+      "scale": 0.38,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_95s3bdazjg",
+      "kind": "prop",
+      "position": [
+        34,
+        0.17,
+        32
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.693,
+      "scale": 0.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_klmoioudb7",
+      "kind": "prop",
+      "position": [
+        34,
+        0.17,
+        33.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 1.379,
+      "scale": 0.39,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_iuznzysr86",
+      "kind": "prop",
+      "position": [
+        34,
+        0.17,
+        34.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -1.815,
+      "scale": 0.41,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_huh7n4199c",
+      "kind": "prop",
+      "position": [
+        35,
+        0.17,
+        37
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 2.827,
+      "scale": 0.6,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9twtv5i45c",
+      "kind": "prop",
+      "position": [
+        35,
+        0.17,
+        38.5
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -3.002,
+      "scale": 0.72,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_wzio6w5uwc",
+      "kind": "prop",
+      "position": [
+        35,
+        0.14,
+        40.25
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": 0.646,
+      "scale": 0.62,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_03gsvarjl5",
+      "kind": "prop",
+      "position": [
+        35,
+        0.09,
+        42
+      ],
+      "model": "env.shrub.broadleaf",
+      "yaw": -0.855,
+      "scale": 0.7,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_vqhqtzaweh",
+      "kind": "prop",
+      "position": [
+        35,
+        0.17,
+        37.75
+      ],
+      "model": "env.flower.meadow",
+      "yaw": 2.234,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_o7a2leo5ru",
+      "kind": "prop",
+      "position": [
+        34.75,
+        0.17,
+        39.25
+      ],
+      "model": "env.flower.meadow",
+      "yaw": 0.995,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zcx432lo72",
+      "kind": "prop",
+      "position": [
+        34.75,
+        0.17,
+        39.5
+      ],
+      "model": "env.flower.meadow",
+      "yaw": -1.798,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_s419qxwnnr",
+      "kind": "prop",
+      "position": [
+        35,
+        0.14,
+        41
+      ],
+      "model": "env.flower.meadow",
+      "yaw": 1.798,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_97y1cy9ez9",
+      "kind": "prop",
+      "position": [
+        34.75,
+        0.13,
+        41.25
+      ],
+      "model": "env.flower.meadow",
+      "yaw": -0.576,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_5vkpki28o1",
+      "kind": "prop",
+      "position": [
+        34.5,
+        0.1,
+        42.75
+      ],
+      "model": "env.flower.meadow",
+      "yaw": 0.628,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
