@@ -17,11 +17,10 @@ const ANEW: ReadonlySet<ProjectileVisual> = new Set<ProjectileVisual>(['slime', 
  */
 export class SpentShots {
   private readonly byLook = new Map<ProjectileVisual, TransformNode[]>();
-  private readonly on = perfOn('spentshots');
 
   /** The body of an ended shot of this look, as if just built, or null: build one. */
   take(look: ProjectileVisual, id: number): TransformNode | null {
-    const node = this.byLook.get(look)?.pop();
+    const node = perfOn('spentshots') ? this.byLook.get(look)?.pop() : null;
     if (!node || node.isDisposed()) return null;
     node.name = `proj_${id}`;
     node.position.setAll(0);
@@ -39,7 +38,7 @@ export class SpentShots {
 
   /** Keep the body of a shot that has ended; false: not one to keep, the caller disposes of it. */
   keep(look: ProjectileVisual, node: TransformNode): boolean {
-    if (!this.on || !STREAM_VISUALS.has(look) || ANEW.has(look)) return false;
+    if (!perfOn('spentshots') || !STREAM_VISUALS.has(look) || ANEW.has(look)) return false;
     let kept = this.byLook.get(look);
     if (!kept) this.byLook.set(look, (kept = []));
     if (kept.length >= SPENT_KEPT) return false;
