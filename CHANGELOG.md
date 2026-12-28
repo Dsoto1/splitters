@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
+- A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
 - Less to draw in big fights: a fallen body you can't see is no longer drawn. The picture is the same.
 - Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
