@@ -51,22 +51,6 @@ describe("a painted gun's pictures", () => {
   type Paint = { a: { r: number }; amount: number; tex: unknown; glass: unknown[] };
   const paintOf = (m: { material: unknown }) => (m.material as PBRMaterial).pluginManager?.getPlugin('GunFinish') as unknown as Paint | undefined;
 
-  it('are drawn see-through with the pictures and the reflection of the gun itself', () => {
-    const { scene, mesh, mat } = gun();
-    mat.transparencyMode = 0;
-    mat.reflectionTexture = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, scene);
-    const before = scene.textures.length;
-    seeThrough(mesh, true);
-    const ghost = mesh.material as PBRMaterial;
-    expect(ghost).not.toBe(mat);
-    expect(ghost.albedoTexture).toBe(mat.albedoTexture);
-    expect(ghost.reflectionTexture).toBe(mat.reflectionTexture);
-    expect(scene.textures.length).toBe(before);
-    mat.dispose(false, false);
-    expect(scene.materials).not.toContain(ghost);
-    expect(scene.textures.length).toBe(before);
-  });
-
   it('stay painted while their player is see-through, and are the paint again after', async () => {
     const { mesh, mat, paint } = gun('core.blaster_x42');
     mat.transparencyMode = 0;

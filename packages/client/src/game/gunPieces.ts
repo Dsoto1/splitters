@@ -25,7 +25,7 @@ import { gunPiecesOn, takesPieces } from '@tiletrigger/shared/gunPieces';
 import { CHARM_SEATS, FINISH_GUNS, GUN_GLASS, STOCK_SEATS, type GunGlass } from '@tiletrigger/shared/gunPieceSeats';
 import { gunItemsOn } from '../opticPrefs.ts';
 import { opticChoices, opticFor, picksFor, pickSlots } from './optics.ts';
-import { sharePictures, solidOf, wear } from './seeThrough.ts';
+import { solidOf, wear } from './seeThrough.ts';
 import { lodWithHysteresis } from './propLod.ts';
 
 /**
@@ -447,6 +447,24 @@ function camoCode(wgsl: boolean): string {
 const finished = new WeakMap<Scene, Map<string, PBRMaterial>>();
 /** What a finished copy was made from: a gun painted again starts from its own look. */
 const plain = new WeakMap<Material, Material>();
+
+const PICTURES = ['albedoTexture', 'bumpTexture', 'metallicTexture', 'emissiveTexture', 'ambientTexture', 'opacityTexture', 'reflectionTexture'] as const;
+
+/**
+ * `copy` uses the pictures and the reflection of the material it was cloned from. The clone brings copies of its own, which
+ * nobody would let go again (they kept the gun's pictures in memory), and a copy of the drawn reflection (a gun's on Low:
+ * weaponFinish.ts) never gets ready, so nothing would be drawn at all.
+ */
+function sharePictures(copy: PBRMaterial, of: PBRMaterial): void {
+  const own = new Set<BaseTexture>();
+  for (const k of PICTURES) {
+    const t = copy[k];
+    if (t === of[k]) continue;
+    if (t) own.add(t);
+    (copy as Record<(typeof PICTURES)[number], BaseTexture | null>)[k] = of[k];
+  }
+  for (const t of own) t.dispose();
+}
 
 /** The gun's own materials changed for their finished copies: one for every gun of a kind in a finish, so ten rifles alike are one, as they are plain. Resolves once it is on. */
 async function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMesh[], weapon: string, finish: string): Promise<void> {

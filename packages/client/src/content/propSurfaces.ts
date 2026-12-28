@@ -48,8 +48,17 @@ function surfaceTexture(scene: Scene, id: string, repeat: number): Texture {
   return tex;
 }
 
+/** A surface's grain on this material as `applyPropSurfaces` put it on (and nothing else in its place), or null. */
+export function grainOf(mat: PBRMaterial): { picture: Texture; repeat: number; albedo: number; roughness: number; bump: number } | null {
+  const d = mat.detailMap;
+  const picture = d.isEnabled ? (d.texture as Texture | null) : null;
+  if (!picture || ![...(textures.get(mat.getScene())?.values() ?? [])].includes(picture)) return null;
+  return { picture, repeat: picture.uScale, albedo: d.diffuseBlendLevel, roughness: d.roughnessBlendLevel, bump: d.bumpLevel };
+}
+
 const whites = new WeakMap<Scene, RawTexture>();
-function white(scene: Scene): RawTexture {
+/** The shared 1x1 white colour map that makes a flat-colour material ask for the grain's coordinates (applyPropSurfaces). */
+export function white(scene: Scene): RawTexture {
   let tex = whites.get(scene);
   if (!tex) {
     tex = RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, scene, false, false);

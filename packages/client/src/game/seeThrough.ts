@@ -1,29 +1,10 @@
 import type { Material } from '@babylonjs/core/Materials/material';
-import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { OwnedAssets } from '../content/ownedAssets.ts';
 
 /** Blended copies of opaque materials, for bodies drawn see-through (a cloaked Shade, the Phantom power-up) and all they hold. */
 const ghosts = new WeakMap<Material, Material>();
 const solids = new WeakMap<Material, Material>();
-const PICTURES = ['albedoTexture', 'bumpTexture', 'metallicTexture', 'emissiveTexture', 'ambientTexture', 'opacityTexture', 'reflectionTexture'] as const;
-
-/**
- * `copy` uses the pictures and the reflection of the material it was cloned from. The clone brings copies of its own, which
- * nobody would let go again (they kept the gun's pictures in memory), and a copy of the drawn reflection (a gun's on Low:
- * weaponFinish.ts) never gets ready, so nothing would be drawn at all.
- */
-export function sharePictures(copy: PBRMaterial, of: PBRMaterial): void {
-  const own = new Set<BaseTexture>();
-  for (const k of PICTURES) {
-    const t = copy[k];
-    if (t === of[k]) continue;
-    if (t) own.add(t);
-    (copy as Record<(typeof PICTURES)[number], BaseTexture | null>)[k] = of[k];
-  }
-  for (const t of own) t.dispose();
-}
-
 type Worn = { material: Material | null };
 
 /** `mat`'s blended copy, if one was made; and the material a blended copy was made from (any other: itself). */
@@ -38,12 +19,18 @@ export function seeThrough(m: Worn, on: boolean): void {
   if (solids.has(mat) || (mat as Material & { transparencyMode?: number | null }).transparencyMode !== 0) return;
   let g = ghosts.get(mat);
   if (!g) {
-    // The copy and any texture of its own go with the material they were made from: a body that is thrown away frees
+    // The copy and its own texture wrappers go with the material they were made from: a body that is thrown away frees
     // only what it was built with (OwnedAssets), and left them in the scene.
     const copies = new OwnedAssets(mat.getScene());
     g = copies.track(() => mat.clone(`${mat.name}_ghost`)) ?? undefined;
     if (!g) return;
-    if (g instanceof PBRMaterial && mat instanceof PBRMaterial) sharePictures(g, mat);
+    // A gun's drawn reflection (Low: weaponFinish.ts) is the scene's one for all guns: a copy of it is blank and never gets
+    // ready, and nothing was drawn at all. (Its other pictures stay copies: a body's own may be changed for sharper ones.)
+    if (g instanceof PBRMaterial && mat instanceof PBRMaterial && g.reflectionTexture !== mat.reflectionTexture) {
+      const blank = g.reflectionTexture;
+      g.reflectionTexture = mat.reflectionTexture;
+      blank?.dispose();
+    }
     mat.onDisposeObservable.addOnce(() => copies.dispose());
     (g as Material & { transparencyMode?: number | null }).transparencyMode = 2;
     ghosts.set(mat, g);
