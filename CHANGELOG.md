@@ -31,6 +31,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
 - Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
+- Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.
@@ -65,6 +66,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
 - Big fights stutter less: several blasts at once, a match's first fire and the first pistol each character holds no longer pile up in one picture.
 - Fixed: a large scorch or pool on busy ground could lack pieces.
+- A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - Fixed: a short hitch in big fights each time hot air began or stopped shimmering over a fire, a blast or an exhaust.
 - Settings, Advanced: performance: Compare graphics passes measures, while you stand still on High, what each part of the picture costs your graphics card.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.

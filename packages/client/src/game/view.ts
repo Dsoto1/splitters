@@ -293,7 +293,7 @@ import { waitsForBody, type RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
-import { keepSplatsOff } from './splatPlace.ts';
+import { keepSplatsOff, noMarks } from './splatPlace.ts';
 import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
@@ -7074,7 +7074,7 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        p = { node: noMarks(this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
         const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
@@ -7501,7 +7501,7 @@ export class GameView {
 
   private plainBlast(): Mesh {
     if (this.plainBall && !this.plainBall.isDisposed()) return this.plainBall;
-    const ball = CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene);
+    const ball = noMarks(CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene));
     ball.material = glow(this.scene, 'boomMat', '#ffb347', 1);
     ball.isPickable = false;
     ball.setEnabled(false);
@@ -7670,7 +7670,7 @@ export class GameView {
   private debrisChunk(color: string, size: number): BatchPiece {
     let batch = this.debrisBatch;
     if (!batch || batch.mesh.isDisposed()) {
-      const base = CreateBox('debris', { size: 1 }, this.scene);
+      const base = noMarks(CreateBox('debris', { size: 1 }, this.scene));
       base.material = solid(this.scene, 'debrisMat', '#ffffff');
       this.debrisBatch = batch = new ThinBatch(base, false, true);
     }
@@ -7851,7 +7851,7 @@ export class GameView {
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
-        node = createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint);
+        node = noMarks(createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint));
         this.mountNodes.set(m.index, node);
       }
       const now = performance.now();
