@@ -12,11 +12,13 @@ made only on a commit that passed CI on a check branch.
 - Gravity Inverters come one at a time: one carried, one set per player, two per team and four in a match. If yours can't be set, you keep it and read why.
 - Chaos deals the Gravity Inverter half as often: one grenade in eight, at spawn and from pickups.
 - Coming down from a Gravity Inverter costs up to 5 health by how far you drop (nothing on water, a pad, a ladder or under a parachute), and a second one can't lift you again straight away.
+- A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
 - A chapel and an indoor pool sound like one: a shot rings on for three seconds under a stone vault, and slaps bright between a pool hall's tiles.
 - Fixed: a match played after a visit to MapMaker no longer keeps MapMaker's own page behind it, which made each change on the match's screen dearer.
+- Trees, bushes and grass take the sun and the sky as the ground they stand on does, on every graphics setting; before, they stood nearly black in the shade.
 - Bots aboard a Gunship, Armored Rover, Troop Truck, Hauler or Gun Jeep see the players round them and fire, and bots on the ground see who drives one: the vehicle's own hull used to hide each from the other.
 - A bot no longer crouches in wait for a player it is looking at.
 - Under water you see and hear your air: a meter only while you are down, the world muffled, bubbles and a throat that strains more as it runs low, a gasp when you come up late. Air comes back over a few seconds, not in one gulp.

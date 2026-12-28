@@ -6988,6 +6988,20 @@ export class GameView {
     if (node) this.setPropShown(node, false);
   }
 
+  /** Gravity Inverters lying armed, and those within the first camera's view (a recording's figures: perfRecorder.ts). */
+  invertersLying(): { armed: number; inView: number } {
+    const { visual, mine } = THROWABLE_DEFS.inverter.projectile;
+    const planes = this.scene.frustumPlanes;
+    let armed = 0;
+    let inView = 0;
+    for (const p of this.projectiles.values()) {
+      if (PROJECTILE_VISUALS[p.look] !== visual || performance.now() - (p.movedAt ?? p.born) < mine!.armSeconds * 1000) continue;
+      armed++;
+      if (planes?.length && p.node.getChildMeshes().some((m) => m.isInFrustum(planes))) inView++;
+    }
+    return { armed, inView };
+  }
+
   /**
    * `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). (Split screen: a further
    * player's leaves the gun in their own hands too; in third person their character's, as anyone's.)
