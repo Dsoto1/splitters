@@ -833,12 +833,20 @@ export function newScenarioEntities(key: ScenarioPaletteKey, position: [number, 
     return [b, cart, { ...mover([b.id], [[0, 0, 0], [ex, 0, ez]], { speed: 3, wait: 2 }), props: [cart.id] }];
   }
   if (key === 'mover:train') {
-    // A locomotive and two flatbed wagons on hidden chassis blocks, running 60 m along the facing and back.
-    // The locomotive model's chimney end is its -Z, so it is turned to lead.
-    const loco = prop('prop.locomotive_red', 0, Math.PI);
-    const cars = [prop('prop.flatbed_wagon', -7.4), prop('prop.flatbed_wagon', -14.9)];
-    const dark = '#2e2c2a';
-    const blocks = [hull([2.0, 2.0, 3.6], 1.5, 0.6, 'core.pbr_steel', dark), hull([2.9, 3.1, 2.8], -1.8, 0.6, 'core.pbr_steel', dark), ...cars.map((c, i) => hull([2.7, 0.35, 6.6], -7.4 - 7.5 * i, 0.55, 'core.pbr_weathered_planks', null))];
+    // A steam locomotive and two flat wagons running 60 m along the facing and back. The models are drawn only: blocks
+    // inside them are what one bumps into, stands on and is hit by (they follow the pieces' own shape: content/kitprops/train.json).
+    const loco = prop('kit.train.locomotive', 0, Math.PI); // (its front is its -Z)
+    const cars = [prop('kit.train.flatcar', -7.4), prop('kit.train.flatcar', -14.9)];
+    const iron = (size: [number, number, number], d: number, y0: number) => hull(size, d, y0, 'core.pbr_steel', '#2e2c2a');
+    const blocks = [
+      iron([1.28, 0.64, 5.5], 0, 0.43), // the frame between the wheels
+      iron([2.86, 0.1, 5.9], -0.2, 1.085), // the footplate
+      iron([1.28, 0.62, 3.4], 0.99, 1.75), // the boiler, two boxes in one round
+      iron([0.62, 1.28, 3.4], 0.99, 1.42),
+      iron([2.8, 2.24, 1.86], -1.67, 1.19), // the cab
+      iron([2.4, 0.5, 0.58], -2.85, 1.19), // the bunker
+      ...cars.map((_, i) => hull([2.54, 0.27, 6.4], -7.4 - 7.5 * i, 0.9, 'core.pbr_weathered_planks', '#6a4f36')), // the decks, 1.17 m up
+    ];
     const [ex, ez] = along(60);
     return [...blocks, loco, ...cars, { ...mover(blocks.map((b) => b.id), [[0, 0, 0], [ex, 0, ez]], { speed: 8, wait: 6 }), props: [loco.id, ...cars.map((c) => c.id)] }];
   }

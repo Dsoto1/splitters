@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { NodeIO } from '@gltf-transform/core';
+import { KHRMeshQuantization } from '@gltf-transform/extensions';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -49,18 +51,27 @@ describe('weapon models', () => {
     }
   });
 
-  it('the Medkit and the Medi-Beam have held copies, and the file they share with the small health pickup is unchanged', () => {
+  it('the Medkit and the Medi-Beam have held copies, and the model they share with the small health pickup is unchanged', async () => {
     // QUEUE "Sharper guns in your hands": the last two handhelds without held tiers. Their world copy is also the
     // small health pickup, which stays exactly as built on 2026-11-27 (guns.json `plainWorld`; lane A kept the
-    // walk-over pickups as they were, owner 2026-12-13). A rebuild that changes it fails here.
+    // walk-over pickups as they were, owner 2026-12-13): its vertices, triangles and pictures are that build's, to the
+    // byte. A rebuild that changes them fails here. (Since 2026-12-28 the file has a lighter model for far off beside it.)
     for (const id of ['core.medkit', 'core.medi_beam']) {
       const w = CORE_WEAPONS[id]!;
       expect(w.view.model, id).toBe('guns/medkit.glb');
       expect(w.view.held, id).toEqual({ medium: 'guns/medkit.medium.glb', high: 'guns/medkit.high.glb' });
     }
-    const sha = createHash('sha256').update(readFileSync(join(PUBLIC, 'guns/medkit.glb'))).digest('hex');
-    expect(sha).toBe('d8a07f2c9f1174a2f390bb5f90da0a49559da597bcb869bc8f41448a558af67f');
-    expect(locked.get('models/guns/medkit.glb')).toMatchObject({ bytes: 581572, triangles: 7400, sha256: 'd8a07f2c9f1174a2' });
+    const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).read(join(PUBLIC, 'guns/medkit.glb'));
+    const [full, far] = [false, true].map((lod) => doc.getRoot().listNodes().filter((n) => n.getMesh() && !!n.getExtras().lod === lod));
+    expect([full!.length, far!.length]).toEqual([1, 1]);
+    const hash = createHash('sha256');
+    const add = (a: { buffer: ArrayBufferLike; byteOffset: number; byteLength: number }) => hash.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+    const [prim] = full![0]!.getMesh()!.listPrimitives();
+    for (const sem of prim!.listSemantics().sort()) add(prim!.getAttribute(sem)!.getArray()!);
+    add(prim!.getIndices()!.getArray()!);
+    for (const t of doc.getRoot().listTextures().sort((a, b) => a.getName().localeCompare(b.getName()) || a.getImage()!.byteLength - b.getImage()!.byteLength)) add(t.getImage()!);
+    expect(hash.digest('hex').slice(0, 16)).toBe('3d6a447ca0a79193');
+    expect(locked.get('models/guns/medkit.glb')).toMatchObject({ triangles: 7400 });
   });
 
   it('every throwable has a model, or is one of the few still drawn in code', () => {

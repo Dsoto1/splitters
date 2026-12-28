@@ -74,7 +74,9 @@ export function gravestonesMesh(seed, size, g, look, level) {
   const t = g.thick / 2;
   const r = rng(seed);
   const old = weathering(seed, look, level);
-  if (level === 0) m.boxes = g.stones.flatMap(({ x, w, h }) => [[x - w / 2 - out, 0, -D, x + w / 2 + out, bh, D], [x - w / 2, bh, -t, x + w / 2, bh + (h - bh) * 0.62, t], [x - w * 0.36, bh + (h - bh) * 0.62, -t, x + w * 0.36, h - 0.03, t]]);
+  // (Three centimetres more for the stones that lean, whichever way a look leans them.)
+  const lean = 0.03;
+  if (level === 0) m.boxes = g.stones.flatMap(({ x, w, h }) => [[x - w / 2 - out, 0, -D, x + w / 2 + out, bh, D], [x - w / 2 - lean, bh, -t - lean, x + w / 2 + lean, bh + (h - bh) * 0.62, t + lean], [x - w * 0.42 - lean, bh + (h - bh) * 0.62, -t - lean, x + w * 0.42 + lean, h, t + lean]]);
   g.stones.forEach(({ x, w, h }, i) => {
     const shape = look.shapes[i % look.shapes.length];
     const weather = old(hex(look.tones[i % look.tones.length]), r.range(0, 40));
@@ -149,7 +151,7 @@ function crossOn(m, P, h, w, d, colour) {
  * shaft and its pointed tip. Settings `g`: `steps` ([[half its width, its top], …]), `block` ([half its width, its top]),
  * `cap` ([half its width, its top]), `shaft` ([half its width at the foot, under the tip, how high the tip begins]).
  * `look`: `tone`, `lean` (degrees to the side, everything over the steps), `lichen`, `patches`. Collides as one box a step,
- * the block, its cap and two boxes up the shaft.
+ * the block, its cap, two boxes up the shaft and its tip.
  */
 export function obeliskMesh(seed, size, g, look, level) {
   const m = new Mesh();
@@ -159,7 +161,8 @@ export function obeliskMesh(seed, size, g, look, level) {
   if (level === 0) {
     const box = (w, a, b) => [-w, a, -w, w, b, w];
     const mid = ct + (st - ct) * 0.5;
-    m.boxes = [...g.steps.map(([w, top], k) => box(w, k ? g.steps[k - 1][1] : 0, top)), box(bw, foot, bt), box(cw, bt, ct), box(half(ct + (mid - ct) / 2), ct, mid), box(half(mid + (st - mid) / 2), mid, st)];
+    // (Each as wide as the stone at its foot, and a little more the higher it stands: the most any look leans.)
+    m.boxes = [...g.steps.map(([w, top], k) => box(w, k ? g.steps[k - 1][1] : 0, top)), box(bw + 0.015, foot, bt), box(cw + 0.018, bt, ct), box(half(ct) + 0.022, ct, mid), box(half(mid) + 0.032, mid, st), box(half(st) + 0.045, st, size[1])];
   }
   const colour = weathering(seed, look, level)(hex(look.tone), rng(seed).range(0, 40));
   const lean = ((look.lean ?? 0) * Math.PI) / 180;
