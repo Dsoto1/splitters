@@ -23,10 +23,10 @@ import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { hangsThere, supportBoxes } from '../map/settle.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { terrainHeightAt } from '../map/terrain.ts';
 import { PLAYER } from '../sim/constants.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, shiftBuilding, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingEdge, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, rulesAgeOf, sortRecord, stairBays, stairwells, type GridEdge, type RulesAge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
+import { inTheEarth } from './groundFloor.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName, placementCells } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
@@ -150,8 +150,8 @@ function mirroredRefusal(doc: MapDocument, bays: readonly (readonly [number, num
  * inside it) changes the structure, so every copy.
  */
 export function isStructureCopy(doc: MapDocument, b: PlacedBuilding): boolean {
-  // (v68) A drawn building's plinth lifts it by just that much: still the map's own building, not a placed copy.
-  const lifted = (b.placement.lift ?? 0) !== (b.placement.z === 0 ? (b.def.building.plinth ?? 0) : 0);
+  // (v68) A drawn building's plinth lifts it by just that much, on whatever level: still the map's own building, not a placed copy.
+  const lifted = (b.placement.lift ?? 0) !== (b.def.building.plinth ?? 0);
   if (b.placement.seat || lifted || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
   return (doc.setPieces ?? []).some((p) => p.piece === b.def.id && p.id !== b.placement.id);
 }
@@ -199,7 +199,7 @@ export const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set i
  * move to it. `held`: its copies as the edit leaves them, in the map's order (default: as they are). `roofs`: those of
  * buildings merged into it (roofsKept).
  */
-function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[], roofs: readonly DressedRoofs[] = []): Result {
+export function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[], roofs: readonly DressedRoofs[] = []): Result {
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
@@ -486,19 +486,27 @@ export function mapThingsRaised(doc: MapDocument, risen: readonly { b: PlacedBui
 const withThings = <R extends { command: EditCommand }>(r: R | { error: string }, things: EditCommand | null): R | { error: string } => ('error' in r || !things ? r : { ...r, command: { kind: 'batch', commands: [r.command, things] } });
 
 /**
- * Whether a building's ground storey is a room in the earth: a house drawn from Level −1 up, whose basement is its first
- * storey. Not one on a pad of its own (Fit, Cut), nor one with a bay in the open, on lower ground or half in a slope.
+ * Whether a building's ground storey is a cellar: a house drawn from Level −1 up, whose basement is its first storey.
  * (The Structure Designer counts from its Ground, and refuses it itself: structureDesign.ts designRefusal.)
  */
 function drawnFromBelow(doc: MapDocument, b: PlacedBuilding): boolean {
-  const { placement: p, def } = b;
-  const bays = def.building.storeys.find((s) => s.z === 0)?.bays;
-  if (!doc.terrain || !bays?.length || p.ground === 'fit' || p.ground === 'cut' || doc.metadata.id === DESIGN_MAP) return false;
-  const ground = structureDatum(p) - (def.building.plinth ?? 0);
-  return bays.every((k) => {
-    const [X, Y] = bayOnMap(b, ...parseBay(k));
-    return (terrainHeightAt(doc.terrain!, X * BAY - BAY / 2, Y * BAY - BAY / 2) ?? ground) > ground + STOREY / 2;
-  });
+  const st = b.def.building.storeys.find((s) => s.z === 0);
+  return !!st && doc.metadata.id !== DESIGN_MAP && inTheEarth(doc.terrain, b.placement, b.def, st);
+}
+
+/**
+ * A building of the map's own that stands on a hill, counted from there: the command that writes it so, null where there
+ * is nothing to do. Drawn on an upper level it counts its storeys from Ground (placeOrJoin), and has no ground storey
+ * for a plinth's base and steps to go under. Where the level under its lowest floor lies in the earth, that floor is
+ * its ground floor: the same building in the same place, without the posts that ran down inside the hill.
+ */
+function countFromHill(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary): Result | null {
+  const low = b.def.building.storeys.filter((s) => s.bays.length).sort((s, t) => s.z - t.z)[0];
+  if (!low || low.z <= 0 || isStructureCopy(doc, b) || !inTheEarth(doc.terrain, b.placement, b.def, { ...low, z: low.z - 1 })) return null;
+  const own = withCopyPaint(doc, b.def, library);
+  const building = shiftBuilding(madeAnew(b.def, own.building), 0, 0, -low.z);
+  const placement = { ...own.copies.find((p) => p.id === b.placement.id)!, z: b.placement.z + low.z };
+  return writeBuilding(doc, { placement, def: { ...b.def, ...buildingDefinition(b.def.id, b.def.displayName, building) } }, building, library, [placement]);
 }
 
 /**
@@ -516,6 +524,8 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   if (to !== 0 && !(PLINTH_HEIGHTS as readonly number[]).includes(to)) return { error: `A plinth is ${PLINTH_HEIGHTS.join(', ')} m` };
   if (to === was) return { error: to ? 'Its plinth is that high already' : 'It has no plinth' };
   if (to && (b.def.building.storeys.some((s) => s.z < 0 && s.bays.length) || drawnFromBelow(doc, b))) return { error: 'A building with a basement can’t stand on a plinth' };
+  const onHill = to ? countFromHill(doc, b, library) : null;
+  if (onHill) return chain(doc, onHill, (after) => plinthCommand(after, placementId, plinth, library));
   const { plinth: _old, ...rest } = b.def.building;
   void _old;
   if (rest.things) rest.things = rest.things.map((t) => (onGroundOutside(rest, t.position) ? { ...t, position: [t.position[0], Math.round((t.position[1] + was - to) * 1e6) / 1e6, t.position[2]] } : t));
@@ -667,10 +677,10 @@ function chain(doc: MapDocument, first: Result, next: (after: MapDocument) => Re
   return { command: { kind: 'batch', commands: [first.command, r.command] }, placement: r.placement };
 }
 
-const cloneBuilding = (b: BuildingData): BuildingData => structuredClone(b);
+export const cloneBuilding = (b: BuildingData): BuildingData => structuredClone(b);
 
 /** The building's storey at frame level z, made if it has none. */
-function storeyFor(b: BuildingData, z: number): BuildingStorey {
+export function storeyFor(b: BuildingData, z: number): BuildingStorey {
   let st = b.storeys.find((s) => s.z === z);
   if (!st) {
     st = { z, bays: [] };
@@ -1202,6 +1212,16 @@ export const madeAnew = (def: PlacedBuilding['def'], building: BuildingData = de
  * map before this step, which the numbers of paint its copies hold count in (default: as on `doc`).
  */
 export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: readonly PlacedBuilding[], library: SetPieceLibrary = builtInSetPieces(), overlapped: ReadonlySet<string> = new Set(), clearCeiling = false, stood: Pick<MapDocument, 'setPieces'> = doc): Result {
+  // (Onto another's plinth it goes with its ground floor: one on a hill is counted from there first.)
+  if (!target.def.building.plinth && sources.some((s) => s.def.building.plinth)) {
+    const onHill = countFromHill(doc, target, library);
+    if (onHill)
+      return chain(doc, onHill, (after) => {
+        const now = buildingsOn(after, library).find((b) => b.placement.id === target.placement.id)!;
+        const then = stood === doc ? after : { setPieces: stood.setPieces?.map((p) => (p.id === now.placement.id ? now.placement : p)) };
+        return mergeCommand(after, now, sources, library, overlapped, clearCeiling, then);
+      });
+  }
   const T = target.placement;
   interface Work {
     bays: Set<string>;
@@ -1447,7 +1467,7 @@ export function ownEdge(doc: MapDocument, e: MapEdge, level: number, library: Se
 const edgeBays = ({ bay: [x, y], side }: MapEdge): [number, number][] => [[x, y], [x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]]];
 
 /** The building an edge is on (one of its two bays is the building's on that level), and the edge in its frame. */
-function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
+export function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
   const [dx, dy] = SIDE_DIRS[e.side];
   for (const [x, y, s] of [
     [e.bay[0], e.bay[1], e.side],
@@ -1457,6 +1477,17 @@ function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLi
     if (hit) return { b: hit.b, st: hit.storey, bay: hit.bay, side: sideToFrame(hit.b.placement, s) };
   }
   return null;
+}
+
+/** A storey's edges without the opening on a bay corner that stands on `g` as its other half: both halves are its wall then. Until 2026-12-27 what was put on that half didn't show, and stayed stored under the opening. */
+function wideOpeningOut(st: BuildingStorey, bays: ReadonlySet<string>, g: GridEdge): Record<string, BuildingEdge> {
+  const edges = { ...(st.edges ?? {}) };
+  const wide = openingEdge(st, bays, g);
+  if (wide === g) return edges;
+  const key = canonicalEdgeKey(bays, wide)!;
+  if (isOutline(bays, wide)) delete edges[key];
+  else edges[key] = 'wall';
+  return edges;
 }
 
 /**
@@ -1485,7 +1516,7 @@ export function wallCommand(doc: MapDocument, edges: readonly MapEdge[], level: 
     const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
     const key = canonicalEdgeKey(set, g)!;
     const outline = isOutline(set, g);
-    const edgesNow = { ...(st.edges ?? {}) };
+    const edgesNow = wideOpeningOut(st, set, g);
     if (style === 'wall') {
       if (outline) delete edgesNow[key];
       else edgesNow[key] = 'wall';
@@ -1567,7 +1598,7 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
   }
   const key = canonicalEdgeKey(set, g);
   if (!key) return { error: 'Openings go in a building’s walls' };
-  const edges = { ...(st.edges ?? {}) };
+  const edges = wideOpeningOut(st, set, g);
   // (v66) A doorway made a doorway again keeps the door set on its card (its kind, lock, how it opens).
   const kept = DOORWAY_EDGES.has(style) ? edgeDoorOf(edges[key]) : undefined;
   edges[key] = edgeChoice(style, corner, kept);
@@ -2064,13 +2095,20 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
     const building = cloneBuilding(hit.b.def.building);
     const st = storeyFor(building, hit.st.z);
     const set = new Set(st.bays);
-    const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+    const at = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+    // (An opening on a bay corner goes by either half.)
+    const g = openingEdge(st, set, at);
     const key = canonicalEdgeKey(set, g)!;
     const now = st.edges?.[key];
     const edges = { ...(st.edges ?? {}) };
-    // An opening goes back to wall; a wall: inner taken out, outer left open.
-    if (now !== undefined && now !== 'wall' && now !== 'open') delete edges[key];
-    else if (isOutline(set, g)) {
+    const half = canonicalEdgeKey(set, at)!;
+    if (half !== key && edges[half] !== 'wall') delete edges[half];
+    // An opening goes back to wall (inside a building that is a stored choice: there is no wall by itself); a wall: inner
+    // taken out, outer left open.
+    if (now !== undefined && now !== 'wall' && now !== 'open') {
+      if (isOutline(set, g)) delete edges[key];
+      else edges[key] = 'wall';
+    } else if (isOutline(set, g)) {
       if (now === 'open') return { error: 'This side is open already' };
       edges[key] = 'open';
     } else if (now === 'wall') delete edges[key];
@@ -2759,18 +2797,12 @@ export function wallAt(doc: MapDocument, e: MapEdge, level: number, library: Set
   const set = new Set(hit.st.bays);
   const p = hit.b.placement;
   let g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
-  let here = edgeAt(hit.st, set, g);
   let span: GridEdge | null = null;
   // The far half of a corner opening: its choice is stored on the edge before it along.
-  if (!here.stored || here.style === 'wall') {
-    const prev = prevAlong(g);
-    const there = edgeAt(hit.st, set, prev);
-    if (there.corner && there.style !== 'none' && there.style !== 'wall') {
-      span = g;
-      g = prev;
-      here = there;
-    }
-  } else if (here.corner) span = nextAlong(g);
+  const from = openingEdge(hit.st, set, g);
+  if (from !== g) [span, g] = [g, from];
+  const here = edgeAt(hit.st, set, g);
+  if (!span && here.corner) span = nextAlong(g);
   const frameEdge = (x: GridEdge): MapEdge => {
     // A grid edge's first bay (its S or W bay) and side: N for an edge along x, E for one along z.
     const [a] = gridEdgeBays(x);

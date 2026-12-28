@@ -7,7 +7,7 @@ import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
 import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
 import { weaponsReflectSky } from './weaponFinish.ts';
-import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
+import { probeRoom, type RoomLook, type RoomShape } from '../audio/roomEcho.ts';
 import '@babylonjs/core/Culling/ray';
 import type { PerfCounter } from '@babylonjs/core/Misc/perfCounter';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
@@ -29,7 +29,7 @@ import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { createMountNode, mountGun, mountMuzzle, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
 import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
-import { createViewCamera, poseCamera } from './cameraPose.ts';
+import { createPictureCamera, createViewCamera, poseCamera } from './cameraPose.ts';
 import { canopyHarness, createCanopy, placeCanopy, releaseCanopy, type CanopyHarness } from './canopyVisuals.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { MIX_SIZE, MIX_SIZE_HIGH } from '../outsideGround.ts';
@@ -194,7 +194,7 @@ import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
-import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
+import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 import { pathLifts } from '../pathLift.ts';
 
@@ -219,6 +219,7 @@ import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline,
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { setCreatureGlow } from '../content/creatureGlow.ts';
+import { nightSky, setLampPanes } from '../content/lampPanes.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
 import { HEAL_FX_SECONDS, STATUS_FX_RANGE, StatusFx, plainStatus } from './statusFx.ts';
 import { POWERUP_AURA, powerupAuraKey } from './powerupAura.ts';
@@ -2283,9 +2284,7 @@ export class GameView {
 
   /** A free camera made the active one, for map screenshots (tools/content/capture-map-shots.mjs). */
   photoCamera(): FreeCamera {
-    const cam = new FreeCamera('photo', this.camera.globalPosition.clone(), this.scene);
-    cam.minZ = NEAR;
-    cam.maxZ = 2000;
+    const cam = createPictureCamera('photo', this.camera, this.scene);
     // The view model's overlay camera (and any pipeline) render through activeCameras when set.
     this.scene.activeCameras = [cam];
     this.scene.activeCamera = cam;
@@ -2355,6 +2354,7 @@ export class GameView {
     this.city.setMap(doc);
     this.liquids = mapLiquids(doc.entities, doc.terrain, doc.paths);
     this.surfaces = surfaceMap(doc);
+    this.roomLook = roomLook(this.surfaces, this.liquids);
     this.physics?.free();
     // A new map: the last one's splats go with it.
     this.fires.clear();
@@ -2495,11 +2495,14 @@ export class GameView {
         border?.setNightGlow(k);
         this.scenario.setDayLamps(k);
         this.glowLights.setNight(k);
+        setLampPanes(this.scene, k);
       },
       calm: () => reduceFlashing(),
     };
     this.cycleDoc = doc;
+    // (A sky that stands still: the street lamps' glass is lit under a night or dusk one, as the backdrop's windows are.)
     if (cycle) this.dayCycle = new DayCycleView(this.cycleParts, cycle.start, cycle.minutes, doc);
+    else setLampPanes(this.scene, nightSky(this.weatherSky) ? 1 : 0);
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
     // The match's own guns (its spawn guns, the weapon set's, what its pickups hold and may roll) load with it
     // (session.prepareMatch), so first switches and pickups don't hitch; any other one loads when first seen. This
@@ -3571,7 +3574,7 @@ export class GameView {
   landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; def?: WeaponDefinition }): HoleRef | null {
     const look = o.def?.view.impact;
     if (look) {
-      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim });
+      this.projectileLand({ look, from: o.eye, to: o.to, victim: o.victim, ...(o.zone === SHIELD_ZONE ? { shield: true } : {}) });
       return null;
     }
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
@@ -3596,13 +3599,7 @@ export class GameView {
       }
     }
     if (o.victim !== null && o.zone === SHIELD_ZONE) {
-      // On a shield's face (docs/GUNPLAY_SPEC.md "Shields that block"): its material's strike, no blood (a cowhide
-      // shield's as wood's, the rest metal's). Calm under Reduce flashing as any surface's.
-      const calm = reduceFlashing();
-      const code = this.avatars.get(o.victim)?.shieldCode;
-      const style = impactStyle(code && weaponByCode(code)?.id === 'core.zulu_shield' ? 'wood' : 'metal');
-      this.impacts.wallImpact(o.to, { x: -dir.x, y: -dir.y, z: -dir.z }, Math.min(1.2, 0.6 + o.strength * 0.3), { ...style, hole: false, calm });
-      if (!calm || style.sparks === 0) this.accent(style.accent, o.to, { x: -dir.x, y: -dir.y, z: -dir.z });
+      this.shieldStrike(o.victim, o.to, dir, o.strength);
       return null;
     }
     if (o.victim !== null) {
@@ -3651,12 +3648,25 @@ export class GameView {
   }
 
   /**
+   * A hit on a shield's face (docs/GUNPLAY_SPEC.md "Shields that block"), or on spawn protection (hitLook.ts): its
+   * material's strike, no blood (a cowhide shield's as wood's, the rest metal's). Calm under Reduce flashing as any surface's.
+   */
+  private shieldStrike(victim: number, at: Vec3, dir: Vec3, strength: number): void {
+    const calm = reduceFlashing();
+    const code = this.avatars.get(victim)?.shieldCode;
+    const style = impactStyle(code && weaponByCode(code)?.id === 'core.zulu_shield' ? 'wood' : 'metal');
+    const back = { x: -dir.x, y: -dir.y, z: -dir.z };
+    this.impacts.wallImpact(at, back, Math.min(1.2, 0.6 + strength * 0.3), { ...style, hole: false, calm });
+    if (!calm || style.sparks === 0) this.accent(style.accent, at, back);
+  }
+
+  /**
    * A projectile with no blast of its own landed (protocol `land`; projectileLand.ts has each look's style): the Blaster
    * X-42's energy splash and scorch, a nail's or arrow's mark as a round of its weight, a slime's splat; on a body its
-   * blood and hit puff. Calm under Reduce flashing (an unlit, dimmer, slower puff, fewer sparks). Returns what it drew
+   * blood (`shield`: a strike instead) and hit puff. Calm under Reduce flashing (an unlit, dimmer, slower puff, fewer sparks). Returns what it drew
    * (tests and the flicker check): 'surface', 'body' or null.
    */
-  projectileLand(o: { look: ProjectileVisual | undefined; from: Vec3; to: Vec3; victim: number | null; bounce?: boolean }): 'surface' | 'body' | null {
+  projectileLand(o: { look: ProjectileVisual | undefined; from: Vec3; to: Vec3; victim: number | null; bounce?: boolean; shield?: boolean }): 'surface' | 'body' | null {
     const style = landStyle(o.look, reduceFlashing());
     if (!style) return null;
     this.landsDrawn++;
@@ -3664,7 +3674,10 @@ export class GameView {
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
     if (o.victim !== null) {
-      if (style.body.blood > 0) this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
+      if (style.body.blood > 0) {
+        if (o.shield) this.shieldStrike(o.victim, o.to, dir, style.body.blood);
+        else this.blood.hit(o.to, dir, style.body.blood, this.bloodKind(o.victim));
+      }
       const g = style.body.glow;
       if (g) this.impacts.puff(o.to, g.hex, g.size, g.life, g.rise, g.glow);
       return 'body';
@@ -3703,7 +3716,7 @@ export class GameView {
    */
   roomShape(at: Vec3): RoomShape | null {
     const w = this.physics;
-    return w ? probeRoom((from, dir, max) => w.raycast(from, dir, max), at) : null;
+    return w ? probeRoom((from, dir, max) => w.raycast(from, dir, max), at, this.roomLook) : null;
   }
 
   /** The surface type a round from `from` landing at `to` struck in the level (null: nothing there, or a body). */
@@ -4139,6 +4152,8 @@ export class GameView {
 
 
   private liquids: LiquidBox[] = [];
+  /** What the map's rooms are made of (their echo: roomShape). */
+  private roomLook: RoomLook | null = null;
 
   /** Place the view. `roll` is only ever set riding a vehicle (its gentle lean); on foot the view is always level. */
   /** How much nearer the seat in use draws things than its player's own field of view would (split screen's wide views: viewsProbe.ts viewZoom). */
@@ -6904,6 +6919,20 @@ export class GameView {
   breakProp(index: number): void {
     const node = this.props.get(index);
     if (node) this.setPropShown(node, false);
+  }
+
+  /** Gravity Inverters lying armed, and those within the first camera's view (a recording's figures: perfRecorder.ts). */
+  invertersLying(): { armed: number; inView: number } {
+    const { visual, mine } = THROWABLE_DEFS.inverter.projectile;
+    const planes = this.scene.frustumPlanes;
+    let armed = 0;
+    let inView = 0;
+    for (const p of this.projectiles.values()) {
+      if (PROJECTILE_VISUALS[p.look] !== visual || performance.now() - (p.movedAt ?? p.born) < mine!.armSeconds * 1000) continue;
+      armed++;
+      if (planes?.length && p.node.getChildMeshes().some((m) => m.isInFrustum(planes))) inView++;
+    }
+    return { armed, inView };
   }
 
   /**

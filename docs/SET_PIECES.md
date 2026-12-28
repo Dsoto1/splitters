@@ -90,7 +90,10 @@ the palette on 2026-12-23 until we have a train of our own: its locomotive and
 wagons are Kenney's. Trains on maps run as before.) Stand on a carried
 block to ride. Movers set to **4 m/s or more** run over whoever their blocks
 sweep into (`Movers.strike`, the "was run over" kill), so stay off the line
-or ride on top. Doors take a look (*Blast*, *Saloon*, *Vault*); **Alarm Light**,
+or ride on top. A mover going up or down is a lift and runs over nobody,
+however fast. Whoever jumps inside a car (a floor under them, a roof over
+them: a lift's cab, a tram) goes with it, so the jump is as on the ground
+(`Movers.carry`). Doors take a look (*Blast*, *Saloon*, *Vault*); **Alarm Light**,
 **Destructible Barrier** and **Breakable Planks** are presets of lights and
 blocks.
 

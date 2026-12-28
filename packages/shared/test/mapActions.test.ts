@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
@@ -220,6 +220,23 @@ describe('MapActions', () => {
     expect(() => m.step({ op: 'raise' })).toThrow('the step needs `points`');
   });
 
+  it('changes the Ground theme as Map settings does: the unpainted ground follows, or keeps its look as paint', () => {
+    const m = onGround();
+    m.step({ op: 'groundpaint', ground: 'core.pbr_forest', points: [[0, 0]], radius: 4 });
+    const grounds = () => m.doc.terrain!.materials.map((_, i) => cellGround(m.doc.terrain!, i));
+    const before = grounds();
+    expect(m.step({ op: 'groundtheme', value: 'ground.lawn' })).toBe('Ground theme ground.lawn');
+    expect(grounds()).toEqual(before.map((g) => (g === 'core.pbr_grass' ? 'core.mown_lawn' : g)));
+    const lawn = grounds();
+    m.step({ op: 'groundtheme', value: 'ground.desert', keep: true });
+    expect([m.doc.terrain!.groundTheme, grounds()]).toEqual(['ground.desert', lawn]);
+    expect(m.history.slice(-2)).toEqual(['Change Ground theme', 'Change Ground theme']);
+    expect(() => m.step({ op: 'groundtheme', value: 'ground.golf' })).toThrow('no Ground theme "ground.golf" (ground.meadow, ');
+    const bare = new MapActions(blank());
+    bare.doc.terrain = null;
+    expect(() => bare.step({ op: 'groundtheme', value: 'ground.lawn' })).toThrow('the map has no terrain');
+  });
+
   it('finds a set piece by its piece and anchor cell, a thing by its model near a point', () => {
     const m = new MapActions(blank());
     const id = m.placeSetPiece('setpiece.chapel_aisle', 3, 4, 0);
@@ -357,6 +374,30 @@ describe('MapActions', () => {
       expect(two.doc.setPieceDefs!.find((d) => d.id === find.piece)).toBe(was);
       expect(two.doc.setPieceDefs!.find((d) => d.displayName === `${name} 2`)!.building!.style).toBe('gothic');
       expect(() => two.step({ op: 'unique', find: { model: 'prop.none', near: [0, 0] } })).toThrow();
+    });
+
+    it('`repeat` makes a wall’s opening again along it, and copies what is named one way: as many as fit, and what is in the way', () => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [22, 21, 27, 22] });
+      m.step({ op: 'opening', edge: [22, 21, 'S'], style: 'window' });
+      m.step({ op: 'opening', edge: [24, 21, 'S'], style: 'door' });
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toBe('4 more, 1 kept');
+      expect(m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'opposite' })).toBe('5 more');
+      expect(Object.values(m.doc.setPieceDefs![0]!.building!.storeys[0]!.edges!).filter((e) => e === 'window')).toHaveLength(10);
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'every' })).toThrow("Can't repeat: no bay of this wall is free for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'above' })).toThrow("Can't repeat: no storey above has plain wall for it");
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'], how: 'below' })).toThrow('repeat has no "below" (every, second, opposite, above)');
+      expect(() => m.step({ op: 'repeat', edge: [22, 21, 'S'] })).toThrow('needs `how`');
+
+      const house = m.doc.setPieces![0]!;
+      expect(m.step({ op: 'repeat', id: house.id, side: 'E', times: 2 })).toBe('2 more to the east');
+      expect(m.doc.setPieces!.map((p) => [p.piece, p.x - house.x])).toEqual([0, 3, 6].map((x) => [house.piece, x]));
+      m.step({ op: 'delete', id: m.doc.setPieces![1]!.id });
+      expect(m.step({ op: 'repeat', find: { piece: house.piece, at: [house.x, house.y] }, side: 'E', times: 5 })).toMatch(/^1 more to the east, then no room: its footprint overlaps /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E', times: 1 })).toThrow(/^Can't repeat: there is no room for one more: /);
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'up', times: 1 })).toThrow('repeat goes N, E, S or W, not "up"');
+      expect(() => m.step({ op: 'repeat', id: 'nobody', side: 'E', times: 1 })).toThrow('nothing to repeat: nobody');
+      expect(() => m.step({ op: 'repeat', id: house.id, side: 'E' })).toThrow('needs `times`');
     });
 
     it('`seat` gives a piece without a tile a height too, and says why it can\'t snap one or lift one with rooms', () => {
@@ -597,6 +638,21 @@ describe('MapActions: a surface, a light, a block, a path, the hour', () => {
       expect(m.doc).toBe(doc);
       m.step({ op: 'path', kind: 'road', points: [[-50, 0], [-50, 9]] });
       expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 3, lay: true });
+    });
+
+    it('draws a path without laying it into the ground (`lay: false`, the pane\'s box unticked): the ground stays as it is', () => {
+      const m = new MapActions({ ...withPath().doc, terrain: newTerrain(128, 2) });
+      m.step({ op: 'raise', points: [[-30, 20]], radius: 8, hold: 1500 });
+      const before = m.shownGround()!;
+      const points = [[-42, 20], [-30, 20], [-18, 20]];
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points, lay: false });
+      expect(m.doc.paths!.at(-1)).toMatchObject({ uses: ['road'], style: 'dirt', width: 1.5, lay: false });
+      expect(m.history).toEqual(['Terrain raise', 'Draw path', 'Add path point', 'Lay path on top']);
+      expect(m.shownGround()!.heights).toEqual(before.heights);
+      // Laid, the same path takes the top off the mound it crosses.
+      m.step({ op: 'path', style: 'dirt', width: 1.5, points: points.map(([x, z]) => [x!, z! + 0.1]) });
+      expect(terrainHeightAt(m.shownGround()!, -30, 20)!).toBeLessThan(terrainHeightAt(before, -30, 20)! - 0.05);
+      expect(() => m.step({ op: 'path', style: 'dirt', points: [[-50, 0], [-50, 9]], lay: 'no' })).toThrow("a path's lay is true or false, not no");
     });
 
     it('draws a path to another one: its end stays where it is told, and the answer names the one it is joined to', () => {

@@ -11,15 +11,18 @@ const cut = (start, end) => {
   return runner.slice(at, runner.indexOf(end, at) + end.length);
 };
 const parts = () => new Function(`${cut('const FLASHING_PARTS = {', '\n};')} return FLASHING_PARTS;`)();
-/** run.mjs's own flow, with a scene that only notes the moments it was asked to play. */
+/** run.mjs's own flow, whose scenes only note the moments they were asked to play: every scene it names, a new one too. */
 function play(part, list) {
   const played = [];
-  const scene = async (_browser, _scene, names, { only = null } = {}) => {
+  const scene = async (...asked) => {
+    const names = asked.find(Array.isArray);
+    const { only = null } = asked.at(-1);
     if (only && !names.some((name) => only.includes(name))) return;
     played.push(...names.filter((name) => !only || only.includes(name)));
   };
   const body = `${cut('const FLASHING_PARTS = {', '\n};')}\n${cut('const flashingFlow = (part) =>', '\n};')}\n${cut('function askedMoments(', '\n}')}\nreturn flashingFlow;`;
-  const flow = new Function('flashingScene', 'couchFlickerScene', 'loadingFadeScene', 'FLASHING_DAY', 'FLASHING_FALL', 'process', body)(scene, (browser, names, o) => scene(browser, null, names, o), (browser, names, o) => scene(browser, null, names, o), {}, {}, { env: list === undefined ? {} : { E2E_FLASH_MOMENTS: list } });
+  const scenes = [...new Set([...body.matchAll(/\bawait (\w+)\(browser, /g)].map((m) => m[1]))];
+  const flow = new Function(...scenes, 'FLASHING_DAY', 'FLASHING_FALL', 'process', body)(...scenes.map(() => scene), {}, {}, { env: list === undefined ? {} : { E2E_FLASH_MOMENTS: list } });
   return flow(part)(null).then(() => played);
 }
 

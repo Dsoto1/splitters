@@ -1156,12 +1156,16 @@ changed (damage, spread, recoil, timing), nor the sim or the protocol; `game/sco
 
 - **Sway and breath** (as before, now data). Through a magnified optic the aim drifts in a slow figure of eight, and
   the drift moves the real aim: `sway` 0.0035 rad (0.2°), the same angle at every zoom. **Shift** (which sprints
-  otherwise; never while aiming) or a controller's sprint button holds your breath on a meter of its own, not on sprint
+  otherwise; never while aiming) or a controller's L3, for as long as it is down (it starts no sprint then; over the shoulder
+  it swaps the side instead), holds your breath on a meter of its own, not on sprint
   stamina: the drift shrinks to `swayHeld` 0.12 of its size for `breathSeconds` 3.5 s; run out and it grows to
   `swaySpent` 2.2 × until the meter is back to `readyAt` 0.5 (2 s; a full refill takes `recoverSeconds` 4 s, scoped
   or not). New: the drift's size **eases** between the three (`settle` 0.15 s) where it used to jump, which moved the
   aim by up to a quarter degree in one frame when the breath was taken and far more when it ran out; the meter's label
-  reads "Out of breath" in red while spent (steady, no blinking); a controller can hold breath.
+  reads "Out of breath" in red while spent (steady, no blinking) and names the player's own key. Every player at one
+  screen has the sway, the breath and the eye box, each their own (`game/scopeHold.ts`; until 2026-12-27 only the first
+  did), and looks through the real optic of the gun in their hands, by their own picks (`game/opticEye.ts`; the glass is
+  0.62 of their own view's half-height).
 - **Zoom steps** on the mouse wheel while scoped (`steps`: shares of the gun's own aimed field of view; the first is
   always 1, the zoom the gun comes up at; unchanged from before, now data): Sniper Rifle 3.95× → 8.87×, Railgun
   3.13× → 7.08×, Marksman Rifle 2.19× → 5.04× (`[1, 0.45]`). The Battle Rifle's tube has one zoom (3.5×). The
@@ -1599,14 +1603,53 @@ after a kill. In automatic fire the takes of a sound go up and down one by one, 
 the shield's ring keeps its one note: three notes over each other buzz); a hit by itself is always the first take. Each
 player on a shared screen hears their own. Tests: `packages/client/test/hitSounds.test.ts`.
 
+As built (owner, 2026-12-27): **the marks** (HIT-FEEDBACK; `game/hitMarks.ts` decides, `game/hud.ts` draws, all CSS).
+They are told apart by shape, with a dark edge for bright walls, and leave the aiming point clear.
+
+| What was hit | Its mark (Hit marker: Ticks, the default) |
+|---|---|
+| Body, a blow, a disc | four tight white diagonal ticks |
+| Head | the ticks with an amber chevron over them |
+| Armour | four blue corner brackets |
+| Armour break | the brackets part outward (0.42 s) |
+| Shield, spawn protection, Overdrive | a gold ring |
+| Kill | a larger red X that goes outward as it fades (0.38 s; a little larger and longer for kills in a row) |
+
+- **A kill never hides the next hit.** The X is an element of its own (`#killmarker`) under the hit's (`#hitmarker`): a
+  hit on somebody else shows at once while it fades. Only the killing shot's own hit is left out, whichever the match
+  tells first, the kill or the shot: marks are collected through a message and drawn at its end (`Hud.settleHits`).
+- Pellets of one shot that land later show only if they struck more than was shown. A mark fades as what it was.
+- **Every player on a shared screen has the same marks**, by the same rule and with the same setting. Until then players
+  2 to 4 had no mark for a kill, an armour break, a blow or a disc, and always the diamond, even with hit markers off.
+  The chosen crosshair is on every view too.
+- **Diamond** keeps its shapes; **Off** hides all of it; an enemy's EMP hides all of it while the display is out.
+- **Reduce flashing:** nothing pops, the X fades where it is, the brackets ease in and out where they are. The flicker
+  check has the marks in rapid fire, 15 hits a second (`hitmarks`, `hitsplit`; docs/LOOK.md).
+- **A hit under spawn protection looks like one on a raised shield** (2026-12-27; `game/hitLook.ts`, by `hitKind.ts`'s
+  rule): no blood, and the strike's sparks for rounds and projectile landings (a blade sparks on neither), in every view
+  of a split screen.
+  Decided as the message is read, not as the round lands. The sound goes with it (below); the flinch is as it was.
+- **Spawn protection keeps an enemy's hit off altogether** (owner, 2026-12-27; `Match.spared`): no shove (stopping power,
+  knockback, blasts, the Repulsion Cannon, a kick, Disc Arena's disc, an enemy's
+  vehicle, their Overdrive's bump), freeze, chill, slow, burn or poison. As before: one's
+  own blast, a teammate's, the surroundings', how long it lasts and what ends it, and what else an enemy can do (the
+  harpoon's reel, a singularity's pull, the Inverter's lift, foam).
+- **Overdrive** takes no damage either: a hit on it shows the ring (`hitMarks.ts` `blockedSlots`); its sound and look are a body's.
+- Tests: `packages/client/test/hitMarks.test.ts`, `crosshairSeats.test.ts`, `hitLook.test.ts`, `hitLookInFlight.test.ts`,
+  `hitSounds.test.ts`; the match: `packages/shared/test/spawnProtectionRule.test.ts`.
+
+**What everyone near hears** of a hit follows the same rule (`SessionAudio.strikeShield`): the face of a raised shield
+gives its plate or hide, and somebody under spawn protection (you too) a field's short crackle (`impact.energy`, 3 to
+4 dB under a hit on a body), for a round, a thrown blade, a blade in the hand and a fist alike. Flesh is heard only where
+something was hurt.
+
 As built (owner, 2026-12-11): **armour break.** The round of yours that takes the last of someone's armour has a sound
 and a marker of its own: the armour clank an octave down and louder with a dry crack over it (two in-house synthesised
 sounds already shipped, `ui.hit.armor` and `glass.crack`: no new audio), and four armour-blue corner pieces that come
-apart from the crosshair and fade in 0.42 s, over the armour hit's own square (`#armor-break`,
-`crosshair.ts` `showArmorBreak`; with Reduce flashing on they stay put and ease in and out, dimmer; hit markers off
-hides them). The match already said whose armour broke (the `hurt` event's `a: 'armor'`, for the sparks on them) and
+apart from the crosshair and fade in 0.42 s, in place of the armour hit's own brackets (`#armor-break`, `Hud.armorBreak`;
+with Reduce flashing on they stay put and ease in and out, dimmer; hit markers off hides them). The match already said whose armour broke (the `hurt` event's `a: 'armor'`, for the sparks on them) and
 which of your rounds met armour (`ar`), not who broke it: the page pairs the two within a message
-(`game/armorBreak.ts`, called from `SessionAudio.event`), so no protocol change. Not told: a break by your blast or
+(`game/armorBreak.ts`, asked by `SessionAudio.event` for the sound and by `game/hitMarks.ts` for the mark), so no protocol change. Not told: a break by your blast or
 burn alone, and when two players' rounds land on the same armour in one tick both hear it. Tests:
 `packages/client/test/armorBreak.test.ts`.
 
@@ -1636,7 +1679,7 @@ Consecutive kills can subtly escalate the confirmation sound or UI treatment.
 Do not cover the screen in medals.
 
 As built (owner, 2026-12-11): **the brief visual pulse** is the crosshair's own. While the kill marker punches in, the
-18 px crosshair swells to 1.4 times and brightens a little for a third of a second (CSS only, from the kill marker's
+18 px crosshair swells to 1.4 times and brightens a little for a third of a second (CSS only, from `#killmarker`'s
 class: `xh-kill` in style.css); nothing else on screen changes, and nothing flashes. With Reduce flashing on it swells
 to 1.15 times over half a second and doesn't brighten. Not on a gunner's reticle, not through a scope (the crosshair is
 hidden there), and none with hit markers off.

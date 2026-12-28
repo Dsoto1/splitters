@@ -1,7 +1,8 @@
 /**
  * What the player used last: keyboard and mouse, or a controller. Menus show
  * the matching glyphs (Esc / Q E / ↵, or B / LB RB / A): the root element
- * carries `data-input="kbm" | "pad"` and style.css hides the other set.
+ * carries `data-input="kbm" | "pad"` and style.css hides the other set. On a touch screen it carries `data-keys` too from
+ * the first Tab or arrow key on: until then nothing there is ringed as in focus (menuDesign.css).
  * A controller press also reaches `onPadPress` listeners (the main menu's
  * navigation) with the index of the pad it came from, so a menu can go by whose
  * controller it was (split screen: Player 1 picks the match); the pause menu
@@ -145,6 +146,8 @@ export function installInputMode(): void {
   document.documentElement.dataset.input = mode;
   const kbm = () => setMode('kbm');
   window.addEventListener('keydown', kbm, { capture: true, passive: true });
+  // (Those keys alone: the keyboard on the screen sends the others too.)
+  window.addEventListener('keydown', (e) => /^(Tab|Arrow)/.test(e.key ?? '') && (document.documentElement.dataset.keys = ''), { capture: true, passive: true });
   window.addEventListener('mousedown', kbm, { capture: true, passive: true });
   window.addEventListener('wheel', kbm, { capture: true, passive: true });
   window.addEventListener('gamepadconnected', startPolling);

@@ -41,7 +41,7 @@ export const VEHICLE_FLOWS = ['vehicles', 'vehiclekinds', 'passengers'];
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', ...MOBILE_FLOWS, 'iphone', 'ipad', 'highshading', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
   'teams', 'teamsetup', ...COLOURVISION_FLOWS, 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', ...VEHICLE_FLOWS, 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'spliteyes', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitfour', 'couchmid', 'couchheld', 'couchheldmore', 'couchhuds', 'couchhudsmore', 'splitscreen12', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'armorypage', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'hostfriend', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'spliteyes', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'splitfour', 'couchmid', 'couchheld', 'couchheldmore', 'couchhuds', 'couchhudsmore', 'air', 'splitscreen12', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'armorypage', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
@@ -357,6 +357,8 @@ const RULES = [
   [/^packages\/client\/src\/(game\/eyeAdaptation|skyGradeView)\.ts$/, ['editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
   // Hold to use (the ring) and the low-health warning: its check in `arsenal` (holdUseChecks), and its moment in the flicker check.
   [/^packages\/client\/src\/game\/lowHealth\.ts$/, ['arsenal', ...FLASHING_FLOWS], ['client']],
+  // Your air under water: its row on the HUD, the dark edge at the end of it, the muffled sound (docs/AUDIO.md, "Under water").
+  [/^packages\/client\/src\/game\/dive\.ts$/, ['air', ...FLASHING_FLOWS], ['client']],
   // What smoke does to High's corner shading (SMOKE-SEE-THROUGH): the check is highshading's.
   [/^packages\/client\/src\/game\/shadingVeil\.ts$/, ['highshading', 'blastview', 'arsenal', ...FLASHING_FLOWS], ['client']],
   // A blast seen from inside (its pieces' near fade, the haze): blastview, and the flicker check's `inside`.
@@ -379,7 +381,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/statusFx\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(fixtureFx|areaFx)\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   // The match recording (Pause → Settings → Record performance): no flow records; a match loads it.
-  [/^packages\/client\/src\/game\/perfRecorder\.ts$/, ['offline'], ['client']],
+  [/^packages\/client\/src\/game\/(perfRecorder|gpuTimes)\.ts$/, ['offline'], ['client']],
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
   [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],

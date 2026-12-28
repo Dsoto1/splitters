@@ -12,6 +12,8 @@ export interface Ear {
   pos: Readonly<Vec3>;
   yaw: number;
   pitch: number;
+  /** Under water: the world sounds muffled to them (AudioSystem.setUnder says it of the listener). */
+  under?: boolean;
 }
 
 /**

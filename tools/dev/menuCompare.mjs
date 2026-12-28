@@ -29,13 +29,13 @@ function onStage() {
 }
 const CHARACTERS = { open: ['#nav-characters'], ready: '.char-grid:not([aria-busy])', there: onStage };
 /** The Armory with the weapon Balam starts with on its stage, and the six the picture lists first. */
-const ARMORY = { open: ['#nav-armory'], ready: '.char-grid:not([aria-busy])', there: () => document.querySelector('.screen.armory').dataset.shown === 'core.spear', first: ['spear', 'arc_caster', 'rifle', 'micro_uzi', 'revolver', 'shotgun'] };
+const ARMORY = { open: ['#nav-characters', '#char-tab-armory'], ready: '.char-grid:not([aria-busy])', there: () => document.querySelector('.screen.armory').dataset.shown === 'core.spear', first: ['spear', 'arc_caster', 'rifle', 'micro_uzi', 'revolver', 'shotgun'] };
 /** That page with one of the painted characters picked to be looked at. */
 const painted = (look, files) => ({
   ...CHARACTERS, same: 'characters', commit: PAINTED, open: [...CHARACTERS.open, `.char-tile[data-look="${look}"]`], first: ['aztecjaguar', 't350', 'crewpilot', 'flamingo', 'crystalalien', 'eagleclan', 'cyberlion', 'gladiator', 'elephantwarrior', 'chimp', 'fennec', 'astronaut'],
   ...Object.fromEntries(Object.entries(files).map(([size, f]) => [size, `portraits/${f}`])),
 });
-/** The screens: the picture's name for each size, and how to get there from the main menu. */
+/** The screens: the picture's name for each size, and how to get there from the main menu (`state`: what this one has stored beside the others' choice). */
 export const SCREENS = {
   'match-setup': { desktop: 'match-setup.jpg', phone: 'match-setup-mobile.jpg', open: ['#nav-play'] },
   bots: { desktop: 'bots.jpg', open: ['#nav-play', '#setup-tab-bots'] },
@@ -54,6 +54,8 @@ export const SCREENS = {
   armory: { ...ARMORY, desktop: 'armory.jpg' },
   // (The first sector, nothing won; its mission's own map behind it, where the picture has a painting.)
   story: { desktop: 'story.jpg', phone: 'story-mobile.jpg', open: ['#nav-story'], ready: '.t-panel', there: () => !!document.querySelector('.t-scene img')?.complete },
+  // (What the menu opens on, with a match to play again, as the picture has it.)
+  home: { desktop: 'home.jpg', phone: 'home-mobile.jpg', open: [], ready: '.h-card', there: () => !!document.querySelector('.h-art img')?.naturalWidth, state: { 'tiletrigger.quickPlay': { mode: 'core.tdm', last: 'sandgate', plays: 5, size: { players: 16, teams: [8, 8] } } } },
 };
 /** What the reference shows: the same match, the same player. */
 const STATE = {
@@ -270,13 +272,13 @@ export async function openScreen(browser, base, screen, v, mode = null, map = nu
   if (v.notch) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { left: v.notch, right: v.notch, bottom: 21 } });
   await page.addInitScript((state) => {
     for (const [k, value] of Object.entries(state)) localStorage.setItem(k, JSON.stringify(value));
-  }, map ? { ...STATE, 'cs.arcade': { ...STATE['cs.arcade'], map } } : STATE);
+  }, { ...STATE, ...(map ? { 'cs.arcade': { ...STATE['cs.arcade'], map } } : {}), ...SCREENS[screen].state });
   // (Split screen on a phone or tablet is offered with a controller only.)
   if (v.touch && SCREENS[screen].query?.includes('seats=')) await page.addInitScript(() => { const pad = { id: 'Pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; navigator.getGamepads = () => [pad, null, null, null]; });
   await page.goto(`${base}/${QUERY}${SCREENS[screen].query ?? ''}`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
   const [first, ...rest] = SCREENS[screen].open;
-  for (const step of [first, ...(mode ? ['#change-mode', `#arcade-mode-${mode}`, '#mode-take'] : []), ...rest]) {
+  for (const step of [...(first ? [first] : []), ...(mode ? ['#change-mode', `#arcade-mode-${mode}`, '#mode-take'] : []), ...rest]) {
     await page.waitForSelector(step, { timeout: 30000 });
     // (Custom match's button puts one player at the screen: with `seats` asked for, its page is opened as the couch screen does.)
     await page.evaluate((s) => (s === '#nav-play' && location.search.includes('seats=') ? window.__front.go('play') : document.querySelector(s).click()), step);

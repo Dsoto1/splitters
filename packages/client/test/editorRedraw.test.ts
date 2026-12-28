@@ -620,6 +620,32 @@ describe('a lamp kept for an undo gives no light', () => {
     expect(told).not.toHaveBeenCalled();
   }, 120_000);
 
+  it('nor does a lamp made anew (some 25 ms each on St. Jasper\'s, 1.6 of the 4.2 s of a change of level): the map\'s meshes hear of the first, whose container lights them, and of none after it', async () => {
+    const h = new EditHistory(campus());
+    const view = newView();
+    await draw(view, h.doc, ground);
+    const map = view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0);
+    const heard = () => map.filter((m) => !m.isDisposed() && m.lightSources.includes((view as unknown as { scenario: ScenarioVisuals }).scenario.lightContainer!)).length;
+    place(h);
+    await draw(view, h.doc, ground);
+    expect(heard(), 'the container lights the map').toBeGreaterThan(10);
+    const box = map.find((m) => m.name === 'backdrop_floor') ?? map[0]!;
+    const told = vi.spyOn(box, '_markSubMeshesAsLightDirty');
+    const [lamps0, lights0] = [lamps(view).length, view.scene.lights.length];
+    for (let i = 1; i <= 3; i++) {
+      h.execute('One more', { kind: 'addEntities', entities: [light({ id: `more_${i}`, position: [4 + i, 3.3, 4] }) as unknown as MapEntity] });
+      change({ intensity: 0.8 - i / 10 })(h);
+      await draw(view, h.doc, ground);
+    }
+    expect(box.isDisposed(), 'the mesh asked stays').toBe(false);
+    expect(told).not.toHaveBeenCalled();
+    // They shine all the same, their fixtures stand in the scene, and nothing is left among the scene's own lights.
+    expect([lamps(view).length, view.scene.lights.length]).toEqual([lamps0 + 3, lights0]);
+    const fresh = newView();
+    await draw(fresh, h.doc, ground);
+    expect(shown(view)).toEqual(shown(fresh));
+  }, 120_000);
+
   it('switched off in the View menu it shines on, as it always has: the menu hides its fixture, not its light', async () => {
     const { h, view } = await lit();
     const shine = async (show: Show) => (await draw(view, h.doc, show), lamps(view).map(lampShape).sort());

@@ -570,7 +570,7 @@ function checkLocked(lockPath, dir, packFor, budgets, modifications, prepare) {
   return lockFile.files.length;
 }
 const textureManifest = JSON.parse(readFileSync(join(ROOT, 'content/textures.json'), 'utf8'));
-const textureCount = checkLocked('content/textures.lock.json', 'textures', () => textureManifest.pack, textureManifest.budgets, (f) => ['downscaled to 512 px', 'colour, normal and emission maps only', ...(f.map === 'color' && textureManifest.adjust?.[f.asset]?.contrast ? [`contrast lowered to ${textureManifest.adjust[f.asset].contrast}`] : [])], 'node tools/content/prepare-textures.mjs');
+const textureCount = checkLocked('content/textures.lock.json', 'textures', () => textureManifest.pack, textureManifest.budgets, (f) => ['downscaled to 512 px', 'colour, normal and emission maps only', ...(f.map === 'color' && textureManifest.adjust?.[f.asset]?.contrast ? [`contrast lowered to ${textureManifest.adjust[f.asset].contrast}`] : []), ...(f.map === 'color' && textureManifest.adjust?.[f.asset]?.gain ? [`red, green and blue times ${textureManifest.adjust[f.asset].gain.join(', ')}`] : [])], 'node tools/content/prepare-textures.mjs');
 // The prop surfaces (tools/content/surfaces.mjs): their mapping files checked, their shared pictures locked.
 try {
   loadSurfaces();
@@ -668,8 +668,8 @@ const artCount = checkLocked(
   'content/character-art.lock.json',
   'art/characters',
   (f) => artManifest.packs[f.source],
-  { maxBytes: artManifest.pictures.backdrop.maxBytes, tiers: { tile: { maxBytes: artManifest.pictures.tile.maxBytes } } },
-  (f) => [...(f.crop ? [`a square cut from the painting (${f.crop.join(', ')}: its \`grid\` in content/character-art.json) and scaled to ${f.width} px`] : ['the whole painting at its own size']), `encoded to WebP, quality ${f.quality}`],
+  { maxBytes: artManifest.pictures.backdrop.atMost, tiers: { tile: { maxBytes: artManifest.pictures.tile.maxBytes } } },
+  (f) => [...(f.mirror ? ['mirrored (its figure stands on the right in all of them)'] : []), ...(f.crop ? [`a square cut from the painting (${f.crop.join(', ')}: its \`grid\` in content/character-art.json) and scaled to ${f.width} px`] : ['the whole painting at its own size']), `encoded to WebP, quality ${f.quality}`],
   "node tools/content/character-art.mjs <the paintings' folder>",
 );
 console.log(`checked ${artCount} pictures of painted characters`);

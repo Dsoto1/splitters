@@ -4,7 +4,7 @@ import { mapThumbs, pictureSource, shippedCardPicture } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
 import { mapSheet, type AboutMap } from './mapSheet.ts';
 import { footer, header, kicker, lightStar, lowBar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
-import { botsWords, setupFoot, setupTabs, sizeWords, startButton, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
+import { botsWords, setupFoot, setupTabs, startButton, starts, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
 
 /**
  * Match Setup as the owner's pictures draw it (docs/design/MENU_REDESIGN.md): the map picked and the maps to pick from at the
@@ -12,6 +12,9 @@ import { botsWords, setupFoot, setupTabs, sizeWords, startButton, UPRIGHT, type 
  * setting is called, does and why it can't be used comes from the front end (frontEnd.ts setupParts, footParts), which also
  * fills the list of maps; the pause menu's Host tab draws the same parts its own way.
  */
+
+/** Where the search's field has room for one word (a finger's fields take more of the line). */
+const BRIEF = '(max-width: 1023.98px), (max-width: 1499.98px) and (pointer: coarse)';
 
 export interface MatchSetupOptions extends HeaderOptions {
   character: { name: string; picture: Promise<string>; open(): void };
@@ -27,6 +30,8 @@ export interface MatchSetupOptions extends HeaderOptions {
   scroll: { at(): number; to(y: number): void };
   /** Which of the Rules tab's folds are open. */
   folds: TabsState['folds'];
+  /** The player's lists that stand over the maps, and listing one (mapFilter.ts has the others). */
+  lists: { all: readonly { id: string; label: string; tip: string }[]; pick(id: string): void };
   /** What the maps are searched for (kept for the visit). */
   query: string;
   /** Whether a map (its key) is a favourite, and changing that: on its card and on the big picture. */
@@ -35,8 +40,11 @@ export interface MatchSetupOptions extends HeaderOptions {
 
 export interface MatchSetupView {
   root: HTMLElement;
-  /** The maps to pick from: the front end lists and filters them. `searchable`: whether a search finds anything in what is listed. */
-  list: { search: HTMLInputElement; filter: HTMLButtonElement; count: HTMLElement; cards: HTMLElement; searchable(on: boolean): void };
+  /**
+   * The maps to pick from: the front end lists and filters them. `searchable`: whether a search finds anything in what is listed;
+   * `lists`: which of the lists over them is the one listed (null: none), and how many maps each would list.
+   */
+  list: { search: HTMLInputElement; filter: HTMLButtonElement; count: HTMLElement; cards: HTMLElement; searchable(on: boolean): void; lists(now: string | null, maps: Readonly<Record<string, number>>): void };
   /** The setup's panel. */
   panel: HTMLElement;
   /** A map picked that is still on its way: its picture, name and creator at once, nothing left of the one before. */
@@ -111,28 +119,26 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     map.prepend(img);
   };
 
-  // ---- the maps to pick from: search and filter on the heading's line, how many are listed at its end
-  const search = el('input', { type: 'search', class: 'd-search', id: 'map-search', placeholder: 'Search maps', maxLength: 40, autocomplete: 'off', value: o.query, hidden: !o.query });
+  // ---- the maps to pick from: on the heading's line the player's lists, the search and the filter; how many are listed
+  const search = el('input', { type: 'search', class: 'd-search', id: 'map-search', maxLength: 40, autocomplete: 'off', value: o.query });
   search.setAttribute('aria-label', 'Search maps');
-  const find = signButton('search', 'Search maps', () => openSearch(search.hidden || !!search.value), 'map-find');
-  const openSearch = (open: boolean) => {
-    search.hidden = !open;
-    find.setAttribute('aria-expanded', String(open));
-    if (open) search.focus({ preventScroll: true });
-  };
-  find.setAttribute('aria-expanded', String(!search.hidden));
-  find.classList.toggle('on', !!o.query);
-  find.setAttribute('aria-controls', 'map-search');
-  // (Pressed again it closes: the field has let go of the focus by then, and an empty one closes with that.)
-  find.addEventListener('pointerdown', (e) => !search.hidden && e.preventDefault());
-  search.addEventListener('blur', () => !search.value && openSearch(false));
-  search.addEventListener('input', () => find.classList.toggle('on', !!search.value));
-  // (What was searched for stays, for when the maps are listed again.)
-  const searchable = (on: boolean) => {
-    if (find.hidden === !on) return;
-    find.hidden = !on;
-    search.hidden = !on || !search.value;
-    find.setAttribute('aria-expanded', String(!search.hidden));
+  const seek = el('label', { class: 'd-seek' }, sign('search'), search);
+  const listed = el('div', { class: 'd-lists', id: 'map-lists', role: 'group' }, ...o.lists.all.map((l) => {
+    const b = el('button', { type: 'button', class: 'd-chip', id: `map-list-${l.id}`, title: l.tip }, ...(l.id === 'favs' ? [sign('star')] : []), l.label, el('small', {}));
+    b.dataset.list = l.id;
+    b.addEventListener('click', () => o.lists.pick(l.id));
+    return b;
+  }));
+  listed.setAttribute('aria-label', 'Your lists');
+  const lists = (now: string | null, maps: Readonly<Record<string, number>>) => {
+    for (const [i, l] of o.lists.all.entries()) {
+      const b = listed.children[i]!;
+      const n = maps[l.id] ?? 0;
+      b.classList.toggle('on', l.id === now);
+      b.setAttribute('aria-pressed', String(l.id === now));
+      b.setAttribute('aria-label', `${l.label}: ${n} map${n === 1 ? '' : 's'}`);
+      b.lastElementChild!.textContent = String(n);
+    }
   };
   const filter = signButton('filter', 'Filter maps', () => undefined, 'map-filter');
   filter.setAttribute('aria-haspopup', 'dialog');
@@ -144,16 +150,22 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     kicker('Custom match'),
     el('div', { class: 'd-titlerow' }, title('Match setup'), character(o.character)),
     map,
-    el('div', { class: 'd-sec s-maps map-bar', id: 'map-bar' }, el('h4', { textContent: 'Choose map' }), search, el('span', { class: 'd-find' }, find, filter), count),
+    el('div', { class: 'd-sec s-maps map-bar', id: 'map-bar' }, el('h4', { textContent: 'Choose map' }), el('div', { class: 'd-finds' }, listed, seek), el('span', { class: 'd-find' }, filter), count),
     cards,
   );
   maps.setAttribute('aria-label', 'Maps');
 
   // ---- the setup: four tabs, the middle that scrolls, the foot that stays
   const body = el('div', { class: 'd-body setup-body' });
-  const more = () => body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
-  // (Scrolled still as it goes from the page for a map that loads, it would say 0 there.)
-  body.addEventListener('scroll', () => void (body.isConnected && (o.scroll.to(body.scrollTop), more())), { passive: true });
+  /** Where there is more than shows: a shade over the foot, and a fade at an end of the modes' line (a phone on its side: menuDesign.css). */
+  const more = () => {
+    body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
+    const line = body.querySelector('.d-plays');
+    line?.classList.toggle('before', line.scrollLeft > 4);
+    line?.classList.toggle('after', line.scrollWidth - line.clientWidth - line.scrollLeft > 4);
+  };
+  // (Scrolled still as it goes from the page for a map that loads, it would say 0 there. `capture`: the modes' line scrolls in it.)
+  body.addEventListener('scroll', () => void (body.isConnected && (o.scroll.to(body.scrollTop), more())), { passive: true, capture: true });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(more).observe(body);
   const panel = el('section', { class: 'd-panel', id: 'match-setup' });
   panel.setAttribute('aria-label', 'Match setup');
@@ -176,11 +188,17 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   );
 
   // (A phone turned, a window made as narrow as one: what stands in the first tab and what stands under it change places.)
-  if (typeof matchMedia === 'function') matchMedia(UPRIGHT).addEventListener('change', () => o.redraw(), { signal: o.gone });
+  const narrow = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
+  narrow?.addEventListener('change', () => o.redraw(), { signal: o.gone });
+  const brief = typeof matchMedia === 'function' ? matchMedia(BRIEF) : null;
+  const hint = () => (search.placeholder = brief?.matches ? 'Search' : 'Search maps');
+  hint();
+  brief?.addEventListener('change', hint, { signal: o.gone });
 
   return {
     root,
-    list: { search, filter, count, cards, searchable },
+    // (What was searched for stays, for when maps are listed again.)
+    list: { search, filter, count, cards, searchable: (on) => void (seek.hidden = !on), lists },
     panel,
     star(key, on) {
       if (key === at) lightStar(star, on);
@@ -195,7 +213,9 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         start.classList.remove('off');
         start.removeAttribute('aria-disabled');
         start.removeAttribute('aria-describedby');
-        start.querySelector('span')?.replaceChildren(m.metadata.name);
+        start.querySelector('.d-on')?.replaceChildren(m.metadata.name);
+        // (Its second line keeps its place, empty.)
+        start.querySelector('.d-sum')?.replaceChildren('\u00a0');
       }
       // One line stands in the setup's place, in a body of its own: the setup's comes back where it was scrolled. And the
       // place keeps its length: on a phone, where the page scrolls as a whole, the tile just tapped would jump from under
@@ -211,11 +231,11 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     },
     draw(p, shipped, f, besides) {
       showMap(p.current, shipped);
-      const words = sizeWords(p);
+      const what = starts(p, f.watch.on);
       const mode = MODE_LABELS[p.s.mode];
       const dot = () => el('span', { textContent: '·', ariaHidden: 'true' });
       facts.replaceChildren(...[botsWords(Math.max(0, p.players - p.here)), p.bots.skillLabel, `${p.most} max`].flatMap((t, i) => [...(i ? [dot()] : []), el('span', { textContent: t })]));
-      size.textContent = words;
+      size.textContent = what.size;
       place.textContent = `${f.online ? 'Online' : 'Offline'} · ${mode}`;
       fit.hidden = p.fit.level === 'fits';
       fit.textContent = p.fit.label;
@@ -224,6 +244,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       sheet.refresh(p, besides.about);
 
       const parts = setupTabs(p, besides, state);
+      const along = body.querySelector('.d-plays')?.scrollLeft ?? 0;
       body.replaceChildren(
         ...o.tabs.map((t) => {
           const pane = el('div', { class: `setup-pane pane-${t.id}`, id: t.pane, role: 'tabpanel', hidden: t.id !== o.tab() }, ...parts.panes[t.id]);
@@ -231,19 +252,29 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
           return pane;
         }),
       );
-      foot = setupFoot(f, words, p.map.metadata.name);
+      foot = setupFoot(f, what);
       panel.classList.remove('d-wait');
       panel.replaceChildren(tabs(p.changed.length), body, foot);
-      bar.show(startButton(f, words, p.map.metadata.name, 'setup-peek-start'), foot.querySelector('.d-start')!);
+      bar.show(startButton(f, what, 'setup-peek-start'), foot.querySelector('.d-start')!);
       if (parts.more && o.tab() === 'match') {
         under.replaceChildren(parts.more);
         if (under.parentElement !== panel.parentElement) panel.after(under);
       } else under.remove();
-      const still = () => ((body.scrollTop = o.scroll.at()), more());
+      const still = () => ((body.scrollTop = o.scroll.at()), inLine(body.querySelector('.d-plays'), along), more());
       if (panel.isConnected) still();
       else requestAnimationFrame(still);
     },
   };
+}
+
+/** The modes are one line that scrolls on a phone on its side: it stays where it was, as far as the mode picked shows (clear of the fades). */
+function inLine(row: HTMLElement | null, at: number): void {
+  const on = row?.querySelector('.on');
+  if (!row || !on) return;
+  row.scrollLeft = at;
+  const [r, b] = [row.getBoundingClientRect(), on.getBoundingClientRect()];
+  if (b.left < r.left + 12) row.scrollLeft += b.left - r.left - 12;
+  else if (b.right > r.right - 28) row.scrollLeft += b.right - r.right + 28;
 }
 
 /** A character's name breaks after a word that can stand alone ("Balam", never "Sgt."): the card shows its first line. */

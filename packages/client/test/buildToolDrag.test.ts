@@ -3,7 +3,7 @@
 // command with (EditorApp.run) are MapMaker's own; round them stands just what they ask for: the pointer, the undo
 // history, and a view that keeps the ghost it is told to show.
 import { describe, expect, it, vi } from 'vitest';
-import { EditHistory, buildingsOn, builtInSetPieces, deriveBuilding, designerMap, expandSetPieces, mirrorSetPieceCommand, newMapDocument, serializeMap, type EditCommand, type MapDocument, type Vec3, type WorldBox } from '@tiletrigger/shared';
+import { EditHistory, buildingsOn, builtInSetPieces, deriveBuilding, designerMap, expandSetPieces, mirrorSetPieceCommand, newMapDocument, newTerrain, serializeMap, type EditCommand, type MapDocument, type Vec3, type WorldBox } from '@tiletrigger/shared';
 import { BuildTool } from '../src/editor/buildTool.ts';
 import type { EditorApp as App } from '../src/editor/editorApp.ts';
 
@@ -125,6 +125,18 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
     expect(m.build.cancel()).toBe(false);
   });
 
+  it('dragged too long it says why, and no more to let go and build; back in its size it does', () => {
+    const m = maker(designer);
+    m.over(1, 1);
+    m.build.pointerDown(false);
+    m.over(80, 3);
+    expect(m.build.card()!.bad).toMatch(/^Too (big|long)/);
+    expect(words(m)).not.toMatch(/to build/);
+    m.over(3, 3);
+    expect(words(m)).toMatch(/\| Release to build$/);
+    m.build.cancel();
+  });
+
   it.each([16, 17])('%i bays: let go, it is one step, and one undo takes it all away', (n) => {
     const m = maker(designer);
     const was = m.history.doc;
@@ -178,6 +190,25 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
     }
     expect([m.history.doc, m.history.canUndo]).toEqual([was, false]);
   });
+});
+
+it('a room on an upper level on a hill: the card says it stands on the ground there, and names supports only past the hill', () => {
+  const m = maker(false);
+  // A hill 15 cm under Level 1, to the west of x 12.
+  const t = newTerrain(64, 2);
+  const heights = t.heights.map((_, i) => (t.origin[0] + (i % t.cols) * t.spacing < 12 ? 385 : -15));
+  m.history.execute('Hill', { kind: 'setTerrain', before: null, after: { ...t, baseY: 0, heights } });
+  m.level(1);
+  m.over(1, 1);
+  expect(words(m)).toContain('Level 1 · on the hill: it stands on the ground here');
+  m.over(4, 1);
+  expect(words(m)).toContain('Level 1 · no building under it: it stands on the ground level, supports carry it down');
+  // Half over the edge it is carried too.
+  m.over(2, 1);
+  m.build.pointerDown(false);
+  m.over(4, 1);
+  expect(words(m)).toContain('Level 1 · no building under it: it stands on the ground level, supports carry it down');
+  m.build.cancel();
 });
 
 it.each(EDITORS)('a room on an upper level %s: the card says how it is carried, and so it is built', (_where, designer) => {
@@ -258,6 +289,14 @@ describe.each(EDITORS)('a mirrored building, %s', (_where, designer) => {
     click(m);
     expect(m.now.said).toBe(refused + (part === 'erase' ? WHY : WHY.replace(/^the/, 'The')));
     expect(m.history.doc).toBe(was);
+  });
+
+  it('refused, the card does not ask for the click that would build nothing; how to turn a stair stays', () => {
+    const m = mirrored();
+    m.hold('stair');
+    m.over(3, 4);
+    expect(words(m)).not.toMatch(/to build/);
+    expect(words(m)).toContain('R turns it');
   });
 
   // (Until 2026-12-22 the pointer went through its walls: the window went in the floor's bay behind, loose where that was open ground.)

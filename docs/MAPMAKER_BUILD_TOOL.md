@@ -50,6 +50,10 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    crosses on its way down to the level's floor (`hover.wallPointUnderPointer`: followed in plan from the walls' height,
    so furniture in front and a window's hole don't send it to the ground behind); with no wall on the way it is the
    ground point as before (a bay edge on open ground). Walls are named from the building's own bay (`ownEdge`).
+   **One on a bay corner is one opening from either half** (27 Dec 2026, `openingEdge`): it is stored on one of its two bay
+   sides, and Erase, Wall, No wall and another opening on the other showed nothing until then, but stayed stored under it.
+   **Erase on an opening puts the wall back, in a wall inside a building too** (27 Dec 2026; until then an inner wall went with
+   it, since a wall inside is a stored choice): a second Erase takes the wall.
 7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
    the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
    the nearest place it fits and says so.
@@ -109,9 +113,13 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    first one's own, else the highest of the others' (`mergeCommand`). So does a room, a floor or a preset drawn
    against one (the preset's loose blocks stand on the raised floor), a structure pasted beside another in the
    Structure Designer, and every linked copy when one is edited in place. Paint on the base and the steps stays, the
-   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). Props and lights of the map's own stay at their height, as
-   when you set the Plinth. (Until 2026-12-22 only the first one's plinth stayed, without a word.) Not with a
-   basement: digging one under a plinth, a
+   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). What of the map's own stands in them goes up with their
+   floors, as when you set the Plinth (`mapThingsRaised`); what stands on the ground beside them stays. (Until
+   2026-12-22 only the first one's plinth stayed, without a word.) A house drawn on a hill, on an upper level, counts
+   its storeys from Ground, so there is no ground storey for a base and steps to go under: as it gets a plinth, or is
+   joined to one that has one, it is counted from the level it stands on (`countFromHill`: where the level under its
+   lowest floor lies in the earth), and the posts inside the hill go. (Until 2026-12-27 it went up with nothing under
+   it.) Not with a basement: digging one under a plinth, a
    plinth over one, and whatever would join a building on a plinth with one that has a basement (whichever was drawn
    first; on the map and in the Structure Designer) are refused with the reason: set its Plinth to None first. (Until
    2026-12-22 the two joined: the building then refused every step, or its plinth went without a word. One joined so
@@ -487,7 +495,8 @@ the terrain's auto-paint rules, each `ground` with optional `slope`, `height` ra
 `repaint: false` to set them without repainting) and `repaint` (docs/MAPMAKER_TERRAIN.md, T3), `lake` (`at`: its
 point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T4), `river` (`points`: [x, z] from
 upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
-`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
+`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
+id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
@@ -500,7 +509,8 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   counts), `surface` (`floor`, `walls`, `solids`, `underside`, `trim`, `roof`, `metal`; a block part needs none),
   `material` (null takes the paint off), `tint` (`#rrggbb`, optional) and `scope`: `"part"` (This surface only) or
   `"piece"` (its role across the piece), which must be said. On a tile or a free block `scope` is MapMaker's Apply to
-  (`surface`, the default, `sameType`, `level`, `all`). Instead of a target it takes a click: `from` (the eye) and `at`
+  (`surface`, the default, `sameType`, `level`, `all`). On any of them `"finish"` changes the finish that surface shows
+  for the new one wherever the map shows it (Every surface with this finish). Instead of a target it takes a click: `from` (the eye) and `at`
   (the point on the surface); the step stops when something else stands on that line. `probe` with the same `from` and
   `at` paints nothing and answers what the click meets, written as a target a list can use
   (`{"id":"setpiece_…","part":11,"surface":"walls"}`). It refuses what the tool refuses: a ground on a wall, glass, a prop.
@@ -517,7 +527,9 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   clicks draw it: the first two make the path, each one after adds a point at its end, on the ground as shown by then. The
   answer gives its id, its length and which paths its ends are joined to (`open`: none). `kind` is the pane's "New path is a":
   `road` (if not said), `race` (the track, one a map), `route` (a guide line for bots at the wheel and NPCs, never drawn) or
-  `river`; with a kind `style` may be left out (its own). Refused: a point within a metre of
+  `river`; with a kind `style` may be left out (its own). `lay: false` unticks the pane's "Lay into the ground": it is drawn
+  on the ground as that is, nothing levelled under it or beside it (a trodden way that ends at a thing standing there).
+  Refused: a point within a metre of
   an earlier one of its own (a click there takes hold of that one). Later steps find it by its style and place (`find`).
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
@@ -555,6 +567,11 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
 - `unique`: Make unique on a linked copy, named by `id` or `find` (where several copies of one piece stand, `at` says which):
   it gets a structure of its own, and the steps after it for that copy change it alone (docs/STRUCTURE_DESIGNER.md 6). The only
   copy of a structure, and a map with 64 set pieces of its own, are refused.
+- `repeat` (docs/MAPMAKER_BLOCKS.md 1.2): a wall's opening again, or things so many times one way. With `edge` ([x, y, side],
+  and `level`) and `how`: `every` or `second` (each free bay of its wall, or every second one counted from it), `opposite`
+  (straight across, those like it along the wall too) or `above` (the storeys above). With `id`, `find`, `ids` or `findAll`,
+  `side` (N, E, S, W) and `times` (1 to 24): that many copies, each touching the one before it. It says how many went in, and
+  what stopped it when the room ran out.
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

@@ -124,7 +124,7 @@ bots unless said. Study only. Files: `as-b1-doors.test.ts`, `as-b1-movers.test.t
 ## Expected
 
 Nothing that closes or moves should crush a player, shut them inside a solid, or move them through a wall. A fast
-mover (a train) may run a player over: that is its design (MOVER_STRIKE_SPEED, 4 m/s).
+mover (a train) may run a player over: that is its design (MOVER_STRIKE_SPEED, 4 m/s). A lift never does, however fast.
 
 ## Observed
 

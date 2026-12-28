@@ -29,13 +29,12 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
 ## Screens
 
 - **Front end** (`src/frontend/frontEnd.ts`) has these screens:
-  - **Home:** logo, slanted nav (Play, MapMaker, Online, Options), the **Profile entry** top right
-    (your character's portrait and name, your player name, Guest / ✓ Signed in / Pick a username; it
-    opens Profile, P or controller Y does too; signed out, an orange **Sign in** under it), featured map.
-  - **Bottom bar** (`hints()`): on Home the news and a Privacy link on the left; then the screen's key
+  - **Home** (`design/home.ts`; every measure and where each control went: `docs/design/MENU_REDESIGN.md`, "Home"): a painting, one list (Quick Match with its
+    choices in the list's place, Custom Match, Split Screen, Online, Story, Collection, MapMaker), at the right a match one press away (Play again, else the featured
+    map), top right Options and who plays (opens Profile, controller Y does too; signed out, **Sign in** beside it), in the footer the version, the news and Privacy.
+  - **Bottom bar** (`hints()`), on the screens the new design hasn't reached: the screen's key
     hints in three groups split by thin rules: getting about (Navigate or Back, Q / E), the screen's
-    actions (its main one last, in cyan: Select, Start, Choose), Fullscreen. Off Home the bar is all
-    hints, getting about on the left and the rest on the right. Every hint that stands for an action is a
+    actions (its main one last, in cyan: Select, Start, Choose), Fullscreen: getting about on the left and the rest on the right. Every hint that stands for an action is a
     button doing it; glyphs switch to the controller's once one is used. On a touch screen the hints are
     hidden, so off Home there is no bar (Back is top left on every screen).
   - **Profile:** one panel in sections: your character (portrait, name, group, **Change character** →
@@ -56,9 +55,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     - **On a phone** it is one page from top to bottom: the map picked and three rows of maps, under them the four tabs with the setup,
       Start match and **More** (what the pictures don't show); while Start match itself is out of view, a slim Start bar stays at the
       lower edge.
-    - **Choose map:** search and Filter maps (F) are the two signs on its heading; the count at its end is what they
-      leave. The filter's window has the collections (All, Story, Arenas, Arcade, Battlegrounds), your lists (Mine,
-      Favourites, Recent, and Community when the hub has any), a tick per game mode, the **categories**, the sort
+    - **Choose map:** on its heading All, Favourites and Recent, each with how many maps it lists, the search and Filter maps (F).
+      The filter's window has the collections (All, Story, Arenas, Arcade, Battlegrounds), all your lists (Mine and,
+      when the hub has any, Community too), a tick per game mode, the **categories**, the sort
       (Featured, A–Z, Size, Favourites) and grid / list. Categories (owner, 2026-11-24): Modern, Historic, Future &
       Space, Weird and Mine & community, each with its count (shared `map/categories.ts`); every map is under exactly
       one, so the counts add up to All maps'. The pick lives in each map's file (`metadata.category`, map format v51;
@@ -73,9 +72,10 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     - **The setup:** Match Setup (the mode, what wins, teams and players, the map's sizes, your team, variants),
       Bots & AI, Rules, Presets. What the pictures don't show stands under the drawn rows of the same tab.
     - **One team-size control:** six sizes in one press, the largest that the map takes in this mode and the device
-      runs, the map's own among them and marked; Teams / Per team for every other. With Even teams off each side's
-      box gets its own size. Free for all is a mode (Change mode).
-    - **Change mode** (`design/modeBrowser.ts`) lays a page of all modes over the setup, in five groups by what they are about. A press or
+      runs, the map's own among them and marked; Teams / Per team for every other. With Even teams off (the box beside
+      Your team) each side's box gets its own size. Free for all is a mode.
+    - **The modes the map plays** stand under the mode's name, one press each, in the same order on every map.
+    - **All modes** (`design/modeBrowser.ts`) lays a page of all modes over the setup, in five groups by what they are about. A press or
       the arrow keys look at one: how it is won, how many maps play it, how it opens while locked, and the map the match moves to where the
       one picked can't play it. All thirteen are always shown here, whatever the map (the pause menu's Host tab still leaves out those its map
       can't play). **Match setup** (Enter, A) takes it; Back, Escape and B change nothing.
@@ -84,8 +84,8 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
       onto the heading's signs and the header, right off the grid into the settings and left off them back to the
       grid. The settings are walked row by row with up and down, so none is passed over (`design/padRows.ts`); a
       focused stepper's value takes left and right, and steppers side by side follow each other. A selects, B goes
-      back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the
-      collections, LT / RT the settings' tabs, the right stick scrolls the grid or the settings. The footer names
+      back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step All,
+      Favourites and Recent, LT / RT the settings' tabs, the right stick scrolls the grid or the settings. The footer names
       the controller's keys while one was used last. e2e flow `padsetup` plays it with a stubbed gamepad.
     The featured map, the host's Change map picker and the game browser (listings on built-in maps) show the
     picture and plan the same way. See CONTENT_PIPELINE.md, Official maps.

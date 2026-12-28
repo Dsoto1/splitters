@@ -142,19 +142,28 @@ if (args.diff) {
 }
 
 if (args.match) {
-  // Reverse edges (strong ones) for the paths back to the roots.
-  const retainers = new Map();
-  const isWeak = (et) => et === 'weak' || et === 'shortcut';
+  // Reverse edges (strong ones) for the paths back to the roots, as flat arrays: who holds object i stands at
+  // start[i] … start[i + 1] of `from`, by which edge in `by` (a map with an entry an object ends at 16.7 million).
+  const edgeType = x.edgeTypes.map((t) => (t === 'weak' || t === 'shortcut' ? 2 : t === 'internal' ? 1 : 0));
+  // A WeakMap's entry holds its value only while its key lives: not a path on its own.
+  const weakEntry = Uint8Array.from(s.strings, (t) => (/ part of key .* pair in WeakMap/.test(t) ? 1 : 0));
+  const strong = (e) => {
+    const k = edgeType[s.edges[e + x.o.etype]];
+    return k === 0 || (k === 1 && !weakEntry[s.edges[e + x.o.ename]]);
+  };
+  const start = new Uint32Array(x.count + 1);
+  const all = x.firstEdge[x.count];
+  for (let e = 0; e < all; e += x.EF) if (strong(e)) start[s.edges[e + x.o.eto] / x.NF + 1]++;
+  for (let i = 0; i < x.count; i++) start[i + 1] += start[i];
+  const from = new Uint32Array(start[x.count]);
+  const by = new Uint32Array(start[x.count]);
+  const next = start.slice(0, x.count);
   for (let i = 0; i < x.count; i++) {
     for (let e = x.firstEdge[i]; e < x.firstEdge[i + 1]; e += x.EF) {
-      const et = x.edgeTypes[s.edges[e + x.o.etype]];
-      if (isWeak(et)) continue;
-      // A WeakMap's entry holds its value only while its key lives: not a path on its own.
-      if (et === 'internal' && / part of key .* pair in WeakMap/.test(s.strings[s.edges[e + x.o.ename]] ?? '')) continue;
-      const to = s.edges[e + x.o.eto] / x.NF;
-      let r = retainers.get(to);
-      if (!r) retainers.set(to, (r = []));
-      r.push([i, e]);
+      if (!strong(e)) continue;
+      const at = next[s.edges[e + x.o.eto] / x.NF]++;
+      from[at] = i;
+      by[at] = e;
     }
   }
   const edgeName = (e) => {
@@ -173,21 +182,27 @@ if (args.match) {
     // Breadth first from the object back towards a root, skipping what other paths already used (distinct paths).
     const used = new Set();
     for (let p = 0; p < PATHS; p++) {
-      const prev = new Map([[t, null]]);
+      const step = new Uint32Array(x.count); // the edge by which an object seen holds the next one on the way
+      const seen = new Uint8Array(x.count);
+      seen[t] = 1;
+      const via = new Uint32Array(x.count);
       const q = [t];
       let qi = 0;
       let root = -1;
       while (qi < q.length && root < 0) {
         const cur = q[qi++];
-        for (const [from, e] of retainers.get(cur) ?? []) {
-          if (prev.has(from) || used.has(from)) continue;
-          prev.set(from, [cur, e]);
-          const tn = type(from);
-          if (tn === 'synthetic' || name(from).startsWith('Window') || name(from) === '(GC roots)') {
-            root = from;
+        for (let k = start[cur]; k < start[cur + 1]; k++) {
+          const f = from[k];
+          if (seen[f] || used.has(f)) continue;
+          seen[f] = 1;
+          via[f] = cur;
+          step[f] = by[k];
+          const tn = type(f);
+          if (tn === 'synthetic' || name(f).startsWith('Window') || name(f) === '(GC roots)') {
+            root = f;
             break;
           }
-          q.push(from);
+          q.push(f);
         }
       }
       if (root < 0) {
@@ -196,7 +211,7 @@ if (args.match) {
       }
       const steps = [];
       for (let at = root; at !== t; ) {
-        const [next, e] = prev.get(at);
+        const [next, e] = [via[at], step[at]];
         steps.push(`${name(at).slice(0, 40)} ${edgeName(e)}`);
         if (next !== t && type(next) !== 'synthetic') used.add(next);
         at = next;

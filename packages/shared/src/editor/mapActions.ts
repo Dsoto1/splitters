@@ -53,15 +53,18 @@ import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withS
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
+import { finishName, swapFinishCommand } from './finishSwap.ts';
+import { setGroundThemeCommand, surfaceLayer } from './paintLayers.ts';
 import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
 import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
+import { OPENING_REPEATS, repeatOpeningCommand, repeatThingsCommand, type OpeningRepeat, type RepeatCount, type RepeatedThings } from './repeat.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
 import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
-import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
+import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
@@ -244,7 +247,10 @@ export class MapActions {
 
   /** The inspector's X / Y / Level (a tile or set piece: cells) or X / Height / Z (a thing: metres), one field at a time; null leaves one. */
   setPosition(id: string, to: readonly (number | null | undefined)[], label = 'Move'): void {
-    for (const axis of [0, 1, 2] as const) {
+    // (In the fields' order; the height of a pickup, a player start and the like last. Moved sideways it stands on what is
+    // there, and a height given holds: 30 cm over a floor. A prop is bedded where it lands, whatever its height was.)
+    const e = this.doc.entities.find((q) => q.id === id);
+    for (const axis of e && e.kind !== 'prop' ? ([0, 2, 1] as const) : ([0, 1, 2] as const)) {
       const v = to[axis];
       if (v === null || v === undefined) continue;
       const why = this.try(label, transformCommand(this.doc, this.sel(id), { set: { id, axis, value: v } } as Transform, this.catalog, this.placeLib));
@@ -262,6 +268,15 @@ export class MapActions {
     if (this.doc.classicStructure.tiles.some((t) => t.id === id)) return { tiles: [id], entities: [] };
     if ((this.doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: [id] };
     return { tiles: [], entities: [id] };
+  }
+
+  /** Several things picked together: tiles, set pieces and things by their ids. Refuses an id the map hasn't got. */
+  private selOf(ids: readonly string[], what: string): Selection {
+    const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
+    const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
+    const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
+    if (missing.length) throw new Error(`nothing to ${what}: ${missing.join(', ')}`);
+    return { tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) };
   }
 
   /** The Set pieces tab's piece, clicked on cell (x, y) of the level being edited (turned by R, the tool's look). */
@@ -416,12 +431,14 @@ export class MapActions {
 
   /**
    * Paint it (style null: take the paint off, back to the look below). `scope`: on a set piece `part` (This surface
-   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to. Refuses a
-   * ground on a wall, as the tool does. Returns the step's name, as the undo list would show it.
+   * only) or `piece` (across the piece: its role in this placement); on a tile or block MapMaker's Apply to; on any of
+   * them `finish` (every surface of the map with the finish this one shows). Refuses a ground on a wall, as the tool
+   * does. Returns the step's name, as the undo list would show it.
    */
   paintOn(t: StructureTarget, style: SurfaceStyle | null, scope: PaintScope | PieceScope): string {
     const why = (style && materialRefusal(t, style.material)) ?? changeRefusal(this.doc, t);
     if (why) throw new Error(`Can't paint: ${why}`);
+    if (scope === 'finish') return this.changeFinish(t, style);
     const piece = scope === 'part' || scope === 'piece';
     if ((t.kind === 'part') !== piece) throw new Error(t.kind === 'part' ? "a set piece's paint goes on the `part` or across the `piece`" : `no scope ${scope} for a ${t.kind} (surface, sameType, level, all)`);
     const label = paintLabel(t, !style, piece ? 'surface' : scope, piece ? scope : 'part');
@@ -429,6 +446,19 @@ export class MapActions {
     if (emptyPaint(cmd)) return `${label}: nothing changed`;
     this.run(label, cmd);
     return label;
+  }
+
+  /** Paint's "Every surface with this finish": what `t` shows, changed for `style` wherever the map shows it. */
+  private changeFinish(t: StructureTarget, style: SurfaceStyle | null): string {
+    if (!style) throw new Error('`scope: "finish"` needs a `material`');
+    const layers = surfaceLayer(this.doc, this.placeLib, t);
+    const from = layers[layers.winner].style!;
+    const r = swapFinishCommand(this.doc, this.placeLib, { material: from.material.id, tint: from.tint }, style);
+    if ('error' in r) throw new Error(`Can't paint: ${r.error}`);
+    const label = `Change ${finishName({ material: from.material.id, tint: from.tint })} to ${finishName(style)}`;
+    if (!r.changed) return `${label}: nothing changed`;
+    this.run(label, r.command);
+    return `${label} on ${r.changed} surfaces${r.left ? ` (${r.left} left: blocks that show two of the theme's materials)` : ''}`;
   }
 
   private placement(id: string): SetPiecePlacement {
@@ -875,7 +905,7 @@ export class MapActions {
           ? this.paintClick(s.from as [number, number, number], need(s.at, 'at') as [number, number, number])
           : this.paintTarget(target(), { part: s.part as number | undefined, surface: s.surface as SurfaceSlot | undefined });
         const material = s.material === null ? null : (need(s.material, 'material') as string);
-        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only) or "piece" (across the piece)');
+        if (t.kind === 'part' && !s.scope) throw new Error('the step needs `scope`: "part" (this surface only), "piece" (across the piece) or "finish" (every surface of the map with this finish)');
         const scope = (s.scope ?? 'surface') as PaintScope | PieceScope;
         const did = this.paintOn(t, material === null ? null : { material, tint: (s.tint as string | null | undefined) ?? null }, scope);
         return `${did}${material ? `: ${material}` : ''} ${this.paintRef(t)}`;
@@ -943,11 +973,7 @@ export class MapActions {
       }
       case 'delete': {
         const ids = targets();
-        const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
-        const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
-        const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
-        if (missing.length) throw new Error(`nothing to delete: ${missing.join(', ')}`);
-        this.delete({ tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) });
+        this.delete(this.selOf(ids, 'delete'));
         return `deleted ${ids.length}`;
       }
       case 'set': {
@@ -1038,7 +1064,11 @@ export class MapActions {
         if (style !== undefined && !PATH_STYLES.includes(style)) throw new Error(`no path style ${String(style)} (${PATH_STYLES.join(', ')})`);
         const width = s.width === undefined ? undefined : Number(s.width);
         if (width !== undefined && !(width >= 0.5 && width <= 30)) throw new Error('a path is 0.5 to 30 m wide');
-        const p = this.path(this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind));
+        if (s.lay !== undefined && typeof s.lay !== 'boolean') throw new Error(`a path's lay is true or false, not ${String(s.lay)}`);
+        const drawn = this.drawPath(need(s.points, 'points') as [number, number][], { style, width }, kind);
+        // `lay: false`: the pane's "Lay into the ground" unticked, so that a trodden way leaves the ground beside a thing as it is.
+        if (s.lay === false && this.path(drawn).lay) this.setPath('Lay path on top', drawn, { ...this.path(drawn), lay: false });
+        const p = this.path(drawn);
         const end = (i: number): string => {
           const to = pathEndJoin(this.doc.paths!, p, i);
           return to ? `joined to ${to.on.id}` : 'open';
@@ -1113,6 +1143,15 @@ export class MapActions {
       case 'theme':
         this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
         return `theme ${String(s.value)}`;
+      // The Ground theme (Map settings): what every unpainted cell shows; `keep` paints the ground as it shows now first.
+      case 'groundtheme': {
+        const to = need(s.value, 'value') as string;
+        if (!groundThemes.get(to)) throw new Error(`no Ground theme "${to}" (${groundThemes.all().map((g) => g.id).join(', ')})`);
+        const cmd = setGroundThemeCommand(this.doc, to, s.keep === true);
+        if (!cmd) throw new Error(this.doc.terrain ? 'keeping the look needs room for one more ground, and this terrain already uses all of them' : 'the map has no terrain');
+        this.run('Change Ground theme', cmd);
+        return `Ground theme ${to}`;
+      }
       case 'level': {
         const level = Number(need(s.value, 'value'));
         if (!Number.isInteger(level)) throw new Error(`no level ${String(s.value)}`);
@@ -1203,6 +1242,24 @@ export class MapActions {
         if ('error' in r) throw new Error(refusalWords('Make unique', r.error));
         this.run('Make unique', r.command);
         return `${id}: ${r.def.displayName} (${r.def.id})`;
+      }
+      case 'repeat': {
+        // A wall's opening made again (`edge`, `how`: every, second, opposite, above), or things copied one way (`side`, `times`).
+        if (s.edge !== undefined) {
+          const [x, y, side] = s.edge as [number, number, MapEdge['side']];
+          const how = need(s.how, 'how') as OpeningRepeat;
+          if (!OPENING_REPEATS.includes(how)) throw new Error(`repeat has no "${String(how)}" (${OPENING_REPEATS.join(', ')})`);
+          const r = repeatOpeningCommand(this.doc, { bay: [x, y], side }, Number(s.level ?? this.level), how, this.placeLib);
+          this.run('Repeat', r);
+          const { made, kept } = r as RepeatCount;
+          return `${made} more${kept ? `, ${kept} kept` : ''}`;
+        }
+        const side = need(s.side, 'side') as MapEdge['side'];
+        if (!['N', 'E', 'S', 'W'].includes(side)) throw new Error(`repeat goes N, E, S or W, not "${String(side)}"`);
+        const r = repeatThingsCommand(this.doc, this.selOf(targets(), 'repeat'), side, Number(need(s.times, 'times')), this.placeLib, this.catalog);
+        this.run('Repeat', r);
+        const { made, stopped } = r as RepeatedThings;
+        return `${made} more to the ${{ N: 'north', E: 'east', S: 'south', W: 'west' }[side]}${stopped ? `, then no room: ${stopped}` : ''}`;
       }
       default:
         throw new Error(`unknown step op "${s.op}"`);

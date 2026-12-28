@@ -13,9 +13,10 @@
 | Weather | synthesised (`rain` and `wind` recipes) | `weather.rain` (a hiss of high noise with a patter of drop ticks) and `weather.wind` (low noise swelling in gusts, a faint whistle): 2.4 s copies faded at both ends, one every 1.2 s while it rains or blows, unpositioned, louder with the weather (`game/weatherAudio.ts`); under a roof the rain is quieter. Our own code (no recordings), so no licence to record |
 | Vehicle engines | **Freesound CC0 recordings, looped** (sound pass 2, [below](#sound-pass-2-loops-bounces-engines-ambience-2026-11-28)) | `vehicle.engine.car`, `.heavy`, `.hover`, `.flyer`: one seamless loop per vehicle while anyone rides, pitched and levelled by speed; yours round you, the nearest two others from where they are (the synthesised `engine` recipe is no longer used) |
 | Active sounds, grenade bounces, ambience beds | **Freesound CC0 recordings** (sound pass 2) | `loop.*` (fire, gas, smoke, gravity pull, flare) while a zone or a burning flare lasts; `bounce.*` by surface; `ambience.*`, a quiet bed per map |
+| Clocks, flags and birds | **Freesound CC0 recordings** and the synthesiser ([below](#clocks-flags-and-birds-2026-12-27)) | `place.clock` (synthesised), `loop.flag`, `place.bird.*`: by what stands on the map |
 | Near misses | **Freesound CC0 recordings** (sound pass 3, [below](#near-misses-2026-12-27)) | `bullet.crack`, `bullet.flyby`: a round going by your head; `bullet.snap`, `bullet.thup`, `bullet.ricochet`: one landing beside you |
 | Impacts, bodies, footsteps, landing | Kenney Impact Sounds (CC0) | bullet hits on walls, deaths, concrete footsteps, the low thud under body hits |
-| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md) |
+| Hits on players (flesh) | Freesound CC0: magnuswaker, modusmogulus, Pablobd, gprosser | `impact.body`, `impact.heavy` (45+ damage), `blood.splat` on kills; see [`PHYSICS_FX.md`](PHYSICS_FX.md). Under spawn protection none of them: `impact.energy` ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md) §21) |
 | Reload, weapon raise, knife hits, ammo/weapon pickups | Kenney RPG Audio (CC0) | metal click/latch, belt handling, knife slices, coins |
 | Hits you land | synthesised (`hitmark`, `hithead`, `hitarmor` recipes) | a tick for the body, a chime for the head, a clank for armour, and a hollow ping off a shield (the other two at other speeds); one sound a shot, none under a kill ([`GUNPLAY_SPEC.md`](GUNPLAY_SPEC.md), section 21) |
 | Kill confirm, health pickup | Kenney Interface Sounds (CC0) | |
@@ -258,7 +259,7 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | SoundBits "Collected Ambiences": Berlin, Alexanderplatz | 250-270 s | 3.0 dB | | a busy square (voices, traffic): too urban |
 | Winter Forest: day raven calls, morning crow calls, blizzard with raven | | 28-38 dB | | corvid calls: rejected |
 
-No recording in the selection has a soft songbird without crows or ravens; the bed has none. Cut 0-20 s with a 2 s seamless crossfade, `denoise: 12`, 48 kbps; `gain` 0.155 puts its mean at about -33 dBFS in game, with the other beds (-32 to -34; the old cut sat at -25). Swap by ear later (QUEUE Features "Pick engines and ambience beds by ear").
+No recording in the selection has a soft songbird without crows or ravens; the bed has none. Cut 0-20 s with a 2 s seamless crossfade, `denoise: 12`, 48 kbps; `gain` 0.155 put its mean at about -33 dBFS in game, with the other beds (-32 to -34; the old cut sat at -25); 0.078 since 2026-12-27 ([Clocks, flags and birds](#clocks-flags-and-birds-2026-12-27)). Swap by ear later (QUEUE Features "Pick engines and ambience beds by ear").
 
 ### Every map's bed (fix batch 2026-12-01)
 
@@ -473,6 +474,11 @@ QUEUE Features "Interiors sound like interiors" (owner, 2026-12-01: "a and b"; n
 
 - **What counts as a room** (`audio/roomEcho.ts probeRoom`, the view's `roomShape`): a level box straight overhead within 40 m (the effects world's ray, as the weather's `roofOver`; terrain and trees' limbs are not a roof) and walls on at least 5 of 8 level sides within 24 m; or, where walls are few, the roof still overhead 10 m out on all four sides (a hangar's middle). A porch roof or a bus shelter is not a room. Nine rays (four more only where walls are few), about 0.15 ms.
 - **Small or large** (`roomSizeOf`): the roof 5 m or more over the point (a head or a muzzle: a room about 6.5 m tall), or the room 14 m or more across (the geometric mean of its widths along four lines, so a long corridor is narrow), is large; else small. On St. Jasper's the quad is outdoors, the offices and dormitories small, the refectory large (`packages/client/test/roomProbe.test.ts`).
+- **A chapel and an indoor pool ring as themselves (2026-12-27; owner, 27 Dec 14:56 UTC: "distinct chapel and pool echoes").** Two more places, by what stands there and not by the map's name, so they work on every map (the probe asks the view what its walls are made of and where the map's water lies: `game/fxMap.ts roomLook`):
+  - **`nave`**, a high hall of stone: a large room with at least 3 of its 8 walls, and 60 % of them, stone or rock (glass says nothing: a chapel has windows, so has an office tower), and at least 9 m from floor to ceiling at the point or up to 8 m out, so the side aisles and the gallery belong to it. Chapels, crypts, caverns: on 7 of our 98 maps.
+  - **`pool`**, water under the same roof: a pool's edge within 8 m, in sight, at most 6 m under the point or 3 m over it. Any size of room; on 10 maps.
+  - **Their impulses** carry the same energy as the others and take the large room's send (0.075), so they are different, not louder. The nave: far reflections at 37 to 211 ms, a warm tail that rings for about 3.2 s (the large room's: 1.8 s), a fifth of it in the first tenth of a second. The pool: a thick cluster at 9 to 67 ms, the slap back and forth between tiled walls every 73 ms, a tail of 2 s that stays bright, close to half of it in the first tenth of a second.
+  - **Made when the first sound in one asks** (`echoFor`, `echoWork`: 2 ms a frame, some 20 ms in all); until then the large room's stands in. A match without a chapel or a pool never makes them.
 - **Two impulses** (`AudioSystem`, `echoImpulse`; one convolver each, made once): **small**, the blasts' echo as it was (early reflections at 11-53 ms, a 0.6 s tail); **large**, sparse early reflections at 29-131 ms and a 1.8 s tail that darkens as it dies (a one-pole low-pass closing over the tail), scaled to the small one's energy so a send means as much in either room. Both our own code (no recordings).
 - **Everything under a roof** (`echoShareOf`, `AudioSystem.roomEcho`): a sound whose options don't name an echo is sent to its room's echo at `ROOM.send` (small 0.05, large 0.075) times its group's share: shots 1 (a knife swing 0.5), impacts, bounces, breaks and knife hits 0.9, deaths, doors and glass cracks 0.8, footsteps, landings and traps 0.7, reloads, dry fire, weapon raises, throws, splashes 0.6, blood 0.5. Not the interface, the announcer, music, beds, loops, engines or a near miss's whizz. Your own sounds take the room you are in (the listener's, below); others' take the room where they are, probed on a 2 m grid and kept 2 s (`RoomCache`: a burst from one spot costs one probe); sounds more than 60 m off take none. Blasts keep their own sends (`explosionLayers.ts`), now into their room's size.
 - **Indoor beds** (map format **v59**, `indoorAmbience`; MapMaker → Map properties → Time of day and weather → **Indoors**, `ed-ambience-indoor`, one undo step): under a roof the outdoor bed fades down to 15 % (a door's or a window's worth) and the indoor bed up, following the listener's indoor level: the camera probed four times a second, eased over 1 s each way (`ListenerRoom`). A map without one keeps its outdoor bed, a third lower under a roof (now in clear weather too, not only in rain). Loaded lazily with the match, like the outdoor beds (`AmbienceBed.ids`).
@@ -484,13 +490,79 @@ QUEUE Features "Interiors sound like interiors" (owner, 2026-12-01: "a and b"; n
 | Bed | Source (Freesound CC0, author) | Cut | Level in game |
 |---|---|---|---|
 | `ambience.indoor.hum` "Office hum (lights, air)" | "Room Tone Office Industrial Ambience 01" (203297), mzui | 20 s stereo from 40 s, 2 s crossfade, 36 kbps | -35 dBFS mean (gain 0.133) |
-| `ambience.indoor.hall` "Hall (big quiet room, vents)" | "room tone large convention hall ventilation +bass" (451615), kyles | 20 s from 70 s | -34 (0.17) |
+| `ambience.indoor.hall` "Hall (big quiet room, vents)" | "room tone large convention hall ventilation +bass" (451615), kyles | 20 s from 70 s | -40 (0.085; -34 until 2026-12-27) |
 | `ambience.indoor.cellar` "Cellar (drips, pipes)" | "wind, basement, dripping water" (181249), mario1298 | 20 s from 30 s, 40 kbps | -35 (0.068) |
 | `ambience.indoor.hangar` "Hangar (big shed, rattles)" | "ambience_big hangar" (848923), michaelkroz | 20 s from 90 s | -34 (0.14) |
 
 Picked by measure (each candidate's 20 s windows: median level, the 0.5-2 kHz band's 99.5th percentile over its median for calls and clatter, the lows' for thumps): steady windows with no voices; the office hum and the hall are the steadiest (2-2.6 dB of mid transients), the hangar 3 dB, the cellar's drips 10-15 dB over a draught. Rejected: Freesound 454170 (a cellar room tone, mostly sub-bass rumble), 454335 (drips over near silence: no bed), 708021 and 474829 (office tones, near-duplicates of the pick), 451614 (a convention hall with clatter every few seconds), 848926 (a small hangar, swelling 20 dB). The previews stay outside the repo (`tools/content/freesound-fetch.mjs`). Swap by ear later (QUEUE "Pick engines and ambience beds by ear").
 
 **Hearing it**: on St. Jasper's walk from the quad into the refectory (the Campus bed fades and the Hall bed comes in over a second; a shot there rings for about a second and a half) or the offices (a short room echo). The tests: `packages/client/test/roomEcho.test.ts` (the room rule, which sounds ring, the fade, the cache, both impulses, AudioSystem routing to each echo, the bed crossfade), `roomProbe.test.ts` (St. Jasper's), `packages/shared/test/indoorAmbience.test.ts` (format v59, the command, the beds); the e2e flow `editorenv` (Indoors in Map properties, then in TEST a placed room: the probe, the beds fading in and out as the ear walks in and out, your shot into the small echo).
+
+## Clocks, flags and birds (2026-12-27)
+
+Owner, 27 Dec 14:56 UTC (GPT's list, "Academy details and sound"): "Try clock chimes, flags and birds outdoors … Protect speech, footsteps and combat cues." `packages/client/src/game/mapSounds.ts`: what stands on a map sounds, on every map that has it. No map setting and no new map format; put a clock face on a tower in MapMaker and it chimes. Sound only, on each screen by itself, no captions (they would say nothing you can act on).
+
+- **The clock** (`place.clock`): faces of `kit.sign.clock_face` at scale 0.6 or more; faces within 14 m of each other are one clock. Every 150 s of the match's own time, so everyone hears it at once, four notes of the Westminster quarters (1793, public domain), the change by the quarter. Never on joining, nor when a match starts again. The bell is ours (`synth.ts` `bell`: a cast bell's partials with its minor third, each a resonator; 20 ms to make). Its note is a small bell's (622 Hz): a lower one (415 Hz) lies where the breeze is strongest, and a recording of the page had no chime in it at 45 m.
+- **The flag** (`loop.flag`): at the top of `kit.monument.flagpole`, `prop.flag` and `prop.so_flagpole`, the two nearest within 34 m, harder and quicker in the wind.
+- **Birds** (`place.bird.*`, four of them): on a map whose outdoor bed is Campus, by day, in fair weather. Every 6 to 15 s one bird calls one to three times from a treetop 12 to 48 m from a player. A shot or a blast within 40 m of you or of the bird silences them for 9 s, so in a fight there are none.
+- **Indoors** all of it is down to a quarter, and dull.
+- **Quieter than steps** (loudest 50 ms, at the ear, in dBFS):
+
+| | 5 m | 10 m | 15 m | 25 m | 40 m | 70 m |
+|---|---|---|---|---|---|---|
+| Somebody's footstep on concrete | -35 | -42 | -46 | -51 | -55 | -60 |
+| A bird (from 12 m on) | | | -46 | -51 | -55 | -60 |
+| The flag at a pole's top | -41 | -48 | -52 | -57 | | |
+| The clock (no louder nearer than 40 m) | -37 | -37 | -37 | -37 | -37 | -42 |
+| For comparison: the Campus bed, everywhere | -39 | -39 | -39 | -39 | -39 | -39 |
+
+The clock is the one thing louder than a step 10 m away, for four seconds every two and a half minutes; a step 3 or 5 m away stands out while it chimes as it does without.
+
+**The academy's two beds are 6 dB lower than the other maps' (Campus 0.155 → 0.078, Hall 0.17 → 0.085; no other map uses either).** What a sound's level says nothing about is whether the bed covers it. Third octave by third octave (`docs/verify/2026-12-27-academy-sounds/mask.mts`), somebody's step on concrete stood 3 dB out of the breeze up to 4.5 m, on wood 5 m, on grass 15 m; 6 dB lower it is 8.5 m, 9 m and 30 m, and indoors 4 → 7.5 m. The same table for the other beds: that folder's README.
+
+| Sound | Source (Freesound CC0, author) | Cut |
+|---|---|---|
+| `loop.flag` | "A flag flapping in the wind, at the small village of Assem Souk, in the High Atlas (Morocco)." (154794), felix.blume | 10 s from 47.5 s (its steadiest), 1.5 s crossfade, 40 kbps |
+| `place.bird.cardinal` | "cardinal.wav" (572420), misternormmedia | 3.7 s |
+| `place.bird.chickadee` | "Black Capped Chickadee bird call" (703254), nfrae | 1.3 s |
+| `place.bird.titmouse` | "titmouse call" (271150), seth-m | 1.3 s |
+| `place.bird.sparrow` | "White-crowned Sparrow Chirp" (695297), Zott820 | 2.2 s |
+
+All five with `denoise: 12` but the flag. Tests: `packages/client/test/mapSounds.test.ts`. **Nobody has listened to it on speakers yet.**
+
+## Under water (2026-12-27)
+Owner, 27 Dec 14:56 UTC (GPT's list, five campus approvals): "Build on drowning across the game. Show air only while
+submerged, recover it gradually, muffle sound, add bubbles and increasingly urgent breaths, give a subtle low-air warning and
+a gasp after a long dive." On every map with water deep enough; 15 s of air and 10 damage a second after it stay as they were.
+
+**The air** (`sim/liquids.ts` `stepBreath`): counted in ticks used. It goes with your eyes under water, wherever you look from (small,
+large, crouched, leaning), and comes back four times as fast with them out (`BREATH_BACK`: all of it in under 4 s; until then one gulp
+gave it all back). The host counts it, sends it in your own state (`br`) and hands it over with the match; your page counts the same
+way between two states (`prediction.ts`, `breathPrediction.test.ts`: equal for every input over a 200 ms link). A page whose host doesn't say
+`br` shows no meter.
+
+**On the HUD** (`game/dive.ts`, `hud.ts` `setAir`): the row "Air 12" with its bar in stamina's place, only while you are under and half a
+second after (treading water would make it flicker). Cyan, amber from 5 s left, red from 2 s, each change over 0.8 s. From 5 s a dark
+edge comes in slowly, 0.6 of the low-health one at most and drawn by it, so there is one edge, not two. Nothing blinks or jumps,
+with Reduce flashing on or off. In split screen each view has its own; in a quarter of the screen it takes armour's row.
+
+**What you hear:**
+- *The world muffled.* Each player's sounds go through a way of their own (`audio.ts` `earOut`); under water it lets through what is
+  below 520 Hz, turned over 0.12 s. In split screen the others hear on as before; the rooms' echoes, which all share, are muffled when
+  everybody is under. The menu, the announcer, messages, music and your own breath stay clear (`inside`).
+- *Bubbles* every 2.4 s, down to 0.8 s as the air goes; from 7 s used a *straining throat*, every 2.8 s down to 1 s. Up after 8 s or
+  more a *gasp* and three breaths that calm down; after 3.5 s a breath; after less nothing. Only the diver hears them.
+
+| Sound | Made of | Gain |
+|---|---|---|
+| `dive.bubbles` | a clutch of short rising tones, larger ones lower | 0.34 |
+| `dive.strain` | a closed throat: a low, wavering voice under noise | 0.5 |
+| `dive.gasp` | air drawn in fast through an open mouth | 0.62 |
+| `dive.breath` | a breath in and out | 0.3 |
+
+All four come from our own synthesiser (`synth.ts`, three to four variants each), so there is nothing to credit. Captions: "Running out of
+air", "Gasp for air". Tests: `dive.test.ts`, `breath.test.ts`, `breathPrediction.test.ts`; the flow `air` (one, two and four players). Not
+tried: real speakers, a phone.
 
 ## Group 1's own sounds (2026-12-15)
 
@@ -601,4 +673,4 @@ The owner's ask (2026-11-19, "A"): important sounds shown on screen for hard-of-
 
 - **Laser, freeze, flame, bubble, flare, swarm and flak are synthesised** (the everyday guns are recorded since the Sonniss pass, ten sci-fi and launcher sounds since pass 3).
 - **Ogg Vorbis** files may not decode on older Safari versions. Those sounds are skipped and the game keeps running. Add an AAC/MP3 copy in the build if Safari matters before then.
-- No occlusion (sounds pass through walls). Rooms are two sizes of echo, not modelled reverb ([Interiors sound like interiors](#interiors-sound-like-interiors-2026-12-01)). Grenade bounces on a wall take the sound of the floor under them (the surface is looked up straight down). Footsteps on roads (paths) follow the terrain cell under them, not the road's look. Remote reloads aren't audible because snapshots don't carry them.
+- No occlusion (sounds pass through walls). Rooms are two sizes of echo, a stone nave and an indoor pool, not modelled reverb ([Interiors sound like interiors](#interiors-sound-like-interiors-2026-12-01)). Grenade bounces on a wall take the sound of the floor under them (the surface is looked up straight down). Footsteps on roads (paths) follow the terrain cell under them, not the road's look. Remote reloads aren't audible because snapshots don't carry them.

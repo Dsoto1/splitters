@@ -386,6 +386,13 @@ its transcoders (`msc_basis_transcoder`, `uastc_*`, `zstddec`, from Babylon.js 9
 Babylon's default is its CDN, and the game loads nothing from other hosts. When `@babylonjs/core` moves to a new
 release, copy that release's files in.
 
+The page fetches the decoder's script itself, once, asks again where it doesn't come, and starts every worker from
+memory (`content/ktx2Workers.ts`, 2026-12-27). Babylon's own workers each fetch it as they start, and each ends after a
+second without work, so they start again all the time. With the connection away at such a moment that texture never
+came, the worker's place was lost for as long as the page lived (after as many as there are workers nobody showed any
+more, in the menu or in a match), and the crash panel opened. Now such a texture fails, its model is asked for again
+(LOADING.md, "Failed loads are tried again"), and a worker that failed at one is ended.
+
 **Memory and download** (`node tools/content/texture-memory.mjs`: maps as uploaded, mip chains included, KTX2 at
 1 byte a texel (BC7/ASTC), JPEG/PNG at 4):
 
@@ -678,7 +685,7 @@ maps and stay in code.
 
 | File | Holds |
 |---|---|
-| `content/materials.json` `materials` | every material, in MapMaker's palette order: `id`, `displayName`, `category` (palette group: `MATERIAL_CATEGORIES`), either a procedural `pattern` (`PATTERN_IDS`) with `base` and `accent` colours, or a scanned `texture` set with `base` (its average colour, for minimaps and icons); `scale` (metres one repeat covers), `shine` (0 matte to 1 glossy), `emissive` (glows whatever the light), optional `surface` (a type in `content/surface-types.json`) and `ballistic` (a class in `BALLISTIC_MATERIALS`), optional `wrap` (upright faces lay the texture along x + z, unbroken round corners and buttresses; for irregular textures that hide the mirroring) and `shadeLift` (0-0.5: that share of its colour added to the light, so its shaded faces still read), `notes` |
+| `content/materials.json` `materials` | every material, in MapMaker's palette order: `id`, `displayName`, `category` (palette group: `MATERIAL_CATEGORIES`), either a procedural `pattern` (`PATTERN_IDS`) with `base` and `accent` colours, or a scanned `texture` set with `base` (its average colour, for minimaps and icons); `scale` (metres one repeat covers), `shine` (0 matte to 1 glossy), `emissive` (glows whatever the light), optional `surface` (a type in `content/surface-types.json`) and `ballistic` (a class in `BALLISTIC_MATERIALS`), optional `wrap` (upright faces lay the texture along x + z, unbroken round corners and buttresses; for irregular textures that hide the mirroring) and `shadeLift` (0-0.5: that share of its colour added to the light, so its shaded faces still read; docs/LOOK.md, "What a colour shows as"), optional `dressing` (`material` and `tint`: what a built wall of this finish has round its doorways and windows, in place of the theme's trim and of the plain Dressed Stone round an arched window; Collegiate Rubble's pale stone), `notes` |
 | `content/materials.json` `themes` | every theme: `id`, `displayName`, `sky` colour and `slots` (`floor`, `walls`, `solids`, `underside`, `trim`: each a `material` and optional `tint`) |
 | `content/materials.json` `tintSwatches` | the tints MapMaker offers first (any #rrggbb is allowed) |
 
@@ -725,6 +732,7 @@ painter to 5 ms (`docs/perf/2026-12-18-art-budget/paint-times.test.ts`).
 | Rippled Sand (`core.rippled_sand`) | `ripples`, 128 px over 3 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert | Eight asymmetric wind ripples a repeat, wandering crests, fine grain. Base `#b98f56`: a step darker than pale limestone paving, so a path across it is the lightest ground in greyscale. Static. Tests: `packages/shared/test/art01Grounds.test.ts`, `packages/client/test/patternsArt01.test.ts`; pictures `docs/pictures/art01-rippled-sand-{mapmaker,high,low,phone}.jpg`. |
 | Red Clay (`core.red_clay`) | `clay`, 128 px over 6 m | `dirt` (soil; dirt's footsteps and impacts, no red dust; behaviour kind dirt) | Desert, Moorland, Woodland | Dry clay: a mottle paler and darker than the base, drying cracks in patches over about a third of the tile (never a closed net, so it doesn't read as paving), each with a pale lip, pale and dark grit. The study's round-three painter (lane B's near patch: greyscale sd 0.028 to 0.037, mean at its control's). Static. The cell points behind the cracks come from a table made once (`pointsOf`). Laid over 6 m, not the study's 4 m (data only, the pixels unchanged): from above every painted ground shows its repeat (`docs/pictures/art01b-grounds-from-above.jpg`), clay's cracks most plainly; 6 m thins the grid while the cracks still read at player height, 8 m blurs them (`art01b-clay-scale-*.jpg`). |
 | River Silt (`core.river_silt`) | `silt`, 128 px over 4 m | `sand` (soil; sand's footsteps and impacts; behaviour kind sand) | Desert, Moorland | Smooth wet mud: two sets of faint crossing flow lines, fine grain, a few pebbles; shine 0.12. Calm on purpose (lane B's clean patch: sd 0.009 to 0.014): it parts from sand and clay by being darker and by its shine, not by pattern. Static. |
+| Mown Lawn (`core.mown_lawn`) | the photo Grass005, 3 m | `grass` (soil; grass's footsteps, impacts and plants; behaviour kind grass) | Lawn, its base | A cut lawn as it looks at noon, a clear step lighter than Grass. Calmed with `gain` (.96, .917, 1.18; content/textures.json). The land past the border follows it. docs/LOOK.md, "The lawn"; tests `art01Grounds.test.ts`, `groundLayersV45.test.ts`. |
 
 The clay and silt tests pin each tile's greyscale mean and standard deviation to the study's (`patternsArt01.test.ts`): a change that moves them is a different ground from the one measured, and needs its pictures and lane B's readout again. Pictures: `docs/pictures/art01b-*.jpg`.
 
@@ -752,7 +760,7 @@ look is its model).
 The types (2026-11-04): `concrete`, `stone`, `rock` (boulders, cliffs; stone class), `brick`, `plaster` (drywall),
 `wood`, `thin_wood`, `bark` (trunks, stumps, logs; class `heavy_wood`, full cover), `foliage` (bushes; class
 `foliage`, pass-through), `metal`, `sheet_metal` (thin_metal), `glass`, `dirt`, `grass`, `sand`, `gravel`, `snow`
-(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `energy`.
+(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `cast_iron` (2026-12-27: the cast-iron lamp posts; class `energy`, so every round stops and none glances off, as at the posts they stand in for, with plate's mark, sparks and sound), `energy`.
 
 **How a hit is drawn by material** (impact effects by material, 2026-11-26; `game/impactVisuals.ts`): the hole takes its surface's look (`propHoles.ts holeLook`, by sound family: wood warm, metal small and bright, stone and brick wide, glass and ice small and frosted, soft ground dark and wide), in the level as in props and blocks (a per-hole tint on the level's one hole mesh); chips take their shape and flight from the type's `debris` (long thin splinters that spin, flat leaves that drift down slowly, chunky grit that drops, clods, thin shards for glass and ice); sparks only where `debris` lists them, a third of them (smaller, shorter) under Reduce flashing, which also leaves out the metal strike accent. Spark, chip and dust records are reused, so a burst into a wall makes no new objects.
 
@@ -1093,6 +1101,17 @@ weathered family shares one material and one texture.
   with no masks (the baked far levels) takes only the grime. Low graphics draw none of it (the vertex tint remains).
 - **Calibration:** `rustAt` and `coverage` repeat the client's sum in JavaScript; a generator scales its rust masks
   until `coverage` (area-weighted over the outside) is the share it wants.
+
+#### Glass that shines at night
+
+A street lamp's glass is part of its one mesh and one material, so its lighter levels and its merged squares work as any
+kit piece's do (CAMPUS-LAMPS, 2026-12-27; `tools/content/kit/lamps.mjs`). A family that has such glass names the light's
+colour, `"panes": "#ffbf78"`; its generator gives every corner of the glass its share of that light as the first texture
+coordinate (glTF TEXCOORD_0, x: 0 iron, 1 the glass's brightest place; `m.vertex(p, n, [share, 0.5], colour)`), and the
+build writes the colour into the material's extras. The game reads the two as a glow turned up at dusk and down at dawn
+(docs/LOOK.md, "Lamps' glass"). All lamps of one light share one material, whatever their paint: one draw more in a
+square that has lamps. Their lighter levels are the generator's own, not baked from the first (a baked level has no first
+coordinates, and its glass would go out from afar), and such a family can't be weathered too.
 
 #### The containers (in place of the Meshy set, 2026-12-13)
 
@@ -1793,21 +1812,29 @@ count what it stores (a placement is one entry, at most 1024).
 
 ### Painted characters (the Characters page)
 
-Sixteen looks have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
-manifest, with its licence text in `assets-src/<pack>/`): Balam, Juno, Rio, T-350 and Quartzanox (`astra-character-art`; the owner chose them on 2026-12-23),
-and Ziggy with his ten variants (`astra-ziggy`; approved on 2026-12-27). Astra (GPT) made them for the owner with OpenAI image generation. The paintings
-themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186 and d959f46593; a hand-off's branch is never merged).
+226 looks, nearly everyone, have a painting behind their live figure (docs/design/MENU_REDESIGN.md, "Characters (the second landing)"), by hand-off (a pack each in the
+manifest, with its licence text in `assets-src/<pack>/`): Balam (`astra-character-art`, five paintings; the owner chose them on 2026-12-23), Ziggy with his ten
+variants (`astra-ziggy`; approved on 2026-12-27), and 214 of everyone else (`astra-paintings`; the whole set approved on 2026-12-27), the second versions of Juno,
+Rio, T-350 and Quartzanox among them, because the first ones all stood before Balam's moon. Astra (GPT) made them for the owner with OpenAI image generation. The
+paintings themselves never ship and lie in no folder here, only in the repository's history (commits 266e854186, d959f46593 and 0c160b0408; a hand-off's branch is
+never merged). The third hand-off holds full-size WebP copies (quality 94) in place of the PNGs: they are read as they are, and the sha256 on the list is the copy's.
 Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
 - `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
   background: position x and y, and width, in %.
 - `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
   (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
-  its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one: look at it beside the
-  painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
+  its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one, 20 at the least; what still doesn't fit then
+  (seven paintings) may take up to 180 kB at that: look at it beside the painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
   header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
   runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
   `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+- `held` on a look, with why, keeps its painting back: no picture of it is made and the character keeps their portrait. (Five waited like that until their
+  second paintings came, without the real marks the first ones had: the owner, 2026-12-27.) To bring a new painting in, put its sha256 and crops on the list,
+  take the `held` line out, and run the importer on a folder with the painting.
+- The figure stands on the right in all of them, clear of Home's list and of the grid's edge on the stage. A painting with its figure at the left gets
+  `mirror: true`: every picture made of it is turned round, and its crops are those of the turned one. Look at it at full size first, for anything that reads
+  wrong then (letters, flags, emblems); with something written on it, it can't be used so. `content:check` names a painting whose face is at the left.
 - `pnpm content:check` fails for a look that isn't in play, a crop that shows past the painting's edge, a picture made from
   another painting or crop, or one over its size.
 

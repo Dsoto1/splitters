@@ -20,6 +20,7 @@ import {
   eraseCommand,
   expandSetPieces,
   LADDER_MAX_STOREYS,
+  levelInTheEarth,
   levelName,
   mapBayAt,
   mapBayCornerAt,
@@ -165,7 +166,11 @@ export class BuildTool {
         // there comes back. (Where the floor is all there, the result is a note and says so: no line of its own here.)
         const inside = (note || !('error' in result)) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
         // How a room on an upper level is carried. (In the Structure Designer everything drawn is one structure.)
-        const carried = this.app.designer.on && doc.setPieces?.length ? 'part of the structure: supports carry it down' : !('error' in result) && result.ownLevel ? 'it stands at its own level, with no supports under it' : 'no building under it: it stands on the ground level, supports carry it down';
+        const carried =
+          this.app.designer.on && doc.setPieces?.length ? 'part of the structure: supports carry it down'
+          : !('error' in result) && result.ownLevel ? 'it stands at its own level, with no supports under it'
+          : levelInTheEarth(doc.terrain, rect, level - 1) ? 'on the hill: it stands on the ground here'
+          : 'no building under it: it stands on the ground level, supports carry it down';
         const join = note
           ? ''
           : inside
@@ -491,7 +496,9 @@ export class BuildTool {
     const bad = 'error' in a.result ? a.result.error : null;
     // A spawn point in what it builds: said in amber before the click (it still builds: the spawn can be moved after).
     const shut = this.shutIn(a);
-    return { title: a.label, lines: a.lines, bad, ...(shut.n ? { warn: `${shut.names} would be inside it: whoever spawns there can’t move` } : {}), tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
+    // Refused, it doesn't ask for the click (or the letting go) that would build nothing; how to turn the part stays.
+    const lines = bad ? a.lines.map((l) => l.replace(/^(Release|Click) to build( · )?/, '')).filter(Boolean) : a.lines;
+    return { title: a.label, lines, bad, ...(shut.n ? { warn: `${shut.names} would be inside it: whoever spawns there can’t move` } : {}), tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
   }
 
   /** A press on the view with the Build tool: Room, Floor and Wall start a drag; the others act at once. */

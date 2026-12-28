@@ -187,6 +187,9 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   held). Each hitch has its `frame` number and `at` (its start on the page's clock: performance.timeOrigin + at finds
   it in a Chrome trace of the same window); each long frame in it has its own `at` (one long frame seen by two hitches
   is one event), `styleStart`, its scripts by `invokers` type, `forcedMs` and `pauseMs`.
+- From 2026-12-27 (GPU-TIMES, `gpuTimes.ts`), appended: **the graphics chip's time**, where the browser offers timer
+  queries (`view.gpuTimer`), and `match.weaponSet` with `invertersArmed` and `invertersInView` (Gravity Inverters lying armed,
+  and in the camera's view; walls not asked). See the next section.
 - **Frame times before 2026-12-15:** a recording's first frame could be measured from the last frame of the previous
   time the probe was on (the gap between two recordings: 99 s, 139 s in the owner's M1 Pro files). compare.mjs leaves
   a first second over 10 s out of the averages and hitches; the histograms still hold that one frame.
@@ -199,6 +202,25 @@ memory     script 642 MB · 3,730 meshes, 891 materials, 2,835 geometries, 433 t
   tasks and long animation frames over it; a long frame's **`renderStart`** is how many ms into that frame its
   rendering began (the time before it was tasks: scripts, a collection, a message's deserializing), not the render's
   length; recordings before 2026-12-15 called it `render`.
+
+## The graphics chip's time
+
+The page's clock sees how long the game takes to hand a picture over, not how long the chip draws it. While recording, and only
+then, every other picture is timed whole on the chip and each one between times one part, in turn (timer queries can't nest). Answers
+are picked up in later pictures when they are there; nothing waits for them. In the file:
+
+- each second: `gpuPictures` (how many were timed whole), `gpuMs` and `gpuMax` (their average and longest), then the parts, each an average
+  over the pictures it was timed in: `gpuShadowsMs`, `gpuDepthMs` (the second depth picture), `gpuTargetsMs` (sun shafts' mask, sky and other
+  helper pictures), `gpuMainMs` (the main picture), `gpuAoMs`, `gpuBloomMs`, `gpuAirMs` (fog and shafts), `gpuHazeMs`, `gpuLookMs`
+  (the final look). A part not drawn in its turn counts as 0; -1: not timed that second.
+- `gpuRested` 1: one second in five nothing is timed. `frameAvg` in those beside the others shows what the timing itself costs.
+- `gpu.pictures`: each picture timed whole: `at` (its start on the page's clock), `dt` (until the next one), `work` (the game's own work),
+  `gpu` (the chip's time). **The wait is `dt - work`.** The chip's time about as long as the picture: the chip is the limit. Well below it:
+  the chip stood idle for part of the picture, and the wait is the browser's.
+- `gpu.disjoint`: readings dropped because the browser said the timing was disturbed. `gpu` null: no timer in this browser.
+
+The parts needn't add up to the whole: a chip works on several at once, and cutting the work to time a part makes it a little dearer.
+`compare.mjs` prints all of it.
 
 ## Owner hardware checks
 

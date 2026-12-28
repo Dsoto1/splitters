@@ -186,6 +186,7 @@ ground, so it looks the same.
 - **Props** have their own models and are not paintable. The label says so ("Prop: its own model, not paintable"). Roads say "Road: its surface is in the path's inspector".
 - **A kit tile's own finish** isn't paintable either (Temple Terrace's stone, a facade's cladding, a sash window's frame): the piece wears it in every theme and style, so paint there would be kept and never seen. The label says so ("Temple Terrace: this part has its own finish, not paintable"); the rest of the piece is painted as ever, and Alt picks the finish up. A block's own material is its paint, so it stays paintable.
 - **Scope** keeps today's list (`PaintScope`): this surface, all of this piece, this level, the whole map. On a set piece, "all of this piece" means the role in this placement (`overrides.roles`): all its Stone, for example. "This surface" means the one part (`overrides.paint`). Question 5 picks the default.
+- **Every surface with this finish** (2026-12-27, `editor/finishSwap.ts`): the last choice of Apply to, in the Paint panel and on a tile's card. A finish is a material with its tint. A click changes the one under the pointer for the brush's wherever the map shows it, one undo step: tiles, blocks and set pieces alike, whatever "On a set piece" says. Each surface is changed where its finish comes from: your paint, the map's own structures and looks, a building's Materials and painted parts (every linked copy follows), a set piece's role across the piece where its style gives it, and paint on the one surface where the theme does. The theme and the game's own styles stay as they are, for what is built next; a part with its own finish keeps it. A block that shows two of the theme's materials stays (a block holds one): the message counts them. Reset works with the other four choices. As a step: `paint` with `"scope": "finish"`.
 
 ### The cursor label
 
@@ -217,7 +218,7 @@ Every base-theme change goes through one dialog: Map settings, "Use theme", and 
 
 It has three buttons:
 - **Change** applies the change.
-- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. (Not kept: the frames of doors and windows in built walls, which are always in the theme's trim; the dialog says so.)
+- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. (Not kept: the frames of doors and windows in built walls, which are in the theme's trim; the dialog says so. A wall whose finish names a dressing of its own keeps its frames under every theme: Collegiate Rubble, `dressing` in content/materials.json.)
 - **Cancel** puts the select back.
 
 Change and Keep current look are each one undo step. A change where nothing would differ skips the dialog: an empty map, say, or a theme with the same materials.
@@ -351,7 +352,9 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
     whose two differ keeps the one it shows most (by area: a slab its top, a wall its sides); the dialog says how many.
     Exact would need per-face block paint (a format change, e.g. with Phase 5's).
     **Not kept either: the frames of doors and windows in built walls** (posts, voussoirs, soffits: `blockDoorwayTrim`).
-    They are always in the theme's trim, whatever the wall is painted, and no block or copy has a field for another.
+    They are in the theme's trim, whatever the wall is painted, and no block or copy has a field for another. (Since
+    2026-12-27 a finish can name what its walls' openings are dressed with, `dressing` in content/materials.json, read by
+    `dressingOf`; Collegiate Rubble names Collegiate Trim. Such frames never follow the theme.)
     `ThemeChangeImpact.framesFollow` tells when a map has some and the two themes' trims differ; the dialog's note and the
     toasts then say so (2026-12-23). Keeping them needs a field, so a format step.
   - `paintLayers.test.ts`: the counts on a scene and on the coverage map match a real change face by face; Keep
