@@ -159,7 +159,8 @@ the map format is as it was.
 **Beside Duplicate:** a number (1 to 24) and N, E, S, W. Each copy touches the one before it.
 - Buildings go on by whole bays, tiles and kit pieces by whole cells, props and blocks by their own size, turned as they
   stand. Spawns, lights and other things without a size: 4 m apart.
-- No two buildings may stand in one 8 m cell, so a building an odd number of bays wide keeps one bay (4 m) free.
+- A building an odd number of bays wide keeps one bay (4 m) free. (Two may share an 8 m cell since 28 Dec 2026, so a
+  flush row could be had now; Repeat keeps its rule until that is decided.)
 - Linked copies stay linked, groups stay groups, a lift takes its own platform along.
 - Props on a slope follow the ground, and a building that snaps to the ground takes what is in it along.
 - It stops where something is in the way, or at what a map can hold, and says what.
@@ -248,7 +249,7 @@ docs/verify/2026-12-27-only-this-copy/README.md.
 | Group (Ctrl+G), name, pick, move, turn, mirror, copy as one; Alt-click takes one thing; Ungroup | editor/groups.ts:43, 81, 93, client/groupPanel.ts:15 |
 | Groups travel with copy and paste, to other maps too | editor/clipboard.ts:45, 126 |
 | Save a selection to a library: name, picture, export, import. It may hold tiles, blocks, props, doors, ladders, lights | client/setPieceTools.ts:1024, client/storage.ts:271, editor/setPieceEdit.ts:157, 205 |
-| But a saved piece is placed on whole 8 m cells, and no two may share a cell | map/schema.ts:1706, map/setPieces.ts:806 |
+| But a saved piece is placed on whole 8 m cells, and no two may share a cell (two buildings may, since 28 Dec 2026) | map/schema.ts:1706, map/setPieces.ts:806 |
 | A prop dropped on a wall's side stands off it by half its shorter side. It doesn't turn, and knows no corners | editor/surfaceSnap.ts:86 |
 
 ROOMS.md's groups 1 to 4, the cadet bunk among them, are one prop each already: merged, to save props. Group 5, the

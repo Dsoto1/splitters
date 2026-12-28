@@ -301,7 +301,7 @@ const OVERHANG = BAY / 2;
 
 /**
  * How far one copy is from the next, metres: as wide as the things are that way. With tiles or kit pieces by the cell, with
- * buildings by the bay (no two of them stand in one 8 m cell, so one an odd number of bays wide goes on a bay further),
+ * buildings by the bay (one an odd number of bays wide goes on a bay further, so no two of them share an 8 m cell),
  * things on their own by their own size; with no size at all (spawns, lights), a bay.
  */
 function stepOf(doc: MapDocument, items: MapItems, library: SetPieceLibrary, side: Side, catalog: TileCatalog): number {
