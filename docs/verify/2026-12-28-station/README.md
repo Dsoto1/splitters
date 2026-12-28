@@ -54,6 +54,9 @@ By the game's own rules (`tools/content/compare-pieces.mts`), for whoever swaps 
 - **The globe table** takes 2.1 m² of the bots' ground: its foot is as wide as the old one's top.
 - **The cargo crate** is steel. The old one was thin wood that a rifle went through; as cover it is another thing now. For a crate that stays soft,
   a wooden one of ours (`kit.crate.*`) is the nearer swap.
+- **Wants a desk computer, not our console:** nine of the old `computer`'s 14 places are on a desk (Glasswork Office 4, Ironhold Prison 2, Runway Nine 1, the
+  set piece Server Vault 1; in Pump Tower it stands inside one). Our console has a column and a foot of its own. Those nine keep the old piece until there is a
+  desk computer of ours; the other five (Apex Ring, Diamond Park, Fernwood Moon, Silo Complex, the set piece Reactor Room) stand on the floor and can take the console.
 - **Materials:** the old machines were `concrete`, which stops more than the `thin metal` they are drawn as. Today's stopping power is kept by a
   surface type at the swap, not by this page.
 - **Triangles in the middle distance:** corner console 142 (the old one 126), wall display 98 (96), globe table 246 (140), chair 168 (142), canister 234
