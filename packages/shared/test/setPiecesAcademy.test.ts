@@ -1782,6 +1782,26 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   }
 });
 
+describe("the Square Corner Tower's Top (St. Jasper's step 113: Brennock's corner)", () => {
+  const TOWER = 'setpiece.corner_tower_square';
+  const made = (top: string) => setPieceParts({ id: 'p', piece: TOWER, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { top } } }, library.pieces.get(TOWER)!, 'core.castle', library).entities;
+  const highest = (top: string) => Math.max(...buildMapGeometry(withPiece(TOWER, 0, false, { top })).map((b) => b.max[1]).filter((y) => y < 39));
+
+  it('a lookout with its ladder as it comes; as a corner of the battlements no ladder, 13 blocks fewer, no higher than a hall front, its door and room kept', () => {
+    expect(choicesOf(TOWER, 'top')).toEqual(['lookout', 'corner']);
+    const count = (top: string, kind: string) => made(top).filter((e) => e.kind === kind).length;
+    expect([count('lookout', 'ladder'), count('corner', 'ladder')]).toEqual([1, 0]);
+    expect(count('lookout', 'block') - count('corner', 'block')).toBe(13);
+    expect(highest('lookout')).toBeCloseTo(13.75, 2);
+    expect(highest('corner')).toBeCloseTo(13.1, 2);
+    const map = withPiece(TOWER, 0, false, { top: 'corner' });
+    expect(validateMap(map).filter((issue) => issue.severity === 'error')).toEqual([]);
+    const nav = navOf(map);
+    to(nav, [1.2, 0, -7], [1.2, 0, -1.5], 'in at the door');
+    nav.destroy();
+  });
+});
+
 describe("the Basement Stair Bay's End (St. Jasper's: the chapel's east end, a way in from the lawn)", () => {
   const BAY = 'setpiece.stair_down_bay';
   const WEST = -Math.PI / 2;
