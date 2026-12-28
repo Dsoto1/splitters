@@ -1,0 +1,439 @@
+From 5fad417f8e90b1dfa07c8fb3e6107253293d9137 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 01:58:03 +0000
+Subject: [PATCH] More than 64 picks: a host and the account take the newest
+ 64, the browser keeps them all
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7osiiK3XqE7N1x3xwiB
+---
+ CHANGELOG.md                               |   1 +
+ docs/MULTIPLAYER_PROTOCOL.md               |   2 +-
+ packages/client/src/careerStats.ts         |  31 +++-
+ packages/client/src/couchGuests.ts         |   4 +-
+ packages/client/src/game/localTransport.ts |   4 +-
+ packages/client/src/game/netTransport.ts   |   4 +-
+ packages/client/src/game/peerLink.ts       |   4 +-
+ packages/client/src/opticPrefs.ts          |  19 ++-
+ packages/client/test/picks64.test.ts       | 166 +++++++++++++++++++++
+ packages/shared/src/net/clientMessages.ts  |   2 +-
+ packages/shared/src/sim/opticChoice.ts     |   4 +-
+ 11 files changed, 219 insertions(+), 22 deletions(-)
+ create mode 100644 packages/client/test/picks64.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index dc1191780..d2960d08f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
+ - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
+ - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+ - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
+diff --git a/docs/MULTIPLAYER_PROTOCOL.md b/docs/MULTIPLAYER_PROTOCOL.md
+index c8ac159a5..def9504e7 100644
+--- a/docs/MULTIPLAYER_PROTOCOL.md
++++ b/docs/MULTIPLAYER_PROTOCOL.md
+@@ -1052,7 +1052,7 @@ kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on t
+ 
+ | Field | Where | |
+ |---|---|---|
+-| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults) |
++| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults). A player may have more picks than that (78 are possible with the attachments): the client sends its 64 newest, here and to the account, and keeps the rest in the browser (`opticPrefs.ts` `picksToSend`) |
+ | `{ t: 'optics', op }` | `ClientMessage` | The choices changed mid-match (pause menu → Settings → Optic): the whole map again (`{}`: all defaults). An older host ignores it |
+ | `op: { [weapon]: kind }` | `RosterEntry` | A person's choices as the host keeps them, for every client to draw. Absent for bots, for people on all defaults, and from older hosts |
+ 
+diff --git a/packages/client/src/careerStats.ts b/packages/client/src/careerStats.ts
+index 6aaf2801c..47bad230d 100644
+--- a/packages/client/src/careerStats.ts
++++ b/packages/client/src/careerStats.ts
+@@ -2,7 +2,7 @@ import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds,
+ import { testMode } from './testMode.ts';
+ import { myStoryProgress, sendStory, setStorySender, syncStoryProgress } from './campaign/storyProgress.ts';
+ import { currentAccount } from './account.ts';
+-import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
++import { myOptics, onOpticsChange, PICKS_SENT, picksToSend, replaceMyOptics } from './opticPrefs.ts';
+ import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
+ import { syncGuests } from './couchGuests.ts';
+ import { cachedProfile, call, loadProfile, refreshProfile, saveProfile, setCachedCareer } from './profile.ts';
+@@ -540,20 +540,41 @@ export async function syncCareer(): Promise<void> {
+ /**
+  * Optic picks on the account (owner, 2026-11-22, "3a"): signed in, your account's picks are yours in this browser; an
+  * account with none takes this browser's. Every change after that is saved on the account too (an older hub keeps
+- * them in the browser only).
++ * them in the browser only). The account takes 64 (opticPrefs.ts PICKS_SENT); what it has no room for is kept here for
++ * that account and laid under its list at the next sign-in.
+  */
+ export function syncOptics(): void {
+   const who = currentAccount();
+   const p = who ? cachedProfile() : null;
+   if (!p) return;
+-  if (Object.keys(p.optics).length) replaceMyOptics(p.optics, true);
+-  else if (Object.keys(myOptics()).length) void saveProfile({ optics: myOptics() }).catch(() => undefined);
++  if (Object.keys(p.optics).length) {
++    const rest = read(PICKS_REST_KEY);
++    // (No record yet: a browser from before. A list longer than 64 there is one the account kept refusing: none of it goes.)
++    const mine = rest === null ? (Object.keys(myOptics()).length > PICKS_SENT ? myOptics() : {}) : (restOf(rest)[who!.sub] ?? {});
++    replaceMyOptics({ ...mine, ...p.optics }, true);
++    if (rest === null) keepRest(who!.sub, myOptics());
++  } else if (Object.keys(myOptics()).length) saveOptics(who!.sub, myOptics());
+   stopOpticSave ??= onOpticsChange((op) => {
+-    if (currentAccount()) void saveProfile({ optics: { ...op } }).catch(() => undefined);
++    const sub = currentAccount()?.sub;
++    if (sub) saveOptics(sub, op);
+   });
+ }
+ let stopOpticSave: (() => void) | null = null;
+ 
++/** The picks each account has no room for, by account: { <account>: { <pick>: <kind> } }. */
++const PICKS_REST_KEY = 'tiletrigger.optics.rest';
++const restOf = (v: unknown): Record<string, Record<string, string>> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, Record<string, string>>) : {});
++function keepRest(sub: string, op: Readonly<Record<string, string>>): void {
++  const sent = picksToSend(op);
++  const rest = Object.fromEntries(Object.entries(op).filter(([k]) => !(k in sent)));
++  const { [sub]: _, ...others } = restOf(read(PICKS_REST_KEY));
++  write(PICKS_REST_KEY, Object.keys(rest).length ? { ...others, [sub]: rest } : others);
++}
++function saveOptics(sub: string, op: Readonly<Record<string, string>>): void {
++  keepRest(sub, op);
++  void saveProfile({ optics: picksToSend(op) }).catch(() => undefined);
++}
++
+ /**
+  * Key bindings on the account (owner, 2026-11-23: "saved with the profile"), as optic picks are: signed in, your
+  * account's keys are yours in this browser; an account with none takes this browser's. Every change after that
+diff --git a/packages/client/src/couchGuests.ts b/packages/client/src/couchGuests.ts
+index 7b9cc4472..1197300fb 100644
+--- a/packages/client/src/couchGuests.ts
++++ b/packages/client/src/couchGuests.ts
+@@ -24,11 +24,11 @@ export const SIGHT_CHOICES: readonly { id: string | undefined; name: string }[]
+   { id: 'p1', name: "Player 1's picks" },
+ ];
+ 
+-/** A guest's own picks per gun, checked (weapon id → optic kind, at most 64), or null when there are none. */
++/** A guest's own picks per gun, checked (weapon id → optic kind, the newest 64), or null when there are none. */
+ export function gunPicks(raw: unknown): Record<string, string> | null {
+   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+   const out: Record<string, string> = {};
+-  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
++  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(-64)) if (/^[a-z][a-z0-9_.-]{0,47}$/.test(k) && typeof v === 'string' && /^[a-z0-9_]{1,12}$/.test(v)) out[k] = v;
+   return Object.keys(out).length ? out : null;
+ }
+ 
+diff --git a/packages/client/src/game/localTransport.ts b/packages/client/src/game/localTransport.ts
+index efe825977..e10606d16 100644
+--- a/packages/client/src/game/localTransport.ts
++++ b/packages/client/src/game/localTransport.ts
+@@ -15,7 +15,7 @@ import type { RemoteLink, Transport } from './transport.ts';
+ import { checkTicket, helloTicket } from './ticketCheck.ts';
+ import type { BotDebugFrame } from '@tiletrigger/shared/match';
+ import { PlayTracker } from './communityPlays.ts';
+-import { opticsHello } from '../opticPrefs.ts';
++import { myOptics } from '../opticPrefs.ts';
+ import type { StartStage } from './startProgress.ts';
+ 
+ export type { RemoteLink } from './transport.ts';
+@@ -332,7 +332,7 @@ export class LocalTransport implements Transport {
+     const akimbo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('akimbo') === '1' && allowedHere();
+     // Split screen: the session asks for the same seats once it has built the map (sitCouch).
+     const seats = couchOthers();
+-    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: account ? `sub:${account.sub}` : `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(opticsHello().op ? { optics: opticsHello().op } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...(seats.length ? { seats } : {}), ...this.opts }, hidden: document.hidden };
++    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: account ? `sub:${account.sub}` : `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(Object.keys(myOptics()).length ? { optics: myOptics() } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...(seats.length ? { seats } : {}), ...this.opts }, hidden: document.hidden };
+     if (!(simThreadWanted() === 'worker' && this.startWorker(start))) this.startHere(start);
+     if (this.onBotDebug) this.toHost({ k: 'botdebug', on: true });
+     // Bullets' shot shapes: the prop models this page's renderer has loaded, and loads from now on, to the match's
+diff --git a/packages/client/src/game/netTransport.ts b/packages/client/src/game/netTransport.ts
+index 3a42f296f..f86ede621 100644
+--- a/packages/client/src/game/netTransport.ts
++++ b/packages/client/src/game/netTransport.ts
+@@ -4,7 +4,7 @@ import { SnapshotCoalescer } from './snapshotMerge.ts';
+ import { playerKey } from './playerKey.ts';
+ import { myParty } from './party.ts';
+ import { myRankPoints } from '../careerStats.ts';
+-import { opticsHello } from '../opticPrefs.ts';
++import { opticsHello, picksToSend } from '../opticPrefs.ts';
+ 
+ const ADMIN_KEY = 'tiletrigger.admin.';
+ 
+@@ -104,7 +104,7 @@ export class NetTransport implements Transport {
+   }
+ 
+   sendOptics(op: Record<string, string>): void {
+-    this.send({ t: 'optics', op });
++    this.send({ t: 'optics', op: picksToSend(op) });
+   }
+ 
+   sendChat(x: string, team: boolean): void {
+diff --git a/packages/client/src/game/peerLink.ts b/packages/client/src/game/peerLink.ts
+index 8e3582f88..432a9ef8b 100644
+--- a/packages/client/src/game/peerLink.ts
++++ b/packages/client/src/game/peerLink.ts
+@@ -11,7 +11,7 @@ import { noteLink, watchBroker, watchLink } from './linkLog.ts';
+ import { playerKey } from './playerKey.ts';
+ import { myParty } from './party.ts';
+ import { emblemAndTitle, myRankPoints } from '../careerStats.ts';
+-import { opticsHello } from '../opticPrefs.ts';
++import { opticsHello, picksToSend } from '../opticPrefs.ts';
+ import { SnapshotCoalescer } from './snapshotMerge.ts';
+ import { adminToken, rememberAdminToken } from './netTransport.ts';
+ import { accessToken } from '../account.ts';
+@@ -543,7 +543,7 @@ export class PeerTransport implements Transport {
+   }
+ 
+   sendOptics(op: Record<string, string>): void {
+-    this.send({ t: 'optics', op });
++    this.send({ t: 'optics', op: picksToSend(op) });
+   }
+ 
+   sendChat(x: string, team: boolean): void {
+diff --git a/packages/client/src/opticPrefs.ts b/packages/client/src/opticPrefs.ts
+index 2df493f97..b8cd8b305 100644
+--- a/packages/client/src/opticPrefs.ts
++++ b/packages/client/src/opticPrefs.ts
+@@ -8,7 +8,10 @@
+  * table's (game/optics.ts, loaded with the match's view and by the profile's picker when it opens).
+  */
+ const KEY = 'tiletrigger.optics';
+-const MAX = 64;
++/** Most picks this browser keeps (a guard on what storage holds: 78 are possible, sights and attachments). */
++const MAX = 256;
++/** Most picks a host or the account takes in one list (shared net/clientMessages.ts opticShape): a longer one is refused whole. */
++export const PICKS_SENT = 64;
+ 
+ let cache: Record<string, string> | null = null;
+ const listeners = new Set<(op: Readonly<Record<string, string>>) => void>();
+@@ -40,8 +43,9 @@ export const myOpticFor = (weapon: string): string | undefined => load()[weapon]
+ /** Pick `kind` for `weapon`, or its default (null, or the default's own kind: no entry is kept for it). */
+ export function setMyOptic(weapon: string, kind: string | null, defaultKind?: string): void {
+   const next = { ...load() };
+-  if (!kind || kind === defaultKind) delete next[weapon];
+-  else next[weapon] = kind;
++  // (The newest pick stands last: picksToSend.)
++  delete next[weapon];
++  if (kind && kind !== defaultKind) next[weapon] = kind;
+   if (next[weapon] === load()[weapon]) return;
+   cache = next;
+   try {
+@@ -76,9 +80,14 @@ export function onOpticsChange(cb: (op: Readonly<Record<string, string>>) => voi
+   return () => listeners.delete(cb);
+ }
+ 
+-/** `hello`'s field: your choices, or nothing when every gun is on its default. */
++/** What of `op` a host or the account is sent: all of it, or its PICKS_SENT newest (the rest stays in this browser). */
++export function picksToSend(op: Readonly<Record<string, string>>): Record<string, string> {
++  return Object.fromEntries(Object.entries(op).slice(-PICKS_SENT));
++}
++
++/** `hello`'s field: your choices (as many as a host takes), or nothing when every gun is on its default. */
+ export function opticsHello(): { op?: Record<string, string> } {
+-  const op = myOptics();
++  const op = picksToSend(load());
+   return Object.keys(op).length ? { op } : {};
+ }
+ 
+diff --git a/packages/client/test/picks64.test.ts b/packages/client/test/picks64.test.ts
+new file mode 100644
+index 000000000..22b23a088
+--- /dev/null
++++ b/packages/client/test/picks64.test.ts
+@@ -0,0 +1,166 @@
++import { mkdtempSync, rmSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
++import { emptyCareer, opticShape, parseClientMessage } from '@tiletrigger/shared';
++import { WEAPON_ATTACHMENTS, attachmentKey, type AttachmentSlot } from '@tiletrigger/shared/attachments';
++import { WEAPON_OPTICS } from '@tiletrigger/shared/optics';
++import { cleanOpticChoices } from '../../shared/src/sim/opticChoice.ts';
++import { ProfileStore } from '../../server/src/profiles.ts';
++
++/*
++ * More than 64 picks (sights and attachments: 78 are possible). A host and the account refuse a longer list whole, so
++ * a player with 65 lost every one there. Here: the account is the hub's own store, the host's door is the shared reader.
++ */
++const store = new Map<string, string>();
++const storage = {
++  getItem: (k: string) => store.get(k) ?? null,
++  setItem: (k: string, v: string) => void store.set(k, v),
++  removeItem: (k: string) => void store.delete(k),
++};
++Object.assign(globalThis, { localStorage: storage, sessionStorage: storage });
++
++const dir = mkdtempSync(join(tmpdir(), 'tt-picks-'));
++const hub = new ProfileStore(dir);
++const who = { sub: 'a' as string | null };
++const refused: string[] = [];
++vi.mock('../src/account.ts', () => ({ currentAccount: () => (who.sub ? { sub: who.sub } : null) }));
++vi.mock('../src/profile.ts', () => ({
++  cachedProfile: () => (who.sub ? hub.get(who.sub) : null),
++  loadProfile: async () => (who.sub ? hub.get(who.sub) : null),
++  setCachedCareer: () => undefined,
++  call: async () => {
++    throw new Error('offline');
++  },
++  saveProfile: async (patch: { optics?: unknown }) => {
++    try {
++      return hub.update(who.sub!, patch);
++    } catch (e) {
++      refused.push((e as Error).message);
++      throw e;
++    }
++  },
++}));
++const { syncOptics } = await import('../src/careerStats.ts');
++const { myOptics, onOpticsChange, opticsHello, resetOpticPrefsCache, setMyOptic } = await import('../src/opticPrefs.ts');
++const { gunPicks } = await import('../src/couchGuests.ts');
++const { NetTransport } = await import('../src/game/netTransport.ts');
++
++/** Every pick the game has, one a slot, three attachments a gun. */
++const ALL: [string, string][] = [
++  ...Object.entries(WEAPON_ATTACHMENTS).flatMap(([gun, slots]) =>
++    Object.entries(slots)
++      .slice(0, 3)
++      .map(([slot, s]): [string, string] => [attachmentKey(gun, slot as AttachmentSlot), s!.allowed[0]!]),
++  ),
++  ...Object.entries(WEAPON_OPTICS).flatMap(([gun, w]): [string, string][] => {
++    const other = (w.allowed as readonly string[]).find((k) => k !== w.default);
++    return other ? [[gun, other]] : [];
++  }),
++];
++const pick = (n: number, from = 0) => {
++  for (const [k, v] of ALL.slice(from, n)) setMyOptic(k, v);
++};
++const first = (n: number) => Object.fromEntries(ALL.slice(0, n));
++const size = (o: object | undefined | null) => Object.keys(o ?? {}).length;
++/** The page loaded again: only what is in storage is left. */
++const reload = () => resetOpticPrefsCache();
++/** What a host keeps of a hello with your picks (the door's shape check, then the match's). */
++const atHost = () => {
++  const m = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 1, name: 'A', ...opticsHello() }));
++  return m?.t === 'hello' ? cleanOpticChoices(m.op) : undefined;
++};
++let n = 0;
++
++describe('more than 64 picks', () => {
++  beforeEach(() => {
++    store.clear();
++    refused.length = 0;
++    who.sub = `s${++n}`;
++    resetOpticPrefsCache();
++  });
++  afterAll(() => rmSync(dir, { recursive: true, force: true }));
++
++  it('are possible in the game', () => expect(ALL.length).toBeGreaterThan(64));
++
++  for (const many of [64, 65, ALL.length]) {
++    it(`${many}: a host takes the 64 newest, all of them stay in this browser, reloaded too`, () => {
++      who.sub = null;
++      pick(many);
++      expect(myOptics()).toEqual(first(many));
++      expect(atHost()).toEqual(Object.fromEntries(ALL.slice(Math.max(0, many - 64), many)));
++      reload();
++      expect(myOptics()).toEqual(first(many));
++      expect(size(atHost())).toBe(64);
++    });
++
++    it(`${many}: the account takes 64, and signing in again after a reload keeps every one`, () => {
++      syncOptics();
++      pick(many);
++      expect(refused).toEqual([]);
++      expect(size(hub.get(who.sub!).optics)).toBe(64);
++      reload();
++      syncOptics();
++      expect(myOptics()).toEqual(first(many));
++      expect(size(hub.get(who.sub!).optics)).toBe(64);
++    });
++  }
++
++  it('a change in a match is sent as a list the host takes, the changed gun in it', () => {
++    who.sub = null;
++    pick(ALL.length);
++    const sent: { t: string; op?: Record<string, string> }[] = [];
++    const net = Object.create(NetTransport.prototype) as InstanceType<typeof NetTransport>;
++    Object.assign(net, { send: (m: { t: string; op?: Record<string, string> }) => void sent.push(m) });
++    const off = onOpticsChange((op) => net.sendOptics({ ...op }));
++    const [oldest] = ALL[0]!;
++    const w = WEAPON_ATTACHMENTS[oldest.slice(0, oldest.lastIndexOf('-'))]!;
++    const other = Object.values(w)[0]!.allowed[1]!;
++    setMyOptic(oldest, other);
++    off();
++    expect(opticShape(sent[0]!.op)).not.toBeNull();
++    expect(sent[0]!.op![oldest]).toBe(other);
++  });
++
++  it('a browser from before, whose long list the account had refused, loses none of it on signing in', () => {
++    hub.update(who.sub!, { optics: { ...first(60), 'core.rifle': 'holo' } });
++    store.set('tiletrigger.optics', JSON.stringify({ ...first(65), 'core.rifle': 'x2' }));
++    syncOptics();
++    expect(myOptics()).toEqual({ ...first(65), 'core.rifle': 'holo' });
++  });
++
++  it("another account signing in here gets its own picks, not the last one's leftovers, and they come back with their owner", () => {
++    const a = who.sub!;
++    syncOptics();
++    pick(ALL.length);
++    const b = `${a}b`;
++    hub.update(b, { optics: { 'core.rifle': 'holo' } });
++    who.sub = b;
++    reload();
++    syncOptics();
++    expect(myOptics()).toEqual({ 'core.rifle': 'holo' });
++    who.sub = a;
++    reload();
++    syncOptics();
++    expect(myOptics()).toEqual(first(ALL.length));
++  });
++
++  it('a pick put back to the default stays so, though it was one the account has no room for', () => {
++    syncOptics();
++    pick(ALL.length);
++    setMyOptic(ALL[0]![0], null);
++    reload();
++    syncOptics();
++    expect(myOptics()).toEqual(Object.fromEntries(ALL.slice(1)));
++  });
++
++  it("a split-screen guest's list over 64 keeps its newest, in a form the account takes", () => {
++    const picks = gunPicks(first(65))!;
++    expect(size(opticShape(picks))).toBe(64);
++    expect(picks[ALL[64]![0]]).toBe(ALL[64]![1]);
++  });
++
++  it("an offline match has all of them (the page's own host is given the whole list)", () => {
++    expect(cleanOpticChoices(first(ALL.length))).toEqual(first(ALL.length));
++  });
++});
+diff --git a/packages/shared/src/net/clientMessages.ts b/packages/shared/src/net/clientMessages.ts
+index dd376312a..3b2e27a63 100644
+--- a/packages/shared/src/net/clientMessages.ts
++++ b/packages/shared/src/net/clientMessages.ts
+@@ -101,7 +101,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
+   }
+ }
+ 
+-/** The most entries an optic choice list may name (sim/opticChoice.ts OPTIC_CHOICES_MAX; more is refused). */
++/** The most entries an optic choice list may name (more is refused whole: the client sends its newest 64, opticPrefs.ts picksToSend). */
+ const OPTIC_ENTRIES = 64;
+ /**
+  * An optic choice list's shape (weapon ID → optic kind): a plain object of short IDs, at most OPTIC_ENTRIES. Which
+diff --git a/packages/shared/src/sim/opticChoice.ts b/packages/shared/src/sim/opticChoice.ts
+index 8744c200e..49d3b1c45 100644
+--- a/packages/shared/src/sim/opticChoice.ts
++++ b/packages/shared/src/sim/opticChoice.ts
+@@ -17,8 +17,8 @@ export type OpticChoices = Readonly<Record<string, string>>;
+  * The same list also carries the player's attachment picks (sim/attachments.ts): `<weapon id>-<slot code>` → kind.
+  */
+ 
+-/** Most entries a choice list may hold (more than there are guns with a choice). */
+-export const OPTIC_CHOICES_MAX = 64;
++/** Most entries read of a choice list (sights and attachments: 78 are possible; what comes over the line holds at most 64, net/clientMessages.ts opticShape). */
++export const OPTIC_CHOICES_MAX = 256;
+ 
+ /**
+  * A choice list from anywhere (a client's message, this browser's storage), made valid: only guns that have that
+-- 
+2.43.0
+
