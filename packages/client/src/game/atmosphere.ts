@@ -24,7 +24,7 @@ import { onMeshMade } from './newInScene.ts';
 import { perfOn } from './perfSwitches.ts';
 import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
-import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
+import { canCast, keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SHADOWS_END, SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
 import { type ViewBudget, viewBudget } from './viewBudget.ts';
@@ -222,13 +222,14 @@ export class Atmosphere {
               if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) split.nearMoving.push(m);
             }
           }
-          for (const m of split.near) if (!m.isDisposed()) near[nearN++] = m;
-          for (const m of split.nearMoving) if (!m.isDisposed()) nearMoving[movingN++] = m;
+          for (const m of split.near) if (!m.isDisposed() && canCast(m)) near[nearN++] = m;
+          for (const m of split.nearMoving) if (!m.isDisposed() && canCast(m)) nearMoving[movingN++] = m;
           order = split.moving;
           to = split.moving.length;
         }
         for (let i = 0; i < to; i++) {
           const m = order[i]!;
+          if (!canCast(m)) continue;
           const b = m.getBoundingInfo().boundingSphere;
           const d = (many ? nearestDist(eyes, b.centerWorld.x, b.centerWorld.y, b.centerWorld.z) : Vector3.Distance(b.centerWorld, c)) - b.radiusWorld;
           if (d > reach) continue;

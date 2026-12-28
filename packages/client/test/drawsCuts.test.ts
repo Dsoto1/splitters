@@ -177,6 +177,16 @@ describe('fewer draws (docs/PERF_DRAWS_2026-11-23.md)', () => {
       expect(g._scbiMin.equalsWithEpsilon(min, 1e-6)).toBe(true);
       expect(g._scbiMax.equalsWithEpsilon(max, 1e-6)).toBe(true);
     }
+    // Switched off (a body nobody can see), it casts nothing: only the still ones' box is left; on again, both.
+    const both = g._scbiMax.clone();
+    runner.setEnabled(false);
+    frame++;
+    g._computeShadowCastersBoundingInfo();
+    expect(g._scbiMax.z).toBeLessThan(60);
+    runner.setEnabled(true);
+    frame++;
+    g._computeShadowCastersBoundingInfo();
+    expect(g._scbiMax.equalsWithEpsilon(both, 1e-6)).toBe(true);
     // A caster added to the list: the still box is worked out again at once.
     const far = CreateBox('far', { size: 1 }, s);
     far.position.set(0, 50, -800);

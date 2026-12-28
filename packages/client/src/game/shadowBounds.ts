@@ -28,11 +28,20 @@ export function stillCaster(m: AbstractMesh): boolean {
 }
 
 /**
+ * Whether a caster draws at all just now: one that is switched off (a body or a held gun nobody can see, a level a prop isn't
+ * at) casts nothing. Babylon finds that out last, after the caster was measured, sorted and asked whether its shader is ready.
+ * An instances' source is left to it: Babylon notes the picture on it even when it is off itself.
+ */
+export function canCast(m: AbstractMesh): boolean {
+  return m.isEnabled() || (m as { hasInstances?: boolean }).hasInstances === true;
+}
+
+/**
  * The cascades fit their depth range to a box round every shadow caster (`_computeShadowCastersBoundingInfo`), which
  * Babylon works out afresh every frame from every caster on the map: 1.5 % of a 63-player St. Jasper's frame on the owner's
  * M1 (docs/PERF_DRAWS_2026-11-23.md), nearly all of it the level and the props, which never move. Here the still casters'
- * box is kept (worked out again when the list changes and every STILL_BOUNDS_FRAMES frames) and only the moving ones are
- * added each frame: the same box. `?perfoff=casterbounds` leaves Babylon's.
+ * box is kept (worked out again when the list changes and every STILL_BOUNDS_FRAMES frames) and only the moving ones that are
+ * switched on are added each frame. `?perfoff=casterbounds` leaves Babylon's.
  *
  * `casters` is where the casters come from: the map's own list, or (a further seat's cascades, whose own list is only a
  * placeholder) the first map's. Babylon would fit that seat's depth to the placeholder's empty box, and with depth
@@ -84,7 +93,7 @@ export function keepStillCasterBounds(
       g._scbiMax.copyFrom(stillMax);
       for (let i = 0; i < movingN; i++) {
         const m = moving[i]!;
-        if (m.isDisposed()) continue;
+        if (m.isDisposed() || !canCast(m)) continue;
         const box = m.getBoundingInfo().boundingBox;
         g._scbiMin.minimizeInPlace(box.minimumWorld);
         g._scbiMax.maximizeInPlace(box.maximumWorld);
