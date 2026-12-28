@@ -107,6 +107,7 @@ made only on a commit that passed CI on a check branch.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - The snow on distant mountains thins out along the ridge; before, a white cap could end in one straight cut across the mountain.
+- No more small dark ticks where two walls meet at an outside corner: the skirting board and the board under the ceiling end inside the wall round the corner instead of poking through it.
 - A door, gate or parked vehicle that comes to rest or moves off costs less: on High the shadow map is drawn again only for the part of the view it stands in, one part a frame, not all of it at once.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
 - Bots that end up on a narrow edge, a shelf under a low beam or in a ditch beside a wall get off or climb out again instead of standing there for the rest of the match.
@@ -174,6 +175,7 @@ made only on a commit that passed CI on a check branch.
 - Bots that come to a ladder from behind or from the side walk round to its front and climb; some went back and forth under the ledge above, or hung there.
 - Bots walk round an ammo box in their way; they ran into it and stood there for a second or two.
 - Bots that end up behind an open door or in a corner indoors find their way out again; under a low ceiling some hopped on the spot.
+- Small maps give the graphics card less to draw: props, trees and plants there are only a few of are drawn in one go, no longer cut in four at the middle of the map.
 - On High, maps with water or a low sun give the graphics card less to draw: trees, plants and props far from the water or out of the sun's line no longer count for the water's depth and the sun's shafts.
 - The academy halls' stair landings show plaster with a thin floor edge on their open side, no longer half a band of dark terrazzo; in MapMaker that plaster is White Plaster on Stone, which stops shots as masonry does.
 - MapMaker: things moved or settled in a room stay on its floor where the ground comes up under the house, and things set down beside a house on a hill stand on the ground levelled round it; before, they rose 17 cm or sank up to half a metre.
