@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { BODY_POOL_BIG, BODY_POOL_SMALL, bodyPoolTotal } from '../src/game/bodyPool.ts';
+import { BODY_POOL_BIG, BODY_POOL_SMALL, bodyPoolTotal, bodyToDrop } from '../src/game/bodyPool.ts';
 
 describe('body pool size (bodyPool.ts)', () => {
   afterEach(() => {
@@ -37,5 +37,23 @@ describe('body pool size (bodyPool.ts)', () => {
     (globalThis as { __bodyPoolTotal?: number }).__bodyPoolTotal = 24;
     expect(bodyPoolTotal(64, true)).toBe(24);
     expect(bodyPoolTotal(4, true)).toBe(24);
+  });
+});
+
+describe('which body goes when the pool is full (bodyToDrop)', () => {
+  const pool = (...looks: string[]) => new Map(looks.map((look, i) => [`body${i}`, look] as const));
+
+  it("the longest-kept of a look that has another one kept: no look loses its only body while one has two", () => {
+    expect(bodyToDrop(pool('abe', 'cat', 'elf', 'cat', 'elf'), true)).toBe('body1');
+    expect(bodyToDrop(pool('abe', 'cat', 'elf', 'elf'), true)).toBe('body2');
+  });
+
+  it('the longest-kept of all when no look has two, and always with ?perfoff=bodyspare', () => {
+    expect(bodyToDrop(pool('abe', 'cat', 'elf'), true)).toBe('body0');
+    expect(bodyToDrop(pool('abe', 'cat', 'elf', 'cat'), false)).toBe('body0');
+  });
+
+  it('none from an empty pool', () => {
+    expect(bodyToDrop(new Map(), true)).toBeUndefined();
   });
 });

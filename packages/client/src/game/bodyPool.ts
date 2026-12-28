@@ -34,6 +34,22 @@ export function bodyPoolTotal(players: number, on = perfOn('bodypool')): number 
   return Math.max(BODY_POOL_SMALL, Math.min(BODY_POOL_BIG, Math.ceil(players / 2)));
 }
 
+/**
+ * The body that goes when the pool is over its size: the longest-kept of a look that has another one kept; only when no
+ * look has two, the longest-kept of all. Every player of a big match wears a look of their own and keeps it for life after
+ * life, so a look's only spare is wanted at its next respawn, and a second one rarely is (docs/perf/2026-12-28-stj-lasting:
+ * 45 to 49 bodies a minute were built for looks whose spare had just been thrown out). `kept`: longest-kept first.
+ * `?perfoff=bodyspare`: always the longest-kept.
+ */
+export function bodyToDrop<T>(kept: ReadonlyMap<T, string>, on = perfOn('bodyspare')): T | undefined {
+  if (on) {
+    const count = new Map<string, number>();
+    for (const look of kept.values()) count.set(look, (count.get(look) ?? 0) + 1);
+    for (const [body, look] of kept) if (count.get(look)! > 1) return body;
+  }
+  return kept.keys().next().value;
+}
+
 /** Since the page loaded: bodies built for an avatar, taken from the pool, put in it, and let go when it was full. */
 export const bodyPoolStats = { built: 0, reused: 0, kept: 0, evicted: 0, refused: 0, size: BODY_POOL_SMALL };
 (globalThis as unknown as { __bodyPool: typeof bodyPoolStats }).__bodyPool = bodyPoolStats;
