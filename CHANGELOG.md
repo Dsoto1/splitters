@@ -11,7 +11,6 @@ made only on a commit that passed CI on a check branch.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
 - High graphics: the sun's rays through trees and past buildings ask far less of the graphics card. The picture is the same.
 - Less to draw in big fights: fallen bodies and sheep grenades you can't see are no longer drawn. The picture is the same.
-
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
 
 ## 0.13.0 (2026-12-28)
