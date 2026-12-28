@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_v2phjpl6lyruwc4m",
-      "revision": 183,
-      "contentHash": "sha256:5c26f2609aff95cf72ba87e05497b47c304dbd1937ce0ebdfda2202de700c442",
+      "versionId": "v_tntlhdhk4eljdnag",
+      "revision": 184,
+      "contentHash": "sha256:d12b8923633433d462b96ee200d1f6c834ab74c263c8293be32ad2dcd7361f8c",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T16:25:27.967Z"
+      "releasedAt": "2026-12-28T16:32:16.305Z"
     },
     "category": "modern"
   },
@@ -32610,9 +32610,9 @@
     {
       "id": "prop_nho35q7a41",
       "position": [
-        59.8,
-        0.34,
-        -31.5
+        66.6,
+        -0.69,
+        23.6
       ],
       "kind": "prop",
       "model": "env.broadleaf.maple",
@@ -32624,9 +32624,9 @@
     {
       "id": "prop_a0gn9f90st",
       "position": [
-        59.8,
-        0.34,
-        -42.5
+        66.4,
+        0.48,
+        40.2
       ],
       "kind": "prop",
       "model": "env.broadleaf.oak",
@@ -32638,9 +32638,9 @@
     {
       "id": "prop_wb6e6d3pn3",
       "position": [
-        71.6,
-        -0.18,
-        -41.5
+        21.8,
+        -0.08,
+        33.4
       ],
       "kind": "prop",
       "model": "env.broadleaf.maple",
@@ -33267,12 +33267,12 @@
     },
     {
       "id": "prop_togjh9ds90",
-      "kind": "prop",
       "position": [
         -42.9,
         0.15,
         -130.2
       ],
+      "kind": "prop",
       "model": "kit.seat.bench",
       "yaw": 1.571,
       "scale": 1,
@@ -33281,12 +33281,12 @@
     },
     {
       "id": "prop_sy8ss9fzbe",
-      "kind": "prop",
       "position": [
         -42.9,
         0.15,
         -138.1
       ],
+      "kind": "prop",
       "model": "kit.seat.bench",
       "yaw": 1.571,
       "scale": 1,
@@ -33295,12 +33295,12 @@
     },
     {
       "id": "prop_i250xvrqhf",
-      "kind": "prop",
       "position": [
         -43.1,
         0.15,
         -145.6
       ],
+      "kind": "prop",
       "model": "kit.seat.bench",
       "yaw": 1.571,
       "scale": 1,
@@ -33309,12 +33309,12 @@
     },
     {
       "id": "prop_drbu2tcmw7",
-      "kind": "prop",
       "position": [
         -39.9,
         0.15,
         -130.6
       ],
+      "kind": "prop",
       "model": "kit.seat.bench",
       "yaw": 1.571,
       "scale": 1,
@@ -33323,12 +33323,12 @@
     },
     {
       "id": "prop_fsryuucj2w",
-      "kind": "prop",
       "position": [
         -39.9,
         0.15,
         -132.3
       ],
+      "kind": "prop",
       "model": "kit.seat.bench",
       "yaw": 1.571,
       "scale": 1,
@@ -33337,12 +33337,12 @@
     },
     {
       "id": "prop_0xmpdonnd2",
-      "kind": "prop",
       "position": [
         -72.855,
         0.15,
         -56.145
       ],
+      "kind": "prop",
       "model": "kit.monument.fountain_corner",
       "yaw": 2.356,
       "scale": 1,
@@ -33351,12 +33351,12 @@
     },
     {
       "id": "prop_ex6bsli3ns",
-      "kind": "prop",
       "position": [
         -71.24,
         0.17,
         -60.78
       ],
+      "kind": "prop",
       "model": "env.shrub.laurel",
       "yaw": 2.409,
       "scale": 0.4,
@@ -33365,12 +33365,12 @@
     },
     {
       "id": "prop_r1ndy0czj9",
-      "kind": "prop",
       "position": [
         -69.96,
         0.17,
         -60.49
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 1.082,
       "scale": 0.45,
@@ -33379,12 +33379,12 @@
     },
     {
       "id": "prop_ae0r8ct6b1",
-      "kind": "prop",
       "position": [
         -68.51,
         0.16,
         -59.04
       ],
+      "kind": "prop",
       "model": "env.shrub.laurel",
       "yaw": -0.995,
       "scale": 0.42,
@@ -33393,12 +33393,12 @@
     },
     {
       "id": "prop_g79k3zizip",
-      "kind": "prop",
       "position": [
         -68.22,
         0.16,
         -57.76
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -1.92,
       "scale": 0.4,
@@ -33407,12 +33407,12 @@
     },
     {
       "id": "prop_72sbcs95w4",
-      "kind": "prop",
       "position": [
         -81.32,
         0.17,
         -53.05
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 1.536,
       "scale": 0.6,
@@ -33421,12 +33421,12 @@
     },
     {
       "id": "prop_jz52ds93em",
-      "kind": "prop",
       "position": [
         -80.05,
         0.17,
         -51.78
       ],
+      "kind": "prop",
       "model": "env.shrub.laurel",
       "yaw": -0.279,
       "scale": 0.5,
@@ -33435,12 +33435,12 @@
     },
     {
       "id": "prop_cja8l6n6cb",
-      "kind": "prop",
       "position": [
         -78.64,
         0.16,
         -50.36
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -2.304,
       "scale": 0.62,
@@ -33449,12 +33449,12 @@
     },
     {
       "id": "prop_rguiaezovu",
-      "kind": "prop",
       "position": [
         -77.29,
         0.13,
         -49.02
       ],
+      "kind": "prop",
       "model": "env.shrub.laurel",
       "yaw": 2.042,
       "scale": 0.5,
@@ -33463,12 +33463,12 @@
     },
     {
       "id": "prop_qo4jvbia63",
-      "kind": "prop",
       "position": [
         -76.02,
         0.15,
         -47.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.227,
       "scale": 0.58,
@@ -33477,12 +33477,12 @@
     },
     {
       "id": "prop_6ufa7bbjt9",
-      "kind": "prop",
       "position": [
         -81.78,
         0.09,
         -48.63
       ],
+      "kind": "prop",
       "model": "env.broadleaf.maple",
       "yaw": -0.279,
       "scale": 0.85,

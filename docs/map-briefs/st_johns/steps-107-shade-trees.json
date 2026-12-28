@@ -10,7 +10,7 @@
 {"op": "place", "pick": "prop:env.broadleaf.oak", "x": 5, "z": 19.5, "pos": [5, -0.06, 19.5], "facing": 110, "fields": {"Scale": 0.88}},
 {"op": "place", "pick": "prop:env.broadleaf.maple", "x": 20.5, "z": 16, "pos": [20.5, -0.08, 16], "facing": 110, "fields": {"Scale": 0.9}},
 {"op": "place", "pick": "prop:env.broadleaf.maple", "x": -11.5, "z": -30.5, "pos": [-11.5, 0.1, -30.5], "facing": 54, "fields": {"Scale": 0.95}, "what": "and south of it"},
-{"op": "place", "pick": "prop:env.broadleaf.maple", "x": 59.8, "z": -31.5, "pos": [59.8, 0.34, -31.5], "facing": 95, "fields": {"Scale": 0.85}, "what": "beside Aldergrove, between its beds and the hedge"},
+{"op": "place", "pick": "prop:env.broadleaf.maple", "x": 59.8, "z": -31.5, "pos": [59.8, 0.34, -31.5], "facing": 95, "fields": {"Scale": 0.85}, "what": "beside DeVarne, between its beds and the hedge (meant for Aldergrove: step 110 moves these three)"},
 {"op": "place", "pick": "prop:env.broadleaf.oak", "x": 59.8, "z": -42.5, "pos": [59.8, 0.34, -42.5], "facing": 136, "fields": {"Scale": 0.85}},
 {"op": "place", "pick": "prop:env.broadleaf.maple", "x": 71.6, "z": -41.5, "pos": [71.6, -0.18, -41.5], "facing": 71, "fields": {"Scale": 0.8}},
 {"op": "place", "pick": "prop:env.broadleaf.oak", "x": 21, "z": -123, "pos": [21, -0.88, -123], "facing": 294, "fields": {"Scale": 0.92}, "what": "by the tennis court"},
