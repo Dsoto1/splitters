@@ -956,6 +956,9 @@ pause menu's Loadout… draws too; its data `frontend/gunsmithData.ts`):
   bar that stands still; pressed, it fits nothing and says why; in the Armory's sheet its line has the same words and can't be
   picked. One picked before waits in your list, and the gun, its stats and its words are without it. In split screen it is the
   career of whose browser it is, for every seat.
+- **What it holds in memory** (28 December, a browser, the Submachine Gun with scope, stock and charm): 22 pictures and 58 MB with one
+  finish and after ten more, 13 and 30 MB back on Home, the same the second time round. The parts' files are read once and go with the
+  page; a pick is on the gun in the next picture.
 - Esc (controller B) or ← Armory goes back to the list, one step a press; arrows or the d-pad move over the slots (left,
   right; LB, RB) and their choices (up, down), and on down to Try it.
 
