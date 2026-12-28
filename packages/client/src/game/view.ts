@@ -42,6 +42,7 @@ import type { ClientMount } from './mountState.ts';
 import { showCharges } from './foamPucks.ts';
 import { EmpFx, mineOffSeconds, mountOffSeconds } from './empFx.ts';
 import { REWIND_ARM_MS, RewindDial, RewindFx, plainDisc, retakeRing } from './rewindMine.ts';
+import { putAt } from './atRest.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
@@ -7026,7 +7027,7 @@ export class GameView {
       // Falling to its spot (DROP_GRAVITY), or lying on it.
       const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
-      d.root.position.set(x, d.y + DROP_LIE_HEIGHT, z);
+      putAt(d.root.position, x, d.y + DROP_LIE_HEIGHT, z);
       // In the air it wears Loot VFX's floating glow (`loot.air`), fading out just after it lands (decoration: the
       // nearest few; lootGlow.ts airGlowLevel). Reduce flashing: held still and dimmer, as the floor glows.
       if (falling) d.landed = undefined;
