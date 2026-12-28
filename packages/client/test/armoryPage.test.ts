@@ -616,6 +616,7 @@ describe('a gun item not earned yet', () => {
     expect(row('compact').querySelector('.gunsmith-far')).toBeNull();
     expect(row('reddot').querySelector('svg')).toBeNull();
     slot('finish');
+    expect(['stock', 'finish'].map((id) => all('.gunsmith-slot').find((c) => c.dataset.slot === id)!.querySelector('b')!.textContent)).toEqual(['Its own', 'Its own']);
     expect(row('sand').querySelector('svg')).toBeNull();
     choice('sand');
     expect(picks()).toEqual({ [FINISH]: 'sand' });

@@ -21,7 +21,7 @@ export interface GunsmithChoice {
   /** The pick's id ('' for none). */
   id: string;
   name: string;
-  /** On its slot's own button, where less of it is enough. */
+  /** On its slot's own button, where less of it is enough (else its name, or None). */
   short?: string;
   /** What it changes, in a few words. */
   effect: string;
@@ -39,7 +39,7 @@ export interface GunsmithSlot {
 
 const itemName = (id: string): string => GUN_ITEMS.find((i) => i.id === id)?.name ?? id;
 /** A piece's slot by name, and what stands there with none picked. */
-const PIECE_SLOTS: Readonly<Record<GunPieceSlot, readonly [name: string, none: string]>> = { stock: ['Stock', 'Its own stock'], charm: ['Charm', 'No charm'], finish: ['Finish', 'Its own finish'] };
+const PIECE_SLOTS: Readonly<Record<GunPieceSlot, readonly [name: string, none: string, short: string]>> = { stock: ['Stock', 'Its own stock', 'Its own'], charm: ['Charm', 'No charm', 'None'], finish: ['Finish', 'Its own finish', 'Its own'] };
 
 /** The slots `def` has on the Gunsmith: its sights where it has a choice, each attachment slot, then its stock, charm and finish. */
 export function gunsmithSlots(def: WeaponDefinition): GunsmithSlot[] {
@@ -54,9 +54,9 @@ export function gunsmithSlots(def: WeaponDefinition): GunsmithSlot[] {
   for (const { slot, kinds } of attachmentChoices(def.id))
     out.push({ id: slot, name: ATTACHMENT_SLOT_NAMES[slot], key: attachmentKey(def.id, slot), choices: [{ id: '', name: `No ${ATTACHMENT_SLOT_NAMES[slot].toLowerCase()} attachment`, effect: 'as the gun comes' }, ...kinds.map((k) => ({ id: k.id, name: k.name, effect: attachmentEffect(ATTACHMENT_KINDS[k.id]!.mods) }))] });
   if (gunItemsOn()) {
-    for (const [slot, [name, none]] of Object.entries(PIECE_SLOTS) as [GunPieceSlot, (typeof PIECE_SLOTS)[GunPieceSlot]][]) {
+    for (const [slot, [name, none, short]] of Object.entries(PIECE_SLOTS) as [GunPieceSlot, (typeof PIECE_SLOTS)[GunPieceSlot]][]) {
       const kinds = gunPieceKinds(def.id, slot);
-      if (kinds.length) out.push({ id: slot, name, key: gunPieceKey(def.id, slot), choices: [{ id: '', name: none, effect: 'as the gun comes' }, ...kinds.map((id) => ({ id, name: itemName(id), effect: 'looks only' }))] });
+      if (kinds.length) out.push({ id: slot, name, key: gunPieceKey(def.id, slot), choices: [{ id: '', name: none, short, effect: 'as the gun comes' }, ...kinds.map((id) => ({ id, name: itemName(id), effect: 'looks only' }))] });
     }
   } else if (def.kind !== 'melee' && def.slot > 0) out.push({ id: 'camo', name: 'Camo', key: null, choices: [], later: true });
   return out;
