@@ -38,7 +38,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a large scorch or pool on busy ground could lack pieces.
 - Fixed: a short hitch in big fights each time hot air began or stopped shimmering over a fire, a blast or an exhaust.
 - Settings, Advanced: performance: Compare graphics passes measures, while you stand still on High, what each part of the picture costs your graphics card.
-- Shots strike what you see: open doors, market stalls, lamps' lanterns, washstand mirrors, headstones, great windows, hoppers, pipes and the closed domes of Sandgate let some of them through.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - Leaving MapMaker for the menu frees the memory of the map you had open; it used to stay behind every match you played afterwards.
 - Your left forearm no longer opens into a slit while you walk or sprint with a rifle in full-body first person (Cai, Teddy, Scary Larry and the Pharaoh Mummy Warrior).
