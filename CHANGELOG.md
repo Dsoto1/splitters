@@ -15,6 +15,7 @@ made only on a commit that passed CI on a check branch.
 - The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

@@ -580,7 +580,7 @@ export function logMesh(seed, size, g, look, level) {
     const [s, c] = [Math.sin(tilt), Math.cos(tilt)];
     const from = [s * rx * 0.62, ry + c * ry * 0.62, z];
     const to = [s * rx * 0.62 + s * long, ry + c * ry * 0.62 + c * long, z + 0.02];
-    const n = level === 0 ? 6 : 4;
+    const n = level === 0 ? 6 : 3;
     const path = level === 0 ? [from, lerp3(from, to, 0.45), to] : [from, to];
     tube(m, path, level === 0 ? [rad * 1.45, rad * 1.05, rad] : [rad * 1.3, rad], n, (p, q) => col(p, q, 0));
     const dir = norm(sub(to, from));
