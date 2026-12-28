@@ -165,7 +165,7 @@ In every picture from the front the old piece stands at the left, from behind at
 
 ## 8. What was checked
 
-- The kit's tests (sizes, budgets, three levels each lighter than the last, own seeds, glass lit at every level, no two faces of different colour in one plane, no two layers closer than the depth buffer tells apart), the box test, the surface tests, MapMaker's palette, the retired pieces and all content tests: 557 tests in 62 files, all pass (one skipped, as on main); typecheck too.
+- The kit's tests (sizes, budgets, three levels each lighter than the last, own seeds, glass lit at every level, no two faces of different colour in one plane, no two layers closer than the depth buffer tells apart), the box test, the surface tests, MapMaker's palette, the retired pieces and all content tests: 557 tests in 62 files, all pass; one more, a character test this branch does not touch, skips itself. Typecheck passes too.
 - `pnpm content:rebuild` and the content check after it: OK.
 - Section 5's table and section 6's leaks on the final shapes.
 - **Thin layers seen from afar:** after the sheets were taken, `apart()` (kit/coplanar.mjs) moved the layers of the middle and far level out to 8.5 and 12.5 mm. I looked at all 18 at both levels again: no difference to the eye.
