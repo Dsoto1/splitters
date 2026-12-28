@@ -14,6 +14,8 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { NO_SPLAT, keepSplatsOff, receives, underNoSplat, type ReceiverInfo } from '../src/game/splatPlace.ts';
 import { Splats } from '../src/game/splatDecals.ts';
+import { GameView } from '../src/game/view.ts';
+import { AmmoBoxState } from '../src/game/ammoBoxState.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -85,6 +87,44 @@ describe('splats stay off what moves or is carried', () => {
     floor.computeWorldMatrix(true);
     const before = splats.stats.meshes;
     expect(splats.land('blood', { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, 1, { wall: false })).toBeGreaterThan(0);
+    expect(splats.stats.meshes - before).toBe(1);
+    splats.dispose();
+  });
+
+  it('nor do a round of any kind, a chunk thrown about, a plain blast\'s ball, or a singularity', () => {
+    const s = scene();
+    const view = GameView.prototype as unknown as { plainBlast(): unknown; debrisChunk(c: string, size: number): unknown; updateProjectiles(at: Map<number, unknown>): void };
+    const self = Object.assign(Object.create(GameView.prototype) as object, { scene: s, plainBall: null, debrisBatch: null, projectiles: new Map() });
+    const ball = (view.plainBlast.call(self) as import('@babylonjs/core/Meshes/mesh').Mesh).clone('boom');
+    view.debrisChunk.call(self, '#ff0000', 0.2);
+    expect(underNoSplat(ball)).toBe(true);
+    expect(underNoSplat(s.getMeshByName('debris'))).toBe(true);
+    // (A round's shapes and its model hang from the node its maker gives: each maker's is marked where it is taken.)
+    const node = new TransformNode('proj_7', s);
+    Object.assign(self, { createProjectile: () => node });
+    try {
+      view.updateProjectiles.call(self, new Map([[7, [0, 1, 0, 0, 0, 0, 1]]]));
+    } catch {
+      // (The rest of the frame wants a whole view; the round is made and marked first.)
+    }
+    expect(underNoSplat(node)).toBe(true);
+    // An ammo box: gone once it is emptied.
+    const boxes = new AmmoBoxState(s, { createBox: () => ({}), commit: () => {} } as never, { instantiate: () => new Promise(() => {}) } as never);
+    boxes.apply([[4, 0, 0, 0, 0, 0, 3, 1]]);
+    expect(underNoSplat(s.getTransformNodeByName('ammobox_4'))).toBe(true);
+    // The singularity's ball, over a floor: the floor alone takes the scorch.
+    const floor = CreateBox('map_floor', { width: 8, height: 0.2, depth: 8 }, s);
+    floor.position.y = -0.1;
+    const zone = new TransformNode('zone_singularity', s);
+    const core = CreateSphere('singularity', { diameter: 1.2 }, s);
+    core.parent = zone;
+    for (const m of [floor, core]) {
+      m.material = new StandardMaterial(`${m.name}Mat`, s);
+      m.computeWorldMatrix(true);
+    }
+    const splats = new Splats(s, () => null);
+    const before = splats.stats.meshes;
+    expect(splats.land('scorch', { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, 2, { wall: false })).toBeGreaterThan(0);
     expect(splats.stats.meshes - before).toBe(1);
     splats.dispose();
   });
