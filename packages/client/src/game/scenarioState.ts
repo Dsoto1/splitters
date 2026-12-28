@@ -1,4 +1,4 @@
-import { BARREL_LIT, DESTRUCTIBLE_SPECS, Movers, ScenarioBodies, isPhysicalBarrel, teamAllows, yawRot, type MapDocument, type PhysicsWorld, type Rot, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
+import { BARREL_LIT, DESTRUCTIBLE_SPECS, Movers, ScenarioBodies, isPhysicalBarrel, teamAllows, yawRot, type DoorMotionOf, type MapDocument, type PhysicsWorld, type Rot, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
 
 /** A physics barrel as drawn: its middle, its turn and whether its fuse burns. */
 export interface BarrelPose {
@@ -62,8 +62,9 @@ export class ScenarioState {
   constructor(
     private readonly map: MapDocument,
     physics: PhysicsWorld,
+    motionOf?: DoorMotionOf,
   ) {
-    this.bodies = new ScenarioBodies(physics, map);
+    this.bodies = new ScenarioBodies(physics, map, motionOf);
     this.movers = new Movers(map);
     this.objectives = map.logic.objectives.map((o) => (o.startActive ? 1 : 0));
     map.entities.forEach((e, i) => {
@@ -148,10 +149,10 @@ export class ScenarioState {
 
   apply(sc: ScenarioSnapshot | undefined, now = performance.now()): void {
     if (!sc) return;
-    for (const [i, a, b] of sc.es ?? []) {
+    for (const [i, a, b, side] of sc.es ?? []) {
       this.entities.set(i, [a, b]);
       const kind = this.map.entities[i]?.kind;
-      if (kind === 'door') this.bodies.setDoorOpen(i, a / 100);
+      if (kind === 'door') this.bodies.setDoorOpen(i, a / 100, side === -1 ? -1 : 1);
       // Past the entities: glass panes in windows (see windowPaneIndex).
       else if (kind === 'destructible' || kind === 'target' || kind === 'prop' || kind === 'block' || i >= this.map.entities.length) this.bodies.setSolid(i, a > 0);
       else if (kind === 'mover') {

@@ -370,6 +370,13 @@ export class PhysicsWorld {
     return this.world.createCollider(desc);
   }
 
+  /** A box that stops shots and sight, never bodies (a swinging door's leaf). */
+  createShotsOnlyBox(center: Vec3, half: Vec3, yaw = 0): RAPIER.Collider {
+    const c = this.createBox(center, half, yaw);
+    c.setCollisionGroups(SHOTS_ONLY_COLLIDER_GROUPS);
+    return c;
+  }
+
   /**
    * An environment shape the scenario switches on and off like a box (a breakable log's hull: setBoxEnabled). Not
    * part of the level (shapeAt and the level-only queries don't know it). Null when Rapier can't make it.

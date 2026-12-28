@@ -25,6 +25,7 @@ import {
   windowPaneIndex,
   type Breakable,
   doorway,
+  oboxLocal,
   entityPos,
   localToWorld,
   oboxAabb,
@@ -38,6 +39,7 @@ import {
   zoneBox,
   targetZoneAt,
   type Aabb,
+  type DoorMotionOf,
   type GiveWayFloor,
   type OBox,
 } from './scenarioDefs.ts';
@@ -87,6 +89,10 @@ interface DoorRt {
   target: 0 | 1;
   locked: boolean;
   lastNear: number;
+  /** Where a door that opens away from people stands or last stood, along its z. */
+  side: 1 | -1;
+  /** Seconds from shut to open. */
+  seconds: number;
   /** Opened by proximity, so it closes by itself once everyone has left. */
   autoOpened: boolean;
 }
@@ -267,8 +273,9 @@ export class Scenario {
     readonly map: MapDocument,
     physics: PhysicsWorld,
     private readonly host: ScenarioHost,
+    motionOf?: DoorMotionOf,
   ) {
-    this.bodies = new ScenarioBodies(physics, map);
+    this.bodies = new ScenarioBodies(physics, map, motionOf);
     this.barrels = new Barrels(physics, map, this.bodies);
     this.physics = physics;
     this.borderShocks = Object.values(borderStyles(map)).includes('fence') ? borderShockLines(map, borderFloor(map, buildMapGeometry(map))) : [];
@@ -294,7 +301,7 @@ export class Scenario {
     this.map.entities.forEach((e, i) => {
       switch (e.kind) {
         case 'door':
-          this.doors.set(i, { i, e, open: e.startOpen ? 1 : 0, target: e.startOpen ? 1 : 0, locked: e.locked, lastNear: -Infinity, autoOpened: false });
+          this.doors.set(i, { i, e, open: e.startOpen ? 1 : 0, target: e.startOpen ? 1 : 0, locked: e.locked, lastNear: -Infinity, side: 1, seconds: this.bodies.doorSeconds(i), autoOpened: false });
           this.bodies.setDoorOpen(i, e.startOpen ? 1 : 0);
           break;
         case 'button':
@@ -645,14 +652,14 @@ export class Scenario {
 
   private stepDoors(tick: number): void {
     const players = this.host.actors().filter((p) => p.alive);
-    const speed = 1 / (DOOR.travelSeconds * TICK_RATE);
     for (const d of this.doors.values()) {
       const way = doorway(d.e);
       if (d.e.auto && !d.locked) {
-        const near = players.some((p) => teamAllows(d.e.team, p.team) && hypot(p.pos.x - way.center.x, p.pos.z - way.center.z) <= DOOR.autoRadius && Math.abs(p.pos.y - d.e.position[1]) < 2.5);
+        const near = players.find((p) => teamAllows(d.e.team, p.team) && hypot(p.pos.x - way.center.x, p.pos.z - way.center.z) <= DOOR.autoRadius && Math.abs(p.pos.y - d.e.position[1]) < 2.5);
         if (near) {
           d.lastNear = tick;
           if (d.target === 0) {
+            this.sideAway(d, near.pos);
             this.setDoor(d, 1, null);
             d.autoOpened = true;
           }
@@ -660,17 +667,26 @@ export class Scenario {
           this.setDoor(d, 0, null);
         }
       }
+      const speed = 1 / (d.seconds * TICK_RATE);
       if (d.open < d.target) d.open = Math.min(1, d.open + speed);
       else if (d.open > d.target) {
         // Never close on someone standing in the doorway.
         if (!players.some((p) => playerInOBox(way, p.pos))) d.open = Math.max(0, d.open - speed);
       }
-      this.bodies.setDoorOpen(d.i, Math.round(d.open * 1000) / 1000);
+      this.bodies.setDoorOpen(d.i, Math.round(d.open * 1000) / 1000, d.side);
     }
+  }
+
+  /** A shut door that opens away from people goes to the other side from `pos`; one still on its way keeps its side. */
+  private sideAway(d: DoorRt, pos: Vec3): void {
+    if (d.open > 0 || !this.bodies.opensAway(d.i)) return;
+    d.side = oboxLocal(doorway(d.e), pos.x, pos.z)[1] > 0 ? -1 : 1;
   }
 
   private setDoor(d: DoorRt, target: 0 | 1, instigator: number | null): void {
     if (d.target === target) return;
+    const by = target === 1 && instigator !== null ? this.host.actors().find((p) => p.slot === instigator) : undefined;
+    if (by) this.sideAway(d, by.pos);
     d.target = target;
     // Opened by logic or by hand: stays open until something closes it.
     d.autoOpened = false;
@@ -1538,10 +1554,10 @@ export class Scenario {
 
   // ---------------------------------------------------------------- snapshots
 
-  private entityStates(): [number, number, number][] {
+  private entityStates(): NonNullable<ScenarioSnapshot['es']> {
     const tick = this.host.tick;
-    const out: [number, number, number][] = [];
-    for (const d of this.doors.values()) out.push([d.i, Math.round(d.open * 100), d.locked ? 1 : 0]);
+    const out: NonNullable<ScenarioSnapshot['es']> = [];
+    for (const d of this.doors.values()) out.push(d.side < 0 ? [d.i, Math.round(d.open * 100), d.locked ? 1 : 0, -1] : [d.i, Math.round(d.open * 100), d.locked ? 1 : 0]);
     for (const b of this.buttons.values()) out.push([b.i, b.enabled && !(b.e.once && b.used) ? 1 : 0, tick < b.litUntil ? 1 : 0]);
     // Blocks also say whether they are giving way (shaking).
     for (const d of this.destructibles.values()) out.push([d.i, d.alive ? Math.max(1, Math.ceil((d.health / d.max) * 100)) : 0, d.alive && d.block?.triggeredAt != null ? 1 : 0]);
@@ -1581,8 +1597,8 @@ export class Scenario {
   delta(): ScenarioSnapshot | undefined {
     const keyframe = this.snapshots++ % KEYFRAME_EVERY === 0;
     const out: ScenarioSnapshot = {};
-    const es = this.entityStates().filter(([i, a, b]) => {
-      const key = `${a},${b}`;
+    const es = this.entityStates().filter(([i, a, b, c]) => {
+      const key = c === undefined ? `${a},${b}` : `${a},${b},${c}`;
       if (!keyframe && this.lastSent.get(i) === key) return false;
       this.lastSent.set(i, key);
       return true;
