@@ -1,0 +1,29 @@
+{
+  "$comment": "Tile Trigger • MENU-DESIGN • Collection. Cyber Commando Ziggy by Astra for the owner using OpenAI image generation. The SHA-256 covers the supplied WebP. Crops use CSS percentages [x, y, width]. The from value gives the left edge of the face as a percentage of canvas width.",
+  "looks": {
+    "core.chimp_cyber": {
+      "file": "core.chimp_cyber.webp",
+      "sha256": "ab41f28819cbba692e2a9ccebddbd09ca220af7e63520a18ac1c5a3e4a5e6fd1",
+      "bytes": 520458,
+      "width": 1672,
+      "height": 941,
+      "change": "revision",
+      "from": 56.2,
+      "grid": [
+        74.83,
+        4.78,
+        293
+      ],
+      "backdrop": [
+        100,
+        42.47,
+        186
+      ],
+      "phone": [
+        100,
+        4.64,
+        192
+      ]
+    }
+  }
+}
