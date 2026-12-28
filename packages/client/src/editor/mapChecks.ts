@@ -400,6 +400,17 @@ export class MapChecks {
     this.navStops++;
   }
 
+  /** MapMaker is left for the menu and its map let go (EditorApp.leave): no check goes on or waits, and nothing of the last one is kept. */
+  leave(): void {
+    this.pause();
+    if (this.navBusy) clearNavCheck();
+    this.navWorker?.terminate();
+    this.navWorker = null;
+    this.navBusy = false;
+    this.navNext = this.navJob = null;
+    this.prebuilt = this.prebuiltDoc = this.level = null;
+  }
+
   /** Back in MapMaker: the check stopped (or held) while the Test ran starts now. */
   resume(): void {
     if (!this.paused) return;

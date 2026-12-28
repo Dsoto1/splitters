@@ -574,6 +574,11 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   (straight across, those like it along the wall too) or `above` (the storeys above). With `id`, `find`, `ids` or `findAll`,
   `side` (N, E, S, W) and `times` (1 to 24): that many copies, each touching the one before it. It says how many went in, and
   what stopped it when the room ran out.
+- `propgroup` (docs/MAPMAKER_BLOCKS.md 2): a prop group's card clicked at `at` ([x, z]), looking straight down. `piece` names
+  the group. By a wall its back goes to it, in a corner its side to the other wall; `turns` is R, a quarter each; `"free":
+  true` is Ctrl: no wall, no grid. It says how many things went in, where, and at which wall.
+- `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
+  on anything in a group.
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

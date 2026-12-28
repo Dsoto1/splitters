@@ -48,7 +48,8 @@ import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
-import { withGroupsTidied } from './groups.ts';
+import { groupCommand, groupName, ungroupCommand, withGroupsTidied } from './groups.ts';
+import { isPropGroup, placePropGroupCommand, propGroupFrame } from './propGroups.ts';
 import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
@@ -64,6 +65,7 @@ import { dressCopyCommand, onlyThisCopy } from './ownCopy.ts';
 import { OPENING_REPEATS, repeatOpeningCommand, repeatThingsCommand, type OpeningRepeat, type RepeatCount, type RepeatedThings } from './repeat.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
+import { standDrop, standSays } from './wallStand.ts';
 import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
@@ -502,6 +504,31 @@ export class MapActions {
     const id = newEntityId('prop');
     this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
     return id;
+  }
+
+  /**
+   * A prop group's card clicked looking straight down on (x, z): by a wall its back goes to it, in a corner its side to
+   * the other; `turns`: R pressed so many times; `free`: with Ctrl held, no wall and no grid. Returns what it did.
+   */
+  placePropGroup(id: string, x: number, z: number, opts: { turns?: number; free?: boolean } = {}): string {
+    const def = this.placeLib.pieces.get(id);
+    if (!def) throw new Error(`no prop group ${id}`);
+    if (!isPropGroup(def)) throw new Error(`${def.displayName} is a set piece: the step for it is \`piece\``);
+    const view = this.viewDoc();
+    const frame = propGroupFrame(def, this.placeLib, this.catalog);
+    const snap = (v: number) => (opts.free ? r2(v) : snapTo(v, this.propSnap));
+    const drop = standDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), this.shownGround(view), frame, { turn: (opts.turns ?? 0) * QUARTER, snap, walls: !opts.free });
+    const at = drop ?? { position: [snap(x), this.level * this.doc.classicStructure.levelHeight, snap(z)] as [number, number, number], yaw: (opts.turns ?? 0) * QUARTER, against: [], tight: false };
+    const r = placePropGroupCommand(this.doc, def, at, { settle: !this.standsOnProp(drop?.sourceId ?? null), library: this.placeLib, catalog: this.catalog });
+    if ('error' in r) throw new Error(`Can't place ${def.displayName}: ${r.error}`);
+    this.run(`Place ${def.displayName}`, r.command);
+    const by = standSays(at);
+    return `placed ${def.displayName} (${r.group.members.length} things) at ${at.position.map(r2).join(', ')}${by ? ` ${by}` : ''}`;
+  }
+
+  /** Whether what carries something is a loose thing (a table's top), not a floor or the ground. */
+  private standsOnProp(sourceId: string | null): boolean {
+    return !!sourceId && this.viewDoc().entities.some((e) => e.id === sourceId && e.kind === 'prop');
   }
 
   /**
@@ -1280,6 +1307,23 @@ export class MapActions {
         this.run('Repeat', r);
         const { made, stopped } = r as RepeatedThings;
         return `${made} more to the ${{ N: 'north', E: 'east', S: 'south', W: 'west' }[side]}${stopped ? `, then no room: ${stopped}` : ''}`;
+      }
+      case 'propgroup': {
+        const at = need(s.at, 'at') as readonly [number, number];
+        if (!Array.isArray(at) || at.length !== 2 || !at.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error('`at` takes two numbers: x, z');
+        return this.placePropGroup(need(s.piece, 'piece') as string, at[0], at[1], { turns: Number(s.turns ?? 0), free: s.free === true });
+      }
+      case 'group': {
+        const r = groupCommand(this.doc, this.selOf(targets(), 'group'), s.name as string | undefined);
+        if ('error' in r) throw new Error(refusalWords('Group', r.error));
+        this.run('Group', r.command);
+        return `grouped ${r.group.members.length} as ${groupName(r.group)}`;
+      }
+      case 'ungroup': {
+        const r = ungroupCommand(this.doc, this.selOf(targets(), 'ungroup'));
+        if ('error' in r) throw new Error(refusalWords('Ungroup', r.error));
+        this.run('Ungroup', r.command);
+        return `${r.count} group${r.count === 1 ? '' : 's'} let go`;
       }
       default:
         throw new Error(`unknown step op "${s.op}"`);
