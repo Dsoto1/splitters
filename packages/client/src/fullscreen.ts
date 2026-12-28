@@ -58,6 +58,9 @@ let unlockedAt = -1e9;
 let pageReleased = false;
 /** Bumped whenever the page lets the mouse go: a request for it made before is stale (pointerWanted). */
 let pointerEpoch = 0;
+/** How many asks for the mouse the browser hasn't answered yet, and whether the page let the mouse go while one was open. */
+let asksOpen = 0;
+let askDropped = false;
 
 /**
  * The page lets the mouse go itself (a window over the pause menu needs it): any request for the mouse still under
@@ -66,9 +69,24 @@ let pointerEpoch = 0;
  */
 export function releasePointer(): void {
   pointerEpoch++;
-  if (!document.pointerLockElement) return;
+  if (!document.pointerLockElement) {
+    askDropped = asksOpen > 0;
+    return;
+  }
   pageReleased = true;
   document.exitPointerLock();
+}
+
+/**
+ * The mouse just came (`pointerlockchange`) for an ask the page has dropped since (`releasePointer`: Esc brought the
+ * pause menu while the browser still thought about it): it is let go again, and the menu stays. True when it was;
+ * asking again (Resume) keeps whichever comes.
+ */
+export function dropLateMouse(): boolean {
+  if (!askDropped || !document.pointerLockElement) return false;
+  askDropped = false;
+  releasePointer();
+  return true;
 }
 
 /** The current request for the mouse, for `pointerWanted`: taken when the page asks for it. */
@@ -89,6 +107,7 @@ type LockTarget = { requestPointerLock(o?: { unadjustedMovement?: boolean }): Pr
  */
 export function requestMouse(canvas: LockTarget): void {
   const ask = pointerAsk();
+  askDropped = false;
   let raw: Promise<void> | void;
   try {
     raw = canvas.requestPointerLock({ unadjustedMovement: true });
@@ -96,13 +115,21 @@ export function requestMouse(canvas: LockTarget): void {
     return;
   }
   if (!(raw instanceof Promise)) return;
-  raw.catch((e: unknown) => {
-    if ((e as { name?: string } | null)?.name === 'WrongDocumentError' || !pointerWanted(ask)) return;
+  asksOpen++;
+  // Answered with no, and no other ask open: nothing is left to let go. (A yes is told by `pointerlockchange`.)
+  const refused = () => {
+    if (--asksOpen === 0) askDropped = false;
+  };
+  const given = () => void asksOpen--;
+  raw.then(given, (e: unknown) => {
+    if ((e as { name?: string } | null)?.name === 'WrongDocumentError' || !pointerWanted(ask)) return refused();
     try {
       const plain = canvas.requestPointerLock();
-      if (plain instanceof Promise) plain.catch(() => undefined);
+      if (plain instanceof Promise) plain.then(given, refused);
+      else given();
     } catch {
       // An old browser that throws: the next click asks again.
+      refused();
     }
   });
 }
