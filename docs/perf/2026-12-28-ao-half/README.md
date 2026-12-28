@@ -19,3 +19,24 @@ smoothed, a mix of near and far along every edge.
 
 About 13 reads for a pixel of the picture where there were 66, and at 2400 × 1197 about 17 MB less graphics memory. If a new version of the
 engine changes the shader's text, the step finds that out and shades at full size as before.
+
+## Looked at
+
+Six views of St. Jasper's on High at 1600 × 900, the clock held, both ways (`look.jpg`: full size left, half right; a library corner, a
+brick hall from the lawn, a window from close by). No halo, no grain, no band along an edge. What differs between the two pictures of a
+pair is the plants, which the wind had moved, and on walls and furniture a noise of one to three steps of 255, seen only when made stronger.
+
+| View | Full size, ms a picture | Half size |
+|---|---|---|
+| room 2 | 2,725 | 2,398 |
+| room 6 | 2,345 | 2,047 |
+| avenue | 2,576 | 2,304 |
+| plaza | 2,197 | 1,904 |
+| hall from the south | 2,744 | 2,379 |
+| hall, near | 3,072 | 2,797 |
+
+(The times are those of a computer without a graphics chip, good only beside each other: about a ninth of the whole picture less.)
+
+**What it is good for.** On the owner's Mac the page's own work sets the pace at St. Jasper's, not the graphics chip (lane B's reading of the
+recording of 28 December), so this step alone won't raise the frame rate there. It is room for the chip: larger windows, sharper resolution
+under Auto, slower chips.
