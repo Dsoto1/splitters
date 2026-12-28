@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
 - MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
 - An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
 - The Gravity Inverter waits for an enemy: you and your team can walk over it. When an enemy steps on it, everybody within one map tile (8 x 8 m) goes up, you and your team too, on that level and the ones above and below, through walls and floors.
