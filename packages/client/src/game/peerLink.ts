@@ -11,7 +11,7 @@ import { noteLink, watchBroker, watchLink } from './linkLog.ts';
 import { playerKey } from './playerKey.ts';
 import { myParty } from './party.ts';
 import { emblemAndTitle, myRankPoints } from '../careerStats.ts';
-import { opticsHello } from '../opticPrefs.ts';
+import { opticsHello, picksToSend } from '../opticPrefs.ts';
 import { SnapshotCoalescer } from './snapshotMerge.ts';
 import { adminToken, rememberAdminToken } from './netTransport.ts';
 import { accessToken } from '../account.ts';
@@ -543,7 +543,7 @@ export class PeerTransport implements Transport {
   }
 
   sendOptics(op: Record<string, string>): void {
-    this.send({ t: 'optics', op });
+    this.send({ t: 'optics', op: picksToSend(op) });
   }
 
   sendChat(x: string, team: boolean): void {

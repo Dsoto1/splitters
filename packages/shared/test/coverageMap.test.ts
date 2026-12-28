@@ -61,6 +61,9 @@ describe('the coverage map', () => {
     const sections = wallSections(map);
     expect(sections.length).toBeGreaterThanOrEqual(2);
     expect(sections.some((s) => s.glass.length)).toBe(true);
+    // One behind a front (a facade built of boxes), which breaks with it; those come after all the others.
+    expect(sections.findIndex((s) => s.front?.length)).toBe(sections.filter((s) => !s.front).length);
+    expect(sections.at(-1)!.front?.length).toBeGreaterThan(0);
   });
 
   it('has a prop of every prop pack', () => {

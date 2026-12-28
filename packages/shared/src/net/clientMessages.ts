@@ -101,7 +101,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
 }
 
-/** The most entries an optic choice list may name (sim/opticChoice.ts OPTIC_CHOICES_MAX; more is refused). */
+/** The most entries an optic choice list may name (more is refused whole: the client sends its newest 64, opticPrefs.ts picksToSend). */
 const OPTIC_ENTRIES = 64;
 /**
  * An optic choice list's shape (weapon ID → optic kind): a plain object of short IDs, at most OPTIC_ENTRIES. Which

@@ -1,6 +1,6 @@
 # Walls with a front break too (BREAK-FRONTS)
 
-Lane A, helper 3, 28 December 2026. The owner, 29 November: "i set a classroom wall to destructible and shot explosives at it and nothing happened". A plan first; nothing is built yet.
+Lane A, helper 3, 28 December 2026. The owner, 29 November: "i set a classroom wall to destructible and shot explosives at it and nothing happened". A plan first, then what was built of it (at the end).
 
 **What I found**
 
@@ -22,3 +22,23 @@ Lane A, helper 3, 28 December 2026. The owner, 29 November: "i set a classroom w
 10. Tests for each kind of front: the hole goes through both at the same place, a body and a round pass it, the ends still stop them, all whole again next round, and a trim piece of three walls' length broken in its middle. Pictures from outside and inside, whole and broken, on High and Low: a Classroom Bay in fieldstone, brick, plaster and concrete, and a trimmed house.
 
 Order, a commit each: box fronts, long trim, model fronts, MapMaker's mark. The coverage map gets a marked wall with a front.
+
+## What was built (28 December 2026)
+
+Points 3, 4, 7, 8 and 9, and 10 for fronts of boxes. Model fronts (6) come later, on their own.
+
+- **Fronts of boxes break with their wall**, one hole through both (`sim/breakWalls.ts` `frontRemains`). Changed after looking at the pictures: a window's frame, jambs, sill and head go with the window (they hung over the hole as stubs), and a wall clad twice (a half-timbered house's stone storey) breaks in the cladding that shows.
+- **Their numbers come after all the others.** Sections are known between a page and its host by their place in the list, so the walls older builds know keep theirs, and the 64 a map plays take those first. A page that hears of a number it doesn't know does nothing with it.
+- **Point 5, the long trim, has nothing to build.** That trim is only on structures from the structure designer, and their walls are blocks, which don't break: no wall that can break has it in front. What came up instead: "Breakable walls" could be ticked on all of those (every structure in our maps) and on 52 shipped set pieces, and then nothing broke and nothing said so. The checker says it now, with what to do instead.
+- **Model fronts** (brick, shopfront, plaster, hull, glass, neon) stay solid; the warning names the facade. The other walls of such a piece break now.
+- **The mark** in MapMaker is on the front, clear of a plinth and a string course.
+- **The coverage map's** admin bay is marked (its front is collegiate stone); the coverage flow blows it open.
+
+**All 90 maps, compared with main e7aac62e4:** colliding boxes (180,367; the bots' ground is made from these), drawn boxes (167,877), wall sections, model fronts and the checker's words are the same. (Taken before the coverage map was marked.)
+
+**Looked at:** nine facades and a house of two storeys on High, whole and broken, from outside, from the side and from inside; the fieldstone and the concrete classroom on Low too. Not tried: Medium, a phone, a graphics card (these pictures are drawn in software), and a match between an old page and a new host.
+
+![The fieldstone classroom on High: whole and broken, outside, inside, from the side](2026-12-28-break-fronts/fieldstone-high.jpg)
+![The same on Low](2026-12-28-break-fronts/fieldstone-low.jpg)
+![Half-timbered on stone, clapboard, collegiate stone, broken](2026-12-28-break-fronts/timber-clapboard-stone.jpg)
+![MapMaker's mark on the fronts; the brick one, which can't break, has none](2026-12-28-break-fronts/mark.jpg)

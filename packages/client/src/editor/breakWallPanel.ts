@@ -31,7 +31,7 @@ export function breakWallPanel(doc: MapDocument, tileIds: readonly string[], pie
   all.indeterminate = st.on > 0 && st.on < st.of;
   const settings = () => ({ ...(health.value && Number(health.value) !== BREAK_WALL_HEALTH.default ? { health: clampHealth(Number(health.value)) } : {}), ...(shots.checked ? { shots: true } : {}) });
   all.addEventListener('change', () => run(all.checked ? 'Make walls breakable' : 'Make walls solid', setBreakWallsCommand(doc, tileIds, pieceIds, all.checked ? settings() : null)));
-  row(st.of > 1 ? `Breakable walls (${st.on} of ${st.of})` : 'Breakable walls', 'Every wall of this (a wall it shares with the next piece too) can be blown open: a ragged hole, back next round. Bots still treat it as a wall.', all);
+  row(st.of > 1 ? `Breakable walls (${st.on} of ${st.of})` : 'Breakable walls', 'Every wall of its rooms (a wall it shares with the next piece too) can be blown open: a ragged hole, back next round. Walls built of blocks stay solid. Bots still treat it as a wall.', all);
   const health = document.createElement('input');
   health.type = 'number';
   health.id = 'ed-break-health';

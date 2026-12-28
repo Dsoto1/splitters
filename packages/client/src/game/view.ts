@@ -7609,9 +7609,9 @@ export class GameView {
   /**
    * A breakable wall giving way (shared sim/breakWalls.ts): chunks in its colour along the hole, low and spread, and
    * the wall's sound from the session. Nothing bright: Reduce flashing has nothing to calm (the chunks are the wall's
-   * colour, unlit by the blast).
+   * colour, unlit by the blast). `front`: the colour of the front that goes with it; every other burst is of that.
    */
-  wallBreak(wall: WallSection, color: string): void {
+  wallBreak(wall: WallSection, color: string, front = color): void {
     const b = wall.bounds;
     const alongX = b.half.x >= b.half.z;
     const span = Math.max(0.5, (alongX ? b.half.x : b.half.z) - 0.8);
@@ -7620,7 +7620,7 @@ export class GameView {
     for (let k = 0; k < n; k++) {
       const u = n === 1 ? 0 : -span + (2 * span * k) / (n - 1);
       const at = { x: b.center.x + (alongX ? u : 0), y: foot + 1.2, z: b.center.z + (alongX ? 0 : u) };
-      this.debris(at, color, 0.6, 7, 1.1);
+      this.debris(at, k % 2 ? front : color, 0.6, 7, 1.1);
     }
   }
 
