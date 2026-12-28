@@ -450,6 +450,12 @@ an inside wall and the outline corner). Each of those blocks is 5 cm along at le
 (2026-12-22: a door whose frame only just ran into the walls across left plain blocks of 6 mm, and the map could be
 neither drawn nor opened again; they are widened, not left out, or the frame would be drawn over the crossing wall).
 Tests in `building.test.ts`. No map format change.
+**The same from every side** (28 Dec 2026, CORNER-DOOR): only a wall cut back by another wall counted, so a door in a
+corner bay moved off the corner on the west and east sides and stood in the bay's middle on the north and south, its
+frame in the corner's post. A wall cut back by a post counts now too (`cut` in `editor/building.ts`): a door by a corner
+stands equally far from it on all four sides. Windows and Room doorways have room and stay in the middle. A building saved
+before keeps its doors where they are until its next edit (`RulesAge` 1; the older ages moved up by one). None of the
+structures on our maps or in the library has such a door. Tests: `packages/shared/test/cornerDoor.test.ts`.
 
 **Windows where an inner wall meets them** (WINDOW-ON-A-WALL, 2026-12-25). Twin windows and Twin sash windows span a bay
 corner, one window for the bay on each side; an inner wall that meets them there stands between the two, where there are

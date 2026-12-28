@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a door in a corner bay stands clear of the corner's post on all four sides of a building. On the north and south sides its frame stood in the post. Buildings on saved maps keep their doors where they are until you next change them.
 - MapMaker: room doors, 2 m wide and 2.6 m high like a house's, that open, lock and answer to buttons as every door does. Put a Room doorway in a wall (it is among the openings now) and choose its door on the wall's card, in oak or with the new Painted door.
 - MapMaker: a group can lie in another group. The Outliner lists them one under the other, Ungroup opens one level at a time, and a map holds 1,024 groups instead of 256.
 - MapMaker: Dress room keeps a room's furniture together as a group and remembers what it was dressed as, also after you save and open the map again. Alt-click still picks a single piece.

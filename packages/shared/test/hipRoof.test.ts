@@ -64,7 +64,7 @@ const saved = (w: number, d: number, dress: Pick<BuildingData, 'paint' | 'hide'>
   const doc = house(w, d);
   const def = doc.setPieceDefs![0]!;
   const building = { ...def.building!, ...dress };
-  return { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 1).parts }] };
+  return { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 2).parts }] };
 };
 const only = (doc: MapDocument) => buildingsOn(doc)[0]!;
 const blocks = (doc: MapDocument): Block[] => expandSetPieces(doc, lib).map.entities.filter((e): e is Block => e.kind === 'block');
@@ -422,12 +422,12 @@ describe('a house saved before, its hip roof with teeth', () => {
     void _h;
     // (By its place: paint takes a part's role.)
     const at = derivationOf(def)!.addresses[n]![0]!;
-    const plain = deriveBuilding(bare, undefined, derivationOf(def)!.parts.some((q) => q.kind === 'block' && q.yaw && q.pitch) ? 0 : 1);
+    const plain = deriveBuilding(bare, undefined, derivationOf(def)!.parts.some((q) => q.kind === 'block' && q.yaw && q.pitch) ? 0 : 2);
     return role(plain.parts[plain.addresses.findIndex((a) => a[0] === at)] as Part);
   };
   /** The numbers of the old roof's parts, as `deriveBuilding` lists them: its courses, then its strips side by side (four each, from the eaves up; `sides`: whose they are), then its cap. */
   const addresses = (w: number, d: number): { strips: string[]; sides: number[]; cap: string | null; courses: string[] } => {
-    const d1 = deriveBuilding(house(w, d).setPieceDefs![0]!.building!, undefined, 1);
+    const d1 = deriveBuilding(house(w, d).setPieceDefs![0]!.building!, undefined, 2);
     const roof = d1.rules.flatMap((r, i) => (r === 'roof' ? [i] : []));
     const at = (i: number): string => d1.addresses[i]![0]!;
     const strips = roof.filter((i) => sloped(d1.parts[i] as Part));
@@ -447,7 +447,7 @@ describe('a house saved before, its hip roof with teeth', () => {
       const text = serializeMap(doc);
       expect(serializeMap(open(text))).toBe(text);
       const b = only(doc);
-      const was = deriveBuilding(b.def.building, undefined, 1);
+      const was = deriveBuilding(b.def.building, undefined, 2);
       expect(b.def.parts).toEqual(was.parts);
       expect(derivationOf(b.def)!.addresses).toEqual(was.addresses);
       was.parts.forEach((_, i) => expect([i, partRuleOf(doc, `sp_${b.placement.id}_${i}`)]).toMatchObject([i, { rule: was.rules[i], stale: false }]));

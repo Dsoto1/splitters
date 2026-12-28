@@ -1181,7 +1181,7 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
   // (Another kind of roof tried on: what is held stays as it is, for the way back, which is made by today's rules: a hip's
   // counted by older ones is given their numbers first.)
   const { roof } = b.def.building;
-  if (building.roof !== roof) return roof === 'hip' && rulesAgeOf(b.def) ? { ...roofsKept({ ...building, roof }, b, others), roof: building.roof } : building;
+  if (building.roof !== roof) return roof === 'hip' && rulesAgeOf(b.def) > 1 ? { ...roofsKept({ ...building, roof }, b, others), roof: building.roof } : building;
   const base = stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => at.includes(':plinth:')));
   // (By the rules its parts were made by: only what stood there, under the numbers it had.)
   const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building, base, rulesAgeOf(s.b.def)).map((r) => ({ ...r, s })));
