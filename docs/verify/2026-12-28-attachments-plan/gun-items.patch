@@ -1,0 +1,223 @@
+From 5e3fa98aaebcd1ec59b02544ef36cb92519af06e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 02:01:34 +0000
+Subject: [PATCH] Gun items: which are yours, what each asks, and what a locked
+ one in a saved list does
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7osiiK3XqE7N1x3xwiB
+---
+ packages/shared/src/index.ts          |  1 +
+ packages/shared/src/net/gunItems.ts   | 78 +++++++++++++++++++++++++
+ packages/shared/src/net/unlocks.ts    |  6 ++
+ packages/shared/test/gunItems.test.ts | 84 +++++++++++++++++++++++++++
+ 4 files changed, 169 insertions(+)
+ create mode 100644 packages/shared/src/net/gunItems.ts
+ create mode 100644 packages/shared/test/gunItems.test.ts
+
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index b9b649946..730112ae2 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -152,6 +152,7 @@ export * from './net/profile.ts';
+ export * from './net/career.ts';
+ export * from './net/progression.ts';
+ export * from './net/unlocks.ts';
++export * from './net/gunItems.ts';
+ export * from './net/vouch.ts';
+ export * from './net/interest.ts';
+ export * from './net/snapshotBinary.ts';
+diff --git a/packages/shared/src/net/gunItems.ts b/packages/shared/src/net/gunItems.ts
+new file mode 100644
+index 000000000..64262a742
+--- /dev/null
++++ b/packages/shared/src/net/gunItems.ts
+@@ -0,0 +1,78 @@
++import { careerXp, levelOf } from './progression.ts';
++import { classDowns, type UnlockProgress } from './unlocks.ts';
++
++/**
++ * The gun items a player earns (owner, 2026-12-28): stocks, charms, finishes and the compact scope. Each is earned
++ * once, for every gun that takes it, and worked out from the career as it is (like net/unlocks.ts): nothing of its own
++ * is saved, there is no currency. The sights and attachments from before are all open: what isn't in this table is.
++ *
++ * It gates only what you pick and what of your own list is used; a host doesn't check it. The items aren't among
++ * UNLOCKS (the rewards the results page and MapMaker's prize list show) until those pages are ready for them.
++ */
++export type GunItemSlot = 'sights' | 'stock' | 'charm' | 'finish';
++
++/** What an item asks: nothing, a level, or a count from the career's totals. */
++type Need = { open: true } | { level: number } | { goal: number; of: 'kills' | 'wins' | 'matches' } | { goal: number; downs: string };
++
++export interface GunItem {
++  /** Its kind in a picks list: a to z and 0 to 9, 12 at most (the form hosts, the account and the browser take). */
++  id: string;
++  name: string;
++  slot: GunItemSlot;
++  need: Need;
++}
++
++export const GUN_ITEMS: readonly GunItem[] = [
++  { id: 'lightstock', name: 'Light stock', slot: 'stock', need: { level: 4 } },
++  { id: 'heavystock', name: 'Heavy stock', slot: 'stock', need: { goal: 100, downs: 'rifle' } },
++  { id: 'compact', name: 'Compact scope', slot: 'sights', need: { level: 10 } },
++  { id: 'tile', name: 'Tile charm', slot: 'charm', need: { open: true } },
++  { id: 'die', name: 'Die charm', slot: 'charm', need: { level: 8 } },
++  { id: 'bell', name: 'Bell charm', slot: 'charm', need: { goal: 10, of: 'wins' } },
++  { id: 'tower', name: 'Tower charm', slot: 'charm', need: { goal: 25, of: 'wins' } },
++  { id: 'lantern', name: 'Lantern charm', slot: 'charm', need: { goal: 100, of: 'wins' } },
++  { id: 'idol', name: 'Idol charm', slot: 'charm', need: { goal: 300, of: 'matches' } },
++  { id: 'sand', name: 'Sand finish', slot: 'finish', need: { open: true } },
++  { id: 'slate', name: 'Slate finish', slot: 'finish', need: { level: 6 } },
++  { id: 'forest', name: 'Forest finish', slot: 'finish', need: { goal: 200, of: 'kills' } },
++  { id: 'lacquer', name: 'Lacquer finish', slot: 'finish', need: { goal: 500, of: 'kills' } },
++  { id: 'snow', name: 'Snow finish', slot: 'finish', need: { goal: 2000, of: 'kills' } },
++];
++const BY_ID: ReadonlyMap<string, GunItem> = new Map(GUN_ITEMS.map((i) => [i.id, i]));
++const WORDS = { kills: 'downs', wins: 'wins', matches: 'matches' } as const;
++
++/** Where an item stands for you. */
++export interface GunItemState {
++  /** Yours to pick. */
++  open: boolean;
++  /** What it asks, short ("Level 8", "100 rifle downs"); empty for one open from the start. */
++  need: string;
++  /** Where it counts something: how far you are (at most `goal`), of how many. */
++  count?: number;
++  goal?: number;
++}
++
++/**
++ * Whether the gun item, sight or attachment `id` (its kind in a picks list) is yours, and what it asks. Anything not in
++ * GUN_ITEMS (every sight and attachment from before) is open. The rifle downs need the weapon table loaded, as the
++ * Armory and a match have it (unlocks.ts classDowns).
++ */
++export function gunItemState(id: string, p: Pick<UnlockProgress, 'career'>): GunItemState {
++  const need = BY_ID.get(id)?.need;
++  if (!need || 'open' in need) return { open: true, need: '' };
++  if ('level' in need) return { open: levelOf(careerXp(p.career)).level >= need.level, need: `Level ${need.level}` };
++  const n = 'of' in need ? p.career[need.of] : classDowns(need.downs, p.career);
++  const what = 'of' in need ? WORDS[need.of] : `${need.downs} downs`;
++  return { open: n >= need.goal, need: `${need.goal.toLocaleString('en')} ${what}`, count: Math.min(need.goal, Math.max(0, n)), goal: need.goal };
++}
++
++/**
++ * What of your picks list is used (drawn, sent to a host): without the items you haven't earned, so the gun has its own
++ * sight or nothing there. The list you gave isn't changed: a locked item stays in it, takes no other pick's place, and
++ * counts again once earned. The same list back when nothing in it is locked.
++ */
++export function openPicks(picks: Readonly<Record<string, string>>, p: Pick<UnlockProgress, 'career'>): Readonly<Record<string, string>> {
++  const all = Object.entries(picks);
++  const open = all.filter(([, id]) => gunItemState(id, p).open);
++  return open.length === all.length ? picks : Object.fromEntries(open);
++}
+diff --git a/packages/shared/src/net/unlocks.ts b/packages/shared/src/net/unlocks.ts
+index 1362a5b40..d2daf1dfb 100644
+--- a/packages/shared/src/net/unlocks.ts
++++ b/packages/shared/src/net/unlocks.ts
+@@ -358,6 +358,12 @@ export function setUnlockCampaign(data: UnlockCampaign): void {
+   rebuild();
+ }
+ 
++/** How many the career downed with the weapon class `cls` (weaponClass). 0 until the weapon table is in (setUnlockWeapons). */
++export function classDowns(cls: string, c: Pick<ChallengeCareer, 'weaponKills'>): number {
++  const kills = c.weaponKills ?? {};
++  return (weaponDefs ?? []).reduce((n, d) => n + (handWeapon(d) && weaponClass(d) === cls && Object.prototype.hasOwnProperty.call(kills, d.id) ? kills[d.id]! : 0), 0);
++}
++
+ export const unlockByKey = (key: string): Unlock | undefined => UNLOCKS.find((u) => unlockKey(u) === key);
+ 
+ /** What a lock check knows: your career and the prize bubbles you found (unlock keys). */
+diff --git a/packages/shared/test/gunItems.test.ts b/packages/shared/test/gunItems.test.ts
+new file mode 100644
+index 000000000..c304db45d
+--- /dev/null
++++ b/packages/shared/test/gunItems.test.ts
+@@ -0,0 +1,84 @@
++import { describe, expect, it } from 'vitest';
++import { CORE_WEAPONS, GUN_ITEMS, UNLOCKS, careerXp, classDowns, emptyCareer, gunItemState, levelOf, openPicks, opticShape, xpAtLevel, type Career } from '../src/index.ts';
++import { ATTACHMENT_KINDS } from '../src/sim/attachments.ts';
++import { OPTIC_KINDS } from '../src/content/optics.generated.ts';
++
++const career = (c: Partial<Career>) => ({ career: { ...emptyCareer(), ...c } });
++/** A career with exactly `xp` of experience (points only: no kills, wins or matches that count for something else). */
++const withXp = (xp: number) => {
++  const p = career({ points: xp });
++  expect(careerXp(p.career)).toBe(xp);
++  return p;
++};
++const rifles = (n: number) => career({ weaponKills: { 'core.rifle': n - 40, 'core.burst_rifle': 40 } });
++
++describe('gun items: what a player earns for their guns (owner, 2026-12-28)', () => {
++  it("has every one of today's sights and attachments open with an empty career", () => {
++    const today = [...Object.keys(OPTIC_KINDS), ...Object.keys(ATTACHMENT_KINDS)];
++    expect(today.length).toBeGreaterThan(15);
++    for (const id of today) expect(gunItemState(id, career({})), id).toEqual({ open: true, need: '' });
++    // None of them shares a name with a new item.
++    expect(GUN_ITEMS.filter((i) => today.includes(i.id))).toEqual([]);
++  });
++
++  it('has the tile charm and the sand finish open from the start, and nothing else of the new ones', () => {
++    expect(GUN_ITEMS.filter((i) => gunItemState(i.id, career({})).open).map((i) => i.id)).toEqual(['tile', 'sand']);
++  });
++
++  it.each([
++    ['lightstock', 4],
++    ['slate', 6],
++    ['die', 8],
++    ['compact', 10],
++  ])('%s opens at level %i, not one point of experience before', (id, level) => {
++    const just = withXp(xpAtLevel(level));
++    expect(levelOf(careerXp(just.career)).level).toBe(level);
++    expect(gunItemState(id, withXp(xpAtLevel(level) - 1))).toEqual({ open: false, need: `Level ${level}` });
++    expect(gunItemState(id, just)).toEqual({ open: true, need: `Level ${level}` });
++  });
++
++  it.each([
++    ['heavystock', 100, '100 rifle downs', rifles],
++    ['forest', 200, '200 downs', (kills: number) => career({ kills })],
++    ['lacquer', 500, '500 downs', (kills: number) => career({ kills })],
++    ['snow', 2000, '2,000 downs', (kills: number) => career({ kills })],
++    ['bell', 10, '10 wins', (wins: number) => career({ wins })],
++    ['tower', 25, '25 wins', (wins: number) => career({ wins })],
++    ['lantern', 100, '100 wins', (wins: number) => career({ wins })],
++    ['idol', 300, '300 matches', (matches: number) => career({ matches })],
++  ] as const)('%s opens at %i, one before it says how far', (id, goal, need, at) => {
++    expect(gunItemState(id, at(goal - 1))).toEqual({ open: false, need, count: goal - 1, goal });
++    expect(gunItemState(id, at(goal))).toEqual({ open: true, need, count: goal, goal });
++    expect(gunItemState(id, at(goal + 50))).toEqual({ open: true, need, count: goal, goal });
++  });
++
++  it('is all there in the tests above: every item has its case', () => expect(GUN_ITEMS).toHaveLength(2 + 4 + 8));
++
++  it("counts the rifle class's guns for the heavy stock, no other gun's", () => {
++    expect(CORE_WEAPONS['core.smg']!.category).toBe('smg');
++    expect(classDowns('rifle', { weaponKills: { 'core.rifle': 3, 'core.smg': 50, 'core.sniper': 50, 'core.nope': 9 } })).toBe(3);
++    expect(classDowns('rifle', {})).toBe(0);
++  });
++
++  it('gives each kind a name hosts, the account and the browser take', () => {
++    for (const i of GUN_ITEMS) {
++      expect(i.id).toMatch(/^[a-z0-9]{1,12}$/);
++      expect(opticShape({ 'core.rifle-st': i.id })).toEqual({ 'core.rifle-st': i.id });
++    }
++    expect(new Set(GUN_ITEMS.map((i) => i.id)).size).toBe(GUN_ITEMS.length);
++  });
++
++  it('leaves the rewards shown today as they are (the items join them with their pages)', () => {
++    expect(UNLOCKS.filter((u) => GUN_ITEMS.some((i) => i.id === u.id))).toEqual([]);
++  });
++
++  it('a locked item in a saved list is not used, stays in the list, takes no other pick along, and counts once earned', () => {
++    const saved = Object.freeze({ 'core.rifle': 'compact', 'core.smg': 'holo', 'core.rifle-mz': 'suppressor', 'core.rifle-ch': 'tile', 'core.rifle-st': 'heavystock' });
++    const used = openPicks(saved, career({}));
++    expect(used).toEqual({ 'core.smg': 'holo', 'core.rifle-mz': 'suppressor', 'core.rifle-ch': 'tile' });
++    expect(Object.keys(saved)).toHaveLength(5);
++    expect(openPicks(saved, rifles(100))).toEqual({ ...used, 'core.rifle-st': 'heavystock' });
++    const all = career({ points: xpAtLevel(10), weaponKills: { 'core.rifle': 100 } });
++    expect(openPicks(saved, all)).toBe(saved);
++  });
++});
+-- 
+2.43.0
+

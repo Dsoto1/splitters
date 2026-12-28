@@ -98,3 +98,24 @@ The 64 fix can land alone, at once, whatever becomes of the rest.
 - No old host or hub was run against a list with new names; the behaviour above is read from their code, except the 64 limit.
 - How big the list of players gets with 24 people and full picks was not measured.
 - Unlock pictures and the results page were not looked at.
+
+## Step 2 is built: the rules (28 December)
+
+[gun-items.patch](gun-items.patch), on top of `picks-64.patch`. Nothing in the game reads it yet.
+
+```ts
+import { GUN_ITEMS, gunItemState, openPicks } from '@tiletrigger/shared';
+
+GUN_ITEMS                        // the 14 new items in order: { id, name, slot: 'sights' | 'stock' | 'charm' | 'finish', need }
+gunItemState(id, { career })     // { open, need, count?, goal? }
+//   'die', level 5              -> { open: false, need: 'Level 8' }
+//   'heavystock', 40 so far     -> { open: false, need: '100 rifle downs', count: 40, goal: 100 }
+//   'tile', or any of today's   -> { open: true, need: '' }
+openPicks(picks, { career })     // your list without what is still locked; the list itself stays as it is
+```
+
+- A locked item in a saved list stays there, is not drawn or sent, and takes no other pick along. It counts again once earned.
+- The numbers: forest 200 downs, bell 10 wins, lacquer 500 downs, tower 25 wins, snow 2,000 downs, lantern 100 wins, idol 300 matches.
+- The rifle downs need the weapon table loaded, as the Armory and a match have it. Without it the count is 0.
+- The items are not among the game's `UNLOCKS` yet, so no reward shows on the results page or in MapMaker's prize list before the switch.
+- Tests: `packages/shared/test/gunItems.test.ts`, 20: today's sights and attachments open with an empty career; each new item one below and at its goal.
