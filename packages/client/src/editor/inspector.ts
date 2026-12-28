@@ -92,6 +92,7 @@ export class Inspector {
     run: (label, cmd) => this.app.run(label, cmd),
     group: () => this.app.edits.group(),
     ungroup: () => this.app.edits.ungroup(),
+    saveAsPropGroup: () => this.app.propGroups.saveDialog(),
   };
 
   /**

@@ -27,6 +27,7 @@ import {
   NPC_PALETTE,
   placementCells,
   rosterSize,
+  standSays,
   SCENARIO_PALETTE,
   groundLayerAt,
   terrainHeightAt,
@@ -715,7 +716,7 @@ export class Hover {
     // Red where the click is refused (over nothing, outside the boundary: ghostWhy.ts).
     const refused = !this.app.looking && ghostRefuses(this.entityGhost()?.note);
     this.app.view.setPropGhost(ghost?.model ?? null, ghost?.at ?? null, ghost?.yaw ?? 0, ghost?.kind ?? 'prop', ghost?.scale !== undefined ? { scale: ghost.scale, ...(ghost.variant !== undefined ? { variant: ghost.variant } : {}) } : undefined, refused);
-    const objects = this.app.looking ? null : this.app.placing.objectGhost();
+    const objects = this.app.looking ? null : (this.app.propGroups.ghost() ?? this.app.placing.objectGhost());
     this.app.view.setEntityGhost(this.app.doc, objects?.key ?? null, objects?.entities ?? [], refused);
     this.app.pieces.updatePieceGhost();
     // Change style (MapMaker 3.2): the building or set piece under the pointer lit, and the status line says what the
@@ -853,6 +854,11 @@ export class Hover {
     } else if (refused) {
       const g = this.entityGhost()!;
       $('ed-target').textContent = `${g.title} can't be placed here: ${g.note.text.charAt(0).toLowerCase()}${g.note.text.slice(1)}`;
+    } else if (this.app.tool.kind === 'prop' && this.app.propOpts.walls) {
+      const wall = this.app.placing.wallSpot(this.app.tool.model);
+      $('ed-target').textContent = [wall && `${this.app.toolName(this.app.tool)} · ${standSays(wall)}`, this.app.placing.zoneNote()].filter(Boolean).join(' · ');
+    } else if (this.app.tool.kind === 'propgroup') {
+      $('ed-target').textContent = [this.app.propGroups.says(), this.app.placing.zoneNote()].filter(Boolean).join(' · ');
     } else $('ed-target').textContent = this.app.placing.zoneNote();
     const cell = this.app.hoverCell ? ([this.app.hoverCell[0], this.app.hoverCell[1], this.app.level] as [number, number, number]) : null;
     this.app.view.setHoverCell(this.app.doc, this.app.tool.kind === 'tile' || this.app.tool.kind === 'setpiece' || this.app.tool.kind === 'spawn' || this.app.tool.kind === 'pickup' || this.app.tool.kind === 'scenario' || this.app.tool.kind === 'npc' ? cell : null);
@@ -916,7 +922,8 @@ export class Hover {
     let model = '';
     if (t.kind === 'spawn') [kind, at, title] = ['spawn', this.app.placing.placeSpot(), 'Spawn point'];
     else if (t.kind === 'pickup') [kind, at, title] = ['pickup', this.app.placing.placeSpot(), getItem(t.item)?.displayName ?? 'Pickup'];
-    else if (t.kind === 'prop') [kind, at, title, model] = ['prop', this.app.placing.propSpot(t.model), getProp(t.model)?.displayName ?? 'Prop', t.model];
+    else if (t.kind === 'prop') [kind, at, title, model] = ['prop', this.app.placing.wallSpot(t.model)?.position ?? this.app.placing.propSpot(t.model), getProp(t.model)?.displayName ?? 'Prop', t.model];
+    else if (t.kind === 'propgroup') [kind, at, title] = ['prop', this.app.propGroups.spot()?.position ?? null, this.app.toolName(t)];
     else if (t.kind === 'mount') [kind, at, title] = ['mount', this.app.placing.placeSpot(), MOUNT_DEFS[t.model].displayName];
     else if (t.kind === 'npc') [kind, at, title] = ['npc', this.app.placing.placeSpot(), NPC_PALETTE.find((x) => x.key === t.key)?.label ?? 'NPC'];
     else if (t.kind === 'scenario') [kind, at, title] = [t.key.startsWith('spawn:') ? 'spawn' : 'object', this.app.placing.scenarioSpot(t.key)?.p ?? null, SCENARIO_PALETTE.find((x) => x.key === t.key)?.label ?? 'Object'];

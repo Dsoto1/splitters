@@ -8,7 +8,7 @@
 // (metadata.testOnly): no list offers it.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CORE_ITEMS, EDGE_STYLES, EXTRA_POWERUPS, GLASS_KINDS, MOUNT_MODELS, MapEntity, STYLE_PACKS, builtInSetPieces, coreCatalog, loadMap, playableModes, propAlias, raceTrack, wallSections, type MapDocument } from '../src/index.ts';
+import { CORE_ITEMS, EDGE_STYLES, EXTRA_POWERUPS, GLASS_KINDS, MOUNT_MODELS, MapEntity, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, loadMap, playableModes, propAlias, raceTrack, wallSections, type MapDocument } from '../src/index.ts';
 import { KIT_TILES } from '../src/content/kitTiles.generated.ts';
 import { SCENARIO_PALETTE, newScenarioEntities } from '../src/editor/operations.ts';
 
@@ -95,7 +95,8 @@ describe('the coverage map', () => {
   it('has one of every shipped set piece (placed in MapMaker), each expanding into its parts as played', () => {
     const placements = (raw.setPieces ?? []) as { id: string; piece: string }[];
     const placed = new Set(placements.map((p) => p.piece));
-    expect(missing([...builtInSetPieces().pieces.keys()], placed)).toEqual([]);
+    // (A prop group is no set piece on a map: its things are, each of a kind the map has by the checks above.)
+    expect(missing([...builtInSetPieces().pieces.values()].filter((d) => !isPropGroup(d)).map((d) => d.id), placed)).toEqual([]);
     // As played (loadMap) the placements are their parts: no set pieces left, every placement's parts in the map.
     expect(map.setPieces).toBeUndefined();
     const parts = new Set([...map.classicStructure.tiles, ...map.entities].map((x) => x.id.replace(/_\d+$/, '')));

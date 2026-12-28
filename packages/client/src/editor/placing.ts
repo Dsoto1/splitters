@@ -9,6 +9,8 @@ import {
   FREE_MEASURE_KEYS,
   getItem,
   getProp,
+  groupOf,
+  selectionOf,
   ghostRefuses,
   levelName,
   MOUNT_DEFS,
@@ -19,7 +21,9 @@ import {
   placeNpcCommand,
   placePresetCommand,
   placeTileCommand,
+  isEnvModel,
   propDrop,
+  propFrame,
   SCENARIO_PALETTE,
   bedsOn,
   snapMeasurePoint,
@@ -35,6 +39,7 @@ import {
   type WorldBox
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
+import type { GroupSpot } from './propGroupTools.ts';
 import { addedEntities, snap } from './editorParts.ts';
 
 /** Placing and erasing: where each kind of thing lands under the pointer (snapped, on the ground, in a doorway, on a surface), what the placing tools' ghosts show, and Erase (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -99,6 +104,8 @@ export class Placing {
         this.app.propOpts.placed();
         this.app.setSelection({ tiles: [], entities: [id] });
       }
+    } else if (this.app.tool.kind === 'propgroup') {
+      this.app.propGroups.place();
     } else if (this.app.tool.kind === 'mount' && this.app.hoverPoint) {
       const p = this.placeSpot()!;
       const id = newId('mount');
@@ -168,6 +175,13 @@ export class Placing {
   eraseAtHover(single = false): void {
     const hit = this.app.hover.pick();
     if (!hit) return this.app.toast(`Nothing to erase here on ${levelName(this.app.level)}`, true);
+    // (With a prop group in hand, right-click takes a whole group back, as it went in.)
+    const together = this.app.tool.kind === 'propgroup' ? groupOf(this.app.doc, hit.id)?.members : undefined;
+    if (together && !single) {
+      const sel = selectionOf(this.app.doc, together);
+      if (this.app.run('Erase group', deleteCommand(this.app.doc, sel))) this.app.toast('Erased the group · Ctrl+Z to undo');
+      return;
+    }
     const group = hit.kind === 'entity' && !single ? moverGroupOf(this.app.doc, hit.id) : null;
     const sel: Selection = hit.kind === 'tile' ? { tiles: [hit.id], entities: [] } : hit.kind === 'setpiece' ? { tiles: [], entities: [], setPieces: [hit.id] } : { tiles: [], entities: group ?? [hit.id] };
     const name = group && group.length > 1 ? 'moving build' : this.app.hover.targetName(hit);
@@ -189,7 +203,18 @@ export class Placing {
   /** The prop tool's next placement of `model`: where (propSpot) and, with Randomise, its turn, size and variant. */
   propPlacement(model: string): { at: [number, number, number] | null; yaw: number; scale: number; variant?: number } {
     const roll = this.app.propOpts.next(model, this.app.propYaw);
-    return { at: this.propSpot(model, roll.yaw, roll.scale), yaw: roll.yaw, scale: roll.scale, ...(roll.variant !== undefined ? { variant: roll.variant } : {}) };
+    const wall = this.wallSpot(model, roll.yaw, roll.scale, roll.variant);
+    return { at: wall?.position ?? this.propSpot(model, roll.yaw, roll.scale), yaw: wall?.yaw ?? roll.yaw, scale: roll.scale, ...(roll.variant !== undefined ? { variant: roll.variant } : {}) };
+  }
+
+  /** Where a prop comes to stand against the wall it is held at, with Stand against walls ticked; null away from walls, with Ctrl, and for one that grows. */
+  wallSpot(model: string, yaw = this.app.propYaw, scale = 1, variant?: number): GroupSpot | null {
+    if (!this.app.propOpts.walls || isEnvModel(model)) return null;
+    const spot = this.app.propGroups.spotOf(propFrame({ model, scale, ...(variant !== undefined ? { variant } : {}) }), yaw);
+    if (!spot?.against.length) return null;
+    // (On the ground it beds like any prop.)
+    const bed = spot.on === 'ground' ? bedsOn(this.app.viewDoc)({ model, position: spot.position, yaw: spot.yaw, scale }) : null;
+    return bed === null ? spot : { ...spot, position: [spot.position[0], bed, spot.position[2]] };
   }
 
   /**
@@ -199,6 +224,28 @@ export class Placing {
    * the view re-beds it on the ground as shown). Over nothing, on the level being edited, as before.
    */
   propSpot(model: string, yaw = this.app.propYaw, scale = 1): [number, number, number] | null {
+    const at = this.here(`prop:${model}:${yaw}:${scale}`, () => this.propSpotNow(model, yaw, scale));
+    return at && [...at];
+  }
+
+  /**
+   * What a place under the pointer works out to, once for as long as the pointer, the view, the map and the ground as
+   * drawn stay as they are: the ghost, the note beside it, the status line and the click ask the same (each works its way
+   * through all of a map's boxes).
+   */
+  here<T>(what: string, work: () => T): T {
+    const { app } = this;
+    const [p, ray] = [app.hoverPoint, app.ray];
+    const key = [p?.x, p?.y, p?.z, ray?.origin.x, ray?.origin.y, ray?.origin.z, ray?.dir.x, ray?.dir.y, ray?.dir.z, app.hoverOnTerrain, app.level, app.showAll, app.freePlacing(), app.snapStep(0.25), app.history.revision].join();
+    const [boxes, ground] = [this.surfaceBoxes(), app.shownGround];
+    if (this.hereFor?.key !== key || this.hereFor.boxes !== boxes || this.hereFor.ground !== ground) this.hereFor = { key, boxes, ground, found: new Map() };
+    const { found } = this.hereFor;
+    if (!found.has(what)) found.set(what, work());
+    return found.get(what) as T;
+  }
+  private hereFor: { key: string; boxes: unknown; ground: unknown; found: Map<string, unknown> } | null = null;
+
+  private propSpotNow(model: string, yaw: number, scale: number): [number, number, number] | null {
     if (!this.app.hoverPoint) return null;
     const free = this.app.freePlacing();
     const step = this.app.snapStep(0.25);
@@ -206,12 +253,7 @@ export class Placing {
     const ray = this.app.ray;
     const def = getProp(model);
     const drop = ray ? propDrop(ray.origin, ray.dir, this.surfaceBoxes(), this.app.shownGround, { model, yaw, scale, ...(def ? { size: def.size } : {}) }, snapXZ) : null;
-    // On an upper level, the level's own plane where it is nearer (placing over open air up there, as before).
-    // (B2b, 1d's (d)) Over a stairwell the level has no floor: the prop drops onto the stair or the floor below.
-    const [hbx, hby] = mapBayAt(this.app.hoverPoint.x, this.app.hoverPoint.z);
-    const overWell = !!wellAt(this.app.view.guides.links, hbx, hby, this.app.level);
-    const plane = this.app.level > 0 && !this.app.hoverOnTerrain && !overWell && ray ? Math.hypot(this.app.hoverPoint.x - ray.origin.x, this.app.hoverPoint.y - ray.origin.y, this.app.hoverPoint.z - ray.origin.z) : Infinity;
-    if (drop && drop.hit.distance <= plane) {
+    if (drop && drop.hit.distance <= this.planeDistance()) {
       const p = drop.position;
       if (drop.on === 'ground') p[1] = bedsOn(this.app.viewDoc)({ model, position: p, yaw, scale }) ?? p[1];
       return p;
@@ -219,6 +261,18 @@ export class Placing {
     const p: [number, number, number] = [snapXZ(this.app.hoverPoint.x), this.app.level * this.app.doc.classicStructure.levelHeight, snapXZ(this.app.hoverPoint.z)];
     if (this.app.hoverOnTerrain) p[1] = bedsOn(this.app.viewDoc)({ model, position: p, yaw, scale }) ?? p[1];
     return p;
+  }
+
+  /**
+   * On an upper level, how far off the level's own plane is under the pointer: where that is nearer than what the ray
+   * meets, a thing goes on it (placing over open air up there). (B2b, 1d's (d)) Over a stairwell the level has no floor:
+   * it drops onto the stair or the floor below.
+   */
+  planeDistance(): number {
+    const { hoverPoint: p, ray, level } = this.app;
+    if (!p || !ray || level <= 0 || this.app.hoverOnTerrain) return Infinity;
+    const [bx, by] = mapBayAt(p.x, p.z);
+    return wellAt(this.app.view.guides.links, bx, by, level) ? Infinity : Math.hypot(p.x - ray.origin.x, p.y - ray.origin.y, p.z - ray.origin.z);
   }
 
   /** What props and the measure tool land on: the map as drawn, with its blocks and solid props. */

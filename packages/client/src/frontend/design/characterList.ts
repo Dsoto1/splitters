@@ -53,11 +53,15 @@ export function characterList(o: CharacterListOptions): PickList {
     async fill(look, { pic, img }) {
       const art = pic.classList.contains('art') ? CHARACTER_ART[look] : undefined;
       img.src = art ? artUrl(art.tile) : await o.portraits.get(look);
-      await img.decode().catch(async () => {
-        if (!art) return;
-        // (The painting's square didn't come: their portrait.)
+      await img.decode().catch(async (e: unknown) => {
+        if (!art) throw e;
+        // (The painting's square didn't come: their portrait. Where that doesn't either, the square first again the next time.)
         pic.classList.remove('art');
         img.src = await o.portraits.get(look);
+        await img.decode().catch((e: unknown) => {
+          pic.classList.add('art');
+          throw e;
+        });
       });
     },
     late: (look, { pic }) => !SHIPPED_PORTRAITS[look] && !pic.classList.contains('art'),

@@ -33,6 +33,7 @@ import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
 import { sharedMarks } from './sharedMap.ts';
 import { HillCalls } from './hillCalls.ts';
 import { OUT_THIS_ROUND, type Hud } from './hud.ts';
+import { hudTeams, type HudTeam } from './teamInk.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { MinimapBlip } from './minimap.ts';
@@ -61,18 +62,21 @@ export class ModeHud {
   private readonly visuals: ModeVisuals;
   /** Breakthrough: the sectors in order, and the fall-back warning over the crosshair. */
   readonly sectors: SectorInfo[];
+  /** The teams in the shades the HUD writes in (teamInk.ts); what stands in the world has their own colours. */
+  private readonly teams: readonly HudTeam[];
   private warning: HTMLElement | null = null;
 
   constructor(
     private readonly hud: Hud,
     private readonly view: GameView,
     private readonly map: MapDocument,
-    private readonly teams: readonly Faction[],
+    teams: readonly Faction[],
     readonly mode: string,
     private readonly slot: () => number,
     /** Split screen: another seat's mode HUD, whose world visuals (drawn once for everyone) this one reads. */
     private readonly first: ModeHud | null = null,
   ) {
+    this.teams = hudTeams(teams);
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
     if (!first) this.visuals.lasting = view.scenario.lasting;
     hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : 'Respawning…';
