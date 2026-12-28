@@ -411,6 +411,7 @@ export class Splats {
     const data = SPLATS.looks.scorch;
     const pieces = this.build({ at, normal: { x: 0, y: 1, z: 0 }, size: 3, form: 'pool' }, 'scorch', hexColor(data.color ?? '#6a0a0a').scale(data.shade ?? 1), data, true);
     this.keep(pieces);
+    if (perfOn('gridsahead')) this.prepare();
   }
 
   /**
@@ -464,21 +465,39 @@ export class Splats {
 
   /**
    * The big meshes' triangle grids, made ahead in idle moments (one mesh a tick, a few seconds after loading, when the
-   * map's models are in), so a fight's first splat on the terrain or a merged level doesn't pay for its grid.
+   * map's models are in, and again from the loading screen's end, `?perfoff=gridsahead` leaves that out: much of what the
+   * map is merged into comes after the first), so a fight's first splat on the terrain or a merged level doesn't pay for
+   * its grid.
    */
   private prepare(): void {
+    const turn = ++this.preparing;
     let queue: AbstractMesh[] | null = null;
+    let making: { positions: FloatArray; steps: Generator<void, TriangleGrid, void> } | null = null;
     const step = () => {
-      if (this.scene.isDisposed) return;
-      queue ??= this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && receives(this.info(m)));
+      // (Asked again meanwhile: that one goes over them all.)
+      if (this.scene.isDisposed || turn !== this.preparing) return;
+      if (making) {
+        // A big one a little at a time, and not at all if a mark needed it first.
+        const t0 = performance.now();
+        while (making && !this.grids.has(making.positions) && performance.now() - t0 < 1) {
+          const s = making.steps.next();
+          if (!s.done) continue;
+          this.grids.set(making.positions, s.value);
+          making = null;
+        }
+        if (making && this.grids.has(making.positions)) making = null;
+        setTimeout(step, 30);
+        return;
+      }
+      queue ??= this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && mayReceive(m) && receives(this.info(m)));
       const m = queue.pop();
       if (!m) return;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
       const g = src.geometry;
       const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
       const indices = g?.getIndices();
-      if (g && positions && indices && !m.isDisposed()) this.gridOf(positions, indices);
-      setTimeout(step, 30);
+      if (g && positions && indices && !m.isDisposed() && !this.grids.has(positions)) making = { positions, steps: triangleGridSteps(positions, indices) };
+      setTimeout(step, making ? 30 : 0);
     };
     setTimeout(step, 4000);
   }
@@ -623,6 +642,8 @@ export class Splats {
   /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
   private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
   private receiversAt = 0;
+  /** Which going-over of the big meshes is the latest (`prepare`). */
+  private preparing = 0;
   private readonly added: AbstractMesh[] = [];
   private watching = false;
 
