@@ -5,7 +5,11 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { perfOn } from './perfSwitches.ts';
+import { pickPropLevel, reachDistance, viewZoom } from './propLod.ts';
 import { smallCasts } from './shadowCasters.ts';
 
 /**
@@ -23,6 +27,12 @@ import { smallCasts } from './shadowCasters.ts';
  * Shadows: a batch's copies lie all over the map, so as one caster it was always near the camera and drew every copy into
  * every cascade. It casts through a second mesh instead, seen by no camera, that holds the copies near a player only (the
  * band small clutter casts in: shadowCasters.ts smallCasts); `?perfoff=pickupshadows`: the batch casts whole, as before.
+ *
+ * What a view draws (docs/perf/2026-12-28-lying-about; `drawFor`, asked by each camera just before it draws): the batch was one mesh at the
+ * model's full detail, every copy on the map in it, wherever it lay: 138k triangles of medkits, ammo boxes and guns in St. Jasper's
+ * mean picture. Now a far copy draws its model's lighter level (`?perfoff=pickuplod`), through a second mesh, chosen as the guns in
+ * others' hands choose theirs (propLod.ts: the model's own distance, 12 m, a band of 15 % so that nothing flickers at the line,
+ * farther through a scope).
  */
 /** Within this of a camera a pickup's place is copied every frame (m, at no zoom). */
 export const FULL_RATE_M = 40;
@@ -30,6 +40,15 @@ export const FULL_RATE_M = 40;
 export const SLOW_RATE_M = 120;
 /** Frames between measurements of a batch's bounds while its copies only spin and bob. */
 const BOUNDS_EVERY = 30;
+const LOW = new Vector3();
+const HIGH = new Vector3();
+const CORNER = new Vector3();
+const AT = new Matrix();
+/** Whether two places (16 numbers) are the same. */
+function same(a: Float32Array, i: number, b: Float32Array, j: number): boolean {
+  for (let k = 0; k < 16; k++) if (a[i + k] !== b[j + k]) return false;
+  return true;
+}
 /** What the depth needs of a model: where it is, which way it faces (the normal bias) and its picture's cut-outs. */
 const CASTER_KINDS = [VertexBuffer.PositionKind, VertexBuffer.NormalKind, VertexBuffer.UVKind];
 
@@ -60,7 +79,12 @@ export class PickupBatch {
   private readonly batches = new Map<Mesh, Batch>();
   private disposed = false;
 
-  constructor(private readonly scene: Scene) {}
+  private readonly stop: () => void;
+
+  constructor(private readonly scene: Scene) {
+    const drawn = scene.onBeforeCameraRenderObservable.add((cam) => this.drawFor(cam));
+    this.stop = () => void scene.onBeforeCameraRenderObservable.remove(drawn);
+  }
 
   private readonly waiting: TransformNode[] = [];
 
@@ -109,10 +133,38 @@ export class PickupBatch {
       mesh.metadata = { ...(mesh.metadata as object | null), smallCaster: true, pickupBatch: true };
       mesh.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
       mesh.thinInstanceCount = 0;
-      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true, caster: this.casterOf(source, mesh) };
+      const caster = this.casterOf(source, mesh);
+      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true, caster, picks: this.picksOf(source, mesh) };
       this.batches.set(source, b);
     }
     return b;
+  }
+
+  /** What each view picks out of a batch (null: every view draws every copy at full detail, straight from its places). */
+  private picksOf(source: Mesh, mesh: Mesh): Picks | null {
+    // (Babylon keeps a mesh's levels farthest first. Picture cards, plants', are never pickups'.)
+    const levels = perfOn('pickuplod') ? [...source.getLODLevels()].reverse().filter((l) => l.mesh && !l.mesh.billboardMode) : [];
+    if (!levels.length) return null;
+    const draws = [mesh, ...levels.map((l, i) => {
+      const far = l.mesh!.clone(`${mesh.name}_lod${i + 1}`, null, true, false)!;
+      far.parent = null;
+      far.position.setAll(0);
+      far.rotationQuaternion = null;
+      far.rotation.setAll(0);
+      far.scaling.setAll(1);
+      far.unfreezeWorldMatrix();
+      far.computeWorldMatrix(true);
+      far.freezeWorldMatrix();
+      far.isPickable = false;
+      far.layerMask = mesh.layerMask;
+      // (Its shadow is the full model's, whichever level is drawn.)
+      far.metadata = { ...(mesh.metadata as object | null), pickupBatch: true, castsNoShadow: true };
+      far.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
+      far.setEnabled(false);
+      return far;
+    })].map((m) => ({ mesh: m, matrices: new Float32Array(16), count: 0, shown: 0, dirty: true, changed: false }));
+    const s = source.getRawBoundingInfo().boundingSphere;
+    return { draws, edges: [0, ...levels.map((l) => l.distanceOrScreenCoverage)], middle: s.center.clone(), corners: source.getRawBoundingInfo().boundingBox.vectors.map((v) => v.clone()), was: new WeakMap(), asked: false };
   }
 
   /** A batch's shadow-only mesh (null: it casts nothing, or whole). Its own geometry: a mesh's copies are kept with it. */
@@ -135,10 +187,90 @@ export class PickupBatch {
     return { mesh: caster, matrices, near: new Set(), radius: s.center.length() + s.radius, shown: 0, measured: 0 };
   }
 
-  /** A batch's shadow goes with its mesh, whose buffers it draws from. */
+  /** A batch's shadow and its lighter levels go with its mesh, whose buffers they draw from. */
   private dropCaster(b: Batch): void {
     b.caster?.mesh.dispose(false, false);
     b.caster = null;
+    for (const d of b.picks?.draws.slice(1) ?? []) d.mesh.dispose(false, false);
+    b.picks = null;
+  }
+
+  /** The frame a camera last asked for its copies (drawFor), so `update` knows whether one will. */
+  private askedIn = -2;
+
+  /** What `cam` draws, just before it does (every camera asks for itself: scene.onBeforeCameraRenderObservable): each copy at the level it is far enough off for. */
+  drawFor(cam: Camera): void {
+    this.askedIn = this.frame;
+    const zoom = viewZoom(cam);
+    for (const b of this.batches.values()) if (b.picks && !b.mesh.isDisposed()) this.pick(b, b.picks, cam, zoom);
+  }
+
+  private pick(b: Batch, p: Picks, cam: Camera, zoom: number): void {
+    const eye = cam.globalPosition;
+    const n = b.slots.length;
+    let measure = !p.asked;
+    p.asked = true;
+    let was = p.was.get(cam);
+    // (The copies moved up in the list: the plain choice, once.)
+    if (!was || was.length !== n) p.was.set(cam, (was = new Int8Array(n).fill(-1)));
+    for (const d of p.draws) {
+      d.count = 0;
+      if (d.matrices.length < Math.max(1, n) * 16) {
+        d.matrices = new Float32Array(Math.max(4, n * 2) * 16);
+        d.dirty = true;
+      }
+    }
+    const m = b.matrices;
+    for (let i = 0; i < n; i++) {
+      if (!b.on[i]) {
+        was[i] = -1;
+        continue;
+      }
+      const o = i * 16;
+      // The middle of the copy.
+      const { x: cx, y: cy, z: cz } = p.middle;
+      const x = m[o]! * cx + m[o + 4]! * cy + m[o + 8]! * cz + m[o + 12]!;
+      const y = m[o + 1]! * cx + m[o + 5]! * cy + m[o + 9]! * cz + m[o + 13]!;
+      const z = m[o + 2]! * cx + m[o + 6]! * cy + m[o + 10]! * cz + m[o + 14]!;
+      const level = pickPropLevel(reachDistance(Math.hypot(x - eye.x, y - eye.y, z - eye.z), zoom), p.edges, was[i]!);
+      was[i] = level;
+      const d = p.draws[level]!;
+      const to = d.count++ * 16;
+      if (!d.changed && !same(d.matrices, to, m, o)) d.changed = true;
+      if (d.changed) for (let k = 0; k < 16; k++) d.matrices[to + k] = m[o + k]!;
+    }
+    for (const d of p.draws) {
+      // (Kept at its last count while hidden: an empty thin-instanced mesh would check its shaders as a plain one.)
+      d.mesh.setEnabled(d.count > 0);
+      if (!d.count) continue;
+      if (d.dirty) {
+        d.mesh.thinInstanceSetBuffer('matrix', d.matrices, 16, false);
+        measure = true;
+      } else if (d.changed || d.count > d.shown) d.mesh.thinInstanceBufferUpdated('matrix');
+      d.mesh.thinInstanceCount = d.count;
+      d.shown = d.count;
+      d.dirty = d.changed = false;
+    }
+    // (A buffer set anew measures its own copies alone.)
+    if (measure) this.boundsOf(b, p);
+  }
+
+  /** The bounds of every copy on every mesh that draws some of them: which lamps reach a batch goes by them, as ever. */
+  private boundsOf(b: Batch, p: Picks): void {
+    LOW.setAll(Infinity);
+    HIGH.setAll(-Infinity);
+    let any = false;
+    for (let i = 0; i < b.slots.length; i++) {
+      if (!b.on[i]) continue;
+      any = true;
+      Matrix.FromArrayToRef(b.matrices, i * 16, AT);
+      for (const c of p.corners) {
+        Vector3.TransformCoordinatesToRef(c, AT, CORNER);
+        LOW.minimizeInPlace(CORNER);
+        HIGH.maximizeInPlace(CORNER);
+      }
+    }
+    if (any) for (const d of p.draws) d.mesh.setBoundingInfo(new BoundingInfo(LOW, HIGH));
   }
 
   /** The copies near a player into the batch's shadow-only mesh (their matrices as `update` last copied them). */
@@ -241,6 +373,21 @@ export class PickupBatch {
         copied++;
       }
       const measure = all || switched || frame % BOUNDS_EVERY === 0;
+      const p = b.picks;
+      if (p && this.askedIn >= frame - 1) {
+        // Each camera fills the meshes as it draws (drawFor).
+        b.dirty = false;
+        if (n && measure) this.boundsOf(b, p);
+        if (b.caster) this.fillCaster(b, eyes);
+        continue;
+      }
+      // (No camera has drawn since: every copy, whole, straight from its place.)
+      if (p) {
+        if (p.asked) b.dirty = true;
+        p.asked = false;
+        p.draws[0]!.dirty = true;
+        for (const d of p.draws.slice(1)) d.mesh.setEnabled(false);
+      }
       if (b.dirty) {
         b.mesh.thinInstanceSetBuffer('matrix', b.matrices, 16, false);
         b.dirty = false;
@@ -276,6 +423,7 @@ export class PickupBatch {
 
   dispose(): void {
     this.disposed = true;
+    this.stop();
     this.waiting.length = 0;
     for (const b of this.batches.values()) {
       b.mesh.dispose(false, false);
@@ -285,8 +433,24 @@ export class PickupBatch {
   }
 }
 
+/** What a view draws of a batch: a mesh a level of detail (the first is the batch's own), each with the copies it draws. */
+interface Picks {
+  draws: { mesh: Mesh; matrices: Float32Array; count: number; shown: number; dirty: boolean; changed: boolean }[];
+  /** From how far (m) each level is drawn. */
+  edges: number[];
+  /** The model's middle and its box's corners (m, at its own size). */
+  middle: Vector3;
+  corners: Vector3[];
+  /** Whether its meshes hold what the cameras picked (else every copy, straight from its place). */
+  asked: boolean;
+  /** Each copy's level as each camera last drew it (no flicker at the line). */
+  was: WeakMap<object, Int8Array>;
+}
+
 interface Batch {
   mesh: Mesh;
+  /** Its lighter levels; null: one mesh, every copy, straight from `matrices`. */
+  picks: Picks | null;
   /** The nodes standing where each copy draws. */
   slots: TransformNode[];
   matrices: Float32Array;
