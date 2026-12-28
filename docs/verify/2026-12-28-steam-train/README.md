@@ -36,12 +36,16 @@ car, three more wagons, two widths of track, bare rails for a mine, and the work
   narrow track 28, rails 10; diesel 254, container 230, tank 217, metro car 205, log wagon 162. The big kinds have a size limit of their own (`maxBytesByKind`; a shipping container has 320). A map loads only the paints that stand on it.
 - **Collision** follows the shape: 18 boxes for the locomotive, 11 for the flat wagon, 12 for the passenger car, 14 for the
   hopper (one can stand in it), 8 and 9 for the loaded ones, 6 to 23 for the working stock; one can stand on the footplate, the cab's roof and the wagon's
-  deck. Track and rails are walked through, as the old ones are, and join their like end to end. No two faces lie in one plane at any level (`coplanarLayers`).
+  deck. Track and rails are walked through, as the old ones are, and join their like end to end; the rails' heads are polished, the bright line one sees a track by. No two faces lie in one plane at any level (`coplanarLayers`).
 - With few sides a wheel no longer reached the rail, and the middle and far levels sank by 2 to 4 cm; every wheel now has a
   corner at the bottom.
 
-- **Black is graphite.** On High the first black locomotive went to nothing in the shade (6 of 255 on its cab's side): the
-  railway's blacks and irons are about a third lighter now, so that ribs, rods and doors read there.
+- **Dustwater's train needs the card, not a swap.** On a trial copy with our pieces in its places the engine's side and the
+  coach's ends stood pure black, on Low as on High. That is not the paint: the map's own cover blocks (`train_boiler`,
+  `train_cab`, `train_coach_body`: dark steel, 2.0 to 2.9 m wide) fill the bulkier old models and stick out of ours. When
+  Dustwater's turn comes, its train is put down again from the card, whose blocks are fitted; an alias would show them.
+  (Before that was found the family's blacks and irons had been made a third lighter, #3c3e42 to #4a413b. They stay: ribs
+  and rods read better for it.)
 - **No sun through the seams** (`docs/coordination/2026-12-27-camp-kit/leaks.mjs`, cm² on average over the sun's places):
   where two faces meet in an inside corner, the shadow map pulls them apart by up to 14 mm. A plain box stands behind the
   container's folds now and a plain lid under the heaps: container wagon 2,110 → 142, coal tub 1,310 → 84, ore wagon
@@ -67,23 +71,29 @@ so nothing changes now. Sizes and places agree to within 5 cm but for the locomo
 
 | Old piece, places | Ours | Shots that struck the old and pass ours | A rifle's round stopped on | Bots' ground, less / more |
 |---|---|---|---|---|
-| coal car, 3 | `coal_tub` | 16.9 % (31.3 from its worst side) | 6.91 → 6.42 m² | 0 / 0.44 m² |
-| lumber car, 1 | `log_wagon` | 14.6 % (44.3) | 9.84 → 5.93 m² | 0 / 1.04 m² |
-| flatbed car, 2 | `flat_trolley` | 39.5 % (60.5) | 1.34 → 0.39 m² | 0 / 1.20 m² |
+| coal car, 3 | `coal_tub` | 8.4 % (12.7 from its worst side) | 6.91 → 7.31 m² | 0 / 0 m² |
+| lumber car, 1 | `log_wagon` | 14.6 % (43.8) | 9.84 → 6.00 m² | 0 / 1.04 m² |
+| flatbed car, 2 | `flat_trolley` | 38.3 % (58.6) | 1.34 → 0.42 m² | 0 / 0 m² |
 | container cars, 5 | `container_wagon` | 8.3 % (13.4) | 21.67 → 20.38 m² | 0 / 1.80 m² |
-| tank car, 3 | `tank_wagon` | 25.8 % (49.5) | 14.96 → 11.87 m² | 3.72 / 1.04 m² |
-| locomotive, 2 | `locomotive` | 18.8 % (27.4) | 19.77 → 17.97 m² | 1.76 / 2.64 m² |
-| diesel, 2 | `diesel_shunter` | 26.3 % (81.8) | 16.70 → 13.06 m² | 1.16 / 0.68 m² |
-| subway car, 4 | `metro_car` | 8.7 % (18.8) | 17.35 → 17.66 m² | 5.80 / 0 m² |
-| tram, 2 | `tram` | 17.7 % (37.6) | 8.84 → 8.09 m² | 0 / 1.76 m² |
+| tank car, 3 | `tank_wagon` | 10.9 % (22.1) | 14.96 → 14.22 m² | 3.72 / 1.04 m² |
+| locomotive, 2 | `locomotive` | 16.0 % (20.0) | 19.77 → 18.70 m² | 1.76 / 2.64 m² |
+| diesel, 2 | `diesel_shunter` | 17.2 % (35.4) | 16.70 → 14.65 m² | 1.16 / 0.68 m² |
+| subway car, 4 | `metro_car` | 3.5 % (8.2) | 17.35 → 19.58 m² | 5.80 / 0 m² |
+| tram, 2 | `tram` | 10.2 % (20.1) | 8.84 → 9.43 m² | 0 / 0.60 m² |
 
-Most of what passes goes under the frames: ours stand on wheels and trucks one sees between, the old ones were nearly solid
-down to the rail. The rest: logs and planks are wood, which a rifle goes through; the tank's ends have air over the deck;
-the diesel has a walk with railings where the old one was a full block. **So the tank wagon, the log wagon, the trolley and
-the diesel give less cover than what they'd replace,** and the bots' ways beside the metro cars want a look.
+**The first table here was worse, by my own fault** (tank wagon 25.8 %, diesel 26.3, tram 17.7, coal tub 16.9): a shot counts only on
+drawn faces inside a piece's collision boxes, and I had laid boxes inside the round tank and 1 to 3 cm inside flat walls, so shots flew
+through what one sees. The boxes hold the walls now (a round body: nested boxes round its circle).
+`node tools/content/outside-boxes.mjs train` measures it, and `tools/content/test/outsideBoxes.test.mjs` fails for any piece that draws more
+than 8 % of its surface outside: red for ten of these pieces with the old boxes, green now (0.3 to 6.8 %).
+
+What still passes goes under the frames: ours stand on wheels and trucks one sees between, the old ones were nearly solid down to the
+rail. Logs and planks are wood, which a rifle goes through, and the diesel has a walk with railings where the old one was a full block.
+**So the log wagon, the trolley and the diesel give less cover than what they'd replace,** and the bots' ways beside the metro cars and the
+tank wagon want a look.
 
 ## Not in this step
 
-- The old trains on Dustwater, Undergate Transit and the stockyard, by *Replace all* or an alias, one release after these
-  pieces have shipped.
+- The old pieces on Undergate Transit, the stockyard, Cinder Foundry, Iron Maw and Riot Junction, by *Replace all* or an
+  alias, one release after these have shipped; Dustwater's running train anew from the card (above).
 - A broken piece of track (the old one stands on no map).

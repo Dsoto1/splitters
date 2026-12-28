@@ -1044,7 +1044,7 @@ barrels and boxes first; fences and walls, then containers, come next.
   collision, settling, footing, budgets, breaking, the palette and the inspector need nothing new. Its collision is its
   box: every variant's level 0 fills `size` to 2 mm and no level leaves it (the build and
   `tools/content/test/kitprops.test.mjs` check). A family with `bounds: "within"` only has to stay inside `size`;
-  it collides as its generator's boxes, or not at all. Variants (`PropEntity.variant`) share the size, collision, surface and
+  it collides as its generator's boxes, or not at all. **The boxes hold what is drawn**: a shot counts only on drawn faces inside them, so a wall outside its box (2 cm are enough) lets every bullet through; a round body gets nested boxes round its circle, never boxes inside it. `node tools/content/outside-boxes.mjs <type> <piece>` says what no box holds and where; `tools/content/test/outsideBoxes.test.mjs` allows 8 % (rods, wires, fittings). Variants (`PropEntity.variant`) share the size, collision, surface and
   breakable data and change only the drawn file (`kitModelFile`; client game/propVisuals.ts). MapMaker offers each
   family in its category; the prop inspector picks a variant, Randomise rolls one.
 - **Budgets:** triangles per level by kind (`budgets.triangles`), bytes per file; and against what each alias

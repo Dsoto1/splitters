@@ -4,7 +4,7 @@
 
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
-import { Mesh, bar, box, clamp01, hex, quadN, scale3, triN } from './geom.mjs';
+import { Mesh, bar, box, clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { along, fill, tube } from './vessel.mjs';
 import { brakeWheel, couplers, paints, trucks, turned, turnRound, underframe } from './train.mjs';
 
@@ -281,13 +281,15 @@ export function trackMesh(seed, size, g, look, level) {
   });
   // The rails: foot, web and head, the head worn bright on top.
   const b = g.head;
+  // (Polished by the wheels, whatever rust lies beside it: the bright line one sees a track by.)
+  const polished = scale3(mix3(hex(look.steel), hex(look.iron), 0.15), 1.25);
   const outline = near ? [[-b, bed], [-b, bed + g.rail * 0.14], [-b * 0.22, bed + g.rail * 0.3], [-b * 0.22, bed + g.rail * 0.66], [-b / 2, bed + g.rail * 0.74], [-b / 2, h], [b / 2, h], [b / 2, bed + g.rail * 0.74], [b * 0.22, bed + g.rail * 0.66], [b * 0.22, bed + g.rail * 0.3], [b, bed + g.rail * 0.14], [b, bed]] : level === 2 && !g.ties ? [[-b * 0.6, bed], [0, h], [b * 0.6, bed]] : [[-b * 0.6, bed], [-b / 2, h], [b / 2, h], [b * 0.6, bed]];
   for (const s of [-1, 1]) {
     const x = s * g.gauge;
     for (let i = 0; i + 1 < outline.length; i++) {
       const [p, q] = [outline[i], outline[i + 1]];
       const flat = p[1] === h && q[1] === h;
-      quadN(m, [x + p[0], p[1], -D], [x + q[0], q[1], -D], [x + q[0], q[1], D], [x + p[0], p[1], D], [-(q[1] - p[1]), q[0] - p[0], 0], flat || outline.length === 3 ? c.steel(lift * (flat ? 1.1 : 0.8)) : c.iron(lift * (p[0] < 0 ? 1 : 0.95)));
+      quadN(m, [x + p[0], p[1], -D], [x + q[0], q[1], -D], [x + q[0], q[1], D], [x + p[0], p[1], D], [-(q[1] - p[1]), q[0] - p[0], 0], flat ? polished : outline.length === 3 ? c.steel(lift * 0.8) : c.iron(lift * (p[0] < 0 ? 1 : 0.95)));
     }
     if (near) for (const e of [-1, 1]) { // Its cut ends: foot, web, head.
       const at = ([u, v]) => [x + u, v, e * D];
