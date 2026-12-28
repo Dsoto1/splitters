@@ -17,8 +17,9 @@ export const lastManRoundSeconds = (players: number): number => (players >= LAST
 export const LAST_MAN_SHORT_MATCH = 16;
 export const lastManRounds = (players: number): number => (players <= LAST_MAN_SHORT_MATCH ? 2 : 1);
 
-/** After this long in a round bots stop roaming and hunt whoever is left. */
+/** After this long in a round bots stop roaming and hunt whoever is left: the boldest first, the most careful up to this much later. */
 const HUNT_AFTER_SECONDS = 30;
+const HUNT_CAREFUL_SECONDS = 30;
 /** Where a hunted player is, bots are told anew this often: they come to where they were, and find them from there. */
 const HUNT_TOLD_EVERY_SECONDS = 3;
 
@@ -32,6 +33,7 @@ const inRound = (c: Combatant): boolean => c.alive || c.respawnTick < Infinity;
  * with them through leaving, coming back and a change of host. Alone in the match, the dead respawn as ever.
  */
 export class LastManMode implements ModeLogic {
+  readonly lastLife: boolean = true;
   round = 1;
   /** Tick the next round starts (between rounds), else null. */
   private restartAt: number | null = null;
@@ -202,7 +204,7 @@ export class LastManMode implements ModeLogic {
   /** Roam as in Deathmatch at first; once the round drags on, hunt the nearest player left: at the place they were at when last told. */
   botGoal(c: Combatant, hostiles: readonly Combatant[]): BotGoal | null {
     const { tick } = this.host;
-    if (tick - this.roundStart < HUNT_AFTER_SECONDS * TICK_RATE) return null;
+    if (tick - this.roundStart < (HUNT_AFTER_SECONDS + (HUNT_CAREFUL_SECONDS * (c.bot?.profile.selfPreservation ?? 0)) / 100) * TICK_RATE) return null;
     const was = this.told.get(c.slot);
     if (was && tick < was.until && was.prey.alive) return was.goal;
     let prey: Combatant | null = null;

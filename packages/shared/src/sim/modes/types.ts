@@ -143,6 +143,8 @@ export interface ModeLogic {
   blocksVehicle(c: Combatant): boolean;
   /** How far (metres) a Player Bot notices enemies; flag carriers only react to close threats and keep running. */
   botAwareness(c: Combatant): number;
+  /** Everybody has one life to lose in it: bots take better care of theirs (BotWorldView.lastLife). */
+  readonly lastLife?: boolean;
   /** Goal for a Player Bot, or null to roam as in Team Deathmatch. */
   botGoal(c: Combatant, hostiles: readonly Combatant[]): BotGoal | null;
   // Optional hooks (Fort Wars).

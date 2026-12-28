@@ -331,6 +331,11 @@ export interface BotWorldView {
    * say more: see OrderGoal.
    */
   orderGoal?: OrderGoal | null;
+  /**
+   * One life to lose (Last Man Standing: ModeLogic.lastLife): it counts as hurt sooner, breaks off a fight it is losing
+   * without a teammate to go to, berserkers at last too, and an aggressive bot stays on whom it wounded.
+   */
+  lastLife?: boolean;
   /** Living friendly actors (teammates, squadmates); may include the bot itself. */
   allies?: readonly CombatantView[];
   /**
@@ -1020,6 +1025,13 @@ const FIGHT_REFUGE = 40;
 const FIGHT_BACK_SECONDS = 2;
 const FIGHT_STAND_ODDS = 2;
 const FIGHT_STAND_HEALTH = 0.3;
+/** One life (BotWorldView.lastLife): hurt from this many times the health it otherwise is, but never above LAST_LIFE_HURT_MOST; a berserker under LAST_LIFE_BERSERK. */
+const LAST_LIFE_HURT = 1.5;
+const LAST_LIFE_HURT_MOST = 70;
+const LAST_LIFE_BERSERK = 25;
+/** The ways out it looks at (BotBrain.wayOut): how far off (m), and how far round from straight away. */
+const WAY_OUT_AT = [9, 16, 24] as const;
+const WAY_OUT_TURNS = [0, 0.7, -0.7, 1.4, -1.4] as const;
 const FIGHT_PEEL_CHANCE = 0.5;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
@@ -1385,6 +1397,11 @@ export class BotBrain {
   private lastKnown: { pos: Vec3; tick: number } | null = null;
   /** Whose spot `lastKnown` is (-1: nobody known, a squadmate's alert). */
   private lastKnownSlot = -1;
+  /** One life: the enemy it last saw was nearly down. */
+  private lostWounded = false;
+  private noteLost(view: BotWorldView, t: CombatantView): void {
+    this.lostWounded = !!view.lastLife && t.health + t.armor <= PRESS_WEAK;
+  }
   /** The enemy it has the last place of is in plain view (it may not have taken them in yet: decideNow), so not lost. */
   private get inView(): boolean {
     return this.targetSlot !== null && this.targetSlot === this.lastKnownSlot && this.unseen === null;
@@ -2339,7 +2356,9 @@ export class BotBrain {
 
   /** Low on health by this bot's standards. */
   private hurt(view: BotWorldView): boolean {
-    return view.self.health < (this.profile.selfPreservation / 100) * PLAYER.maxHealth * (this.coward ? 0.8 : 0.6);
+    const low = (this.profile.selfPreservation / 100) * PLAYER.maxHealth * (this.coward ? 0.8 : 0.6);
+    if (view.lastLife) return view.self.health < (this.berserker ? LAST_LIFE_BERSERK : Math.min(LAST_LIFE_HURT_MOST, low * LAST_LIFE_HURT));
+    return view.self.health < low;
   }
 
   /** COWARD: gives up a fight sooner, and won't take on several at once. */
@@ -2418,7 +2437,7 @@ export class BotBrain {
   private backOff(view: BotWorldView, read: BotBrain['fightRead'] | null, target: CombatantView, goal: OrderGoal | null | undefined): boolean {
     const tick = view.tick;
     if (tick < this.backOffUntil) return true;
-    if (!read || read.enemies < 2 || read.odds > FIGHT_BACK_ODDS || this.berserker || hasTag(this.profile, 'RECKLESS') || goal?.push || goal?.run || goal?.order) return false;
+    if (!read || read.enemies < 2 || read.odds > FIGHT_BACK_ODDS || this.berserker || hasTag(this.profile, 'RECKLESS') || (goal?.push && !view.lastLife) || goal?.run || goal?.order) return false;
     const me = view.self;
     if (this.caution < FIGHT_CAUTION || (me.health >= PLAYER.maxHealth && read.lost === 0) || this.posted(me.pos)) return false;
     // The nearest teammate 8..FIGHT_REFUGE m off and no nearer the enemy than it is.
@@ -2432,11 +2451,32 @@ export class BotBrain {
       best = a.pos;
       bestD = d;
     }
+    if (!best && view.lastLife) best = this.wayOut(view, target.pos);
     if (!best) return false;
     this.retreatGoal = { pos: { ...best }, until: tick + Math.round(TICK_RATE * (FIGHT_BACK_SECONDS + 1.5)) };
     this.backOffUntil = tick + Math.round(TICK_RATE * FIGHT_BACK_SECONDS);
     this.fightBackOffs++;
     return true;
+  }
+
+  /**
+   * One life, and nobody to go to: the nearest place (WAY_OUT_AT m off) that is out of the enemy's sight and no nearer to
+   * them than it stands, those away from them first. Null: none, on open ground. Asked for only as a retreat begins.
+   */
+  private wayOut(view: BotWorldView, threat: Vec3): Vec3 | null {
+    const me = view.self.pos;
+    const away = Math.atan2(me.x - threat.x, me.z - threat.z);
+    const eye = { x: threat.x, y: threat.y + PLAYER.eyeHeight, z: threat.z };
+    const near = horizontalDistance(me, threat);
+    for (const d of WAY_OUT_AT) {
+      for (const turn of WAY_OUT_TURNS) {
+        const yaw = away + turn;
+        const p = view.nav.closestPoint({ x: me.x + Math.sin(yaw) * d, y: me.y, z: me.z + Math.cos(yaw) * d }, { x: 2, y: 3, z: 2 });
+        if (!p || horizontalDistance(p, me) < d / 2 || horizontalDistance(p, threat) < near) continue;
+        if (!view.physics.lineOfSight(eye, { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z })) return p;
+      }
+    }
+    return null;
   }
 
   /** Hurt, but with backup (fix 10): odds of FIGHT_STAND_ODDS or better, not a coward, not badly hurt. */
@@ -3082,7 +3122,7 @@ export class BotBrain {
       }
     };
     if (this.mountPlan && (this.mountPlan.ride || (!hurt && dist > 10))) put(OPT_MOUNT, MOUNT_WEIGHT);
-    if (top < HURT_WEIGHT && target && hurt && !this.berserker && !goal?.run && !this.backedUp(view, read)) put(OPT_RETREAT, HURT_WEIGHT);
+    if (top < HURT_WEIGHT && target && hurt && (!this.berserker || view.lastLife) && !goal?.run && !this.backedUp(view, read)) put(OPT_RETREAT, HURT_WEIGHT);
     if (top < BACKOFF_WEIGHT && target && this.backOff(view, read, target, goal)) put(OPT_BACKOFF, BACKOFF_WEIGHT);
     if (top < KEEP_AWAY_WEIGHT && target?.overdrive && dist < OVERDRIVE_KEEP_AWAY) put(OPT_RETREAT, KEEP_AWAY_WEIGHT);
     if (top < LAUNCHER_WEIGHT && !underFire && !armedForVehicles && this.fetchLauncher(view, target)) put(OPT_PICKUP, LAUNCHER_WEIGHT);
@@ -3193,6 +3233,7 @@ export class BotBrain {
     c.retreating = this.state === 'retreat' && !!lk && tick - lk.tick < TICK_RATE * 3;
     c.pickup = this.pickupScore(view, g, underFire, hurt);
     c.lost = lk ? { pos: lk.pos, age: (tick - lk.tick) / TICK_RATE } : null;
+    c.wounded = this.lostWounded;
     c.noise = hd ? { pos: hd.pos, age: (tick - hd.tick) / TICK_RATE } : null;
     c.posted = !!this.post;
     c.post = this.postScore(view, g);
@@ -5101,7 +5142,7 @@ export class BotBrain {
     const me = view.self.pos;
     const r = this.retreatGoal;
     if (!r || view.tick >= r.until || horizontalDistance(me, r.pos) < 1.5) {
-      const pos = this.pickupGoal(view, 'health') ?? farthest(view.spawnPoints, threat) ?? me;
+      const pos = this.pickupGoal(view, 'health') ?? (view.lastLife ? this.wayOut(view, threat) : null) ?? farthest(view.spawnPoints, threat) ?? me;
       this.retreatGoal = { pos: { ...pos }, until: view.tick + Math.round(TICK_RATE * (3.5 + this.rng() * 2)) };
     }
     return this.retreatGoal!.pos;
@@ -7319,6 +7360,7 @@ export class BotBrain {
       const t = best.o;
       this.lastKnown = { pos: { ...t.pos }, tick };
       this.lastKnownSlot = t.slot;
+      this.noteLost(view, t);
       // A callout: teammates hear where it is (memory.ts CalloutBoard; once every 2 s per enemy at most).
       view.plan?.callouts?.post(this.slot, t.slot, t.pos, tick);
     } else if (!this.holdTarget(view)) {

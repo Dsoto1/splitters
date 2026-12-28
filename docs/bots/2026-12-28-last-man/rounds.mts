@@ -18,6 +18,7 @@ for (const id of maps) for (const seed of seeds!.split(',').map(Number)) {
   const n = Number(players);
   const dealer = new ProfileDealer();
   for (let i = 0; i < n; i++) m.addBot(`bot${i}`, dealer.deal(m.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
+  if (process.env.LIFE === '0') m.mode.lastLife = false;
   if (process.env.CLOCK) m.mode.roundSeconds = () => Number(process.env.CLOCK);
   let from = 0, two = -1, stood: number[] = [], done = 0, ms = 0, ticks = 0;
   while (done < Number(want)) {

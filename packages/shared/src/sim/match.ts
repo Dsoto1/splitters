@@ -3591,6 +3591,7 @@ export class Match {
         giveWay: giveWay.length ? giveWay : undefined,
         holes: holes.length ? holes : undefined,
         orderGoal: orderGoal ?? null,
+        lastLife: (this.mode?.lastLife && !npc) || undefined,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
         friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
