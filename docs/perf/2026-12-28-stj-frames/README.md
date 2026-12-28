@@ -38,3 +38,33 @@ One step left out, to see that each does its part: 1, 2 and 5 without 4: 246, 39
 Step 6 by pass, the mean: the sun's shadow maps 17.6 → 8.4 draws, the water's depth map 13.5 → 6.7, the sun's shafts 7.8 → 5.5; the
 picture itself 166. At a run, where the kept shadows are drawn again as one moves, step 2 alone takes the mean from 317 to 289.
 
+## Looked at, on against off
+
+Every step on against every step off (`?perfoff=` with all six names), the same places, side by side and by difference:
+
+- High: 16 views (seven rooms' insides, the four sides of the grounds, from above, the avenue, the court and the halls); Medium: 8 of them.
+- Equal but for what the wind moves, and one place that is meant to change: a far spruce at the picture's side is paler, because its card
+  takes no shadow any more ("Beside them" above).
+- High after a lost graphics context (the browser takes the graphics card away and gives it back): five views, nothing missing.
+
+## Garbage
+
+The owner's recording has four long memory clean-ups in 76 seconds, each beside a picture of 73 to 88 ms. What a picture throws away leads to
+them. In a drawn fight of 64 (Chaos, High, software) these went:
+
+| What was made anew in every picture | Now |
+|---|---|
+| Working lists (the shadow maps' casters, a node's parents), emptied and grown again | Kept, written over from the front |
+| Each player between two of their messages, with a small object for each thing they may be doing | Written field by field |
+| A text of each player's look, to see whether it changed | The looks compared field by field |
+| An array for each prop, a set for the dropped weapons | None |
+| The index list of a merged square of props, when a level in it changed | Written into the same room, with a quarter to spare |
+
+Before, our own code made about 200 kB of the 950 kB a picture there; most of the rest is made inside the engine while it draws.
+
+## The shadow map's list of casters
+
+In that fight the list holds 2,000 to 2,400 meshes, and it changed in 107 of 120 pictures: bodies, guns and effects come and go. Each time
+the whole list was looked at again, twice (for the shadow map's depth range and for the sort by distance). Now it is looked at once every 60
+pictures, for both; a mesh that comes in between goes with the moving ones until then. What is switched off (550 to 900 of the moving ones) is
+neither measured nor sorted, and the effects' 319 templates, which never cast, are no longer in it.
