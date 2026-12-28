@@ -157,20 +157,21 @@ export function homeFireMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) box(m, [s < 0 ? -X + 0.03 : ow, y0, back], [s < 0 ? -ow : X - 0.03, y1, zj], dull(body), ['ny', 'nz', 'py']);
     box(m, [-X + 0.03, y1, back], [X - 0.03, shelf[0], zj], dull(body, 0.97), ['py', 'nz']);
     box(m, [-X, shelf[0], back], [X, h, d / 2], dull(brick ? hex(look.shelf) : body, 1.03), ['nz']);
-    quadN(m, [-ow, y0, -0.1], [ow, y0, -0.1], [ow, y1, -0.1], [-ow, y1, -0.1], [0, 0, 1], soot);
+    quadN(m, [-ow, y0, -0.242], [ow, y0, -0.242], [ow, y1, -0.242], [-ow, y1, -0.242], [0, 0, 1], soot);
     rear(X, X - 0.03);
     return Object.assign(fill(m, size), { boxes: g.boxes });
   }
   const near = level === 0;
   // The firebox: a back leaning forward, sides that draw in, a floor of ash; darker towards the back and the top.
-  const deep = (p) => scale3(mix3(soot, hex('#4a4039'), clamp01((p[2] + 0.12) / 0.28) * clamp01(1.25 - (p[1] - y0) / 0.7)), 1);
+  const deep = (p) => scale3(mix3(soot, hex('#4a4039'), clamp01((p[2] + 0.24) / 0.36) * clamp01(1.25 - (p[1] - y0) / 0.7)), 1);
   const lip = zj - 0.03;
-  const [bx, bz] = [ow - 0.1, -0.125];
+  // (Its back is 7.5 cm thick, as the old piece's was: a rifle's round goes through that, and stops in 16.)
+  const [bx, bz] = [ow - 0.1, -0.242];
   // (The back runs on behind the sides, or the sun would shine through their seam: vessel.mjs, "Shadows".)
   const on = bx + 0.035;
-  quadN(m, [-on, y0, bz], [on, y0, bz], [on, y1 + 0.03, bz + 0.03], [-on, y1 + 0.03, bz + 0.03], [0, 0, 1], deep);
-  for (const s of [-1, 1]) quadN(m, [s * bx, y0, bz], [s * ow, y0, lip], [s * ow, y1, lip], [s * bx, y1 + 0.03, bz + 0.03], [-s, 0, 0.3], deep);
-  quadN(m, [-ow, y1, lip], [ow, y1, lip], [bx, y1 + 0.03, bz + 0.03], [-bx, y1 + 0.03, bz + 0.03], [0, -1, 0], soot);
+  quadN(m, [-on, y0, bz], [on, y0, bz], [on, y1 + 0.03, bz], [-on, y1 + 0.03, bz], [0, 0, 1], deep);
+  for (const s of [-1, 1]) quadN(m, [s * bx, y0, bz], [s * ow, y0, lip], [s * ow, y1, lip], [s * bx, y1 + 0.03, bz], [-s, 0, 0.3], deep);
+  quadN(m, [-ow, y1, lip], [ow, y1, lip], [bx, y1 + 0.03, bz], [-bx, y1 + 0.03, bz], [0, -1, 0], soot);
   if (near) {
     // Ash, the grate's two dogs with their front bar, three logs across them.
     const ash = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU; return [Math.cos(a) * 0.23 * (0.9 + 0.1 * Math.cos(a * 3)), y0 + 0.004, 0.0 + Math.sin(a) * 0.085]; });
@@ -714,7 +715,7 @@ export function longTableMesh(seed, size, g, look, level) {
         for (let i = 0; i < shape.length; i++) { const [a, b] = [shape[i], shape[(i + 1) % shape.length]]; if (a[1] === b[1] && a[1] <= 0) continue; quadN(m, [a[0], a[1], z - hz], [b[0], b[1], z - hz], [b[0], b[1], z + hz], [a[0], a[1], z + hz], [b[1] - a[1], a[0] - b[0], 0], (p) => scale3(c(p), a[1] === b[1] && a[1] < 0.5 && a[0] > b[0] ? 1.04 : 0.92)); }
       });
     };
-    beam(near ? [0, fy * 0.45, fy] : [0, fy], near ? [fx, fx, fx * 0.42] : [fx, fx * 0.45], pz * 0.8);
+    beam(near ? [0, fy * 0.45, fy] : [0, fy], near ? [fx, fx, fx * 0.42] : [fx, fx * 0.45], pz * 0.57);
     beam([y1 - 0.125, y1 - 0.06, y1 - 0.004], [fx * 0.55, fx * 1.1, fx * 1.1], pz * 0.62);
     along(m, [0, 1, 0], () => box(m, [-px, fy * 0.7, z - pz], [px, y1 - 0.02, z + pz], (p) => c(p), ['ny', 'py']));
   }
