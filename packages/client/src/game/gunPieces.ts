@@ -283,10 +283,11 @@ function cutMesh(m: Mesh, to: Matrix, behind: (p: Vector3) => number): VertexDat
   return data;
 }
 
-/** The shared pattern: one 128 px grey picture of soft-edged blotches that tiles, made in code (16 KB, 21 KB with its smaller copies). */
-let pattern: { scene: Scene; tex: RawTexture } | null = null;
+/** The shared pattern: one 128 px grey picture of soft-edged blotches that tiles, made in code (16 KB, 21 KB with its smaller copies). One a scene, held by nothing else: it goes with it. */
+const patterns = new WeakMap<Scene, RawTexture>();
 function patternOf(scene: Scene): RawTexture {
-  if (pattern?.scene === scene) return pattern.tex;
+  const had = patterns.get(scene);
+  if (had) return had;
   const S = 128;
   const rnd = (x: number, y: number, k: number) => {
     const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453;
@@ -308,7 +309,7 @@ function patternOf(scene: Scene): RawTexture {
   }
   const tex = RawTexture.CreateRGBATexture(px, S, S, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  pattern = { scene, tex };
+  patterns.set(scene, tex);
   return tex;
 }
 
