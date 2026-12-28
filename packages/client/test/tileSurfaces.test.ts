@@ -20,13 +20,15 @@ vi.stubGlobal('Option', class extends El {
 vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
 vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
 const { Inspector } = await import('../src/editor/inspector.ts');
+const { DressTool } = await import('../src/editor/dressTool.ts');
 
 /** The surfaces the card of one tile offers, in its order. */
 function offered(t: Partial<TilePlacement> & { tile: string }): string[] {
   const tile: TilePlacement = { id: 'tile_one', x: 0, y: 0, z: 0, rotation: 0, ...t };
   const base = newMapDocument('Surfaces');
   const doc: MapDocument = { ...base, classicStructure: { ...base.classicStructure, tiles: [tile] } };
-  const app = { doc, setPieceLib: builtInSetPieces(), pieces: { replaceTiles: () => undefined }, paint: { paintScope: 'surface', paintStyle: { material: 'core.pbr_concrete', tint: null }, edgeGlass: null }, run: () => true, hints: { selected: () => null } };
+  const app = { doc, setPieceLib: builtInSetPieces(), pieces: { replaceTiles: () => undefined }, paint: { paintScope: 'surface', paintStyle: { material: 'core.pbr_concrete', tint: null }, edgeGlass: null }, run: () => true, hints: { selected: () => null }, dress: null as unknown };
+  app.dress = new DressTool(app as never);
   const card = page.createElement('div');
   new Inspector(app as never).tileInspector(card as unknown as HTMLElement, tile);
   return card.querySelectorAll('.surface-row').map((r) => r.children[0]!.textContent);
