@@ -79,7 +79,7 @@ export class ModeHud {
     /** Split screen: another seat's mode HUD, whose world visuals (drawn once for everyone) this one reads. */
     private readonly first: ModeHud | null = null,
     /** Last Man Standing: the rounds that win the match (1: it is over with the round). */
-    private readonly rounds = 0,
+    private readonly roundsToWin: () => number = () => 0,
   ) {
     this.teams = hudTeams(teams);
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
@@ -96,7 +96,7 @@ export class ModeHud {
 
   /** Split screen: the mode's HUD for another seat on this screen (same match, same world visuals). */
   forSeat(hud: Hud, slot: () => number): ModeHud {
-    return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this, this.rounds);
+    return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this, this.roundsToWin);
   }
 
   /**
@@ -220,7 +220,7 @@ export class ModeHud {
     this.btLeft = this.md?.bt?.[7] === BT_ROUND_PLAYING ? this.md.bt[4]! : null;
     this.md = md;
     // Last Man Standing: back in the next round, or (one round is the match, and it is still in play) not in this match.
-    if (md.lm) this.hud.waitLabel = this.rounds === 1 && !md.lm[1] ? OUT_THIS_MATCH : OUT_THIS_ROUND;
+    if (md.lm) this.hud.waitLabel = this.roundsToWin() === 1 && !md.lm[1] ? OUT_THIS_MATCH : OUT_THIS_ROUND;
     // Whoever only watches starts afresh when they join a side again: their last death says nothing about that wait. On a
     // side with reinforcements there: a refill goes to the fallen first, and joining takes one, so one of them was yours.
     if (md.bt && !this.myTeam) this.btPaid = null;
@@ -352,7 +352,7 @@ export class ModeHud {
       const drawn = `${time ? "Time's up, level" : 'Nobody left'}: round ${ev.round} is drawn`;
       return { own: drawn, all: drawn, secs: 4 };
     }
-    const one = this.rounds === 1;
+    const one = this.roundsToWin() === 1;
     if (one && !time) return null;
     const what = one ? '' : ` round ${ev.round}`;
     const who = this.hud.name(ev.s);
@@ -583,7 +583,7 @@ export class ModeHud {
     if (md.lm) {
       const [round, next, left] = md.lm;
       const clock = md.rs === undefined ? '' : ` · ${clockText(md.rs)}`;
-      parts.push(`<span class="ms" data-left="${left}" style="color:#f2f2f2"><em>${next ? `Next round in ${next}s` : `${left} left${this.rounds === 1 ? '' : ` · round ${round}`}${clock}`}</em></span>`);
+      parts.push(`<span class="ms" data-left="${left}" style="color:#f2f2f2"><em>${next ? `Next round in ${next}s` : `${left} left${this.roundsToWin() === 1 ? '' : ` · round ${round}`}${clock}`}</em></span>`);
     }
     if (md.hg) {
       const rescuer = mine === this.attackTeam;

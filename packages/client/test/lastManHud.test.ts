@@ -17,7 +17,7 @@ function seat(rounds: number, compact = false) {
     showMessage: (t: string) => said.push(t), matchAlert: (t: string) => seam.push(t), setModeScores: () => {}, setModeStatus: (h: string) => (status = h), setModeMarkers: () => {}, modeStatusBottom: () => 0,
   };
   const first = { visuals: {} } as unknown as ModeHud;
-  const m = new ModeHud(hud as unknown as Hud, { project: () => null } as never, { entities: [] } as unknown as MapDocument, [] as Faction[], 'core.lastman', () => 0, first, rounds);
+  const m = new ModeHud(hud as unknown as Hud, { project: () => null } as never, { entities: [] } as unknown as MapDocument, [] as Faction[], 'core.lastman', () => 0, first, () => rounds);
   const lm = (round: number, next: number, left: number, rs?: number) => {
     m.snapshot({ ts: [], lm: [round, next, left], ...(rs === undefined ? {} : { rs }) } as ModeSnapshot);
     m.frame([], { x: 0, y: 0, z: 0 }, 0, 0);
