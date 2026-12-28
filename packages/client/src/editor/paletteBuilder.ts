@@ -13,6 +13,7 @@ import {
   FACADE_LABELS,
   getKitFamily,
   getProp,
+  isPropGroup,
   getStylePack,
   isCoveredTile,
   isListedTile,
@@ -47,7 +48,7 @@ import {
 import { materialThumbnail } from '../materials/patterns.ts';
 import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
-import { $, escapeHtml, listsSayAll, small } from './editorDom.ts';
+import { $, escapeHtml, listsSayAll, small, button } from './editorDom.ts';
 import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
 import { Palette } from './palette.ts';
@@ -56,7 +57,6 @@ import {
   PROP_GROUPS,
   offeredProps,
   propGroup,
-  RETIRED_CARDS,
   VEHICLE_PROP_CATEGORIES,
   isDoorLeaf,
   scenarioGroup,
@@ -153,8 +153,6 @@ export class PaletteBuilder {
     for (const entry of SCENARIO_PALETTE) {
       // (MapMaker 2c) A door is the opening's option on the wall's card, not a palette piece.
       if (isDoorLeaf(entry.key)) continue;
-      // The Steam Train is made of retired props: no card until we have a train of our own (those on maps stay).
-      if (RETIRED_CARDS.has(entry.key)) continue;
       const b = document.createElement('button');
       b.className = 'tile-btn';
       b.dataset.tool = `scenario:${entry.key}`;
@@ -677,10 +675,24 @@ export class PaletteBuilder {
     });
   }
 
+  /** Dress → Props, first: Dress a room… (dressTool.ts). */
+  private dressRow(): HTMLElement {
+    const b = button('Dress a room…', () => this.app.setTool({ kind: 'dressroom' }));
+    b.id = 'ed-dress-tool';
+    b.dataset.tool = 'dressroom';
+    b.title = 'Furnish a room in one step: click a tile room or a building’s room, or drag a rectangle on any floor; then pick what it is in Properties';
+    const el = document.createElement('div');
+    el.className = 'ed-row ed-sp-actions';
+    el.append(b);
+    return el;
+  }
+
   /** Props by theme group (each one atlas), then by their own category; Nature and parked vehicles have their own tabs. */
   buildPropPalette(): void {
     // Retired props (RETIRED_PROPS: the two old asset packs, and what our species and kit families replaced) have no card; maps placing them still load.
     const offered = new Map(offeredProps());
+    $('ed-props').prepend(this.dressRow());
+    this.app.propGroups.buildPalette($('ed-props'));
     PROP_GROUPS.forEach((g, i) => {
       const grid = this.app.palette.group($('ed-props'), `props:${g.id}`, g.label, { open: i === 0 });
       for (const cat of g.categories) {
@@ -818,8 +830,8 @@ export class PaletteBuilder {
       const key = `style:${style ? `${style}:${JSON.stringify(lib.packs.get(style)?.roles ?? {}).length}` : `@${this.app.doc.classicStructure.theme}`}`;
       return this.app.thumbs.getMap(key, doc, models, size);
     }
-    if (kind === 'setpiece') {
-      const def = this.app.pieceDef(id);
+    if (kind === 'setpiece' || kind === 'propgroup') {
+      const def = kind === 'propgroup' ? this.app.propGroups.def(id) : this.app.pieceDef(id);
       if (!def) return null;
       const { doc, models } = this.setPieceThumbDoc(def);
       // A structure's saved thumbnail angle (Use this view for the thumbnail; docs/STRUCTURE_DESIGNER.md section 3):
@@ -828,7 +840,7 @@ export class PaletteBuilder {
       const dir = t ? ([-Math.sin(t.yaw) * Math.cos(t.pitch), -Math.sin(t.pitch), -Math.cos(t.yaw) * Math.cos(t.pitch)] as const) : undefined;
       // The player's pieces change as they save over them, or edit this map's version: the picture is keyed by their content.
       const version = def.building ? `${JSON.stringify(def).length}:${def.building.rev ?? 0}:${this.app.pieces.myPiecesRev}` : this.app.pieces.versionOf(def);
-      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${version}` : id, doc, models, size, dir);
+      return this.app.thumbs.getMap(id.startsWith('setpiece.') ? id : `${id}:${version}`, doc, models, size, dir);
     }
     return null;
   }
@@ -948,14 +960,14 @@ export class PaletteBuilder {
 
   /**
    * What a set piece's palette picture is drawn from: the piece alone on an empty map, in its first look (the theme that
-   * look is for), unturned, but for one known by the side behind (half round); its props as models (tools/content/palette-items.ts
+   * look is for), unturned, but half round for one known by the side behind, and for a prop group, whose front is there; its props as models (tools/content/palette-items.ts
    * hashes the same inputs).
    */
   setPieceThumbDoc(def: SetPieceDefinition, given?: SetPiecePlacement, givenTheme?: string, library: SetPieceLibrary = this.app.setPieceLib): { doc: MapDocument; models: { file: string; position: [number, number, number]; yaw: number; scale: number }[] } {
     // A style card (MapMaker 3.2) gives its placement (the sample house in the style) and the theme it is shown in.
     const pack = given ? (given.pack ? library.packs.get(given.pack) : undefined) : def.packs[0] ? library.packs.get(def.packs[0]) : undefined;
     const theme = givenTheme ?? pack?.themes[0] ?? this.app.doc.classicStructure.theme;
-    const placement: SetPiecePlacement = given ?? { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: picturedFromBehind.has(def.id) ? 2 : 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
+    const placement: SetPiecePlacement = given ?? { id: 'thumb', piece: def.id, x: 0, y: 0, z: 0, rotation: picturedFromBehind.has(def.id) || isPropGroup(def) ? 2 : 0, mirror: false, ...(pack ? { pack: pack.id } : {}) };
     const { tiles, entities } = setPieceParts(placement, def, theme, library);
     const base = newMapDocument('thumb');
     const doc: MapDocument = { ...base, terrain: null, classicStructure: { ...base.classicStructure, theme, tiles }, entities: entities.filter((e) => e.kind === 'block') };

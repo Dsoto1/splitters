@@ -200,7 +200,8 @@ So (owner, "recs"):
 2. **The lanes take turns with the lock**: one lane's train, then the other's.
 3. **Merged before the turn.** Before its turn a lane merges `origin/main` into each of its branches and runs
    `pnpm prepush` (and may trial-merge them onto the running train's candidate, which is about to be main), so its train
-   never stops on a conflict.
+   never stops on a conflict. After a version was cut meanwhile, the branch's own changelog lines may have slid into the
+   finished section: the prepush refuses that and names the line (`releasedNotesRefusal`, 2026-12-28).
 4. **The fast lane.** A branch whose green check commit already holds the latest main lands in minutes: the train's code
    equals the green commit, so CI skips it (lane B's split-screen fix landed this way in 9 minutes). Use it when one
    branch is ready alone; batch the rest into one train.
@@ -238,7 +239,8 @@ node tools/ci/cutVersion.mjs --dry-run
 - main's newest commit has no green CI run (the run fails, so it is seen: run it again once main is green);
 - Unreleased is empty;
 - docs/QUEUE.md has a line starting `Release: hold` (the owner's switch to skip a week; take the line out to release again);
-- `wip/release-X.Y.Z` or `check/release-X.Y.Z` is already there, waiting to land (so a second week's cut never replaces the first).
+- `wip/release-X.Y.Z` or `check/release-X.Y.Z` is already there, waiting to land (so a second week's cut never replaces the first);
+- the timer started it and a minor version was cut within the last five days. GitHub starts timers late (22:06 instead of 14:17 on 2026-12-21): a session may cut at the set time by Run workflow, and the timer then finds the week's version made.
 
 **Token.** It pushes the two branches with the `AUTOLAND_TOKEN` secret (below, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the check branch. Without the secret it stops before pushing and says so.
 

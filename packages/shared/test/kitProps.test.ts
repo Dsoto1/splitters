@@ -101,6 +101,15 @@ const NO_COLLISION = new Set([
   // The camp and vessel kit (2026-12-27): the old pieces they are made to take over from collided with nobody either.
   'kit.camp.fire', 'kit.camp.lantern', 'kit.camp.banner', 'kit.camp.awning', 'kit.plant.small',
   'kit.tomb.coins', 'kit.tomb.coin_bag', 'kit.tomb.skull', 'kit.tomb.candles',
+  // The station's floors and cables (2026-12-28): walked over, as the old pieces were.
+  'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.cables_floor', 'kit.hull.cables_long', 'kit.hull.cables_hanging', 'kit.hull.viewport', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.chandelier_glass',
+  // The home interiors (2026-12-28): walked through, as the old pieces were.
+  'kit.home.candles', 'kit.home.coat_rack', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large',
+  // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
+  'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
+  // Supplies one walks through, as through the old ones.
+  'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
+  'kit.hall.wall_torch', 'kit.hall.sword_rack',
 ]);
 
 describe('kit families', () => {
@@ -143,6 +152,9 @@ describe('kit families', () => {
   });
 });
 
+/** Ours is fired clay where the old one was a brown jug, and its shards are that clay's colour (2026-12-28): only drawn. */
+const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638']]);
+
 /** Retired props whose family is another ballistic class on purpose (owner, 2026-11-10: the iron fences are iron), and the class it has. */
 const REMATERIALLED = new Map<string, string>([
   ['prop.iron_fence', 'thin_metal'], ['prop.iron_fence_damaged', 'thin_metal'],
@@ -174,6 +186,10 @@ const REMATERIALLED = new Map<string, string>([
   // Part 11, by the same rule: the anvil (concrete by the guess, so it rang as stone) is iron on a timber block:
   // metal, hard cover as it was. (The coolant pipe and the pipe junction keep their class: metal.)
   ['prop.anvil', 'metal'],
+  // The camp, tomb and vessel pieces (2026-12-28): ten that nothing collides with, before or after, so no round ever meets their class. It was
+  // concrete by the guess; now it is what each is made of. (The fourteen that collide keep theirs: owner, 2026-12-22, "Retain current penetration".)
+  ['prop.plant_small', 'foliage'], ['prop.lantern', 'metal'], ['prop.campfire', 'stone'], ['prop.banner', 'drywall'], ['prop.awning', 'drywall'],
+  ['prop.rn_candles', 'drywall'], ['prop.dg_coin_pile', 'metal'], ['prop.dg_coin_bag', 'drywall'], ['prop.dg_skull', 'stone'], ['prop.dg_banner', 'drywall'],
 ]);
 
 describe('kit aliases', () => {
@@ -202,14 +218,21 @@ describe('kit aliases', () => {
       // boxes (owner, 2026-11-10: kit pieces collide as their own posts and rails; the gaps differ a little from the
       // Kenney ones'), inside the same bounds; a piece that was one box stays one box.
       expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
-      for (const b of now.boxes ?? []) for (let k = 0; k < 3; k++) {
-        const half = k === 1 ? now.size[1] : now.size[k]! / 2;
-        expect(b[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
-        expect(b[k + 3]!, a.model).toBeLessThanOrEqual(half + 0.001);
+      for (const b of now.boxes ?? []) {
+        // (A seventh number turns the box about its own middle: how far its corners reach then.)
+        const [cos, sin] = [Math.abs(Math.cos(b[6] ?? 0)), Math.abs(Math.sin(b[6] ?? 0))];
+        const [w, d] = [(b[3]! - b[0]!) / 2, (b[5]! - b[2]!) / 2];
+        const reach = [w * cos + d * sin, 0, w * sin + d * cos];
+        for (let k = 0; k < 3; k++) {
+          const half = k === 1 ? now.size[1] : now.size[k]! / 2;
+          const mid = (b[k]! + b[k + 3]!) / 2;
+          expect(k === 1 ? b[1]! : mid - reach[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
+          expect(k === 1 ? b[4]! : mid + reach[k]!, a.model).toBeLessThanOrEqual(half + 0.001);
+        }
       }
       expect(now.breakable?.health, a.from).toBe(was.breakable?.health);
       expect(now.breakable?.blast, a.from).toEqual(was.breakable?.blast);
-      expect(now.breakable?.debris, a.from).toBe(was.breakable?.debris);
+      expect(now.breakable?.debris, a.from).toBe(RECOLOURED_SHARDS.get(a.from) ?? was.breakable?.debris);
       expect(now.conceals, a.from).toBe(was.conceals);
       // What rounds do (gunplay's ballistic class); the impact's sound family too.
       // (The Kenney iron fences played as thin wood, by their name; ours are thin metal: REMATERIALLED.)

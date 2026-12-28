@@ -667,6 +667,7 @@ export class MapSaving {
     this.adopted = from.adopted;
     this.keepStored = !!from.keepStored;
     this.app.plan.exit();
+    this.app.dress.letGo();
     this.app.history.reset(doc);
     this.savedRevision = this.app.history.revision;
     this.app.adoptSelection(emptySelection());

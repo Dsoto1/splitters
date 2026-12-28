@@ -44,6 +44,14 @@ describe("an effect's colour through High's frame", () => {
     writtenFor(NIGHT, [1, 1, 1]).forEach((v) => expect(v).toBeCloseTo(1, 6));
   });
 
+  it("the sum's numbers are the ones they were before the fit stopped making arrays for every colour", () => {
+    wayBack(NIGHT).slice(0, 6).forEach((v, i) => expect(v).toBeCloseTo([0.7401626353582589,0.13449299507132295,0.06277327126123772,-0.37350605777518986,1.0763175254851323,0.2875302815012444][i]!, 12));
+    // And no look leaves anything behind for the next.
+    const night = wayBack(NIGHT);
+    wayBack(NIGHT.map((v) => v * 1.1));
+    expect(wayBack(NIGHT)).toEqual(night);
+  });
+
   it('the short sum keeps the colours of fire, smoke and poison', () => {
     const way = wayBack(NIGHT);
     for (const c of [[1, 0.59, 0.1], [0.87, 0.45, 0.11], [0.94, 0.67, 0.31], [0.88, 0.45, 0.37], [0.63, 0.91, 0], [0.47, 0.16, 0.04], [0.24, 0.24, 0.24], [1, 1, 1]] as Rgb[]) {

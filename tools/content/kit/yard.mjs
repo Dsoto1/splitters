@@ -18,6 +18,7 @@
 // Level 1 keeps the outline with far fewer triangles; level 2 is a stand-in of a few faces.
 
 import { rng } from '../env/rng.mjs';
+import { around } from './boxes.mjs';
 import { Mesh, annulus, bar, box, cyl, disc, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, triN } from './geom.mjs';
 import { lerp, onX, onY, onZ, round, solid, tone } from './machines.mjs';
 
@@ -125,15 +126,8 @@ export function pipeStubMesh(seed, size, g, look, level) {
     box(m, [-0.76, 0, -0.76], [0.76, h, 0.76], scale3(mix3(paintC, collarC, 0.5), 0.85), ['ny']);
     return m;
   }
-  // Solid: the pipe as an eight-sided block, its collar as a wider one, capped. Open: nothing (the bore is capped).
-  m.boxes = [
-    [-0.4, 0, -0.95, 0.4, 0.5, 0.95],
-    [-0.95, 0, -0.4, 0.95, 0.5, 0.4],
-    [-0.7, 0, -0.7, 0.7, 0.5, 0.7],
-    [-0.42, 0.5, -R, 0.42, h, R],
-    [-R, 0.5, -0.42, R, h, 0.42],
-    [-0.78, 0.5, -0.78, 0.78, h, 0.78],
-  ];
+  // Solid: the pipe and its wider collar, capped, round as they are drawn (boxes.mjs). Open: nothing (the bore is capped).
+  m.boxes = [...around(0.95, 0, 0.5, 16), ...around(R, 0.5, h, 16)];
   const r = rng(seed);
   const fine = level === 0;
   const grime = look.grime ?? 0.3;

@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 79,
+  "formatVersion": 80,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_ggaywvedxbgnxg34",
-      "revision": 89,
-      "contentHash": "sha256:289fc8e2b2b8eefd2559e0ea2834ab4ace51f1aae27ceda3ef30eb426c2d8aa0",
-      "schemaVersion": 79,
-      "releasedAt": "2026-12-28T20:28:37.360Z"
+      "versionId": "v_xisjkhhm5tyoj7uv",
+      "revision": 90,
+      "contentHash": "sha256:da941bb7592f20e49dddda46be72c0a3018559b90cac44abebb8e8ac1c886f0a",
+      "schemaVersion": 80,
+      "releasedAt": "2026-12-28T23:16:29.010Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -6022,6 +6022,266 @@
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "block_n1uu7ubi33",
+      "position": [
+        -116.5,
+        0.43,
+        84
+      ],
+      "kind": "block",
+      "size": [
+        1.28,
+        0.64,
+        5.5
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#2e2c2a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_vv2ujmeiq0",
+      "position": [
+        -116.5,
+        1.085,
+        83.8
+      ],
+      "kind": "block",
+      "size": [
+        2.86,
+        0.1,
+        5.9
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#2e2c2a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_8pa973l3g1",
+      "position": [
+        -116.5,
+        1.75,
+        84.99
+      ],
+      "kind": "block",
+      "size": [
+        1.28,
+        0.62,
+        3.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#2e2c2a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_n5xttmhy70",
+      "position": [
+        -116.5,
+        1.42,
+        84.99
+      ],
+      "kind": "block",
+      "size": [
+        0.62,
+        1.28,
+        3.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#2e2c2a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_igd4unax0o",
+      "position": [
+        -116.5,
+        1.19,
+        82.33
+      ],
+      "kind": "block",
+      "size": [
+        2.8,
+        2.24,
+        1.86
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#2e2c2a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_565n3s1gej",
+      "position": [
+        -116.5,
+        1.19,
+        81.15
+      ],
+      "kind": "block",
+      "size": [
+        2.4,
+        0.5,
+        0.58
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#2e2c2a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_d62iagtnwc",
+      "position": [
+        -116.5,
+        0.9,
+        76.6
+      ],
+      "kind": "block",
+      "size": [
+        2.54,
+        0.27,
+        6.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_weathered_planks",
+      "tint": "#6a4f36",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_e6263le79i",
+      "position": [
+        -116.5,
+        0.9,
+        69.1
+      ],
+      "kind": "block",
+      "size": [
+        2.54,
+        0.27,
+        6.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_weathered_planks",
+      "tint": "#6a4f36",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_do3s337lzd",
+      "position": [
+        -116.5,
+        0,
+        84
+      ],
+      "kind": "prop",
+      "model": "kit.train.locomotive",
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_47gwtm0995",
+      "position": [
+        -116.5,
+        0,
+        76.6
+      ],
+      "kind": "prop",
+      "model": "kit.train.flatcar",
+      "yaw": 0,
+      "scale": 1,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_73usyabky1",
+      "position": [
+        -116.5,
+        0,
+        69.1
+      ],
+      "kind": "prop",
+      "model": "kit.train.flatcar",
+      "yaw": 0,
+      "scale": 1,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "mover_sezc6jxm4y",
+      "position": [
+        -116.5,
+        0,
+        84
+      ],
+      "kind": "mover",
+      "yaw": 0,
+      "blocks": [
+        "block_n1uu7ubi33",
+        "block_vv2ujmeiq0",
+        "block_8pa973l3g1",
+        "block_n5xttmhy70",
+        "block_igd4unax0o",
+        "block_565n3s1gej",
+        "block_d62iagtnwc",
+        "block_e6263le79i"
+      ],
+      "props": [
+        "prop_do3s337lzd",
+        "prop_47gwtm0995",
+        "prop_73usyabky1"
+      ],
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          60
+        ]
+      ],
+      "mode": "pingpong",
+      "speed": 8,
+      "turnSpeed": 45,
+      "wait": 6,
+      "startActive": true
     }
   ],
   "factions": [],
@@ -8056,7 +8316,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_p919onbkum",
+      "id": "setpiece_b82kjakudf",
       "piece": "setpiece.officer_end_bay",
       "x": 14,
       "y": -61,

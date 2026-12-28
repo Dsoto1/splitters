@@ -85,6 +85,8 @@ export class EditorInput {
       case 'measure':
         this.app.measure.back();
         return this.app.hover.updateHover();
+      case 'dressroom':
+        return this.app.dress.clearAtHover();
       case 'terrain':
         return this.app.toast('Terrain: Shift-drag does the opposite (lower, or raise)');
       case 'build':
@@ -522,6 +524,10 @@ export class EditorInput {
         if (this.app.measure.hover) this.app.measure.click(this.app.measure.hover);
         return this.app.hover.updateHover();
       }
+      if (this.app.tool.kind === 'dressroom') {
+        canvas().setPointerCapture(e.pointerId);
+        return this.app.dress.pointerDown();
+      }
       if (this.app.tool.kind === 'note') return this.app.notes.place(this.app.hoverPoint);
       if (this.app.tool.kind === 'bothint') return this.app.hints.place(this.app.placing.hintPointAtHover());
       if (this.app.tool.kind !== 'select') return this.app.placing.placeAtHover();
@@ -638,6 +644,10 @@ export class EditorInput {
         }
         if (this.marquee) this.endMarquee();
         if (this.app.build.drag) this.app.build.pointerUp();
+        if (this.app.dress.drag) {
+          this.app.dress.pointerUp();
+          this.app.hover.updateHover();
+        }
         this.app.terrain.endStroke();
         const clicked = !this.drag?.moved;
         this.endDrag();
@@ -774,6 +784,8 @@ export class EditorInput {
       if (this.app.inPlace) return this.app.editInPlace(null);
       // Esc clears a measurement first (the measure tool stays in hand).
       if (this.app.measure.clear() && this.app.tool.kind === 'measure') return this.app.hover.updateHover();
+      // Esc lets go of the rectangle being drawn, then of the room picked (Dress a room).
+      if (this.app.dress.cancel()) return this.app.hover.updateHover();
       // Esc drops a jump link half placed, else lets the selected bot hint go.
       if (this.app.hints.escape()) return this.app.hover.updateHover();
       // Esc in Tile View: the picked thing let go, then back to the minimap (UI spec Phase 4a).

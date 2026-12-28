@@ -121,6 +121,65 @@ describe('grass bending: the trample field (grassBend.ts)', () => {
     expect(f.dirty).toBe(false);
   });
 
+  it('works through the bent rows alone, and the texture comes out as from the whole field worked through', () => {
+    const size = 48;
+    const cell = 0.4;
+    const f = new BendField(size, cell);
+    f.follow(0, 0);
+    // The plain way: every texel stepped, moved and written out in every frame. (Its spots are the field's own: read
+    // from a second field that is empty but for the frame's stamps, the stronger bend winning.)
+    let whole = new Float32Array(size * size * 4);
+    const stamps = (put: (g: BendField) => void) => {
+      const g = new BendField(size, cell);
+      g.follow(f.ox + (size / 2 + 0.5) * cell, f.oz + (size / 2 + 0.5) * cell);
+      put(g);
+      for (let k = 0; k < whole.length; k += 2) {
+        const [ax, az] = [g.data[k]!, g.data[k + 1]!];
+        if (ax * ax + az * az > whole[k]! ** 2 + whole[k + 1]! ** 2) [whole[k], whole[k + 1]] = [ax, az];
+      }
+    };
+    const out = new Uint8Array(size * size * 4);
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let [x, z] = [0, 0];
+    let differing = 0;
+    let bent = 0;
+    let flat = 0;
+    for (let frame = 0; frame < 900; frame++) {
+      // Walks about, stands a while with nobody near (it all springs back), once is somewhere else altogether.
+      const quiet = frame % 400 > 120;
+      if (!quiet) [x, z] = [x + rnd() * 1.6 - 0.7, z + rnd() * 1.6 - 0.9];
+      if (frame === 620) x += 100;
+      const [ox, oz] = [f.ox, f.oz];
+      f.follow(x, z);
+      const [dx, dz] = [Math.round((f.ox - ox) / cell), Math.round((f.oz - oz) / cell)];
+      const moved = new Float32Array(whole.length);
+      for (let j = 0; j < size; j++) {
+        for (let i = 0; i < size; i++) {
+          const [si, sj] = [i + dx, j + dz];
+          if (si >= 0 && sj >= 0 && si < size && sj < size) for (let c = 0; c < 4; c++) moved[(j * size + i) * 4 + c] = whole[(sj * size + si) * 4 + c]!;
+        }
+      }
+      whole = moved;
+      if (!quiet) {
+        for (let n = 0; n < 3; n++) {
+          const [px, pz, r, s] = [x + rnd() * 20 - 10, z + rnd() * 20 - 10, 0.5 + rnd(), rnd()];
+          f.tread(px, pz, r, s);
+          stamps((g) => g.tread(px, pz, r, s));
+        }
+      }
+      f.step(1 / 40);
+      for (let k = 0; k < whole.length; k++) whole[k] = whole[k]! * Math.exp(-(1 / 40) / BEND.springBack);
+      f.encode(out);
+      for (let k = 0; k < whole.length; k++) if (out[k] !== Math.round(128 + 127 * whole[k]!)) differing++;
+      if (f.active) bent++;
+      else flat++;
+    }
+    expect(differing).toBe(0);
+    expect(bent).toBeGreaterThan(400);
+    expect(flat).toBeGreaterThan(20);
+  });
+
   it('Low skips players and wheels (blasts only); a crouch and prone press wider', () => {
     expect(BEND_TIERS.low!.treads).toBe(false);
     expect(BEND_TIERS.high!.treads).toBe(true);

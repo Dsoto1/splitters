@@ -256,10 +256,33 @@ export class MenuScene {
     if (!this.scene.isDisposed) await this.scene.whenReadyAsync();
   }
 
+  /** Whoever was asked for last can't be had: a file of theirs didn't come (they are asked for again later, retryLoad.ts). `onMissing` is told when that changes. */
+  missing = false;
+  onMissing: (() => void) | null = null;
+
+  private miss(on: boolean): void {
+    // (Nobody else stands there under their name.)
+    if (on) {
+      this.retire();
+      for (const a of this.leaving.splice(0)) a.dispose();
+      this.fading = null;
+    }
+    if (on === this.missing) return;
+    this.missing = on;
+    this.onMissing?.();
+  }
+
+  /** The same one asked for anew, at once. */
+  again(look: string): void {
+    this.look = '';
+    this.setLook(look);
+  }
+
   /** Show a look as the hero (rebuilt when it changes). */
   setLook(look: string): void {
     if (look === this.look) return;
     this.look = look;
+    this.miss(false);
     const token = ++this.token;
     this.loading = { token, since: performance.now(), files: this.filesOf(look), fill: 0, opacity: 0, builtFor: 0, doneAt: null };
     const role = npcLookRole(look);
@@ -291,7 +314,13 @@ export class MenuScene {
   /** The body asked for, as long as it is the one wanted; where a file of it didn't come it is made again later, as in a match (retryLoad.ts). */
   private async build<T extends { dispose(): void }>(token: number, make: () => Promise<T>): Promise<T> {
     const wanted = () => token === this.token && !this.scene.isDisposed;
-    const ch = await madeLater(make, wanted);
+    const tried = () =>
+      make().catch((e: unknown) => {
+        if (wanted()) this.miss(true);
+        if (this.loading?.token === token) this.loading.doneAt ??= performance.now();
+        throw e;
+      });
+    const ch = await madeLater(tried, wanted);
     if (ch && wanted()) return ch;
     ch?.dispose();
     // (Never came: the next page that wants it asks again.)
@@ -413,6 +442,7 @@ export class MenuScene {
       this.fading = { meshes, t: 0 };
       for (const m of meshes) if (!m.isDisposed()) m.visibility = 0.001;
       for (const a of this.leaving.splice(0)) a.dispose();
+      this.miss(false);
       if (this.loading?.token === token) this.loading.doneAt = performance.now();
     });
   }

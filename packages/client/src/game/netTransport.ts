@@ -4,7 +4,7 @@ import { SnapshotCoalescer } from './snapshotMerge.ts';
 import { playerKey } from './playerKey.ts';
 import { myParty } from './party.ts';
 import { myRankPoints } from '../careerStats.ts';
-import { opticsHello } from '../opticPrefs.ts';
+import { opticsHello, picksToSend } from '../opticPrefs.ts';
 
 const ADMIN_KEY = 'tiletrigger.admin.';
 
@@ -104,7 +104,7 @@ export class NetTransport implements Transport {
   }
 
   sendOptics(op: Record<string, string>): void {
-    this.send({ t: 'optics', op });
+    this.send({ t: 'optics', op: picksToSend(op) });
   }
 
   sendChat(x: string, team: boolean): void {

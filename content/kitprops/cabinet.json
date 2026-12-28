@@ -524,10 +524,11 @@
       "id": "kit.cabinet.trophy",
       "displayName": "Trophy Case",
       "category": "Furniture",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. Jasper's step 7, DeVarne Hall: glass cases of trophies and awards): a wood cabinet 2 m wide, its upper part a glass-fronted display lined in dark purple with two glass shelves of cups and shields (gold and silver, no words). Front +z. Collides as its box.",
-        "2": "The top board has its underside: seen from below, the wall showed between it and the lining. A second look, season: a class photograph, a pennant, a brass tag before every cup and a plate (kit/keepsakes.mjs). Same size and collision."
+        "2": "The top board has its underside: seen from below, the wall showed between it and the lining. A second look, season: a class photograph, a pennant, a brass tag before every cup and a plate (kit/keepsakes.mjs). Same size and collision.",
+        "3": "Its cups, shields and plates are polished metal: the light of a room painted into their colours (two windows, a dark band, bright rims), rounder bowls, no wood grain on any of it (kit/polish.mjs). Same size and collision."
       },
       "size": [
         2.0,

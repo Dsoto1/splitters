@@ -189,6 +189,18 @@ export function crowdStep(step: AnimStep, rank: number, share: number, inView: n
   return LADDER.get(step.detail)![rung]!;
 }
 
+/** The rung (10 Hz) of a character that a wall hides in every view. */
+const HIDDEN_RUNG = 4;
+
+/**
+ * The step of a character that the level's walls hid from every view the picture before (oneWall.ts): 10 Hz at most, still
+ * smoothed, for its shadow may show. The room that has to be hidden is larger than the body, so it is posed afresh before
+ * any of it comes past the wall.
+ */
+export function hiddenStep(step: AnimStep): AnimStep {
+  return LADDER.get(step.detail)![Math.max(HIDDEN_RUNG, rungOf(step))]!;
+}
+
 /** Ascending numbers (a sort's compare, made once). */
 export const byNumber = (a: number, b: number): number => a - b;
 

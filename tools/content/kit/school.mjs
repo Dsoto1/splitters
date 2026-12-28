@@ -200,7 +200,7 @@ export function noticeBoardMesh(seed, size, g, look, level) {
         const sh = r.range(0.28, 0.34);
         const cx = -ix + 0.1 + sw / 2 + ((2 * ix - 0.2 - sw) * (i + r.range(0.1, 0.9))) / n;
         const cy = r.range(b0 + 0.1 + sh / 2, b1 - 0.1 - sh / 2);
-        const z = zf * 0.0415;
+        const z = zf * (0.043 + i * 0.003); // (Sheets overlap: each lies over the one before.)
         const col = colours[(i + (zf > 0 ? 0 : 2)) % colours.length];
         const pts = [[cx - sw / 2, cy - sh / 2, z], [cx + sw / 2, cy - sh / 2, z], [cx + sw / 2, cy + sh / 2, z], [cx - sw / 2, cy + sh / 2, z]];
         if (zf > 0) quad(m, ...pts, col);
@@ -323,13 +323,15 @@ export function pennantMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const yAt = (x) => h - 0.01 - sag * (1 - (x / X) ** 2);
   // The cord: a thin strip, both faces.
-  const segs = level === 0 ? 8 : 2;
+  const segs = [8, 2, 0][level]; // (Far away it is thinner than a pixel.)
   for (let i = 0; i < segs; i++) {
     const xa = -X + (2 * X * i) / segs;
     const xb = -X + (2 * X * (i + 1)) / segs;
-    const pts = [[xa, yAt(xa) - 0.01, 0], [xb, yAt(xb) - 0.01, 0], [xb, yAt(xb) + 0.01, 0], [xa, yAt(xa) + 0.01, 0]];
-    quad(m, ...pts, cord);
-    quad(m, pts[1], pts[0], pts[3], pts[2], cord);
+    // (In front of the pennants sewn to it, on both sides.)
+    const pts = (z) => [[xa, yAt(xa) - 0.01, z], [xb, yAt(xb) - 0.01, z], [xb, yAt(xb) + 0.01, z], [xa, yAt(xa) + 0.01, z]];
+    const [f, b] = [pts(0.004), pts(-0.004)];
+    quad(m, ...f, cord);
+    quad(m, b[1], b[0], b[3], b[2], cord);
   }
   if (level >= 2) {
     // One band of colour where the pennants are.

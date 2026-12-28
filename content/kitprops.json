@@ -54,13 +54,21 @@
   "budgets": {
     "maxBytes": 140000,
     "maxBytesByKind": {
+      "lightglobe": 196000,
       "container": 320000,
       "fountaincorner": 170000,
       "set": 230000,
       "stainedglass": 280000,
-      "tenniscourt": 320000
+      "tenniscourt": 320000,
+      "palm": 170000,
+      "flatwagon": 170000,
+      "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
+      "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "walltorch": [520, 115, 60], "shortcolumn": [580, 100, 40], "clusterpedestal": [1010, 225, 90], "stonepillar": [300, 124, 45], "crossstone": [155, 100, 55], "brokenstone": [110, 65, 60], "roundstone": [240, 90, 50], "backedbench": [190, 90, 40], "haybale": [590, 115, 25], "baretree": [640, 105, 50], "firebowl": [1060, 190, 110], "hungbanner": [470, 75, 40], "trestletable": [390, 115, 70], "carvedchair": [260, 110, 75], "swordrack": [560, 262, 125], "opencoffin": [420, 95, 45], "deskcomputer": [410, 95, 65],
+      "pottedplant": [500, 60, 40], "petrolcan": [300, 120, 50], "wheeliebin": [630, 170, 80], "parasoltable": [860, 100, 60], "gasbottle": [1040, 410, 90], "rucksack": [830, 290, 60], "standtorch": [490, 100, 60], "ironsheet": [1520, 310, 120], "forkedlog": [310, 60, 40], "portradio": [250, 80, 30], "powderkeg": [620, 140, 50], "looseplanks": [170, 70, 50], "litcampfire": [440, 150, 60], "firering": [430, 270, 220], "digshovel": [260, 140, 70], "cookpot": [470, 150, 40],
+      "airlock": [990, 390, 120], "hullsection": [880, 420, 100], "hullcolumn": [670, 280, 50], "pipecolumn": [1170, 350, 20], "framework": [710, 210, 160], "hullwall": [430, 140, 140], "hulldoorway": [290, 180, 50], "floorplate": [120, 50, 10], "floorfan": [490, 270, 70], "floorlight": [30, 30, 30], "floorvent": [110, 80, 50], "cables": [1160, 360, 150], "platform": [700, 320, 160], "floorwindow": [200, 70, 60], "lightglobe": [1560, 920, 310], "viewport": [620, 320, 100], "itemstand": [340, 180, 80], "desklamp": [410, 120, 50], "floorlamp": [400, 160, 50], "openshelf": [470, 230, 90], "columnplant": [1170, 340, 100], "kitchenunit": [170, 100, 30], "clubsofa": [1210, 430, 80], "barstool": [600, 190, 90], "roundbin": [740, 180, 50], "slimfridge": [210, 120, 40], "pedestaltable": [1260, 330, 110], "leafyplant": [1120, 360, 120], "rolledsofa": [1220, 390, 80], "glasschandelier": [1470, 480, 170], "slimoven": [890, 210, 30],
       "crate": [
         700,
         140,
@@ -209,8 +217,8 @@
       ],
       "bakery": [
         1300,
-        542,
-        108
+        568,
+        116
       ],
       "checkout": [
         420,
@@ -230,7 +238,7 @@
       "produce": [
         1100,
         300,
-        110
+        112
       ],
       "console": [
         460,
@@ -522,6 +530,18 @@
         440,
         330
       ],
+      "locomotive": [
+        5200,
+        1120,
+        400
+      ], "passenger": [3900, 760, 180], "hopperwagon": [3000, 820, 190], "railtrack": [1240, 180, 64], "containercar": [3300, 930, 110], "tankcar": [4050, 820, 200], "lightwagon": [2400, 710, 270], "diesel": [4000, 880, 150], "metrocar": [3200, 750, 100], "tram": [1800, 590, 210],
+      "skytrain": [1000, 256, 176], "guideway": [230, 100, 12], "skypylon": [320, 288, 148], "skypier": [230, 206, 54],
+      "roadlight": [660, 226, 70], "trafficlight": [550, 265, 55], "namesign": [390, 134, 26], "signgantry": [652, 363, 115], "powerline": [1510, 640, 164], "guardframe": [412, 252, 118], "floodmast": [567, 152, 103], "yardlamp": [351, 173, 55], "pallet": [227, 213, 45], "fueltank": [930, 414, 95], "storagetank": [2480, 714, 154], "watertower": [2060, 565, 160], "armytruck": [2460, 600, 336],
+      "flatwagon": [
+        2700,
+        600,
+        130
+      ],
       "candles": [
         660,
         200,
@@ -689,13 +709,13 @@
       "trophycase": [
         1600,
         600,
-        40
+        120
       ],
       "honours": [2200, 160, 40],
       "vaultbay": [
         1400,
         500,
-        60
+        108
       ],
       "bleacher": [
         400,
@@ -895,6 +915,141 @@
         320,
         220,
         80
+      ],
+      "bedstead": [
+        1170,
+        310,
+        92
+      ],
+      "bunkbed": [
+        1050,
+        340,
+        200
+      ],
+      "drawers": [
+        500,
+        270,
+        66
+      ],
+      "crewbunk": [
+        230,
+        106,
+        60
+      ],
+      "coatrack": [
+        1500,
+        420,
+        80
+      ],
+      "homefire": [
+        650,
+        110,
+        48
+      ],
+      "palm": [
+        1950,
+        640,
+        110
+      ],
+      "bottlecrate": [
+        1450,
+        470,
+        60
+      ],
+      "speaker": [
+        400,
+        250,
+        24
+      ],
+      "roundrug": [
+        1080,
+        460,
+        130
+      ],
+      "longtable": [
+        300,
+        160,
+        50
+      ],
+      "opencarton": [
+        480,
+        160,
+        32
+      ],
+      "firstaid": [
+        330,
+        150,
+        56
+      ],
+      "terminal": [
+        210,
+        76,
+        30
+      ],
+      "stationdesk": [
+        410,
+        150,
+        50
+      ],
+      "standconsole": [
+        210,
+        68,
+        48
+      ],
+      "wideconsole": [
+        530,
+        114,
+        60
+      ],
+      "computerbank": [
+        1090,
+        154,
+        84
+      ],
+      "walldisplay": [
+        410,
+        104,
+        84
+      ],
+      "globetable": [
+        850,
+        254,
+        62
+      ],
+      "maptable": [
+        360,
+        150,
+        92
+      ],
+      "powerunit": [
+        670,
+        250,
+        94
+      ],
+      "stationchair": [
+        210,
+        174,
+        106
+      ],
+      "supplychest": [
+        186,
+        116,
+        20
+      ],
+      "cargocrate": [
+        210,
+        102,
+        12
+      ],
+      "canister": [
+        530,
+        300,
+        154
+      ],
+      "oreskip": [
+        312,
+        130,
+        68
       ]
     }
   },
@@ -1354,6 +1509,127 @@
       "model": "kit.container.site_office",
       "variant": 0,
       "scale": 1
+    },
+    "prop.plant_small": {
+      "model": "kit.plant.small",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.lantern": {
+      "model": "kit.camp.lantern",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.campfire": {
+      "model": "kit.camp.fire",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.banner": {
+      "model": "kit.camp.banner",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.awning": {
+      "model": "kit.camp.awning",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_candles": {
+      "model": "kit.tomb.candles",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_pile": {
+      "model": "kit.tomb.coins",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_coin_bag": {
+      "model": "kit.tomb.coin_bag",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_skull": {
+      "model": "kit.tomb.skull",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn": {
+      "model": "kit.vessel.urn",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rn_urn_broken": {
+      "model": "kit.vessel.urn_broken",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_vase": {
+      "model": "kit.vessel.vase",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dungeon_barrel": {
+      "model": "kit.vessel.barrel",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.coffin": {
+      "model": "kit.tomb.coffin",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_chest": {
+      "model": "kit.tomb.chest",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.stump": {
+      "model": "kit.camp.stump",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.log": {
+      "model": "kit.camp.log",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent": {
+      "model": "kit.camp.frame",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.tent_canvas": {
+      "model": "kit.camp.shelter",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.sv_tent": {
+      "model": "kit.camp.tent_long",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.cart": {
+      "model": "kit.camp.cart",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.rowboat": {
+      "model": "kit.camp.rowboat",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.fountain": {
+      "model": "kit.monument.fountain",
+      "variant": 0,
+      "scale": 1
+    },
+    "prop.dg_banner": {
+      "model": "kit.wall.banner",
+      "variant": 1,
+      "scale": 1,
+      "ownSize": true
     }
   }
 }

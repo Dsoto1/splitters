@@ -1,5 +1,5 @@
 {"steps": [
   {"op": "note", "text": "Three more pieces out of their walls (lane A's lead, 28 Dec 19:36), in the set pieces themselves: Harlan Pryce's honours board in the middle lobby (Barracks Centre) 5 cm out, Brennock's trophy cases by the office windows (Admin Bay) 4 cm out, clear of the sill"},
-  {"op": "set", "id": "prop_qplegkuyuw", "fields": {"Scale": 0.62}},
-  {"op": "move", "id": "prop_qplegkuyuw", "to": [59.725, 2.6, 127.47], "what": "The picture row in the house by the north road: a third of it hung inside the thick piece of wall by the door. Smaller, on the free stretch beside it"}
+  {"op": "set", "id": "prop_qplegkuyuw", "fields": {"Scale": 0.65}},
+  {"op": "move", "id": "prop_qplegkuyuw", "to": [59.725, 2.6, 127.6], "what": "The picture row in the house by the north road: a third of it hung inside the thick piece of wall by the door. Smaller, on the free stretch beside it"}
 ]}

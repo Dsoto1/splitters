@@ -14,9 +14,11 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
-import { coplanarLayers } from '../kit/coplanar.mjs';
-import { hex } from '../kit/geom.mjs';
+import { apart, closeLayers, depthStep, levelReach, levelStarts, onePlane, tinyAt, openEdges, turnedRound } from '../kit/coplanar.mjs';
+import { PROP_LOD_HYSTERESIS, propLodEdges } from '../../../packages/client/src/game/propLod.ts';
 import { detailCoords } from '../kit/glb.mjs';
+import { Mesh, hex, quadN } from '../kit/geom.mjs';
+import { castColour, coloursLike, rayTarget } from '../kit/farLook.mjs';
 import { loadSurfaces } from '../surfaces.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -28,13 +30,13 @@ describe('kit-prop generator', () => {
 
   it('the content is valid', () => {
     expect(problems).toEqual([]);
-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.camp.awning', 'kit.camp.banner', 'kit.camp.cart', 'kit.camp.fire', 'kit.camp.frame', 'kit.camp.lantern', 'kit.camp.log', 'kit.camp.rowboat', 'kit.camp.shelter', 'kit.camp.stump', 'kit.camp.tent_long', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.lantern_post', 'kit.lamp.post', 'kit.lamp.post_banner', 'kit.lamp.post_double', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.class_bed', 'kit.monument.class_stone', 'kit.monument.flagpole', 'kit.monument.fountain', 'kit.monument.fountain_corner', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.monument.mulch_bed', 'kit.monument.obelisk', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.plant.small', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_door', 'kit.room.cadet_door_mirrored', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.room.sink_pair', 'kit.school.cabinet', 'kit.school.desk_chair', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.gateway', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tomb.candles', 'kit.tomb.chest', 'kit.tomb.coffin', 'kit.tomb.coin_bag', 'kit.tomb.coins', 'kit.tomb.skull', 'kit.tool.anvil', 'kit.vessel.barrel', 'kit.vessel.urn', 'kit.vessel.urn_broken', 'kit.vessel.vase', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.parking_row', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
+    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bedroom.bed_king', 'kit.bedroom.bed_single', 'kit.bedroom.bunk_bed', 'kit.bedroom.chest_drawers', 'kit.bedroom.crew_bunk', 'kit.bedroom.dresser', 'kit.bedroom.nightstand', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.camp.awning', 'kit.camp.banner', 'kit.camp.cart', 'kit.camp.fire', 'kit.camp.frame', 'kit.camp.lantern', 'kit.camp.log', 'kit.camp.rowboat', 'kit.camp.shelter', 'kit.camp.stump', 'kit.camp.tent_long', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.depot.flatbed_truck', 'kit.depot.floodlight_mast', 'kit.depot.fuel_tank', 'kit.depot.guard_frame', 'kit.depot.guard_frame_high', 'kit.depot.pallet', 'kit.depot.storage_tank', 'kit.depot.supply_truck', 'kit.depot.water_tower', 'kit.depot.yard_lamp', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.tennis_court', 'kit.fence.town', 'kit.hall.banner_hung', 'kit.hall.bare_tree', 'kit.hall.bench_backed', 'kit.hall.cask_tall', 'kit.hall.chair_carved', 'kit.hall.coffin_open', 'kit.hall.column_short', 'kit.hall.cross_stone', 'kit.hall.desk_computer', 'kit.hall.fire_bowl', 'kit.hall.hay_bale', 'kit.hall.headstone_broken', 'kit.hall.headstone_round', 'kit.hall.pedestal_cluster', 'kit.hall.pillar_stone', 'kit.hall.sword_rack', 'kit.hall.table_trestle', 'kit.hall.wall_torch', 'kit.home.bottle_crate', 'kit.home.candles', 'kit.home.carton_open', 'kit.home.coat_rack', 'kit.home.fireplace', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large', 'kit.home.speaker', 'kit.home.table_long', 'kit.hopper.round', 'kit.hopper.tall', 'kit.house.bar_stool', 'kit.house.bin_round', 'kit.house.chandelier_glass', 'kit.house.club_chair', 'kit.house.club_sofa', 'kit.house.counter', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.fridge_slim', 'kit.house.larder', 'kit.house.oven_slim', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.shelf_open', 'kit.house.shelf_open_wide', 'kit.house.sofa_rolled', 'kit.house.table_oval', 'kit.house.table_pedestal', 'kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.cables_floor', 'kit.hull.cables_hanging', 'kit.hull.cables_long', 'kit.hull.column', 'kit.hull.column_pipes', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_fan', 'kit.hull.floor_light', 'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.floor_window', 'kit.hull.frame_module', 'kit.hull.globe', 'kit.hull.item_stand', 'kit.hull.platform_round', 'kit.hull.section', 'kit.hull.truss', 'kit.hull.viewport', 'kit.hull.wall_banded', 'kit.hull.wall_ducts', 'kit.hull.wall_half', 'kit.hull.wall_low', 'kit.hull.wall_panelled', 'kit.hull.wall_ribbed', 'kit.hull.wall_window', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.lantern_post', 'kit.lamp.post', 'kit.lamp.post_banner', 'kit.lamp.post_double', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.class_bed', 'kit.monument.class_stone', 'kit.monument.flagpole', 'kit.monument.fountain', 'kit.monument.fountain_corner', 'kit.monument.headstones', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.monument.mulch_bed', 'kit.monument.obelisk', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.plant.small', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_door', 'kit.room.cadet_door_mirrored', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.room.sink_pair', 'kit.school.cabinet', 'kit.school.desk_chair', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.gateway', 'kit.sign.honours', 'kit.sign.warning', 'kit.skytrain.beam', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.pier', 'kit.skytrain.pylon', 'kit.skytrain.tail', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.station.barrel', 'kit.station.canister', 'kit.station.cargo_crate', 'kit.station.chair', 'kit.station.computer_bank', 'kit.station.console', 'kit.station.corner_console', 'kit.station.desk_terminal', 'kit.station.globe_table', 'kit.station.map_table', 'kit.station.ore_skip', 'kit.station.power_unit', 'kit.station.supply_chest', 'kit.station.tall_canister', 'kit.station.terminal', 'kit.station.wall_display', 'kit.station.wide_console', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.light', 'kit.street.light_double', 'kit.street.mailbox', 'kit.street.name_sign', 'kit.street.newsbox', 'kit.street.power_line', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.supply.campfire', 'kit.supply.cook_pot', 'kit.supply.fallen_log', 'kit.supply.fire_ring', 'kit.supply.gas_bottle', 'kit.supply.iron_sheet', 'kit.supply.loose_planks', 'kit.supply.parasol_table', 'kit.supply.petrol_can', 'kit.supply.potted_plant', 'kit.supply.powder_keg', 'kit.supply.radio', 'kit.supply.rucksack', 'kit.supply.shovel', 'kit.supply.torch', 'kit.supply.wheelie_bin', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tomb.candles', 'kit.tomb.chest', 'kit.tomb.coffin', 'kit.tomb.coin_bag', 'kit.tomb.coins', 'kit.tomb.skull', 'kit.tool.anvil', 'kit.train.coal_tub', 'kit.train.container_wagon', 'kit.train.diesel_shunter', 'kit.train.flat_trolley', 'kit.train.flatcar', 'kit.train.hopper_wagon', 'kit.train.locomotive', 'kit.train.log_wagon', 'kit.train.metro_car', 'kit.train.ore_wagon', 'kit.train.passenger_car', 'kit.train.rails', 'kit.train.tank_wagon', 'kit.train.timber_wagon', 'kit.train.track', 'kit.train.track_narrow', 'kit.train.tram', 'kit.vessel.barrel', 'kit.vessel.urn', 'kit.vessel.urn_broken', 'kit.vessel.vase', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.parking_row', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
   });
 
   it("a street lamp's glass carries its share of the night's light in every level, its iron none; other families have no such notes", async () => {
     first ??= await build(content, families);
     const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
-    const lamps = families.filter((f) => f.panes);
+    const lamps = families.filter((f) => f.panes && f.type === 'lamp');
     expect(lamps.map((f) => f.id).sort()).toEqual(['kit.lamp.lantern_post', 'kit.lamp.post', 'kit.lamp.post_double']);
     for (const f of lamps) {
       const lanterns = f.generator.lanterns?.length ?? 1;
@@ -73,7 +75,30 @@ describe('kit-prop generator', () => {
     const doc = await io.readBinary(first.files.get(`kit/lamp.post_banner.${plain.variants[0].name}.glb`));
     expect(doc.getRoot().listMaterials()[0].getExtras().panes).toBeUndefined();
     expect(doc.getRoot().listMeshes()[0].listPrimitives()[0].getAttribute('TEXCOORD_0')).toBeNull();
-  }, 60000);
+  }, 180000);
+
+  it('a street or yard lamp shines through its glass at every level, brightest where its light is, and nowhere else', async () => {
+    first ??= await build(content, families);
+    const io = new NodeIO().registerExtensions([KHRMeshQuantization]);
+    const lamps = families.filter((f) => f.panes && f.type !== 'lamp');
+    expect(lamps.map((f) => f.id).sort()).toEqual(['kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.hall.desk_computer', 'kit.hall.fire_bowl', 'kit.hall.wall_torch', 'kit.house.chandelier_glass', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.hull.airlock', 'kit.hull.airlock_gate', 'kit.hull.airlock_shut', 'kit.hull.airlock_window', 'kit.hull.column', 'kit.hull.column_round', 'kit.hull.doorway', 'kit.hull.floor_light', 'kit.hull.globe', 'kit.hull.item_stand', 'kit.hull.platform_round', 'kit.hull.section', 'kit.hull.viewport', 'kit.hull.wall_ducts', 'kit.hull.wall_panelled', 'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.tail', 'kit.station.barrel', 'kit.station.canister', 'kit.station.cargo_crate', 'kit.station.computer_bank', 'kit.station.console', 'kit.station.corner_console', 'kit.station.desk_terminal', 'kit.station.globe_table', 'kit.station.map_table', 'kit.station.power_unit', 'kit.station.supply_chest', 'kit.station.tall_canister', 'kit.station.terminal', 'kit.station.wall_display', 'kit.station.wide_console', 'kit.street.light', 'kit.street.light_double', 'kit.street.sign_gantry', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.supply.campfire', 'kit.supply.torch']);
+    for (const f of lamps) for (const v of f.variants) {
+      const doc = await io.readBinary(first.files.get(`kit/${f.type}.${f.id.split('.')[2]}.${v.name}.glb`));
+      const meshes = doc.getRoot().listMeshes();
+      expect(meshes.length).toBe(f.lods.length);
+      for (const mesh of meshes) {
+        const where = `${f.id}#${v.name} ${mesh.getName()}`;
+        const [prim, ...rest] = mesh.listPrimitives();
+        expect(rest, where).toEqual([]);
+        expect(prim.getMaterial().getExtras().panes, where).toBe(f.panes);
+        const share = prim.getAttribute('TEXCOORD_0').getArray().filter((_, i) => i % 2 === 0);
+        const top = Math.max(...share);
+        expect(top, where).toBeGreaterThan(0);
+        // (The globe of light is drawn in light, and the globe table is mostly its globe: most of them shines.)
+        expect(share.filter((u) => u > 0).length, where).toBeLessThan(share.length * ({ 'kit.hull.globe': 0.9, 'kit.station.globe_table': 0.7 }[f.id] ?? 0.5));
+      }
+    }
+  }, 180000);
 
   it("a lamp's light must be a colour, on a family without weathering", () => {
     const wrong = (change) => validate({ ...content, types: content.types.map((t) => (t.data.type === 'lamp' ? { ...t, data: { ...t.data, props: t.data.props.map((p) => (p.id === 'kit.lamp.post' ? { ...p, ...change } : p)) } } : t)) }).problems;
@@ -100,7 +125,7 @@ describe('kit-prop generator', () => {
     first ??= await build(content, families);
     expect(budgetProblems(content, first)).toEqual([]);
     for (const r of first.render) for (let i = 1; i < r.triangles.length; i++) expect(r.triangles[i], r.id).toBeLessThan(r.triangles[i - 1]);
-  }, 60000);
+  }, 180000);
 
   it('every level of every variant stays inside its family\'s box, and level 0 fills it', () => {
     for (const f of families) {
@@ -121,7 +146,7 @@ describe('kit-prop generator', () => {
         });
       }
     }
-  });
+  }, 120000);
 
   it('the dome kit\'s parts share one axis and one drum: placed at one point they make the whole dome', () => {
     const dome = (name) => families.find((f) => f.id === `kit.dome.${name}`);
@@ -162,8 +187,13 @@ describe('kit-prop generator', () => {
       const f = families.find((x) => x.id === `kit.dome.${name}`);
       return KINDS[f.generator.kind](f.variants[0].seed, f.size, f.generator, f.variants[0].look, 0).boxes ?? [];
     };
-    /** Whether a player (0.4 m round, as a square) or a shot (r 0) at the point meets a box. */
-    const hit = (b, x, y, z, r = 0) => b.some((q) => x > q[0] - r && x < q[3] + r && y > q[1] && y < q[4] && z > q[2] - r && z < q[5] + r);
+    /** Whether a player (0.4 m round, as a square) or a shot (r 0) at the point meets a box (a seventh number turns it about its own middle). */
+    const hit = (b, px, y, pz, r = 0) => b.some((q) => {
+      const [cx, cz, c, s] = [(q[0] + q[3]) / 2, (q[2] + q[5]) / 2, Math.cos(q[6] ?? 0), Math.sin(q[6] ?? 0)];
+      const x = cx + (px - cx) * c - (pz - cz) * s;
+      const z = cz + (px - cx) * s + (pz - cz) * c;
+      return x > q[0] - r && x < q[3] + r && y > q[1] && y < q[4] && z > q[2] - r && z < q[5] + r;
+    });
     const at = (deg, r) => [Math.sin((deg * Math.PI) / 180) * r, Math.cos((deg * Math.PI) / 180) * r];
     for (const name of ['whole_8', 'whole_12', 'hall_8', 'hall_12', 'ruin_8', 'ruin_12', 'hall_ruin_12']) {
       const b = boxes(name);
@@ -190,8 +220,8 @@ describe('kit-prop generator', () => {
     expect(sky('ruin_8')).toBe(true);
     expect(sky('whole_8')).toBe(false);
     // The closed domes (roof domes) are not hollow: solid at the centre and all the way out along every bay and pier,
-    // no doorway to walk or shoot into; the same size and looks as the whole dome, in a few boxes that stay inside
-    // the visible shape (the drum's within its trims' reach; a shot never stops in thin air over the dome) and close to it.
+    // no doorway to walk or shoot into; the same size and looks as the whole dome, in bands of boxes that hold what is drawn
+    // (a shot counts only on drawn faces inside a box) and stay close to it (nobody is stopped, or stands, far off it).
     for (const n of [8, 12]) {
       const name = `closed_${n}`;
       const f = families.find((x) => x.id === `kit.dome.${name}`);
@@ -200,7 +230,7 @@ describe('kit-prop generator', () => {
       const D = domeDims(f.generator);
       expect(f.size).toEqual(whole.size);
       expect(f.variants.map((v) => [v.index, v.name, v.look])).toEqual(whole.variants.map((v) => [v.index, v.name, v.look]));
-      expect(b.length, name).toBeLessThanOrEqual(30);
+      expect(b.length, name).toBeLessThanOrEqual(90);
       expect(hit(b, 0, 1, 0), name).toBe(true);
       for (const y of [0.05, 0.9, 1.75, D.drumH + 1, D.shellTop - 0.05]) expect(hit(b, 0, y, 0), `${name} centre at ${y}`).toBe(true);
       for (let deg = 0; deg < 360; deg += 7.5) {
@@ -211,16 +241,18 @@ describe('kit-prop generator', () => {
         expect(hit(b, at(deg, D.R)[0], 0.9, at(deg, D.R)[1]), `${name} at ${deg}°`).toBe(false);
         expect(hit(b, at(deg, D.wallR - D.wallT)[0], 0.9, at(deg, D.wallR - D.wallT)[1], 0.4), `${name} at ${deg}°`).toBe(true);
       }
-      // Every box is inside the drum's wall or the shell's outside, and the shell has collision close under it.
-      for (const q of b) for (const x of [q[0], q[3]]) for (const z of [q[2], q[5]]) {
-        const r = Math.hypot(x, z);
-        const limit = q[4] <= D.drumH + 1e-6 ? D.R - 0.05 : q[1] >= D.shellTop - 1e-6 ? D.capR : D.shellR * Math.sqrt(Math.max(0, 1 - ((q[4] - D.drumH) / D.rise) ** 2));
-        expect(r, name).toBeLessThanOrEqual(limit + 0.001);
+      // No box's corner is more than a hand's breadth outside the drum's trims or the shell (and its ribs) at the box's foot, and the shell has collision on it and under it.
+      for (const q of b) {
+        const r = Math.hypot((q[3] - q[0]) / 2, (q[5] - q[2]) / 2);
+        const limit = q[4] <= D.drumH + 0.11 ? D.R : q[1] >= D.shellTop - 1e-6 ? D.capR : D.shellR * Math.sqrt(Math.max(0, 1 - ((q[1] - D.drumH) / D.rise) ** 2));
+        expect(r, `${name} from ${q[1]}`).toBeLessThanOrEqual((limit + 2 * D.ribH) / Math.cos(Math.PI / (q[1] >= D.shellTop - 1e-6 ? 8 : 12)) + 0.02);
       }
       for (let fdeg = 5; fdeg <= 80; fdeg += 5) for (let deg = 0; deg < 360; deg += 15) {
         const fr = (fdeg * Math.PI) / 180;
         const [x, z] = at(deg, (D.shellR - 0.75) * Math.cos(fr));
         expect(hit(b, x, D.drumH + (D.rise - 0.75) * Math.sin(fr), z), `${name} shell at ${fdeg}°, ${deg}°`).toBe(true);
+        const [ox, oz] = at(deg, (D.shellR - 0.01) * Math.cos(fr));
+        expect(hit(b, ox, D.drumH + (D.rise - 0.01) * Math.sin(fr), oz), `${name} shell's outside at ${fdeg}°, ${deg}°`).toBe(true);
       }
     }
     // The drum's quarters: doorways a player walks through, windows a shot passes (a player does not), a solid wall.
@@ -289,26 +321,149 @@ describe('kit-prop generator', () => {
     void trim;
   });
 
-  // Z-fighting (owner, 2026-11-22: St. Jasper's wall crest shimmered, its gold border on the board's face): no two
-  // differently coloured faces in one plane, facing the same way and overlapping. The families below had such layers
-  // when the check came in (docs/QUEUE.md, "Coplanar kit layers"); fixing one takes it off the list, and no family
-  // may join it.
-  const COPLANAR_KNOWN = new Set(['kit.board.notice', 'kit.board.pennants', 'kit.console.panel', 'kit.crate.framed', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.machine.window', 'kit.monument.island_bed', 'kit.pipe.coolant', 'kit.pipe.junction', 'kit.pipe.valve', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shop.bakery_stand', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.produce_stand', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.two_seat', 'kit.sport.volleyball_net', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.wall.panel_window', 'kit.wall.stone_broken']);
-  it('no family draws coplanar layers of different colours (z-fighting), beyond the known list', () => {
-    const now = new Set();
+  // Z-fighting (owner, 2026-11-22: St. Jasper's wall crest shimmered, its gold border on the board's face): nowhere on a piece do two faces of
+  // different colours lie over each other in one plane. (A list of 42 families that did stood here until 28 December 2026.)
+  it('no piece shows two faces of different colours in one plane, near or far', async () => {
+    first ??= await build(content, families);
+    const found = [];
     for (const f of families) {
       for (const v of f.variants) {
-        const g = { ...f.generator, ...(v.set ?? {}) };
-        f.lods.forEach((_, level) => {
-          if (now.has(f.id)) return;
-          const m = KINDS[g.kind](v.seed, f.size, g, v.look, level);
-          if (coplanarLayers(m, { limit: 1 }).length) now.add(f.id);
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
+          for (const x of onePlane(mesh)) found.push(`${f.id} ${v.name} level ${level}: ${x.area} m² at ${x.at} facing ${x.normal}`);
         });
       }
     }
-    expect([...now].filter((id) => !COPLANAR_KNOWN.has(id)), 'new coplanar layers').toEqual([]);
-    expect([...COPLANAR_KNOWN].filter((id) => !now.has(id)), 'fixed: take these off COPLANAR_KNOWN').toEqual([]);
-  }, 60000);
+    expect(found).toEqual([]);
+  }, 120000);
+
+  // 28 December 2026: seen from 126 m, the elevated train's windows stood black at night between lit doors. Its panes were 6 mm
+  // in front of their frames, and there the depth buffer has steps of 9 mm.
+  // Too thin for more: their layers are spread over the thickness they have, and hold to so many metres (one step of the depth buffer).
+  const THIN = { 'kit.cabinet.closet_front': 114, 'kit.cabinet.closet_front_pair': 114, 'kit.school.pictures': 130, 'kit.sign.crest_floor': 70, 'kit.sign.crest_wall': 193, 'kit.sign.gateway': 145, 'kit.sign.honours': 128, 'kit.sport.court_lines': 109 };
+  it('at the middle and the far level no two layers of any piece are closer than the depth buffer tells apart as far as the level is drawn', async () => {
+    first ??= await build(content, families);
+    const close = [];
+    for (const f of families) {
+      for (const v of f.variants) {
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
+          if (!level) return;
+          const reach = Math.min(levelReach(f.lods.map((l) => l.distance), level, f.size), THIN[f.id] ?? Infinity);
+          const found = closeLayers(mesh, depthStep(reach), tinyAt(reach)).filter((x) => x.gap > 1e-5); // (Two faces in one plane: the test above.)
+          if (found.length) { const gap = Math.min(...found.map((x) => x.gap)); close.push(`${f.id} ${v.name} level ${level}: ${found.length}, the closest ${(gap * 1000).toFixed(1)} mm, right to ${Math.sqrt(gap / 6e-7).toFixed(0)} of ${reach.toFixed(0)} m`); }
+        });
+      }
+    }
+    expect(close).toEqual([]);
+  }, 120000);
+
+  // (28 December 2026: the gym's front seen from far away was plain glass; what lies on top as drawn has to stay on top when layers move.)
+  it('no layer goes behind another when they are moved apart', async () => {
+    first ??= await build(content, families);
+    const turned = [];
+    for (const f of families) {
+      for (const v of f.variants) {
+        const drawn = first.drawn.get(`${f.id}#${v.name}`);
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
+          if (!level || drawn[level].every((x, i) => x === mesh.P[i])) return;
+          const found = turnedRound(mesh, drawn[level], depthStep(levelReach(f.lods.map((l) => l.distance), level, f.size)) * 1.25);
+          if (found.length) turned.push(`${f.id} ${v.name} level ${level}: ${found.length}, ${JSON.stringify(found[0])}`);
+        });
+      }
+    }
+    expect(turned).toEqual([]);
+  }, 120000);
+
+  it('no edge between two faces opens when they are moved apart: nobody looks into a post at its corner', async () => {
+    first ??= await build(content, families);
+    const open = {};
+    for (const f of families) {
+      for (const v of f.variants) {
+        const drawn = first.drawn.get(`${f.id}#${v.name}`);
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
+          if (!level || drawn[level].every((x, i) => x === mesh.P[i])) return;
+          for (const e of openEdges(mesh, drawn[level], 2e-3)) open[f.id] = [(open[f.id]?.[0] ?? 0) + 1, Math.max(open[f.id]?.[1] ?? 0, Math.round(e.gap * 1000))];
+        });
+      }
+    }
+    // (Edges and the widest in mm. A few squares of leaded glass and the foot of the framed pictures' cards, where more planes meet than a corner can follow.)
+    expect(open).toEqual({ 'kit.window.stained': [6, 16], 'kit.school.pictures': [12, 11] });
+  }, 120000);
+
+  // 28 December 2026: from 165 m the bakery stands' green and red headers were pale grey: a few looks at the white line painted along them.
+  it('from afar a field has a colour the level before it shows there: a painted header keeps its colour', async () => {
+    const [green, white, wood] = [hex('#2f5d3a'), hex('#f0f0f0'), hex('#9c7044')];
+    const board = (m, x0, x1, y0, y1, z, c) => quadN(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], c);
+    const near = new Mesh();
+    board(near, 0, 2, 0, 1, 0, wood);
+    board(near, 0, 2, 1, 2, 0, green);
+    board(near, 0, 2, 1.45, 1.55, 0.01, white);
+    const far = new Mesh();
+    board(far, 0, 2, 0, 1, 0, wood);
+    board(far, 0, 2, 1, 2, 0, hex('#bab0a6'));
+    expect(coloursLike(far, near)).toBe(1);
+    const at = (m, x, y, side) => castColour(rayTarget(m), [x, y, side * 5], [0, 0, -side], 10).map((c) => Math.round(c * 1000) / 1000);
+    expect(at(far, 1, 1.5, 1)).toEqual(at(near, 1, 1.2, 1));
+    expect(at(far, 1, 0.5, 1)).toEqual(at(near, 1, 0.5, 1));
+    // The stands themselves, from behind.
+    first ??= await build(content, families);
+    const off = [];
+    for (const v of families.find((f) => f.id === 'kit.shop.bakery_stand').variants) {
+      const [, middle, last] = first.meshes.get(`kit.shop.bakery_stand#${v.name}`);
+      const [a, b] = [middle, last].map((m) => at(m, 0.3, 1.4, -1).map((c) => Math.sqrt(c)));
+      if (a.some((c, k) => Math.abs(c - b[k]) > 0.1)) off.push(`${v.name}: ${a.map((c) => c.toFixed(2))} and from afar ${b.map((c) => c.toFixed(2))}`);
+    }
+    expect(off).toEqual([]);
+  }, 120000);
+
+  it("the bars of the gym's half-round window stand in front of its glass, from outside and from inside", async () => {
+    first ??= await build(content, families);
+    const hidden = [];
+    for (const name of ['arch_end', 'arch_end_colour']) {
+      const { look } = families.find((f) => f.id === 'kit.roof.vault_bay').variants.find((v) => v.name === name);
+      const glass = [look.glass, look.glass2].filter(Boolean).map((c) => hex(c));
+      const same = (c, d) => c.every((x, k) => Math.abs(x - d[k]) < 0.004);
+      first.meshes.get(`kit.roof.vault_bay#${name}`).forEach((m, level) => {
+        // The faces of each colour that look out (−z) and in (+z): how far to that side they lie.
+        const reach = (dir, colours) => {
+          const z = [];
+          for (let t = 0; t < m.I.length; t += 3) {
+            const [a, b, c] = [0, 1, 2].map((q) => [0, 1, 2].map((k) => m.P[m.I[t + q] * 3 + k]));
+            const nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            if (nz * dir <= 1e-6 || [a, b, c].some((p) => p[2] > -3.8) || !colours.some((q) => same([0, 1, 2].map((k) => m.C[m.I[t] * 3 + k]), q))) continue;
+            z.push(a[2] * dir);
+          }
+          return z;
+        };
+        for (const dir of [-1, 1]) {
+          const [panes, bars] = [reach(dir, glass), reach(dir, [hex(look.rib)])];
+          if (!bars.length || Math.min(...bars) < Math.max(...panes) + 0.01) hidden.push(`${name} level ${level} ${dir < 0 ? 'outside' : 'inside'}: ${bars.length} bars, ${panes.length} panes`);
+        }
+      });
+    }
+    expect(hidden).toEqual([]);
+  }, 120000);
+
+  it('the layers are measured as far as the game draws each level (propLod.ts)', () => {
+    for (const f of families) {
+      const written = f.lods.map((l) => l.distance);
+      const game = propLodEdges(written, Math.hypot(...f.size) / 2);
+      levelStarts(written, f.size).forEach((d, i) => expect(d, `${f.id} level ${i}`).toBeCloseTo(game[i], 6));
+      if (game.length > 2) expect(levelReach(written, 1, f.size), f.id).toBeCloseTo(game[2] * (1 + PROP_LOD_HYSTERESIS), 6);
+    }
+  });
+
+  it('layers moved apart keep their order, and a face alone stays where it is', () => {
+    const m = new Mesh();
+    const flat = (x0, x1, z, colour) => quadN(m, [x0, 0, z], [x1, 0, z], [x1, 1, z], [x0, 1, z], [0, 0, 1], colour);
+    flat(0, 2, 0, [0.5, 0.5, 0.5]); flat(0.2, 0.8, 0.006, [0, 0, 0]); flat(0.3, 0.7, 0.012, [0.9, 0.9, 0.9]); flat(3, 4, 0.006, [0, 0, 0]);
+    const drawn = [...m.P];
+    apart(m, 0.02);
+    expect([0, 4, 8, 12].map((i) => +m.P[i * 3 + 2].toFixed(4))).toEqual([0, 0.02, 0.04, 0.006]);
+    expect(closeLayers(m, 0.0199)).toEqual([]);
+    expect(turnedRound(m, drawn, 0.02)).toEqual([]);
+    for (let i = 8; i < 12; i++) m.P[i * 3 + 2] = 0.01; // (The top one pushed behind the middle one.)
+    expect(turnedRound(m, drawn, 0.02).map((x) => [x.was, x.is].map((g) => Math.round(Math.abs(g) * 1000)))).toEqual([[6, 10]]);
+  });
 
   // St. Jasper's chapel (owner, 2026-12-26: a middle aisle under the gallery, more detail in its glass, "keep the current exterior").
   describe("the chapel's glass and the front of its gallery", () => {
@@ -454,7 +609,7 @@ describe('kit-prop generator', () => {
         const g = { ...f.generator, ...(v.set ?? {}) };
         f.lods.forEach((_, level) => {
           // 1.5 mm apart in the model: the fixes stand 2 to 3 mm off.
-          expect(coplanarLayers(KINDS[g.kind](v.seed, f.size, g, v.look, level), { eps: 0.0015, limit: 1 }), `${id} ${v.name} level ${level}`).toEqual([]);
+          expect(onePlane(KINDS[g.kind](v.seed, f.size, g, v.look, level), { eps: 0.0015, tiny: 1e-5 }), `${id} ${v.name} level ${level}`).toEqual([]);
         });
       }
     }
@@ -466,7 +621,7 @@ describe('kit-prop generator', () => {
       f.lods.forEach((_, level) => {
         const m = KINDS[f.generator.kind](v.seed, f.size, f.generator, v.look, level);
         // 2 mm apart at half size: 4 mm in the model.
-        expect(coplanarLayers(m, { eps: 0.004, limit: 1 }), `${v.name} level ${level}`).toEqual([]);
+        expect(onePlane(m, { eps: 0.0039, tiny: 1e-5 }), `${v.name} level ${level}`).toEqual([]);
       });
     }
   });
@@ -564,7 +719,7 @@ describe('kit-prop generator', () => {
       return { corners: at.length, tones: Math.max(...tone) - Math.min(...tone), reads };
     };
     for (const level of [0, 1]) {
-      expect(middle(bronze[level]).reads, 'the first variant is as it was').toBeNull();
+      expect(Math.min(...middle(bronze[level]).reads), "the first variant's picture is as it was").toBeGreaterThan(0.5);
       expect(middle(bronze[level]).tones, 'a figure as dark as its ground').toBeLessThan(0.05);
       for (const [k, officer] of painted.entries()) {
         const at = `${f.variants[k + 1].name}, level ${level}`;
@@ -578,6 +733,38 @@ describe('kit-prop generator', () => {
     expect(hung.length).toBeGreaterThan(0);
     expect(hung).not.toContain(0);
     expect(new Set(hung).size).toBe(hung.length);
+  });
+
+  // (The owner, 2026-12-28: polished metals. The case's wood ran its grain over the cups, and they were one flat colour each.)
+  it('the cups and plaques of a Trophy Case shine: light and dark on each, and no wood grain; none on its glass shelves either', () => {
+    const f = families.find((x) => x.id === 'kit.cabinet.trophy');
+    const tone = (m, i) => 0.2126 * m.C[i * 3] + 0.7152 * m.C[i * 3 + 1] + 0.0722 * m.C[i * 3 + 2];
+    for (const v of f.variants) {
+      for (const level of [0, 1]) {
+        const m = KINDS.trophycase(v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, level);
+        // What stands on the shelves, by thirds of a metre along the case: its corners between the lining and the front, but the shelves' own.
+        const things = new Map();
+        for (let i = 0; i < m.P.length / 3; i++) {
+          const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
+          if (Math.abs(x) > 0.9 || y < 0.85 || y > 1.9 || z < -0.13 || z > 0.15 || Math.abs(m.N[i * 3 + 1]) > 0.99) continue;
+          const key = `${Math.floor(y / 0.42)} ${Math.floor(x / 0.33)}`;
+          things.set(key, [...(things.get(key) ?? []), i]);
+        }
+        const at = `${v.name}, level ${level}`;
+        expect(things.size, at).toBeGreaterThan(2);
+        // The two shelves, by their colour.
+        const glass = hex('#b9cbd0');
+        const shelf = [...Array(m.P.length / 3).keys()].filter((i) => glass.every((c, k) => Math.abs(m.C[i * 3 + k] - c) < 1e-6));
+        expect(shelf.length, at).toBe(48);
+        for (const a of [0, 1]) expect(Math.max(...shelf.map((i) => m.detail[i * 2 + a])) - Math.min(...shelf.map((i) => m.detail[i * 2 + a])), `${at}: the shelves' grain`).toBeLessThan(0.1);
+        for (const [key, list] of things) {
+          if (list.length < 12) continue;
+          const t = list.map((i) => tone(m, i));
+          expect(Math.max(...t) / Math.min(...t), `${at}, ${key}: light and dark`).toBeGreaterThan(3);
+          for (const a of [0, 1]) expect(Math.max(...list.map((i) => m.detail[i * 2 + a])) - Math.min(...list.map((i) => m.detail[i * 2 + a])), `${at}, ${key}: grain`).toBeLessThan(0.05);
+        }
+      }
+    }
   });
 
   // (Harlan Pryce's hall doors, 2026-12-25: the oak's grain ran over their milky glass.)

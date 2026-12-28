@@ -124,7 +124,12 @@ function rightHandDoorMesh(seed, size, g, look, level) {
     const pts = [[lx, 0, -zf], [hx, 0, -zf], [lx, 0, zf], [hx, 0, zf]].map(T);
     const xs = pts.map((p) => p[0]);
     const zs = pts.map((p) => p[2]);
-    m.boxes = [[Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)]];
+    const leaf = [Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)];
+    // Its ledges stand 3 cm off its far side. And the frame, so that a shot at it strikes it: its head, over everybody's own, and the post the leaf
+    // hangs on, behind the leaf as one walks in. The other post stays drawn only, and a double door's whole frame: they would take from the doorway.
+    leaf[3] += 0.028;
+    m.boxes = [leaf];
+    if (!g.pair) m.boxes.push([-X, h - FRAME, -FRAME_Z - back, X, h, FRAME_Z - back], [X - FRAME, 0, -FRAME_Z - back, X, h - FRAME, FRAME_Z - back]);
   }
   const iron = (p, n) => scale3(ironC, n[1] > 0.5 ? 1.5 : 1);
   if (level >= 2) {
@@ -698,7 +703,7 @@ export function wallMirrorMesh(seed, size, g, look, level) {
  * ([width, from, to, depth] m) a small cabinet with a mirror door in a thin frame. Settings `g`: `vanity`, `mirror`,
  * `basin` ([width, depth] m). `look`: `wood` (the carcass), `top` (the counter), `basin`, `metal` (tap and pulls),
  * `frame` (the cabinet), `glass` (the mirror: a pale silver, plain vertex colour with two soft highlights at full detail; it reflects nothing, nothing glows; the family's detail is `glazed`, smooth: no grain on it or the body),
- * `jitter`, `grime`. Collides as the vanity's box (the cabinet, over the counter and out of reach, as nothing).
+ * `jitter`, `grime`. Collides as the vanity's box and the mirror cabinet's over it.
  */
 export function sinkMirrorMesh(seed, size, g, look, level) {
   const [w, , d] = size;
@@ -716,7 +721,8 @@ export function sinkMirrorMesh(seed, size, g, look, level) {
   const r = rng(seed);
   const m = new Mesh();
   const tone = (c, k) => woodTone(c, r, look, seed + k);
-  if (level === 0) m.boxes = [[-X, 0, -Z, X, vh, Z]];
+  // (The mirror's cabinet hangs over the counter: nobody walks there, but a shot strikes it.)
+  if (level === 0) m.boxes = [[-X, 0, -Z, X, vh, Z], [-MX, my0, -Z, MX, my1, -Z + md + 0.02]];
   const ct = 0.04;
   // The vanity: a carcass on a recessed plinth, a counter over it.
   box(m, [-X + 0.01, 0, -Z], [X - 0.01, 0.08, Z - 0.06], scale3(wood, 0.55), ['ny', 'nz']);

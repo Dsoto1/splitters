@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 /**
  * Burning patches (owner, 2026-12-05; docs/LOOK.md, "Burning patches"): the fire stands in the patch's own shape and on
  * its wrapped decal, catches from where it was lit and runs across over ~0.3-0.5 s, dies down unevenly, and its glow
@@ -226,4 +227,17 @@ describe('Reduce flashing and cost', () => {
     expect(flameShare((FIRE.lod.full + FIRE.lod.thin) / 2, FIRE.lod)).toBeLessThan(1);
     expect(flameShare(FIRE.lod.range + 1, FIRE.lod)).toBe(0);
   });
+});
+
+it("the embers' heat is the very one it was, texel by texel (sums that come to nothing left out)", () => {
+  const size = 64;
+  const thick = new Float32Array(size * size);
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) thick[r * size + c] = Math.max(0, 1 - Math.hypot(r - 32, c - 30) / 26);
+  const prints = [1, 7, 99].map((seed) => {
+    const h = emberHeat({ size, thick } as unknown as Parameters<typeof emberHeat>[0], 48, seed);
+    const sum = createHash('sha1');
+    for (const f of [h.a, h.b, h.noise]) sum.update(Buffer.from(f.buffer));
+    return sum.digest('hex').slice(0, 16);
+  });
+  expect(prints).toEqual(['d6d4ac74086835c0', 'd5f2989433507362', 'cae05638be9f3330']);
 });

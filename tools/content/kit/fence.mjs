@@ -141,7 +141,7 @@ export function fenceMesh(seed, size, g, look, level) {
       const y = railY(k, rails) + (level === 0 ? r.jitter(0.012) : 0);
       const col = tone(wood, 20 + k);
       // Between the posts, set into their front (from the first lighter level on, without the ends hidden in them).
-      f.bx(m, -L / 2 + pw * 0.5, y - rh / 2, pd - rt, L / 2 - pw * 0.5, y + rh / 2, pd, col, level > 0 ? f.ends : []);
+      f.bx(m, -L / 2 + pw * 0.5, y - rh / 2, pd - rt, L / 2 - pw * 0.5, y + rh / 2, pd - 0.004, col, level > 0 ? f.ends : []);
     }
     return m;
   }
@@ -304,12 +304,11 @@ export function stoneWallMesh(seed, size, g, look, level) {
   // How high the wall stands at u: whole, or falling away towards +u when broken.
   const heightAt = (u) => (broken > 0 ? h * (1 - broken * clamp01((u + L * 0.12) / (L * 0.5))) : h);
   if (broken > 0) {
-    // Collision: the wall as it stands, in four steps down to its low end.
+    // Collision: the wall as it stands, in six steps down to its low end, each as high as its stones reach (one may lie half its length past the slope).
     m.boxes = f.solids;
-    for (let i = 0; i < 4; i++) {
-      const u0 = -L / 2 + (L * i) / 4;
-      const u1 = u0 + L / 4;
-      f.solid(u0, 0, -T / 2, u1, Math.max((h - g.cap) / g.courses, Math.round(heightAt((u0 + u1) / 2) * 100) / 100), T / 2);
+    for (let i = 0; i < 6; i++) {
+      const u0 = -L / 2 + (L * i) / 6;
+      f.solid(u0, 0, -T / 2, u0 + L / 6, Math.max((h - g.cap) / g.courses, Math.round(heightAt(u0 - g.stone[0] / 2) * 100) / 100), T / 2);
     }
   }
   if (level >= 2) {
@@ -494,7 +493,7 @@ export function chainlinkMesh(seed, size, g, look, level) {
         const ya = s > 0 ? Math.max(y0, u0 - c) : Math.max(y0, c - u1);
         const yb = s > 0 ? Math.min(y1, u1 - c) : Math.min(y1, c - u0);
         if (yb - ya < 0.02) continue;
-        ribbon(m, f.P(c + s * ya, ya, 0), f.P(c + s * yb, yb, 0), f.D(Math.SQRT1_2, -s * Math.SQRT1_2, 0), wd, wireC);
+        ribbon(m, f.P(c + s * ya, ya, s * 0.002), f.P(c + s * yb, yb, s * 0.002), f.D(Math.SQRT1_2, -s * Math.SQRT1_2, 0), wd, wireC);
       }
     }
   };
@@ -559,8 +558,8 @@ export function chainlinkMesh(seed, size, g, look, level) {
       const [u0, u1] = [Math.min(hinge, meet), Math.max(hinge, meet)];
       tube(u0, y0, u1, y0);
       tube(u0, y1, u1, y1);
-      tube(u0 + rt / 2, y0, u0 + rt / 2, y1);
-      tube(u1 - rt / 2, y0, u1 - rt / 2, y1);
+      tube(u0 + rt / 2, y0 + rt / 2, u0 + rt / 2, y1 - rt / 2);
+      tube(u1 - rt / 2, y0 + rt / 2, u1 - rt / 2, y1 - rt / 2);
       if (level < 2) tube(hinge - s * rt, y0 + rt, meet + s * rt, y1 - rt, rt * 0.7);
       diamond(u0 + rt, y0 + rt / 2, u1 - rt, y1 - rt / 2);
       f.solid(u0, y0 - rt / 2, -rt / 2, u1, y0 + rt / 2, rt / 2);

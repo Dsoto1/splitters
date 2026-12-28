@@ -8,7 +8,10 @@
  * table's (game/optics.ts, loaded with the match's view and by the profile's picker when it opens).
  */
 const KEY = 'tiletrigger.optics';
-const MAX = 64;
+/** Most picks this browser keeps (a guard on what storage holds: 78 are possible, sights and attachments). */
+const MAX = 256;
+/** Most picks a host or the account takes in one list (shared net/clientMessages.ts opticShape): a longer one is refused whole. */
+export const PICKS_SENT = 64;
 
 let cache: Record<string, string> | null = null;
 const listeners = new Set<(op: Readonly<Record<string, string>>) => void>();
@@ -40,8 +43,9 @@ export const myOpticFor = (weapon: string): string | undefined => load()[weapon]
 /** Pick `kind` for `weapon`, or its default (null, or the default's own kind: no entry is kept for it). */
 export function setMyOptic(weapon: string, kind: string | null, defaultKind?: string): void {
   const next = { ...load() };
-  if (!kind || kind === defaultKind) delete next[weapon];
-  else next[weapon] = kind;
+  // (The newest pick stands last: picksToSend.)
+  delete next[weapon];
+  if (kind && kind !== defaultKind) next[weapon] = kind;
   if (next[weapon] === load()[weapon]) return;
   cache = next;
   try {
@@ -76,9 +80,14 @@ export function onOpticsChange(cb: (op: Readonly<Record<string, string>>) => voi
   return () => listeners.delete(cb);
 }
 
-/** `hello`'s field: your choices, or nothing when every gun is on its default. */
+/** What of `op` a host or the account is sent: all of it, or its PICKS_SENT newest (the rest stays in this browser). */
+export function picksToSend(op: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(op).slice(-PICKS_SENT));
+}
+
+/** `hello`'s field: your choices (as many as a host takes), or nothing when every gun is on its default. */
 export function opticsHello(): { op?: Record<string, string> } {
-  const op = myOptics();
+  const op = picksToSend(load());
   return Object.keys(op).length ? { op } : {};
 }
 

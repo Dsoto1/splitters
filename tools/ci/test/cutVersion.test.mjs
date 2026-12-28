@@ -1,7 +1,7 @@
 // Cutting a version (tools/ci/cutVersion.mjs): the next number, the changelog's section, the owner's hold line.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bumpPackage, cutChangelog, nextVersion, planCut, releaseHeld, unreleasedLines } from '../cutVersion.mjs';
+import { bumpPackage, cutChangelog, cutThisWeek, nextVersion, planCut, releaseHeld, unreleasedLines } from '../cutVersion.mjs';
 
 const doc = (...lines) => `${lines.join('\n')}\n`;
 const log = doc('# Changelog', '', 'Intro.', '', '## Unreleased', '- **New:** thing.', '- **Other:** thing.', '', '## 0.10.0 (2026-11-17)', '', '- shipped');
@@ -58,6 +58,18 @@ describe('the plan', () => {
     expect(releaseHeld('a line "Release: hold" in QUEUE skips the week')).toBe(false);
     expect(releaseHeld('Release: holding pattern')).toBe(false);
     expect(releaseHeld('')).toBe(false);
+  });
+  it("a late timer doesn't cut the week's second version; a person may", () => {
+    // Cut by hand on Monday at 14:17, landed at 15:30, one change since; GitHub starts the timer at 22:06.
+    const cut = cutChangelog(log, '0.11.0', '2026-12-28').replace('## Unreleased\n', '## Unreleased\n\n- **New:** another.\n');
+    const at = (date, byTimer) => planCut({ pkg: bumpPackage(pkg, '0.11.0'), changelog: cut, queue: '', date, byTimer });
+    expect(at('2026-12-28', true)).toEqual({ skip: "this week's version is cut already: 0.11.0 (2026-12-28)" });
+    expect(at('2026-12-28', false).version).toBe('0.12.0');
+    // The next Monday's timer cuts, and so does one after a cut the timer itself made on a Tuesday.
+    expect(at('2027-01-04', true).version).toBe('0.12.0');
+    expect(cutThisWeek(cut.replace('2026-12-28', '2026-12-29'), '2027-01-04')).toBeNull();
+    // A patch for an urgent fix between weeks is no week's version.
+    expect(cutThisWeek(cut.replace('## 0.11.0 (', '## 0.11.1 ('), '2026-12-28')).toBeNull();
   });
   it("package.json keeps its formatting", () => {
     expect(bumpPackage(pkg, '1.0.0')).toBe(pkg.replace('0.10.0', '1.0.0'));

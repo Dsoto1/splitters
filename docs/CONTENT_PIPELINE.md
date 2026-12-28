@@ -760,7 +760,7 @@ look is its model).
 The types (2026-11-04): `concrete`, `stone`, `rock` (boulders, cliffs; stone class), `brick`, `plaster` (drywall),
 `wood`, `thin_wood`, `bark` (trunks, stumps, logs; class `heavy_wood`, full cover), `foliage` (bushes; class
 `foliage`, pass-through), `metal`, `sheet_metal` (thin_metal), `glass`, `dirt`, `grass`, `sand`, `gravel`, `snow`
-(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `cast_iron` (2026-12-27: the cast-iron lamp posts; class `energy`, so every round stops and none glances off, as at the posts they stand in for, with plate's mark, sparks and sound), `energy`.
+(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `cast_iron` (2026-12-27: the cast-iron lamp posts; class `energy`, so every round stops and none glances off, as at the posts they stand in for, with plate's mark, sparks and sound), `planks_as_sheet` and `planks_as_concrete` (2026-12-28: wood that stands in for a piece with another class and keeps what that did to a round, `thin_metal` or `concrete`; mark, splinters, sound and steps are `wood`'s; the hand cart and the rowing boat; a third class gets its own type the same way), `energy`.
 
 **How a hit is drawn by material** (impact effects by material, 2026-11-26; `game/impactVisuals.ts`): the hole takes its surface's look (`propHoles.ts holeLook`, by sound family: wood warm, metal small and bright, stone and brick wide, glass and ice small and frosted, soft ground dark and wide), in the level as in props and blocks (a per-hole tint on the level's one hole mesh); chips take their shape and flight from the type's `debris` (long thin splinters that spin, flat leaves that drift down slowly, chunky grit that drops, clods, thin shards for glass and ice); sparks only where `debris` lists them, a third of them (smaller, shorter) under Reduce flashing, which also leaves out the metal strike accent. Spark, chip and dust records are reused, so a burst into a wall makes no new objects.
 
@@ -1044,7 +1044,7 @@ barrels and boxes first; fences and walls, then containers, come next.
   collision, settling, footing, budgets, breaking, the palette and the inspector need nothing new. Its collision is its
   box: every variant's level 0 fills `size` to 2 mm and no level leaves it (the build and
   `tools/content/test/kitprops.test.mjs` check). A family with `bounds: "within"` only has to stay inside `size`;
-  it collides as its generator's boxes, or not at all. Variants (`PropEntity.variant`) share the size, collision, surface and
+  it collides as its generator's boxes, or not at all. **The boxes hold what is drawn**: a shot counts only on drawn faces inside them, so a wall outside its box (2 cm are enough) lets every bullet through; a round body gets nested boxes round its circle, never boxes inside it. `node tools/content/outside-boxes.mjs <type> <piece>` says what no box holds and where; `tools/content/test/outsideBoxes.test.mjs` allows 8 % (rods, wires, fittings). Variants (`PropEntity.variant`) share the size, collision, surface and
   breakable data and change only the drawn file (`kitModelFile`; client game/propVisuals.ts). MapMaker offers each
   family in its category; the prop inspector picks a variant, Randomise rolls one.
 - **Budgets:** triangles per level by kind (`budgets.triangles`), bytes per file; and against what each alias
@@ -1069,7 +1069,8 @@ barrels and boxes first; fences and walls, then containers, come next.
   opening of 12 cm that wasn't there, 15 % of the area that stops a rifle, another material). A limit is a flag, not a
   verdict: the reason goes beside the swap, and the ways round the piece, its material and its cover are looked at on
   the maps it stands on all the same. The 77 pieces replaced so far, with their flags:
-  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md).
+  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md). The 23 camp and
+  vessel pieces and the old wall banner came after them: [coordination/2026-12-28-kit-takes-over.md](coordination/2026-12-28-kit-takes-over.md).
   **The next vehicle that goes** follows the same rule: its old data (`content/vehicles/<id>.json`, its model) stays
   in the build for one release after the swap, and as long as this build has it, `mapAsSent` leaves that vehicle on a
   match's map as the host sent it. Only a vehicle this build has none of any more becomes its replacement there, as the
@@ -1325,7 +1326,7 @@ petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a grea
 `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 gold chevron, an open book on silver; Q12), `kit.sign.honours` (a faceless portrait between two bronze plaques),
 `kit.roof.vault_bay` (an 8 m bay of a barrel vault 24 m across on a steel bowstring truss, a sheet roof over its
-boards, four pendant lamp shades; variant end closes its gable), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
+boards, four pendant lamp shades; variant end closes its gable, the arched ends hold a half-round window whose bars stand in front of its glass on both faces), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
 `kit.sport.pool_lanes`. Tiles (`content/tiles/core.json`): `core.stair_spiral` (Spiral Stair: 16 treads in one full
 turn round a newel in a round stone shaft against the cell's south wall, doors north on both floors; the kit's new
 `spiral` builder in `map/catalog.ts`; no tread over another, which kept the navmesh whole), `core.hall_tall` (Tall
@@ -1505,6 +1506,50 @@ size (`k`), so a build makes each level once: the whole kit builds in about 13 s
 The catalogue packs have no flat blocks: 35 of 1,378 props (hero pieces) have a lighter level, and it is their own
 model simplified (`prepare-props.mjs` `HERO_LOD`); the rest are drawn whole. The environment's trees end on a picture
 card already rendered from the tree.
+
+#### The railway (28 December 2026, in place of the old pack's)
+
+`content/kitprops/train.json`: `tools/content/kit/train.mjs` draws the locomotive and the flat wagon, `wagons.mjs` the passenger
+car, the hopper, ore and timber wagons, two widths of track and bare rails, `stock.mjs` the container and tank wagon, the tub, log
+wagon and trolley of the narrow track, the diesel shunter, the metro car and the tram. Every piece looks towards −z with its wheels on
+y = 0 and has the old piece's size, so *Replace all* swaps them in place. `underframe`, `trucks`, `couplers` and `brakeWheel`
+(`train.mjs`) are shared: a new wagon is a body on them. A wheel with few sides needs a corner at the bottom at every level,
+or the whole level sinks when it is set on y = 0. `slab` (`stock.mjs`) lays panes, doors and stripes on an upright wall from one
+corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. MapMaker's
+**Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
+a mover's props never collide; change a piece's shape and those blocks want another look.
+
+**Layers stand further apart from far away.** The depth buffer tells two faces apart only when they are d² × 6e-7 m apart (5 mm at 95 m,
+22 mm at 190 m; docs/LOOK.md, "Depth buffer"). A pane 6 mm in front of its frame is right up close and goes black and light again from there.
+The build therefore moves the layers of every piece's middle and far level out, each off the one under it, by what the level's whole range needs
+(`layersApart` in `kit/coplanar.mjs`, on the finished level; the game's own range, by size: a large piece's middle level is drawn to 173 m), and keeps
+the piece inside its size. A generator need not do anything; `kitprops.test.mjs` measures every look. What is too thin for it, and what is left:
+docs/coordination/2026-12-28-layers-apart.md.
+
+#### Streets and yards (28 December 2026, in place of the old pack's)
+
+`content/kitprops/street.json` and `depot.json`: `tools/content/kit/roads.mjs` draws the street lights, the traffic lights, the
+street name sign, the overhead sign gantry and the power line; `depot.mjs` the square guard frames, the floodlight mast, the yard lamp, the
+pallet, the fuel and the storage tank, the steel water tower and the lorry (one `armytruck`, with a cover or a flat bed). Each has the old piece's
+size, so *Replace all* swaps them in place. Shared parts: `stack` turns a pole's rows round an upright axis, `shell` thickens a sheet, `plate`
+is a sign with a border and marks that read as lettering from a distance without being any, `prism` pushes an outline along an axis.
+**Lamps that shine:** `lit` gives a lamp's glass the share of the glow each corner has, and the family names the colour (`panes`); it
+shines at night and dusk, steadily, and lights nothing round it (`packages/client/src/content/lampPanes.ts`). **A tank's hoops are rings
+of their own round a wall that runs on behind them:** hoops as steps in the wall's outline let the sun through at each step.
+**The elevated line** (`skytrain.json`, `skytrain.mjs`): a train that rides astride its beam, so its skirts hang to y = 0 and its floor lies
+0.62 m up: on a beam (1.04 m high) it stands 42 cm above the beam's foot. Cars couple 5 m apart, beams run into each other every 8 m and lie
+on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to front, and its collision boxes are cut from the same rings, a new
+set for every 20 cm of the raked nose. Numbers and
+pictures: docs/verify/2026-12-28-streets-and-yards/.
+
+#### The station (28 December 2026, in place of the old packs')
+
+`content/kitprops/station.json`, drawn by `tools/content/kit/station.mjs`: consoles, a computer bank, a wall display, two tables that show things, a power
+unit, a chair, and what a hold keeps (chest, crate, canisters, barrel, ore skip), in the old pieces' sizes. A machine is put together on `face(origin,
+along, up)`, a flat of its own on which `strip`, `pad`, `vents`, `keys` and `display` lie by their place on it, so a leaning screen is drawn as a straight one.
+Round pieces are `rise`: rings from the foot up, each skin run 2.5 cm past every inward fold, so no sun comes through where two meet. Their
+collision boxes come from the same rings (`round`). Screens are `panes` as lamps are. A one-sided piece stands as the old one stood: `swapped`
+turns the left and the right about. Numbers and pictures: docs/verify/2026-12-28-station/.
 
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
@@ -1753,6 +1798,17 @@ selection in MapMaker), so it plays anywhere.
    piece up; add a case for what is new about it. Look at it in the game (MapMaker
    → TEST): nothing floating, upside down, flickering or blocking an opening.
 
+#### How to add a prop group
+
+`content/setpieces/groups.json` holds the prop groups MapMaker ships (docs/MAPMAKER_BLOCKS.md, section 2). One is written
+like a set piece of loose parts, but it is never placed as one: its things go on the map, in a group of its name.
+
+- Its parts are kit pieces of ours only (`kit.*`; a test asks), two or more. Its back, the side that goes to the wall, is
+  at −Z, its floor at 0; nothing of it stands in another of its things.
+- The quickest way: set it out in MapMaker, Save as prop group…, then Export… and copy the parts.
+- `node tools/content/setpieces.mjs`, then the card's picture (`pnpm content:rebuild`), and look at it in MapMaker.
+  `packages/shared/test/propGroups.test.ts` puts each one down at a wall.
+
 The map as played (hand-placed pieces and parts together) holds at most 4096 tiles and 8192 entities (4096 before map format v48) and 3 MB of JSON (2 MB before 2026-11-22),
 the schema's own caps: it is what a joining player's welcome carries and every client loads it again. The file's caps
 count what it stores (a placement is one entry, at most 1024).
@@ -1824,14 +1880,15 @@ never merged). The third hand-off holds full-size WebP copies (quality 94) in pl
 Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
 - `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
-  background: position x and y, and width, in %.
+  background: position x and y, and width, in %; `from`, where the face begins. `backdrop` is what a phone on its side shows and `phone` an upright one; in every other window one
+  rule (`STAGE` in the importer) places the painting by the face, from `grid` and `from`: no crop by hand.
 - `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
   (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
   its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one, 20 at the least; what still doesn't fit then
   (seven paintings) may take up to 180 kB at that: look at it beside the painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
   header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
-  runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
-  `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+  runs it) it only writes the two tables in `frontend/design/`: `homeArt.generated.ts` (whose painting Home stands on, in the menu's first load) and
+  `characterArt.generated.ts` (where each shows on the Characters page, which brings it along): after a change to `STAGE`, `from`, a `backdrop` or a `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
 - `held` on a look, with why, keeps its painting back: no picture of it is made and the character keeps their portrait. (Five waited like that until their
   second paintings came, without the real marks the first ones had: the owner, 2026-12-27.) To bring a new painting in, put its sha256 and crops on the list,
   take the `held` line out, and run the importer on a folder with the painting.

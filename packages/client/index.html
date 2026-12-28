@@ -297,6 +297,7 @@
                 <textarea id="perf-report-text" class="perf-report-text" readonly rows="4" aria-label="Performance report" hidden></textarea>
                 <div class="pause-row"><span>Record performance</span> <button id="perf-record" title="Records this whole match (each second's split and every hitch); stopping it downloads a file to send">Start recording</button></div>
                 <div class="pause-row"><span>Trace</span> <button id="perf-trace" title="For 10 s, marks every system's time for a Chrome DevTools Performance recording, then downloads a trace file">Capture 10 s trace</button></div>
+                <div class="pause-row"><span>Graphics passes</span> <button id="perf-compare" title="On High: while you stand still for about a minute and a half, parts of the picture go off and on in slow turns; then a file with what each costs is downloaded">Compare graphics passes</button></div>
                 <p class="hint" id="perf-record-note"></p>
               </details>
             </div>
@@ -623,6 +624,19 @@
         <div class="ed-dialog-actions">
           <button id="ed-sp-save-ok" class="primary">Save to my set pieces</button>
           <button id="ed-sp-save-cancel">Cancel</button>
+        </div>
+      </dialog>
+      <dialog id="ed-pg-save-dialog" aria-labelledby="ed-pg-save-title">
+        <h2 id="ed-pg-save-title">Save as prop group</h2>
+        <p class="ed-note">Kept in this browser (Dress → Props → My prop groups). Put down again it is ordinary props in a group, on any map.</p>
+        <label class="ed-dialog-field"><span>Name</span><input id="ed-pg-save-name" maxlength="40" /></label>
+        <div id="ed-pg-save-plan" class="ed-pg-plan"></div>
+        <button id="ed-pg-save-turn" type="button" title="Another side is its back: the one that goes to the wall">Turn it</button>
+        <p id="ed-pg-save-summary" class="ed-note"></p>
+        <p id="ed-pg-save-why" class="ed-note warn" role="alert"></p>
+        <div class="ed-dialog-actions">
+          <button id="ed-pg-save-ok" class="primary">Save to my prop groups</button>
+          <button id="ed-pg-save-cancel">Cancel</button>
         </div>
       </dialog>
       <dialog id="ed-look-dialog">

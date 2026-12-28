@@ -20,8 +20,10 @@ import { FX_MAP } from './fxMap.generated.ts';
 import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
+import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid } from './splatSurfaces.ts';
+import { cutMark, type Cut } from './splatClip.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -75,7 +77,7 @@ export interface LandOptions {
   wall?: boolean;
   /**
    * A lasting splat no one waits for (a kill's pool, which spreads in anyway): when this frame's splat time is
-   * already spent, it is built in a later frame (`update`), one or more a frame, oldest first. Never skipped.
+   * already spent, it is built in a later frame (`update`), a third of those waiting a frame or more, oldest first. Never skipped.
    */
   later?: boolean;
 }
@@ -124,12 +126,34 @@ interface Splat {
   pieces: Piece[];
   /** The last look written (so a resting splat writes nothing). */
   last: string;
+  /** How far spread its texture coordinates were written (-1: never). */
+  spreadTo: number;
   /** On fire (a burning patch), or null. */
   burn: SplatBurn | null;
 }
 
 /** How deep a splat reaches into and out of its surface (m): enough to wrap a kerb or a road's lift over the ground. */
 export const splatDepth = (size: number): number => Math.max(0.35, Math.min(2.5, size * 0.4));
+
+/** What a mark lies on, by its meshes' depth offset. */
+interface Group {
+  bias: { factor: number; units: number };
+  g: Soup;
+}
+
+/** A mark's mesh, or one part of it, its texture coordinates as built and, of a whole one, its depth offset. */
+interface Made {
+  mesh: Mesh;
+  uv: Float32Array;
+  bias?: { factor: number; units: number };
+  /** 2: it lies on surfaces of more than one depth offset, which may cover each other. */
+  layers?: number;
+}
+
+/** Triangles gathered for a mark at most. */
+const GATHER_MAX = 4000;
+/** gatherTriangles' limit for `g`, which counts what `g` holds already: what is left of the mark's own, `total` taken so far. */
+const room = (g: Soup, total: number): number => g.count + GATHER_MAX - total;
 
 /** A decal only takes triangles facing within this of its surface (a pool doesn't smear down walls). */
 const FACING = 0.3;
@@ -142,11 +166,8 @@ const hexColor = (hex: string): Color3 => Color3.FromHexString(hex);
  * to what never takes a splat is caught). */
 const RECEIVERS_MS = 2000;
 
-/** The same box (within a centimetre). */
-function sameBox(a: Box3, b: Box3): boolean {
-  for (let k = 0; k < 3; k++) if (Math.abs(a.min[k]! - b.min[k]!) > 0.01 || Math.abs(a.max[k]! - b.max[k]!) > 0.01) return false;
-  return true;
-}
+/** Over how many frames the index is made again (`markindex`). */
+const REMAKE_FRAMES = 30;
 
 /** Could this mesh ever take a splat? No for what never does (splatPlace.ts `receives` decides for each splat). */
 function mayReceive(m: AbstractMesh): boolean {
@@ -185,6 +206,18 @@ export class Splats {
     private readonly physics: () => EffectsWorld | null,
   ) {}
 
+  /** Looks for triangles only where the mark is (`?perfoff=markbox`: in a cube round it, as before). */
+  fitted = perfOn('markbox');
+
+  /** Cuts marks out itself (splatClip.ts; `?perfoff=markcut`: Babylon's CreateDecal, the same mark). */
+  ownCut = perfOn('markcut');
+
+  /** A mark is one mesh, whatever it lies on (`?perfoff=markone`: one for each depth offset under it). */
+  oneMesh = perfOn('markone');
+
+  /** A mark spread out rests, on fire too (`refresh`). */
+  rests = perfOn('markrest');
+
   /** Splats lying now (not already going). */
   get count(): number {
     let n = 0;
@@ -205,7 +238,7 @@ export class Splats {
   land(look: SplatLook, at: V3, normal: V3, size: number, o: LandOptions = {}): number {
     if (o.later && !o.optional && !this.budget.room()) {
       // A burst of kills round the camera built every pool in one frame (40-50 ms frames in a 65-player fight).
-      this.waiting.push({ look, at, normal, size, o: { ...o, later: false } });
+      this.waiting.push({ look, at: { x: at.x, y: at.y, z: at.z }, normal: { x: normal.x, y: normal.y, z: normal.z }, size, o: { ...o, later: false } });
       this.stats.waited++;
       if (this.waiting.length > SPLATS_WAITING_MAX) {
         const w = this.waiting.shift()!;
@@ -238,7 +271,7 @@ export class Splats {
     this.stats.maxMs = Math.max(this.stats.maxMs, ms);
     this.stats.pieces += pieces.length;
     const id = this.nextId++;
-    this.list.push({ id, look, color, data, at, size, born: performance.now(), pinned: !!o.pinned, outAt: null, pieces, last: '', burn: null });
+    this.list.push({ id, look, color, data, at, size, born: performance.now(), pinned: !!o.pinned, outAt: null, pieces, last: '', spreadTo: -1, burn: null });
     const now = performance.now();
     for (const i of overCap(this.list.map((s) => ({ pinned: s.pinned, going: s.outAt !== null })), SPLATS.cap)) this.list[i]!.outAt = now;
     this.refresh();
@@ -327,12 +360,16 @@ export class Splats {
     this.lastFrame = now;
     // An index past its time is made again for the next mark anyway: let go of it now, with the meshes made since (a
     // player who came and went on this screen stayed in memory until somebody was hit).
-    if (this.receiverIndex && now - this.receiversAt >= RECEIVERS_MS) {
+    // (`markindex`: made again meanwhile, a part in each frame, and then changed for the old one.)
+    if (this.steadyIndex) this.remake(now);
+    else if (this.receiverIndex && now - this.receiversAt >= RECEIVERS_MS) {
       this.receiverIndex = null;
       this.added.length = 0;
     }
-    // What earlier frames put off: at least one a frame, then while the frame's splat time lasts.
-    for (let n = 0; this.waiting.length && (n === 0 || this.budget.room()); n++) {
+    // What earlier frames put off: a third of it at least, so that nothing waits for long (six blasts at once all lie four
+    // pictures on), then while the frame's splat time lasts.
+    const least = Math.ceil(this.waiting.length / 3);
+    for (let n = 0; this.waiting.length && (n < least || this.budget.room()); n++) {
       const w = this.waiting.shift()!;
       this.land(w.look, w.at, w.normal, w.size, w.o);
     }
@@ -359,7 +396,10 @@ export class Splats {
       const st = splatState(age, life, s.pinned, out);
       const key = s.burn ? `burn${now}` : `${st.spread.toFixed(3)}|${st.wet.toFixed(2)}|${st.alpha.toFixed(2)}`;
       if (key === s.last) return true;
-      const spreadChanged = s.burn ? st.spread < 1 || !s.last.startsWith('burn') : !s.last.startsWith(`${st.spread.toFixed(3)}|`);
+      // (By what was written, not by the look: a fire changes that every picture, and each burning mark sent its texture
+      // coordinates again and had its shader's text made anew until the fire was out. `?perfoff=markrest`: as it was.)
+      const spreadChanged = this.rests ? st.spread !== s.spreadTo : s.burn ? st.spread < 1 || !s.last.startsWith('burn') : !s.last.startsWith(`${st.spread.toFixed(3)}|`);
+      s.spreadTo = st.spread;
       s.last = key;
       for (const p of s.pieces) {
         if (spreadChanged) this.spread(p, st.spread);
@@ -402,6 +442,7 @@ export class Splats {
     const data = SPLATS.looks.scorch;
     const pieces = this.build({ at, normal: { x: 0, y: 1, z: 0 }, size: 3, form: 'pool' }, 'scorch', hexColor(data.color ?? '#6a0a0a').scale(data.shade ?? 1), data, true);
     this.keep(pieces);
+    if (perfOn('gridsahead')) this.prepare();
   }
 
   /**
@@ -454,21 +495,50 @@ export class Splats {
   }
 
   /**
-   * The big meshes' triangle grids, made ahead in idle moments (one mesh a tick, a few seconds after loading, when the
-   * map's models are in), so a fight's first splat on the terrain or a merged level doesn't pay for its grid.
+   * The big meshes' triangle grids, made ahead (a millisecond at a time, from a few seconds after loading, when the
+   * map's models are in, and again from the loading screen's end, `?perfoff=gridsahead` leaves that out: much of what the
+   * map is merged into comes after the first), so a fight's first splat on the terrain or a merged level doesn't pay for
+   * its grid.
    */
   private prepare(): void {
+    const turn = ++this.preparing;
     let queue: AbstractMesh[] | null = null;
-    const step = () => {
-      if (this.scene.isDisposed) return;
-      queue ??= this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && receives(this.info(m)));
+    let making: { positions: FloatArray; steps: Generator<void, TriangleGrid, void> } | null = null;
+    const next = (): boolean => {
+      if (!queue) {
+        queue = this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && mayReceive(m) && receives(this.info(m)));
+        // The nearest to the camera first (taken from the end): where the first fight is.
+        const eye = this.scene.activeCamera?.globalPosition;
+        if (eye) {
+          const far = new Map(queue.map((m) => [m, Vector3.DistanceSquared(m.getBoundingInfo().boundingSphere.centerWorld, eye)]));
+          queue.sort((a, b) => far.get(b)! - far.get(a)!);
+        }
+      }
       const m = queue.pop();
-      if (!m) return;
+      if (!m) return false;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
-      const g = src.geometry;
+      const g = m.isDisposed() ? null : src.geometry;
       const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
       const indices = g?.getIndices();
-      if (g && positions && indices && !m.isDisposed()) this.gridOf(positions, indices);
+      if (positions && indices && !this.grids.has(positions)) making = { positions, steps: triangleGridSteps(positions, indices) };
+      return true;
+    };
+    const step = () => {
+      // (Asked again meanwhile: that one goes over them all.)
+      if (this.scene.isDisposed || turn !== this.preparing) return;
+      // About a millisecond at a time: many small ones, or a part of a big one.
+      for (const end = performance.now() + 1; ; ) {
+        // (Not at all if a mark needed it first.)
+        if (making && this.grids.has(making.positions)) making = null;
+        if (making) {
+          const s = making.steps.next();
+          if (s.done) {
+            this.grids.set(making.positions, s.value);
+            making = null;
+          }
+        } else if (!next()) return;
+        if (performance.now() >= end) break;
+      }
       setTimeout(step, 30);
     };
     setTimeout(step, 4000);
@@ -492,6 +562,7 @@ export class Splats {
   private keep(pieces: readonly Piece[]): void {
     for (const p of pieces) {
       this.unglow(p);
+      this.freed(p.mat);
       p.mesh.dispose();
       let list = this.spare.get(p.kind);
       if (!list) this.spare.set(p.kind, (list = []));
@@ -500,7 +571,7 @@ export class Splats {
     }
   }
 
-  /** The decal pieces of one placement: one per depth offset among what it lies on (usually one; a road and the ground under it two). */
+  /** The decal pieces of one placement: one (`?perfoff=markone`: one per depth offset among what it lies on). */
   private build(pl: Placement, look: SplatLook, color: Color3, data: LookData, main: boolean): Piece[] {
     const depth = splatDepth(pl.size);
     let t = performance.now();
@@ -510,35 +581,22 @@ export class Splats {
     // A pool turns any way; a drip hangs down (its runs go down the wall).
     const angle = pl.form === 'drip' ? 0 : Math.random() * Math.PI * 2;
     const size = pl.size * (pl.form === 'drip' ? 1 : 0.85 + Math.random() * 0.3);
+    const across = new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth);
     const out: Piece[] = [];
-    for (const [bias, g] of groups) {
-      if (!g.indices.length) continue;
-      const tris = g.indices.length / 3;
-      this.stats.triangles += tris;
-      this.stats.maxTriangles = Math.max(this.stats.maxTriangles, tris);
-      const source = {
-        skeleton: null,
-        morphTargetManager: null,
-        getIndices: () => g.indices,
-        getVerticesData: (kind: string) => (kind === VertexBuffer.PositionKind ? g.positions : kind === VertexBuffer.NormalKind ? g.normals : null),
-        getWorldMatrix: () => Matrix.IdentityReadOnly,
-        getScene: () => this.scene,
-      };
+    for (const { g } of groups) {
+      this.stats.triangles += g.count;
+      this.stats.maxTriangles = Math.max(this.stats.maxTriangles, g.count);
+    }
+    // All of it one mesh, whatever it lies on: a mark across a road, its kerb and the ground was a mesh for each of them.
+    // (Not without a stencil, WebGPU's case: `once`.)
+    const whole = this.ownCut && this.oneMesh && groups.length > 1 && this.scene.getEngine().isStencilEnable;
+    for (const group of whole ? [null] : groups) {
+      if (group && !group.g.count) continue;
       t = performance.now();
-      const mesh = CreateDecal(`splat_${look}`, source as unknown as Mesh, {
-        position: new Vector3(pl.at.x, pl.at.y, pl.at.z),
-        normal: new Vector3(pl.normal.x, pl.normal.y, pl.normal.z),
-        size: new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth),
-        angle,
-        cullBackFaces: true,
-      });
-      if (!mesh.getTotalIndices()) {
-        mesh.dispose();
-        continue;
-      }
-      const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
-      // Its texture coordinates change as it spreads in (only then): an updatable buffer.
-      mesh.setVerticesData(VertexBuffer.UVKind, uv.slice(), true);
+      const made = !group ? this.cutWhole(look, groups, pl, across, angle) : this.ownCut ? this.cut(look, group.g, pl, across, angle) : this.decal(look, group.g, pl, across, angle);
+      if (!made) continue;
+      const { mesh, uv } = made;
+      const bias = group ? group.bias : made.bias!;
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.metadata = { splat: true, castsNoShadow: true };
@@ -550,6 +608,7 @@ export class Splats {
       const kind = `${look}|${pl.form}${variant}|${bias.factor}|${bias.units}`;
       // (Made with Babylon's scene-wide dirty walk skipped: content/freshMaterials.ts; it is on no mesh yet.)
       const mat = this.spare.get(kind)?.pop() ?? freshMaterials(() => this.material(look, color, data, pl.form, variant, bias));
+      this.once(mat, made.layers === 2);
       mesh.material = mat;
       this.stats.materialMs += performance.now() - t;
       out.push({ mesh, mat, kind, uv, scratch: null, form: pl.form, variant, main });
@@ -557,19 +616,114 @@ export class Splats {
     return out;
   }
 
+  /** One piece's mesh, cut out here (splatClip.ts): its texture coordinates change as it spreads in, only then, so they alone are updatable. */
+  private cut(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): Made | null {
+    const c = cutMark(g, pl.at, pl.normal, size, angle);
+    return c && this.meshOf(look, c, pl);
+  }
+
+  /** All of a mark in one mesh, at the strongest depth offset of what it lies on, so that no part of it sinks under its own surface. */
+  private cutWhole(look: SplatLook, groups: readonly Group[], pl: Placement, size: Vector3, angle: number): Made | null {
+    // (The surface that lies uppermost first: `once`.)
+    const from = [...groups].sort((a, b) => a.bias.units - b.bias.units || a.bias.factor - b.bias.factor);
+    const c = cutMark(from.map((x) => x.g), pl.at, pl.normal, size, angle);
+    if (!c) return null;
+    const bias = { factor: Infinity, units: Infinity };
+    from.forEach((x, i) => {
+      if (!(c.from & (1 << i))) return;
+      bias.factor = Math.min(bias.factor, x.bias.factor);
+      bias.units = Math.min(bias.units, x.bias.units);
+    });
+    return { ...this.meshOf(look, c, pl), bias, layers: c.from & (c.from - 1) ? 2 : 1 };
+  }
+
+  /**
+   * A mark on several surfaces darkens a pixel once. The ground goes on under a road, and the part of the mark on it, pulled
+   * as far forward as the road's own, came through a second time. Each mark has a number of its own in the stencil
+   * (nothing else draws with it) and its uppermost surface first in its mesh: where that is drawn, the rest isn't.
+   */
+  private once(m: StandardMaterial, on: boolean): void {
+    m.stencil.enabled = on;
+    if (!on) return;
+    // (Never one a mark still lying has: two of one number would cut a hole into each other where they meet. No more than a
+    // hundred or so are out at once; should they all be, one is used twice.)
+    for (let i = 0; i < 255; i++) {
+      this.number = (this.number % 255) + 1;
+      if (!this.numbers.has(this.number)) break;
+    }
+    this.numbers.add(this.number);
+    m.stencil.funcRef = this.number;
+    m.stencil.func = m.stencil.backFunc = Constants.NOTEQUAL;
+  }
+
+  /** The last number given in the stencil, 1 to 255, and those of the marks (and their glows) that lie now. */
+  private number = 0;
+  private readonly numbers = new Set<number>();
+
+  /** This mark's (or glow's) number is free again. */
+  private freed(m: StandardMaterial): void {
+    if (m.stencil.enabled) this.numbers.delete(m.stencil.funcRef);
+    m.stencil.enabled = false;
+  }
+
+  private meshOf(look: SplatLook, c: Cut, pl: Placement): Made {
+    const mesh = new Mesh(`splat_${look}`, this.scene);
+    mesh.setVerticesData(VertexBuffer.PositionKind, c.positions, false);
+    mesh.setVerticesData(VertexBuffer.NormalKind, c.normals, false);
+    mesh.setVerticesData(VertexBuffer.UVKind, c.uvs.slice(), true);
+    const indices = c.count > 65535 ? new Uint32Array(c.count) : new Uint16Array(c.count);
+    for (let i = 0; i < c.count; i++) indices[i] = i;
+    mesh.setIndices(indices);
+    mesh.position.set(pl.at.x, pl.at.y, pl.at.z);
+    mesh.rotation = c.rotation;
+    mesh.computeWorldMatrix(true);
+    return { mesh, uv: c.uvs };
+  }
+
+  /** The same by Babylon's own decal. */
+  private decal(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): Made | null {
+    const [indices, positions, normals] = [g.indices, g.positions, g.normals];
+    const source = {
+      skeleton: null,
+      morphTargetManager: null,
+      getIndices: () => indices,
+      getVerticesData: (kind: string) => (kind === VertexBuffer.PositionKind ? positions : kind === VertexBuffer.NormalKind ? normals : null),
+      getWorldMatrix: () => Matrix.IdentityReadOnly,
+      getScene: () => this.scene,
+    };
+    const mesh = CreateDecal(`splat_${look}`, source as unknown as Mesh, {
+      position: new Vector3(pl.at.x, pl.at.y, pl.at.z),
+      normal: new Vector3(pl.normal.x, pl.normal.y, pl.normal.z),
+      size,
+      angle,
+      cullBackFaces: true,
+    });
+    if (!mesh.getTotalIndices()) {
+      mesh.dispose();
+      return null;
+    }
+    const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
+    mesh.setVerticesData(VertexBuffer.UVKind, uv.slice(), true);
+    return { mesh, uv };
+  }
+
+  /** (gather's own, used again from mark to mark: what it found, by depth offset, and the arrays that is in.) */
+  private readonly groups: Group[] = [];
+  private readonly soups: Soup[] = [];
   /** (gather's own: a batch's copies near the mark, and one copy's placement and its inverse.) */
   private readonly copies: number[] = [];
   private readonly placed = new Matrix();
   private readonly inverse = new Matrix();
 
   /** The drawn triangles near a placement, by their mesh's depth offset. */
-  private gather(pl: Placement, depth: number): Map<{ factor: number; units: number }, Gathered> {
-    const box = splatBox(pl.at, pl.size * 1.3, depth);
-    const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
+  private gather(pl: Placement, depth: number): readonly Group[] {
+    const box = this.fitted ? markBox(pl.at, pl.normal, pl.size, depth) : splatBox(pl.at, pl.size * 1.3, depth);
+    const groups = this.groups;
+    groups.length = 0;
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
     for (const m of this.receivers(box)) {
-      if (total >= 4000) break;
+      if (total >= GATHER_MAX) break;
       this.stats.looked++;
       if (!this.meets(m, box) || !receives(this.info(m))) continue;
       this.stats.meshes++;
@@ -581,25 +735,30 @@ export class Splats {
       if (!positions || !indices || !indices.length) continue;
       const normals = this.floatData(geometry, VertexBuffer.NormalKind);
       const mat = m.material as { zOffset?: number; zOffsetUnits?: number } | null;
-      const bias = { factor: (mat?.zOffset ?? 0) + BIAS.factor, units: (mat?.zOffsetUnits ?? 0) + BIAS.units };
-      const key = `${bias.factor}|${bias.units}`;
-      let group = byBias.get(key);
-      if (!group) byBias.set(key, (group = { bias, g: { positions: [], normals: [], indices: [] } }));
+      const factor = (mat?.zOffset ?? 0) + BIAS.factor;
+      const units = (mat?.zOffsetUnits ?? 0) + BIAS.units;
+      let group: Group | null = null;
+      for (const x of groups) if (x.bias.factor === factor && x.bias.units === units) group = x;
+      if (!group) {
+        const g = (this.soups[groups.length] ??= new Soup());
+        g.count = 0;
+        groups.push((group = { bias: { factor, units }, g }));
+      }
       const grid = this.gridOf(positions, indices);
       const meshWorld = m.getWorldMatrix();
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
       if (thin) {
         const b = this.localBounds(geometry, positions);
         for (const i of copiesNear(thin, (m as Mesh).thinInstanceCount, meshWorld.isIdentity() ? null : meshWorld.m, b.c, b.r, box, this.copies)) {
-          if (total >= 4000) break;
+          if (total >= GATHER_MAX) break;
           const world = Matrix.FromArrayToRef(thin, i * 16, this.placed).multiplyToRef(meshWorld, this.placed);
-          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), 4000 - total, facing);
+          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), room(group.g, total), facing);
         }
       } else {
-        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), 4000 - total, facing);
+        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), room(group.g, total), facing);
       }
     }
-    return new Map([...byBias.values()].map((x) => [x.bias, x.g]));
+    return groups;
   }
 
   /**
@@ -611,9 +770,15 @@ export class Splats {
    * each splat (`meets`, `receives`).
    */
   private receiverIndex: ReceiverIndex<AbstractMesh> | null = null;
+  private readonly noMovers = perfOn('markmovers');
   /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
   private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
   private receiversAt = 0;
+  /** The index being made anew: over which meshes, how far it is, and those added to the scene since it was begun. */
+  private remaking: { index: ReceiverIndex<AbstractMesh>; of: AbstractMesh[]; at: number; added: AbstractMesh[] } | null = null;
+  private readonly steadyIndex = perfOn('markindex');
+  /** Which going-over of the big meshes is the latest (`prepare`). */
+  private preparing = 0;
   private readonly added: AbstractMesh[] = [];
   private watching = false;
 
@@ -628,28 +793,57 @@ export class Splats {
       this.watching = true;
       this.scene.onNewMeshAddedObservable.add((m) => {
         if (this.receiverIndex) this.added.push(m);
+        this.remaking?.added.push(m);
       });
     }
     const now = performance.now();
-    if (!this.receiverIndex || now - this.receiversAt >= RECEIVERS_MS) {
+    if (!this.receiverIndex || (!this.steadyIndex && now - this.receiversAt >= RECEIVERS_MS)) {
       this.receiversAt = now;
       this.added.length = 0;
-      const items: { item: AbstractMesh; still: Box3 | null }[] = [];
-      for (const m of this.scene.meshes) {
-        if (!mayReceive(m)) continue;
-        const bb = m.getBoundingInfo().boundingBox;
-        const now3: Box3 = { min: [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z], max: [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z] };
-        const was = this.lastBoxes.get(m);
-        this.lastBoxes.set(m, now3);
-        // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
-        const still = m.isWorldMatrixFrozen || (was !== undefined && sameBox(was, now3));
-        items.push({ item: m, still: still ? now3 : null });
-      }
-      this.receiverIndex = new ReceiverIndex(items);
+      this.receiverIndex = new ReceiverIndex<AbstractMesh>([]);
+      for (const m of this.scene.meshes) this.index(m, this.receiverIndex);
     }
     for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverIndex.add(m);
     this.added.length = 0;
     return this.receiverIndex.near(box);
+  }
+
+  /** Put `m` into `index`, if it could ever take a mark. */
+  private index(m: AbstractMesh, index: ReceiverIndex<AbstractMesh>): void {
+    if (m.isDisposed() || !mayReceive(m) || (this.noMovers && underNoSplat(m))) return;
+    const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
+    let box = this.lastBoxes.get(m);
+    // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
+    const still = m.isWorldMatrixFrozen || (box !== undefined && Math.abs(box.min[0] - lo.x) <= 0.01 && Math.abs(box.min[1] - lo.y) <= 0.01 && Math.abs(box.min[2] - lo.z) <= 0.01 && Math.abs(box.max[0] - hi.x) <= 0.01 && Math.abs(box.max[1] - hi.y) <= 0.01 && Math.abs(box.max[2] - hi.z) <= 0.01);
+    // (Its box written over, not made anew: a map has thousands.)
+    if (!box) this.lastBoxes.set(m, (box = { min: [0, 0, 0], max: [0, 0, 0] }));
+    box.min[0] = lo.x;
+    box.min[1] = lo.y;
+    box.min[2] = lo.z;
+    box.max[0] = hi.x;
+    box.max[1] = hi.y;
+    box.max[2] = hi.z;
+    index.put(m, still ? box : null);
+  }
+
+  /**
+   * Once a frame: an index past its time is made again over the next REMAKE_FRAMES frames and then takes the old one's
+   * place, so no mark waits for it (it was made whole within the next mark: up to 15 ms of a map of 4,000 meshes).
+   * Not before the first mark.
+   */
+  private remake(now: number): void {
+    let r = this.remaking;
+    if (!r) {
+      if (!this.receiverIndex || now - this.receiversAt < RECEIVERS_MS) return;
+      this.remaking = r = { index: new ReceiverIndex<AbstractMesh>([]), of: this.scene.meshes.slice(), at: 0, added: [] };
+    }
+    for (const end = Math.min(r.of.length, r.at + Math.ceil(r.of.length / REMAKE_FRAMES)); r.at < end; r.at++) this.index(r.of[r.at]!, r.index);
+    if (r.at < r.of.length) return;
+    this.remaking = null;
+    this.receiverIndex = r.index;
+    this.receiversAt = now;
+    this.added.length = 0;
+    for (const m of r.added) this.added.push(m);
   }
 
   /**
@@ -683,7 +877,8 @@ export class Splats {
   private info(m: AbstractMesh) {
     const mat = m.material as { alpha?: number; disableLighting?: boolean; disableColorWrite?: boolean } | null;
     let outside = false;
-    for (let p: { name: string; parent: unknown } | null = m; p; p = p.parent as typeof p) if (p.name.startsWith('backdrop_')) outside = true;
+    // (A singularity's ball is gone in a few seconds, and nothing to lay a mark on.)
+    for (let p: { name: string; parent: unknown } | null = m; p; p = p.parent as typeof p) if (p.name.startsWith('backdrop_') || (this.noMovers && p.name === 'zone_singularity')) outside = true;
     for (const e of this.exclude) if (m.isDescendantOf(e)) outside = true;
     // What moves or is carried (held guns, worn gear, pickups, the first-person head's shadow ball, rounds in flight):
     // a splat stays where it landed, so it would hang in the air once the thing moved on.
@@ -852,6 +1047,7 @@ export class Splats {
       g.metadata = { splat: true, castsNoShadow: true, effect: true };
       g.alphaIndex = 1;
       const m = freshMaterials(() => this.glowMaterial(p.mat.diffuseTexture as Texture, { factor: p.mat.zOffset, units: p.mat.zOffsetUnits }));
+      this.once(m, p.mat.stencil.enabled);
       g.material = m;
       g.freezeWorldMatrix();
       p.glow = g;
@@ -865,6 +1061,7 @@ export class Splats {
 
   private unglow(p: Piece): void {
     if (!p.glow) return;
+    this.freed(p.glow.material as StandardMaterial);
     p.glow.material?.dispose();
     p.glow.dispose();
     p.glow = null;

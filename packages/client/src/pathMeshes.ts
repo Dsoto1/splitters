@@ -10,6 +10,9 @@ import type { MapStyler } from './mapMeshes.ts';
 import { endsAt, flat, layStrip, pathDepthBias, pavingRepeat, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
 import type { FloorsOverWalks } from './underFloors.ts';
+import { LIGHT_TRIANGLES_LOW, isLight, squaresOf } from './lightSquares.ts';
+import { tellCopies } from './game/sideCopies.ts';
+import { perfOn } from './game/perfSwitches.ts';
 
 /** Height of a path's surface at (x, z): on the ground wherever there is ground (a path drapes over it), the curve's own height elsewhere. */
 export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: number, z: number): number {
@@ -198,34 +201,70 @@ function noStubs({ s, gaps }: RibbonPlan, goesOn: (way: 1 | -1) => boolean): Rea
 
 /** Paths are merged per material in squares this wide (m) in the game: far squares cull as a whole. */
 export const PATH_MERGE_SQUARE = 128;
+/**
+ * A kind of path (its style and rank) of no more triangles than this on the whole map is one mesh, wherever it runs, when it
+ * lies in LIGHT_SQUARES squares or more (lightSquares.ts). Higher than a prop's: a ribbon lies flat, casts nothing, and is
+ * never written again. St. Jasper's 75 ribbons were 34 squares, 18 of them in a view, and are 14 (docs/perf/2026-12-28-stj-frames).
+ */
+export const PATH_LIGHT_TRIANGLES = 30_000;
+
+/** The most triangles a kind of path drawn whole has on this setting; 0 (`?perfoff=wholepaths`): every kind is cut by squares. */
+export function pathLightLimit(quality: string): number {
+  if (!perfOn('wholepaths')) return 0;
+  return quality === 'low' ? LIGHT_TRIANGLES_LOW : PATH_LIGHT_TRIANGLES;
+}
 
 /**
  * The game's paths merged: every path was its own mesh (and an asphalt road four, with its paint lines), a draw each
  * in the view (St. Jasper's 31 paths were about 50). Ribbons with the same material (style and rank, so their order on
- * the ground is kept) in the same PATH_MERGE_SQUARE square, by their middle, become one mesh: the same triangles and
- * material. MapMaker keeps one mesh a path (it picks and redraws them one by one).
+ * the ground is kept) in the same PATH_MERGE_SQUARE square, by their middle, become one mesh, or all of a material
+ * where they come to `limit` triangles at most (pathLightLimit): the same triangles and material. MapMaker keeps one mesh
+ * a path (it picks and redraws them one by one).
  */
-export function mergePathMeshes(meshes: readonly Mesh[]): Mesh[] {
-  const groups = new Map<string, Mesh[]>();
+export function mergePathMeshes(meshes: readonly Mesh[], limit = 0): Mesh[] {
+  const kinds = new Map<number, Mesh[]>();
   const out: Mesh[] = [];
   for (const m of meshes) {
     if (!m.material || !m.getTotalVertices()) {
       out.push(m);
       continue;
     }
-    const c = m.getBoundingInfo().boundingBox.centerWorld;
-    const key = `${m.material.uniqueId}|${Math.floor(c.x / PATH_MERGE_SQUARE)}:${Math.floor(c.z / PATH_MERGE_SQUARE)}`;
-    let list = groups.get(key);
-    if (!list) groups.set(key, (list = []));
-    list.push(m);
+    const list = kinds.get(m.material.uniqueId);
+    if (list) list.push(m);
+    else kinds.set(m.material.uniqueId, [m]);
   }
-  for (const list of groups.values()) {
+  const square = (m: Mesh): string => {
+    const c = m.getBoundingInfo().boundingBox.centerWorld;
+    return `${Math.floor(c.x / PATH_MERGE_SQUARE)}:${Math.floor(c.z / PATH_MERGE_SQUARE)}`;
+  };
+  const groups: Mesh[][] = [];
+  for (const list of kinds.values()) {
+    if (isLight(list.reduce((n, m) => n + m.getTotalIndices() / 3, 0), 0, squaresOf(list, square), limit)) {
+      groups.push(list);
+      continue;
+    }
+    const squares = new Map<string, Mesh[]>();
+    for (const m of list) {
+      const key = square(m);
+      const near = squares.get(key);
+      if (near) near.push(m);
+      else squares.set(key, [m]);
+    }
+    groups.push(...squares.values());
+  }
+  for (const list of groups) {
     const first = list[0]!;
     if (list.length < 2) {
       out.push(first);
       continue;
     }
     const mat = first.material;
+    // Where each ribbon runs, for the passes that need only what is before the sun or by the water (sideCopies.ts): all of
+    // them together reach both nearly always.
+    const boxes = Float32Array.from(list.flatMap((m) => {
+      const b = m.getBoundingInfo().boundingBox;
+      return [...b.minimumWorld.asArray(), ...b.maximumWorld.asArray()];
+    }));
     let one: Mesh | null = null;
     try {
       one = Mesh.MergeMeshes(list as Mesh[], false, true);
@@ -241,6 +280,7 @@ export function mergePathMeshes(meshes: readonly Mesh[]): Mesh[] {
     one.material = mat;
     one.isPickable = false;
     one.freezeWorldMatrix();
+    tellCopies(one, () => boxes);
     out.push(one);
   }
   return out;

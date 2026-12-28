@@ -156,7 +156,7 @@ describe('bots and planted mines in a match', () => {
     expect(p.stuck).toBe(true);
     const m = match as unknown as { plantedMines(): Planted[]; minesFor(c: Combatant, l: Planted[]): MineView[] };
     const planted = m.plantedMines();
-    expect(m.minesFor(bot, planted)[0]).toMatchObject({ id: p.id, ours: false, armed: true, shootable: true, lifts: true, reach: 1.4 });
+    expect(m.minesFor(bot, planted)[0]).toMatchObject({ id: p.id, ours: false, armed: true, shootable: true, lifts: true, reach: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius });
     expect(m.minesFor(enemy, planted)[0]!.ours).toBe(true);
     // (Proximity Mines aren't on the list: every armed one stays in every bot's hazards, as before.)
     match.destroy();
@@ -333,24 +333,18 @@ describe('bots and planted mines in a match', () => {
     return out;
   };
 
-  it('nudged by a teammate toward its own side\'s, off a way that is clear of it: after its wait it shoots it and goes on', () => {
-    const r = beside(20, 'ours');
-    expect(r.there).toBeLessThan(20);
-    expect(r.lifted).toBe(false);
-    // (Its side's keeps its 4 s: not shot at once.)
-    expect(r.poppedAt).toBeGreaterThan(4);
+  // (Until 27 December 2026 anybody set an Inverter off, and a bot waited 4 s before its own side's, then shot it.)
+  it('its own side\'s never goes off for it: it walks on past or over it, neither waiting nor shooting', () => {
+    for (const leaves of [20, 4]) {
+      const r = beside(20, 'ours', leaves);
+      expect(r.there).toBeLessThan(20);
+      expect([r.lifted, r.poppedAt]).toEqual([false, Infinity]);
+    }
   });
 
   it('an enemy\'s in the same place it shoots at once', () => {
     const r = beside(20, 'enemy');
     expect(r.poppedAt).toBeLessThan(4);
     expect(r.there).toBeLessThan(20);
-  });
-
-  it('the teammate gone before the wait is over, it walks on and leaves its side\'s where it is', () => {
-    const r = beside(20, 'ours', 4);
-    expect(r.stood).toBeGreaterThan(30);
-    expect(r.there).toBeLessThan(20);
-    expect(r.poppedAt).toBe(Infinity);
   });
 });
