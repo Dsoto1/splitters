@@ -605,7 +605,7 @@ every whole-body manifest, including ones rigged later, with nothing to add to
 their manifests. A manifest can name another set (`"clips": "<set id>"`) or opt
 out with a reason (`"clips": false, "clipsWhy": "..."`: the rig's own gait). A
 rolling body (`locomotion: roll`) has no set. The set's file
-(`characters/shooter_clips.glb`, 103 KB) is loaded once, with the first
+(`characters/shooter_clips.glb`, 146 KB) is loaded once, with the first
 character that needs it (never with the menu's code), and shared by all.
 
 **Shared sets** (`content/clip-sets/<id>.json`) take each clip from whichever
@@ -663,6 +663,46 @@ while firing, ADS strafing; over the shoulder and from the side, 2026-11-02),
 small and large bodies, creatures, animals with tails and the modular looks
 alike, and none looked wrong on the clips. A body that does gets `"clips":
 false` and its reason in `clipsWhy`.
+
+### Ladder clips
+
+A body on a ladder, or on vines, climbs it (owner, 2026-12-28; pictures and numbers: `docs/verify/2026-12-28-ladder-clips`).
+Before, it hung in the air in the jump pose. The clips are the Royal Engineers Officer's, the owner's own Meshy upload of
+29 November (Meshy, owned), in the `shooter` set for every look on it. Bodies that float or roll, creature skins and NPC
+mannequins have none and hang as before.
+
+| Clip | When | From | Kept |
+|---|---|---|---|
+| `clip_climb_start` | the first 0.6 m | Ladder_Mount_Start | its last 44 % (before that it walks round to the ladder), 12 keys a second |
+| `clip_climb_loop` | going up | Ladder_Climb_Loop | all, 12 |
+| `clip_climb_fast` | going up, sprint held | Fast_Ladder_Climb | all, 16 |
+| `clip_climb_slow` | going down, backwards | Slow_Ladder_Climb | all, 8 |
+| `clip_climb_finish` | the last 0.9 m and the step onto the floor | Ladder_Climb_Finish | 13 to 90 %, 10 |
+
+- **What is kept of a clip** is `cut` in `content/clip-sets/shooter.json` (`use`: from where to where, `fps`: keys a second). For
+  clips played by height, not by time. `clip-set.mjs --build` cuts them, also in a set already built when a download isn't at
+  hand (`node tools/content/clip-set.mjs --build <empty dir> shooter`); one cut already needs its download to be cut another way.
+- **The clip follows the height climbed** (`game/ladderClips.ts`, no Babylon): the game climbs at 3.2 m/s for everybody, five times as
+  fast as the clips. A pause holds on, turning round climbs the same steps back. One round is 1.2 m: each hand and foot goes up
+  four rungs, one after the other.
+- **Hands and feet on the rungs** (`game/ladderPose.ts`, with the guns' arm solver): a limb keeps its rung while the body goes by and
+  then goes to the next. How far each reaches comes from the body's own build and from how far out it hangs
+  (`climbReach`). The game holds a body up to 75 cm off the wall, further than most arms go, so the drawn body is up to
+  12 cm nearer, the hips up to 17, and short arms bend the back a little as well. **The body the host tests shots on doesn't
+  move.**
+- **Hits come before hands:** the middle of the drawn head stays within 12 cm of the look's hit sphere (`sim/lookHitbox.ts`), also
+  while a climber looks or fires to the side (`climbHeadIn`): the back tips away and the body goes back, and a short-armed
+  body's hands fall short of the rung instead.
+- **The gun** lies on the back. Reloading, throwing or aiming down a sight brings it up in a tenth of a second, held as on the
+  floor; a shot brings it up in the frame it is fired, so its flash and its round leave it there. It goes back 0.9 s after the
+  last use. Stepping off at the top brings it up too.
+- **Who climbs** isn't in the snapshot: the view works it out by the game's own rule (`onLadder`, with shared `ladderAt`): in the air
+  by a ladder one is on it; swimming, or from under its foot, only going up it with the face to it.
+- **Far off** (animation LOD's coarse detail) the clips play without the solver.
+- The ladder clips are put on a body the first time it climbs (`CharacterInstance.climbClips`).
+
+Tests: `ladderClips.test.ts` (which clip, which rung), `ladderHands.test.ts` (real bodies: hands, feet, head, gun, on and off at both
+ends), `ladderOn.test.ts` (drawn climbing against the game's movement), `retarget.test.mjs` (the cut).
 
 ## Holding weapons
 

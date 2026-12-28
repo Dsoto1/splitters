@@ -10,6 +10,9 @@ made only on a commit that passed CI on a check branch.
 - **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
 - Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone.
 
+- Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Characters: the info beside a name shows their whole painting next to their stats, loadout and how they play as a bot (on a phone held upright above them).
+
 ## 0.13.0 (2026-12-28)
 **In short:**
 - **A new menu.** Home is one list over a painting of your character, with Quick Match on top. Custom Match shows the chosen map large and the setup beside it, thirteen modes on a page of their own. Favourites, recent maps and the search stand right over the maps. Collection, Armory and Story are new pages in the same look, and nearly every character (226 of 231) has a painting of their own.
@@ -30,6 +33,7 @@ made only on a commit that passed CI on a check branch.
 **All changes:**
 - St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
 - Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
+- Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.
@@ -46,6 +50,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker has street and yard pieces of our own, each in three looks: Street Light and Double Street Light, two Traffic Lights, Street Name Sign, Overhead Sign Gantry, Power Line, Floodlight Mast, Yard Lamp, two Guard Frames, Pallet, Fuel Tank, Storage Tank, Steel Water Tower, Supply Truck and Flatbed Truck. The lamps' glass shines at night.
 - MapMaker: an elevated train line of our own in three looks: Skytrain Cab, Car and Tail astride the Skytrain Beam, its Pylon and the Elevated Pier. The windows shine at night.
 - MapMaker's Steam Train is one of our own now, a locomotive and flat wagons: ride a wagon, the footplate or the cab's roof. With it come 15 more railway pieces, most in three looks: five other wagons and a passenger car, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and an old tram, track in two widths and bare rails.
+- Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
 - MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
 - An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
 - The Gravity Inverter waits for an enemy: you and your team can walk over it. When an enemy steps on it, everybody within one map tile (8 x 8 m) goes up, you and your team too, on that level and the ones above and below, through walls and floors.

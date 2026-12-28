@@ -73,6 +73,8 @@ const HOVER_POSES = ['dangle', 'thrusters', 'clips'];
 export const RIG_BODY_JOINTS = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', ...['l', 'r'].flatMap((s) => ['clavicle', 'upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot', 'ball'].map((j) => `${j}_${s}`))];
 /** The clips a clip set (`clipsFrom`, tools/content/clip-set.mjs) can hold, as the game asks for them (characterAnimator.ts). */
 export const CLIP_SET_CLIPS = ['clip_walk', 'clip_run', 'clip_shoot_fwd', 'clip_shoot_run', 'clip_shoot_back'];
+/** A shared clip set's optional ladder clips (CLIP_SET_CLIMB_CLIPS in packages/shared/src/content/characterGates.ts; a test keeps them equal). */
+export const CLIP_SET_CLIMB_CLIPS = ['clip_climb_start', 'clip_climb_loop', 'clip_climb_slow', 'clip_climb_fast', 'clip_climb_finish'];
 /** The clip set looks move with unless they name another or opt out: DEFAULT_CLIP_SET in packages/shared/src/content/looks.ts (a test keeps them equal). */
 export const DEFAULT_CLIP_SET = 'shooter';
 const LEAN_JOINTS = new Set(['Spine02', 'Spine01', 'Spine', 'neck', 'Head']);
@@ -442,8 +444,10 @@ export function clipSetProblems(c, file = `${c?.id}.json`) {
   }
   const clips = c.clips && typeof c.clips === 'object' ? c.clips : {};
   for (const [as, v] of Object.entries(clips)) {
-    need(CLIP_SET_CLIPS.includes(as), `clips.${as}: not a clip set clip (${CLIP_SET_CLIPS.join(', ')})`);
+    need(CLIP_SET_CLIPS.includes(as) || CLIP_SET_CLIMB_CLIPS.includes(as), `clips.${as}: not a clip set clip (${[...CLIP_SET_CLIPS, ...CLIP_SET_CLIMB_CLIPS].join(', ')})`);
     need(v && v.from in sources && typeof v.clip === 'string' && v.clip.length > 0, `clips.${as}: { from: "<a source key>", clip: "<the download's clip name>" }`);
+    const cut = v?.cut;
+    need(cut === undefined || (Array.isArray(cut?.use) && cut.use.length === 2 && cut.use[0] >= 0 && cut.use[0] < cut.use[1] && cut.use[1] <= 1 && cut.fps > 0 && cut.fps <= 30), `clips.${as}.cut: { use: [from, to] (shares of the clip, 0 to 1), fps: keys a second, 30 at most }`);
   }
   need(['clip_walk', 'clip_run'].every((k) => clips[k]), 'clips: clip_walk and clip_run at least (the legs the set walks and runs with)');
   return out;

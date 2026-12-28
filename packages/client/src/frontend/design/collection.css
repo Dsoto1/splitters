@@ -240,6 +240,18 @@
 #menu .tt-design .c-kit li:not(:has(img)) > .c-gunbox { display: none; }
 #menu .tt-design .c-kit .c-gun { height: calc(var(--u) * 34); }
 #menu .tt-design .c-kit [data-thematic] { color: var(--d-amber); }
+/* With a painting: a window in the middle, the painting whole (never cut, never stretched, clear of a notch) under the name; where the window is wide, at the left of everything else, half way up it, and it stays while that scrolls. */
+#menu .tt-design .c-painted { --c-room: calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right))); width: min(max(720px, calc(var(--u) * 760)), var(--c-room)); max-width: none; height: max-content; margin: auto; padding-top: 0; }
+#menu .tt-design .c-painted > .d-scroll { padding: calc(var(--u) * 20) calc(var(--u) * 25) calc(var(--u) * 26); }
+#menu .tt-design .c-painted > .d-icon { background: #1a2b42; }
+#menu .tt-design .c-painted .d-name { padding-right: calc(var(--u) * 40); white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+#menu .tt-design .c-painting { display: block; width: 100%; height: auto; margin-top: calc(var(--u) * 18); object-fit: contain; }
+@media (min-width: 680px) and (min-aspect-ratio: 1/1) {
+  #menu .tt-design .c-painted { width: min(calc(var(--u) * 1500), var(--c-room)); }
+  #menu .tt-design .c-painted > .d-scroll { display: grid; grid-template-columns: minmax(0, 1fr) max(260px, calc(var(--u) * 420)); grid-template-rows: auto 1fr; column-gap: calc(var(--u) * 28); }
+  #menu .tt-design .c-painted :is(.d-name, .c-painting + div) { grid-column: 2; }
+  #menu .tt-design .c-painting { grid-area: 1 / 1 / span 2; position: sticky; top: 0; height: 100%; max-height: calc(100vh - 26px - var(--u) * 46 - env(safe-area-inset-top) - env(safe-area-inset-bottom)); margin-top: 0; }
+}
 /* ---- the window with the sections */
 #menu .tt-design #char-sections .d-chips { margin-top: calc(var(--u) * 20); }
 html.touch #menu .tt-design .c-keys { display: none; }
