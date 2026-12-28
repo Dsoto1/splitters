@@ -503,10 +503,10 @@
         "fx": "torch",
         "at": [
           0,
-          1.1,
+          1.18,
           0
         ],
-        "size": 0.75
+        "size": 0.82
       },
       "generator": {
         "kind": "standtorch"
@@ -1229,10 +1229,10 @@
         "fx": "campfire",
         "at": [
           0,
-          0.05,
+          0.14,
           0
         ],
-        "size": 0.32
+        "size": 0.38
       },
       "generator": {
         "kind": "litcampfire",

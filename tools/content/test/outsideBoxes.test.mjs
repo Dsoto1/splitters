@@ -12,6 +12,8 @@ const MOST = 0.08;
  * have a box without taking ground from people.
  */
 const OPEN = {
+  'kit.hall.bare_tree': 40, // its boughs, three metres up and higher: thin, and free of boxes as the old piece's were
+  'kit.hall.banner_hung': 65, // cloth: only its middle half metre collides, as the old piece's did
   'kit.hull.globe': 18, // a globe of light
   'kit.depot.water_tower': 16, // a ladder, two railings and crossed rods between the legs, 2 to 4 cm thick
   'kit.fence.chainlink': 40, // wire mesh
