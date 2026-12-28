@@ -170,7 +170,7 @@ describe('a straight stair', () => {
       treads.forEach((t, i) => i && expect(t.from - treads[i - 1]!.to, `${name}, tread ${i + 1}`).toBeLessThan(i === 15 && !s.long ? 1e-9 : 1.01e-3));
       expect(checkSetPieceDefinition(only(doc).def), name).toEqual([]);
       // Handrails and stringers run as they did, as steep and in the same line: only their upper ends come sooner.
-      const was = deriveBuilding(b, undefined, 1).parts;
+      const was = deriveBuilding(b, undefined, 2).parts;
       deriveBuilding(b).parts.forEach((q, i) => {
         const o = was[i]!;
         if (q.kind !== 'block' || o.kind !== 'block' || !(q.pitch || q.roll)) return;
@@ -208,7 +208,7 @@ describe('a house saved before', () => {
     const doc = today();
     const def = doc.setPieceDefs![0]!;
     const building = { ...def.building!, ...dress };
-    return { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 1).parts }] };
+    return { ...doc, setPieceDefs: [{ ...def, building, parts: deriveBuilding(building, undefined, 2).parts }] };
   };
   const open = (text: string): MapDocument => {
     const r = loadMap(text, undefined, { forEditing: true });
@@ -221,7 +221,7 @@ describe('a house saved before', () => {
     const text = serializeMap(doc);
     expect(serializeMap(open(text))).toBe(text);
     const b = only(doc);
-    const [was, now] = [deriveBuilding(b.def.building, undefined, 1), deriveBuilding(b.def.building)];
+    const [was, now] = [deriveBuilding(b.def.building, undefined, 2), deriveBuilding(b.def.building)];
     expect(checkSetPieceDefinition(b.def).length).toBeGreaterThan(3);
     // The same parts under the same numbers and addresses by either rules: only where some of them stand differs.
     expect(now.addresses).toEqual(was.addresses);
@@ -245,7 +245,7 @@ describe('a house saved before', () => {
     const steps = run(hall, stairCommand(hall, 0, 0, 0, 'straight', 'N'));
     for (const [doc, rule] of [[yard, 'corner'], [steps, 'stair']] as const) {
       const def = only(doc).def;
-      const [now, was] = [deriveBuilding(def.building), deriveBuilding(def.building, undefined, 1)];
+      const [now, was] = [deriveBuilding(def.building), deriveBuilding(def.building, undefined, 2)];
       expect(was.parts).not.toEqual(now.parts);
       expect(derivationOf({ building: def.building, parts: structuredClone(now.parts) })!.parts).toEqual(now.parts);
       expect(derivationOf({ building: def.building, parts: structuredClone(was.parts) })!.parts).toEqual(was.parts);

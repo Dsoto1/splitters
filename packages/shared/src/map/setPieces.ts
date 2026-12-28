@@ -242,6 +242,27 @@ export function setPieceFootprint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def:
   return out;
 }
 
+/**
+ * The 4 m bays a building stands in on the map, storey by storey, as "x,y,z" (bay x spans 4x to 4x + 4 m); null: no
+ * building, it holds its cells whole. Two buildings may share an 8 m cell as long as no bay is both of theirs: a room
+ * drawn half a cell off the grid lies across its cells, and couldn't be set flush against its twin (HALF-CELL-FLUSH).
+ */
+export function setPieceBays(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Partial<Pick<SetPieceDefinition, 'building'>> & Pick<SetPieceDefinition, 'footprint'>): Set<string> | null {
+  if (!def.building) return null;
+  const size = SET_PIECE_GRID.cellSize / 2;
+  const out = new Set<string>();
+  for (const s of def.building.storeys)
+    for (const key of s.bays) {
+      const [bx, by] = key.split(',').map(Number) as [number, number];
+      const [x, , z] = placePoint(p, def, [(bx - 0.5) * size, 0, (by - 0.5) * size]);
+      out.add(`${Math.floor(x / size)},${Math.floor(z / size)},${p.z + s.z}`);
+    }
+  return out.size ? out : null;
+}
+
+/** Whether two placements that claim a cell in common stand clear of each other in it: two buildings with no bay of both. */
+export const clearByBays = (a: ReadonlySet<string> | null | undefined, b: ReadonlySet<string> | null | undefined): boolean => !!a && !!b && ![...(a.size < b.size ? a : b)].some((k) => (a.size < b.size ? b : a).has(k));
+
 /** A placement's ports on the map: the cell, level and side where it meets what is built round it. */
 export function setPiecePorts(p: Pose, def: Pick<SetPieceDefinition, 'footprint' | 'ports'>): { x: number; y: number; z: number; side: Side; kind: 'door' | 'opening' }[] {
   return def.ports.map((port) => {
@@ -753,6 +774,8 @@ export interface SetPieceExpansion {
   partOf: ReadonlyMap<string, string>;
   /** Each placement's footprint (grid cells) as expanded. */
   footprints: ReadonlyMap<string, readonly [number, number, number][]>;
+  /** The bays each building among them stands in (setPieceBays). */
+  bays: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const cache = new WeakMap<MapDocument, { library: SetPieceLibrary; catalog: TileCatalog; result: SetPieceExpansion }>();
@@ -791,7 +814,8 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   const issues: ValidationIssue[] = [];
   const partOf = new Map<string, string>();
   const footprints = new Map<string, [number, number, number][]>();
-  if (doc.setPieces === undefined && doc.setPieceDefs === undefined && doc.lookDefs === undefined) return { map: doc, issues, partOf, footprints };
+  const bays = new Map<string, ReadonlySet<string>>();
+  if (doc.setPieces === undefined && doc.setPieceDefs === undefined && doc.lookDefs === undefined) return { map: doc, issues, partOf, footprints, bays };
   const pieces = piecesFor(doc, library);
   library = withMapLooks(doc, library);
   // (A map as played's basement cuts, should the document carry some: worked out again below from its set pieces.)
@@ -849,6 +873,8 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     if (odd.length) issues.push({ severity: 'warning', code: 'setpiece.option', message: `set piece ${p.id} sets ${odd.map(([k, v]) => `${k} "${v}"`).join(', ')}, which ${def.displayName} doesn't offer (it takes the first choice)`, targetId: p.id });
     const cells = setPieceFootprint(p, def);
     footprints.set(p.id, cells);
+    const stands = setPieceBays(p, def);
+    if (stands) bays.set(p.id, stands);
     if (cells.some(([x, y, z]) => Math.abs(x) > MAX_TILE_CELL || Math.abs(y) > MAX_TILE_CELL || Math.abs(z) > MAX_TILE_LEVEL)) {
       issues.push({ severity: 'error', code: 'setpiece.limit', message: `set piece ${p.id} reaches past the build limit`, targetId: p.id });
       continue;
@@ -883,16 +909,17 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     if (shaped.cuts.length) map.basementCuts = shaped.cuts;
   }
   issues.push(...structureIssues(doc, pieces));
-  return { map, issues, partOf, footprints };
+  return { map, issues, partOf, footprints, bays };
 }
 
 /**
  * Footprints that overlap: a placement's cells against tiles placed by hand and against other placements (errors, as
- * tiles overlapping tiles are). `cells`: the grid occupancy of the map's own tiles (not the parts).
+ * tiles overlapping tiles are). `cells`: the grid occupancy of the map's own tiles (not the parts). Two buildings overlap
+ * where a bay is in both, not where they only share a cell.
  */
-export function setPieceOverlapIssues(doc: MapDocument, expansion: Pick<SetPieceExpansion, 'footprints'>, cells: ReadonlyMap<string, { placement: TilePlacement }>): ValidationIssue[] {
+export function setPieceOverlapIssues(doc: MapDocument, expansion: Pick<SetPieceExpansion, 'footprints' | 'bays'>, cells: ReadonlyMap<string, { placement: TilePlacement }>): ValidationIssue[] {
   const out: ValidationIssue[] = [];
-  const claimed = new Map<string, string>();
+  const claimed = new Map<string, string[]>();
   for (const [id, fp] of expansion.footprints) {
     let reported = false;
     for (const [x, y, z] of fp) {
@@ -902,25 +929,31 @@ export function setPieceOverlapIssues(doc: MapDocument, expansion: Pick<SetPiece
         out.push({ severity: 'error', code: 'setpiece.overlap', message: `set piece ${id} and tile ${tile.placement.id} overlap at cell ${key}`, targetId: id });
         reported = true;
       }
-      const other = claimed.get(key);
-      if (other && other !== id && !reported) {
+      const there = claimed.get(key) ?? [];
+      const other = there.find((o) => o !== id && !clearByBays(expansion.bays.get(o), expansion.bays.get(id)));
+      if (other && !reported) {
         out.push({ severity: 'error', code: 'setpiece.overlap', message: `set pieces ${other} and ${id} overlap at cell ${key}`, targetId: id });
         reported = true;
       }
-      claimed.set(key, id);
+      claimed.set(key, [...there, id]);
     }
   }
   return out;
 }
 
-/** The grid cells set pieces claim, each with its placement's id. */
-export function setPieceCells(doc: MapDocument, pieces: ReadonlyMap<string, SetPieceDefinition>, ignore: ReadonlySet<string> = new Set()): Map<string, SetPiecePlacement> {
-  const out = new Map<string, SetPiecePlacement>();
+/** The grid cells set pieces claim, each with the placements that do (more than one: buildings side by side in it). */
+export function setPieceCells(doc: MapDocument, pieces: ReadonlyMap<string, SetPieceDefinition>, ignore: ReadonlySet<string> = new Set()): Map<string, SetPiecePlacement[]> {
+  const out = new Map<string, SetPiecePlacement[]>();
   for (const p of doc.setPieces ?? []) {
     if (ignore.has(p.id)) continue;
     const def = pieces.get(p.piece);
     if (!def) continue;
-    for (const [x, y, z] of setPieceFootprint(p, def)) if (!out.has(cellKey(x, y, z))) out.set(cellKey(x, y, z), p);
+    for (const [x, y, z] of setPieceFootprint(p, def)) {
+      const key = cellKey(x, y, z);
+      const there = out.get(key);
+      if (there) there.push(p);
+      else out.set(key, [p]);
+    }
   }
   return out;
 }

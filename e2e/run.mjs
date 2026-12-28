@@ -6302,7 +6302,7 @@ async function editorstructureFlow(browser) {
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await look([6, 34, -10], [6, 0, 8]);
   await tool('room');
-  // Right against it (its 8 m cells): not joined into it (the set piece's cells are its own); a bay further on, a building of its own.
+  // Right against it, in one of its 8 m cells, and a bay further on: never joined into it, a building of its own both times.
   {
     const a = await at(2, 0, 10);
     const b = await at(6, 0, 10);
@@ -6315,7 +6315,12 @@ async function editorstructureFlow(browser) {
     const card = await status();
     await page.mouse.up();
     await settle();
-    check((await rev()) === r0 && !/joins/.test(card), `a Room drawn against a copy doesn't join it (${card})`);
+    const now = await copies();
+    const kept = await def(sid);
+    check((await rev()) !== r0 && !/joins/.test(card) && now.length === 4 && now[3].piece !== sid && JSON.stringify(kept.building.storeys) === JSON.stringify(d.building.storeys), `a Room drawn against a copy doesn't join it: a building of its own beside it (${card}; ${JSON.stringify(now.map((c) => c.piece))})`);
+    await page.keyboard.press('Control+z');
+    await settle();
+    check((await copies()).length === 3, 'one undo takes it away again');
   }
   await drag([2, 0, 14], [6, 0, 14], 'Room a bay on from the first copy');
   cs = await copies();

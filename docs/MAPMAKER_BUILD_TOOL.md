@@ -310,6 +310,10 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   wall between) that have a wall or opening round them; its parapet runs round the roofed bays' outline, not where
   the storey above goes on. The footprint's levels reach the parapet's level (the set-piece check passes); the cells
   a building claims on the map are its bays' own (`setPieceFootprint`: moved half a cell, a bay is in one cell).
+  **Two buildings may share a cell, never a bay** (28 Dec 2026, HALF-CELL-FLUSH; `setPieceBays`, `clearByBays` in
+  `map/setPieces.ts`): a building half a cell off stands flush with its neighbour on every side, one wall between the two.
+  Against tiles and kit pieces a building still holds its whole cells. A map with two buildings in one cell is refused by
+  every build before map format 81 ("set pieces overlap"). Tests: `packages/shared/test/halfCellFlush.test.ts`.
 - **Roofs and stairs drawn in phase 1:** flat with a parapet, or None (the Building inspector's choice); the other
   roof kinds are stored and drawn flat until phase 2. Straight stairs (16 treads of 0.25 m, from the inside face of
   the back wall over two bays) and ladders (against the bay's first walled side, N E S W; R turns either); L, U,
@@ -328,7 +332,7 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   card and on a click: "the Gatehouse is mirrored, and no Build tool works on a mirrored building: select it and press M
   to turn it back, or Open in designer" (`mirroredWords`). **Edit in place** says the same and doesn't open, and ends
   when its copy is turned over; the bay inspector says it in place of the sides. A Room or Floor beside or on top of one
-  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its 8 m cells are free, and refused with
+  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its bays are free, and refused with
   the same words where they aren't; in the Structure Designer, where all is one structure, nothing goes up beside it.
   Roof, Plinth, style and paint work as on any building. (Until 2026-12-22 most tools blamed its footprint, "pick a free
   spot, or move the Building", and Erase found no building; a wall, window or post pointed at from outside was built
@@ -450,6 +454,12 @@ an inside wall and the outline corner). Each of those blocks is 5 cm along at le
 (2026-12-22: a door whose frame only just ran into the walls across left plain blocks of 6 mm, and the map could be
 neither drawn nor opened again; they are widened, not left out, or the frame would be drawn over the crossing wall).
 Tests in `building.test.ts`. No map format change.
+**The same from every side** (28 Dec 2026, CORNER-DOOR): only a wall cut back by another wall counted, so a door in a
+corner bay moved off the corner on the west and east sides and stood in the bay's middle on the north and south, its
+frame in the corner's post. A wall cut back by a post counts now too (`cut` in `editor/building.ts`): a door by a corner
+stands equally far from it on all four sides. Windows and Room doorways have room and stay in the middle. A building saved
+before keeps its doors where they are until its next edit (`RulesAge` 1; the older ages moved up by one). None of the
+structures on our maps or in the library has such a door. Tests: `packages/shared/test/cornerDoor.test.ts`.
 
 **Windows where an inner wall meets them** (WINDOW-ON-A-WALL, 2026-12-25). Twin windows and Twin sash windows span a bay
 corner, one window for the bay on each side; an inner wall that meets them there stands between the two, where there are

@@ -94,6 +94,14 @@ async function loadPage() {
   return { openPublishDialog, ...(await import('../src/publishedMaps.ts')) };
 }
 let site = await loadPage();
+/**
+ * The page loaded again. After a change the page before it asks for the hub's list by itself, and what the browser keeps of
+ * that answer is what the next one is given: it has to be in first (loaded sooner, it is given the list from before).
+ */
+async function nextPage(): Promise<void> {
+  await site.hubPublishedMaps();
+  site = await loadPage();
+}
 
 let dir: string;
 let store: PublishedMaps;
@@ -237,7 +245,7 @@ describe('the Publish dialog', () => {
   it('a page loaded right after it has the new version, the place chosen and the way back; undone, every page has the built-in map again', async () => {
     await publish(mine());
     // (The browser answers from the list it kept, for 30 s.)
-    site = await loadPage();
+    await nextPage();
     expect(await inPlay()).toEqual([['old_yard', 9]]);
     const d = await open(mine());
     expect([d.inPlace().checked, d.slot(), d.go.textContent]).toEqual([true, 'old_yard', 'Publish in the place of New Yard']);
@@ -247,7 +255,7 @@ describe('the Publish dialog', () => {
     d.button('Go back to the built-in version')!.click();
     await until(() => d.text().includes('Back to the built-in version.'));
     expect(await inPlay()).toEqual([]);
-    site = await loadPage();
+    await nextPage();
     expect(await inPlay()).toEqual([]);
     // Another browser.
     browserCache = new Map();
@@ -276,7 +284,7 @@ describe('the Publish dialog', () => {
     const arrived = store.list().map((e) => e.release);
     expect(arrived).toEqual(how === 'answer lost' ? [expect.objectContaining({ revision: 9, current: true })] : []);
     if (where !== 'here') {
-      site = await loadPage();
+      await nextPage();
       d = await open(mine());
       expect([d.inPlace().checked, d.slot()]).toEqual([true, 'old_yard']);
     }
