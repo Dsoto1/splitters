@@ -593,7 +593,7 @@ export function pedestalTableMesh(seed, size, g, look, level) {
   // The frame under the top.
   if (g.apron && level < 2) {
     const [inset, deep] = g.apron;
-    skin(m, [ring(t - deep, inset + 0.006), ring(t + 0.012, inset)], (p) => scale3(top(p), 0.86), { wrap: true });
+    skin(m, [ring(t - deep, inset + 0.006), ring(h - 0.01, inset)], (p) => scale3(top(p), 0.86), { wrap: true });
     sheet(m, ring(t - deep, inset + 0.006), [0, -1, 0], (p) => scale3(top(p), 0.45));
   }
   const [fx, fz, fh] = g.foot;
