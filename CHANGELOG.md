@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
 - Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
 - MapMaker: 18 hall and churchyard pieces of our own, each in three looks: a burning torch in a wall bracket and an iron fire bowl, a bench with a back, a short column, an eight-sided pillar and a pedestal, a bale of hay, a cross, a round and a broken headstone, a tall cask, a bare tree, a long banner, a trestle table, a carved chair, a rack of swords, an open coffin and a desk computer.
