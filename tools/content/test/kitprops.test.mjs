@@ -14,10 +14,10 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
-import { apart, closeLayers, depthStep, levelReach, levelStarts, onePlane, tinyAt } from '../kit/coplanar.mjs';
+import { apart, closeLayers, depthStep, levelReach, levelStarts, onePlane, tinyAt, turnedRound } from '../kit/coplanar.mjs';
 import { PROP_LOD_HYSTERESIS, propLodEdges } from '../../../packages/client/src/game/propLod.ts';
 import { detailCoords } from '../kit/glb.mjs';
-import { Mesh, quadN } from '../kit/geom.mjs';
+import { Mesh, hex, quadN } from '../kit/geom.mjs';
 import { loadSurfaces } from '../surfaces.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -355,6 +355,51 @@ describe('kit-prop generator', () => {
     expect(close).toEqual([]);
   }, 120000);
 
+  // (28 December 2026: the gym's front seen from far away was plain glass; what lies on top as drawn has to stay on top when layers move.)
+  it('no layer goes behind another when they are moved apart', async () => {
+    first ??= await build(content, families);
+    const turned = [];
+    for (const f of families) {
+      for (const v of f.variants) {
+        const drawn = first.drawn.get(`${f.id}#${v.name}`);
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
+          if (!level || drawn[level].every((x, i) => x === mesh.P[i])) return;
+          const found = turnedRound(mesh, drawn[level], depthStep(levelReach(f.lods.map((l) => l.distance), level, f.size)) * 1.25);
+          if (found.length) turned.push(`${f.id} ${v.name} level ${level}: ${found.length}, ${JSON.stringify(found[0])}`);
+        });
+      }
+    }
+    expect(turned).toEqual([]);
+  }, 120000);
+
+  it("the bars of the gym's half-round window stand in front of its glass, from outside and from inside", async () => {
+    first ??= await build(content, families);
+    const hidden = [];
+    for (const name of ['arch_end', 'arch_end_colour']) {
+      const { look } = families.find((f) => f.id === 'kit.roof.vault_bay').variants.find((v) => v.name === name);
+      const glass = [look.glass, look.glass2].filter(Boolean).map((c) => hex(c));
+      const same = (c, d) => c.every((x, k) => Math.abs(x - d[k]) < 0.004);
+      first.meshes.get(`kit.roof.vault_bay#${name}`).forEach((m, level) => {
+        // The faces of each colour that look out (−z) and in (+z): how far to that side they lie.
+        const reach = (dir, colours) => {
+          const z = [];
+          for (let t = 0; t < m.I.length; t += 3) {
+            const [a, b, c] = [0, 1, 2].map((q) => [0, 1, 2].map((k) => m.P[m.I[t + q] * 3 + k]));
+            const nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            if (nz * dir <= 1e-6 || [a, b, c].some((p) => p[2] > -3.8) || !colours.some((q) => same([0, 1, 2].map((k) => m.C[m.I[t] * 3 + k]), q))) continue;
+            z.push(a[2] * dir);
+          }
+          return z;
+        };
+        for (const dir of [-1, 1]) {
+          const [panes, bars] = [reach(dir, glass), reach(dir, [hex(look.rib)])];
+          if (!bars.length || Math.min(...bars) < Math.max(...panes) + 0.01) hidden.push(`${name} level ${level} ${dir < 0 ? 'outside' : 'inside'}: ${bars.length} bars, ${panes.length} panes`);
+        }
+      });
+    }
+    expect(hidden).toEqual([]);
+  }, 120000);
+
   it('the layers are measured as far as the game draws each level (propLod.ts)', () => {
     for (const f of families) {
       const written = f.lods.map((l) => l.distance);
@@ -368,9 +413,13 @@ describe('kit-prop generator', () => {
     const m = new Mesh();
     const flat = (x0, x1, z, colour) => quadN(m, [x0, 0, z], [x1, 0, z], [x1, 1, z], [x0, 1, z], [0, 0, 1], colour);
     flat(0, 2, 0, [0.5, 0.5, 0.5]); flat(0.2, 0.8, 0.006, [0, 0, 0]); flat(0.3, 0.7, 0.012, [0.9, 0.9, 0.9]); flat(3, 4, 0.006, [0, 0, 0]);
+    const drawn = [...m.P];
     apart(m, 0.02);
     expect([0, 4, 8, 12].map((i) => +m.P[i * 3 + 2].toFixed(4))).toEqual([0, 0.02, 0.04, 0.006]);
     expect(closeLayers(m, 0.0199)).toEqual([]);
+    expect(turnedRound(m, drawn, 0.02)).toEqual([]);
+    for (let i = 8; i < 12; i++) m.P[i * 3 + 2] = 0.01; // (The top one pushed behind the middle one.)
+    expect(turnedRound(m, drawn, 0.02).map((x) => [x.was, x.is].map((g) => Math.round(Math.abs(g) * 1000)))).toEqual([[6, 10]]);
   });
 
   // St. Jasper's chapel (owner, 2026-12-26: a middle aisle under the gallery, more detail in its glass, "keep the current exterior").

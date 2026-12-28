@@ -1322,7 +1322,7 @@ petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a grea
 `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 gold chevron, an open book on silver; Q12), `kit.sign.honours` (a faceless portrait between two bronze plaques),
 `kit.roof.vault_bay` (an 8 m bay of a barrel vault 24 m across on a steel bowstring truss, a sheet roof over its
-boards, four pendant lamp shades; variant end closes its gable), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
+boards, four pendant lamp shades; variant end closes its gable, the arched ends hold a half-round window whose bars stand in front of its glass on both faces), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
 `kit.sport.pool_lanes`. Tiles (`content/tiles/core.json`): `core.stair_spiral` (Spiral Stair: 16 treads in one full
 turn round a newel in a round stone shaft against the cell's south wall, doors north on both floors; the kit's new
 `spiral` builder in `map/catalog.ts`; no tread over another, which kept the navmesh whole), `core.hall_tall` (Tall

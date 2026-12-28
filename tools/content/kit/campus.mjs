@@ -1531,6 +1531,7 @@ export function vaultBayMesh(seed, size, g, look, level) {
   const gable = hex(look.gable ?? '#8a4a36');
   const X = w / 2;
   const Z = d / 2;
+  const end = -Z + 0.04; // The filled end's middle plane: gable, glass and mullions lie about it, all inside the piece's size.
   const s0 = g.spring ?? 0;
   const rise = Math.min(g.rise ?? h - s0 - 0.1, h - s0 - 0.06);
   const R = (X * X + rise * rise) / (2 * rise);
@@ -1566,17 +1567,17 @@ export function vaultBayMesh(seed, size, g, look, level) {
     if (step > 1) [x1, y1] = at((i + step) / n), [u1, v1] = [x1, y1 + 0.06];
     if (g.ends === 'back' && g.lunette) {
       // A lunette (the owner's gym photo: a big half-round window in the end under the vault): the segment glazed in
-      // pale glass, both faces, a hair inside the gable's plane, with mullions over it (below).
+      // pale glass, both faces, 15 mm in front of the gable's, with the mullions standing 20 mm before it on both (below).
       // Coloured glazing (`glass2`, the gym's front in the owner's photo 12): strips of two colours in turn.
       const glass = hex(look.glass2 && (i / step) % 2 ? look.glass2 : look.glass ?? '#bcd3dc');
       const [g0, h0] = at(i / n, R - 0.35);
       const [g1, h1] = at((i + step) / n, R - 0.35);
-      for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, -Z + 0.01 + dir * 0.011], [g0, Math.max(s0 + 0.35, h0), -Z + 0.01 + dir * 0.011], [g1, Math.max(s0 + 0.35, h1), -Z + 0.01 + dir * 0.011], [0, 0, dir], glass);
+      for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, end + dir * 0.02], [g0, Math.max(s0 + 0.35, h0), end + dir * 0.02], [g1, Math.max(s0 + 0.35, h1), end + dir * 0.02], [0, 0, dir], glass);
     }
     if (g.ends === 'back') {
       // The gable on −z: the segment between the arc and the springing line, both faces.
-      for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [u0, v0, -Z + 0.01 + dir * 0.005], [u1, v1, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
-      for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [-X, s0, -Z + 0.01 + dir * 0.005], [X, s0, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
+      for (const dir of [-1, 1]) triN(m, [0, s0, end + dir * 0.005], [u0, v0, end + dir * 0.005], [u1, v1, end + dir * 0.005], [0, 0, dir], gable);
+      for (const dir of [-1, 1]) triN(m, [0, s0, end + dir * 0.005], [-X, s0, end + dir * 0.005], [X, s0, end + dir * 0.005], [0, 0, dir], gable);
       if (look.fascia && level < 2) {
         // A dark metal fascia following the curve on the end's outer face (photo 12), 0.36 m deep under the roof's edge.
         const [f0, k0] = at(i / n, R - 0.3);
@@ -1585,15 +1586,16 @@ export function vaultBayMesh(seed, size, g, look, level) {
       }
     }
   }
-  if (g.ends === 'back' && g.lunette && level < 2) {
-    // The lunette's mullions and sill.
+  if (g.ends === 'back' && g.lunette) {
+    // The lunette's mullions and sill (from far away their two faces only: without them the window was one sheet of glass).
     const frame = hex(look.rib ?? '#e6e1d6');
     for (let x = -X + 1.6; x < X - 1.4; x += 1.6) {
       const top = yc + Math.sqrt(Math.max(0, R * R - x * x)) - 0.35;
       if (top - s0 < 0.6) continue;
-      box(m, [x - 0.06, s0 + 0.3, -Z + 0.0], [x + 0.06, top, -Z + 0.04], frame, []);
+      if (level < 2) box(m, [x - 0.06, s0 + 0.3, -Z], [x + 0.06, top, end + 0.04], frame, []);
+      else for (const dir of [-1, 1]) quadN(m, [x - 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, top, end + dir * 0.04], [x - 0.06, top, end + dir * 0.04], [0, 0, dir], frame);
     }
-    box(m, [-X + 0.4, s0 + 0.25, -Z], [X - 0.4, s0 + 0.37, -Z + 0.06], frame, []);
+    if (level < 2) box(m, [-X + 0.4, s0 + 0.25, -Z], [X - 0.4, s0 + 0.37, end + 0.06], frame, []);
   }
   if (level === 0) {
     // Each slab holds its whole stretch of the boards and of the sheet over them: a shot that strikes a prop's box is tested

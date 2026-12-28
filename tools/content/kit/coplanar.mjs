@@ -190,6 +190,29 @@ export function apart(m, need) {
   return m;
 }
 
+/**
+ * The layers of a mesh, closer together than `need` (m) at the positions `drawn`, that lie the other way round in it now: what was on top has gone
+ * behind (a pane over its own bars). None after `layersApart`.
+ */
+export function turnedRound(m, drawn, need) {
+  const F = flats({ ...m, P: drawn }).sort((a, b) => a.d - b.d);
+  const now = (f) => {
+    const tris = f.tris.map((t) => { const v = t.ids.map((i) => [0, 1, 2].map((k) => m.P[i * 3 + k])); return { ...t, v, w: v.map((p) => f.axes.map((k) => p[k])) }; });
+    for (const t of tris) if (area2(...t.w) < 0) t.w.reverse();
+    return { ...f, tris, d: dot(f.n, tris[0].v[0]) };
+  };
+  const out = [];
+  F.forEach((a, i) => {
+    for (let j = i + 1; j < F.length && F[j].d - a.d < need + 0.03; j++) {
+      const was = over(a, F[j], 1e-6, 0);
+      if (!was || Math.abs(was.gap) < 1e-5 || Math.abs(was.gap) > need) continue;
+      const is = over(now(a), now(F[j]), 1e-7, 0);
+      if (is && is.gap * was.gap < 0 && Math.abs(is.gap) > 1e-5) out.push({ was: was.gap, is: is.gap, area: +was.area.toFixed(4), normal: a.n.map((q) => +q.toFixed(2)) });
+    }
+  });
+  return out;
+}
+
 /** What covers less than a pixel from `d` metres away doesn't count (m²). */
 export const tinyAt = (d) => (d * 1.2e-3) ** 2;
 

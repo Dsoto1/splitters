@@ -20,7 +20,13 @@ nearest level to 60 m and its middle one to 150 m, and 15 % further while one wa
 
 **The test** (`kitprops.test.mjs`, "at the middle and the far level no two layers of any piece are closer …") looks at the finished levels of every look of every family.
 
-**What changed.** 214 of 1,270 model files with the mends below, 20 kB more in all. The two rugs are drawn in one plane at their lighter levels, each band round the next (24 and 10 triangles).
+**On top stays on top.** Moving layers never puts one behind another: of 19,273 pairs in all levels none changed its order (`turnedRound`, and the test "no layer goes behind
+another when they are moved apart"). What the step can't know is a layer that was drawn behind by mistake. The gym's half-round window (`kit.roof.vault_bay`, `arch_end` and
+`arch_end_colour`) was one: from outside its bars lay 1 mm behind the glass at every level, so up close they never showed, from far away in broken bits, and with the step not at
+all. Now they stand 2 cm in front of the glass on both faces, and the far level draws them too (108 triangles, 60 before; budget raised to that). It has its own test. The rest
+of what lies wholly behind something bigger, at any level, was read through once: boards under straps, tops under charts and cloths, the ground of a pane; all meant so.
+
+**What changed.** 214 of 1,269 model files with the mends below, 20 kB more in all. The two rugs are drawn in one plane at their lighter levels, each band round the next (24 and 10 triangles).
 
 **Not moved.**
 
