@@ -136,7 +136,7 @@ stock, compact scope, lantern, snow tint, far models on. More than one number: o
 the side. In reading order, armoured then otter: heavy stock on rifle, battle rifle, compact carbine, submachine gun and
 marksman rifle, then light stock on rifle, submachine gun and machine pistol. The butt sits at the shoulder on both; it
 ends inside the armour's shoulder plates and a little inside the otter's shirt. In first person the marksman rifle's
-stock touches the arm: up to 25 triangles on the armoured one, 17 on the otter. There the heavy stock also touches on
+stock touches the arm: up to 25 triangles on the armoured one, 17 on the otter. On the armoured one the heavy stock also touches on
 the compact carbine (7) and, while sprinting, on the battle rifle (20). The other combinations touch nothing.
 
 **Lying down and crouched** ([step3-lying-down.jpg](step3-lying-down.jpg)): each row own view lying, heavy lying, light
