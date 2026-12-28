@@ -9,6 +9,7 @@ import {
   newMapDocument,
   newTerrain,
   SET_PIECE_MATERIAL_ROLES,
+  SET_PIECE_ROLES,
   type BotHintKind,
   type BuildPart,
   type BuildingEdgeStyle,
@@ -92,6 +93,9 @@ export function smallIconKind(e: Pick<MapEntity, 'kind'>): 'spawn' | 'pickup' | 
 /** The kinds of entity a set piece is made of (setPieceFromSelection takes these). */
 export const PIECE_PART_KINDS: ReadonlySet<string> = new Set(['block', 'prop', 'door', 'ladder', 'light']);
 
+/** Whether a role's value is a material (and tint), not a facade, a door style or a kind of glass. */
+export const isMaterialRole = (role: SetPieceRole): boolean => role === 'frames' || (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role);
+
 /** The roles a piece's parts take from its look (the inspector offers an override for each). */
 export function rolesUsed(def: SetPieceDefinition): SetPieceRole[] {
   const used = new Set<SetPieceRole>();
@@ -106,9 +110,10 @@ export function rolesUsed(def: SetPieceDefinition): SetPieceRole[] {
     } else if (part.kind === 'block') {
       ref(part.material);
       ref(part.glass);
+      if (part.doorways?.length) used.add('frames');
     } else if (part.kind === 'door') ref(part.style);
   }
-  const order: readonly SetPieceRole[] = [...SET_PIECE_MATERIAL_ROLES, 'facade', 'door', 'glass'];
+  const order: readonly SetPieceRole[] = SET_PIECE_ROLES;
   return order.filter((r) => used.has(r));
 }
 

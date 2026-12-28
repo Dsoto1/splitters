@@ -115,6 +115,9 @@ export function tileSlots(map: MapDocument, tile: TilePlacement): SurfaceSlot[] 
 /** The look one slot of a drawn piece shows (a tile's surface, or a block's own material, else the theme's for that face). */
 export function lookOf(map: Themed, piece: TilePlacement | Block, slot: SurfaceSlot): ResolvedStyle {
   if ('tile' in piece) return resolveSurface(map as MapDocument, piece, slot);
+  // (A wall with no paint: only its openings' frames are trim, and it may keep those.)
+  const frames = slot === 'trim' && !piece.material && piece.frames ? coreMaterials.get(piece.frames.material) : undefined;
+  if (frames) return { material: frames, tint: piece.frames!.tint ?? null };
   const own = piece.material ? coreMaterials.get(piece.material) : undefined;
   return own ? { material: own, tint: piece.tint ?? null } : resolveSurface(map as MapDocument, undefined, slot);
 }
@@ -126,6 +129,12 @@ export const pieceIndex = (map: MapDocument): Map<string, TilePlacement | Block>
   for (const e of map.entities) if (e.kind === 'block' && !e.glass) m.set(e.id, e);
   return m;
 };
+
+const themeTrim = (map: Themed): ResolvedStyle => resolveSurface(map as MapDocument, undefined, 'trim');
+
+/** Whether a thing is a built wall with openings whose frames, as drawn, follow the theme's trim. */
+const framesFollow = (e: MapEntity, drawn: ReadonlyMap<string, ReadonlySet<SurfaceSlot>>): e is Block =>
+  e.kind === 'block' && !e.frames && !dressingOf(e.material) && !!drawn.get(e.id)?.has('trim') && blockDoorwayPieces(e).trim.some((p) => !p.surface);
 
 /** Whether one slot of a map's own tile is your paint (a roof with no paint of its own shows the floor's). */
 const tilePainted = (t: TilePlacement, slot: SurfaceSlot): boolean => !!t.surfaces?.[slot] || (slot === 'roof' && !!t.surfaces?.floor);
@@ -159,11 +168,10 @@ export interface ThemeChangeImpact {
   /** The sky and backdrop follow the theme (the map has no backdrop of its own). */
   skyFollows: boolean;
   /**
-   * The frames of openings in built walls will change, also with "Keep current look" and whatever the wall is painted:
-   * they are in the theme's trim unless the wall's finish has a dressing of its own (map/geometry.ts blockDoorwayTrim),
-   * and no block or copy can hold another.
+   * Built walls whose openings' frames will change, whatever the wall is painted: they are in the theme's trim unless its
+   * finish has a dressing of its own or the wall keeps them (`frames`; map/geometry.ts blockDoorwayTrim).
    */
-  framesFollow: boolean;
+  framesChange: number;
   /** The ids of what will change: the map's tiles and blocks, and set pieces (any of whose surfaces change). */
   changing: { pieces: string[]; setPieces: string[] };
 }
@@ -182,14 +190,13 @@ function compare(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?:
   const drawn = drawnSlots(before.map, boxes);
   const oldPieces = pieceIndex(before.map);
   const newPieces = pieceIndex(after.map);
-  const impact: ThemeChangeImpact = { from, to, surfacesChange: 0, piecesChange: 0, surfacesPainted: 0, piecesOwnLook: 0, skyFollows: !doc.backdrop, framesFollow: false, changing: { pieces: [], setPieces: [] } };
+  const impact: ThemeChangeImpact = { from, to, surfacesChange: 0, piecesChange: 0, surfacesPainted: 0, piecesOwnLook: 0, skyFollows: !doc.backdrop, framesChange: 0, changing: { pieces: [], setPieces: [] } };
   const differs = (id: string, slot: SurfaceSlot) => {
     const a = oldPieces.get(id);
     const b = newPieces.get(id);
     return !a || !b || styleKey(lookOf(before.map, a, slot)) !== styleKey(lookOf(after.map, b, slot));
   };
-  const trimOf = (map: Themed) => styleKey(resolveSurface(map as MapDocument, undefined, 'trim'));
-  impact.framesFollow = trimOf(before.map) !== trimOf(after.map) && before.map.entities.some((e) => e.kind === 'block' && !dressingOf(e.material) && !!drawn.get(e.id)?.has('trim') && blockDoorwayPieces(e).trim.some((p) => !p.surface));
+  if (styleKey(themeTrim(before.map)) !== styleKey(themeTrim(after.map))) impact.framesChange = before.map.entities.filter((e) => framesFollow(e, drawn)).length;
   // The map's own tiles and blocks: a surface each slot they draw.
   for (const t of doc.classicStructure.tiles) {
     let changed = false;
@@ -253,7 +260,7 @@ function compare(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?:
 /**
  * What changing the Structure theme to `to` would do: how many of the map's surfaces follow the theme and will change,
  * how many set pieces will change, how many surfaces you painted (they stay), how many set pieces have a look of their
- * own (they stay), and whether the sky and backdrop follow. `boxes`: the map's boxes as drawn, if already built.
+ * own (they stay), how many built walls' frames change, and whether the sky and backdrop follow. `boxes`: the map's boxes as drawn, if already built.
  */
 export function themeChangeImpact(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?: readonly WorldBox[]): ThemeChangeImpact {
   return compare(doc, library, to, boxes).impact;
@@ -276,9 +283,9 @@ const asStyle = (s: ResolvedStyle): SurfaceStyle => ({ material: s.material.id, 
  * "Keep current look": the theme changes (for new pieces and the palette), and everything built keeps today's look. A
  * set piece in the theme's style keeps that style as its own (`pack`), so also what a style gives besides materials (a
  * building's trim). The rest is written into your paint (layer 3): each surface of the map's own tiles and blocks that
- * follows the theme and would change, and each part of a set piece that does (`overrides.paint`). One command: one undo
- * step. Not kept: that a building had no trim, where the old theme has no style and the new one's gives some; and the
- * frames of openings in built walls (ThemeChangeImpact.framesFollow; the dialog says so).
+ * follows the theme and would change, and each part of a set piece that does (`overrides.paint`). The frames of openings
+ * in built walls keep the old theme's trim: on the map's own walls, and as a copy's role `frames`. One command: one undo
+ * step. Not kept: that a building had no trim, where the old theme has no style and the new one's gives some.
  *
  * `refused`: why a map with it wouldn't open again (a copy's paint past what the format takes: no building gets there).
  * `approximate`: unpainted blocks whose faces showed two theme materials (a block's top is the theme's floor, its
@@ -291,6 +298,8 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
   const approximate: string[] = [];
   let refused: string | undefined;
   const commands: EditCommand[] = [];
+  /** The trim the frames are in, where the new theme's is another (else they need nothing). */
+  const frames = styleKey(themeTrim(doc)) !== styleKey(themeTrim(newDoc)) ? asStyle(themeTrim(doc)) : null;
 
   // The map's own tiles: each slot that follows the theme and would change, pinned (the floor first: a roof follows it).
   const tilesBefore: TilePlacement[] = [];
@@ -323,12 +332,16 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
   const blocksBefore: MapEntity[] = [];
   const blocksAfter: MapEntity[] = [];
   for (const e of doc.entities) {
-    if (e.kind !== 'block' || e.glass || e.material || !drawn.has(e.id)) continue;
+    if (e.kind !== 'block' || e.glass || !drawn.has(e.id)) continue;
+    let next: Block = frames && framesFollow(e, drawn) ? { ...e, frames } : e;
     const slots = ordered(drawn.get(e.id)!);
-    if (!blockChanges(e, e, slots)) continue;
-    const pin = blockPin(e, slots);
+    if (!e.material && blockChanges(e, next, slots)) {
+      const pin = blockPin(e, slots);
+      next = { ...next, material: pin.material, tint: pin.tint ?? null };
+    }
+    if (next === e) continue;
     blocksBefore.push(e);
-    blocksAfter.push({ ...e, material: pin.material, tint: pin.tint ?? null });
+    blocksAfter.push(next);
   }
   if (blocksBefore.length) commands.push({ kind: 'updateEntities', before: blocksBefore, after: blocksAfter });
 
@@ -357,6 +370,7 @@ export function keepCurrentLookCommand(doc: MapDocument, library: SetPieceLibrar
       if (Object.keys(roles).length) next = { ...next, overrides: { ...next.overrides, roles } };
     }
     const oldParts = setPieceParts(p, def, doc.classicStructure.theme, library);
+    if (frames && oldParts.entities.some((e) => framesFollow(e, drawn))) next = { ...next, overrides: { ...next.overrides, roles: { ...next.overrides?.roles, frames } } };
     const newParts = setPieceParts(next, def, to, library);
     const newById = new Map<string, TilePlacement | MapEntity>([...newParts.tiles.map((t) => [t.id, t] as const), ...newParts.entities.map((e) => [e.id, e] as const)]);
     const paint: Record<string, SurfaceStyle | TileSurfaces> = { ...(next.overrides?.paint ?? {}) };
