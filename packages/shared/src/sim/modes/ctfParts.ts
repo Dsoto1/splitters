@@ -25,6 +25,8 @@ const P = playbookFor('core.ctf').ctf!.parts;
 /** Longest a way home is kept before it is searched again (ticks), and how far (m) its carrier may leave it before that. */
 const WAY_TICKS = TICK_RATE * 2;
 const WAY_OFF = 12;
+/** How much (m) of the way it has come by is kept, for the places behind it. */
+const TRAIL = 45;
 /** A place moves on once the one it should have is this far off (m): a guard's sooner, as it keeps beside its carrier. */
 const MOVE_ON = 5;
 const MOVE_ON_GUARD = 2;
@@ -81,7 +83,7 @@ export function ctfPartPlace(part: CtfPart, k: number): { along: number; across:
   }
 }
 
-/** The point `along` metres on from where `from` is on the way, and `across` to its side; past either end, on in a straight line for a few metres. */
+/** The point `along` metres on from where `from` is on the way, and `across` to its side; before its start, back in a straight line, past its end a few metres on. */
 export function placeOnWay(pts: readonly Vec3[], from: Vec3, along: number, across: number): { on: Vec3; at: Vec3 } | null {
   if (pts.length < 2) return null;
   // Where it is on the way: the nearest point of it.
@@ -102,7 +104,7 @@ export function placeOnWay(pts: readonly Vec3[], from: Vec3, along: number, acro
     }
     s += len;
   }
-  const want = Math.max(-6, Math.min(s + 6, s0 + along));
+  const want = Math.min(s + 6, s0 + along);
   s = 0;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1]!;
@@ -118,6 +120,31 @@ export function placeOnWay(pts: readonly Vec3[], from: Vec3, along: number, acro
     s += len;
   }
   return null;
+}
+
+/** The last TRAIL metres of `pts` up to where `at` is on it (none when it has left it). */
+function walked(pts: readonly Vec3[], at: Vec3): Vec3[] {
+  const on = placeOnWay(pts, at, 0, 0)?.on;
+  if (!on || horizontalDistance(on, at) > WAY_OFF) return [];
+  const out: Vec3[] = [];
+  let s = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    const len = horizontalDistance(a, b);
+    // The leg it is on: everything before it is behind.
+    if (len > 0 && Math.abs(horizontalDistance(a, on) + horizontalDistance(on, b) - len) < 0.05) {
+      out.push(a);
+      break;
+    }
+    out.push(a);
+  }
+  let from = out.length;
+  for (let last = on; from > 0 && s < TRAIL; from--) {
+    s += horizontalDistance(out[from - 1]!, last);
+    last = out[from - 1]!;
+  }
+  return out.slice(from);
 }
 
 export class CtfParts {
@@ -241,8 +268,10 @@ export class CtfParts {
     const on = w && placeOnWay(w.pts, f.pos, 0, 0)?.on;
     if (!w || tick - w.at >= WAY_TICKS || (tick - w.at >= WAY_TICKS / 4 && on && horizontalDistance(on, f.pos) > WAY_OFF)) {
       const pts = this.route(f.pos, to);
-      // (No route from here, in mid-air: the one it had, else straight.)
-      w = { pts: pts && pts.length > 1 ? pts : (w?.pts ?? [{ ...f.pos }, { ...to }]), at: tick };
+      const fresh = w && tick - w.at < WAY_TICKS * 2 ? w.pts : null;
+      // The stretch it has come by stays on it, for those behind. (No route from here, in mid-air: the way it had, else straight.)
+      if (pts && pts.length > 1) w = { pts: [...(fresh ? walked(fresh, f.pos) : []), ...pts], at: tick };
+      else w = { pts: fresh ?? [{ ...f.pos }, { ...to }], at: tick };
       this.ways.set(key, w);
     }
     return w.pts;
@@ -268,7 +297,7 @@ export class CtfParts {
       if (s.spot && s.part !== 'guard' && (this.turn + slot) % 3) continue;
       s.meant = p.at;
       const half = { x: (p.at.x + p.on.x) / 2, y: p.at.y, z: (p.at.z + p.on.z) / 2 };
-      s.spot = this.floor(p.at, 2.5) ?? this.floor(half, 2.5) ?? this.floor(p.on, 2.5) ?? p.on;
+      s.spot = this.floor(p.at, 2.5) ?? this.floor(half, 2.5) ?? this.floor(p.on, 2.5) ?? { ...from };
     }
   }
 

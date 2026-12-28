@@ -93,11 +93,21 @@ describe('places on the way', () => {
     expect(placeOnWay(way, { x: 90, y: 0, z: 0 }, 35, 0)!.at).toMatchObject({ x: 100, y: 2.5, z: 25 });
     expect(placeOnWay(way, { x: 40, y: 0, z: 0 }, 0, 4)!.at).toMatchObject({ x: 40, z: 4 });
   });
+  it('behind it: the way it has come by, round the corner, and not one heap for want of a way back', () => {
+    const f = new Field(32);
+    const c = f.carry('blue', 240);
+    for (let x = 240; x > 150; x -= 0.1) (c.move.pos.x = x), (f.flags[1]!.pos = { ...c.move.pos }), f.run(1);
+    const rear = f.of('red', 'rear').map((q) => f.goal(q).pos);
+    expect(rear.length).toBeGreaterThan(4);
+    expect(new Set(rear.map((p) => `${p.x.toFixed()} ${p.z.toFixed()}`)).size).toBe(rear.length);
+    for (const p of rear) expect(p.x).toBeGreaterThan(155);
+  });
   it('no guard on the carrier\'s line, and no two places of a part the same', () => {
     for (let k = 0; k < 3; k++) expect(Math.abs(ctfPartPlace('guard', k).across)).toBeGreaterThanOrEqual(3);
     for (const p of ['guard', 'van', 'flank', 'rear', 'recover'] as const) {
+      // (Every third of the recovery goes straight for the thief and has no place of its own.)
       const n = p === 'guard' ? 3 : 9;
-      expect(new Set(Array.from({ length: n }, (_, k) => JSON.stringify(ctfPartPlace(p, k)))).size, p).toBe(n);
+      expect(new Set(Array.from({ length: n }, (_, k) => JSON.stringify(ctfPartPlace(p, k)))).size, p).toBe(p === 'recover' ? 6 : n);
     }
   });
 });
@@ -238,6 +248,8 @@ describe('in a match', () => {
       let sum = 0;
       let n = 0;
       for (let i = 0; i < TICK_RATE * 20 && enemy.state === FLAG_CARRIED; i++) {
+        // (It lives: a carry shot down after three seconds shows nothing.)
+        who.health = 100;
         match.step();
         if (i < TICK_RATE * 6 || i % 30) continue;
         const ps = side().map((c) => c.move.pos);
