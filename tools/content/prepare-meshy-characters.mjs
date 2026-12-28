@@ -56,7 +56,7 @@ import { findLandmarks, landmarkPicture } from './landmarks.mjs';
 import { addPlugs, plugGeometry } from './plugs.mjs';
 import { fbxToDocument } from './fbx.mjs';
 import { fitHands } from './hands.mjs';
-import { bindRigid, bodySkin, fingerSkin, fixBodySkin, moveJoints } from './skinfix.mjs';
+import { bindRigid, bodySkin, cutCovered, evenNear, fingerSkin, fixBodySkin, moveJoints } from './skinfix.mjs';
 import { keepArmsToArms } from './armweights.mjs';
 import { seatLegs } from './legseat.mjs';
 import { SIDE_DEPTH, capTears, cleanSkin, tearStretched } from './skinclean.mjs';
@@ -457,6 +457,18 @@ function pose(skel, verts, ual, c) {
     J = J.slice();
     const done = bindRigid({ count, at: (v) => [at[v * 3], at[v * 3 + 1], at[v * 3 + 2]], J, W, rigOf: skel.rig ?? names.map((n) => JOINT_MAP[n]), regions: c.skin.rigid });
     for (const r of done) console.log(`  skin: ${r.bound} vertices bound whole to ${r.joint} (fixes.skin.rigid), ${r.eased} round them eased toward it`);
+  }
+  // Layers of cloth lying on each other made to move together (`fixes.skin.near`, skinfix.mjs), in the same pose.
+  if (c.skin?.near) {
+    const at = new Float32Array(count * 3);
+    for (let v = 0; v < count; v++) at.set(restAt(v), v * 3);
+    W = Float32Array.from(W);
+    J = J.slice();
+    const place = (v) => [at[v * 3], at[v * 3 + 1], at[v * 3 + 2]];
+    const done = evenNear({ count, at: place, J, W, regions: c.skin.near });
+    const all = verts.indices.length;
+    verts = { ...verts, indices: cutCovered({ count, at: place, indices: verts.indices, regions: c.skin.near }) };
+    console.log(`  skin: ${done.join(' + ')} vertices evened with those near them (fixes.skin.near), ${(all - verts.indices.length) / 3} triangles under another layer cut`);
   }
   // Re-pose: walk the joints parents first, turning the listed bones to the rig's directions.
   const index = new Map(names.map((n, i) => [n, i]));

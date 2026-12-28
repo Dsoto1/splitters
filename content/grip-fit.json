@@ -426,10 +426,10 @@
    }
   },
   "meshy_annieoakley": {
-   "hash": "d191c9ef1fccb830",
+   "hash": "23c2e62e8f807b34",
    "arms": {
     "skin": "#683618",
-    "cloth": "#744532",
+    "cloth": "#744431",
     "trim": "#0d1a36"
    },
    "grip": {
@@ -457,12 +457,12 @@
     },
     "pistol": {
      "pick": "none",
-     "eR": 4.882,
+     "eR": 4.881,
      "eL": 4.472,
      "flags": [],
      "outlier": true,
-     "auto": 7.565,
-     "none": 7.565
+     "auto": 7.564,
+     "none": 7.564
     }
    }
   },
@@ -2659,9 +2659,9 @@
    }
   },
   "meshy_cleopatra": {
-   "hash": "aa3b4823d463b5be",
+   "hash": "480636f077e7a693",
    "arms": {
-    "skin": "#a77654",
+    "skin": "#a77752",
     "cloth": "#ad7c2e",
     "trim": "#2a0b45"
    },

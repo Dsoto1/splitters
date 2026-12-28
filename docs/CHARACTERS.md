@@ -2105,6 +2105,18 @@ pose. So only a build from the download applies it; `rehand-built.mjs` keeps wha
   `except` the legs, arms, hips and lower spine, with `smooth` over the spine, hips and head. The head sphere is then
   the face (0.30 m, was 0.55 m round the whole fish) and the fish is body; no stretched edges standing, aiming or running.
 
+Two layers of cloth lying on each other (a cape over a dress) are made to move as one with `near` (`evenNear` and
+`cutCovered` in skinfix.mjs; 2026-12-28, Cleopatra's), in the same pose and with the same boxes as `rigid`. The
+download's rig weighted each layer by itself, so the dress's back came through the cape whenever she ran or crouched;
+`smooth` can't mend that, since it evens along the surface and the two layers share no edge there.
+- `near`: `[{ box, reach, cover }]` (1–4 regions). Every vertex in the box takes the mean weights of all those within
+  `reach` (0.01–0.1 of the height, 0.04 unless set) of it, nearer ones counting more and a distance front to back only a
+  quarter, so layers behind one another bend together; the box's edge eases back to the vertex's own weights. `cover`
+  (0–0.2 of the height, off unless set) then cuts the faces of the inner layer that face back and have the outer one that
+  close behind them, but for a rim: nothing is left to come through where both fold behind a bent knee. What faces front
+  (the cape's lining, the dress's inside between the legs) stays. A build from the download only, as `rigid`.
+  Cleopatra: her back from the ankles to the waist, `reach 0.06`, `cover 0.12` (860 of the download's triangles cut).
+
 `rehand-built.mjs` applies `fixes.skin` to a built file (`ONLY=<ids>`); `SIDES=r` (or `l`) refits only that hand,
 the other kept as built (a refit from the built file measures a hand a little differently from the download, so a
 fix for one hand needn't move the other: Zombie Soldier A).

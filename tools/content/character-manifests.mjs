@@ -307,12 +307,21 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
     // This look's own skin weights (tools/content/skinfix.mjs; docs/CHARACTERS.md, "A look's own skin weights").
     const k = x.skin;
     const FINGER = ['tips', 'knuckle', 'joints', 'lanes', 'fingers'];
-    need(typeof k === 'object' && k !== null && Object.keys(k).every((q) => [...FINGER, 'hops', 'clamp', 'smooth', 'wrist', 'rigid', 'hinge', 'l', 'r'].includes(q)), `fixes.skin: { ${FINGER.join(', ')}, hops, clamp, smooth, wrist, rigid, hinge; or l / r for one hand's fingers }`);
+    need(typeof k === 'object' && k !== null && Object.keys(k).every((q) => [...FINGER, 'hops', 'clamp', 'smooth', 'wrist', 'rigid', 'near', 'hinge', 'l', 'r'].includes(q)), `fixes.skin: { ${FINGER.join(', ')}, hops, clamp, smooth, wrist, rigid, near, hinge; or l / r for one hand's fingers }`);
     // A mechanical look's limbs skinned rigid, each plate on one bone (skinfix.mjs `hingeLimbs`; owner 2026-11-28, Botboy's shins).
     need(k?.hinge === undefined || (Array.isArray(k.hinge) && k.hinge.length > 0 && new Set(k.hinge).size === k.hinge.length && k.hinge.every((l) => l === 'legs' || l === 'arms')), "fixes.skin.hinge: ['legs'] or ['legs', 'arms'] (a mechanical look's limbs skinned rigid: each vertex on one bone, cut at the knee, ankle, toes and elbow; no blend across them)");
+    const box = (b) => Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number' && Math.abs(v) <= 1.5) && b[0] < b[3] && b[1] < b[4] && b[2] < b[5];
+    if (k?.near !== undefined) {
+      // Layers of cloth lying on each other made to move together, in the download's own pose (skinfix.mjs `evenNear`).
+      const ok = Array.isArray(k.near) && k.near.length >= 1 && k.near.length <= 4 && k.near.every((r) =>
+        r && typeof r === 'object' && Object.keys(r).every((q) => ['box', 'reach', 'cover'].includes(q)) &&
+        (box(r.box) || (Array.isArray(r.box) && r.box.length >= 1 && r.box.length <= 8 && r.box.every(box))) &&
+        (r.reach === undefined || (typeof r.reach === 'number' && r.reach >= 0.01 && r.reach <= 0.1)) &&
+        (r.cover === undefined || (typeof r.cover === 'number' && r.cover > 0 && r.cover <= 0.2)));
+      need(ok, "fixes.skin.near: [{ box: [x0, y0, z0, x1, y1, z1] or a list of up to 8 (shares of the download's height in its own pose, as in rigid); reach: 0.01–0.1 (a share of the height); cover: 0–0.2 (the layer hidden by one behind it this close is cut) }] (1–4 regions)");
+    }
     if (k?.rigid !== undefined) {
       // Hard parts bound whole to one joint in the download's own pose (skinfix.mjs `bindRigid`).
-      const box = (b) => Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number' && Math.abs(v) <= 1.5) && b[0] < b[3] && b[1] < b[4] && b[2] < b[5];
       const regex = (s) => {
         try {
           return typeof s === 'string' && !!new RegExp(s);
