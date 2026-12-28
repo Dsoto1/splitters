@@ -1,75 +1,94 @@
-# The central brick walk: the plan
+# The central brick walk (step 117)
 
-28 December 2026, St. Jasper's helper session (lane A), for lane A's lead. The owner's wish of 28 December (GPT's MASTER.md, "Central brick walk"). **Nothing is built or placed yet.** On top of steps 94 to 103 (02427bf4d); it would become steps 104 and following.
+The owner's wish of 28 December 2026: class stones along the walk and on the lawns, each its own, with benches, mulch and trees. Placed with MapMaker's steps on `wip/stj-walk-20261228` ([the list](../../map-briefs/st_johns/steps-117-brick-walk.json)). The plan that went before it is in this file's history (70dbda469).
 
-**In short:**
+- **Eight beds in pairs along the walk**, from the avenue to the cairn: a low mulched bed 6.4 × 2.2 m with a pale stone edge, two stone benches, a class stone between them, four low bushes behind.
+- **Two more on the lawns**, before the chapel (1958) and on the south lawn (1962), where the plain star stones stood.
+- **Six new trees**, maples and oaks, in the gaps between the beds and at the west end. No tree went.
 
-- **Eight beds, four on each side, in pairs facing each other.** Each is a low mulched bed 6.4 × 2.2 m with a pale stone edge, two stone benches toward the walk, a class stone between them and four low bushes behind.
-- **Six new mature trees.** With the three that stand there today, every gap between the beds has a tree on each side, but for the mouth of the brick path to the south. Six crowded trees far from the walk go for them.
-- **Ten class stones, each its own:** outline, stone, year, six names. Eight in the beds, two in the places of the plain star stones.
-- **It fits without raising a limit:** 1,499 of 1,500 props, 120 of 120 kinds.
+![the walk on High, before and now](walk-high.jpg)
 
-![The plan](plan.jpg)
+(Before, after step 116, on the left; now, with step 118, on the right. From the top: from the gate, from the cairn, the middle to the west and to the east, from the avenue, from the chapel side, from above west and east. The same on Low: [walk-low.jpg](walk-low.jpg).)
 
-## Where, and what stays free
+![two beds from near, the two on the lawns: High and Low](near.jpg)
 
-| | x | Which side |
+## The ten stones
+
+![ten stones at 3 m, High](stones-high.jpg)
+![the same on Low](stones-low.jpg)
+![at 11 and 25 m, High](stones-far-high.jpg)
+
+- Years and first names are those of the honor roll (step 102); the other 50 names are made up and stand nowhere else on the map.
+- **At least 6 cm of plain stone lies round every inscription** (measured, 6.0 to 9.0 cm), and nothing is written across a crack or an edge.
+- **Read from 3 m, sharp on High and Low.** From about 6 m the thin strokes of the names break up and change a little with every step, as thin lines do; the years stay readable to 11 m. From 9 m a stone draws simpler letters, from 45 m plain bars.
+- **The letters are shapes, not a picture,** as on the honor roll. A painted text would need a picture of its own for each of the ten stones and a second material on the piece, so a second draw; as shapes a stone with its letters stays one draw and sharp from near. The price: a stone has up to about 1,100 triangles near, 130 from 9 m and 106 from 45 m, and a bed's file is 95 to 122 kB.
+
+## What one can hide behind
+
+| | Height over the lawn |
+|---|---|
+| Edge of the bed | 0.1 m |
+| Benches | 0.45 to 0.5 m |
+| Bushes | about 0.5 m, no cover against shots |
+| The stone: plinth 1.3 m wide, body 1.1 m, top 0.7 m | up to 1.2 m |
+
+Whoever crouches behind a bed shows above 0.45 m from the far side, but for behind the stone. So each bed gives one player cover from one side, and none from the walk's ends.
+
+## Where they stand
+
+| Class | x, z | Side |
 |---|---|---|
-| Beds | -25, -6.5, 10, 26 | north |
-| Beds | -27, -6.5, 9.5, 26 | south |
-| New trees 1, 3, 4, 6 | 18, 1.8, -15.5, -50.5 | north: maple, maple, oak, maple |
-| New trees 2, 5 | 19.5, -41.5 | south: oak, oak |
+| 1921 | -22.1, 2.3 | north |
+| 1926 | -26.8, -10.0 | south |
+| 1931 | -6.6, 2.6 | north |
+| 1935 | -6.3, -9.5 | south |
+| 1940 | 10.9, 2.6 | north |
+| 1944 | 10.0, -9.1 | south |
+| 1949 | 27.2, 2.6 | north |
+| 1953 | 24.9, -9.3 | south |
+| 1958 | -13.9, 31.4 | lawn before the chapel, facing the paths |
+| 1962 | -33.5, -31.1 | south lawn, facing the brick path |
 
-- **Two metres clear on both sides of the brick** for its whole length (yellow in the plan). Beds begin there; the trees' trunks stand 3 m and more from the brick.
-- **All crossings stay as wide as they are:** the cobbled paths at x -44 and x 35, the brick path at x -14, the trodden way, the dirt way to the south-west at x -50. The nearest bed is 3 m from one. North of the walk the beds keep 1.2 m from the cobbled path that runs beside it.
-- **The pickup at (15.6, -10.3)** keeps 2 m on every side.
-- **East of x 30 nothing changes:** the cairn and its hill, the loop round it, DeVarne's south wall with its chain posts, the gate. The nearest bed is 12 m from the hill's edge.
-- **Lines of sight:** the walk itself stays open from the avenue to the gate, 9 m wide. The crowns begin above head height, so one sees under them. The beds are cover to crouch behind (benches 0.45 m, stones 0.9 to 1.2 m); this is new on the green.
-- **West of x -57 and the 10 m between the gate and the road** stay as they are: there the avenue, the dirt way and turning cars need the room.
+- All crossings are as wide as before, and the pickup at (15.6, -10.3) keeps more than 2 m free.
+- The beds north of the walk lie between two paths of different height, so the lawn rises up to 9 cm across them. Each bed has a level of its own, so that no grass stands over its mulch (`scripts/lawn-under.mts`).
 
-![The walk today, Low](before-low.jpg)
+## Different from the plan
 
-## The class stones
+1. **The two lawn stones have beds and benches too.** Single stones would have needed one more kind of prop, and the map has all 120. `kit.monument.class_stone` stays in MapMaker for other maps.
+2. **No crowded trees went** (lane A's lead); the map has 2.8 % more leaves.
 
-![Ten outlines, a sketch](stones-sketch.jpg)
+## Checked
 
-- The years and each stone's first name are the ones on the honor roll of step 102. The other 50 names are new and made up; none of them is on the map, among the characters or among the bots' names.
-- From the avenue eastward the classes get younger: 1921 and 1926 first, 1949 and 1953 last. 1958 stands on the lawn before the chapel (-14.6, 31.6), 1962 on the one to the south (-32.5, -31).
-- The letters are real shapes, as on the honor roll. There 3 cm letters are read from about 2 m; here the names are 4.5 cm tall and the year 9 cm, for reading from 3 m.
-- The black stone of 1940 keeps the star of the old marker.
-- No motto, no crest, no unit.
-
-## How it fits the limits
-
-The map has 9 props left. A bed with two benches and a stone, placed as single props, would take four each. So they are one piece:
-
-| Kind | What | On the map |
-|---|---|---|
-| `kit.monument.class_stone`, in place of `kit.monument.marker` | the stone alone, ten looks | 2, on the lawns |
-| `kit.monument.class_bed`, new | the same stones in their bed with two benches, ten looks | 8 |
-| `kit.seat.bench` for the five `prop.hp_bench` | frees one kind | 5 |
-
-| | Now | With the plan | Limit |
+| | Before (after step 116) | Now | Limit |
 |---|---|---|---|
-| Props | 1,491 | 1,499 | 1,500 |
+| Props | 1,492 | 1,500 | 1,500 |
 | Kinds of prop | 120 | 120 | 120 |
-| Blocks, paths, lights | 2,983, 61, 225 | the same | 3,000, 64, 256 |
+| Plants | 1,285 | 1,327 | 4,000 |
+| Map check, notes | 2 | the same 2 | |
+| Starts free, three body sizes | 41 of 41 | 41 of 41 | |
+| Places one can get into and not out of | 0 | 0 | |
+| Bots' ways from every start and flag | 2,093 | 2,093 | |
 
-- **Draws:** each bed is one mesh with one material, all letters and mulch in it, and a plain far copy. I expect at most one draw per bed in view. I count from the 41 starts and from six places on the walk, before and after.
-- **Leaves:** the six new trees bring about 3,300 m² at middle distance. Six of the crowded trees from [the list of 27 December](../2026-12-27-plants/README.md) (numbers 6 to 11, none from a step the owner approved by picture) take away 3,600 m². So the map as a whole doesn't grow. The views along the walk do get more leaves; I name that number.
+**Draws from six places on the walk** (one look each, before is step 116):
 
-## Differences from the lead's outline
+| | High, draws | High, triangles | Low, draws | Low, triangles |
+|---|---|---|---|---|
+| From the road into the gate | 395 → 395 | 2.04 → 2.04 million | 253 → 253 | 1.44 → 1.44 million |
+| Inside the gate | 385 → 385 | 1.88 → 1.89 | 226 → 226 | 1.39 → 1.39 |
+| The middle, looking west | 306 → 319 | 1.57 → 1.60 | 194 → 199 | 1.13 → 1.16 |
+| The middle, looking east | 394 → 403 | 2.14 → 2.16 | 232 → 234 | 1.25 → 1.29 |
+| From the avenue | 435 → 440 | 2.21 → 2.22 | 238 → 241 | 1.43 → 1.44 |
+| From the chapel side | 389 → 393 | 2.32 → 2.32 | 229 → 233 | 1.46 → 1.50 |
 
-1. The benches and the stone are one piece instead of two kinds of piece side by side. Otherwise there is room for five beds and four stones only.
-2. The class stone is there as a piece of its own too, so a map maker can put one on any lawn.
+**Draws from the 41 starts, twelve ways round each, the whole list** (before step 104 against after step 117; High counted twice, Low once):
 
-## For the lead to decide
+| | Draws, mean | Dearest view | Dearest start | Triangles, mean |
+|---|---|---|---|---|
+| High | 356 → 358 (+0.6 %) | 667 → 650 | 439 → 442 | 1.61 → 1.64 million (+1.8 %) |
+| Low | 182 → 185 (+1.4 %) | 340 → 337 | 198 → 201 | 0.93 → 0.93 million (+0.7 %) |
 
-1. Eight beds in pairs, or fewer? Without the pair at x 26 (the one nearest the hill) three props stay free.
-2. May the six crowded trees go? Without that the map gets 2.8 % more leaves.
-3. Which branch for the pieces and the steps: this one, or a new one from 02427bf4d so that 94 to 103 can land alone?
+Step 118 came after the count; it takes one block away.
 
 ## Not tried
 
-- The pieces themselves, draws, bots' ways, matches, a phone: after the answer.
-- High pictures of today's walk are being taken.
+A match, a phone.

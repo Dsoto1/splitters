@@ -92,4 +92,4 @@ The count after step 117 is on the walk's page.
 
 ## Not tried
 
-A match, a phone, and High pictures of steps 107 to 116 (the entrance's and the walk's are taken at the end).
+A match, a phone, and High pictures of the indoor steps. The entrance and the walk are pictured on High on their own pages.
