@@ -427,6 +427,8 @@ with the Tiles layer and in the map's picture, and play, Test and the menu's map
   What stands over the roof line, fills a corner or lies on the ground (a boardwalk) stays with the level.
 - A wall behind a facade **drawn from models** (`MODEL_FACADES`: brick, storefront, plaster, hull, glass, neon) stays
   solid for now; the validator's warning names the facade. Its piece's other walls break.
+- Only the sides of tiles break. A set piece or structure whose walls are blocks or models can be ticked too, and then
+  nothing breaks: the validator says so (`breakwall.none`).
 - Walls with a facade stand after all the others in the list of sections, so the others keep the numbers a page and a
   host of an older build know them by; past the 64 the ones with a facade are left out first.
 - Host-authoritative, like every breakable: a wall's section is a scenario body after the window panes

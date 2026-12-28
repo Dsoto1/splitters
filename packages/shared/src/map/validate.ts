@@ -34,7 +34,7 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceLibrary } from './setPieces.ts';
+import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceExpansion, type SetPieceLibrary } from './setPieces.ts';
 import { buildingStyles } from '../editor/mapLooks.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
@@ -467,6 +467,7 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
     const placement = i.targetId ? ex.partOf.get(i.targetId) : undefined;
     issues.push(placement ? { ...i, targetId: placement } : i);
   }
+  issues.push(...idleBreakWallIssues(map, ex, piecesFor(map, library), catalog));
   return issues;
 }
 
@@ -700,6 +701,21 @@ export function breakWallIssues(map: MapDocument, catalog: TileCatalog = coreCat
     out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${sourceId}: its breakable walls behind the facade "${FACADE_LABELS[facade]}" stay solid. These facades can't break yet: ${solid}. The others break with their wall`, targetId: sourceId });
   }
   return out;
+}
+
+/** Set pieces and structures marked breakable without a wall that can break: only the sides of tiles do, not walls built of blocks or models. */
+function idleBreakWallIssues(map: MapDocument, ex: SetPieceExpansion, pieces: ReturnType<typeof piecesFor>, catalog: TileCatalog): ValidationIssue[] {
+  const marked = (map.setPieces ?? []).filter((p) => p.breakWalls && ex.footprints.has(p.id));
+  if (!marked.length) return [];
+  const { cells } = buildOccupancy(ex.map, catalog);
+  const { bySide, sections, held, over } = breakWallEdges(ex.map, cells);
+  // (Past the map's most, whose walls were left out isn't known here: breakwall.budget says it.)
+  if (over) return [];
+  const tiles = [...[...bySide.keys()].map((side) => cells.get(side.slice(0, side.lastIndexOf(':')))?.placement.id), ...sections.map((s) => s.sourceId), ...held.map((h) => h.sourceId)];
+  const has = new Set(tiles.map((id) => id && ex.partOf.get(id)));
+  return marked
+    .filter((p) => !has.has(p.id))
+    .map((p) => ({ severity: 'warning', code: 'breakwall.none', message: `set piece ${p.id} (${pieces.get(p.piece)?.displayName ?? p.piece}) is marked breakable, but it has no wall that can break: walls of rooms and halls do, walls built of blocks or models don't`, targetId: p.id }));
 }
 
 /** Glass options that do nothing: glass on a side with no window, glass on a block that isn't plain solid. */

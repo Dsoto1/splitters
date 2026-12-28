@@ -10,6 +10,7 @@ import {
   buildMapGeometry as solidBoxes,
   initPhysics,
   loadMap,
+  validateMap,
   wallSectionIndex,
   wallSections,
   type Facade,
@@ -159,6 +160,14 @@ describe('breakable walls behind a front', () => {
     }
     expect(breakWallIssues(fronted('brick'))[0]!.message).toContain('"City brick"');
     for (const facade of BOXED) expect(breakWallIssues(fronted(facade)), facade).toEqual([]);
+  });
+
+  it('a set piece without a wall that can break says so, once, and only when marked', () => {
+    const map = makeMap([], [[0, 0, 0]]);
+    const at = (id: string, piece: string, x: number, marked = true) => ({ id, piece, x, y: 0, z: 0, rotation: 0 as const, mirror: false, ...(marked ? { breakWalls: {} } : {}) });
+    map.setPieces = [at('annex', 'setpiece.gable_annex', 0), at('porch', 'setpiece.entrance_porch', 8), at('plain', 'setpiece.gable_annex', 16, false), at('class', 'setpiece.classroom_bay', 24)];
+    const said = validateMap(map).filter((i) => i.code.startsWith('breakwall'));
+    expect(said.map((i) => [i.code, i.severity, i.targetId])).toEqual([['breakwall.none', 'warning', 'annex'], ['breakwall.none', 'warning', 'porch']]);
   });
 
   it("the owner's case: a classroom's wall in fieldstone", () => {
