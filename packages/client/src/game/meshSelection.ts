@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { isParked } from '../content/parked.ts';
+import type { OneWall } from './oneWall.ts';
 
 /**
  * Active-mesh candidates (docs/PERF_96.md, "Performance round 2"). Babylon walks every mesh in the scene twice a
@@ -12,7 +13,8 @@ import { isParked } from '../content/parked.ts';
  * straight off the node), less the frozen ones no camera draws (layer mask 0: the shadow proxies). Both walks then
  * skip the rest; what they do with each candidate is unchanged. With `skipParked` (`?perfoff=parkedsel` turns it off), the
  * parked instance sources too (content/parked.ts): a static model's merged meshes and levels, only ever drawn through
- * their instances, which activate them themselves.
+ * their instances, which activate them themselves. `walls` (oneWall.ts; `?perfoff=bodywalls`): each camera leaves out the bodies
+ * that one wall of the level hides from it, too.
  */
 
 /** Babylon 9 keeps a node's own and its parents' enabled state here (Node.isEnabled reads the same two). */
@@ -20,10 +22,10 @@ interface NodeFlags {
   _nodeDataStorage?: { _isEnabled: boolean; _isParentEnabled: boolean };
 }
 
-export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull): () => void {
+export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull, walls: () => OneWall | null = () => null): () => void {
   const list: AbstractMesh[] = [];
   const view = { data: list, length: 0 };
-  // Per camera (bodies): the frame's candidates less the skinned meshes of bodies out of that camera's view.
+  // Per camera (bodies): the frame's candidates less the skinned meshes of bodies out of that camera's view, or behind a wall.
   const owners: (BodyEntry | undefined)[] = [];
   const kept: AbstractMesh[] = [];
   const keptView = { data: kept, length: 0 };
@@ -61,7 +63,10 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
     if (!bodies || !picking || !bodies.bodies.size) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     const planes = scene.frustumPlanes;
     bodies.left = 0;
-    if (!planes?.length || !bodies.test(planes)) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    const level = walls();
+    const camera = scene.activeCamera;
+    const hiding = level?.ready && camera && level.look(camera, scene.getTransformMatrix().m) ? level : undefined;
+    if (!planes?.length || !bodies.test(planes, hiding)) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     let k = 0;
     for (let i = 0; i < view.length; i++) {
       if (owners[i]?.out) {
@@ -236,38 +241,49 @@ interface BodyEntry {
   up: number;
   down: number;
   out: boolean;
+  /** This frame: a camera drew it; a wall hid it from one that would have. */
+  seen: boolean;
+  walled: boolean;
 }
 
 /** The bodies that may be left out this frame (filled by the view before the frame is drawn, cleared each frame). */
 export class BodyCull {
   readonly bodies = new Map<object, BodyEntry>();
+  /** The bodies of the frame before that the level's walls hid from every camera they stood before (their poses may wait: view.ts). */
+  readonly behind = new Set<object>();
   private pool: BodyEntry[] = [];
   private used = 0;
   /** Skinned meshes left out by the last camera (for the perf tools). */
   left = 0;
   clear(): void {
+    this.behind.clear();
+    for (const [root, b] of this.bodies) if (b.walled && !b.seen) this.behind.add(root);
     this.bodies.clear();
     this.used = 0;
   }
   /** A body whose root (the node its meshes hang under) stands at x, y, z (its feet). */
   place(root: object, x: number, y: number, z: number, e: BodyExtents): void {
     const b = bodyBox(e);
-    const entry = (this.pool[this.used++] ??= { x: 0, y: 0, z: 0, half: 0, up: 0, down: 0, out: false });
+    const entry = (this.pool[this.used++] ??= { x: 0, y: 0, z: 0, half: 0, up: 0, down: 0, out: false, seen: false, walled: false });
     entry.x = x;
     entry.y = y;
     entry.z = z;
     entry.half = b.half;
     entry.up = b.up;
     entry.down = b.down;
-    entry.out = false;
+    entry.out = entry.seen = entry.walled = false;
     this.bodies.set(root, entry);
   }
-  /** Marks each body in or out of a camera's frustum; how many are out. */
-  test(planes: readonly PlaneLike[]): number {
+  /** Marks each body in or out of a camera's frustum, out too if one wall hides it (`walls`); how many are out. */
+  test(planes: readonly PlaneLike[], walls?: OneWall): number {
     let out = 0;
-    for (const b of this.bodies.values()) {
-      b.out = !boxInFrustum(planes, b.x - b.half, b.y - b.down, b.z - b.half, b.x + b.half, b.y + b.up, b.z + b.half);
+    for (const [root, b] of this.bodies) {
+      const before = boxInFrustum(planes, b.x - b.half, b.y - b.down, b.z - b.half, b.x + b.half, b.y + b.up, b.z + b.half);
+      const walled = before && !!walls?.hides(root, b);
+      b.out = !before || walled;
+      if (walled) b.walled = true;
       if (b.out) out++;
+      else b.seen = true;
     }
     return out;
   }

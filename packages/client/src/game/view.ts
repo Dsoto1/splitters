@@ -248,7 +248,7 @@ import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { handMarksAhead } from './handProbe.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -261,6 +261,7 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
+import { OneWall } from './oneWall.ts';
 import { sameFields } from './sameFields.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
@@ -607,6 +608,8 @@ interface Avatar {
   heldAction?: OneShot;
   /** Its bind pose's size, for the box a camera leaves it out by (meshSelection.ts BodyCull), measured once loaded. */
   cullExt?: BodyExtents;
+  /** A wall of the level hid it from every view the picture before (BodyCull.behind): posed less often. */
+  behind?: boolean;
   /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
   shadowSelf?: boolean;
   /** Its hit shapes drawn over it (the Show hitboxes dev setting). */
@@ -1481,6 +1484,8 @@ export class GameView {
   private crowd = false;
   /** The bodies each camera may leave out this frame (meshSelection.ts BodyCull; `?perfoff=bodycull`: none). */
   private bodyCull: BodyCull | undefined;
+  /** The level's walls, any of which may hide a body from a camera (oneWall.ts; `?perfoff=bodywalls`). */
+  private walls: OneWall | null = null;
   /** The most remote players and NPCs seen at once this match (the body pool's size: bodyPool.ts). */
   private mostPoses = 0;
   /** updateAvatars calls so far: the animation LOD's frame count (animLod.ts). */
@@ -1615,7 +1620,7 @@ export class GameView {
     if (perfOn('meshsel')) {
       // (And each camera leaves out the bodies outside its own view: BodyCull.)
       if (perfOn('bodycull')) this.bodyCull = new BodyCull();
-      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull);
+      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull, () => this.walls);
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
@@ -2344,6 +2349,7 @@ export class GameView {
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
     styler.build(doc, boxes, 'map', breakableApart(walls));
+    this.walls = this.bodyCull && perfOn('bodywalls') ? new OneWall(styler.wallFaces()) : null;
     this.breakWalls?.dispose();
     this.breakWalls = null;
     if (walls.length) {
@@ -5658,7 +5664,11 @@ export class GameView {
           const share = governedShare(seatViews ? seatsShare(seatViews, p.x, p.z) : screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
-          const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
+          const open = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
+          // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once.
+          const behind = !!this.bodyCull?.behind.has(a.root);
+          const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
+          a.behind = behind;
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           stepped = step.frames > 1;
           if (run && perfProbe.on) perfProbe.n[COUNT.animated]!++;
@@ -8737,6 +8747,8 @@ export class GameView {
 
   render(): void {
     const now = performance.now();
+    // The level's walls, gathered over the first pictures after a load (about 2 ms each).
+    if (this.walls && !this.walls.ready) this.walls.gather(2);
     const split = this.seats.length > 1;
     // Split screen: each seat's own things in its own view only, and its character in the others' (viewSeats.ts).
     if (split) this.maskSeats();
