@@ -35,8 +35,8 @@ const PICKED = new Color4(0.24, 0.88, 0.54, 1);
 const DRAWN = new Color4(1, 0.82, 0.3, 1);
 const REFUSED = new Color4(1, 0.42, 0.32, 1);
 
-/** A room as the map has it now, or why there is none there. */
-type Read = { room: AnyRoom; space: DressSpace } | { why: string };
+/** A room as the map has it now (`space`: worked out when it is first asked for), or why there is none there. */
+type Read = { room: AnyRoom; readonly space: DressSpace } | { why: string };
 
 /**
  * Dress room (docs/MAPMAKER_BLOCKS.md section 5, landing 7; the commands: shared editor/dressRooms.ts): its card, the same for a tile's
@@ -136,15 +136,26 @@ export class DressTool {
     return this.once(`at:${at.x}:${at.y}:${at.z}`, () => {
       const room = anyRoomAt(app.doc, at, { view: app.viewDoc, geometry: app.mapBoxes(), library: app.placeLib });
       if (!room) return { why: 'there is no floor there' };
-      return 'error' in room ? { why: room.error } : { room, space: this.spaceOf(room) };
+      return 'error' in room ? { why: room.error } : this.found(room);
     });
+  }
+
+  private found(room: AnyRoom): Read {
+    let space: DressSpace | undefined;
+    const read = () => (space ??= this.spaceOf(room));
+    return {
+      room,
+      get space() {
+        return read();
+      },
+    };
   }
 
   private roomIn(rect: DressRect, y: number): Read {
     const { app } = this;
     return this.once(`in:${rect.x0}:${rect.z0}:${rect.x1}:${rect.z1}:${y}`, () => {
       const room = drawnRoom(app.viewDoc, rect, y, app.mapBoxes());
-      return 'error' in room ? { why: room.error } : { room, space: this.spaceOf(room) };
+      return 'error' in room ? { why: room.error } : this.found(room);
     });
   }
 
@@ -285,14 +296,15 @@ export class DressTool {
 
   /** The outline on the floor: the drag (red where it is no room), else the room picked. */
   redraw(): void {
+    let [shape, y, color]: [readonly DressRect[], number, Color4] = [[], 0, PICKED];
     const rect = this.active ? this.rect() : null;
-    const r = !this.active ? null : rect ? this.roomIn(rect, this.drag!.y) : this.drag ? null : this.read();
-    const picked = !rect && this.picked && 'rect' in this.picked ? this.picked : null;
-    const rects = r && 'space' in r ? r.space.rects : rect ? [rect] : r && picked ? [picked.rect] : [];
-    const y = r && 'space' in r ? r.space.y : (this.drag?.y ?? picked?.y ?? 0);
-    const color = r && 'why' in r ? REFUSED : rect ? DRAWN : PICKED;
-    // (While it is drawn, the rectangle itself; once picked, the floor as it was read.)
-    const shape = rect ? [rect] : rects;
+    if (rect) [shape, y, color] = [[rect], this.drag!.y, 'why' in this.roomIn(rect, this.drag!.y) ? REFUSED : DRAWN];
+    else if (this.active && !this.drag) {
+      // (Once picked, the floor as it was read; refused, the rectangle as it was drawn.)
+      const r = this.read();
+      if (r && 'room' in r) [shape, y] = [r.space.rects, r.space.y];
+      else if (this.picked && 'rect' in this.picked) [shape, y, color] = [[this.picked.rect], this.picked.y, REFUSED];
+    }
     const key = shape.length ? JSON.stringify([shape, y, color.r]) : '';
     if (key === this.drawnKey) return;
     this.drawnKey = key;
