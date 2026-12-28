@@ -128,8 +128,6 @@
  * (environment/environmentVisuals.ts).
  * `frontshadows`: the fronts of a map's buildings (window frames, cornices) cast into the shadow map anew in every picture, instead
  * of with the level (cityVisuals.ts).
- * What lies about (docs/perf/2026-12-28-lying-about) adds `pickuplod`: a pickup far off drawn at its model's full detail, as one
- * beside you, instead of as its lighter model (pickupBatch.ts).
  * What lies about, and windows (docs/perf/2026-12-28-lying-about) add `pickuplod`: a pickup far off drawn at its model's full detail, as
  * one beside you, instead of as its lighter model (pickupBatch.ts); `pickupview`: every pickup on the map drawn in every view, whichever way it
  * looks, and in its side passes; and `barshadows`: a map's sash bars drawn into every shadow map in
