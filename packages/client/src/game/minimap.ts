@@ -1,4 +1,5 @@
 import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
+import { plateInk } from './teamInk.ts';
 import { drawTeamSymbol } from './teamSymbols.ts';
 import { clearOf, spreadApart } from './sharedMap.ts';
 import { buriedTiles, drawBuriedPassages, drawTerrainPlan, fillBox } from '../frontend/mapPlan.ts';
@@ -65,10 +66,11 @@ function arrowPath(g: CanvasRenderingContext2D, w: number, tip: number, foot: nu
   g.stroke();
 }
 
-/** An objective on a whole map: a square in the colour set, its sign in the HUD's dark. */
-function markSquare(g: CanvasRenderingContext2D, x: number, y: number, label: string, text: number): void {
+/** An objective on a whole map: a square in its colour, its sign in the ink that reads on it (teamInk.ts). */
+function markSquare(g: CanvasRenderingContext2D, x: number, y: number, label: string, text: number, color: string): void {
+  g.fillStyle = color;
   g.fillRect(x - 9, y - 9, 18, 18);
-  g.fillStyle = '#0b0f1a';
+  g.fillStyle = plateInk(color);
   g.font = `bold ${text}px sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -185,7 +187,7 @@ export class Minimap {
       const [bx, by] = at(b.x, b.z);
       g.fillStyle = b.color;
       if (b.label !== undefined) {
-        markSquare(g, bx, by, b.label, 11);
+        markSquare(g, bx, by, b.label, 11, b.color);
         continue;
       }
       if (b.sym !== undefined && b.sym >= 0 && !b.ring) {
@@ -250,8 +252,7 @@ export class Minimap {
     // (A mark under an arrow, as the flag someone carries: beside it.)
     marks.forEach((b, i) => {
       const m = clearOf({ x: squares[i]![0] / k, y: squares[i]![1] / k }, placed, SHARED.gap);
-      g.fillStyle = b.color;
-      markSquare(g, Math.max(11, Math.min(w - 11, m.x)), Math.max(11, Math.min(h - 11, m.y)), b.label ?? '', 12);
+      markSquare(g, Math.max(11, Math.min(w - 11, m.x)), Math.max(11, Math.min(h - 11, m.y)), b.label ?? '', 12, b.color);
     });
     arrows.forEach((a, i) => {
       const x = Math.max(16, Math.min(w - 16, placed[i]!.x));
@@ -425,7 +426,7 @@ export class Minimap {
       }
       g.fillStyle = b.color;
       g.fillRect(r + sx - 7, r + sy - 7, 14, 14);
-      g.fillStyle = '#0b0f1a';
+      g.fillStyle = plateInk(b.color);
       g.font = 'bold 9px sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
