@@ -18444,7 +18444,7 @@ async function weaponsetsFlow(browser) {
   const lives = [await myKit(page2)];
   for (let i = 0; i < 5; i++) lives.push(await respawn(page2));
   const mains = await sim(page2, (m, _me, _a, mod) => mod.setMainGuns(m.weaponSet).map((w) => w.id));
-  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster', 'inverter'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)), `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (every kind in four lives: the Gravity Inverters joined Chaos, 2026-12-18) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
+  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)) && lives.filter((l) => l.grenade === 'inverter').length <= 1, `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (a sheep, a holy bomb and a cluster within four lives, the Gravity Inverter once in eight: owner, 2026-12-27) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
   check(new Set(lives.map((l) => l.held)).size >= 3, `the spawn gun changes from life to life (${lives.map((l) => l.held?.replace('core.', '')).join(', ')})`);
   if (shots) {
     // Your own oddball in the picture, with the pause menu (headless pages open it) out of the way: the page draws the
@@ -19305,11 +19305,11 @@ async function arsenalFlow(browser) {
     });
   }
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model with its ring.
-  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 2 }));
+  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model, its clods over it once armed.
+  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 1 }));
   await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
-  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_ring$/.test(m.name)), null, { timeout: T(8000) }).then(() => true, () => false);
-  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, with its ring');
+  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_chunks$/.test(m.name) && m.isEnabled()), null, { timeout: T(8000) }).then(() => true, () => false);
+  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, its clods up once armed');
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   // Broken as a round breaks it (popMine): left armed until its time ran out, it lifted the bot the pistol check below
   // stands 4 m out, right on it, on a slow page (the shot went over its head: "health lost 0", 2026-12-17).
@@ -23920,10 +23920,11 @@ const FLASHING_DAY = {
       },
       {
         // The Gravity Inverter (new kinds, group 1, 2026-12-15: docs/weapons/2026-12-14-group1-plan.md, section 4): a
-        // bot 3 m ahead standing on one as it arms, by day: its amber ring easing in, then the lift (a soft ring over
-        // the ground, a faint amber column round the bot floating up 4 m and down). Steady and dim: nothing flashes.
+        // bot 3 m ahead standing on one as it arms, by day: its burst (a soft amber ring over the ground to 4 m, you inside
+        // it, small stones up and down) and the lift (a faint amber column round the bot rolling up 4 m and down). Steady
+        // and dim: nothing flashes.
         name: 'inverter',
-        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its ring easing in, the lift: a soft ring, a faint amber column round the bot floating up and down)',
+        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its burst: a soft square out to 8 x 8 m and small stones; the lift: a faint amber column round the bot floating up and down)',
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: 0.15 },
@@ -23933,6 +23934,9 @@ const FLASHING_DAY = {
             page,
             (m, me, spec) => {
               const bot = m.combatants().find((c) => c.bot);
+              // (The recording before lifted it too: it may be lifted again at once.)
+              bot.lifted = bot.liftFrom = undefined;
+              bot.shieldUntil = 0;
               // Planted under the bot, arming a quarter second in (Match.stepProjectiles lifts it then).
               m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
             },

@@ -97,3 +97,31 @@ Branch `proto/sea-meets-sea` 36d0d48ac (on main 7ae144523), switch `?perfoff=sea
 Where a map's surroundings are water, the land outside is one flat sheet at sea level (`backdrop.ts` `buildGround`), while the forest side plants its trees at the height of the map's edge. Smallest case: a flat map 6 m up with a forest to the north. Grass outside: 0 of 433 trees more than 1 m in the air. Water outside: 433 of 433. Iron Coast 785 of 785, 20 m; Shingle Point 475 of 475, 23 m (medians). The cure's size, not built: a sheet of land under such a side in `borderVisuals.ts`, some 40 lines, one mesh.
 
 **Norman Shores is a second cause (read in the code, 27 December, not tried):** its land outside is grass, and its trees in the water are the far "forest" scenery: `backdrop.ts` `trees` plants 1,800 of them in a ring all round the map, all at one height (half a metre under the floor), whatever lies there, so over the south side's sea too. The likely cure, not built: leave out those whose ground lies under a shore's sea, as `forest` in `borderVisuals.ts` does already (`wet`); a few lines, fewer trees drawn, nothing changes on maps without a sea side. The hills behind stay, so whether the sheet before them then looks right needs a picture.
+
+## Both on one branch: `wip/shore-round` 1aae05a87 (28 December)
+
+The sea ca13b1d67, the forest 41180c634 and main c9fde31ca with TREE-LIGHT. One conflict, in `perfSwitches.ts`: both sides had added a line and a name; both are kept. The 52 test files that name what the round touches: 616 of 616 pass; types clean; flow `flashing` on its page 16 of 16. No new pictures: the owner's sheet was made before TREE-LIGHT was in, so trees and grass on Low are lighter now than on it.
+
+With main d9d3b17a5 merged in (419c17531): 657 of 657 tests in 58 files, types clean. `flashing` was not played again on it.
+
+### Medium: a choice for the owner
+
+![Today, A and B](medium-choice.jpg)
+
+419c17531 was about 15 % dearer than main in one view, standing in Iron Coast's water. Taken apart in one page: the sky's reflection is some 6 %; the rest is the map's own water, which main hides there. The outer sea lies 2 cm below that water, yet covers a wedge of it in some directions. That is a rounding error over triangles kilometres long: with the same sea cut into 10 m tiles, main draws the water to its edge too. Whether a real graphics chip makes the same error is not known; where it doesn't, main already pays for that water and A looks like B.
+
+- **A** (1aae05a87, on the branch now): on Medium the outer sea lies where main has it and only takes the colour. Where main hid the water, a line still shows where the waves stop.
+- **B** (419c17531): the outer sea is sunk beneath the map's water, waves to its edge.
+
+Iron Coast, Medium, one view, software drawing at 800 x 450, median ms a picture, both runs of each (order main, A, B, B, A, main):
+
+| view | main | A | B |
+|---|---|---|---|
+| standing in the water | 96, 110 | 105, 108 | 114, 121 |
+| from above | 176, 201 | 181, 193 | 190, 202 |
+| along the shore, held | 142, 160 | 139, 145 | 142, 149 |
+| headland | 420, 462 | 430, 442 | 409, 444 |
+| run along the shore, first | 110, 129 | 115, 121 | 123, 134 |
+| the same run again | 108, 129 | 116, 115 | 122, 130 |
+
+The machine itself wandered (main's own two runs lie up to 21 ms apart in the runs), so read the averages: in the water 103, 107, 118. Draws are equal within 1.
