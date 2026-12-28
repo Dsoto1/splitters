@@ -91,7 +91,8 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine:
   if (perfOn('askdrawn')) ignoreIndexSize(engine);
   // Redundant uniform and draw-buffer calls dropped before they reach the browser (glStateCache.ts; `?perfoff=glcache`).
   const gl = engine._gl as WebGL2RenderingContext | null;
-  if (gl && perfOn('glcache')) glCacheStats = installGlStateCache(gl).stats;
+  // (`?perfoff=gllean`: with an array made for every call, as before; the same calls sent.)
+  if (gl && perfOn('glcache')) glCacheStats = installGlStateCache(gl, perfOn('gllean')).stats;
   // `?glnames=1`: each compiled program named in a Safari Graphics recording (game/glNames.ts; nothing without it).
   installGlNames(engine as unknown as GlNamesEngine, location.search);
   return { engine, kind: 'WebGL2', canvas, note };
