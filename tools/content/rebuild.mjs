@@ -10,7 +10,7 @@
 //                                                     content/props/*.json (packs from downloads kept as built)
 //              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props and tiles, from content/legacy-packs.json
 //              tools/content/character-manifests.mjs characters.generated.ts from content/characters/*.json
-//              tools/content/character-art.mjs       characterArt.generated.ts: the painted characters' pictures and crops, from
+//              tools/content/character-art.mjs       homeArt.generated.ts, characterArt.generated.ts: the painted characters' pictures and crops, from
 //                                                     content/character-art.json (after the manifests: it reads whose look is in play)
 //              tools/content/weapons.mjs             weapons.generated.ts, equipment.generated.ts, weaponFamilies.generated.ts, codes.lock.json
 //              tools/content/vehicles.mjs            mounts.generated.ts from content/vehicles/*.json

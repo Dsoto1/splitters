@@ -248,7 +248,7 @@ export class TopBar {
     let says: string | undefined;
     let done = 0;
     for (; done < n; done++) {
-      const label = this.app.history.undo();
+      const label = this.app.undoStep();
       if (!label) break;
       last = label;
       says ??= this.app.history.saysBeside;

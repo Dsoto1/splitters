@@ -25,7 +25,7 @@ export interface WeaponOnShow {
   /** How tall it stands (m), and which way round it is shown (radians, as in its pictures). */
   tall: number;
   facing: number;
-  /** How far it reaches from its middle to its side (m), whichever way it is turned, with what is fitted on it now. */
+  /** How far it reaches from its middle to its side (m), whichever way it is turned, with what is fitted on it now: of the weapon and its parts, not of light. */
   reach(): number;
   /** Its sight and its attachments as your loadout has them now: done once they are on it, false if one of them can't be had. */
   dress(): Promise<boolean>;
@@ -114,7 +114,8 @@ export class WeaponModels {
         coming.push(came.then(() => true, () => false));
         return came;
       };
-      on = [attachOptic(scene, model, d, false, opticOf(d, myOpticFor(d.id)), part, 'high'), attachAttachments(model, d, false, attachmentsFor(d), part)].filter((x) => !!x);
+      // (No light cone and no laser line: it is the weapon and its parts that are on show.)
+      on = [attachOptic(scene, model, d, false, opticOf(d, myOpticFor(d.id)), part, 'high'), attachAttachments(model, d, false, attachmentsFor(d), part, false)].filter((x) => !!x);
       const came = await Promise.all(coming);
       for (const m of model.getChildMeshes()) m.isPickable = false;
       return came.every(Boolean);
@@ -132,7 +133,7 @@ export class WeaponModels {
       facing: facingOf(max.subtract(min)),
       reach() {
         // (What is fitted comes with its own file: measured anew once other parts are there.)
-        const parts = model.getChildMeshes();
+        const parts = model.getChildMeshes().filter((m) => !(m.metadata as { effect?: boolean } | null)?.effect);
         const now = parts.reduce((n, m) => (n * 31 + m.uniqueId) % 1e12, 1);
         if (now !== measured) {
           measured = now;

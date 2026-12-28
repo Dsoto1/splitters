@@ -39,6 +39,14 @@ describe('the menu scene and the portraits', () => {
   });
 });
 
+describe('the painted characters', () => {
+  it('the menu starts with what Home needs of them; where each shows on the Characters page comes with that page', () => {
+    for (const path of ['main.ts', 'frontend/frontEnd.ts', 'frontend/design/home.ts', 'frontend/design/parts.ts']) expect(src(path), path).not.toMatch(/^import\s[^;]*characterArt\.generated/m);
+    expect(staticNames(src('frontend/frontEnd.ts'), './design/homeArt.generated.ts')).toEqual(['HOME_ART']);
+    expect(staticNames(src('frontend/design/collection.ts'), './characterArt.generated.ts')).toEqual(['CHARACTER_ART']);
+  });
+});
+
 describe('the environment BRDF table', () => {
   it('is a file of its own, not base64 in the menu chunk (content/brdf.ts)', () => {
     const code = src('content/brdf.ts');

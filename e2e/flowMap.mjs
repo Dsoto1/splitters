@@ -135,13 +135,14 @@ const CONTENT_LEDGERS = /^content\/(provenance|meshy\.lock)\.json$/;
 /** Whether a path is a character's own file (CHARACTER_MANIFEST, CHARACTER_BUILT). */
 export const isCharacterPath = (p) => CHARACTER_MANIFEST.test(p) || CHARACTER_BUILT.test(p);
 /**
- * The painted characters (tools/content/character-art.mjs): their crops, the pictures made from them and the table of
- * those. Only the Characters page shows them, so a new painting runs the flows that go through its portraits; the
+ * The painted characters (tools/content/character-art.mjs): their crops, the pictures made from them, the two tables
+ * of those, the tool itself and the licences the paintings came with (assets-src/astra-…). The Characters page and
+ * Home show them, so a new painting runs the flows that go through its portraits and the menu's baseline; the
  * provenance list, which such a change always writes to as well, counts as part of it (as with a character above).
  */
-const CHARACTER_ART = /^content\/character-art(\.lock)?\.json$|^packages\/client\/(public\/art\/characters\/|src\/frontend\/design\/characterArt\.generated\.ts$)/;
-/** The flows that go through the Characters page (`characters` stands one figure on it, for their legs alone). */
-const CHARACTERS_PAGE_FLOWS = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson'];
+const CHARACTER_ART = /^content\/character-art(\.lock)?\.json$|^packages\/client\/(public\/art\/characters\/|src\/frontend\/design\/(home|character)Art\.generated\.ts$)|^tools\/content\/character-art\.mjs$|^assets-src\/astra-[^/]+\//;
+/** The flows that go through the Characters page (`characters` stands one figure on it, for their legs alone), and the menu's baseline: its main page stands on a painting. */
+const CHARACTER_ART_FLOWS = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson', 'visual'];
 
 const FULL = Symbol('full');
 const NONE = Symbol('none');
@@ -164,6 +165,7 @@ const RULES = [
   [/^packages\/shared\/test\//, NONE, ['shared']],
   // CI's own tests and the perf tool (the perf job reads PERF changes itself).
   [/^tools\/ci\/test\//, NONE, ['tools']],
+  [/^tools\/content\/test\/character-art\.test\.mjs$/, NONE, ['content']],
   // The landing tools (trains, their merges, the lock): run by hand, nothing builds or plays with them.
   [/^tools\/ci\/(train|docMerge|e2eMerge|landingLock)\.mjs$/, NONE, ['tools']],
   [/^tools\/perf\//, NONE, []],
@@ -184,6 +186,8 @@ const RULES = [
   [/^tools\/content\/(apply-weapon-edits|weapon-edits-format|json-keep-format)\.(mjs|d\.mts)$/, ['weaponmanager'], ['content', 'client']],
   // The Character Manager's change set and its repo tool (unit-tested; the flow checks a copied set with it).
   [/^tools\/content\/(apply-character-edits|character-edits-format|portrait-framing)\.(mjs|d\.mts)$/, ['charactermanager'], ['content', 'client']],
+  // The paintings of the characters, their tool too (`pnpm content:check`, always run, holds the pictures to their lock).
+  [CHARACTER_ART, CHARACTER_ART_FLOWS, ['client', 'content']],
   [/^tools\/(ci|content)\//, FULL, UNIT_ALL],
   // The story campaign's data (docs/CAMPAIGN.md): the Story screen and its flow; the shared test checks its references.
   [/^content\/campaign\.json$/, ['story', 'offline'], ['client', 'shared']],
@@ -215,8 +219,6 @@ const RULES = [
   [/^content\/owner-audio(\.lock)?\.json$/, ['offline'], ['client', 'content']],
   // The Sonniss recordings (tools/content/sonniss-audio.mjs cuts and encodes them; their licence note): the offline flow loads every sound.
   [/^content\/(sonniss\.lock\.json|licenses\/sonniss-gdc\.txt)$/, ['offline'], ['client', 'content']],
-  // The paintings of the Characters page (`pnpm content:check`, always run, holds the pictures to their lock).
-  [CHARACTER_ART, CHARACTERS_PAGE_FLOWS, ['client', 'content']],
   [/^(content|assets-src)\//, FULL, UNIT_ALL],
   // A character's built files: its models (body, first-person arms) and its portrait.
   [CHARACTER_BUILT, CHARACTER_BUILT_FLOWS, CHARACTER_UNITS],
@@ -368,7 +370,7 @@ const RULES = [
   // Moving clouds and their shadows on every lit material (game/cloudLayer.ts, cloudShadows.ts): the scenery flow's ground
   // without uniform buffers (a Mac's Chrome), the flicker check's clouds moment.
   [/^packages\/client\/src\/game\/(cloudLayer|cloudShadows)\.ts$/, ['scenery', 'offline', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/heatHaze\.ts$/, ['blastview', 'physicsfx', 'vehicles', 'webgpu', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(heatHaze|quietPass)\.ts$/, ['blastview', 'physicsfx', 'vehicles', 'webgpu', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(reduceFlashing|steadyArcs|hurtVignette)\.ts$/, ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', ...FLASHING_FLOWS], ['client']],
   // Pickups' floor glows (Binbun's Loot VFX): the flicker check records them; the flows that walk over pickups.
   // Power-ups' looks (the HUD line, the glow and shimmer on bodies, MapMaker's palette icons): the flicker check's
@@ -381,7 +383,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/statusFx\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(fixtureFx|areaFx)\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   // The match recording (Pause → Settings → Record performance): no flow records; a match loads it.
-  [/^packages\/client\/src\/game\/(perfRecorder|gpuTimes)\.ts$/, ['offline'], ['client']],
+  [/^packages\/client\/src\/game\/(perfRecorder|gpuTimes|passCompare|compareRun)\.ts$/, ['offline'], ['client']],
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
   // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
   [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge|kitOne)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
@@ -391,7 +393,7 @@ const RULES = [
   // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
   // and the sea; `canyon` a fence and cliffs). The coast side is one map's alone, toured with it (MAPS_OF_CODE).
   [/^packages\/client\/src\/(borderVisuals|borderCoast)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/(backdrop|foliage|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/(backdrop|foliage|lightSquares|levelDrawing|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
   // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
   // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
   // a Test, the ranges, the next map of a hosted game.

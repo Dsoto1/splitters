@@ -16,6 +16,7 @@ vi.stubGlobal('Option', class extends El {
 vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
 vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
 const { EditorApp } = await import('../src/editor/editorApp.ts');
+const { withCopyScope } = await import('./withCopyScope.ts');
 const { wallCardSection } = await import('../src/editor/wallCardPanel.ts');
 const { thingsRepeatRow } = await import('../src/editor/repeatRows.ts');
 
@@ -48,6 +49,7 @@ function maker() {
     setPartPick: () => undefined,
     toast: (text: string) => void said.push(text),
   })) as App;
+  withCopyScope(app, lib);
   /** The card of the wall there, drawn anew. */
   const card = (edge: MapEdge, level = 0): El => wallCardSection(app, { kind: 'building', placement: house, level, edge }) as unknown as El;
   const labels = (edge: MapEdge, level = 0): string[] => (card(edge, level).querySelector('#ed-wall-repeat')?.children ?? []).map((b) => (b as El).textContent);
