@@ -38,6 +38,14 @@ export const GUN_ITEMS: readonly GunItem[] = [
   { id: 'lacquer', name: 'Lacquer finish', slot: 'finish', need: { goal: 500, of: 'kills' } },
   { id: 'snow', name: 'Snow finish', slot: 'finish', need: { goal: 2000, of: 'kills' } },
 ];
+/** The slots' codes in a picks list (`<weapon id>-<code>`, as attachments have theirs); a sight's key is the gun's id alone. */
+export const GUN_PIECE_CODES = { stock: 'st', charm: 'ch', finish: 'fi' } as const;
+/** The compact scope's kind: a sight that is the 2x optic (its view, its reticle) in a body of its own. */
+export const COMPACT_SCOPE = 'compact';
+
+/** Whether an entry of a picks list is one of these items' (by its key's code; the compact scope by its kind). */
+export const isGunItemPick = (key: string, kind: string): boolean => kind === COMPACT_SCOPE || /-(st|ch|fi)$/.test(key);
+
 const BY_ID: ReadonlyMap<string, GunItem> = new Map(GUN_ITEMS.map((i) => [i.id, i]));
 const WORDS = { kills: 'downs', wins: 'wins', matches: 'matches' } as const;
 

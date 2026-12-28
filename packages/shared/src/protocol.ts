@@ -68,12 +68,12 @@ export type ClientMessage =
    * `op`: the optic this player picked for each gun that may carry more than one (weapon ID → optic kind, only those
    * not the gun's default; sim/opticChoice.ts, docs/MULTIPLAYER_PROTOCOL.md section 27). Older hosts ignore it.
    */
-  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
+  | { t: 'hello'; protocol: number; name: string; look?: string; admin?: string; pk?: string; ticket?: string; party?: string; rx?: number; op?: Record<string, string>; /** What of the picks has no room in `op`: the shared reader (net/clientMessages.ts) joins it to that; older hosts ignore it. */ op2?: Record<string, string>; /** Your emblem (content/emblems.ts) and title (content/titles.ts): Phase 2 of player profiles; older hosts ignore them. */ em?: string; tt?: string; /** The newest map format this build reads (MV01): a host refuses a guest that can't read its map before it takes a place (mapFormatRefusal). Older hosts ignore it. */ mf?: number; /** Host handoff: what this client reads in a checkpoint (net/handoff.ts CHECKPOINT_READS), so the host prefers a successor that keeps it all. Older hosts ignore it. */ hv?: number }
   /**
    * The player changed their optic choices mid-match (pause menu → Settings → Optic): the whole list, as `hello`'s
    * `op` (empty: every gun its default). The host keeps it and sends the roster again. Older hosts ignore it.
    */
-  | { t: 'optics'; op: Record<string, string> }
+  | { t: 'optics'; op: Record<string, string>; op2?: Record<string, string> }
   /** Between matches: this player's vote for the next map (index into the open vote's options; sim/mapVote.ts). Older hosts ignore it. */
   | { t: 'vote'; i: number }
   | { t: 'input'; inputs: PlayerInput[] }

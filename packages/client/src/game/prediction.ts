@@ -1,5 +1,5 @@
 import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
-import { myOpticsNow } from '../opticPrefs.ts';
+import { usedPicks } from '../opticPrefs.ts';
 import {
   noScopeSpread,
   sprayHold,
@@ -207,7 +207,7 @@ export function stepEase(off: number, before: MoveState, after: MoveState): numb
 
 export class LocalPlayer {
   /** This player's optic and attachment picks (opticPrefs.ts; a split-screen seat's: theirs from the roster, optics.ts picksFor). */
-  picks: () => Readonly<Record<string, string>> = myOpticsNow;
+  picks: () => Readonly<Record<string, string>> = usedPicks;
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
   /** This life's start as the host sent it (PrivateState `lf`), once the view has taken its facing: sent back with each input (-1 before the first). */
