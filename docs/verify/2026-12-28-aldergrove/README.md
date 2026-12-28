@@ -1,48 +1,66 @@
-# Aldergrove Hall: a new entrance and an officer's flat (plan, 28 Dec 2026)
+# Aldergrove Hall: a new entrance and an officer's flat (28 Dec 2026)
 
-The owner's request of 28 December (GPT's list, "aldergrove-hall"). Work on `wip/stj-aldergrove-20261228`, steps 120 ff., from the campus branch after step 119.
-The plans on the right are drawn from a draft that is already built on a copy, not sketched. "Interior is a proposal": the rooms' layout may still change.
+The owner's request of 28 December (GPT's list, "aldergrove-hall"). Work on `wip/stj-aldergrove-20261228`, steps 120 to 124, from the campus branch after step 119.
+All pictures are at noon. The picture studio draws working doors shut; the two oak leaves of the entrance always stand open.
 
-![As it is: the lawn front, the corner, from above, the upper landing](now.jpg)
+![From the bend of the walk, the short wing, the lawn, from above and from the north walk: before and now](outside.jpg)
 
-![Every floor, as it is and as it will be](plans.png)
+![Every floor, before and now](plans.png)
 
-## What changes
+## What changed
 
-- **The entrance moves to the last bay before the inside corner** (z 24 instead of 16), the oak doors and the crest with it. The entry bay and the dorm bay beside it change places,
-  so the doors stand straight under the arched window that is already there upstairs, and face the bend of the walk. Where they stood come two cadets' rooms with the same paired windows as the others.
-- **The square tower goes**, with its door and ladder: 64 blocks. It was the only way to the roof.
-- **The shared stair becomes straight**, one flight over the other along the short wing's west wall, and goes on to the roof. It comes out in the corner behind the battlements, past the flat, not through it.
-  It is the stair Harlan Pryce already has; bots walk that one.
-- **The officer's flat** takes the short wing's lawn side, where the stair was: 7 × 5.4 m, a sitting room with a kitchenette and a bay window where the tower stood, and a bedroom with its own door.
-- **The round arch of the short wing** moves round its corner to the north walk, 3 m away, because the stair now runs along the west wall. The hall keeps three ways out: the new entrance, this arch, the monument's door.
-- **Upstairs** every room, the washroom and the railgun stay. The landing's sofas move into the space over the flat (the old stairwell), with an arched window over the court.
-- **The court**: the lawn in the corner of the L, a paved landing before the doors, low shrubs, one framing tree. The lawn lies 20 cm higher than the floor, so it is a step down to the doors, not up.
+- **The entrance is in the last bay before the inside corner** (z 24 instead of 16), with the oak doors, the crest and the arched window over them. It faces the bend of the walk.
+  A paved way of limestone leads to it from the walk. The lawn lies 20 cm higher than the floor, so there is a low step down to the doors.
+- **Two cadets' rooms stand where the doors were**, furnished as the others, with the same paired windows.
+- **The square tower is gone**, with its door and its ladder.
+- **The shared stair is straight**, one flight over the other along the short wing's west wall, and goes on to the roof. It comes out in the corner behind the battlements. It passes the flat, not through it.
+- **The officer's flat** is on the lawn side of the short wing, where the stair was. Sitting room: sofa, desk with a chair in the bay window, armchair, rug, flag, and a kitchenette with fridge, stove and sink.
+  Bedroom, behind its own door: double bed, wardrobe, washstand with a mirror, rug. The flat's own door is beside the foot of the stair.
+- **The bay window** is stone with red brick round its windows, like the fronts beside it, and has its own battlement.
+- **The round arch of the short wing** moved round its corner to the north walk. From the stair's foot to the arch 3.5 m stay clear. Over it a second bay gives the upper landing room beside the stair.
+- **Upstairs** every room, the washroom and the railgun are as they were. The landing's sofas, rug and picture stand over the flat, with an arched window over the court.
+- **The court** in the corner of the L: low bushes along the way and under the bay, taller ones and flowers by the stair's blank wall, one maple that frames the doors. 32 plants, from the plants' own allowance.
 
-**Not done:** pulling the corner back. The hall stands on 8 m cells and the short wing is one cell deep already. Taking the tower away shortens that side by 5.3 m, from 29.3 to 24 m (the outline on the plan: 21 m).
+![Inside: the flat, its bay, the bedroom, a new cadets' room, the stair hall, the upper landing, the stair's head on the roof, the bay over the arch](inside.jpg)
 
-## Counts
+![The same on Low](low.jpg)
 
-| | Now | Draft, structure only | Limit |
+## Checked
+
+| | Before (step 120) | Now (step 124) | Limit |
 |---|---:|---:|---:|
-| Props | 1,500 | 1,498 | 1,500 |
+| Props | 1,500 | 1,496 | 1,500 |
 | Kinds of prop | 120 | 120 | 120 |
-| Solid blocks | 2,985 | 2,924 | 3,000 |
+| Solid blocks | 2,985 | 2,960 | 3,000 |
 | Lights | 227 | 230 | 256 |
+| Plants | 1,327 | 1,359 | 4,000 |
+| Notes of the map check | 2 | 2 | |
 
-**Where the props for the flat come from.** Two come from the old stair bay (its rail and its bench). The rest from putting a room and its open door in one piece: every cadets' room here with an open door
-is two props standing in exactly the same place to each other, 20 times in this hall. One piece instead of two frees 20, with nothing taken away and nothing looking different. It needs one new kind.
-That kind's place comes from the six old washbasins in this hall's two washrooms, an old-pack piece that stands nowhere else on the map: our own washstand with a mirror, already used here, takes their place.
+- **Starts:** none moved. All 41 are free for all three body sizes. **Traps for bots:** none.
+- **Ways:** a bot reaches 34 of 34 places in the hall, asked one by one: every room, the flat's sitting room, bay and bedroom, both washrooms, both lounges, the railgun and the roof.
+  From the lawn it is 55 m to the upper landing and 74 m to the roof, up the stair, and back down.
+- **All 2,093 ways from the starts to flags, hills and pickups:** none lost; on average 8 cm longer. The railgun: 188.5 m before, 190.1 m now on average (single starts 21 m shorter to 14 m longer).
+- **Draws from the 41 starts,** eight ways round each, nobody else on the map, counted once per state:
 
-| Room | What goes in | Props |
-|---|---|---:|
-| Sitting room | sofa, armchair, rug, round table in the bay, bookcase, pictures, plant | 7 |
-| Kitchenette | cupboard with sink, stove, fridge | 3 |
-| Bedroom | double bed, desk with chair, bookcase, washstand, rug, flag | 6 |
-| Doors | the flat's and the bedroom's | 2 |
-| Stair hall and upper sitting corner | bench, plant, bookcase | 3 |
-| **Together** | | **21** |
+  | | Before, mean | Now, mean | Before, most | Now, most |
+  |---|---:|---:|---:|---:|
+  | High | 357 | 362 | 662 | 635 |
+  | Low | 183 | 181 | 340 | 330 |
 
-22 freed, 21 used: it adds up without touching the pair at x 26. **What the flat won't have:** a bathroom of its own; the floor's washroom is across the passage.
+  The largest rise is at the lawn start 26 m from the bay window, looking past the hall: 251 before, 312 now.
 
-The same piece could free up to 84 more props in the other halls (104 such rooms on the map); not done here.
+## Good to know
+
+- **Where the props for the flat came from.** In this hall a cadets' room and its open door are one piece now, 20 times; before they were two standing in exactly the same place to each other. The rooms look the same.
+  The new kind's place came from six old washbasins in this hall's two washrooms, an old-pack piece: our own washstand with a mirror stands there.
+  The other halls still have 84 such pairs. Joining them would free 84 props; not done.
+- **One difference of the joined piece:** bots keep 0.5 m from the furniture in these rooms instead of 0.8 m, because the engine cuts a piece that lets bots through its door that way as a whole. They reach every one of these rooms.
+  The boxes for players and shots are the same as before (tested in every turn, mirrored too).
+- **The stair to the roof** works for bots in the direction it has here and turned by 90°. Turned by 180° or 270° players climb it, but bots stop below the roof. It matters only if the piece is placed again.
+- **The set piece** is new in MapMaker: "Officer's End Bay", with the flat furnished or empty.
+
+## Not done, not tried
+
+- The corner was not pulled back: the hall stands on 8 m cells and the short wing is one cell deep already. Without the tower that side is 24 m long instead of 29.3 m.
+- The flat has no bathroom of its own. The floor's washroom is across the passage.
+- No match was played and no phone was tried, as asked: "Check the fit and access only. The owner will play it."
