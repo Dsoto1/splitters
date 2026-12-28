@@ -25,7 +25,6 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { createMountNode, mountGun, mountMuzzle, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
 import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
@@ -45,6 +44,7 @@ import { REWIND_ARM_MS, RewindDial, RewindFx, plainDisc, retakeRing } from './re
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
+import { bodyCapsule } from './bodyCapsule.ts';
 import { SpentShots } from './spentShots.ts';
 import { streamPoint, streamStart, type StreamStart } from './streamBlend.ts';
 import type { ProjectileSample } from './interpolation.ts';
@@ -6459,7 +6459,7 @@ export class GameView {
     // (Splats stay off the body and everything it holds or wears: splatPlace.ts NO_SPLAT.)
     // A body's parts move with it: none joins the static shadow cache (shadowCache.ts markNeverStill).
     const root = markNeverStill(keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene)));
-    const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
+    const placeholder = bodyCapsule(`avatarcap_${slot}`, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
