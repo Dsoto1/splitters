@@ -32,11 +32,19 @@ const MOVE_ON = 5;
 const MOVE_ON_GUARD = 2;
 /** With this many bots or more besides the guards and the recovery there are flankers and a rear guard; fewer clear the way and watch behind. */
 const FLANK_FROM = 5;
+/** A bot keeps its part at least this long (ticks) before it is moved to fill another's place (a guard's is filled at once). */
+const KEEP = TICK_RATE * 4;
+/** Nobody in sight for this long (ticks): out of the fight, and back to its place. */
+const FIGHT = TICK_RATE * 2;
+/** Places this far (m) to the side are checked for a short way there from the route: across a wall they are given up for the route itself. */
+const SIDE_CHECK = 8;
 
 interface Seat {
   part: CtfPart;
   /** Its number within the part (the lowest free one when it joined): which place it has. */
   k: number;
+  /** When it was given the part (tick). */
+  since: number;
   spot: Vec3 | null;
   /** Where that place was meant to be, before it was moved onto the floor. */
   meant: Vec3 | null;
@@ -155,6 +163,7 @@ export class CtfParts {
   /** Per team whose carrier is home and waits for its own flag: since when (tick). */
   private readonly waiting = new Map<string, number>();
   private turn = 0;
+  private tick = 0;
 
   constructor(
     private readonly route: (a: Vec3, b: Vec3) => Vec3[] | null,
@@ -173,6 +182,7 @@ export class CtfParts {
   /** A few times a second, with the plan. `attacks`: a bot that isn't one of the defenders. */
   update(tick: number, everyone: readonly Combatant[], flags: readonly FlagRt[], attacks: (c: Combatant) => boolean): void {
     this.turn++;
+    this.tick = tick;
     for (const own of flags) {
       const enemy = flags.find((f) => f !== own);
       if (!enemy) return;
@@ -208,7 +218,7 @@ export class CtfParts {
       const taken = new Set([...seats].filter(([slot, s]) => slot !== c.slot && s.part === part).map(([, s]) => s.k));
       let k = 0;
       while (taken.has(k)) k++;
-      seats.set(c.slot, { part, k, spot: null, meant: null });
+      seats.set(c.slot, { part, k, since: tick, spot: null, meant: null });
       have[part]++;
     };
     const toHome = (c: Combatant) => horizontalDistance(c.move.pos, own.base);
@@ -236,19 +246,25 @@ export class CtfParts {
         give(c, 'recover');
       }
     }
-    for (const c of free().sort((a, b) => toHome(a) - toHome(b) || a.slot - b.slot)) {
-      const ahead = toHome(c) < horizontalDistance(enemy.pos, own.base);
-      const order: CtfPart[] = ahead ? ['van', 'flank', 'rear', 'recover'] : ['flank', 'rear', 'van', 'recover'];
-      give(c, order.find((p) => have[p] < want[p]) ?? 'van');
-    }
-    // Changes as the flags move, one bot at a time: to the recovery whoever is nearest the thief, and back from it.
+    // The rest by how far on they are toward home: when the flag is taken the furthest ahead clear the way and the last
+    // watch behind; somebody back from their spawn is ahead of it and goes there.
+    const total = Math.max(1, want.van + want.flank + want.rear);
+    free()
+      .sort((a, b) => toHome(a) - toHome(b) || a.slot - b.slot)
+      .forEach((c, i) => {
+        if (!first && toHome(c) < horizontalDistance(enemy.pos, own.base)) return give(c, 'van');
+        const order: CtfPart[] = i < total / 2 ? ['van', 'flank', 'rear', 'recover'] : ['flank', 'rear', 'van', 'recover'];
+        give(c, order.find((p) => have[p] < want[p]) ?? 'van');
+      });
+    // Changes as the flags move and bots fall, one bot at a time: the place most wanting is filled by the nearest of
+    // those a part has too many of (not by whoever comes back from their spawn furthest away).
     if (!first && this.turn % 2 === 0) {
-      if (have.recover < want.recover) {
-        const c = nearest(side.filter((x) => !['guard', 'recover'].includes(seats.get(x.slot)!.part)), this.cutOff(tick, own));
-        if (c) give(c, 'recover');
-      } else if (have.recover > want.recover + (away ? 1 : 0)) {
-        const c = nearest(side.filter((x) => seats.get(x.slot)!.part === 'recover'), enemy.pos);
-        const lacks = (['rear', 'flank', 'van'] as const).reduce((a, b) => (want[b] - have[b] > want[a] - have[a] ? b : a));
+      const from = (p: CtfPart) => (p === 'recover' ? this.cutOff(tick, own) : p === 'rear' ? enemy.base : enemy.pos);
+      const lacks = (['recover', 'van', 'flank', 'rear'] as const).reduce((a, b) => (want[b] - have[b] > want[a] - have[a] ? b : a));
+      // (Spare: more than wanted; the recovery's by two while our flag is still away, so nobody goes to and fro.)
+      const spare = (p: CtfPart) => p !== 'guard' && p !== lacks && have[p] > want[p] + (p === 'recover' && away ? 1 : 0);
+      if (want[lacks] > have[lacks]) {
+        const c = nearest(side.filter((x) => { const q = seats.get(x.slot)!; return spare(q.part) && (tick - q.since >= KEEP || q.part === 'van' || lacks === 'recover'); }), from(lacks));
         if (c) give(c, lacks);
       }
     }
@@ -296,8 +312,13 @@ export class CtfParts {
       // (Not all in the same moment; a new one at once.)
       if (s.spot && s.part !== 'guard' && (this.turn + slot) % 3) continue;
       s.meant = p.at;
+      // (Riding: the way itself.)
+      if (c.mount) {
+        s.spot = { ...p.on };
+        continue;
+      }
       const half = { x: (p.at.x + p.on.x) / 2, y: p.at.y, z: (p.at.z + p.on.z) / 2 };
-      s.spot = this.floor(p.at, 2.5) ?? this.floor(half, 2.5) ?? this.floor(p.on, 2.5) ?? { ...from };
+      s.spot = this.beside(p.on, p.at) ?? this.beside(p.on, half) ?? this.floor(p.on, 2.5) ?? { ...from };
     }
   }
 
@@ -311,6 +332,28 @@ export class CtfParts {
     return s?.part === 'recover' && s.k % 3 === 0 && own.state === FLAG_CARRIED && horizontalDistance(own.pos, enemy.base) <= P.home;
   }
 
+  /** The floor at a place beside the way, if there is one with a short way to it (null: water, a drop, the far side of a wall). */
+  private beside(on: Vec3, at: Vec3): Vec3 | null {
+    const f = this.floor(at, 2.5);
+    const d = f ? horizontalDistance(on, f) : 0;
+    if (!f || d < SIDE_CHECK) return f;
+    const pts = this.route(on, f);
+    if (!pts) return null;
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += horizontalDistance(pts[i - 1]!, pts[i]!);
+    return len <= d * 2 + 6 ? f : null;
+  }
+
+  /**
+   * Whether a bot is to keep to its place now (`push`): not while it fights somebody within `free` metres of it, when it
+   * takes cover, holds its ground and follows them up as it likes (owner: "let them take cover or break away to fight").
+   */
+  private keeps(c: Combatant, spot: Vec3): boolean {
+    const b = c.bot!;
+    const fights = b.target != null || (!!b.lastSeen && this.tick - b.lastSeen.tick < FIGHT);
+    return !fights || horizontalDistance(c.move.pos, spot) > P.free;
+  }
+
   /** A bot's goal by its part, or null: none. */
   goal(c: Combatant, own: FlagRt, enemy: FlagRt): BotGoal | null {
     const s = this.seat(c);
@@ -321,12 +364,12 @@ export class CtfParts {
       if (this.dashes(c, own, enemy)) return { pos: own.pos, radius: 1.5, push: true, detour: 0, run: true, lane: s.k % 2 ? 1 : -1 };
       if (own.state === FLAG_HOME || !s.spot) return { pos: own.pos, radius: 0.5, push: true };
       if (s.k % 3 === 0) return { pos: own.pos, radius: 1.5, push: true };
-      return { pos: s.spot, radius: 2.5, push: true, watch: own.pos };
+      return { pos: s.spot, radius: 2.5, push: this.keeps(c, s.spot), watch: own.pos };
     }
     if (!s.spot) return { pos: enemy.pos, radius: 4, push: true, watch: enemy.base };
     if (s.part === 'guard') return { pos: s.spot, radius: 1.5, push: true, hurry: 2, watch: enemy.base };
-    // The rear guard takes on whoever follows: it stops, takes cover and fights as it likes, and catches up when left behind.
-    if (s.part === 'rear') return { pos: s.spot, radius: 6, push: horizontalDistance(c.move.pos, s.spot) > P.rearFree, hurry: 6, watch: enemy.base };
-    return { pos: s.spot, radius: 4, push: true, hurry: 6, watch: s.part === 'van' && !this.waiting.has(c.faction!) ? own.base : enemy.base };
+    const push = this.keeps(c, s.spot);
+    if (s.part === 'rear') return { pos: s.spot, radius: 6, push, hurry: 6, watch: enemy.base };
+    return { pos: s.spot, radius: 4, push, hurry: 6, watch: s.part === 'van' && !this.waiting.has(c.faction!) ? own.base : enemy.base };
   }
 }

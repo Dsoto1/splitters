@@ -58,10 +58,14 @@ async function run(): Promise<void> {
       const mode = m.mode;
       if (opt('parts', '1') === '0') mode.botPlan.parts = null;
       const flags = mode.flags as Any[];
+      // (Every route asked for, by the bots and by the plan.)
+      let routes = 0;
+      const find = m.nav.findPath.bind(m.nav);
+      m.nav.findPath = (...a: Any[]) => (routes++, find(...a));
       const r = {
         map: id, seed, size: rules.teamSizes, trip: Math.round(dist(flags[0].base, flags[1].base)), minutes: Number(opt('minutes', '15')),
         one: seen(), both: seen(), takes: 0, captures: [0, 0], returns: 0, drops: 0, carryS: 0, bothAway: 0, longestBoth: 0, meets: 0, meetSize: 0, bothSpells: 0,
-        still: 0, alive: 0, kills: 0, errors: 0, tickMs: 0, tickP95: 0, thinkMs: 0, thinkP95: 0, slow: 0,
+        still: 0, alive: 0, kills: 0, errors: 0, tickMs: 0, tickP95: 0, thinkMs: 0, thinkP95: 0, slow: 0, routes: 0,
       };
       const ticks: number[] = [];
       const thinks: number[] = [];
@@ -168,7 +172,7 @@ async function run(): Promise<void> {
       }
       const p95 = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length * 0.95)] ?? 0;
       const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
-      Object.assign(r, { tickMs: mean(ticks), tickP95: p95(ticks), thinkMs: mean(thinks), thinkP95: p95(thinks) });
+      Object.assign(r, { routes: routes / (r.minutes * 60), tickMs: mean(ticks), tickP95: p95(ticks), thinkMs: mean(thinks), thinkP95: p95(thinks) });
       match.destroy();
       const line = JSON.stringify(r);
       if (opt('out', '')) appendFileSync(at(opt('out', '')), line + '\n');
@@ -189,7 +193,7 @@ function table(files: string[]): void {
       }
       console.log(`  both carried ${sum((r) => r.bothAway)} s in ${sum((r) => r.bothSpells)} spells, longest ${Math.max(...rs.map((r) => r.longestBoth))} s · crowds met ${sum((r) => r.meets)} times (${((60 * sum((r) => r.meets)) / Math.max(1, sum((r) => r.bothAway))).toFixed(1)} a minute of it), ${(sum((r) => r.meetSize) / Math.max(1, sum((r) => r.meets))).toFixed(0)} people there`);
       console.log(`  takes ${sum((r) => r.takes)} · captures ${sum((r) => r.captures[0] + r.captures[1])} [${rs.map((r) => r.captures.join(':')).join(' ')}] · returns ${sum((r) => r.returns)} · drops ${sum((r) => r.drops)} · kills ${sum((r) => r.kills)} · standing ${((100 * sum((r) => r.still)) / sum((r) => r.alive)).toFixed(1)} %`);
-      console.log(`  tick ${(sum((r) => r.tickMs) / rs.length).toFixed(2)} ms, 95 % under ${(sum((r) => r.tickP95) / rs.length).toFixed(1)} · bots ${(sum((r) => r.thinkMs) / rs.length).toFixed(2)} ms, 95 % under ${(sum((r) => r.thinkP95) / rs.length).toFixed(1)} · over 50 ms ${sum((r) => r.slow)} · errors ${sum((r) => r.errors)}`);
+      console.log(`  tick ${(sum((r) => r.tickMs) / rs.length).toFixed(2)} ms, 95 % under ${(sum((r) => r.tickP95) / rs.length).toFixed(1)} · bots ${(sum((r) => r.thinkMs) / rs.length).toFixed(2)} ms, 95 % under ${(sum((r) => r.thinkP95) / rs.length).toFixed(1)} · routes ${(sum((r) => r.routes ?? 0) / rs.length).toFixed(0)} a second · over 50 ms ${sum((r) => r.slow)} · errors ${sum((r) => r.errors)}`);
     }
   }
 }

@@ -185,12 +185,59 @@ describe('both flags away, 32 a side', () => {
     expect(at).toBeGreaterThanOrEqual(3);
     expect(at).toBeLessThanOrEqual(8);
   });
-  it('one route search per flag every couple of seconds, however many bots', () => {
+  it('a fight goes first: near its place a bot is free to take cover and follow up; far from it, or with nobody about, it goes there', () => {
+    const f = new Field(32);
+    f.carry('blue', 180);
+    f.run(30);
+    const at = (part: string) => f.of('red', part)[0]!;
+    for (const part of ['van', 'flank', 'rear']) {
+      const c = at(part);
+      const spot = f.goal(c).pos;
+      c.move.pos = { x: spot.x + 10, y: 0, z: spot.z };
+      expect(f.goal(c).push, part).toBe(true);
+      (c.bot as unknown as { target: number }).target = 40;
+      expect(f.goal(c).push, part).toBe(false);
+      c.move.pos = { x: spot.x + 60, y: 0, z: spot.z };
+      expect(f.goal(c).push, part).toBe(true);
+    }
+    // (The guards stay with the carrier.)
+    const g = at('guard');
+    (g.bot as unknown as { target: number }).target = 40;
+    expect(f.goal(g).push).toBe(true);
+  });
+  it('a fallen rear guard\'s place is filled by one near by, not by whoever comes back from the spawn; the others keep their parts', () => {
+    const f = new Field(32);
+    f.carry('blue', 180);
+    f.run(TICK_RATE * 6);
+    for (const x of f.of('red')) if (f.plan.partOf(x.slot)) x.move.pos = { ...f.goal(x).pos };
+    const was = new Map(f.of('red').map((c) => [c.slot, f.plan.partOf(c.slot)]));
+    const gone = f.of('red', 'rear')[0]!;
+    gone.alive = false;
+    f.run(6);
+    gone.alive = true;
+    gone.move.pos = { x: 1, y: 0, z: 0 };
+    f.run(TICK_RATE * 2);
+    expect(f.plan.partOf(gone.slot)).toBe('van');
+    const moved = f.of('red').filter((c) => c !== gone && f.plan.partOf(c.slot) !== was.get(c.slot));
+    // (With one fewer for a moment the shares shift by one, too.)
+    expect(moved.length).toBeLessThanOrEqual(2);
+    expect(f.of('red', 'rear').length).toBe([...was.values()].filter((p) => p === 'rear').length);
+  });
+  it('a place behind a wall, in water or over a drop is given up for the way itself', () => {
+    const f = new Field(32);
+    // No way to anything more than 5 m off the straight line.
+    f.plan.parts = new CtfParts((a, b) => (Math.abs(b.z) > 5 ? null : [{ ...a }, { ...b }]), (p) => (p.z < -12 ? null : { ...p }));
+    f.carry('blue', 180);
+    f.run(30);
+    for (const c of f.of('red')) if (f.plan.partOf(c.slot) && f.plan.partOf(c.slot) !== 'recover') expect(Math.abs(f.goal(c).pos.z), f.plan.partOf(c.slot)!).toBeLessThanOrEqual(8);
+  });
+  it('the way home is searched once every couple of seconds per flag, a side place at most when it moves on', () => {
     const f = new Field(32);
     f.carry('blue', 180), f.carry('red', 70);
     f.routes = 0;
     f.run(TICK_RATE * 10);
-    expect(f.routes).toBeLessThanOrEqual(12);
+    // (Nobody moves here, so no place moves on: the ways, and each side place once.)
+    expect(f.routes).toBeLessThanOrEqual(12 + 2 * 16);
   });
   it('a person carries: the bots share out round them, and a person is never given a part', () => {
     const f = new Field(32);
