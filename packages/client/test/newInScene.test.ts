@@ -104,6 +104,17 @@ describe('what is new in a scene is told as it is made', () => {
     atmosphere.dispose();
   });
 
+  it('what says it takes no shade gets none (a far tree on crossed cards, which its own full shape would stripe)', () => {
+    const s = scene();
+    const cam = new FreeCamera('cam', new Vector3(0, 1, -6), s);
+    const atmosphere = new Atmosphere(s, cam, new DirectionalLight('sun', new Vector3(-0.3, -1, 0.2), s), new TransformNode('view', s), 'medium');
+    const [tree, card] = [CreateBox('tree', { size: 1 }, s), CreateBox('card', { size: 1 }, s)];
+    card.metadata = { castsNoShadow: true, takesNoShadow: true };
+    s.render();
+    expect([tree.receiveShadows, card.receiveShadows]).toEqual([true, false]);
+    atmosphere.dispose();
+  });
+
   it("a material made and drawn in one frame takes the clouds' shade in that frame", async () => {
     const s = scene();
     new FreeCamera('cam', new Vector3(0, 1, -6), s);

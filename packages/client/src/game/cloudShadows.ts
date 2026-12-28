@@ -253,6 +253,12 @@ export function disableCloudShadows(scene: Scene): void {
   remark(scene);
 }
 
+/** The clouds' shade picture every lit material of `scene` counts among its own just now; null: no clouds, or Low. */
+export function cloudShade(scene: Scene): BaseTexture | null {
+  const s = states.get(scene);
+  return s?.on ? s.shade : null;
+}
+
 /** How many materials carry the plugin (perf readouts and the e2e check). */
 export function cloudShadowMaterials(scene: Scene): number {
   let n = 0;

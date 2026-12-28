@@ -1,4 +1,5 @@
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
 /**
  * Where the copies stand that one mesh draws (thin instances, or still props merged in a square), for the passes that need
@@ -77,6 +78,47 @@ export function tellThinCopies(mesh: AbstractMesh & { thinInstanceCount: number;
     const n = mesh.isEnabled(false) ? Math.min(mesh.thinInstanceCount, matrices.length / 16) : 0;
     const out = new Float32Array(n * 6);
     for (let i = 0; i < n; i++) placedBox(matrices, 16 * i, lo, hi, pad, out, 6 * i);
+    return out;
+  });
+}
+
+/** The squares a mesh of one piece is asked by (m; tellTriangles). */
+const TRIANGLE_SQUARE = 16;
+
+/**
+ * `mesh` is one piece that lies here and there over the map (the light fittings, the land past the border) and never changes: its
+ * triangles by the square their middle is in stand for copies, a box each square. Worked out when a pass first asks.
+ */
+export function tellTriangles(mesh: AbstractMesh, size = TRIANGLE_SQUARE): void {
+  tellCopies(mesh, () => {
+    const p = mesh.getVerticesData(VertexBuffer.PositionKind);
+    const tri = mesh.getIndices();
+    const w = mesh.computeWorldMatrix(true).m;
+    const squares = new Map<string, number[]>();
+    if (!p || !tri) {
+      // (No points kept to look at: its bounds, as for a mesh nobody told of.)
+      const { minimumWorld: lo, maximumWorld: hi } = mesh.getBoundingInfo().boundingBox;
+      return Float32Array.of(lo.x, lo.y, lo.z, hi.x, hi.y, hi.z);
+    }
+    const at = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let t = 0; t + 2 < tri.length; t += 3) {
+      for (let c = 0; c < 3; c++) {
+        const i = 3 * tri[t + c]!;
+        for (let a = 0; a < 3; a++) at[3 * c + a] = p[i]! * w[a]! + p[i + 1]! * w[4 + a]! + p[i + 2]! * w[8 + a]! + w[12 + a]!;
+      }
+      const key = `${Math.floor((at[0]! + at[3]! + at[6]!) / 3 / size)}:${Math.floor((at[2]! + at[5]! + at[8]!) / 3 / size)}`;
+      let b = squares.get(key);
+      if (!b) squares.set(key, (b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]));
+      for (let c = 0; c < 9; c++) {
+        const a = c % 3;
+        b[a] = Math.min(b[a]!, at[c]!);
+        b[3 + a] = Math.max(b[3 + a]!, at[c]!);
+      }
+    }
+    // (Rounded outwards: a box must hold its triangles in 32 bits too.)
+    const out = new Float32Array(squares.size * 6);
+    let k = 0;
+    for (const b of squares.values()) for (let a = 0; a < 6; a++) out[k++] = b[a]! + (a < 3 ? -0.01 : 0.01);
     return out;
   });
 }
