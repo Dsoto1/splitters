@@ -10,6 +10,8 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { ROOT, budgetProblems, build, load, validate } from '../environment.mjs';
 import { coniferMesh, coniferSkeleton } from '../env/conifer.mjs';
+import { broadleafMesh, broadleafSkeleton } from '../env/tree.mjs';
+import { coverage } from '../env/leafFill.mjs';
 import { crossedImpostor } from '../env/impostor.mjs';
 import { Mesh } from '../env/mesh.mjs';
 import { cliffMesh } from '../env/rock.mjs';
@@ -120,6 +122,26 @@ describe('environment generator', () => {
       far.forEach((w, b) => {
         expect(w / near[b], `${id}, tenth ${b + 1} from below`).toBeGreaterThan(0.8);
         expect(w / near[b], `${id}, tenth ${b + 1} from below`).toBeLessThan(1.4);
+      });
+    }
+  });
+
+  // (LEAF-FILL, 2026-12-27: from 30 m every broadleaf took 255 cards of 1.6 times the size, however many leaves it has close up; a birch cost twice as much to fill as at arm's length.)
+  it('a broadleaf at middle distance costs no more to fill than close up, and covers as much of the picture at every height', async () => {
+    const atlas = await leafAtlas(content.manifest.textures.leavesSeed);
+    const trees = species.filter((s) => s.generator.kind === 'broadleaf' && s.lods[0].cards > 0);
+    expect(trees.length).toBeGreaterThanOrEqual(6);
+    for (const { id, generator: g, lods, variants } of trees) {
+      const sk = broadleafSkeleton(g.seed, g);
+      const [near, far] = [lods[0], lods[1]].map((lod) => coverage(broadleafMesh(g.seed, sk, g, lod, variants[0].look, atlas).leaf, atlas, { low: sk.crownBase * 0.8, high: sk.H * 1.05 }));
+      expect(far.fill / near.fill, `${id}: to fill`).toBeLessThan(0.97);
+      expect(far.area / near.area, `${id}: covered`).toBeGreaterThan(0.89);
+      expect(far.area / near.area, `${id}: covered`).toBeLessThan(1.05);
+      near.tenths.forEach((covered, b) => {
+        // (Where the crown has next to nothing, at its foot and tip, a single card decides.)
+        if (covered < near.area * 0.06) return;
+        expect(far.tenths[b] / covered, `${id}, tenth ${b + 1} from below`).toBeGreaterThan(0.85);
+        expect(far.tenths[b] / covered, `${id}, tenth ${b + 1} from below`).toBeLessThan(1.2);
       });
     }
   });
