@@ -364,6 +364,12 @@ between them, a low one stays under the crowns (3 to 7 m, `SHADE` in `borderVisu
 wood). Beside a shore nothing stands in the water (27 things fewer at Norman Shores). Test:
 `packages/client/test/borderForest.test.ts`.
 
+Where all else outside is water (`ground: water`: Iron Coast's north, Shingle Point's) the land outside is one flat sheet at
+sea level, and until 2026-12-27 such a forest stood over it in the air, 20 m up and more. It has land of its own there now
+(`woodland` in `borderVisuals.ts`, one mesh): from the edge at its height to behind the last row, then down under the
+water. The far `forest` scenery, a ring of trees all round the map, leaves out those that would stand in the sea past a
+`water` side (`seaPast` in `backdrop.ts`; Norman Shores' south); the others stand where they stood. Test: the same file.
+
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
 scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.

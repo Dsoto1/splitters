@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - On Medium and High the sea outside a map looks like the map's own water: it reflects the sky and takes that water's colour, with no dark or turquoise band and no white strip of foam where the two meet.
+- Outside a map by the sea, no trees float over the water or stand in it any more (Iron Coast, Shingle Point, Norman Shores).
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
