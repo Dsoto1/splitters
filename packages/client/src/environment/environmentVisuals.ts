@@ -12,7 +12,7 @@ import { perfOn } from '../game/perfSwitches.ts';
 import { isLight, lightLimit, squaresOf } from '../lightSquares.ts';
 import { copiesChanged, tellThinCopies, WIND_PAD } from '../game/sideCopies.ts';
 import { spanOf, squareIn, type Span } from '../squares.ts';
-import { SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
+import { SHADOWS_END, SMALL_ENV_CATEGORIES, borderShadowSets, bySquare, envShadowSector, envShadowSets } from '../game/shadowCasters.ts';
 
 /**
  * The environment renderer (docs/PROCEDURAL_ENVIRONMENT_AUDIT.md §9.3), behind `?env=1` until Phase 4: every placed
@@ -521,6 +521,10 @@ export class EnvironmentVisuals {
     // what lies outside its own square.
     const model = this.loaded.get(g.file);
     const far = level >= Math.max(2, (model?.levels.length ?? 0) - 1);
+    // Crossed cards used from the shadows' end on take no shade: straight ahead they get none, and toward the picture's sides,
+    // where the shadows still reach, the tree's own full shape (the static sets hold it at any distance) lay on them in stripes.
+    const shape = model?.levels[level];
+    const card = !!shape?.crossed && shape.distance * this.tier.lodScale >= SHADOWS_END;
     const casts = !far && g.casts && this.tier !== ENV_TIERS.low;
     const kind = `${g.casts}|${set ? set.key : g.file}|${level}`;
     const whole = !casts && this.whole(kind, g, set, level, size, span);
@@ -550,7 +554,7 @@ export class EnvironmentVisuals {
       // Light levels and the stand-in cast no shadow (a far shadow is a smudge; near levels cast). With the static
       // shadow sets none of the drawn batches casts: the sets do.
       // (Set outright: the template's own metadata says it casts nothing, and a clone takes it.)
-      mesh.metadata = far || (!g.casts && !further) ? { castsNoShadow: true } : further ? { shadowView: 'further' } : null;
+      mesh.metadata = card ? { castsNoShadow: true, takesNoShadow: true } : far || (!g.casts && !further) ? { castsNoShadow: true } : further ? { shadowView: 'further' } : null;
       return mesh;
     });
     b = { level, copies, meshes, buffer, looks, set, dirty: false };
