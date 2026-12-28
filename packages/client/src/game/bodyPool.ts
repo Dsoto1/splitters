@@ -22,15 +22,22 @@ import { perfOn } from './perfSwitches.ts';
 export const BODY_POOL_PER_LOOK = 2;
 /** In all, in a small match (and with the saving off). */
 export const BODY_POOL_SMALL = 16;
-/** In all, at most, in a big match. */
+/** In all, at most, in a big match on a phone or tablet, or where every life is dealt another look. */
 export const BODY_POOL_BIG = 32;
+/** In all, at most, in a big match on a computer. */
+export const BODY_POOL_MOST = 48;
 
-/** The pool's size in all for a match of `players` other players and NPCs drawn as characters (the most seen so far). */
-export function bodyPoolTotal(players: number, on = perfOn('bodypool')): number {
+/**
+ * The pool's size in all for a match of `players` other players and NPCs drawn as characters (the most seen so far).
+ * `roomy`: a computer, in a mode where players keep their looks (view.ts keepBody).
+ */
+export function bodyPoolTotal(players: number, on = perfOn('bodypool'), roomy = false): number {
   const probe = (globalThis as { __bodyPoolTotal?: number }).__bodyPoolTotal;
   // A measurement's own size (tools/perf/match-profile.mjs PROF_POOL), set before the page loads.
   if (on && typeof probe === 'number' && probe > 0) return Math.floor(probe);
   if (!on) return BODY_POOL_SMALL;
+  // (A match of 32 or fewer keeps 16, wherever it is.)
+  if (roomy && players > 2 * BODY_POOL_SMALL) return Math.min(BODY_POOL_MOST, Math.ceil((players * 3) / 4));
   return Math.max(BODY_POOL_SMALL, Math.min(BODY_POOL_BIG, Math.ceil(players / 2)));
 }
 
