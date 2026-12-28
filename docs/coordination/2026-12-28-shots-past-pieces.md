@@ -48,7 +48,7 @@ where the piece is drawn, less than 40 cm from it, which is how near a body come
   Iron Tide 5 ways shorter.
 - **Cinder Foundry changes for bots.** The pipe riser's corners stood out of its round, and that closed the gap between it and the wall for bots, not for people. It is open now.
   283 of 2,338 ways change by more than a metre, up to 21 m shorter and up to 5.7 m longer, all found. A standing body fitted
-  through it with the old boxes too; with the new ones bodies of all three sizes walk it both ways. If that shortcut is unwanted, the riser's old boxes come back alone.
+  through it with the old boxes too; with the new ones bodies of all three sizes walk it both ways. The lead keeps it: bots may use what people can walk.
 
 **On the domes.** A box can't lean, so the steps stand a little outside the round: whoever gets onto a closed dome stands 0.3 m over the shell on average, more beside its cap.
 Before, the steps lay inside the shell and nobody hung in the air, but the shots went through. The seven on Sandgate stand on roofs, and a
@@ -65,3 +65,8 @@ wall 0.4 m high. The school pictures and the pews were tried: next to nothing ch
 
 **The tool.** `tools/content/outside-boxes.mjs` (from the railway branch) reads turned boxes now. Two doors that stood in its list with 62 and 53 % were never wrong: their leaf has a turned
 box (9 % now). It counts surface, not shots; a face behind another counts too, so its numbers are higher than the table's. `tools/content/kit/boxes.mjs` makes the boxes of round bodies.
+
+**Checked.** The set pieces of the campus and the academy, the flicker of faces in one plane (`zfight`), `facesUpdate`, the bots' map (`navMemory`, `nav`, `navAudit`), all maps, the kit's tests
+and the story maps: 763 tests. 761 passed at once; two of the academy's failed, since they knew the open doors with one box and a dorm bay with at most 138. They say three and 150 now, and
+pass (run again by themselves). The content check is OK without
+a rebuild, since no model changed. **Not run:** the browser flows, a match, a phone.
