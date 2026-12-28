@@ -60,6 +60,8 @@ export interface RecorderContext {
    * macOS among them): the shaders' uniform path differs (SAF-UBO).
    */
   ubo?: boolean;
+  /** Whether the performance display (F3) is up now: it costs time in the pictures it counts, in `hud`. */
+  overlay?: boolean;
   /** Each seat's unacknowledged inputs now (prediction.ts pendingCount). */
   pending?: number[];
   /**
@@ -549,8 +551,8 @@ export class PerfRecorder {
         screen: `${screen.width}x${screen.height}@${devicePixelRatio}`,
         window: `${innerWidth}x${innerHeight}`,
       },
-      // (perfOff: the savings `?perfoff=` turned off, so a recording with and one without say which is which.)
-      settings: { renderer: x.renderer, uniformBuffers: x.ubo ?? null, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList() },
+      // (perfOff: the savings `?perfoff=` turned off, so a recording with and one without say which is which. overlay: the F3 display up, at the start and at the end.)
+      settings: { renderer: x.renderer, uniformBuffers: x.ubo ?? null, graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null, perfOff: perfOffList(), overlay: x.overlay ?? null, overlayAtEnd: last.overlay ?? null },
       // (`players`: avatars drawn + 1, as before; `roster`: the match's own humans and bots, at the start and the end.)
       match: { map: x.map, mode: x.mode, players: x.players, match: x.match, seats: x.seats ?? null, roster: x.roster ?? null, rosterAtEnd: last.roster ?? null, teamSizes: x.teamSizes ?? null, weaponSet: x.weaponSet ?? null },
       // What was drawn to (the canvas's size and the render scale as the engine applied it, at the start and the end:
