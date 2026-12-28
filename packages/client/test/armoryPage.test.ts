@@ -458,8 +458,8 @@ describe('the stage', () => {
     expect(place().metre).toBeCloseTo(400 / 0.95);
     // (A suppressor as long as the pistol it is on.)
     models[0]!.reach = 1.4;
-    expect(place().metre * 1.4).toBeGreaterThan(380);
-    expect(place().metre * 1.4).toBeLessThan(400);
+    expect(place().metre * 1.4).toBeGreaterThan(365);
+    expect(place().metre * 1.4).toBeLessThan(385);
   });
 
   it('keeps clear of the turn signs that stand beside it, and pays those under it no heed', async () => {

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Node } from '@babylonjs/core/node';
 import { Scene } from '@babylonjs/core/scene';
 import { getWeapon } from '@tiletrigger/shared';
 import { attachmentKey, attachmentsOn } from '@tiletrigger/shared/attachments';
@@ -38,9 +39,11 @@ describe('what is fitted on a weapon to look at', () => {
   let scene: Scene;
   let models: WeaponModels;
   const on: WeaponOnShow[] = [];
+  /** Not on a copy that waits, hidden, for its parts (the weapon's own node is hidden here, as nobody stands it on a stage). */
+  const seen = (n: Node): boolean => n === on.at(-1)!.node || (n.isEnabled(false) && (!n.parent || seen(n.parent)));
   /** The files of the parts drawn on it, and whether its sight of our own making is there. */
   const drawn = () => {
-    const nodes = on.at(-1)!.node.getDescendants();
+    const nodes = on.at(-1)!.node.getDescendants().filter(seen);
     return {
       parts: nodes.filter((n) => n.name.startsWith('armoryPart_') && !n.parent!.name.startsWith('armoryPart_')).map((n) => `${n.parent!.name}: ${n.name.slice(11)}`).sort(),
       sight: nodes.some((n) => n.name === 'opticBody'),
@@ -150,7 +153,7 @@ describe('what is fitted on a weapon to look at', () => {
     const [STOCK, FINISH] = [gunPieceKey(RIFLE.id, 'stock'), gunPieceKey(RIFLE.id, 'finish')];
     /** The triangles of the weapon's own and of the pieces on it, the paint on it, and whether what they are drawn with is still there. */
     const looks = () => {
-      const meshes = on.at(-1)!.node.getChildMeshes().filter((m) => m.getTotalVertices());
+      const meshes = on.at(-1)!.node.getChildMeshes().filter((m) => m.getTotalVertices() && seen(m));
       const pieces = meshes.filter((m) => m.name.startsWith('gun_pieces') && !m.name.endsWith('_far'));
       const own = meshes.filter((m) => !/^(gun_pieces|attachment|armoryPart_|optic)/.test(m.name));
       const kept = scene.materials.concat();
@@ -198,6 +201,25 @@ describe('what is fitted on a weapon to look at', () => {
       expect(looks()).toMatchObject({ pieces: 1608 + 120, whole: true });
       for (const x of on.splice(0)) x.free();
       expect([scene.meshes.length, scene.materials.length]).toEqual(before);
+    }, 60_000);
+
+    it('stay on it while the next ones come: nothing goes off and on again', async () => {
+      replaceMyOptics({ [RIFLE.id]: 'compact', [STOCK]: 'lightstock', [MUZZLE]: 'suppressor' });
+      const w = await show();
+      await w.dressed;
+      const [was, far, parts] = [looks(), w.reach(), drawn()];
+      replaceMyOptics({ [RIFLE.id]: 'compact', [STOCK]: 'lightstock', [MUZZLE]: 'suppressor', [FINISH]: 'sand' });
+      const [told, coming] = [[] as unknown[], w.dress()];
+      let there = false;
+      void coming.then(() => (there = true));
+      while (!there) {
+        told.push([{ ...looks(), paint: 0 }, w.reach(), drawn()]);
+        await new Promise((r) => setTimeout(r));
+      }
+      expect(told.length).toBeGreaterThan(1);
+      for (const t of told) expect(t).toEqual([{ ...was, paint: 0 }, far, parts]);
+      await painted('sand');
+      expect(looks()).toMatchObject({ own: was.own, pieces: was.pieces });
     }, 60_000);
 
     it('one that can not be had is said, the weapon keeping its own', async () => {

@@ -101,21 +101,24 @@ export class WeaponModels {
     let gone = false;
     let on: { dispose(): void }[] = [];
     let gun = model;
-    // (A stock cuts the weapon's own off, a finish paints it: once it had one, the next dressing is of a new copy.)
+    // (A stock cuts the weapon's own off, a finish paints it: once it had one, the next dressing is of a new copy, which waits hidden until
+    // all of it is there: nothing goes off the weapon on show and on again.)
     let used = false;
+    let waits: { dispose(): void } | null = null;
     const dress = async (): Promise<boolean> => {
       const [{ attachOptic }, { attachAttachments, attachmentsFor }, { attachPieces, piecesFor }] = await Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts'), import('../game/gunPieces.ts')]);
       if (gone) return true;
-      for (const part of on.splice(0)) part.dispose();
+      // (One asked for a moment ago and not there yet: this one comes in its place.)
+      waits?.dispose();
+      waits = null;
+      let mine = gun;
       if (used && file) {
-        const next = this.stand(file, `armory_${d.id}`);
-        next.scaling.copyFrom(gun.scaling);
-        next.position.copyFrom(gun.position);
-        next.parent = node;
-        gun.dispose();
-        gun = next;
-      }
-      const mine = gun;
+        mine = this.stand(file, `armory_${d.id}`);
+        mine.scaling.copyFrom(gun.scaling);
+        mine.position.copyFrom(gun.position);
+        mine.setEnabled(false);
+        mine.parent = node;
+      } else for (const part of on.splice(0)) part.dispose();
       // A part's model comes in as the weapon did, a scope's its sharper copy.
       const coming: Promise<boolean>[] = [];
       const part = (path: string, whose?: TransformNode) => {
@@ -136,13 +139,23 @@ export class WeaponModels {
         return s;
       };
       const pieces = file ? piecesFor(d) : {};
-      used = Object.keys(pieces).length > 0;
+      const some = Object.keys(pieces).length > 0;
       // (Before the other parts: what they take off or paint is the weapon's own.)
-      const fitted = used ? attachPieces(mine, d.id, false, pieces, piece) : undefined;
+      const fitted = some ? attachPieces(mine, d.id, false, pieces, piece) : undefined;
       // (No light cone and no laser line: it is the weapon and its parts that are on show.)
-      on = [attachOptic(scene, mine, d, false, opticFor(d), part, 'high'), attachAttachments(mine, d, false, attachmentsFor(d), part, false)].filter((x) => !!x);
+      const parts = [attachOptic(scene, mine, d, false, opticFor(d), part, 'high'), attachAttachments(mine, d, false, attachmentsFor(d), part, false)].filter((x) => !!x);
+      const next = { dispose: () => (parts.forEach((x) => x.dispose()), mine.dispose()) };
+      if (mine === gun) [on, used] = [parts, some];
+      else waits = next;
       const [came] = await Promise.all([Promise.all(coming), fitted]);
       for (const m of mine.getChildMeshes()) m.isPickable = false;
+      if (waits === next && !gone) {
+        waits = null;
+        for (const part of on) part.dispose();
+        gun.dispose();
+        [gun, on, used] = [mine, parts, some];
+        gun.setEnabled(true);
+      }
       return came.every(Boolean);
     };
     const until = performance.now() + READY_MS;

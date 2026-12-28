@@ -70,7 +70,7 @@ export class WeaponStage extends Turntable {
     const [x, y] = [room.left + room.width / 2, room.top + room.height / 2];
     const [tall, reach] = [Math.max(0.1, this.on?.tall ?? 0), Math.max(0.1, this.on?.reach() ?? 0)];
     // (Smaller where what is fitted on it, a pistol's suppressor, would end past the window's side, or behind a turn sign beside it.)
-    const within = (side: number) => (side * 0.97) / reach;
+    const within = (side: number) => (side * 0.94) / reach;
     let metre = Math.min(room.width / SHOW_SIZE, room.height / tall, within(this.box.getBoundingClientRect().right - x));
     for (const r of this.signs.map((b) => b.getBoundingClientRect())) {
       const half = (tall * metre) / 2;
