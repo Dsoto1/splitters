@@ -145,9 +145,9 @@ function along(s: Side, boxes: readonly WorldBox[], y: number): { of: Of; face: 
  * (the wall round the corner) has no say.
  */
 function faceOf(at: readonly { of: Of; face: number }[]): number {
-  for (const of of ['wall', 'sill'] as const) {
+  for (const kind of ['wall', 'sill'] as const) {
     const votes = new Map<number, number>();
-    for (const p of at) if (p.of === of && p.face < NEAR - 1e-6) votes.set(Math.round(p.face * 100), (votes.get(Math.round(p.face * 100)) ?? 0) + 1);
+    for (const p of at) if (p.of === kind && p.face < NEAR - 1e-6) votes.set(Math.round(p.face * 100), (votes.get(Math.round(p.face * 100)) ?? 0) + 1);
     const best = [...votes].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
     if (best) return best[0] / 100;
   }
