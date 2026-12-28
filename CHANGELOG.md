@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Chaos deals the Gravity Inverter half as often: one grenade in eight, at spawn and from pickups.
 - Coming down from a Gravity Inverter costs up to 5 health by how far you drop (nothing on water, a pad, a ladder or under a parachute), and a second one can't lift you again straight away.
 - Dark team colours can be read on the HUD: the score's digits turn light on a dark plate, and team marks, names and the flag and hill lines take a lighter shade of the same colour. Bright team colours look as before.
+- Your arms match your character wherever only the arms are drawn (split screen, or First person: Arms only): Cai's are no longer rust-red, and nobody's are too dark.
 - MapMaker: a click picks the things in a room under a roof. The roof, cut away on the level you edit, still took the click, and the whole building was picked.
 - MapMaker: a map holds 256 groups, and MapMaker says so when it is full. One more could be made before, and the saved map didn't open again.
 - The lawn meets the floors of buildings on every map: no ditch along a wall any more, no grass over a floor's edge. On Diamond Park you walk into the sunken paths without a jump.
