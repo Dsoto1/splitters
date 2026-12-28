@@ -4,14 +4,17 @@
  *
  * A body goes to the pool when its avatar goes (a corpse that sank away, one past MAX_CORPSES, a player who left), and a
  * respawn of that look takes it back at once instead of building a new one (10-25 ms and several MB of garbage each).
- * Small matches keep 16 at most, as before. Big matches (owner, 2026-11-17, "recs": "about 32") keep one for every two
- * players, up to 32. Measured on Flavius Rule with 64 bots (docs/PERF_FLAVIUS_MEMORY_2026-11-16.md, "Body pool"):
- * with 16, two respawns in three built a body (24 builds a minute) and the pool threw away a body every few seconds;
- * with 32, half reuse one (13 a minute), for about 13 MB more heap after a collection (well under 1 MB a body: the
- * character files' structure is shared).
+ * Small matches keep 16 at most, as before. Big matches keep one for every two players, up to 32 (owner, 2026-11-17,
+ * "recs": "about 32"); on a computer, where players keep their looks, three for every four, up to 48 (lane B's lead,
+ * 2026-12-28). Measured at St. Jasper's with 64 fighters (docs/perf/2026-12-28-stj-lasting), bodies built a minute once the
+ * match is under way: 39 as it was, 28 with 32 and `bodyToDrop`, 6 to 8 with 48.
  *
- * Why not more: every kept body is a skeleton with its paused clips on the scene's list of animations, and Roulette,
- * which deals every life another look, keeps the pool full of bodies that will rarely come back.
+ * What a kept body costs: about 0.09 MB of heap, and in a picture nothing that could be measured in the scene's walk over
+ * its meshes. Its shot and hit clips stay paused on the scene's list of running animations (13 to 24 a body): all 40 kept
+ * together, 0 to 0.04 ms a picture in a slow container.
+ *
+ * Why not everywhere: Roulette deals every life another look, so the pool is always full of bodies that rarely come back
+ * (32: about 22 of 160 a minute taken back; 48: about 34 of 155). Phones and tablets have little memory for 64 characters.
  *
  * `?perfoff=bodypool` keeps the old 16 in every match.
  */
