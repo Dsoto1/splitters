@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 
+- Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+
 ## 0.13.0 (2026-12-28)
 **In short:**
 - **A new menu.** Home is one list over a painting of your character, with Quick Match on top. Custom Match shows the chosen map large and the setup beside it, thirteen modes on a page of their own. Favourites, recent maps and the search stand right over the maps. Collection, Armory and Story are new pages in the same look, and nearly every character (226 of 231) has a painting of their own.
