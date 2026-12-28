@@ -46,6 +46,8 @@ Every step on against every step off (`?perfoff=` with all six names), the same 
 - Equal but for what the wind moves, and one place that is meant to change: a far spruce at the picture's side is paler, because its card
   takes no shadow any more ("Beside them" above).
 - High after a lost graphics context (the browser takes the graphics card away and gives it back): five views, nothing missing.
+- High with a low sun (17:36): four views, equal but for leaves in the wind. High with two players on one screen: four places, both views
+  whole, nothing missing.
 
 ## Garbage
 
@@ -68,3 +70,18 @@ In that fight the list holds 2,000 to 2,400 meshes, and it changed in 107 of 120
 the whole list was looked at again, twice (for the shadow map's depth range and for the sort by distance). Now it is looked at once every 60
 pictures, for both; a mesh that comes in between goes with the moving ones until then. What is switched off (550 to 900 of the moving ones) is
 neither measured nor sorted, and the effects' 319 templates, which never cast, are no longer in it.
+
+## Tried and left out: what stands behind walls
+
+At St. Jasper's about two thirds of the props stand wholly behind the level's walls, and are drawn all the same. A step that leaves them out
+was built and measured (`wip/stj-behind-walls-20261228`), switched on and off every 11 pictures inside one drawn fight of 64 (High, software):
+
+| | with it | without |
+|---|---|---|
+| draws a picture | 249.9 | 270.8 |
+| players drawn | 43.3 | 50.3 |
+| the page's own drawing work | 24.8 ms | 22.4 ms |
+
+Finding out what is hidden costs more (2.4 ms a picture on average) than not drawing it saves, with few players in view and with many. It
+stays off main. Props are drawn many at a time here, so a hidden one saves little; a hidden player saves a draw and a pose, so a much smaller
+rule for players alone, one flat wall at a time, is measured by itself.
