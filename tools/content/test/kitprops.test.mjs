@@ -342,9 +342,9 @@ describe('kit-prop generator', () => {
 
   // 28 December 2026: seen from 126 m, the elevated train's windows stood black at night between lit doors. Its panes were 6 mm
   // in front of their frames, and there the depth buffer has steps of 9 mm.
-  it('the railway, streets, depot, elevated line and station: at the middle and the far level no two layers are closer than the depth buffer tells apart as far as the level is drawn', () => {
+  it('the railway, streets, depot, elevated line, station, hull, bedroom and home: at the middle and the far level no two layers are closer than the depth buffer tells apart as far as the level is drawn', () => {
     const close = [];
-    for (const f of families.filter((x) => ['train', 'street', 'depot', 'skytrain', 'station'].includes(x.type))) {
+    for (const f of families.filter((x) => ['train', 'street', 'depot', 'skytrain', 'station', 'hull', 'bedroom', 'home'].includes(x.type))) {
       for (const v of f.variants) {
         f.lods.forEach((_, level) => {
           if (!level) return;
