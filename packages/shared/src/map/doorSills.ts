@@ -14,6 +14,7 @@ import type { ValidationIssue } from './validate.ts';
 import { edgeAt, gridEdgeKey, gridEdgeOf, insideOf, isBuilding, parseBay, passable } from '../editor/building.ts';
 import { BAY, STOREY } from '../editor/buildingShapes.ts';
 import { standsAt } from '../editor/groundFloor.ts';
+import { ownBuilding } from '../editor/ownChanges.ts';
 
 /**
  * Doorway sills against the ground outside (feasibility review item 5, docs/reviews/2026-12-15-gpt-design-feasibility.md):
@@ -222,7 +223,8 @@ function groundFloor(doc: MapDocument, p: SetPiecePlacement, def: SetPieceDefini
 
 /** The openings with no door in them on a building's ground floor (not its sides left open: those are ledges as often as ways in). */
 function openings(p: SetPiecePlacement, def: SetPieceDefinition, on: GroundFloor): WayIn[] {
-  const st = def.building?.storeys.find((q) => q.z === on.storey);
+  // (With the openings this copy has of its own.)
+  const st = def.building && ownBuilding(def.building, p).storeys.find((q) => q.z === on.storey);
   if (!st) return [];
   const bays = new Set(st.bays);
   const out = new Map<string, WayIn>();

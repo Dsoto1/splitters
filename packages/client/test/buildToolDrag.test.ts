@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EditHistory, buildingsOn, builtInSetPieces, deriveBuilding, designerMap, expandSetPieces, mirrorSetPieceCommand, newMapDocument, newTerrain, serializeMap, type EditCommand, type MapDocument, type Vec3, type WorldBox } from '@tiletrigger/shared';
 import { BuildTool } from '../src/editor/buildTool.ts';
 import type { EditorApp as App } from '../src/editor/editorApp.ts';
+import { withCopyScope } from './withCopyScope.ts';
 
 // (editorApp.ts brings the whole editor: names drawn on canvases go to do-nothing ones under Node.)
 const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : k === 'measureText' ? () => ({ width: 100 }) : noop2d()), set: () => true });
@@ -64,6 +65,7 @@ function maker(designer: boolean) {
       setBuildGhost: (key: string | null, boxes: () => WorldBox[], ok: boolean) => Object.assign(now, { ghost: key ? boxes() : [], ok }),
     },
   };
+  withCopyScope(app, lib);
   const build = new BuildTool(app as unknown as App);
   return {
     now,

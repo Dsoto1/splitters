@@ -16,9 +16,14 @@ function starts(rule: boolean, seed: number, mode: GameMode = 'core.ctf', id = '
   if (!rule) for (const s of m.spawnPoints) delete s.facing;
   const out: { pos: Vec3; yaw: number; beside: boolean; made: boolean }[] = [];
   const seen = new Set<number>();
+  const stood = new Map<Combatant, Vec3>();
   const spawn = (m as Any).spawn.bind(m);
   (m as Any).spawn = (c: Combatant) => {
+    // The base fills over several ticks, and whoever is in it walks off the way they look: a few centimetres, enough to
+    // decide now and then who still fits beside whom. Only the rule is asked about here, so everyone is where they arrived.
+    for (const [o, pos] of stood) if (o !== c) o.move.pos = { ...pos };
     spawn(c);
+    stood.set(c, { ...c.move.pos });
     // (First lives: later ones depend on how the first was played.)
     if (c.kind === 'npc' || seen.has(c.slot)) return;
     seen.add(c.slot);
@@ -31,7 +36,7 @@ function starts(rule: boolean, seed: number, mode: GameMode = 'core.ctf', id = '
 }
 
 describe('starts that look at a wall, in a full base', () => {
-  it.each([1, 2, 3])('seed %i: everyone stands where they stood without the rule, and some look another way', (seed) => {
+  it.each([1, 2, 3, 6, 7])('seed %i: everyone stands where they stood without the rule, and some look another way', (seed) => {
     const on = starts(true, seed);
     const off = starts(false, seed);
     expect(on.turned).toBe(12);
