@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_wtkmltypx5gowb2m",
-      "revision": 193,
-      "contentHash": "sha256:46d9b05b120e84c1b544069d118fa24f5f7ebbeb276910b99444968cbb92fb2a",
+      "versionId": "v_tj62qt6s5na5mtqt",
+      "revision": 194,
+      "contentHash": "sha256:cb2d02b345d16f276420daa42fc03d157442dd78d9b04de18d5ee3ae4d4c99a2",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T19:44:07.050Z"
+      "releasedAt": "2026-12-28T20:03:05.702Z"
     },
     "category": "modern"
   },
@@ -11378,12 +11378,12 @@
       "position": [
         59.725,
         2.6,
-        127.6
+        127.47
       ],
       "kind": "prop",
       "model": "kit.school.pictures",
       "yaw": -1.571,
-      "scale": 0.65,
+      "scale": 0.62,
       "solid": true,
       "variant": 1,
       "tint": null
@@ -25901,11 +25901,11 @@
       "position": [
         40,
         4,
-        43.15
+        29
       ],
       "kind": "prop",
       "model": "kit.sofa.two_seat",
-      "yaw": 3.142,
+      "yaw": 0,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -25914,9 +25914,9 @@
     {
       "id": "prop_v98eeg40s3",
       "position": [
-        36.8,
+        37,
         4,
-        42.6
+        31.6
       ],
       "kind": "prop",
       "model": "kit.sofa.two_seat",
@@ -25931,7 +25931,7 @@
       "position": [
         40,
         4,
-        40.6
+        31.6
       ],
       "kind": "prop",
       "model": "kit.library.rug",
@@ -25945,7 +25945,7 @@
       "position": [
         43.46,
         5.5,
-        40.35
+        31.6
       ],
       "kind": "prop",
       "model": "kit.school.pictures",
@@ -38471,31 +38471,6 @@
       }
     },
     {
-      "id": "setpiece_on330x7tqt",
-      "piece": "setpiece.stair_end_bay_arched",
-      "x": 5,
-      "y": 4,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false,
-      "pack": "collegiate",
-      "overrides": {
-        "options": {
-          "rails": "metal"
-        }
-      }
-    },
-    {
-      "id": "setpiece_qxfg57rgtu",
-      "piece": "setpiece.corner_tower_square",
-      "x": 4,
-      "y": 4,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false,
-      "pack": "collegiate"
-    },
-    {
       "id": "setpiece_gnormrx3xx",
       "piece": "setpiece.dorm_corner_bay",
       "x": 6,
@@ -40985,6 +40960,15 @@
           "head": "open"
         }
       }
+    },
+    {
+      "id": "setpiece_b82kjakudf",
+      "piece": "setpiece.officer_end_bay",
+      "x": 5,
+      "y": 4,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
     }
   ],
   "setPieceDefs": [

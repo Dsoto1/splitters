@@ -1,0 +1,10 @@
+{"steps": [
+  {"op": "note", "text": "Aldergrove Hall (the owner, 28 Dec), stage a: the square tower, its door and its ladder go; the short wing's stair becomes the straight one Harlan Pryce has and leads on to the roof, out behind the battlements; the wing's lawn side is the officer's flat, still empty; its arch leads to the north walk"},
+  {"op": "delpiece", "id": "setpiece_qxfg57rgtu", "what": "the square tower, its door and its ladder"},
+  {"op": "delpiece", "id": "setpiece_on330x7tqt", "what": "the old stair bay of the short wing"},
+  {"op": "piece", "piece": "setpiece.officer_end_bay", "x": 5, "y": 4, "z": 0, "rot": 0, "what": "the short wing: straight stairs on to the roof, the flat, the arch to the north walk"},
+  {"op": "move", "id": "prop_7ovsyqphvf", "to": [40, null, 31.6], "what": "the upper landing's rug, over the flat now"},
+  {"op": "move", "id": "prop_v98eeg40s3", "to": [37.0, null, 31.6], "what": "its sofa by the west window"},
+  {"op": "move", "id": "prop_orkmbkd1cm", "to": [40, null, 29.0], "facing": 0, "what": "its sofa under the arched window"},
+  {"op": "move", "id": "prop_ihk3wru4qd", "to": [43.46, null, 31.6], "what": "its pictures"}
+]}
