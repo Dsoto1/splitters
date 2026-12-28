@@ -139,6 +139,27 @@ describe('the leaves of doors made of parts', () => {
     at().forEach((v, i) => expect(v).toBeCloseTo(shut[i]!, 4));
   });
 
+  it('made one by one, as MapMaker does, each has its leaves and its own number, goes where it is moved and leaves nothing', async () => {
+    const { scene, sv } = await drawn([door('dorm', 0), door('entrance', 0)]);
+    sv.clear();
+    const before = scene.meshes.length;
+    let told = 0;
+    sv.onFigureReady = () => void told++;
+    const [a, b] = [door('dorm', 0, { number: '7' }), door('entrance', 0, { number: '12' })].map((d, i) => sv.createNode(d, `ed_${i}`));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(told).toBeGreaterThanOrEqual(2);
+    // (Leaf, knob, number; two leaves with straps and rings, one number.)
+    expect([a!, b!].map((n) => n.getChildMeshes().length)).toEqual([3, 7]);
+    const plate = a!.getChildMeshes().find((m) => m.name === 'doorNumbers')!;
+    const x = plate.getBoundingInfo().boundingBox.centerWorld.x;
+    a!.position.x += 5;
+    plate.computeWorldMatrix(true);
+    expect(plate.getBoundingInfo().boundingBox.centerWorld.x).toBeCloseTo(x + 5, 4);
+    for (const n of [a!, b!]) n.dispose(false, false);
+    expect(scene.meshes.filter((m) => m.name === 'doorNumbers' || m.name.startsWith('ed_'))).toEqual([]);
+    expect(scene.meshes.length).toBe(before);
+  });
+
   it("a model that doesn't come leaves a plain leaf in the doorway; taken down, nothing is left", async () => {
     const d = door('entrance', 1);
     const { scene, sv, leavesOf } = await drawn([d], true);

@@ -18,7 +18,7 @@ export interface DoorMake {
   lining: number;
   /** A leaf's thickness, metres. */
   thick: number;
-  /** How far a leaf turns until it stands open, radians. */
+  /** How far a leaf turns until it stands open, radians. (Past a right angle it would cut into the frame beside it.) */
   turn: number;
   /** Seconds from shut to open. */
   seconds: number;
@@ -37,12 +37,12 @@ const THICK = 0.08;
 const kit = (leaf: string, variant: number) => [`kit.door.leaf_${leaf}`, variant] as const;
 export const DOOR_MAKES: Readonly<Record<MadeDoor, DoorMake>> = {
   dorm: {
-    doorway: 'door_room', leaves: 1, lining: LINING, thick: THICK, turn: 100 * DEGREE, seconds: 0.5,
+    doorway: 'door_room', leaves: 1, lining: LINING, thick: THICK, turn: 90 * DEGREE, seconds: 0.5,
     finishes: { oak: kit('dorm', 0), walnut: kit('dorm', 1), light: kit('dorm', 2), white: kit('panel', 0), navy: kit('panel', 1), green: kit('panel', 2) },
     parts: { finish: 'oak', handle: 'knob', hinges: 'plain', metal: 'brass', threshold: 'wood', motion: 'swing', into: 'front' },
   },
   entrance: {
-    doorway: 'door', leaves: 2, lining: LINING, thick: THICK, turn: 95 * DEGREE, seconds: 0.6,
+    doorway: 'door', leaves: 2, lining: LINING, thick: THICK, turn: 90 * DEGREE, seconds: 0.6,
     finishes: { oak: kit('entrance', 0), dark: kit('entrance', 1), weathered: kit('entrance', 2) },
     parts: { finish: 'oak', handle: 'ring', hinges: 'straps', metal: 'iron', threshold: 'stone', motion: 'swing', into: 'away' },
   },

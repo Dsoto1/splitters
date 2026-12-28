@@ -59,7 +59,7 @@ export function doorPictures(app: EditorApp, now: DoorStyle | undefined, doorway
     const [model] = make.finishes[make.parts.finish]!;
     void app.thumbFor(`prop:${model}`)?.then((url) => (img.src = url)).catch(() => undefined);
     const label = document.createElement('span');
-    label.textContent = DOOR_STYLE_LABELS[s].replace(/ door$/, '');
+    label.textContent = DOOR_STYLE_LABELS[s].replace(/ door$/, '').replace('Oak entrance', 'Entrance');
     b.append(img, label);
     b.addEventListener('click', () => s !== now && pick(s));
     box.append(b);
@@ -119,11 +119,11 @@ export function doorPartsRows(door: { style?: DoorStyle; parts?: DoorParts }, ya
   if (make.leaves === 1 && now.motion !== 'rise') {
     const sel = document.createElement('select');
     sel.id = 'ed-door-hinge';
-    const seen = way ? `, seen from the ${way.back}` : ', seen from its back';
+    const seen = way ? `, from the ${way.back}` : ', from its back';
     sel.append(new Option(`Right${seen}`, ''), new Option(`Left${seen}`, 'left'));
     sel.value = now.hinge === 'left' ? 'left' : '';
     sel.addEventListener('change', () => change('hinge', sel.value || undefined, sel, now.hinge === 'left' ? 'left' : ''));
-    box.append(row('Hangs on the', sel));
+    box.append(row('Hinge', sel));
   }
   const number = document.createElement('input');
   number.type = 'text';

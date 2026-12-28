@@ -38,7 +38,9 @@ import {
   getKitFamily,
   getProp,
   initPhysics,
+  leafBox,
   loadMap,
+  localToWorld,
   mapFormatRefusal,
   mirrorEntity,
   newMapDocument,
@@ -82,8 +84,8 @@ describe('a door made of parts', () => {
     expect([DOORWAY_SIZES.door, DOORWAY_SIZES.door_arched.height, DOORWAY_SIZES.door_room]).toEqual([{ width: DOOR.width, height: DOOR.height }, ARCHED_DOOR_HEIGHT, ROOM_DOOR]);
     const table = Object.fromEntries(MADE_DOORS.map((s) => [s, doorMotion(door(s)).map((m) => [m.kind, cm(m.at), m.way, cm(m.width), cm(m.height), degrees(m.travel), m.seconds, m.into])]));
     expect(table).toEqual({
-      dorm: [['swing', 0.94, -1, 1.88, 2.54, 100, 0.5, 1]],
-      entrance: [['swing', -1.44, 1, 1.44, 2.94, 95, 0.6, 'away'], ['swing', 1.44, -1, 1.44, 2.94, 95, 0.6, 'away']],
+      dorm: [['swing', 0.94, -1, 1.88, 2.54, 90, 0.5, 1]],
+      entrance: [['swing', -1.44, 1, 1.44, 2.94, 90, 0.6, 'away'], ['swing', 1.44, -1, 1.44, 2.94, 90, 0.6, 'away']],
       chapel: [['swing', -1.5, 1, 1.5, ARCHED_DOOR_HEIGHT, 90, 0.8, -1], ['swing', 1.5, -1, 1.5, ARCHED_DOOR_HEIGHT, 90, 0.8, -1]],
       gym: [['swing', -1.44, 1, 1.44, 2.94, 90, 0.4, 'away'], ['swing', 1.44, -1, 1.44, 2.94, 90, 0.4, 'away']],
       utility: [['swing', 0.94, -1, 1.88, 2.54, 90, 0.5, -1]],
@@ -155,6 +157,17 @@ describe('a door made of parts', () => {
     expect(expandSetPieces(doc, builtInSetPieces()).map.entities.filter((e): e is Door => e.kind === 'door').map((d) => [d.style, d.parts])).toEqual([['oak', undefined]]);
   });
 
+  it('open, its leaves stay clear of the frame that stands out beside the doorway', () => {
+    for (const style of MADE_DOORS)
+      for (const side of [1, -1] as const)
+        for (const [k, m] of doorMotion(door(style)).entries()) {
+          const b = leafBox(m, { x: 0, y: 0, z: 0 }, 0, 1, side);
+          // How far its side towards the post reaches along the wall, where it passes the wall's face.
+          const far = Math.max(...[-1, 1].flatMap((x) => [-1, 1].map((z) => Math.abs(localToWorld(b.center, b.yaw, x * b.half.x, 0, z * b.half.z).x))));
+          expect(far, `${style} ${k}`).toBeLessThanOrEqual(doorWidth(door(style)) / 2 + (DOOR_MAKES[style].lining ? 0 : m.thick / 2) + 1e-9);
+        }
+  });
+
   it('has a lining and a threshold in its doorway, trim of the wall: round its leaves, none in the way, nothing in one plane', () => {
     const bricks = { id: 'wall_1', kind: 'block', position: [0, 0, 0], size: [12, 4, 0.5], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, startHidden: false } as Extract<MapEntity, { kind: 'block' }>;
     for (const yaw of [0, Math.PI / 2, 0.5])
@@ -169,6 +182,8 @@ describe('a door made of parts', () => {
         expect(buildMapGeometry(doc).some((b) => b.sourceId === 'door_1'), style).toBe(false);
         // Leaf and lining touch, neither stands in the other; the threshold is low enough to step over without noticing.
         const top = trim.at(-1)!;
+        // (The lining as deep as the wall: none of it bare beside the frame.)
+        if (make.lining && yaw === 0) for (const b of trim.slice(0, 3)) expect([b.min[2], b.max[2]].map(cm), style).toEqual([-0.25, 0.25]);
         expect(top.max[1] - top.min[1], style).toBeLessThanOrEqual(0.03);
         const boxes = [...buildMapGeometry(doc), ...buildMapDecor(doc)];
         expect(coplanarOverlaps(boxes, { faces: visibleFaces(boxes) }), `${style} ${yaw}`).toEqual([]);
@@ -225,7 +240,7 @@ describe('a door made of parts', () => {
     const reach = (x: number) => physics.raycastWorld({ x, y: 1.2, z: -3 }, { x: 0, y: 0, z: 1 }, 6);
     const shut = [-0.8, 0, 0.8].map(reach);
     for (const r of shut) expect(r).toBeCloseTo(3 - 0.04, 3);
-    bodies.setDoorOpen(0, 0.45);
+    bodies.setDoorOpen(0, 0.5);
     physics.commit();
     // (45 degrees about the hinge at x 0.94, to +z: the leaf's near face there.)
     expect(reach(0.44)!).toBeCloseTo(3 + 0.5 - 0.04 * Math.SQRT2, 2);

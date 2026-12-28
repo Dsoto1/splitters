@@ -7,8 +7,8 @@ type Door = Extract<MapEntity, { kind: 'door' }>;
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type Surface = NonNullable<WorldBox['surface']>;
 
-/** How deep the lining of a doorway is, through the wall, metres. */
-const LINING_DEPTH = 0.26;
+/** How deep the lining of a doorway is where its wall isn't of blocks, metres: a tile's wall is as thick (catalog.ts TILE_DIMENSIONS). One in blocks is as deep as they are. */
+const LINING_DEPTH = 0.5;
 /** A Room doorway's frame is oak whatever the wall is made of (content/tiles/edges.json `door_room`), and so is its lining. */
 const ROOM_FRAME: Surface = { material: 'core.oak_beam', tint: null };
 /** Each threshold: what it is made of, how high it stands and how deep it is, metres. */
@@ -54,10 +54,11 @@ export function doorTrim(map: MapDocument): WorldBox[] {
     const l = make.lining;
     const room = make.doorway === 'door_room';
     if (l) {
-      const wall = room ? undefined : wallOf(map, e);
+      const wall = wallOf(map, e);
+      const depth = wall ? Math.min(wall.size[0], wall.size[2]) : LINING_DEPTH;
       const surface = room ? ROOM_FRAME : (dressingOf(wall?.material) ?? wall?.frames);
-      for (const side of [-1, 1] as const) out.push(boxAt(e, side < 0 ? [-half, l - half] : [half - l, half], [0, height], LINING_DEPTH, surface));
-      out.push(boxAt(e, [l - half, half - l], [height - l, height], LINING_DEPTH, surface));
+      for (const side of [-1, 1] as const) out.push(boxAt(e, side < 0 ? [-half, l - half] : [half - l, half], [0, height], depth, surface));
+      out.push(boxAt(e, [l - half, half - l], [height - l, height], depth, surface));
     }
     const { threshold } = doorPartsOf(e)!;
     if (threshold !== 'none') {

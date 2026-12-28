@@ -78,18 +78,22 @@ export class MadeDoors {
     return place;
   }
 
-  /** Once the map's doors are made: their models in, and their numbers on. */
-  hang(models: LeafModels | null): void {
+  /**
+   * Once the map's doors are made: their models in, and their numbers on. `alone` (MapMaker): one door made by itself, which
+   * is moved and taken down by itself, so its number is its own; told when a model is in.
+   */
+  hang(models: LeafModels | null, alone?: () => void): void {
     const build = this.build;
-    this.plates.make();
+    this.plates.make(!!alone);
     for (const [file, nodes] of this.waiting) {
       const make = async (): Promise<void> => {
         const sources = await models!.staticSources(file);
         if (build !== this.build || this.scene.isDisposed) return;
-        for (const n of nodes) for (const c of n.getChildMeshes(true)) c.dispose();
+        const there = nodes.filter((n) => !n.isDisposed());
+        for (const n of there) for (const c of n.getChildMeshes(true)) if (!c.metadata?.doorNumber) c.dispose();
         for (const src of sources ?? []) {
           const copies: InstancedMesh[] = [];
-          for (const n of nodes) {
+          for (const n of there) {
             const leaf = src.createInstance(`${n.name}_${src.name}`);
             // An instance starts at its source's place (parked far below).
             leaf.position.setAll(0);
@@ -98,8 +102,9 @@ export class MadeDoors {
             copies.push(leaf);
           }
           // Its copies by name, so the kept shadows hold all of a layer's that rest (stillCasters.ts).
-          src.metadata = { ...(src.metadata as object | null), stillCopies: copies };
+          if (!alone) src.metadata = { ...(src.metadata as object | null), stillCopies: copies };
         }
+        alone?.();
       };
       if (!models) {
         this.standIns(nodes);
@@ -108,7 +113,7 @@ export class MadeDoors {
       const first = make();
       // A model that doesn't come leaves a plain leaf in the doorway, which stops you all the same; it is asked for again.
       first.catch(() => build === this.build && !this.scene.isDisposed && this.standIns(nodes));
-      madeLater((n) => (n ? make() : first), () => build === this.build && !this.scene.isDisposed).catch(() => undefined);
+      madeLater((n) => (n ? make() : first), () => build === this.build && !this.scene.isDisposed && nodes.some((n) => !n.isDisposed())).catch(() => undefined);
     }
     this.waiting.clear();
   }
@@ -116,6 +121,7 @@ export class MadeDoors {
   private standIns(nodes: readonly TransformNode[]): void {
     this.spare ??= Object.assign(new StandardMaterial('madeDoorPlain', this.scene), { diffuseColor: Color3.FromHexString('#6f5a44'), specularColor: new Color3(0.1, 0.1, 0.1) });
     for (const n of nodes) {
+      if (n.isDisposed()) continue;
       // (Hardware that doesn't come is left off.)
       const leaf = (n.metadata as { leaf: [number, number, number] } | null)?.leaf;
       if (!leaf) continue;
@@ -147,6 +153,8 @@ export class MadeDoors {
 function placeLeaf(hinge: TransformNode, m: LeafMotion, open: number): void {
   const go = open * m.travel;
   hinge.position.set(m.kind === 'slide' ? m.at - m.way * go : m.at, m.kind === 'rise' ? go : 0, 0);
+  // (Gone up, it would stand over the roof of a low house.)
+  if (m.kind === 'rise') hinge.setEnabled(open < 0.999);
   hinge.rotation.y = m.kind === 'swing' ? -m.way * (m.into === -1 ? -1 : 1) * go : 0;
 }
 
@@ -201,7 +209,8 @@ class NumberPlates {
     this.mesh.updateVerticesData(VertexBuffer.NormalKind, this.normals, false, false);
   }
 
-  make(): void {
+  /** The plates as one mesh in the map's frame; `alone`: one on the leaf it is for, that goes where the leaf goes. */
+  make(alone = false): void {
     if (!this.list.length) return;
     this.mesh = new Mesh('doorNumbers', this.scene);
     this.positions = new Float32Array(this.corners.length * 3);
@@ -209,7 +218,12 @@ class NumberPlates {
     const uvs: number[] = [];
     const indices: number[] = [];
     for (const { node, text, at } of this.list) {
-      this.set(node, face(text), at, at + 2 * face(text), false);
+      if (alone)
+        for (let i = 0; i < 2 * face(text); i++) {
+          this.positions.set(this.corners[at + i]!.asArray(), (at + i) * 3);
+          this.normals[(at + i) * 3 + 2] = i < face(text) ? 1 : -1;
+        }
+      else this.set(node, face(text), at, at + 2 * face(text), false);
       for (let side = 0; side < 2; side++)
         for (const g of [-1, ...[...text].map((c) => GLYPHS.indexOf(c)), -1]) {
           const cell = g < 0 ? GLYPHS.length : g;
@@ -227,7 +241,13 @@ class NumberPlates {
     this.mesh.isPickable = false;
     // (Set in the map's own frame, a leaf at a time: its bounds would have to be worked out with every one.)
     this.mesh.alwaysSelectAsActiveMesh = true;
-    this.mesh.metadata = { castsNoShadow: true };
+    this.mesh.metadata = { castsNoShadow: true, doorNumber: true };
+    if (!alone) return;
+    this.mesh.alwaysSelectAsActiveMesh = false;
+    this.mesh.parent = this.list[0]!.node;
+    this.mesh = null;
+    this.list.length = 0;
+    this.corners = [];
   }
 
   private printed(): StandardMaterial {

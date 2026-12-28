@@ -42,8 +42,8 @@ Each entry: `kind` (swing, slide, rise) · `at` (where the hinge or track is, me
 | Door | Leaves | Hinge or track | Travel | Seconds | Swings to |
 |---|---|---|---|---|---|
 | Every door of today | 2 | slides from the middle | half its width | 0.6 | – |
-| Dorm | 1 | +0.94 m | 100° | 0.5 | into the room |
-| Oak entrance | 2 | ±1.44 m | 95° | 0.6 | away |
+| Dorm | 1 | +0.94 m | 90° | 0.5 | into the room |
+| Oak entrance | 2 | ±1.44 m | 90° | 0.6 | away |
 | Chapel | 2 | ±1.50 m | 90° | 0.8 | outwards |
 | Gym | 2 | ±1.44 m | 90° | 0.4 | away |
 | Utility | 1 | +0.94 m | 90° | 0.5 | outwards |

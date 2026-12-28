@@ -526,6 +526,7 @@ export class ScenarioVisuals {
   /** A standalone visual for one entity (MapMaker keeps its own per-entity nodes). */
   createNode(e: Extract<MapEntity, { kind: Kind }>, name: string): TransformNode {
     const v = this.create(e, name);
+    if (e.kind === 'door' && doorMake(e.style)) this.madeDoors.hang(this.models, () => this.onFigureReady?.());
     for (const m of v.root.getChildMeshes()) m.isPickable = false;
     return v.root;
   }
