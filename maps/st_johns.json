@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_xhuma6xklgk2jbhc",
-      "revision": 197,
-      "contentHash": "sha256:66228b0e9df76fcc3d75e462548d5d4ffe50b978870738c8de6ae20fd0113245",
+      "versionId": "v_vupf7zrcwkgaompd",
+      "revision": 198,
+      "contentHash": "sha256:7912f070a081220ca13dc83c558b06a5112c5ef601c85680d42ee51f9d0c4aa5",
       "schemaVersion": 80,
-      "releasedAt": "2026-12-28T23:16:11.875Z"
+      "releasedAt": "2026-12-28T23:35:53.318Z"
     },
     "category": "modern"
   },
@@ -6433,9 +6433,9 @@
     {
       "id": "prop_d10fg887hz",
       "position": [
-        56,
+        46.6,
         0,
-        43.16
+        33.72
       ],
       "kind": "prop",
       "model": "kit.wall.fireplace",
@@ -6448,13 +6448,13 @@
     {
       "id": "prop_c9nimqsm2m",
       "position": [
-        56,
+        46.2,
         0,
-        39.7
+        31.6
       ],
       "kind": "prop",
       "model": "kit.library.rug",
-      "yaw": 1.571,
+      "yaw": 0,
       "scale": 1.2,
       "solid": true,
       "tint": null
@@ -6462,9 +6462,9 @@
     {
       "id": "prop_a3egs5vdu7",
       "position": [
-        56,
+        46.6,
         4,
-        43.16
+        33.72
       ],
       "kind": "prop",
       "model": "kit.wall.fireplace",
@@ -6477,9 +6477,9 @@
     {
       "id": "prop_k6rko9c9j2",
       "position": [
-        56,
+        46.55,
         4,
-        40.1
+        31.75
       ],
       "kind": "prop",
       "model": "kit.library.rug",
@@ -6492,9 +6492,9 @@
     {
       "id": "prop_imxurrjert",
       "position": [
-        56,
-        0,
-        36.9
+        42.75,
+        0.02,
+        29
       ],
       "kind": "prop",
       "model": "kit.sofa.two_seat",
@@ -6507,13 +6507,13 @@
     {
       "id": "prop_dr100c4d9g",
       "position": [
-        54.2,
+        45,
         0,
-        39.9
+        32.9
       ],
       "kind": "prop",
       "model": "kit.sofa.armchair",
-      "yaw": 1.571,
+      "yaw": 2.182,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -6522,13 +6522,13 @@
     {
       "id": "prop_h088u0hzyd",
       "position": [
-        57.8,
+        48.3,
         0,
-        39.9
+        32.8
       ],
       "kind": "prop",
       "model": "kit.sofa.armchair",
-      "yaw": -1.571,
+      "yaw": -2.269,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -6537,13 +6537,13 @@
     {
       "id": "prop_em66wk1c5z",
       "position": [
-        56,
+        41.45,
         4,
-        37.3
+        44.35
       ],
       "kind": "prop",
       "model": "kit.sofa.two_seat",
-      "yaw": 0,
+      "yaw": 3.142,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -6552,13 +6552,13 @@
     {
       "id": "prop_3bbeepnhnr",
       "position": [
-        54.2,
+        48.6,
         4,
-        40.3
+        32.9
       ],
       "kind": "prop",
       "model": "kit.sofa.armchair",
-      "yaw": 1.571,
+      "yaw": -2.391,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -6567,13 +6567,13 @@
     {
       "id": "prop_bidqioawty",
       "position": [
-        57.8,
+        42.9,
         4,
-        40.3
+        42.6
       ],
       "kind": "prop",
       "model": "kit.sofa.armchair",
-      "yaw": -1.571,
+      "yaw": -1.92,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -6582,9 +6582,9 @@
     {
       "id": "prop_zb7k5xprne",
       "position": [
-        59.1,
+        44.75,
         0,
-        43.1
+        28.7
       ],
       "kind": "prop",
       "model": "kit.plant.potted",
@@ -6596,9 +6596,9 @@
     {
       "id": "prop_zjt0mq2t54",
       "position": [
-        59.1,
+        49.5,
         4,
-        43.1
+        33.5
       ],
       "kind": "prop",
       "model": "kit.plant.potted",
@@ -6682,13 +6682,13 @@
     {
       "id": "prop_44lf3126yq",
       "position": [
-        44.42,
+        59.08,
         0,
-        28.7
+        42.7
       ],
       "kind": "prop",
       "model": "prop.hh_toilet",
-      "yaw": 1.571,
+      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -6696,13 +6696,13 @@
     {
       "id": "prop_oaju795j03",
       "position": [
-        44.42,
+        49.66,
         0,
-        30.1
+        28.75
       ],
       "kind": "prop",
       "model": "prop.hh_toilet",
-      "yaw": 1.571,
+      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -6710,13 +6710,13 @@
     {
       "id": "prop_tzfj3gpu5a",
       "position": [
-        44.42,
+        59.08,
         4,
-        28.7
+        42.7
       ],
       "kind": "prop",
       "model": "prop.hh_toilet",
-      "yaw": 1.571,
+      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -6724,13 +6724,13 @@
     {
       "id": "prop_j3pgg983tg",
       "position": [
-        44.42,
+        49.66,
         4,
-        30.1
+        28.75
       ],
       "kind": "prop",
       "model": "prop.hh_toilet",
-      "yaw": 1.571,
+      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -13074,9 +13074,9 @@
     {
       "id": "prop_b82kjakudf",
       "position": [
-        47.7,
+        57.4,
         0,
-        28.66
+        36.66
       ],
       "kind": "prop",
       "model": "kit.sport.fittings",
@@ -13089,9 +13089,9 @@
     {
       "id": "block_h0cx8rr8hn",
       "position": [
-        46.785,
+        56.485,
         0.12,
-        28.54
+        36.54
       ],
       "kind": "block",
       "size": [
@@ -13111,9 +13111,9 @@
     {
       "id": "block_ibqmxps1hu",
       "position": [
-        47.7,
+        57.4,
         0.12,
-        28.54
+        36.54
       ],
       "kind": "block",
       "size": [
@@ -13133,9 +13133,9 @@
     {
       "id": "block_32zaesdnar",
       "position": [
-        48.615,
+        58.315,
         0.12,
-        28.54
+        36.54
       ],
       "kind": "block",
       "size": [
@@ -13155,9 +13155,9 @@
     {
       "id": "prop_1436al4q46",
       "position": [
-        47.7,
+        57.4,
         4,
-        28.66
+        36.66
       ],
       "kind": "prop",
       "model": "kit.sport.fittings",
@@ -13170,9 +13170,9 @@
     {
       "id": "block_5imjpm4wmx",
       "position": [
-        46.785,
+        56.485,
         4.12,
-        28.54
+        36.54
       ],
       "kind": "block",
       "size": [
@@ -13192,9 +13192,9 @@
     {
       "id": "block_ziyyvsy96h",
       "position": [
-        47.7,
+        57.4,
         4.12,
-        28.54
+        36.54
       ],
       "kind": "block",
       "size": [
@@ -13214,9 +13214,9 @@
     {
       "id": "block_eg7j8tr14g",
       "position": [
-        48.615,
+        58.315,
         4.12,
-        28.54
+        36.54
       ],
       "kind": "block",
       "size": [
@@ -25899,13 +25899,13 @@
     {
       "id": "prop_orkmbkd1cm",
       "position": [
-        40,
+        43.02,
         4,
-        29
+        40.6
       ],
       "kind": "prop",
       "model": "kit.sofa.two_seat",
-      "yaw": 0,
+      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "variant": 3,
@@ -25914,9 +25914,9 @@
     {
       "id": "prop_v98eeg40s3",
       "position": [
-        37,
+        37.3,
         4,
-        31.6
+        30.7
       ],
       "kind": "prop",
       "model": "kit.sofa.two_seat",
@@ -25929,9 +25929,9 @@
     {
       "id": "prop_7ovsyqphvf",
       "position": [
-        40,
+        39,
         4,
-        31.6
+        31
       ],
       "kind": "prop",
       "model": "kit.library.rug",
@@ -25945,7 +25945,7 @@
       "position": [
         43.46,
         5.5,
-        31.6
+        39.9
       ],
       "kind": "prop",
       "model": "kit.school.pictures",
@@ -35008,12 +35008,12 @@
     },
     {
       "id": "prop_1jnxsk47em",
-      "kind": "prop",
       "position": [
         37.5,
         0.17,
         14.5
       ],
+      "kind": "prop",
       "model": "env.broadleaf.maple",
       "yaw": 2.478,
       "scale": 0.85,
@@ -35022,12 +35022,12 @@
     },
     {
       "id": "prop_nbhxxpka2w",
-      "kind": "prop",
       "position": [
         32,
         0.15,
         22.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -2.566,
       "scale": 0.38,
@@ -35036,12 +35036,12 @@
     },
     {
       "id": "prop_46erb3esyb",
-      "kind": "prop",
       "position": [
         33,
         0.16,
         22.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -2.74,
       "scale": 0.35,
@@ -35050,12 +35050,12 @@
     },
     {
       "id": "prop_53jk92bysx",
-      "kind": "prop",
       "position": [
         34.25,
         0.17,
         22.5
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -2.059,
       "scale": 0.33,
@@ -35064,12 +35064,12 @@
     },
     {
       "id": "prop_zj5gx9iu4t",
-      "kind": "prop",
       "position": [
         35.25,
         0.17,
         22.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -2.688,
       "scale": 0.34,
@@ -35078,12 +35078,12 @@
     },
     {
       "id": "prop_3erwcllycl",
-      "kind": "prop",
       "position": [
         36.25,
         0.17,
         22.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -0.489,
       "scale": 0.34,
@@ -35092,12 +35092,12 @@
     },
     {
       "id": "prop_3cpbcd76i5",
-      "kind": "prop",
       "position": [
         37.25,
         0.17,
         22.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.942,
       "scale": 0.35,
@@ -35106,12 +35106,12 @@
     },
     {
       "id": "prop_p1wsu4tkle",
-      "kind": "prop",
       "position": [
         32,
         0.16,
         25.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.995,
       "scale": 0.36,
@@ -35120,12 +35120,12 @@
     },
     {
       "id": "prop_7hg6akhuoq",
-      "kind": "prop",
       "position": [
         33,
         0.17,
         25.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.977,
       "scale": 0.38,
@@ -35134,12 +35134,12 @@
     },
     {
       "id": "prop_tawy1mc6zt",
-      "kind": "prop",
       "position": [
         34,
         0.17,
         25.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -1.536,
       "scale": 0.34,
@@ -35148,12 +35148,12 @@
     },
     {
       "id": "prop_72xy10tj9p",
-      "kind": "prop",
       "position": [
         35.25,
         0.17,
         25.5
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -1.71,
       "scale": 0.34,
@@ -35162,12 +35162,12 @@
     },
     {
       "id": "prop_ulm3dlyg3u",
-      "kind": "prop",
       "position": [
         36.25,
         0.17,
         25.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -0.593,
       "scale": 0.36,
@@ -35176,12 +35176,12 @@
     },
     {
       "id": "prop_hjrfmr2zox",
-      "kind": "prop",
       "position": [
         37.25,
         0.17,
         25.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.698,
       "scale": 0.37,
@@ -35190,12 +35190,12 @@
     },
     {
       "id": "prop_nefpz6n8s4",
-      "kind": "prop",
       "position": [
         38.5,
         0.17,
         21.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.541,
       "scale": 0.36,
@@ -35204,12 +35204,12 @@
     },
     {
       "id": "prop_xmvnxi6zfv",
-      "kind": "prop",
       "position": [
         39.5,
         0.17,
         21.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -1.536,
       "scale": 0.33,
@@ -35218,12 +35218,12 @@
     },
     {
       "id": "prop_ncp1iaj8m1",
-      "kind": "prop",
       "position": [
         40.5,
         0.17,
         21.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -2.094,
       "scale": 0.36,
@@ -35232,12 +35232,12 @@
     },
     {
       "id": "prop_o7lmd3e07e",
-      "kind": "prop",
       "position": [
         41.75,
         0.17,
         21.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.716,
       "scale": 0.36,
@@ -35246,12 +35246,12 @@
     },
     {
       "id": "prop_lp1k1b88oa",
-      "kind": "prop",
       "position": [
         34,
         0.17,
         29.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.244,
       "scale": 0.4,
@@ -35260,12 +35260,12 @@
     },
     {
       "id": "prop_rq211lugfw",
-      "kind": "prop",
       "position": [
         34,
         0.17,
         30.75
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 1.414,
       "scale": 0.38,
@@ -35274,12 +35274,12 @@
     },
     {
       "id": "prop_95s3bdazjg",
-      "kind": "prop",
       "position": [
         34,
         0.17,
         32
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -1.693,
       "scale": 0.41,
@@ -35288,12 +35288,12 @@
     },
     {
       "id": "prop_klmoioudb7",
-      "kind": "prop",
       "position": [
         34,
         0.17,
         33.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 1.379,
       "scale": 0.39,
@@ -35302,12 +35302,12 @@
     },
     {
       "id": "prop_iuznzysr86",
-      "kind": "prop",
       "position": [
         34,
         0.17,
         34.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -1.815,
       "scale": 0.41,
@@ -35316,12 +35316,12 @@
     },
     {
       "id": "prop_huh7n4199c",
-      "kind": "prop",
       "position": [
         35,
         0.17,
         37
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 2.827,
       "scale": 0.6,
@@ -35330,12 +35330,12 @@
     },
     {
       "id": "prop_9twtv5i45c",
-      "kind": "prop",
       "position": [
         35,
         0.17,
         38.5
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -3.002,
       "scale": 0.72,
@@ -35344,12 +35344,12 @@
     },
     {
       "id": "prop_wzio6w5uwc",
-      "kind": "prop",
       "position": [
         35,
         0.14,
         40.25
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": 0.646,
       "scale": 0.62,
@@ -35358,12 +35358,12 @@
     },
     {
       "id": "prop_03gsvarjl5",
-      "kind": "prop",
       "position": [
         35,
         0.09,
         42
       ],
+      "kind": "prop",
       "model": "env.shrub.broadleaf",
       "yaw": -0.855,
       "scale": 0.7,
@@ -35372,12 +35372,12 @@
     },
     {
       "id": "prop_vqhqtzaweh",
-      "kind": "prop",
       "position": [
         35,
         0.17,
         37.75
       ],
+      "kind": "prop",
       "model": "env.flower.meadow",
       "yaw": 2.234,
       "scale": 1,
@@ -35386,12 +35386,12 @@
     },
     {
       "id": "prop_o7a2leo5ru",
-      "kind": "prop",
       "position": [
         34.75,
         0.17,
         39.25
       ],
+      "kind": "prop",
       "model": "env.flower.meadow",
       "yaw": 0.995,
       "scale": 1,
@@ -35400,12 +35400,12 @@
     },
     {
       "id": "prop_zcx432lo72",
-      "kind": "prop",
       "position": [
         34.75,
         0.17,
         39.5
       ],
+      "kind": "prop",
       "model": "env.flower.meadow",
       "yaw": -1.798,
       "scale": 1,
@@ -35414,12 +35414,12 @@
     },
     {
       "id": "prop_s419qxwnnr",
-      "kind": "prop",
       "position": [
         35,
         0.14,
         41
       ],
+      "kind": "prop",
       "model": "env.flower.meadow",
       "yaw": 1.798,
       "scale": 1,
@@ -35428,12 +35428,12 @@
     },
     {
       "id": "prop_97y1cy9ez9",
-      "kind": "prop",
       "position": [
         34.75,
         0.13,
         41.25
       ],
+      "kind": "prop",
       "model": "env.flower.meadow",
       "yaw": -0.576,
       "scale": 1,
@@ -35442,17 +35442,61 @@
     },
     {
       "id": "prop_5vkpki28o1",
-      "kind": "prop",
       "position": [
         34.5,
         0.1,
         42.75
       ],
+      "kind": "prop",
       "model": "env.flower.meadow",
       "yaw": 0.628,
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prop_45sf1pwt3x",
+      "kind": "prop",
+      "position": [
+        46.2,
+        0,
+        31.7
+      ],
+      "model": "kit.table.mess_small",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1qsz8t8z7r",
+      "kind": "prop",
+      "position": [
+        38.89,
+        1.5,
+        40.2
+      ],
+      "model": "kit.school.pictures",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_f5iky0esrz",
+      "kind": "prop",
+      "position": [
+        45.1,
+        4,
+        29.2
+      ],
+      "model": "kit.bed.double",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
     }
   ],
   "factions": [],
@@ -39031,7 +39075,8 @@
         "options": {
           "roomDoors": "slim",
           "furniture": "set_door",
-          "washstands": "paired"
+          "washstands": "paired",
+          "corner": "washroom"
         }
       }
     },
@@ -39157,7 +39202,8 @@
         "options": {
           "roomDoors": "slim",
           "furniture": "set_door",
-          "washstands": "paired"
+          "washstands": "paired",
+          "corner": "washroom"
         }
       }
     },
