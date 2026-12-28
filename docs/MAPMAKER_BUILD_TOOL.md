@@ -498,7 +498,7 @@ point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md,
 upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
 id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
-`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
+`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, in a `door_room` one of room size, `opens`: near / press / locked / a button's id,
 `startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
 `wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
 (docs/MAPMAKER_BLOCKS.md 1.5). Then
@@ -583,7 +583,8 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   `normal`, `full`) and `roll` (Re-roll counts up from 0). `"clear": true` takes away what it put there. A rectangle that is no room
   is refused with the card's reason.
 - `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
-  on anything in a group.
+  on anything in a group. What is in a group already goes into the new one with its group, whole; `ungroup` opens one level
+  (docs/MAPMAKER_BLOCKS.md 3.4).
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

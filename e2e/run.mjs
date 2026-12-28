@@ -5896,10 +5896,22 @@ async function editorDressRoomChecks(browser) {
   const dressed = await now();
   await shot('dressed');
   check(dressed.props.length >= 3 && dressed.props.every((p) => p.x < -0.2 && p.x > -3.5 && Math.abs(p.z) < 3.5) && dressed.undo === start.undo + 1 && dressed.label === 'Dress room: Bedroom' && dressed.clear, `Dress room puts a bedroom's things in that room alone, one undo step (${JSON.stringify(dressed)})`);
+  // The map says what it was dressed as: the card knows it without the page's own memory of it, as after a reload.
+  const kept = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.dress.choices.clear();
+    ed.saving.replaceDocument(JSON.parse(JSON.stringify(ed.doc)));
+    ed.inspector.renderInspector();
+    return ed.doc.groups?.map((g) => ({ name: g.name, things: g.members.length, room: g.from?.room }));
+  });
+  await click(-1.8, 0.5);
+  const card = await page.evaluate(() => ({ type: document.getElementById('ed-dress-type')?.value, was: document.getElementById('ed-dress-was')?.textContent }));
+  check(kept?.length === 1 && kept[0].name === 'Bedroom' && kept[0].room === 'bedroom' && kept[0].things === dressed.props.length && card.type === 'bedroom' && card.was === 'Dressed as a bedroom, arrangement 1.', `the furniture is one group of the map's, and the card knows the room again from it (${JSON.stringify({ kept, card })})`);
+  const undone = (await now()).undo;
 
   const over = await drag([-2.5, -2], [2.5, 2], 'refused');
   const refused = await now();
-  check(/^5\.0 × 4\.0 m · can't dress it: a wall runs through it: draw it inside one room$/.test(over) && /a wall runs through it/.test(refused.why ?? '') && !refused.room && ids(refused) === ids(dressed) && refused.undo === dressed.undo, `a rectangle over the wall is refused as it is drawn, and the card says why (${over}; ${refused.why})`);
+  check(/^5\.0 × 4\.0 m · can't dress it: a wall runs through it: draw it inside one room$/.test(over) && /a wall runs through it/.test(refused.why ?? '') && !refused.room && ids(refused) === ids(dressed) && refused.undo === undone, `a rectangle over the wall is refused as it is drawn, and the card says why (${over}; ${refused.why})`);
 
   // Half of the other room, drawn a little short of its walls: out to them, and no further than the line drawn across the floor.
   const half = await drag([0.7, -3], [3, 0.5], 'drawn');
@@ -5923,6 +5935,13 @@ async function editorDressRoomChecks(browser) {
   await frames(page, 2);
   const let2 = await now();
   check(let1.tool === 'dressroom' && !let1.room && !let1.lines && let2.tool === 'select', `Esc lets the room go, then the tool (${JSON.stringify([let1.tool, let1.room, let2.tool])})`);
+  // A click on one thing of the bedroom (one at the back: the front wall is between the camera and the others) picks its furniture, and the card says what it is.
+  const back = dressed.props.reduce((a, b) => (b.z > a.z ? b : a));
+  await click(back.x, back.z);
+  const group = await page.evaluate(() => ({ sel: [...window.__editor.selection.entities].sort(), name: document.getElementById('ed-group-name')?.value, note: document.getElementById('ed-group-note')?.textContent }));
+  await shot('group');
+  check(group.sel.join() === dressed.props.map((p) => p.id).sort().join() && group.name === 'Bedroom' && group.note?.startsWith(`Bedroom by Dress room. ${dressed.props.length} things kept together:`), `a click on one thing of a dressed room picks them all, as Bedroom by Dress room (${JSON.stringify(group)})`);
+  await page.keyboard.press('Escape');
 
   // The same card on the building itself: the bay picked in Tile View, and the button that takes the tool.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [window.__editor.doc.setPieces[0].id] }));
@@ -8611,7 +8630,7 @@ async function editorwallsFlow(browser) {
   const played = () =>
     page.evaluate(() => {
       const ed = window.__editor;
-      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
+      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, size: e.size ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
     });
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
@@ -8725,6 +8744,21 @@ async function editorwallsFlow(browser) {
   await settle();
   check((await page.evaluate(() => window.__editor.doc.logic.rules.length)) === 0, 'back to walking up: the rule goes');
 
+  // ---- A Room doorway (2 × 2.6 m) in the next wall: an opening without a door until the card hangs one of its size in it.
+  await clickWall([22, 2, 4]);
+  await page.selectOption('#ed-wall-style', 'door_room');
+  await settle();
+  const before = (await played()).length;
+  const empty = await page.evaluate(() => ({ kind: document.getElementById('ed-wall-door-kind')?.selectedOptions[0]?.textContent, opens: !!document.getElementById('ed-wall-door-opens'), arched: !!document.querySelector('#ed-wall-door-kind option[value="arched"]') }));
+  await page.selectOption('#ed-wall-door-kind', 'painted');
+  await settle();
+  const roomDoor = (await played()).find((d) => d.size === 'room');
+  await shot('room-door');
+  check(before === 2 && empty.kind === 'No door' && !empty.opens && !empty.arched && roomDoor?.style === 'painted' && Math.abs(roomDoor.x - 22) < 0.01 && (await page.isVisible('#ed-wall-door-opens')), `a Room doorway has no door until its card hangs one of its size in it (${JSON.stringify({ empty, roomDoor })})`);
+  await page.selectOption('#ed-wall-door-kind', '');
+  await settle();
+  check((await played()).length === 2 && (await page.inputValue('#ed-wall-style')) === 'door_room', 'and No door takes it out again, the doorway stays');
+
   // ---- A tile's side, on the same card: the starter room's south wall.
   await look([1, 5, -18], [1, 1.5, -4]);
   const tilePick = await clickWall([2.6, 2.2, -4]);
@@ -8741,6 +8775,13 @@ async function editorwallsFlow(browser) {
   check(tileDoor.length === 1 && tileDoor[0].style === 'blast' && Math.abs(tileDoor[0].z + 4) < 0.5, `the tile's doorway hangs a door, its kind a blast door (${JSON.stringify(tileDoor)})`);
   card = await cardText();
   check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
+  await page.selectOption('#ed-wall-door-size', 'room');
+  await settle();
+  const sized = await page.evaluate(() => ({ size: window.__editor.doc.entities.find((e) => e.kind === 'door').size, side: window.__editor.doc.classicStructure.tiles[0].edges, style: document.getElementById('ed-wall-style').value }));
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  const again = await page.evaluate(() => ({ size: window.__editor.doc.entities.find((e) => e.kind === 'door').size ?? null, style: document.getElementById('ed-wall-style').value }));
+  check(sized.size === 'room' && sized.style === 'door_room' && again.size === null && again.style === 'door', `Size: Room door cuts the wall's doorway to it, one undo step (${JSON.stringify({ sized, again })})`);
   await shot('after-tile-side');
 
   // ---- Repeat (docs/MAPMAKER_BLOCKS.md 1.4): a hall of ten bays by two on two storeys (x 0-40 m, z 20-28 m) gets one
@@ -21732,6 +21773,49 @@ async function editorPartBChecks(browser) {
   await page.keyboard.press('Control+KeyZ');
   await frames(page, 2);
   check((await doc()).groups?.length === 1, 'undo brings the group back');
+
+  // ---- A group in a group: the base and a third pickup grouped; a click picks it all, the outliner's Groups pick the one inside.
+  await page.evaluate(() => {
+    window.__editor.run('Pickup', { kind: 'addEntities', entities: [{ id: 'pick_c', kind: 'pickup', position: [-12, 0, -8], item: 'core.health_small', respawnSeconds: null }] });
+    window.__editor.setSelection({ tiles: [], entities: ['pick_a', 'pick_c'] });
+  });
+  await page.keyboard.press('Control+KeyG');
+  await frames(page, 2);
+  const outer = (await doc()).groups.find((x) => x.name === undefined);
+  await page.fill('#ed-group-name', 'West side');
+  await page.press('#ed-group-name', 'Enter');
+  await frames(page, 2);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+  await page.mouse.click(pa.x, pa.y);
+  await frames(page, 2);
+  s = await sel();
+  const noteOf = () => page.evaluate(() => document.getElementById('ed-group-note')?.textContent ?? '');
+  check(outer?.members.join() === 'pick_c' && (await doc()).groups.find((x) => x.name === 'West base').in === outer.id && s.tiles.length + s.entities.length === 4 && /^4 things kept together, 1 group among them/.test(await noteOf()), `a group grouped again lies in the new one, and a click picks the outermost (${JSON.stringify(s)}; ${await noteOf()})`);
+  await page.click('#ed-tab-outliner');
+  await frames(page, 2);
+  const rowOf = (name) => page.locator('#ed-ol-list .ed-ol-item', { hasText: name });
+  const listed = await page.evaluate(() => [...document.querySelectorAll('#ed-ol-list .ed-ol-item')].sort((a, b) => a.dataset.row - b.dataset.row).slice(0, 2).map((el) => ({ says: el.querySelector('.nm').textContent, left: parseFloat(getComputedStyle(el).paddingLeft), on: el.classList.contains('on') })));
+  await rowOf('West base (3)').locator('.nm').click();
+  await frames(page, 2);
+  s = await sel();
+  const inner = { sel: s, in: await page.inputValue('#ed-group-in'), on: await rowOf('West base (3)').evaluate((el) => el.classList.contains('on')) };
+  await shot('group-in-group');
+  check(listed.map((r) => r.says).join() === 'West side (4),West base (3)' && listed[1].left > listed[0].left && listed[0].on && !listed[1].on && s.tiles.length === 1 && s.entities.length === 2 && inner.in === outer.id && inner.on, `the outliner lists the groups, the inner one under the outer, and a click there picks it alone (${JSON.stringify({ listed, inner })})`);
+  // Taken out from its card, and back in; then Ungroup on the outer one opens one level.
+  await page.selectOption('#ed-group-in', '');
+  await frames(page, 2);
+  const out = (await doc()).groups;
+  await page.keyboard.press('Control+KeyZ');
+  await frames(page, 2);
+  check(out.length === 1 && out[0].name === 'West base' && !out[0].in && (await doc()).groups.length === 2, `Lies in: no other group takes it out (the one it left held a single thing, so it goes), and undo puts it back (${JSON.stringify(out)})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['pick_c'] }));
+  await page.keyboard.press('Control+Shift+KeyG');
+  await frames(page, 2);
+  const one = (await doc()).groups;
+  check(one.length === 1 && one[0].name === 'West base' && !one[0].in && one[0].members.length === 3, `Ungroup opens one level: the group inside stays a group (${JSON.stringify(one)})`);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+KeyZ');
+  await frames(page, 2);
+  check((await doc()).groups?.length === 1 && !(await doc()).entities.some((e) => e.id === 'pick_c'), 'and undo takes it all back');
 
   // ---- Copy and paste between maps: Ctrl+C the group, a new map, Ctrl+V at the pointer.
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: ['pick_b'] }));

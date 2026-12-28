@@ -1131,6 +1131,20 @@ doorway*); a door already placed is fitted with its inspector's *Fit the wall
 to this door*. A doorway cut in blocks is framed on both faces; a tile's
 outside wall keeps the Doorway framed inside only, as on every shipped map (the
 Arched doorway's voussoirs dress both faces).
+
+**Room doors** (28 Dec 2026, DOOR-NARROW; format v81; `DoorEntity.size: "room"`,
+`sim/scenarioDefs.ts` `ROOM_DOOR`). A door has two sizes: 3 × 3 m, and 2 × 2.6 m for the *Room doorway*
+(`door_room`). Two that fit two openings, no free width: a leaf fills its frame. Every look takes both
+but the Arched door. One put into a Room doorway takes its size by itself; elsewhere the door's card has
+*Size*, and the wall is cut to it. New look: *Painted door* (`painted`, a framed house door with a knob
+and a letter plate: one leaf at the room size, two at the full one). In a drawn building the Room doorway is offered
+among the openings (it wasn't before: only step lists could put one in), and stays an opening without a door, as it always was, until its wall's card hangs one (`{ style: "door_room", door: { kind } }`).
+All of it works as every door does: what opens it, its lock, logic, its sound, the way it keeps clear.
+- *Clearance, measured* (`test/roomDoor.test.ts`): small, standard and large bodies walk through both ways, straight
+  and at 45 degrees; it doesn't shut on somebody in it, at the posts either; bots of all three sizes find their way through.
+- *Many doors:* the bots' routes tell the first 14 openings of a map apart (`OPENING_BITS`). A locked door past
+  those they take for an open way; its card says so. Doors that open by themselves are fine.
+- *Not for a 1.5 m opening:* bots can't pass one.
 Breakable props are rule targets for *Object destroyed* (a dynamite crate by
 the vault door can blow it open).
 
@@ -2250,7 +2264,9 @@ template automatically.
 
 - **Groups (Ctrl+G).** Select things (box-select, Shift+click) and group them: a click on any of them then picks the
   lot (Alt-click picks one), so it moves, turns, flips (M), duplicates (a group again) and deletes as one. Name it in
-  the inspector; Ctrl+Shift+G (or Ungroup) takes the group away and leaves the things. Groups stay in their map: to
+  the inspector; Ctrl+Shift+G (or Ungroup) takes the group away and leaves the things. Groups grouped again lie in the
+  new group: a click picks the outermost, the Outliner lists them one under the other and picks any of them, Ungroup opens
+  one level, and Lies in on the card puts a group into another or takes it out. Groups stay in their map: to
   reuse a build in other maps, save it as a set piece.
 - **Copy and paste (Ctrl+C, Ctrl+V).** The copy is kept in this browser; paste puts it where the pointer is (its
   middle cell on the cell under the pointer) on the level you are editing, with new ids, in this map or another. The

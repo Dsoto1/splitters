@@ -7,7 +7,7 @@ import { expandSetPieces, piecesFor, setPieceFootprint, type SetPieceLibrary } f
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { freshCopies, type MapItems } from './copyItems.ts';
-import { addGroupsCommand, copiedGroups } from './groups.ts';
+import { addGroupsCommand, copiedGroups, wholeGroups } from './groups.ts';
 import { addLooksCommand, looksWorn } from './mapLooks.ts';
 import { putPastedDown, risenPieces, seatedThere, stoodOf } from './moveThings.ts';
 import { checkLayout, levelName, placementCells, type Selection } from './operations.ts';
@@ -44,7 +44,7 @@ export const MapClipboard = z.object({
   /** The source map's own looks (v47) the copy's placements wear, their buildings' styles too (absent in a copy made before them: none). */
   lookDefs: z.array(SetPieceLookDef).max(64).default([]),
   /** Groups copied whole. */
-  groups: z.array(MapGroup).max(256),
+  groups: z.array(MapGroup).max(1024),
   /** How the things stood (moveThings.ts `Stood`), so that they stand so where they are pasted (absent: copied from a map without ground, or before 27 December 2026: each keeps its height). */
   stood: z.record(z.string().max(64), z.union([z.number().finite(), z.string().max(64)])).optional(),
 });
@@ -89,7 +89,7 @@ export function copySelection(doc: MapDocument, sel: Selection, catalog: TileCat
     setPieces,
     setPieceDefs,
     lookDefs: (doc.lookDefs ?? []).filter((l) => worn.has(l.id)),
-    groups: (doc.groups ?? []).filter((g) => g.members.every((m) => ids.has(m))),
+    groups: wholeGroups(doc.groups, ids),
     ...(stood ? { stood } : {}),
   };
 }
@@ -174,7 +174,7 @@ export function pasteCommand(
     down.forEach((e, i) => (copies.entities[i]!.position = e.position));
   }
   const add: EditCommand = { kind: 'batch', commands: [...defs, { kind: 'addTiles', tiles: copies.tiles }, { kind: 'addEntities', entities: copies.entities }, { kind: 'addSetPieces', setPieces: copies.setPieces }] };
-  const groups = addGroupsCommand(applyCommand(doc, add), copiedGroups(clip.groups, copies.idMap));
+  const groups = addGroupsCommand(applyCommand(doc, add), copiedGroups(clip.groups, copies.idMap, clip, copies));
   return {
     command: groups ? { kind: 'batch', commands: [add, groups] } : add,
     selection: { tiles: copies.tiles.map((t) => t.id), entities: copies.entities.map((e) => e.id), ...(copies.setPieces.length ? { setPieces: copies.setPieces.map((p) => p.id) } : {}) },

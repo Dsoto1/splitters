@@ -5,6 +5,7 @@ import {
   clearDressingCommand,
   DRESS_DENSITIES,
   dressBuiltRoomCommand,
+  dressedAs,
   dressedIn,
   dressSpace,
   drawnRoom,
@@ -44,7 +45,7 @@ type Read = { room: AnyRoom; readonly space: DressSpace } | { why: string };
  * any floor. What it puts down are ordinary props, one undo step.
  */
 export class DressTool {
-  /** What each room was last dressed as (by roomKey), for its card and Re-roll. */
+  /** What each room was last dressed as here (by roomKey), for its card and Re-roll where the map doesn't say (`dressedAs`). */
   readonly choices = new Map<string, { type: RoomType; density: DressDensity; roll: number }>();
   /** The room in hand: where it was clicked, or the rectangle drawn. */
   private picked: { at: Vec3 } | { rect: DressRect; y: number } | null = null;
@@ -89,7 +90,7 @@ export class DressTool {
     head.textContent = 'Dress room';
     out.push(head);
     let { room } = rooms[0]!;
-    const choice = () => this.choices.get(roomKey(room));
+    const choice = () => dressedAs(this.app.doc, room) ?? this.choices.get(roomKey(room));
     const type = document.createElement('select');
     type.id = `${id}-type`;
     for (const r of ROOM_TYPES) type.append(new Option(ROOM_TYPE_LABELS[r], r));
@@ -98,11 +99,16 @@ export class DressTool {
     for (const d of DRESS_DENSITIES) density.append(new Option(d[0]!.toUpperCase() + d.slice(1), d));
     const clear = button('Clear', () => this.clear(room));
     clear.id = `${id}-clear`;
+    const was = small('');
+    was.id = `${id}-was`;
     const sync = () => {
       const now = choice();
       type.value = now?.type ?? guessRoomType(opts.space ?? this.spaceOf(room), this.app.doc.classicStructure.theme, seededRandom(roomKey(room))());
       density.value = now?.density ?? 'normal';
       clear.disabled = !dressedIn(this.app.doc, room).length;
+      const is = dressedAs(this.app.doc, room);
+      was.hidden = !is;
+      was.textContent = !is ? '' : `Dressed as ${roomTypeWords(is.type)}, arrangement ${is.roll + 1}.${is.own ? ' Changed by hand since: Dress room and Re-roll put all of it down afresh.' : ''}`;
     };
     if (rooms.length > 1) {
       const storey = document.createElement('select');
@@ -115,7 +121,7 @@ export class DressTool {
       out.push(row('Storey', storey));
     }
     sync();
-    out.push(row('Dress as', type), row('Density', density));
+    out.push(row('Dress as', type), row('Density', density), was);
     const go = (roll: number) => this.dress(room, type.value as RoomType, density.value as DressDensity, roll);
     const dress = button('Dress room', () => go(choice()?.roll ?? 0));
     dress.id = id;
@@ -126,7 +132,7 @@ export class DressTool {
     const buttons = document.createElement('div');
     buttons.className = 'buttons';
     buttons.append(dress, reroll, clear);
-    out.push(buttons, small(`Furniture backs onto the walls, groups stand in the middle, plants and lamps in the corners; doorways, windows, spawns and pickups stay clear, with a lane between the doorways. The pieces are ordinary props: move or delete them as you like.${opts.note ? ` ${opts.note}` : ''}`));
+    out.push(buttons, small(`Furniture backs onto the walls, groups stand in the middle, plants and lamps in the corners; doorways, windows, spawns and pickups stay clear, with a lane between the doorways. The pieces are ordinary props, kept together as a group: Alt-click picks one to move or delete, Ungroup lets them all go.${opts.note ? ` ${opts.note}` : ''}`));
     return out;
   }
 

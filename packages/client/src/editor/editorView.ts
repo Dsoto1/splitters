@@ -24,7 +24,7 @@ import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
-import { BAY, lakeOf, pathRiver } from '@tiletrigger/shared';
+import { BAY, doorWidth, lakeOf, pathRiver } from '@tiletrigger/shared';
 import { aboveOutline, bayOutline, footprintOutline, type AboveBox, type AboveLine, type OutlineBox } from './footprintOutline.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
@@ -2304,7 +2304,7 @@ export class EditorView {
 function selectionSize(e: MapEntity): number {
   switch (e.kind) {
     case 'door':
-      return 3.4;
+      return doorWidth(e) + 0.4;
     case 'zone':
       return Math.max(e.size[0], e.size[2]) * 1.2;
     case 'encounter':
