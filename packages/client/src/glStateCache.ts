@@ -21,6 +21,10 @@
  *   until something uses it (a draw, a clear, a blit, a framebuffer switch or a state query) and is only sent when it
  *   differs from what that framebuffer already has, so "extra targets, back, extra targets" between two draws is
  *   nothing at all.
+ * It makes nothing for a call (`lean`): thousands pass here a picture, and an array for each (`...a`), a string for each list of
+ * draw buffers and a boxed number for each one compared were a fifth of what drawing the scene threw away
+ * (docs/perf/2026-12-28-stj-fight). `?perfoff=gllean` is the way before; both send and drop the same calls.
+ *
  * Lost and restored contexts start the caches again. WebGPU does not use this.
  */
 
@@ -36,6 +40,65 @@ export interface GlStateCacheStats {
 
 type AnyGl = WebGL2RenderingContext & Record<string, unknown>;
 type Fn = (...a: unknown[]) => unknown;
+
+/** A uniform of a program: the value it holds as last sent (a copy, never the caller's own array). */
+interface Slot {
+  had: Float64Array | null;
+}
+
+/** Room for a value of `n` numbers, whatever it held. */
+const roomFor = (s: Slot, n: number): Float64Array => (s.had = new Float64Array(n));
+
+function same1(s: Slot, x: number): boolean {
+  const h = s.had?.length === 1 ? s.had : roomFor(s, 1).fill(NaN);
+  if (h[0] === x) return true;
+  h[0] = x;
+  return false;
+}
+function same2(s: Slot, x: number, y: number): boolean {
+  const h = s.had?.length === 2 ? s.had : roomFor(s, 2).fill(NaN);
+  if (h[0] === x && h[1] === y) return true;
+  h[0] = x;
+  h[1] = y;
+  return false;
+}
+function same3(s: Slot, x: number, y: number, z: number): boolean {
+  const h = s.had?.length === 3 ? s.had : roomFor(s, 3).fill(NaN);
+  if (h[0] === x && h[1] === y && h[2] === z) return true;
+  h[0] = x;
+  h[1] = y;
+  h[2] = z;
+  return false;
+}
+function same4(s: Slot, x: number, y: number, z: number, w: number): boolean {
+  const h = s.had?.length === 4 ? s.had : roomFor(s, 4).fill(NaN);
+  if (h[0] === x && h[1] === y && h[2] === z && h[3] === w) return true;
+  h[0] = x;
+  h[1] = y;
+  h[2] = z;
+  h[3] = w;
+  return false;
+}
+/** (Two of one kind: a loop that reads typed arrays and plain ones alike boxes every number it reads.) */
+function sameFloats(s: Slot, v: Float32Array): boolean {
+  const n = v.length;
+  const h = s.had?.length === n ? s.had : roomFor(s, n).fill(NaN);
+  let i = 0;
+  while (i < n && h[i] === v[i]) i++;
+  if (i === n) return true;
+  for (; i < n; i++) h[i] = v[i]!;
+  return false;
+}
+function sameList(s: Slot, v: ArrayLike<number>): boolean {
+  const n = v.length;
+  const h = s.had?.length === n ? s.had : roomFor(s, n).fill(NaN);
+  let i = 0;
+  while (i < n && h[i] === v[i]) i++;
+  if (i === n) return true;
+  for (; i < n; i++) h[i] = v[i]!;
+  return false;
+}
+const sameValues = (s: Slot, v: ArrayLike<number>): boolean => (v instanceof Float32Array ? sameFloats(s, v) : sameList(s, v));
 
 /** Calls that read or write the bound draw framebuffer's draw buffers: a held drawBuffers is sent first. */
 const USES_DRAW_BUFFERS = [
@@ -76,7 +139,7 @@ function uniformSetters(gl: AnyGl): Map<string, number> {
  * Wraps `gl`'s uniform setters, `drawBuffers`, `bindFramebuffer`, `deleteFramebuffer` and the calls that use draw
  * buffers on the context object itself (its prototype is untouched). Returns the counts and a function that takes it off.
  */
-export function installGlStateCache(gl: WebGL2RenderingContext): { stats: GlStateCacheStats; remove: () => void } {
+export function installGlStateCache(gl: WebGL2RenderingContext, lean = true): { stats: GlStateCacheStats; remove: () => void } {
   const g = gl as AnyGl;
   const stats: GlStateCacheStats = { uniforms: 0, uniformsSkipped: 0, drawBuffers: 0, drawBuffersSent: 0 };
   const own = new Map<string, PropertyDescriptor | undefined>();
@@ -94,8 +157,8 @@ export function installGlStateCache(gl: WebGL2RenderingContext): { stats: GlStat
   // ---- uniforms: the last value set per uniform of a program
   // Two lookups of one uniform give two location objects, so values are kept per (program, name): the same key for
   // every location of it. Linking a program again resets its uniforms, and its keys with them.
-  let keys = new WeakMap<WebGLUniformLocation, object>();
-  let byProgram = new WeakMap<WebGLProgram, Map<string, object>>();
+  let keys = new WeakMap<WebGLUniformLocation, Slot>();
+  let byProgram = new WeakMap<WebGLProgram, Map<string, Slot>>();
   wrap('getUniformLocation', (call) => (program: unknown, name: unknown) => {
     const loc = call(program, name) as WebGLUniformLocation | null;
     if (loc && program) {
@@ -103,7 +166,7 @@ export function installGlStateCache(gl: WebGL2RenderingContext): { stats: GlStat
       if (!names) byProgram.set(program as WebGLProgram, (names = new Map()));
       const n = String(name).replace(/\[0\]$/, '');
       let key = names.get(n);
-      if (!key) names.set(n, (key = {}));
+      if (!key) names.set(n, (key = { had: null }));
       keys.set(loc, key);
     }
     return loc;
@@ -132,7 +195,46 @@ export function installGlStateCache(gl: WebGL2RenderingContext): { stats: GlStat
     for (let i = 0; i < n; i++) had[i] = src[from + i]!;
     return false;
   };
+  /** The uniform `loc` names (one looked up elsewhere is its own). */
+  const slotOf = (loc: WebGLUniformLocation): Slot => {
+    let s = keys.get(loc);
+    if (!s) keys.set(loc, (s = { had: null }));
+    return s;
+  };
+  const skipped = () => void stats.uniformsSkipped++;
+  type Loc = WebGLUniformLocation | null;
+  type List = ArrayLike<number> | null | undefined;
   for (const [name, at] of uniformSetters(g)) {
+    if (lean) {
+      const count = Number(/^uniform([1-4])/.exec(name)?.[1] ?? 0);
+      wrap(name, (call) => {
+        if (at === 1)
+          return ((loc: Loc, v: List, from?: number, n?: number) => {
+            stats.uniforms++;
+            if (!loc) return n !== undefined ? call(loc, v, from, n) : from !== undefined ? call(loc, v, from) : call(loc, v);
+            const s = slotOf(loc);
+            if (v && from === undefined && n === undefined && v.length <= MAX_CACHED) return sameValues(s, v) ? skipped() : call(loc, v);
+            // A sub-range or a long list: sent as it is, the cache forgotten.
+            s.had = null;
+            return n !== undefined ? call(loc, v, from, n) : from !== undefined ? call(loc, v, from) : call(loc, v);
+          }) as Fn;
+        if (at === 2)
+          return ((loc: Loc, turned: boolean, v: List, from?: number, n?: number) => {
+            stats.uniforms++;
+            if (!loc) return n !== undefined ? call(loc, turned, v, from, n) : from !== undefined ? call(loc, turned, v, from) : call(loc, turned, v);
+            const s = slotOf(loc);
+            if (v && !turned && from === undefined && n === undefined && v.length <= MAX_CACHED) return sameValues(s, v) ? skipped() : call(loc, turned, v);
+            s.had = null;
+            return n !== undefined ? call(loc, turned, v, from, n) : from !== undefined ? call(loc, turned, v, from) : call(loc, turned, v);
+          }) as Fn;
+        // uniform1f(loc, x) .. uniform4ui(loc, x, y, z, w): the numbers after the location.
+        if (count === 1) return ((loc: Loc, x: number) => (stats.uniforms++, loc && same1(slotOf(loc), x) ? skipped() : call(loc, x))) as Fn;
+        if (count === 2) return ((loc: Loc, x: number, y: number) => (stats.uniforms++, loc && same2(slotOf(loc), x, y) ? skipped() : call(loc, x, y))) as Fn;
+        if (count === 3) return ((loc: Loc, x: number, y: number, z: number) => (stats.uniforms++, loc && same3(slotOf(loc), x, y, z) ? skipped() : call(loc, x, y, z))) as Fn;
+        return ((loc: Loc, x: number, y: number, z: number, w: number) => (stats.uniforms++, loc && same4(slotOf(loc), x, y, z, w) ? skipped() : call(loc, x, y, z, w))) as Fn;
+      });
+      continue;
+    }
     wrap(name, (call) => (...a: unknown[]) => {
       const loc = a[0] as WebGLUniformLocation | null;
       stats.uniforms++;
@@ -160,15 +262,39 @@ export function installGlStateCache(gl: WebGL2RenderingContext): { stats: GlStat
   let pending: number[] | null = null;
   let pendingKey = '';
   const sendDrawBuffers = real('drawBuffers');
+  /** (Lean) What each framebuffer has, and the held list: a list of its own for each length, written over. */
+  let has = new WeakMap<object, number[]>();
+  const held: number[][] = [];
+  const equal = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  };
   const flush = () => {
     if (!pending) return;
     const list = pending;
     pending = null;
     stats.drawBuffersSent++;
-    applied.set(bound, pendingKey);
+    if (lean) {
+      const now = has.get(bound);
+      if (now?.length === list.length) for (let i = 0; i < list.length; i++) now[i] = list[i]!;
+      else has.set(bound, list.slice());
+    } else applied.set(bound, pendingKey);
     sendDrawBuffers(list);
   };
-  wrap('drawBuffers', () => (list: unknown) => {
+  if (lean)
+    wrap('drawBuffers', () => ((list: ArrayLike<number>) => {
+      stats.drawBuffers++;
+      const now = has.get(bound);
+      if (now && equal(now, list)) {
+        pending = null;
+        return;
+      }
+      const mine = (held[list.length] ??= Array.from(list));
+      for (let i = 0; i < mine.length; i++) mine[i] = list[i]!;
+      pending = mine;
+    }) as Fn);
+  else wrap('drawBuffers', () => (list: unknown) => {
     stats.drawBuffers++;
     const l = list as ArrayLike<number>;
     let key = '';
@@ -195,7 +321,18 @@ export function installGlStateCache(gl: WebGL2RenderingContext): { stats: GlStat
     }
     return call(fb);
   });
+  // (The four a picture calls for every mesh by their own arguments; the rest are a few a picture.)
+  const flat: Record<string, (call: Fn) => Fn> = {
+    drawArrays: (call) => ((mode: number, first: number, count: number) => (pending && flush(), call(mode, first, count))) as Fn,
+    drawElements: (call) => ((mode: number, count: number, type: number, offset: number) => (pending && flush(), call(mode, count, type, offset))) as Fn,
+    drawArraysInstanced: (call) => ((mode: number, first: number, count: number, n: number) => (pending && flush(), call(mode, first, count, n))) as Fn,
+    drawElementsInstanced: (call) => ((mode: number, count: number, type: number, offset: number, n: number) => (pending && flush(), call(mode, count, type, offset, n))) as Fn,
+  };
   for (const name of USES_DRAW_BUFFERS) {
+    if (lean && flat[name]) {
+      wrap(name, flat[name]);
+      continue;
+    }
     wrap(name, (call) => (...a: unknown[]) => {
       if (pending) flush();
       return call(...a);
@@ -208,6 +345,7 @@ export function installGlStateCache(gl: WebGL2RenderingContext): { stats: GlStat
     keys = new WeakMap();
     byProgram = new WeakMap();
     applied = new WeakMap();
+    has = new WeakMap();
     bound = DEFAULT;
     pending = null;
   };

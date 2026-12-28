@@ -364,12 +364,34 @@ between them, a low one stays under the crowns (3 to 7 m, `SHADE` in `borderVisu
 wood). Beside a shore nothing stands in the water (27 things fewer at Norman Shores). Test:
 `packages/client/test/borderForest.test.ts`.
 
+Where all else outside is water (`ground: water`: Iron Coast's north, Shingle Point's) the land outside is one flat sheet at
+sea level, and until 2026-12-27 such a forest stood over it in the air, 20 m up and more. It has land of its own there now
+(`woodland` in `borderVisuals.ts`, one mesh): from the edge at its height to behind the last row, then down under the
+water. The far `forest` scenery, a ring of trees all round the map, leaves out those that would stand in the sea past a
+`water` side (`seaPast` in `backdrop.ts`; Norman Shores' south); the others stand where they stood. Test: the same file.
+
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
 scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.
 The border (cliffs, forest, skyline, fence, shore) is drawn again too, only when the ground on or past a line that has one
 changed (`edgeKey` in `borderVisuals.ts`), or the map's own water at a shore (`seaKey`), and a forest when the land outside
 takes another shape (`landShape`: a stroke on another side can do that). Test: `packages/client/test/borderSculpt.test.ts`.
+
+### The sea outside
+
+Past a `water` or `coast` side the sea runs on to the horizon (`border_sea`, `border_coast_sea`). On Medium and High it is
+made to look like the map's own water that carries on into it (`SeaSkyPlugin` in `borderCoast.ts`; `?perfoff=seasky` for
+before): it reflects the backdrop's sky as that water does, in waves that lean 0.1 towards the eye, takes that water's
+tint, light and finish near the eye (to 200 m, passing into the engine's own by 900 m) and its haze (150 to 500 m), and
+has no light shallows where that water is deep already. On High it is also cut round that water (`seaAroundWater`): the two
+lay 2 cm apart, so the map's water took the other for a shore and foamed all over. On Medium it lies where it lay: cut there,
+a picture took 3 to 14 % longer along Iron Coast's line. So on Medium a line can show, in some directions, where the waves
+stop (a rounding error over triangles kilometres long puts the sea on top of that water). On Low its sea is unchanged.
+
+Known limits: it reflects the sky only, not hills or trees that stand behind it, so before a dark far shore it is a lighter
+sheet (Norman Shores); and a faint straight edge can stay where the two waters meet (Iron Coast, Shingle Point, Norman
+Shores). Tests: `packages/client/test/seaAroundWater.test.ts`, `borderSculpt.test.ts`. Measured, with pictures:
+docs/coordination/2026-12-26-sea-meets-sea.
 
 ### Lamps' tiles: no dark band at the view's edge
 

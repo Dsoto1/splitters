@@ -13,6 +13,9 @@ made only on a commit that passed CI on a check branch.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.
 - Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
+- On Medium and High the sea outside a map looks like the map's own water: it reflects the sky and takes that water's colour, with no dark or turquoise band and, on High, no white strip of foam where the two meet.
+- Outside a map by the sea, no trees float over the water or stand in it any more (Iron Coast, Shingle Point, Norman Shores).
+- Every Exploding Sheep is the same size; before, the first one of a match came out much smaller than the rest.
 - Shots strike what you see: open doors, market stalls, lamps' lanterns, washstand mirrors, headstones, great windows, hoppers, pipes and the closed domes of Sandgate let some of them through.
 - MapMaker: Dress room has fifteen kinds of rooms with more in them: a coat stand by the door, a small fireplace, a large palm, a long table in one piece, a round rug in the reading corner, candles on the altar and in the crypt, speakers and a crate of bottles in the bar, an open carton among the stores, a first aid case on the armoury's wall.
 - MapMaker: Dress a room furnishes any room now, not tile rooms alone. Click a building's room, or drag a rectangle on any floor (half a hall, a room of a kit piece), then pick one of the 25 kinds of room. Drawn over a wall or a stairwell it says why not.
