@@ -1180,7 +1180,7 @@ export class GameSession {
     // A soldier's marker is their rank badge (insignia.ts), players only (the roster has their look and name).
     // With Ranks & badges on, a player's marker is their rank badge (hud.rank; the roster has their look and name).
     this.view.insigniaOf = (slot) => (slot < NPC_ID_BASE ? this.hud.insignia(slot) : null);
-    this.view.sideColorOf = (slot) => this.hud.team(slot)?.color;
+    this.view.sideColorOf = (slot) => this.hud.team(slot)?.plate;
     this.hud.onRankUp = (slot) => this.view.rankUp(slot);
     this.hud.rankPoints = () => opts.career?.points?.() ?? 0;
     // The bot debug view (`?botdebug=1`): only where the match runs in this browser (offline, MapMaker TEST, Host game).
@@ -3430,7 +3430,7 @@ export class GameSession {
           this.rouletteHud = new RouletteHud(this.hud, this.input, loaded.map, () => this.rules, () => this.slot, this.opts.portraitOf);
           this.view.auraWarm = true;
           this.view.auraOf = (slot) => {
-            const outline = this.rules?.teamOutlines ? (this.hud.team(slot)?.color ?? null) : null;
+            const outline = this.rules?.teamOutlines ? (this.hud.team(slot)?.plate ?? null) : null;
             const glow = this.rlJackpot.has(slot) ? '#ffc93c' : null;
             return outline || glow ? { outline, glow } : null;
           };
