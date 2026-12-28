@@ -680,7 +680,7 @@ it, and on a slope or over a kerb a disc floated or cut in.
   fade away (`receives`, splatPlace.ts), or **what moves or is carried** (fix batch 2026-12-08: a splat stays where it
   landed, so one on a held gun, the first-person head's shadow ball or a spinning pickup hung in the air once it moved
   on): a node marked `keepSplatsOff` (`NO_SPLAT` in its metadata: every player's body root, the first-person view and
-  arms, pickups and drops, rounds in flight, zipline trolleys, creatures) keeps splats off all under it, as do the
+  arms, pickups and drops, rounds in flight, vehicles and turrets, ammo boxes, zipline trolleys, creatures) keeps splats off all under it, as do the
   pickups' thin-instance batch and any mesh drawn into no colour (a shadow-only stand-in). A decal takes only triangles facing within ~73° of its surface, so a pool
   doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
   just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched

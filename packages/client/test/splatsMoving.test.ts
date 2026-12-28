@@ -15,6 +15,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { NO_SPLAT, keepSplatsOff, receives, underNoSplat, type ReceiverInfo } from '../src/game/splatPlace.ts';
 import { Splats } from '../src/game/splatDecals.ts';
 import { GameView } from '../src/game/view.ts';
+import { AmmoBoxState } from '../src/game/ammoBoxState.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -107,6 +108,10 @@ describe('splats stay off what moves or is carried', () => {
       // (The rest of the frame wants a whole view; the round is made and marked first.)
     }
     expect(underNoSplat(node)).toBe(true);
+    // An ammo box: gone once it is emptied.
+    const boxes = new AmmoBoxState(s, { createBox: () => ({}), commit: () => {} } as never, { instantiate: () => new Promise(() => {}) } as never);
+    boxes.apply([[4, 0, 0, 0, 0, 0, 3, 1]]);
+    expect(underNoSplat(s.getTransformNodeByName('ammobox_4'))).toBe(true);
     // The singularity's ball, over a floor: the floor alone takes the scorch.
     const floor = CreateBox('map_floor', { width: 8, height: 0.2, depth: 8 }, s);
     floor.position.y = -0.1;

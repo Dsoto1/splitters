@@ -140,7 +140,7 @@
  * (the Exploding Sheep) reads and skins all its vertices twice for its bounds, as before (content/pointCache.ts measureSkinned).
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
  * The heat haze's pass put on and taken off without every material asked again adds `quietpass` (quietPass.ts).
- * `markmovers`: scorches and blood are laid on vehicles, rounds in flight and flying chunks too (view.ts noMarks).
+ * `markmovers`: scorches and blood are laid on vehicles, rounds in flight and flying chunks too (splatPlace.ts noMarks).
  * `markindex`: the list of what a mark could lie on is made again whole within the next mark, not over the frames before (splatDecals.ts remake).
  * Players never set it; everything is on by default.
  * `sharpread`: off, a character's whole file is read into the page for every sharp map taken out of it.

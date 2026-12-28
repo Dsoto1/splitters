@@ -287,7 +287,7 @@ import { waitsForBody, type RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
-import { keepSplatsOff } from './splatPlace.ts';
+import { keepSplatsOff, noMarks } from './splatPlace.ts';
 import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
@@ -651,13 +651,6 @@ export function bodiesPreference(): BodiesSetting {
 const MAX_CORPSES = 32;
 /** ...and in a mode where the bodies stay whatever the setting (Zombies: the field fills with them; `View.keepBodies`). */
 const MAX_CORPSES_KEPT = 96;
-/**
- * Vehicles and turrets, every round in flight, chunks thrown about and a blast's plain ball take no scorch or blood (`?perfoff=markmovers`:
- * as before): a mark stays where it landed and hung in the air once they had moved on, and wrapping one round a tank of
- * 40,000 triangles took more time than all of the ground under it.
- */
-const noMarks = <T extends { metadata: unknown }>(node: T): T => (perfOn('markmovers') ? keepSplatsOff(node) : node);
-
 /** Time (ms) a frame may spend starting dead bodies before further fresh deaths wait for the next frame (at least one starts). */
 const DEATH_START_MS = 4;
 /**
