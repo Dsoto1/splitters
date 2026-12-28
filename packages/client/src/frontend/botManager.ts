@@ -378,7 +378,7 @@ export function botManager(o: BotManagerOptions): HTMLElement {
     }
   });
   render();
-  // (Not from under someone who is quicker than that frame and already on one of its controls.)
+  // (On the next picture, once the window is in the page; whatever was pressed in it before that keeps the keys.)
   requestAnimationFrame(() => {
     if (!root.contains(document.activeElement)) document.getElementById('bm-add')?.focus();
   });

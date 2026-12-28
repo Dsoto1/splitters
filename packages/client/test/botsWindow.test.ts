@@ -7,6 +7,7 @@ import { body, El, page, pageDom } from './pageDom.ts';
  */
 
 pageDom();
+const frame = globalThis.requestAnimationFrame;
 let held: El | null = null;
 // (As a browser has it: what isn't in the page, or is dead, can't take the focus, and what leaves the page loses it.)
 Object.defineProperty(page, 'activeElement', { get: () => (held?.isConnected && !held.disabled ? held : body), set: (e: El | null) => (held = e) });
@@ -50,6 +51,23 @@ describe('the Bots window keeps the focus', () => {
     expect(root.isConnected).toBe(false);
   });
 
+  it('on what was pressed before its first picture: Add bot takes the keys only if nothing in the window has them', () => {
+    const next: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => next.push(f));
+    try {
+      open();
+      $('bm-from').focus();
+      for (const f of next.splice(0)) f();
+      expect((page.activeElement as El | null)?.id).toBe('bm-from');
+      root.remove();
+      open();
+      for (const f of next.splice(0)) f();
+      expect((page.activeElement as El | null)?.id).toBe('bm-add');
+    } finally {
+      vi.stubGlobal('requestAnimationFrame', frame);
+    }
+  });
+
   it('on the set started from, which draws the window again', () => {
     open();
     $('bm-from').focus();
@@ -58,21 +76,6 @@ describe('the Bots window keeps the focus', () => {
     expect(body.querySelectorAll('.bm-name').length).toBe(2);
     expect((page.activeElement as El | null)?.id).toBe('bm-from');
     expect(root.contains(page.activeElement)).toBe(true);
-  });
-
-  it('on whatever was picked before its first frame: it takes the keys as it opens only when nobody in it has them', () => {
-    const frames: FrameRequestCallback[] = [];
-    const later = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((f) => frames.push(f));
-    const drawn = () => frames.splice(0).forEach((f) => f(0));
-    open();
-    $('bm-from').focus();
-    drawn();
-    expect((page.activeElement as El | null)?.id).toBe('bm-from');
-    root.remove();
-    open();
-    drawn();
-    expect((page.activeElement as El | null)?.id).toBe('bm-add');
-    later.mockRestore();
   });
 
   it('on Add bot once the list is cleared, and on the window once a saved set is deleted (both buttons go dead)', () => {
