@@ -49,6 +49,6 @@ No rooms had to be joined in another hall.
 - **One toilet a washroom.** The map's toilets are from an old pack, and no more of those may be placed. So one of each washroom's two moved to the apartment's bath.
 - **The baths' showers have no shower head.** They are a tiled tray and a screen: the only shower piece on the map is a row 4 m wide.
 - **Frosted panes** are a pale panel behind each pane. Tiles know only clear and reinforced glass.
-- **Attic windows** are open, 1 m wide, without a pane, like the windows of the bays below.
+- **Attic windows** are open, 1 m wide, without a pane.
 
-**The stair in other turns.** On St. Jasper's the way holds. The stair tile is 2.2 m wide and bots keep 0.8 m off each side, so it depends on where the navigation grid falls. Tried alone at 16 places of the grid in four turns, the upper flight holds in 9 to 12 of 16. Without the attic it was 3, 3, 0 and 0. A wider stair would cure it.
+**The stair in other turns.** On St. Jasper's the way holds. The stair tile is 2.2 m wide and bots keep 0.8 m off each side, so it depends on where the navigation grid falls. Tried alone at 16 places of the grid in four turns, the upper flight holds in 9 to 12 of 16. Without the attic it was 2, 3, 0 and 0. A wider stair would cure it.
