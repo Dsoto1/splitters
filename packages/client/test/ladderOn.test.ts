@@ -33,7 +33,7 @@ function run(from: { x?: number; y?: number; z: number; grounded?: boolean }, in
     s = stepMovement(physics, collider, s, { ...emptyInput(t), ...i }, 1, undefined, 1, env);
     // As the view does it, from where the body is drawn (view.ts climbOf).
     vy += ((s.pos.y - before) * TICK_RATE - vy) * Math.min(1, 12 / TICK_RATE);
-    const l = !s.grounded ? ladderAt(ladders, s.pos, was) : null;
+    const l: ReturnType<typeof ladderAt> = !s.grounded ? ladderAt(ladders, s.pos, was) : null;
     const swims = !!liquidAt(liquids, { ...s.pos, y: s.pos.y + SWIM_DEPTH });
     was = !!l && onLadder(l, { y: s.pos.y, yaw: i.yaw ?? 0 }, vy, swims, was);
     seen.push({ climbs: !!s.climb, drawn: was, swims });

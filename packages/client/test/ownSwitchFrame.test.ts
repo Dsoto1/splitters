@@ -28,7 +28,7 @@ function alone(shadows: boolean) {
     seat, seats: [seat], seatSlots: [0], avatars: new Map([[0, body]]), lyingDead: new Set(), nearInView: [], avatarFrame: 0, mostPoses: 0,
     scene: { activeCamera: null, getFrameId: () => 1 }, atmosphere: { castsShadows: shadows, shadowless: new Set() }, retiring: { run: () => {} }, deathsToStart: () => new Set(),
     statusFx: { flush: () => { throw DONE; } },
-    fpMode: 'arms', buildFpArms: () => {}, endShadowSelf: () => {}, showShadowSelf: () => void (asleep = false),
+    ladders: [], fpMode: 'arms', buildFpArms: () => {}, endShadowSelf: () => {}, showShadowSelf: () => void (asleep = false),
     ownFlashes: { left: 0, right: 0, skipped: 0 }, pairShown: () => false, ejectCasing: () => {}, ejectCasingFrom: () => {},
   });
   Object.defineProperty(view, 'showHitboxes', { get: () => { throw DONE; } });

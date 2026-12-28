@@ -131,7 +131,7 @@ function inPlay(loaded = true) {
     scene, seat, seats: [seat], seatSlots: [-1], avatars: new Map([[3, a]]), lyingDead: new Set(), corpses, bodyPool, pooled: new Map(), nearInView: [], avatarFrame: 0, mostPoses: 0, remoteRigs: 0, fpMode: 'arms',
     atmosphere: { castsShadows: false, shadowless: new Set() }, retiring: new FrameSpread(1000, 20), lasting: { want: () => undefined }, statusFx: { worn: () => false, ask: () => undefined, flush: () => undefined },
     physics: {}, deathsToStart: () => new Set([3]), startRagdoll: (_: number, body: { ragdoll?: object }) => void (body.ragdoll = { dispose: () => undefined }),
-    ziplines: [], smoke: [], leaderSlots: new Set(), rankUps: new Map(), poseCheckAt: Infinity, createAvatar: (_slot: number, _spec: object, look: string) => avatar(look),
+    ziplines: [], ladders: [], smoke: [], leaderSlots: new Set(), rankUps: new Map(), poseCheckAt: Infinity, createAvatar: (_slot: number, _spec: object, look: string) => avatar(look),
     ...Object.fromEntries(['setAvatarWeapon', 'setAvatarPair', 'setAvatarShield', 'setTag', 'drawTags', 'sharpenNear', 'buildFpArms', 'bodyArrived'].map((k) => [k, () => undefined])),
   });
   const v = view as unknown as { retireAvatar(a: object): void };
