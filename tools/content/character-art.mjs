@@ -18,6 +18,8 @@
 //   git archive d959f46593 docs/handoffs/ziggy | tar -x --strip-components=3 -C <a folder>
 //   git fetch origin 0c160b04086a3229ad09b2ea7608e6234bc5b1a1     everyone else: full-size WebP copies (quality 94), read as they are; the sha256 is the copy's
 //   git archive dce263d574 docs/handoffs/character-portraits | tar -x --strip-components=3 -C <a folder>
+//   git fetch origin 100e749739ccc2c5d9fe8ca930f719a072f1290d     seven famous people, WebP copies too
+//   git archive 100e749739 docs/handoffs/character-portraits/historical-seven | tar -x --strip-components=4 -C <a folder>
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
