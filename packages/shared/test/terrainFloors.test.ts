@@ -171,7 +171,7 @@ describe('terrain under floors', () => {
     const doc = field(-30);
     const t = { ...doc.terrain!, heights: doc.terrain!.heights.map((_, i) => (doc.terrain!.origin[0] + (i % doc.terrain!.cols) * doc.terrain!.spacing < 9 ? 20 : 0)) };
     const house = [block('north', 18.5, -0.5, 4, [16, 0.5, 8]), block('south', 18.5, -0.5, -4, [16, 0.5, 8])];
-    const bed = block('bed', 9.6, -0.14, 0, [2, 0.3, 16]);
+    const bed = block('bed', 9.6, -0.14, 0, [1.6, 0.3, 16]);
     const over = (entities: MapEntity[]) => {
       const g = terrainUnderFloors({ ...doc, terrain: t, entities: [...doc.entities.filter((e) => e.id !== 'slab'), ...entities] })!;
       let most = -Infinity;
