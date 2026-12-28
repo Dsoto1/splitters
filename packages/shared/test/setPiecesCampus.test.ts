@@ -1207,6 +1207,26 @@ describe("the Pool Locker Wing's way in to its stair, from outside", () => {
   });
 });
 
+describe("Lantern Hall's doorway into its annex", () => {
+  // The rounded end's floor stops inside its own wall, 25 cm short of the annex's (seen as a strip of grass, 28 Dec 2026).
+  it.each(ROTATIONS)('a floor all the way through, no strip of ground between the two (turn %i)', (rotation) => {
+    const at = (piece: string, z: number, options: Record<string, string>): SetPiecePlacement => {
+      const [x, zz] = rotateXZ(0, z, rotation);
+      return { id: piece.slice(9), piece, x: Math.round(x), y: Math.round(zz), z: 0, rotation, mirror: false, pack: 'collegiate', overrides: { options } };
+    };
+    const map = mapOf([at('setpiece.library_faceted_end', 0, { plan: 'rounded', annex: 'north' }), at('setpiece.gable_annex', 2, {})]);
+    const boxes = buildMapGeometry(map).filter((b) => b.kind !== 'prop' && !b.pitch && !b.roll && !b.yaw);
+    const bare: string[] = [];
+    for (let x = 3.05; x < 4.96; x += 0.1) {
+      for (let z = 11.03; z < 13.4; z += 0.05) {
+        const p = place({ x, y: 0, z }, rotation, false, 2);
+        if (!boxes.some((b) => p.x > b.min[0] && p.x < b.max[0] && p.z > b.min[2] && p.z < b.max[2] && b.max[1] > -0.01 && b.max[1] < 0.7)) bare.push(`${x.toFixed(2)},${z.toFixed(2)}`);
+      }
+    }
+    expect(bare).toEqual([]);
+  });
+});
+
 describe('what the campus pieces are made of, and what they cost', () => {
   const made = (id: string, options?: Record<string, string>) => {
     const def = library.pieces.get(id)!;

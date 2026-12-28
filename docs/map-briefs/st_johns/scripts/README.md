@@ -80,6 +80,7 @@ large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap.
 |---|---|---|---|
 | `ways-all.mts` | the length of all 1,888 ways from every start to every flag, hill, pickup and mounted gun | `… ways-all.mts <tree> <out folder> <tag> <map>` writes `<map name>-<tag>.json` | 10 to 45 s |
 | `waydiff.py` | how they change: lost, new, longest, by kind of goal | `python3 waydiff.py today.json new.json <new map>` | 1 s |
+| `strips.mts` | where the ground shows between two floors: a doorway without a floor of its own | `… strips.mts <tree> <map>` | 5 s |
 | the map check | does it load, what the validator says | in `<tree>/packages/server`: `node node_modules/tsx/dist/cli.mjs src/tools/validate-map.ts <map>` | 10 s |
 | the bots' traps | places a bot can't leave | there too: `… src/tools/nav-audit.ts <map> --all` | 20 s |
 
