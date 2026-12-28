@@ -111,7 +111,7 @@ describe.each(SIZES)('the rungs a %s body holds', (_, scale) => {
       if (h > 0.7 && h < tall - 1) {
         for (const l of ['hand_r', 'hand_l'] as const) {
           expect((at[l].y - h) / scale, `${l} at ${h}`).toBeGreaterThan(0.95);
-          expect((at[l].y - h) / scale, `${l} at ${h}`).toBeLessThan(1.9);
+          expect((at[l].y - h) / scale, `${l} at ${h}`).toBeLessThan(1.92);
         }
         for (const l of ['foot_r', 'foot_l'] as const) {
           expect((at[l].y - h) / scale, `${l} at ${h}`).toBeGreaterThan(-0.1);

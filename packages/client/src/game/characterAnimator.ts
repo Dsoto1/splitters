@@ -193,6 +193,8 @@ const CLIMB_GUN_MS = 900;
 const CLIMB_STILL = 1e-3;
 /** How far the back is straightened on a ladder (0: the clips' own). */
 const CLIMB_UPRIGHT = 0.75;
+/** On a ladder the neck goes back this far at most (rad) to keep the head where the body stands. */
+const CLIMB_NECK = 0.5;
 /**
  * A loop faded out of the blend stays started at weight 0 this long (ms) before it stops (docs/PERF_96.md, "Performance
  * round 4"): a strafing, backpedalling crowd crossfaded its walk, run and backward clips in and out every second or so,
@@ -1240,7 +1242,7 @@ export class CharacterAnimator {
         }
         return sum;
       };
-      const of = a && l && at ? climbReach({ shoulder: at.shoulder * k, hip: at.hip * k, ankle: at.ankle * k, arm: long(a.upper, a.lower, a.hand) + Vector3.Distance(palmWorld(a), a.hand.getAbsolutePosition()), leg: long(l.thigh, l.calf, l.foot) }, out) : climbReach({ shoulder: 1.42 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k }, out);
+      const of = a && l && at ? climbReach({ shoulder: at.shoulder * k, hip: at.hip * k, ankle: at.ankle * k, arm: long(a.upper, a.lower, a.hand) + Vector3.Distance(palmWorld(a), a.hand.getAbsolutePosition()), leg: long(l.thigh, l.calf, l.foot) }, out, k) : climbReach({ shoulder: 1.42 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k }, out, k);
       this.reach = { scale: k, out, of };
     }
     return this.reach!.of;
@@ -1337,6 +1339,17 @@ export class CharacterAnimator {
     if (this.pelvis) Vector3.LerpToRef(this.pelvis.position, this.hipsHome, this.climbW * 0.9, this.pelvis.position);
     const share = this.climbW * this.climbHands() * CLIMB_UPRIGHT;
     for (const [joint, rest] of this.backHome) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, rest, share, joint.rotationQuaternion);
+  }
+  /** The neck back by what the spine tips forward and by CLIMB_NECK of how much nearer the body is drawn, the head level again but for a look up. */
+  private climbNeck(right: Vector3, tip: number): void {
+    const by = Math.min(CLIMB_NECK, (this.climbReach.nearer + tip * 0.3) * 4) * this.climbW * this.climbHands();
+    for (const [name, turn] of [['neck_01', -(tip + by)], ['Head', by * 0.6]] as const) {
+      const joint = this.ch.joints.get(name);
+      const parent = joint?.parent as TransformNode | null | undefined;
+      if (!joint?.rotationQuaternion || !parent) continue;
+      freshWorld(parent);
+      worldTurn(parent, right, turn).multiplyToRef(joint.rotationQuaternion, joint.rotationQuaternion);
+    }
   }
   /** The back's joints as they are in the bind pose, from the hips to the head. */
   private readonly backHome: (readonly [TransformNode, Quaternion])[];
@@ -2685,6 +2698,8 @@ export class CharacterAnimator {
       // In place (the joint keeps its own quaternion: see putRot).
       q.multiplyToRef(bone.rotationQuaternion, bone.rotationQuaternion);
     }
+    // (On a ladder the neck takes a tipped back back, and more: the face looks up along the rungs, the head stays over the feet.)
+    if (tipIn > 0 || this.climbW > 0) this.climbNeck(right, tipIn);
     this.applySit(right, up);
     this.hoverFeet(right, up, forward);
     this.applyReactions(right, up, rootRot);
@@ -3919,7 +3934,7 @@ export class SkeletonSpace {
   }
 }
 
-const refreshArm = (arm: Arm) => {
+export const refreshArm = (arm: Arm) => {
   freshWorld(arm.upper);
   freshWorld(arm.lower);
   freshWorld(arm.hand);

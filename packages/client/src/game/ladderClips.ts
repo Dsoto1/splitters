@@ -98,7 +98,11 @@ const SHOULDERS_AHEAD = 0.03;
 /** A body further out than its arms need is drawn this much nearer to the rungs at most (m): within what the host allows round a body (HITBOX_MARGIN). */
 export const DRAW_IN = 0.12;
 /** ...and short arms bring the shoulders this much further forward at most, by the back's tip. */
-const LEAN_IN = 0.18;
+const LEAN_IN = 0.16;
+/** A hand reaching out brings its shoulder this much along first (m at a 1.8 m body): the collarbone, not the back, so the head stays. */
+export const SHOULDER_ALONG = 0.1;
+/** What of that counts for the reach (straight ahead; up and down it goes along as well). */
+const SHOULDER_AHEAD = 0.05;
 
 /**
  * A body's reach from its own build: the height of its shoulders and hips over its feet, how long its arms (to the palm) and legs (to the
@@ -107,9 +111,9 @@ const LEAN_IN = 0.18;
  * (`nearer`), a short-armed one leaning in as well (`tip`). A hand holds from as far over the shoulder as the arm then goes, at most 42 cm, to as far under it; a foot from where the leg is
  * all but straight up to below the hip.
  */
-export function climbReach(b: ClimbBuild, out: number): ClimbReach {
+export function climbReach(b: ClimbBuild, out: number, scale = 1): ClimbReach {
   const rise = (long: number, ahead: number) => Math.sqrt(Math.max(0.01, (long * STRETCH) ** 2 - ahead * ahead));
-  const ahead = Math.max(0.05, out - SHOULDERS_AHEAD);
+  const ahead = Math.max(0.05, out - (SHOULDERS_AHEAD + SHOULDER_AHEAD) * scale);
   // As near as gives the hands a quarter of a metre up and down, no nearer.
   const wants = Math.sqrt(Math.max(0.01, (b.arm * STRETCH) ** 2 - 0.25 ** 2));
   const nearer = Math.max(0, Math.min(DRAW_IN, ahead - wants));

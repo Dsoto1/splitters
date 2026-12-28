@@ -1,8 +1,8 @@
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { palmOnGrip, solveArm, turnHand, type Arm, type SkeletonSpace } from './characterAnimator.ts';
-import { FOOT_BACK, RUNG_OUT, RUNG_THICK, limbAt, type ClimbPlace, type ClimbReach, type Limb } from './ladderClips.ts';
+import { palmOnGrip, palmWorld, refreshArm, solveArm, turnHand, type Arm, type SkeletonSpace } from './characterAnimator.ts';
+import { FOOT_BACK, RUNG_OUT, RUNG_THICK, SHOULDER_ALONG, limbAt, type ClimbPlace, type ClimbReach, type Limb } from './ladderClips.ts';
 import type { Leg } from './standLegs.ts';
 import type { CharacterInstance } from '../content/characters.ts';
 import { freshWorld } from './freshWorld.ts';
@@ -61,6 +61,21 @@ function solveLeg(space: SkeletonSpace, leg: Leg, target: Vector3, pole: Vector3
   space.setRot(leg.foot, footRot, weight);
 }
 
+/** The shoulder brought toward a palm's place out of the arm's reach, by its collarbone: as far as it needs, `most` metres at most. */
+function reachOut(space: SkeletonSpace, arm: Arm, palm: Vector3, most: number, weight: number): void {
+  const clav = arm.upper.parent as TransformNode | null;
+  if (!clav?.rotationQuaternion) return;
+  const at = (n: TransformNode) => (freshWorld(n), n.getAbsolutePosition().clone());
+  const [from, shoulder, elbow, wrist] = [at(clav), at(arm.upper), at(arm.lower), at(arm.hand)];
+  const reach = (Vector3.Distance(shoulder, elbow) + Vector3.Distance(elbow, wrist)) * 0.97;
+  const to = palm.subtract(palmWorld(arm).subtract(wrist)).subtract(shoulder);
+  const short = Math.min(most, to.length() - reach);
+  if (short <= 0) return;
+  const [a, b, c] = [from, shoulder, shoulder.add(to.normalize().scale(short))].map((v) => space.point(v)) as [Vector3, Vector3, Vector3];
+  space.setRot(clav, turnTo(b.subtract(a), c.subtract(a)).multiply(space.rot(clav)), weight);
+  refreshArm(arm);
+}
+
 /** The ladder's way out from the wall, and the climber's right. */
 const axes = (l: Pick<ClimbPlace, 'yaw'>) => {
   const out = new Vector3(Math.sin(l.yaw), 0, Math.cos(l.yaw));
@@ -110,7 +125,9 @@ export function climbPose(o: ClimbPoseInput): void {
       const ahead = out.scale(-1);
       turnHand(space, arm, up.scale(0.75).add(ahead.scale(0.66)), ahead.scale(0.75).subtract(up.scale(0.66)), o.hands);
       const pole = shoulder.add(right.scale(sign * 0.5 * k)).subtract(up.scale(0.45 * k)).add(out.scale(0.15 * k));
-      solveArm(space, arm, palmOnGrip(arm, at.add(out.scale(RUNG_THICK / 2)), k), pole, o.hands);
+      const palm = palmOnGrip(arm, at.add(out.scale(RUNG_THICK / 2)), k);
+      reachOut(space, arm, palm, SHOULDER_ALONG * k, o.hands);
+      solveArm(space, arm, palm, pole, o.hands);
     }
   }
 }

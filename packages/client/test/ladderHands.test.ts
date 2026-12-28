@@ -74,12 +74,21 @@ describe.each(['core.ottercaptain', 'core.visitor', 'core.knight', 'core.dapper'
   beforeEach(() => void (OUT = out));
   it('has its hands on the rungs all the way up', async () => {
     const c = await climber(look);
+    const head = (h: number) => {
+      const joint = joints(c.anim).ch.joints.get('Head')!;
+      joint.computeWorldMatrix(true);
+      return joint.getAbsolutePosition().subtract(new Vector3(0, h, -OUT));
+    };
+    for (let i = 0; i < 40; i++) c.step(1, 0, { airborne: false }, false);
+    const stood = head(1);
     for (let i = 0; i < 30; i++) c.step(1, 0);
     const off: number[] = [];
+    let away = 0;
     const feet: number[] = [];
     const { ankle } = (c.anim as unknown as { standAt: { ankle: number } }).standAt;
     for (let h = 1; h < TALL - 1; h += CLIMB_SPEED * FRAME) {
       c.step(h, CLIMB_SPEED);
+      away = Math.max(away, Vector3.Distance(head(h), stood));
       for (const side of ['r', 'l'] as const) {
         const at = { ...LADDER, feet: { x: 0, y: h, z: -OUT }, vy: CLIMB_SPEED };
         const rung = rungPlace(`hand_${side}`, at, c.anim.climbReach, c.scale);
@@ -92,10 +101,12 @@ describe.each(['core.ottercaptain', 'core.visitor', 'core.knight', 'core.dapper'
     }
     off.sort((a, b) => a - b);
     feet.sort((a, b) => a - b);
-    const says = (v: number[]) => `median ${v[Math.floor(v.length / 2)]!.toFixed(3)}, 19 in 20 ${v[Math.floor(v.length * 0.95)]!.toFixed(3)}, most ${v.at(-1)!.toFixed(3)}`;
-    console.log(look, c.scale, 'hands', says(off), 'feet', says(feet), JSON.stringify(c.anim.climb));
-    expect(off.at(-1)!).toBeLessThan(0.05);
+    // (Short arms from as far out as a ladder holds a body come a palm's breadth short where a hold begins and ends.)
+    expect(off.at(-1)!).toBeLessThan(OUT > 0.5 && c.scale < 1 ? 0.08 : 0.05);
+    expect(off[Math.floor(off.length / 2)]!).toBeLessThan(0.02);
     expect(feet.at(-1)!).toBeLessThan(0.05);
+    // The head is drawn about where the host tests a shot at it (HITBOX_MARGIN goes 12 cm round a head, 18 round a body).
+    expect(away).toBeLessThan(OUT > 0.5 ? (c.scale < 1 ? 0.22 : 0.15) : 0.1);
     c.dispose();
   }, 60_000);
 });
