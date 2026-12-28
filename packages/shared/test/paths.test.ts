@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, onDrawnPath, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathJoins, pathRoadTier, pathsOverlap, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, TrackGeometry, type MapDocument, type MapPath } from '../src/index.ts';
+import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, onDrawnPath, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathJoins, pathLiftNear, pathRoadTier, pathsOverlap, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, TrackGeometry, type MapDocument, type MapPath } from '../src/index.ts';
 
 /** A map on a slope (rising 1 m every 4 m east) with one dirt path across it, west to east. */
 function sloped(path: Partial<MapPath> = {}): MapDocument {
@@ -362,6 +362,24 @@ describe('pathDrawRanks', () => {
     }
     // The owner's cobbled paths do join the streets and the concrete ways.
     expect(joins).toBeGreaterThan(3);
+  });
+});
+
+describe('pathLiftNear: how high the walks are drawn over the ground at a place', () => {
+  const road = (over: Partial<MapPath> = {}): MapPath => ({ id: 'r', points: [[0, 0, 0], [20, 0, 0]], closed: false, uses: ['road'], width: 4, style: 'dirt', lay: true, ...over });
+  it('a walk\'s own lift on it and beside it, a boardwalk\'s more, the higher one where one lies over another, one height where two cross, none elsewhere', () => {
+    const crossing = road({ id: 'x', points: [[10, 0, -20], [10, 0, 20]] });
+    const beside = road({ id: 'y', points: [[0, 0, 103.5], [20, 0, 103.5]] });
+    const lift = pathLiftNear([road(), crossing, road({ id: 'c', points: [[-20, 0, 100], [20, 0, 100]] }), beside, road({ id: 'b', points: [[0, 0, 60], [20, 0, 60]], style: 'planks' })], 1);
+    expect(lift(0, 0)).toBeCloseTo(0.04, 5);
+    expect(lift(0, 2.9)).toBeCloseTo(0.04, 5);
+    expect(lift(0, 3.1)).toBe(0);
+    expect(lift(10, 0)).toBeCloseTo(0.04, 5);
+    expect(lift(-10, 100)).toBeCloseTo(0.04, 5);
+    expect(lift(10, 102)).toBeCloseTo(0.07, 5);
+    expect(lift(10, 60)).toBeCloseTo(0.12, 5);
+    expect(pathLiftNear(undefined, 1)(0, 0)).toBe(0);
+    expect(pathLiftNear([road({ uses: ['route'] })], 1)(10, 0)).toBe(0);
   });
 });
 

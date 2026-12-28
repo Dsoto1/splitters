@@ -612,6 +612,18 @@ export function pathDrawLevels(paths: readonly MapPath[] | null | undefined): Ma
   return levels;
 }
 
+/**
+ * How high the drawn paths lie over the ground at (x, z) and up to `margin` beside them (pathDrawLevels: the highest where
+ * they overlap), 0 where there is none. At a floor's edge the ground keeps that much lower (settle.ts meetFloors): a walk
+ * that runs up to a door ends at the floor and isn't drawn over it.
+ */
+export function pathLiftNear(paths: readonly MapPath[] | null | undefined, margin: number): (x: number, z: number) => number {
+  const levels = pathDrawLevels(paths);
+  const lifts = [...new Set([...levels.values()].map((l) => l.lift))].sort((a, b) => b - a);
+  const on = lifts.map((lift) => onDrawnPath(paths!.filter((p) => levels.get(p.id)?.lift === lift), margin)!);
+  return (x, z) => lifts[on.findIndex((at) => at(x, z))] ?? 0;
+}
+
 /** Each drawn path's draw rank, by id (pathDrawLevels). */
 export function pathDrawRanks(paths: readonly MapPath[] | null | undefined): Map<string, number> {
   return new Map([...pathDrawLevels(paths)].map(([id, l]) => [id, l.rank]));

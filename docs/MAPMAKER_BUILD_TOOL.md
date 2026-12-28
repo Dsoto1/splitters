@@ -498,7 +498,9 @@ upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
 id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
-`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
+`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
+`wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
+(docs/MAPMAKER_BLOCKS.md 1.5). Then
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
 set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point, {path: a style or
 `"any"`, near: [x, z], r} for the path passing nearest a point; `findAll` for a list.
@@ -572,6 +574,11 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   (straight across, those like it along the wall too) or `above` (the storeys above). With `id`, `find`, `ids` or `findAll`,
   `side` (N, E, S, W) and `times` (1 to 24): that many copies, each touching the one before it. It says how many went in, and
   what stopped it when the room ran out.
+- `propgroup` (docs/MAPMAKER_BLOCKS.md 2): a prop group's card clicked at `at` ([x, z]), looking straight down. `piece` names
+  the group. By a wall its back goes to it, in a corner its side to the other wall; `turns` is R, a quarter each; `"free":
+  true` is Ctrl: no wall, no grid. It says how many things went in, where, and at which wall.
+- `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
+  on anything in a group.
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

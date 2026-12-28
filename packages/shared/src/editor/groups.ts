@@ -72,6 +72,11 @@ export function selectionGroup(doc: MapDocument, sel: Selection): MapGroup | nul
   return g && g.members.length === ids.length && ids.every((id) => g.members.includes(id)) ? g : null;
 }
 
+/** The most groups a map holds (map/schema.ts MapDocument `groups`): with one more its file couldn't be opened again. */
+export const MAX_MAP_GROUPS = 256;
+/** What MapMaker says where one more was asked for. */
+export const GROUPS_FULL = `the map has ${MAX_MAP_GROUPS} groups, the most it can hold: ungroup some first`;
+
 const setGroups = (doc: MapDocument, after: MapGroup[]): EditCommand => ({ kind: 'setGroups', before: doc.groups ?? null, after: after.length ? after : null });
 
 /**
@@ -84,6 +89,7 @@ export function groupCommand(doc: MapDocument, sel: Selection, name?: string): {
   if (selectionGroup(doc, selectionOf(doc, members))) return { error: 'that is a group already' };
   const taken = new Set(members);
   const kept = (doc.groups ?? []).filter((g) => !g.members.some((m) => taken.has(m)));
+  if (kept.length >= MAX_MAP_GROUPS) return { error: GROUPS_FULL };
   const label = name?.trim().slice(0, 40);
   const group: MapGroup = { id: newId('group'), ...(label ? { name: label } : {}), members };
   return { command: setGroups(doc, [...kept, group]), group };
@@ -115,9 +121,10 @@ export function copiedGroups(groups: readonly MapGroup[] | undefined, idMap: Rea
   return (groups ?? []).filter((g) => g.members.every((m) => idMap.has(m))).map((g) => ({ ...g, id: newId('group'), members: g.members.map((m) => idMap.get(m)!) }));
 }
 
-/** The command adding these groups (none: null). */
+/** The command adding these groups, as many as the map has room for (none: null); the things of the others go without. */
 export function addGroupsCommand(doc: MapDocument, groups: readonly MapGroup[]): EditCommand | null {
-  return groups.length ? setGroups(doc, [...(doc.groups ?? []), ...groups]) : null;
+  const added = groups.slice(0, Math.max(0, MAX_MAP_GROUPS - (doc.groups?.length ?? 0)));
+  return added.length ? setGroups(doc, [...(doc.groups ?? []), ...added]) : null;
 }
 
 /**

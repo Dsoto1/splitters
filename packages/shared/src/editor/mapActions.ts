@@ -42,13 +42,14 @@ import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
-import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
+import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
-import { withGroupsTidied } from './groups.ts';
+import { groupCommand, groupName, ungroupCommand, withGroupsTidied } from './groups.ts';
+import { isPropGroup, placePropGroupCommand, propGroupFrame } from './propGroups.ts';
 import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
@@ -59,9 +60,12 @@ import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintC
 import { NEW_PATHS, newPath, PATH_GRAB_M, type PathKind, pathEndJoin, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
+import { holding, isAddress } from './ownChanges.ts';
+import { dressCopyCommand, onlyThisCopy } from './ownCopy.ts';
 import { OPENING_REPEATS, repeatOpeningCommand, repeatThingsCommand, type OpeningRepeat, type RepeatCount, type RepeatedThings } from './repeat.ts';
 import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
 import { propDrop, surfaceHit } from './surfaceSnap.ts';
+import { standDrop, standSays } from './wallStand.ts';
 import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
@@ -298,9 +302,18 @@ export class MapActions {
     this.run(`Set piece ${def.options?.find((o) => o.name === name)?.label.toLowerCase() ?? name}`, updateSetPieceCommand(this.doc, p, after, this.catalog, this.placeLib));
   }
 
-  /** A set piece's part ticked off (or on again) in its inspector's Parts list: this piece only. */
+  /**
+   * A set piece's part ticked off (or on again) in its inspector's Parts list: this piece only. A linked building's is held
+   * by its address (v80), so it stays that part; `part` counts the copy's parts with none of its own left out, so what
+   * `hide` took out under a number `show` puts back under it.
+   */
   showPart(id: string, part: number, shown: boolean): void {
     const p = this.placement(id);
+    if (structureCopies(this.doc, p.piece).length > 1) {
+      const all = pieceAsItStands(this.doc, this.placeLib.pieces, holding(p, { hide: (p.overrides?.hide ?? []).filter((n) => !isAddress(n)) }));
+      const at = all && derivationOf(all)?.addresses[part];
+      if (at) return this.run(shown ? 'Show set piece part' : 'Hide set piece part', dressCopyCommand(this.doc, id, { hide: [{ at, hidden: !shown }] }, this.placeLib));
+    }
     this.run(shown ? 'Show set piece part' : 'Hide set piece part', updateSetPieceCommand(this.doc, p, placementWithPart(p, part, shown), this.catalog, this.placeLib));
   }
 
@@ -491,6 +504,31 @@ export class MapActions {
     const id = newEntityId('prop');
     this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
     return id;
+  }
+
+  /**
+   * A prop group's card clicked looking straight down on (x, z): by a wall its back goes to it, in a corner its side to
+   * the other; `turns`: R pressed so many times; `free`: with Ctrl held, no wall and no grid. Returns what it did.
+   */
+  placePropGroup(id: string, x: number, z: number, opts: { turns?: number; free?: boolean } = {}): string {
+    const def = this.placeLib.pieces.get(id);
+    if (!def) throw new Error(`no prop group ${id}`);
+    if (!isPropGroup(def)) throw new Error(`${def.displayName} is a set piece: the step for it is \`piece\``);
+    const view = this.viewDoc();
+    const frame = propGroupFrame(def, this.placeLib, this.catalog);
+    const snap = (v: number) => (opts.free ? r2(v) : snapTo(v, this.propSnap));
+    const drop = standDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), this.shownGround(view), frame, { turn: (opts.turns ?? 0) * QUARTER, snap, walls: !opts.free });
+    const at = drop ?? { position: [snap(x), this.level * this.doc.classicStructure.levelHeight, snap(z)] as [number, number, number], yaw: (opts.turns ?? 0) * QUARTER, against: [], tight: false };
+    const r = placePropGroupCommand(this.doc, def, at, { settle: !this.standsOnProp(drop?.sourceId ?? null), library: this.placeLib, catalog: this.catalog });
+    if ('error' in r) throw new Error(`Can't place ${def.displayName}: ${r.error}`);
+    this.run(`Place ${def.displayName}`, r.command);
+    const by = standSays(at);
+    return `placed ${def.displayName} (${r.group.members.length} things) at ${at.position.map(r2).join(', ')}${by ? ` ${by}` : ''}`;
+  }
+
+  /** Whether what carries something is a loose thing (a table's top), not a floor or the ground. */
+  private standsOnProp(sourceId: string | null): boolean {
+    return !!sourceId && this.viewDoc().entities.some((e) => e.id === sourceId && e.kind === 'prop');
   }
 
   /**
@@ -815,12 +853,20 @@ export class MapActions {
     return r.placement;
   }
 
-  wall(edges: readonly MapEdge[], level = this.level, style: 'wall' | 'none' = 'wall'): void {
-    this.run(style === 'wall' ? 'Wall' : 'No wall', wallCommand(this.doc, edges, level, style, this.placeLib));
+  /** `only`: for the linked copy whose bay the edge names, and no other (ownCopy.ts onlyThisCopy). */
+  wall(edges: readonly MapEdge[], level = this.level, style: 'wall' | 'none' = 'wall', only = false): void {
+    this.run(style === 'wall' ? 'Wall' : 'No wall', this.onCopy(only ? edges : [], level, (doc) => wallCommand(doc, edges, level, style, this.placeLib)));
   }
 
-  opening(edge: MapEdge, style: BuildingEdgeStyle, level = this.level, corner = false): void {
-    this.run('Opening', openingCommand(this.doc, edge, level, style, corner, this.placeLib));
+  opening(edge: MapEdge, style: BuildingEdgeStyle, level = this.level, corner = false, only = false): void {
+    this.run('Opening', this.onCopy(only ? [edge] : [], level, (doc) => openingCommand(doc, edge, level, style, corner, this.placeLib)));
+  }
+
+  /** A Build tool command on the map, or (`edges`: the first says of whose copy) on that one linked copy alone. */
+  private onCopy(edges: readonly MapEdge[], level: number, make: (doc: MapDocument) => ReturnType<typeof wallCommand>): ReturnType<typeof wallCommand> {
+    if (!edges.length) return make(this.doc);
+    const hit = edgeOn(this.doc, edges[0]!, level, this.placeLib);
+    return hit ? onlyThisCopy(this.doc, hit.b.placement.id, make, this.placeLib, { edges, level }) : { error: 'No building’s wall here' };
   }
 
   /**
@@ -849,8 +895,9 @@ export class MapActions {
     this.run(part === 'roof' ? 'Roof' : 'Ceiling', ceilingCommand(this.doc, rect, level, part, this.placeLib));
   }
 
-  erase(target: EraseTarget, level = this.level): void {
-    this.run('Erase', eraseCommand(this.doc, target, level, this.placeLib));
+  erase(target: EraseTarget, level = this.level, only = false): void {
+    if (only && target.kind !== 'edge') throw new Error(`Can't erase a ${target.kind} on one copy alone: only its walls and openings (Make unique for the rest)`);
+    this.run('Erase', this.onCopy(only && target.kind === 'edge' ? [target.edge] : [], level, (doc) => eraseCommand(doc, target, level, this.placeLib)));
   }
 
   /** (v63) A post on a map grid corner (the map bay it is the south-west corner of), or `none` to take one out. */
@@ -1166,11 +1213,11 @@ export class MapActions {
         return `${s.op} in ${id}`;
       }
       case 'wall':
-        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall');
+        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall', !!s.only);
         return 'walls';
       case 'opening': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner);
+        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner, !!s.only);
         return `opening ${String(s.style)}`;
       }
       case 'door': {
@@ -1190,7 +1237,7 @@ export class MapActions {
         return s.op === 'roofpart' ? 'roof' : 'ceiling';
       }
       case 'erase':
-        this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level));
+        this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level), !!s.only);
         return 'erased';
       case 'post': {
         const [X, Y] = need(s.at, 'at') as [number, number];
@@ -1261,6 +1308,23 @@ export class MapActions {
         this.run('Repeat', r);
         const { made, stopped } = r as RepeatedThings;
         return `${made} more to the ${{ N: 'north', E: 'east', S: 'south', W: 'west' }[side]}${stopped ? `, then no room: ${stopped}` : ''}`;
+      }
+      case 'propgroup': {
+        const at = need(s.at, 'at') as readonly [number, number];
+        if (!Array.isArray(at) || at.length !== 2 || !at.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error('`at` takes two numbers: x, z');
+        return this.placePropGroup(need(s.piece, 'piece') as string, at[0], at[1], { turns: Number(s.turns ?? 0), free: s.free === true });
+      }
+      case 'group': {
+        const r = groupCommand(this.doc, this.selOf(targets(), 'group'), s.name as string | undefined);
+        if ('error' in r) throw new Error(refusalWords('Group', r.error));
+        this.run('Group', r.command);
+        return `grouped ${r.group.members.length} as ${groupName(r.group)}`;
+      }
+      case 'ungroup': {
+        const r = ungroupCommand(this.doc, this.selOf(targets(), 'ungroup'));
+        if ('error' in r) throw new Error(refusalWords('Ungroup', r.error));
+        this.run('Ungroup', r.command);
+        return `${r.count} group${r.count === 1 ? '' : 's'} let go`;
       }
       default:
         throw new Error(`unknown step op "${s.op}"`);
