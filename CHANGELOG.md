@@ -15,6 +15,7 @@ made only on a commit that passed CI on a check branch.
 - The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
+- Split screen on High graphics runs lighter: the shadows of things that stand still are kept for every player, not only the first, and the trees around a map now shade the ground the same in every view.
 
 - Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.
 - Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
