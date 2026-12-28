@@ -302,6 +302,8 @@ export class BehindWalls {
   private y0 = 0;
   private y1 = -1;
   private turn = 0;
+  /** Faces nearer than this along the view aren't drawn (the camera's near plane). */
+  private near = NEAR;
   private shiftX = 0;
   private shiftY = 0;
 
@@ -325,8 +327,9 @@ export class BehindWalls {
     return this.order.length;
   }
 
-  /** Work out the picture for a camera's view and projection (Babylon's transform matrix, any perspective one). */
-  look(transform: ArrayLike<number>): void {
+  /** Work out the picture for a camera's view and projection (Babylon's transform matrix, any perspective one). `near`: its near plane. */
+  look(transform: ArrayLike<number>, near = NEAR): void {
+    this.near = Math.max(NEAR, near);
     const { m, eye, ray, width: W, height: H } = this;
     for (let i = 0; i < 16; i++) m[i] = transform[i]!;
     this.depth.fill(0);
@@ -508,7 +511,8 @@ export class BehindWalls {
     const yo = ox * nx + oy * ny + oz * nz + (m[13]! * H) / 2 + m[15]! * py;
     const ya = a[0] * nx + a[1] * ny + a[2] * nz;
     const yb = b[0] * nx + b[1] * ny + b[2] * nz;
-    // The corners on the picture, cut off just before the camera.
+    // The corners on the picture, cut off at the camera's near plane.
+    const least = this.near;
     let n = 0;
     let low = Infinity;
     let top = -Infinity;
@@ -519,17 +523,17 @@ export class BehindWalls {
       const qa = poly[2 * k]!;
       const qb = poly[2 * k + 1]!;
       const qw = wo + wa * qa + wb * qb;
-      if (pw < NEAR !== qw < NEAR) {
-        const t = (NEAR - pw) / (qw - pw);
+      if (pw < least !== qw < least) {
+        const t = (least - pw) / (qw - pw);
         const ca = pa + (qa - pa) * t;
         const cb = pb + (qb - pb) * t;
-        const y = (yo + ya * ca + yb * cb) / NEAR;
-        cut[2 * n] = (xo + xa * ca + xb * cb) / NEAR;
+        const y = (yo + ya * ca + yb * cb) / least;
+        cut[2 * n] = (xo + xa * ca + xb * cb) / least;
         cut[2 * n++ + 1] = y;
         if (y < low) low = y;
         if (y > top) top = y;
       }
-      if (qw >= NEAR) {
+      if (qw >= least) {
         const y = (yo + ya * qa + yb * qb) / qw;
         cut[2 * n] = (xo + xa * qa + xb * qb) / qw;
         cut[2 * n++ + 1] = y;

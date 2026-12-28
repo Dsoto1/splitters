@@ -18,7 +18,7 @@ export const HOLD = 8;
 const COPY_SQUARE = 8;
 const FEW = 6;
 /** A mesh nobody told of and that could move is looked at again after this many pictures. */
-const ASK_AGAIN = 240;
+const ASK_AGAIN = 30;
 
 /** What is known of one mesh for one camera. */
 interface Known {
@@ -26,6 +26,8 @@ interface Known {
   version: number;
   /** Its boxes, six numbers each; none: it isn't asked (yet: `again`). */
   boxes: Float32Array | null;
+  /** Its one box is its own bounds, read anew each time (it stands still, but may be moved and frozen again). */
+  own: boolean;
   again: number;
   /** The box that showed last (asked first the next time), and in which picture. */
   last: number;
@@ -95,13 +97,13 @@ export class HiddenMeshes {
   }
 
   /** A camera begins to pick what it draws. `width`: of its depth picture, a multiple of 16. */
-  look(camera: object, transform: ArrayLike<number>, width = HIDING_WIDTH): void {
+  look(camera: { minZ: number }, transform: ArrayLike<number>, width = HIDING_WIDTH): void {
     this.left = 0;
     let eye = this.eyes.get(camera);
     if (!eye || eye.picture.width !== width) this.eyes.set(camera, (eye = { picture: new BehindWalls(this.squares, width, width / 2), known: new WeakMap(), bodies: new WeakMap(), n: HOLD }));
     this.eye = eye;
     eye.n++;
-    eye.picture.look(transform);
+    eye.picture.look(transform, camera.minZ);
   }
 
   /** Whether nothing of `mesh` can show in the picture of the camera that looked last. */
@@ -109,8 +111,10 @@ export class HiddenMeshes {
     const eye = this.eye;
     if (!eye) return false;
     let k = eye.known.get(mesh);
-    if (!k) eye.known.set(mesh, (k = { copies: undefined, version: -1, boxes: null, again: 0, last: 0, shown: 0 }));
-    if (k.copies ? k.version !== k.copies.version : !k.boxes && eye.n >= k.again) this.learn(mesh, k, eye.n);
+    if (!k) eye.known.set(mesh, (k = { copies: undefined, version: -1, boxes: null, own: false, again: 0, last: 0, shown: 0 }));
+    if (k.own && !bounds(mesh, k.boxes!)) (k.own = false), (k.boxes = null);
+    const copies = copiesOf(mesh);
+    if (copies ? copies !== k.copies || copies.version !== k.version : k.copies || (!k.boxes && eye.n >= k.again)) this.learn(mesh, k, copies, eye.n);
     const boxes = k.boxes;
     if (!boxes?.length) return false;
     const { picture, n } = eye;
@@ -148,19 +152,35 @@ export class HiddenMeshes {
     return eye.n - (eye.bodies.get(root) ?? 0) >= HOLD;
   }
 
-  private learn(mesh: AbstractMesh, k: Known, n: number): void {
-    k.copies = copiesOf(mesh);
+  private learn(mesh: AbstractMesh, k: Known, copies: SideCopies | undefined, n: number): void {
+    k.copies = copies;
     k.last = 0;
-    if (k.copies) {
-      k.version = k.copies.version;
-      k.boxes = joinBoxes(k.copies.now);
+    k.own = false;
+    k.boxes = null;
+    if (copies) {
+      k.version = copies.version;
+      k.boxes = joinBoxes(copies.now);
       return;
     }
-    // One that never moves, by its bounds: not one that says it must always be drawn, nor copies nobody told of.
+    // One that stands still, by its bounds: not one that says it must always be drawn, nor copies nobody told of.
     const thin = (mesh as AbstractMesh & { hasThinInstances?: boolean }).hasThinInstances;
-    if (mesh.isWorldMatrixFrozen && !mesh.alwaysSelectAsActiveMesh && !mesh.skeleton && !mesh.infiniteDistance && !thin && !mesh.parent && mesh.getTotalVertices() > 0) {
-      const { minimumWorld: lo, maximumWorld: hi } = mesh.getBoundingInfo().boundingBox;
-      k.boxes = Float32Array.of(lo.x - 0.01, lo.y - 0.01, lo.z - 0.01, hi.x + 0.01, hi.y + 0.01, hi.z + 0.01);
+    const box = new Float32Array(6);
+    if (!mesh.alwaysSelectAsActiveMesh && !mesh.skeleton && !mesh.infiniteDistance && !thin && !mesh.parent && mesh.getTotalVertices() > 0 && bounds(mesh, box)) {
+      k.boxes = box;
+      k.own = true;
     } else k.again = n + ASK_AGAIN;
   }
+}
+
+/** Write a still mesh's bounds into `box`; false if it can move. */
+function bounds(mesh: AbstractMesh, box: Float32Array): boolean {
+  if (!mesh.isWorldMatrixFrozen) return false;
+  const { minimumWorld: lo, maximumWorld: hi } = mesh.getBoundingInfo().boundingBox;
+  box[0] = lo.x - 0.01;
+  box[1] = lo.y - 0.01;
+  box[2] = lo.z - 0.01;
+  box[3] = hi.x + 0.01;
+  box[4] = hi.y + 0.01;
+  box[5] = hi.z + 0.01;
+  return true;
 }
