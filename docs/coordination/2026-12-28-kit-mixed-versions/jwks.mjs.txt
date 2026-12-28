@@ -1,0 +1,2 @@
+// Loaded into my local test hub only: the made-up pool's keys come from this machine (KIT_JWKS), nothing is asked of a real pool.
+import { readFileSync } from 'node:fs'; const real = globalThis.fetch; globalThis.fetch = (u, o) => (String(u).startsWith('https://cognito-idp.us-east-1.amazonaws.com/us-east-1_KITTEST/') ? Promise.resolve(new Response(readFileSync(process.env.KIT_JWKS), { status: 200 })) : real(u, o));
