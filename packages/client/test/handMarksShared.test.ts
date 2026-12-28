@@ -8,7 +8,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import type { CharacterLibrary } from '../src/content/characters.ts';
-import { handMarks, handMarksAhead, handMarksWork, markAt, measureHandMarks } from '../src/game/handProbe.ts';
+import { handMarks, handMarksAhead, handMarksWork, markAt, measureHandMarks, setPalmRule, skinHandFrame } from '../src/game/handProbe.ts';
 import { drawnInto, handMesh } from '../src/game/skinGuard.ts';
 
 // The library's files come from public/ on disk (the loader is handed their bytes).
@@ -137,5 +137,37 @@ describe("a hand's marks", () => {
       vi.useRealTimers();
     }
     for (const b of bodies.slice(0, 4)) b.dispose();
+  }, 120000);
+
+  it("a hand's frame is read once for all bodies of a character, each with its own vectors, and as a body's own would be", async () => {
+    for (const look of ['core.patton', 'core.dale', 'core.femalepirate']) {
+      for (const side of ['l', 'r'] as const) {
+        const [a, b] = [await body(look, 21), await body(look, 22)];
+        const jointOf = (x: Body) => (n: string) => x.joints.get(n);
+        const first = skinHandFrame(a.meshes, jointOf(a), side)!;
+        const was = handMarksWork.frames;
+        // One body's change is not the next one's.
+        const kept = first.along.asArray();
+        first.along.scaleInPlace(3);
+        first.votes.old = 77;
+        const second = skinHandFrame(b.meshes, jointOf(b), side)!;
+        expect(handMarksWork.frames, `${look} ${side}`).toBe(was);
+        expect(second.along.asArray()).toEqual(kept);
+        // As read off this body itself.
+        (handMesh(b.meshes, side) as unknown as { makeGeometryUnique(): void }).makeGeometryUnique();
+        const own = skinHandFrame(b.meshes, jointOf(b), side)!;
+        expect(handMarksWork.frames).toBe(was + 1);
+        expect({ ...second, along: second.along.asArray(), palm: second.palm.asArray(), centre: second.centre.asArray() }).toEqual({ ...own, along: own.along.asArray(), palm: own.palm.asArray(), centre: own.centre.asArray() });
+        // Another measured palm, or the old rule: read apart.
+        expect(skinHandFrame(b.meshes, jointOf(b), side, [0, 0, 1])!.votes.measured).not.toBeNull();
+        expect(skinHandFrame(b.meshes, jointOf(b), side)!.votes.measured).toBeNull();
+        setPalmRule('old');
+        expect(skinHandFrame(b.meshes, jointOf(b), side)!.by).toBe('old');
+        setPalmRule('joints');
+        expect(skinHandFrame(b.meshes, jointOf(b), side)!.by).toBe(own.by);
+        a.dispose();
+        b.dispose();
+      }
+    }
   }, 120000);
 });
