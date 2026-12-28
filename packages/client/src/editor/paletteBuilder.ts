@@ -56,7 +56,6 @@ import {
   PROP_GROUPS,
   offeredProps,
   propGroup,
-  RETIRED_CARDS,
   VEHICLE_PROP_CATEGORIES,
   isDoorLeaf,
   scenarioGroup,
@@ -153,8 +152,6 @@ export class PaletteBuilder {
     for (const entry of SCENARIO_PALETTE) {
       // (MapMaker 2c) A door is the opening's option on the wall's card, not a palette piece.
       if (isDoorLeaf(entry.key)) continue;
-      // The Steam Train is made of retired props: no card until we have a train of our own (those on maps stay).
-      if (RETIRED_CARDS.has(entry.key)) continue;
       const b = document.createElement('button');
       b.className = 'tile-btn';
       b.dataset.tool = `scenario:${entry.key}`;

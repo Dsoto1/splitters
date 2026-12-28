@@ -63,7 +63,7 @@ in a list. None of ours left one. *(old)* is the number of old entries among the
 | Pack | Props (old) → now | Came in from what we have | Went without one of ours (wanted) |
 |---|---|---|---|
 | 01 Military Compound | 50 (18) → 39 | Cargo Crate and Stack, Double Street Lamp, Urban Dumpster, Tarp Tent, Radio Console, Fuel Can | Broken barrier, brick rubble, fuel and storage tank, steel water tower, pallet, supply and flatbed truck |
-| 02 Frontier Dust | 71 (24) → 56 | Rail, Barrel A, Bucket, Cart A, Chair, Gold Bar (Wild West set), Straw Bale, Timber Stack, Tall Headstone | The locomotives, cars and wagons, and the *Steam Train* card with them; broken track, signpost, coffin, powder keg |
+| 02 Frontier Dust | 71 (24) → 56 | Rail, Barrel A, Bucket, Cart A, Chair, Gold Bar (Wild West set), Straw Bale, Timber Stack, Tall Headstone | The locomotives, cars and wagons, and the *Steam Train* card with them (ours since 28 December: section 1); broken track, signpost, coffin, powder keg |
 | 03 Imperial Arena | 32 (12) → 24 | Stone Arcade, Broken Column, Ruined Stone Stair, Cart A | Ruined walls, buttress |
 | **04 Orbital Station** | 37 (29) → **21** | Hospital Wall, Wall with Window, Doorway, Pillar and Bed (white wall sections with a dark foot), Control Console, Control Cabinet, Heavy Machine, Rooftop AC Unit, Satellite Dish, Sci-Fi Cargo Crate, Office Chair, Strip Light | Corridor frames, hull sections, machines, floors: the station kit below |
 | 05 Gothic Estate | 44 (23) → 31 | Stone Coffin, Coffin Lid, Dungeon Door Arched, Clay Pot, Lantern, Stone Fireplace, Oak Door, Chest of Drawers, Tiered Fountain, Dead Tree | Three gravestones, grave mound, wooden coffins, candles, pumpkin, skull |
@@ -99,6 +99,14 @@ missed first. The size is the old piece's: a piece of ours in that size can take
 maps* counts the old piece's own placements in the 90 map files, not those inside set pieces.
 
 ### 1. A steam locomotive and a flatbed wagon
+
+**Done, 28 December 2026** ([verify/2026-12-28-steam-train](../verify/2026-12-28-steam-train/README.md)): `kit.train.locomotive`
+and `kit.train.flatcar`, in the old ones' sizes, and the card is on the palette again; `RETIRED_CARDS` is gone. The
+passenger car, the hopper, ore and timber wagons and the whole track came with them (`kit.train.passenger_car`, `hopper_wagon`,
+`ore_wagon`, `timber_wagon`, `track`), a narrow track and bare rails for the old ones that stand on five maps, and the working
+stock: `coal_tub`, `log_wagon`, `flat_trolley`, `container_wagon`, `tank_wagon`, `diesel_shunter`, `metro_car`, `tram`. Style Packs
+show them again (Frontier Dust, Industrial Factory, Coastal Harbor, Urban & Civilian). Still wanted from the table: a broken
+track. What follows is how the card built its train until then (trains on maps still are that).
 
 First, because a gameplay piece went with them: the **Steam Train** card is off the palette until we have both, and a test
 says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.test.ts). How the card builds a train

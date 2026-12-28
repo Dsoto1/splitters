@@ -1503,6 +1503,18 @@ The catalogue packs have no flat blocks: 35 of 1,378 props (hero pieces) have a 
 model simplified (`prepare-props.mjs` `HERO_LOD`); the rest are drawn whole. The environment's trees end on a picture
 card already rendered from the tree.
 
+#### The railway (28 December 2026, in place of the old pack's)
+
+`content/kitprops/train.json`: `tools/content/kit/train.mjs` draws the locomotive and the flat wagon, `wagons.mjs` the passenger
+car, the hopper, ore and timber wagons, two widths of track and bare rails, `stock.mjs` the container and tank wagon, the tub, log
+wagon and trolley of the narrow track, the diesel shunter, the metro car and the tram. Every piece looks towards −z with its wheels on
+y = 0 and has the old piece's size, so *Replace all* swaps them in place. `underframe`, `trucks`, `couplers` and `brakeWheel`
+(`train.mjs`) are shared: a new wagon is a body on them. A wheel with few sides needs a corner at the bottom at every level,
+or the whole level sinks when it is set on y = 0. `slab` (`stock.mjs`) lays panes, doors and stripes on an upright wall from one
+corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. MapMaker's
+**Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
+a mover's props never collide; change a piece's shape and those blocks want another look.
+
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
 Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).

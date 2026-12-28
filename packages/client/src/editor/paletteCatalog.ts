@@ -62,11 +62,6 @@ export const NATURE_PROP_CATEGORIES: readonly string[] = ['Trees', 'Rocks & Wood
 /** Retired from the palette, kept in the game (shared content/retiredProps.ts, which says which and why). */
 export { RETIRED_PROPS };
 /**
- * Gameplay cards that put retired props on the map, off the palette until one of ours does the job: the Steam Train (its
- * locomotive and wagons are Kenney's). Trains already on a map run, play and are edited as before.
- */
-export const RETIRED_CARDS: ReadonlySet<string> = new Set(['mover:train']);
-/**
  * The props offered for a new placement, by category (none without one): what the palette's cards and the inspector's
  * Model list show. `own`, a placed piece's model, stays in the list though it's retired, so its inspector names it.
  */

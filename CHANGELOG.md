@@ -7,11 +7,14 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker's Steam Train is back, with a locomotive and flat wagons of our own in three paints each: ride a wagon, the footplate or the cab's roof. Both are in the props list too, to stand on a siding.
+- MapMaker has more railway of our own: a passenger car, a hopper, an ore, a timber, a container and a tank wagon, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and a tram in three looks each, track in two widths, and bare rails for a mine.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
 - A chapel and an indoor pool sound like one: a shot rings on for three seconds under a stone vault, and slaps bright between a pool hall's tiles.
 - Fixed: a match played after a visit to MapMaker no longer keeps MapMaker's own page behind it, which made each change on the match's screen dearer.
+- Trees, bushes and grass take the sun and the sky as the ground they stand on does, on every graphics setting; before, they stood nearly black in the shade.
 - Bots aboard a Gunship, Armored Rover, Troop Truck, Hauler or Gun Jeep see the players round them and fire, and bots on the ground see who drives one: the vehicle's own hull used to hide each from the other.
 - A bot no longer crouches in wait for a player it is looking at.
 - Under water you see and hear your air: a meter only while you are down, the world muffled, bubbles and a throat that strains more as it runs low, a gasp when you come up late. Air comes back over a few seconds, not in one gulp.
@@ -22,10 +25,6 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day.
 - MapMaker: seven bedroom pieces of our own, each in three looks: a single and a king bed, a bunk bed with a leaning ladder, a nightstand, a dresser, a long chest of drawers and a crew bunk for ships and stations.
 - MapMaker: eleven home pieces of our own, each in three looks: a coat stand, burning candles, a small fireplace, a large palm, a crate of bottles, a standing speaker, two round rugs, a long table, an open carton and a first aid case.
-- MapMaker: seven washroom pieces of our own, each in three looks: two toilets, a wash basin, a shower with its curtain, a kitchen sink and two bathtubs.
-- MapMaker: a cannon of our own, a short naval gun on an oak carriage, in iron, in bronze and with a white carriage for parade grounds.
-- St. Jasper's refectory and MapMaker's Refectory Bay: a purple and white banner of our own hangs on the wall beside the windows; the old one was hidden inside the wall.
-- MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day. The Lamp Post with Banner and the Fieldstone Gate Pier with Lamp shine the same way.
 - MapMaker: 23 new pieces of our own for camps, cellars and ruins, each in two to four looks: urns, a vase, a cask, a camp fire, tents and canvas shelters, a banner and an awning, a hand cart, a rowing boat, a chest, a coffin, candles, coins, a skull, logs and stumps, a lantern, a potted plant and a stone fountain.
 - St. Jasper's Military Academy: the stone of the halls and the chapel is a warm buff in the shade too, with pale stones round its doors and windows. Shaded sides were nearly black before.
 - St. Jasper's Military Academy: the lawns are mown and sunlit, on the campus and on the land around it.

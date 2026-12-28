@@ -494,17 +494,18 @@ export class MapActions {
   }
 
   /**
-   * A light's or block's palette card (`light:bulb`, `block:solid`…) clicked looking straight down on (x, z): on the
-   * floor of the level being edited, snapped to half a metre; returns its id (the last one, of a card that puts down
-   * several). The other cards have rules of their own (a door cuts its doorway, a mover carries blocks): not here yet.
+   * A light's, block's or mover's palette card (`light:bulb`, `block:solid`, `mover:train`…) clicked looking straight down
+   * on (x, z): on the floor of the level being edited, snapped to half a metre, a mover with its parts laid out along
+   * `yaw`; returns its id (the last one, of a card that puts down several). The other cards have rules of their own (a door
+   * cuts its doorway): not here yet.
    */
-  placeObject(key: string, x: number, z: number): string {
+  placeObject(key: string, x: number, z: number, yaw = 0): string {
     const card = SCENARIO_PALETTE.find((c) => c.key === key);
     if (!card) throw new Error(`unknown object ${key}`);
-    if (!/^(light|block):/.test(key)) throw new Error(`${card.label}: no headless placing (lights and blocks only)`);
+    if (!/^(light|block|mover):/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks and movers only)`);
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error(`${card.label}: no place ${x}, ${z}`);
     const y = this.level * this.doc.classicStructure.levelHeight;
-    const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], 0, this.doc);
+    const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], yaw, this.doc);
     this.run(`Place ${card.label}`, { kind: 'addEntities', entities: made });
     return made[made.length - 1]!.id;
   }
@@ -1333,9 +1334,11 @@ export class MapActions {
   private placeObjectStep(s: MapStep, facing: (v: unknown) => number | null): string {
     const key = (s.pick as string).replace(/^scenario:/, '');
     const pos = s.pos as (number | null)[] | undefined;
-    const id = this.placeObject(key, Number(need((s.x as number | undefined) ?? pos?.[0], 'x')), Number(need((s.z as number | undefined) ?? pos?.[2], 'z')));
     const f = facing(s.facing);
-    if (f !== null) this.face(id, f);
+    // A mover is several things laid out along its facing: it is put down turned. A light or block is turned afterwards.
+    const laid = key.startsWith('mover:');
+    const id = this.placeObject(key, Number(need((s.x as number | undefined) ?? pos?.[0], 'x')), Number(need((s.z as number | undefined) ?? pos?.[2], 'z')), laid ? (f ?? 0) : 0);
+    if (f !== null && !laid) this.face(id, f);
     if (pos) this.setPosition(id, pos, 'Move object');
     this.fields(id, s);
     const e = this.doc.entities.find((x) => x.id === id)!;
