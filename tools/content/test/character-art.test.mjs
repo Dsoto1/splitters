@@ -82,6 +82,22 @@ describe('the painted characters', () => {
   });
 });
 
+describe('behind Home', () => {
+  it('on a wide window the whole painting stands over the footer, as wide as that height allows', () => {
+    const sheet = readFileSync(join(ROOT, 'packages/client/src/frontend/design/home.css'), 'utf8');
+    const [, wide, high] = /\.h-art img \{\s+width: [\d.]+%; width: min\(([\d.]+)cqw, ([\d.]+)cqh\); height: auto;/.exec(sheet).map(Number);
+    expect(sheet).toMatch(/\.h-art \{ --h-one: [\d.]+vw; container-type: size; \}/); // (what cqw and cqh are measured by)
+    for (const f of lock.files.filter((g) => !g.file.includes('.tile.')))
+      // The owner's own window, 2400 x 1197, and an ultrawide one: the room over the footer (64 units of 1.33 and 1.6 px) in px. Nothing of the painting's foot is cut off, and a tenth of the width stays free at the least.
+      for (const [w, h] of [[2400, 1112], [3440, 1338], [1920, 1003]]) {
+        const width = Math.min((w * wide) / 100, (h * high) / 100);
+        expect((width * f.height) / f.width, f.file).toBeLessThan(h + 1);
+        expect(width / w, f.file).toBeLessThan(0.91);
+      }
+    expect(high).toBeCloseTo((100 * 1672) / 941, 1);
+  });
+});
+
 describe('behind the live figure', () => {
   // What the page does with the table's numbers, read off its sheet: a unit of the stage on a usual window (`--u`) and on a wide one, where the list has ten columns.
   const sheet = readFileSync(join(ROOT, 'packages/client/src/frontend/design/collection.css'), 'utf8');
