@@ -5,7 +5,7 @@
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { cross, norm } from '../env/mesh.mjs';
-import { Mesh, board, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
+import { Mesh, bare, board, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { along, fan, fill, ringAt, skin, tube } from './vessel.mjs';
 
 const turn = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
@@ -126,7 +126,8 @@ export function coinBagMesh(seed, size, g, look, level) {
 
 /**
  * Candles stood together on a stone and burned down unevenly, wax run down their sides into one pool. Their wicks are out
- * (as the old ones' were). Settings `g`: `candles` [[x, z, radius, height], …] in metres. `look`: `wax`, `old` (wax gone brown).
+ * (as the old ones' were). Settings `g`: `candles` [[x, z, radius, height], …] in metres; `flame` (its height, m): they burn instead, a still
+ * flame on each and the wax warm under it, all of it painted: no light, no flicker. `look`: `wax`, `old` (wax gone brown), `warm` (under a flame).
  */
 export function candlesMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -135,6 +136,9 @@ export function candlesMesh(seed, size, g, look, level) {
   const [wax, old] = [hex(look.wax), hex(look.old)];
   const n1 = noise3(seed + 3);
   const tone = (p, k) => scale3(mix3(wax, old, clamp01(0.45 - p[1] * 1.9 + n1(p[0] * 12, p[1] * 7, p[2] * 12) * 0.35)), k * groundShade(p[1], 0.06, 0.8));
+  const warm = g.flame ? hex(look.warm ?? '#ffc872') : null;
+  /** The wax of a candle `H` high: lit through from its flame, down to 7 cm under it. */
+  const lit = (p, k, H) => (warm ? mix3(tone(p, k), warm, 0.72 * clamp01(1 - (H - p[1]) / 0.07) ** 1.5) : tone(p, k));
   const seg = [16, 9, 7][level];
   const pool = Array.from({ length: seg }, (_, i) => { const a = (i / seg) * Math.PI * 2; const k = level === 0 ? 0.88 + 0.12 * Math.abs(Math.cos(a * 2.5 + seed)) : 1; return [Math.cos(a) * w * 0.5 * k, 0, Math.sin(a) * d * 0.5 * k]; });
   skin(m, [pool, pool.map((p) => [p[0] * 0.9, 0.014, p[2] * 0.9])], (p) => tone(p, 0.95), { wrap: true, hard: [0, 1] });
@@ -144,18 +148,38 @@ export function candlesMesh(seed, size, g, look, level) {
     const a = r.range(0, 1);
     const at = (k, y, run) => ringAt((q) => R * k * (1 + (run && level === 0 ? 0.09 * Math.max(0, Math.cos(q * 3 + a * 9)) : 0)), y, sides, a).map((p) => [p[0] + x, p[1], p[2] + z]);
     if (level > 0) {
-      skin(m, [at(1.08, 0.012), at(0.97, H)], (p) => tone(p, 1), { wrap: true });
-      fan(m, at(0.97, H), [0, 1, 0], (p) => tone(p, 1.08));
+      skin(m, [at(1.08, 0.012), at(0.97, H)], (p) => lit(p, 1, H), { wrap: true });
+      fan(m, at(0.97, H), [0, 1, 0], (p) => lit(p, 1.08, H));
+      if (g.flame) flame(m, x, H - 0.004, z, g.flame, level);
       continue;
     }
     // Foot, shaft with the wax that ran, the lip, and the hollow the flame left.
     const lip = r.range(0.004, 0.012);
-    skin(m, [at(1.22, 0), at(1.04, 0.035, true), at(1, H * 0.62, true), at(0.96, H, false)], (p) => tone(p, 1), { wrap: true });
-    skin(m, [at(0.96, H), at(0.6, H - lip - 0.008), at(0, H - lip - 0.01)], (p, n, b) => tone(p, b || p[1] < H - 0.004 ? 0.92 : 1.12), { wrap: true, hard: [0] });
+    skin(m, [at(1.22, 0), at(1.04, 0.035, true), at(1, H * 0.62, true), at(0.96, H, false)], (p) => lit(p, 1, H), { wrap: true });
+    skin(m, [at(0.96, H), at(0.6, H - lip - 0.008), at(0, H - lip - 0.01)], (p, n, b) => lit(p, b || p[1] < H - 0.004 ? 0.92 : 1.12, H), { wrap: true, hard: [0] });
     const top = Math.min(H - lip - 0.008 + 0.028, h - 0.001);
     tube(m, [[x, H - lip - 0.01, z], [x + 0.004, top, z + 0.003]], [0.0045, 0.0035], 3, () => scale3(hex('#1c1611'), 1), { caps: false });
+    if (g.flame) flame(m, x + 0.003, H - lip + 0.002, z + 0.002, g.flame, 0);
   }
   return fill(m, size);
+}
+
+/** A still flame, its foot at `y`: a drop, orange at its foot and tip, pale in its belly. Painted: it gives no light. (Its normals look up, so no side of it lies in shade.) */
+function flame(m, x, y, z, high, level) {
+  const sides = [6, 4, 3][level];
+  const colours = [hex('#f08a2c'), hex('#ffe9b0'), hex('#ffd074'), hex('#ffa63c')];
+  const rows = [[0.12, 0], [0.19, 0.26], [0.13, 0.6], [0, 1]].filter((_, i) => level < 2 || i !== 2);
+  bare(m, () => {
+    const ids = rows.map(([k, t], i) => Array.from({ length: k ? sides : 1 }, (_, s) => {
+      const a = (s / sides) * Math.PI * 2;
+      return m.vertex([x + Math.cos(a) * k * high, y + t * high, z + Math.sin(a) * k * high], [0, 1, 0], [0, 0], colours[t < 1 ? i : 3]);
+    }));
+    for (let i = 0; i + 1 < rows.length; i++) for (let s = 0; s < sides; s++) {
+      const [a, b] = [ids[i][s], ids[i][(s + 1) % sides]];
+      if (ids[i + 1].length === 1) m.tri(a, ids[i + 1][0], b);
+      else m.quad(a, ids[i + 1][s], ids[i + 1][(s + 1) % sides], b);
+    }
+  });
 }
 
 // ---------------------------------------------------------------- the skull

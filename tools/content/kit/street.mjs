@@ -21,6 +21,7 @@ import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { Mesh, bar, box, clamp01, cyl, disc, groundShade, hex, lathe, mix3, quadN, scale3, standIn, triN } from './geom.mjs';
 import { lerp, onX, onZ, round, tone } from './machines.mjs';
+import { apart, layerStep } from './coplanar.mjs';
 
 const DARK = '#17191b';
 
@@ -219,7 +220,7 @@ export function busStopMesh(seed, size, g, look, level) {
     box(m, [cx0, cy0, -0.02], [cx1, cy1, 0.02], painted(seed + 9, scale3(poleC, 0.75), look), []);
     if (fine) for (const s of [-1, 1]) onZ(m, cx0 + 0.025, cy0 + 0.025, cx1 - 0.025, cy1 - 0.025, s * 0.02, s, scale3(hex(look.paper ?? '#e9e6da'), 0.95));
   }
-  return m;
+  return apart(m, layerStep(size, level));
 }
 
 // ---------------------------------------------------------------- the street mailbox
@@ -324,7 +325,7 @@ export function newsBoxMesh(seed, size, g, look, level) {
     onZ(m, X - 0.125, h - 0.1, X - 0.095, h - 0.06, Z - 0.006, 1, hex(DARK));
     onZ(m, -X + 0.05, h - 0.12, X - 0.2, h - 0.04, zf, 1, (p, n) => scale3(body(p, n), 1.25));
   }
-  return m;
+  return apart(m, layerStep(size, level));
 }
 
 // ---------------------------------------------------------------- the cable spool

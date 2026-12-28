@@ -19,6 +19,7 @@ import {
   SURFACE_TYPES,
   SURFACE_TYPE_IDS,
   entityMaterial,
+  getKitFamily,
   getProp,
   getWeapon,
   gunplayOf,
@@ -36,6 +37,7 @@ import {
   type MapEntity,
   type MatchRules,
   type PlayerInput,
+  type SurfaceTypeId,
   weaponCode,
 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
@@ -275,5 +277,75 @@ describe('surface types: the cast-iron lamp posts under fire', () => {
     expect(SURFACE_TYPES.cast_iron.footstep).toBe('metal');
     // The slim lantern is no post of iron to a round: it keeps its own class.
     expect(propSurface('kit.lamp.lantern_post')).not.toBe('cast_iron');
+  });
+});
+
+/**
+ * Wood that has to stop a round as another class does, because the piece it stands in for did (owner, 2026-12-22, "Retain current penetration"):
+ * the hand cart and the cask as thin metal, the rowing boat, coffin, chest and the bedroom's drawers as concrete (2026-12-28). `planks_as_sheet` and `planks_as_concrete` keep the round's part, all of
+ * it, and give wood's mark, splinters, sound and steps. A piece of planks that keeps a third class gets a type of its own the same way.
+ */
+describe('surface types: planks that stop a round as another class does', () => {
+  beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+  const read = (file: string) => readFileSync(new URL(`../../client/public/${file}`, import.meta.url));
+  /** The same shots at one piece made of `surface`, somebody behind it, through the live match: every event of it, and what the one behind has left. */
+  function underFire(model: string, surface: SurfaceTypeId, weapon: string): string[] {
+    const family = getKitFamily(model)! as { surface: SurfaceTypeId };
+    const its = family.surface;
+    family.surface = surface;
+    try {
+      const events: string[] = [];
+      const tiles = [];
+      for (let x = 0; x < 3; x++) for (let y = -1; y <= 1; y++) tiles.push({ id: `p_${x}_${y}`, tile: 'core.platform', x, y, z: 0, rotation: 0 as const });
+      const base = makeMap(tiles, [[0, 0, 0]]);
+      const def = getWeapon(weapon);
+      // Its turn, and where on it the shot is aimed: how high, how far to the side.
+      for (const [yaw, high, side] of [[0, 0.5, 0], [0, 0.62, 0.4], [0.4, 0.45, -0.3], [0.8, 0.55, 0.2], [1.2, 0.35, 0], [1.5, 0.6, 0.1], [1.57, 0.62, -0.6], [2.2, 0.3, 0.5]] as const) {
+        const piece = { id: 'piece', kind: 'prop', model, position: [5, 0, 0], yaw, scale: 1, solid: true, tint: null } as unknown as MapEntity;
+        const match = new Match({ ...base, entities: [...base.entities, piece] } as MapDocument, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 }, 7, { lean: true, propMeshes: read });
+        const [a, b] = [match.addHuman('a')!, match.addHuman('b')!];
+        a.move = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: true };
+        b.move = { pos: { x: 9.5, y: 0, z: side * 0.5 }, velY: 0, grounded: true };
+        a.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: 0 });
+        a.current = weaponCode(def);
+        a.raiseTicks = 0;
+        a.fireCooldown = 0;
+        for (let i = 0; i < 24; i++) {
+          match.queueInputs(a.slot, [{ seq: i + 1, forward: 0, right: 0, buttons: BUTTON_FIRE, ...lookAngles({ x: 0, y: PLAYER.eyeHeight, z: 0 }, { x: 5, y: high, z: side }) }]);
+          events.push(...match.step().map((e) => JSON.stringify(e)));
+        }
+        events.push(`the one behind has ${b.health} left`);
+      }
+      return events;
+    } finally {
+      family.surface = its;
+    }
+  }
+
+  it.each([
+    ['kit.camp.cart', 'planks_as_sheet', 'sheet_metal'], ['kit.camp.rowboat', 'planks_as_concrete', 'concrete'], ['kit.vessel.barrel', 'planks_as_sheet', 'sheet_metal'],
+    ['kit.tomb.coffin', 'planks_as_concrete', 'concrete'], ['kit.tomb.chest', 'planks_as_concrete', 'concrete'], ['kit.bedroom.nightstand', 'planks_as_concrete', 'concrete'],
+    ['kit.bedroom.dresser', 'planks_as_concrete', 'concrete'], ['kit.bedroom.chest_drawers', 'planks_as_concrete', 'concrete'],
+    ['kit.fence.palisade', 'planks_as_concrete', 'concrete'],
+  ] as const)('%s of %s: every shot does what it does to %s, not what it does to plain wood', (model, planks, same) => {
+    expect(propSurface(model)).toBe(planks);
+    let wood = 0;
+    for (const weapon of ['core.smg', 'core.rifle', 'core.sniper']) {
+      const now = underFire(model, propSurface(model), weapon);
+      expect(now.filter((e) => e.includes('"shot"')).length, `${weapon}: rounds fired`).toBeGreaterThan(7);
+      expect(now, weapon).toEqual(underFire(model, same, weapon));
+      if (JSON.stringify(underFire(model, 'wood', weapon)) !== JSON.stringify(now)) wood++;
+    }
+    // (These shots can tell: were it plain wood, they would end elsewhere.)
+    expect(wood).toBeGreaterThan(1);
+  });
+
+  it("a hit on them leaves wood's hole, splinters and knock, and steps on them are steps on wood", () => {
+    for (const id of ['planks_as_sheet', 'planks_as_concrete'] as const) {
+      expect(SURFACE_TYPES[id].impact, id).toEqual(SURFACE_TYPES.wood.impact);
+      expect(SURFACE_TYPES[id].footstep, id).toBe('wood');
+    }
+    expect([SURFACE_TYPES.planks_as_sheet.ballistic, SURFACE_TYPES.planks_as_concrete.ballistic]).toEqual(['thin_metal', 'concrete']);
   });
 });

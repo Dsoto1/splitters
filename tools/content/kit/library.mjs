@@ -604,7 +604,8 @@ export function pressMesh(seed, size, g, look, level) {
     quadN(m, [-X + 0.05, 0.92, zb], [X - 0.05, 0.92, zb], [X - 0.05, 0.98, za], [-X + 0.05, 0.98, za], [0, -1, 0], scale3(c, 0.5));
     for (const x of [-X + 0.05, X - 0.05]) triN(m, [x, 1.1, za], [x, 0.98, zb], [x, 0.92, zb], [Math.sign(x), 0, 0], scale3(c, 0.8));
   }
-  const boxes = [[-X, 0, z0, X, H, z1]];
+  // (The cornice, over everybody's head. The reading ledge stays drawn only: it hangs into the way between the presses.)
+  const boxes = [[-X, 0, z0, X, H, z1], [-X - 0.08, top - 0.2, z0 - 0.08, X + 0.08, top, z1 + 0.08]];
   if (bench) {
     const bl = g.benchLength ?? L * 0.72;
     const bx1 = X - 0.05;

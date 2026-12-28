@@ -542,7 +542,7 @@ function archedRoseMesh(seed, size, g, look, level) {
  * `figures`: from inside, glass with pictures in it instead of the pieced one (figuredGlass); the outside is that of the
  * look whose seed is `figures.outside`, piece for piece.
  *
- * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height).
+ * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height), the frame round it and the mullions.
  */
 function greatWindowMesh(seed, size, g, look, level) {
   const [sw, sh] = size;
@@ -620,7 +620,25 @@ function greatWindowMesh(seed, size, g, look, level) {
   }
   if (g.figures) figuredGlass(m, seed, { ...g.figures, inner, n, lw, mull, ix, y0, zg }, look, level);
   const [cw, ch] = g.solid ?? [w, h];
-  if (level === 0) m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02]];
+  if (level === 0) {
+    m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02], [-X, 0, -zf, X, y0, zf]];
+    // The frame, as deep as it is drawn, and the mullions: a shot counts only on what is drawn inside a box.
+    for (const s of [-1, 1]) m.boxes.push([Math.min(s * X, s * ix), y0, -zf, Math.max(s * X, s * ix), spring, zf]);
+    const reach = (half, p, dy) => Math.max(0, Math.sqrt(Math.max(0, (half + p) ** 2 - dy * dy)) - p);
+    const p0 = g.ring ? pt : 0;
+    const crown = Math.sqrt((X + p0) ** 2 - p0 * p0);
+    const steps = 8;
+    for (let k = 0; k < steps; k++) {
+      const [a, b] = [(crown * k) / steps, (crown * (k + 1)) / steps];
+      const [out, within] = [reach(X, p0, a), reach(ix, pt, b)];
+      if (within === 0) m.boxes.push([-out, spring + a, -zf, out, Math.min(ch, spring + b), zf]);
+      else for (const s of [-1, 1]) m.boxes.push([Math.min(s * out, s * within), spring + a, -zf, Math.max(s * out, s * within), spring + b, zf]);
+    }
+    for (let k = 1; k < n; k++) {
+      const x = -ix + k * (lw + mull) - mull / 2;
+      m.boxes.push([x - mull / 2, y0, -zg - 0.07, x + mull / 2, spring, zg + 0.07]);
+    }
+  }
   return m;
 }
 

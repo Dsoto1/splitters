@@ -103,10 +103,10 @@
       "category": "Crates & Barrels",
       "assetVersion": 1,
       "notes": {
-        "1": "First version: a coopered cask, sixteen staves with a seam between any two, four hoops, a head of planks set down inside the staves, a bung. The bullet class (thin metal) and the health of 40 are the old barrel's own, and it collides as the same two crossed boxes."
+        "1": "First version: a coopered cask, sixteen staves with a seam between any two, four hoops, a head of planks set down inside the staves, a bung. The bullet class (thin metal) and the health of 40 are the old barrel's own, and it collides as the same two crossed boxes. A shot at it splinters and knocks like wood, and steps on it are steps on wood (surface planks_as_sheet, 2026-12-28); what it does to a round stays thin metal's. Model and boxes unchanged."
       },
       "size": [0.978, 0.9, 0.978],
-      "surface": "sheet_metal",
+      "surface": "planks_as_sheet",
       "detail": "wood",
       "breakable": { "health": 40, "debris": "#8a5a32" },
       "generator": {

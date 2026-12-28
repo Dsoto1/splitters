@@ -1,0 +1,30 @@
+// node peaks.mjs <dist> <out prefix>: which code runs in the long pictures of the page outside the drawing. A match of 64 on St. Jasper's (CTF, Chaos, High), draw calls left out (counted) once play begins; a CPU
+// profile (every 0.25 ms) over SECS; the game's own frame and message spans laid over it. For each span (message handler, the frame's own part) over LONG ms: what ran in it, by our functions (whole time under them) and by self time.
+import { spawn } from 'node:child_process'; import { setTimeout as sleep } from 'node:timers/promises'; import { writeFileSync } from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire('/home/user/wt-peaks/package.json')('playwright');
+const [DIST, OUT] = process.argv.slice(2), SECS = +(process.env.SECS ?? 150), LONG = +(process.env.LONG ?? 8), SEED = process.env.SEED ?? '1', Q = process.env.Q ? '&' + process.env.Q : '', PORT = String(5300 + Math.floor(Math.random() * 90));
+const server = spawn('npx', ['vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { cwd: '/home/user/wt-peaks/packages/client', stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const ctx = await b.newContext({ viewport: { width: 480, height: 270 } });
+await ctx.addInitScript(() => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); const st = (self.__nd = { on: false, n: 0 }); for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const o = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...a) { if (!st.on) return o.apply(this, a); st.n++; }; } });
+await ctx.addInitScript(() => { if (typeof window === 'undefined') return; const st = (window.__ta = { on: false, by: new Map(), n: 0, bytes: 0, small: 0 }); Error.stackTraceLimit = 14;
+ const note = (bytes) => { if (!st.on || !bytes) return; st.n++; st.bytes += bytes; if (bytes < 1024) { st.small += bytes; return; } const k = new Error().stack.split('\n').slice(3).map((l) => (l.trim().split(' ')[1] ?? '').replace(/^http.*\/assets\//, '')).slice(0, 11).join('<'); const e = st.by.get(k); if (e) { e[0]++; e[1] += bytes; } else st.by.set(k, [1, bytes]); };
+ for (const n of ['Float32Array', 'Float64Array', 'Uint8Array', 'Int8Array', 'Uint16Array', 'Int16Array', 'Uint32Array', 'Int32Array', 'Uint8ClampedArray', 'ArrayBuffer']) { const O = window[n]; window[n] = new Proxy(O, { construct(t, a, nt) { const r = Reflect.construct(t, a, nt === window[n] ? t : nt); if (n === 'ArrayBuffer') note(r.byteLength); else if (!(a[0] instanceof O.__proto__.constructor) && !(a[0] && a[0].byteLength !== undefined && !ArrayBuffer.isView(a[0]))) note(r.byteLength); return r; } }); }
+ const T = Object.getPrototypeOf(Object.getPrototypeOf(new Float32Array(1))); const sl = T.slice; T.slice = function (...a) { const r = sl.apply(this, a); note(r.byteLength); return r; }; const bs = ArrayBuffer.prototype.slice; ArrayBuffer.prototype.slice = function (...a) { const r = bs.apply(this, a); note(r.byteLength); return r; }; });
+const page = await ctx.newPage(); page.setDefaultTimeout(0); page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200))); const cdp = await ctx.newCDPSession(page);
+await page.goto(`http://127.0.0.1:${PORT}/?offline=st_johns&gamemode=core.ctf&seed=${SEED}&bots=64&weapons=chaos&fxbudget=auto${Q}`);
+await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && __cs.phase() === 'playing', null, { polling: 500 }); const t0 = Date.now();
+await page.evaluate(() => { __nd.on = true; let n = 0; const t = performance.now(); setInterval(() => { const c = __cs; if (!c.input) return; const s = (performance.now() - t) / 1000; c.input.yaw = s * 0.9; c.input.pitch = 0.05; }, 16);
+  // Set beside another living player every 5 s (their own death and respawn left as they are): in the fight, as the owner was.
+  setInterval(() => window.__sim?.eval(((m, me, k) => {
+              const others = m.combatants().filter((c) => c.alive && c !== me && !c.mount);
+              const o = others[k % Math.max(1, others.length)];
+              if (!o) return 0;
+              const a = k * 2.4;
+              const p = m.nav.closestPoint({ x: o.move.pos.x + Math.cos(a) * 5, y: o.move.pos.y, z: o.move.pos.z + Math.sin(a) * 5 }, { x: 4, y: 10, z: 4 });
+              if (!p) return 0;
+              me.move = { ...me.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, grounded: true };
+              return 1;
+            }).toString(), n++).then((r) => (window.__roam = (window.__roam ?? 0) + (r === 1 ? 1 : 0)), (e) => (window.__roamErr = String(e).slice(0, 200))), 5000); });
+await page.waitForTimeout(6000);
+const r = await page.evaluate(async (secs) => { const st = window.__ta; let msg = 0, mb = 0; st.on = true; const h0 = performance.memory.usedJSHeapSize; await new Promise((r) => setTimeout(r, secs * 1000)); st.on = false; return { n: st.n, bytes: st.bytes, small: st.small, top: [...st.by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 40) }; }, SECS); const M = (b) => (b / 1048576 / SECS).toFixed(2); console.log('number arrays MB/s', M(r.bytes), 'under 1 KB', M(r.small), 'count/s', Math.round(r.n / SECS)); for (const [k, [n, b]] of r.top) console.log(M(b), 'x' + n, k.slice(0, 330)); await b.close(); process.exit(0);

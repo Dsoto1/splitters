@@ -1476,12 +1476,14 @@ async function editoruxFlow(browser) {
   check((await page.$$eval('#ed-pal-results [data-pick]', (b) => b.map((x) => x.dataset.pick))).includes('prop:prop.ww_barrel_a'), 'search matches the pack a prop comes from');
   // The two old packs' pieces (content/legacy-packs.json) are offered nowhere: no card in any tab, so no search finds one.
   const oldCards = await page.evaluate((old) => {
-    const gone = new Set([...old.map((id) => `prop:${id}`), 'mover:train']);
+    const gone = new Set(old.map((id) => `prop:${id}`));
     const cards = [...document.querySelectorAll('#ed-palette [data-tool]')].map((b) => b.dataset.tool);
-    const found = ['kenney', 'quaternius', 'oak barrel', 'steam train', 'locomotive'].flatMap((q) => window.__editor.palette.find(q));
-    return { cards: cards.length, props: cards.filter((k) => k.startsWith('prop:')).length, old: [...new Set([...cards, ...found])].filter((k) => gone.has(k)) };
+    const find = (q) => window.__editor.palette.find(q);
+    const found = ['kenney', 'quaternius', 'oak barrel', 'steam train', 'locomotive'].flatMap(find);
+    return { train: [find('steam train').includes('scenario:mover:train'), find('locomotive').includes('prop:kit.train.locomotive')], cards: cards.length, props: cards.filter((k) => k.startsWith('prop:')).length, old: [...new Set([...cards, ...found])].filter((k) => gone.has(k)) };
   }, LEGACY_PROPS);
   check(LEGACY_PROPS.length > 0 && oldCards.props > 500 && oldCards.old.length === 0, `no card and no search offers a piece of the two old packs (${oldCards.props} props in ${oldCards.cards} cards; old: ${oldCards.old.slice(0, 5).join(', ') || 'none'} of ${LEGACY_PROPS.length})`);
+  check(oldCards.train.every(Boolean), `the Steam Train and our own locomotive are found by name (${oldCards.train.join(', ')})`);
   await page.fill('#ed-search', 'jump pad');
   await page.press('#ed-search', 'Enter');
   check(await page.evaluate(() => window.__editor.tool.kind === 'scenario' && window.__editor.tool.key === 'pad'), 'Enter in the search box picks the best match');
@@ -5782,6 +5784,128 @@ async function editordressFlow(browser) {
   const imported = await worn();
   check(wears(imported, 1) && imported.parts[0] === saved.parts[0], `it stands in your style (${JSON.stringify(imported)})`);
   await shot('own-style-imported');
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+  await editorDressRoomChecks(browser);
+}
+
+/**
+ * Dress a room… (MAPMAKER_BLOCKS landing 7): a click picks the room there, a drag draws one on any floor, and its card furnishes it, one
+ * undo step at a time; over a wall it says why not. The same card is a building's, for the bay picked in Tile View.
+ */
+async function editorDressRoomChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editordress-room-${name}.png` }).catch(() => {}) : Promise.resolve());
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  // A house of 8 m (its walls' inner faces 3.5 m out), a wall down its middle: two rooms of 3.25 × 7 m. (The west one's front is
+  // a doorway between two posts, which stand 10 cm proud of the wall: 6.9.)
+  await newMap(page, 0, { start: 'room' });
+  await page.evaluate(() => {
+    const v = window.__editor.view;
+    v.yaw = 0;
+    v.pitch = -1.0;
+    v.applyCamera();
+    v.camera.position.set(0, 13, -7.5);
+  });
+  const spot = (x, z) => page.evaluate(([x, z]) => window.__editor.view.projectInView({ x, y: 0, z }), [x, z]);
+  const move = async (x, z) => {
+    const s = await spot(x, z);
+    await page.mouse.move(s.x, s.y, { steps: 4 });
+    await frames(page, 3);
+  };
+  const click = async (x, z, button = 'left') => {
+    await move(x, z);
+    const s = await spot(x, z);
+    await page.mouse.click(s.x, s.y, { button });
+    await frames(page, 4);
+  };
+  /** A drag; what the status line says before the button comes up. */
+  const drag = async (from, to, name) => {
+    await move(...from);
+    await page.mouse.down();
+    await move(...to);
+    const says = await page.evaluate(() => document.getElementById('ed-target').textContent);
+    if (name) await shot(name);
+    await page.mouse.up();
+    await frames(page, 4);
+    return says;
+  };
+  const now = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const text = (id) => document.getElementById(id)?.textContent ?? null;
+    return { props: ed.doc.entities.filter((e) => e.kind === 'prop').map((e) => ({ id: e.id, x: e.position[0], z: e.position[2] })), undo: ed.history.undoStack.length, label: ed.history.undoLabel, tool: ed.tool.kind, room: text('ed-dress-room'), why: text('ed-dress-why'), clear: document.getElementById('ed-dress-clear')?.disabled === false, toast: text('ed-toast'), lines: !!ed.view.scene.getMeshByName('dressLines') };
+  });
+  const ids = (s) => s.props.map((p) => p.id).join();
+  await page.evaluate(() => window.__editor.setTool({ kind: 'build', part: 'wall', style: 'door', stair: 'straight' }));
+  await drag([0, -3.6], [0, 3.6]);
+
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-dress-tool');
+  await frames(page, 2);
+  const start = await now();
+  await click(-1.8, 0.5);
+  const west = await now();
+  check(start.tool === 'dressroom' && start.props.length === 0 && !start.room && !start.lines && west.room === '3.3 × 6.9 m · Ground · in a building' && west.lines && west.undo === start.undo, `Dress a room…: a click in a house's room picks it, outlined, its size on the card, nothing changed (${JSON.stringify(west)})`);
+  await page.selectOption('#ed-dress-type', 'bedroom');
+  await page.click('#ed-dress');
+  await frames(page, 4);
+  const dressed = await now();
+  await shot('dressed');
+  check(dressed.props.length >= 3 && dressed.props.every((p) => p.x < -0.2 && p.x > -3.5 && Math.abs(p.z) < 3.5) && dressed.undo === start.undo + 1 && dressed.label === 'Dress room: Bedroom' && dressed.clear, `Dress room puts a bedroom's things in that room alone, one undo step (${JSON.stringify(dressed)})`);
+
+  const over = await drag([-2.5, -2], [2.5, 2], 'refused');
+  const refused = await now();
+  check(/^5\.0 × 4\.0 m · can't dress it: a wall runs through it: draw it inside one room$/.test(over) && /a wall runs through it/.test(refused.why ?? '') && !refused.room && ids(refused) === ids(dressed) && refused.undo === dressed.undo, `a rectangle over the wall is refused as it is drawn, and the card says why (${over}; ${refused.why})`);
+
+  // Half of the other room, drawn a little short of its walls: out to them, and no further than the line drawn across the floor.
+  const half = await drag([0.7, -3], [3, 0.5], 'drawn');
+  const drawn = await now();
+  await page.selectOption('#ed-dress-type', 'storage');
+  await page.click('#ed-dress');
+  await frames(page, 4);
+  const both = await now();
+  const added = both.props.filter((p) => p.x > 0);
+  await shot('both');
+  check(/release to pick it$/.test(half) && drawn.room === '3.3 × 4.0 m · Ground · as drawn' && added.length >= 2 && added.every((p) => p.z < 0.6) && dressed.props.every((p) => both.props.some((q) => q.id === p.id)), `half a room drawn is furnished as far as its walls and the line drawn, the other room as it was (${half}; ${JSON.stringify({ room: drawn.room, added })})`);
+  await click(2, -1.5, 'right');
+  const cleared = await now();
+  await page.keyboard.press('Control+z');
+  await frames(page, 3);
+  check(ids(cleared) === ids(dressed) && ids(await now()) === ids(both), `a right-click clears that half alone, and one undo brings it back (${cleared.props.length} of ${both.props.length} props left)`);
+  await page.keyboard.press('Escape');
+  await frames(page, 2);
+  const let1 = await now();
+  await page.keyboard.press('Escape');
+  await frames(page, 2);
+  const let2 = await now();
+  check(let1.tool === 'dressroom' && !let1.room && !let1.lines && let2.tool === 'select', `Esc lets the room go, then the tool (${JSON.stringify([let1.tool, let1.room, let2.tool])})`);
+
+  // The same card on the building itself: the bay picked in Tile View, and the button that takes the tool.
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [window.__editor.doc.setPieces[0].id] }));
+  await frames(page, 3);
+  const onCard = await page.evaluate(() => document.getElementById('ed-insp-dress-room')?.textContent);
+  await page.evaluate(() => window.__editor.openTileView());
+  await page.waitForFunction(() => document.getElementById('ed-bay-dress'), null, { timeout: T(5000) });
+  const bay = await page.evaluate(() => ({ type: document.getElementById('ed-bay-dress-type').value, clear: !document.getElementById('ed-bay-dress-clear').disabled }));
+  await page.click('#ed-bay-dress-clear');
+  await frames(page, 3);
+  const bare = await now();
+  check(onCard === 'Dress a room…' && bay.type === 'bedroom' && bay.clear && bare.props.length === added.length && bare.props.every((p) => p.x > 0), `a building's bay has the same card: its room is the bedroom furnished before, and Clear there empties it (${JSON.stringify({ onCard, bay, left: bare.props.length })})`);
+  // A room picked, then another map: it isn't that map's.
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-dress-tool');
+  await click(2, 2);
+  const here = await now();
+  await newMap(page, 0, { start: 'room' });
+  await frames(page, 4);
+  const other = await now();
+  check(!!here.room && other.tool === 'dressroom' && !other.room && !other.why && !other.lines, `a new map opens with no room picked (${here.room} → ${other.room})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
