@@ -147,6 +147,11 @@ export class ScenarioState {
     return this.barrelStart.get(i);
   }
 
+  /** The side door `i` opens or opened to, along its z (leafBox's `side`), for whoever draws its leaves. */
+  doorSide(i: number): 1 | -1 {
+    return this.bodies.sideOf(i);
+  }
+
   apply(sc: ScenarioSnapshot | undefined, now = performance.now()): void {
     if (!sc) return;
     for (const [i, a, b, side] of sc.es ?? []) {

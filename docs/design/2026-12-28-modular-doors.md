@@ -50,7 +50,7 @@ Each entry: `kind` (swing, slide, rise) · `at` (where the hinge or track is, me
 
 The first line is what the code does; the others are proposals, to be tried by hand. A dorm door opens into the room because its leaf (1.88 m) would shut off the 2.4 m corridor.
 
-**The leaves as kit pieces** (step 2, drawn by the lead): the leaf only, its hinge edge at x = 0, reaching to +x, its foot at y = 0, the middle of its thickness at z = 0, both faces alike, one material. Dorm and Utility 1.88 × 2.54 m; Oak entrance and Gym 1.44 × 2.94 m, one leaf that is turned for the other side; Chapel 1.50 m wide, its top on the arch, from 2.1 m at the hinge to 3.6 m in the middle.
+**The leaves as kit pieces** (step 2, drawn by the lead): the leaf only, its hinge edge at x = 0, reaching to +x, its foot at y = 0, the middle of its thickness at z = 0, 8 cm thick, both faces alike, one material, **without hardware**. Dorm and Utility 1.88 × 2.54 m; Oak entrance and Gym 1.44 × 2.94 m, one leaf that is turned for the other side; Chapel 1.50 m wide, its top on the arch, from 2.1 m at the hinge to 3.6 m in the middle. **The hardware:** straps from the hinge edge; knob, ring, pull and push bar from the free edge, reaching back, so one piece fits every width.
 
 **For lane B to settle:**
 1. `away` needs the side a door was opened to in its state; today that is only how far it is open.
@@ -70,7 +70,7 @@ Counted with the game's own drawing code, no browser:
 
 - The estimate takes the kit's Slim Oak Door as its measure, frame included: 552, 296 and 78 triangles near, from 14 m and from 40 m.
 - **Frames and thresholds** are part of the wall and go into the level's batches: no draw of their own, nothing to update.
-- **Leaves** share one mesh a preset, hardware baked in, on the kit's one palette picture. Turned by half a turn it is the left-hand door, so both faces are made alike.
+- **Leaves** are bare and the hardware is a piece of its own, so either can be changed. All are on the kit's one palette picture: what hangs on one leaf is merged into one mesh when the match is built (`mergeRigidParts`), and equal ones share it. Still one draw a kind of door. Turned by half a turn a leaf is the left-hand door, so both faces are made alike.
 - **Numbers** are read from one small sheet, one draw for the whole map.
 - At rest a leaf isn't touched and its shadow is kept (DOOR-SHADOWS, parts at rest).
 - To prove: St. Jasper's, 32 against 32, before and after, in frames and draws. No preset may get slower.

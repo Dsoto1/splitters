@@ -19,6 +19,7 @@ it('joined once it is open, with the leaf on either side; and back', () => {
   const free = (x: number) => physics.raycastHit({ x, y: 1.3, z: z - 0.6 }, { x: 0, y: 0, z: 1 }, 1) === null;
   sc.apply({ es: [[i, 100, 0, -1]] });
   expect([free(2.5), free(5.5)]).toEqual([false, true]);
+  expect(sc.doorSide(i)).toBe(-1);
   sc.apply({ es: [[i, 100, 0]] });
   expect([free(2.5), free(5.5)]).toEqual([true, false]);
   sc.apply({ es: [[i, 0, 0]] });

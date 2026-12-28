@@ -25,7 +25,6 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { createMountNode, mountGun, mountMuzzle, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
 import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
@@ -46,6 +45,8 @@ import { putAt } from './atRest.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
+import { bodyCapsule } from './bodyCapsule.ts';
+import { SpentShots } from './spentShots.ts';
 import { streamPoint, streamStart, type StreamStart } from './streamBlend.ts';
 import type { ProjectileSample } from './interpolation.ts';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -1526,6 +1527,7 @@ export class GameView {
   private dropsAt = 0;
   private dropsSeen = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
+  private readonly spentShots = new SpentShots();
   private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
@@ -6535,7 +6537,7 @@ export class GameView {
     // (Splats stay off the body and everything it holds or wears: splatPlace.ts NO_SPLAT.)
     // A body's parts move with it: none joins the static shadow cache (shadowCache.ts markNeverStill).
     const root = markNeverStill(keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene)));
-    const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
+    const placeholder = bodyCapsule(`avatarcap_${slot}`, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
@@ -7141,7 +7143,7 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: noMarks(this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        p = { node: noMarks(this.spentShots.take(visual, id) ?? this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // Its shadow, near you alone, as a gun's (its model comes later, under the node).
         if (perfOn('shotshadows')) castAsShot(p.node, visual);
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
@@ -7212,7 +7214,7 @@ export class GameView {
         // (Where it ended: oil catching fire now caught there.)
         this.zoneVisuals.hint(p.node.position);
         if (p.dial) this.rewinds.gone({ x: p.at.x, y: p.at.y, z: p.at.z });
-        p.node.dispose();
+        if (!this.spentShots.keep(PROJECTILE_VISUALS[p.look] ?? 'grenade', p.node)) p.node.dispose();
         this.projectiles.delete(id);
         this.empFx.times.drop(`p${id}`);
       }
@@ -8868,16 +8870,20 @@ export class GameView {
     this.skyEnvironment?.update(now);
     this.rewinds.update(now);
     this.empFx.update(now);
-    this.effects = this.effects.filter((fx) => {
+    // (Closed up in place: a new list for every picture was 1.7 % of what a fight throws away.)
+    let live = 0;
+    for (let i = 0; i < this.effects.length; i++) {
+      const fx = this.effects[i]!;
       const f = (now - fx.born) / fx.ttl;
       if (f >= 1) {
         if (!fx.shared) fx.mesh.material?.dispose();
         fx.mesh.dispose();
-        return false;
+        continue;
       }
       fx.update?.(f);
-      return true;
-    });
+      this.effects[live++] = fx;
+    }
+    this.effects.length = live;
     // Batched pieces (glass shards, debris, spent cases) where their bodies and arcs put them this frame.
     for (const b of this.shardBatches.values()) b.flush(cam?.globalPosition);
     this.debrisBatch?.flush();

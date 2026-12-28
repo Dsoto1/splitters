@@ -291,7 +291,10 @@ export function framedCrateMesh(seed, size, g, look, level) {
       ao[k] += s * ins;
       bo[k] += s * ins;
       const em = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-      quadN(m, a, b, bo, ao, [mid[0] - em[0], mid[1] - em[1], mid[2] - em[2]], rim);
+      const into = [mid[0] - em[0], mid[1] - em[1], mid[2] - em[2]];
+      const l = Math.hypot(...into) / 0.004; // (4 mm in front of the tube's own side.)
+      const off = (p) => p.map((x, i) => x + into[i] / l);
+      quadN(m, off(a), off(b), off(bo), off(ao), into, rim);
     }
     const n = level >= 1 ? 1 : Math.max(2, Math.round((hi[va] - lo[va]) / (g.plank ?? 0.16)));
     for (let i = 0; i < n; i++) {

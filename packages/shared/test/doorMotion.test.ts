@@ -1,8 +1,9 @@
 // MODULAR-DOORS step 1 (docs/design/2026-12-28-modular-doors.md, section 3): one table says how each leaf of a door moves
-// (sim/scenarioDefs.ts doorMotion), and its body is worked out from it (leafBox). Every door of today keeps the body it
-// had, to the last digit: two leaves that slide into the wall, whatever the door looks like.
+// (sim/scenarioDefs.ts doorMotion), and its body is worked out from it (leafBox). Every door of before keeps the body it
+// had, to the last digit: two leaves that slide into the wall, whatever the door looks like. (Those made of parts:
+// madeDoors.test.ts.)
 import { describe, expect, it } from 'vitest';
-import { DOOR, DOOR_STYLES, doorHeight, doorLeaves, doorMotion, doorWidth, leafBox, localToWorld, type LeafMotion, type MapEntity, type OBox } from '../src/index.ts';
+import { DOOR, DOOR_STYLES, doorHeight, doorLeaves, doorMake, doorMotion, doorWidth, leafBox, localToWorld, type LeafMotion, type MapEntity, type OBox } from '../src/index.ts';
 
 type Door = Extract<MapEntity, { kind: 'door' }>;
 const door = (e: Partial<Door> = {}): Door => ({ id: 'd', kind: 'door', position: [3.7, 1.25, -8.1], yaw: 0, startOpen: false, locked: false, auto: true, team: null, ...e }) as Door;
@@ -29,8 +30,8 @@ function edges(m: LeafMotion, box: OBox): [number, number][] {
 }
 
 describe('how the leaves of a door move', () => {
-  it("every door of today keeps its body: two leaves sliding into the wall, in 0.6 s, whatever it looks like", () => {
-    for (const style of [undefined, ...DOOR_STYLES])
+  it("every older door keeps its body: two leaves sliding into the wall, in 0.6 s, whatever it looks like", () => {
+    for (const style of [undefined, ...DOOR_STYLES.filter((x) => !doorMake(x))])
       for (const size of [undefined, 'room'] as const)
         for (const yaw of [0, Math.PI / 2, 0.7, -2.1]) {
           const e = door({ style, size, yaw });

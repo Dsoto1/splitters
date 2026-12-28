@@ -1,7 +1,7 @@
 // A door whose leaf swings (MODULAR-DOORS; the table is doorMotion's, here with doors of the test's own): what stops
 // shots and what stops bodies while it goes, the side it goes to, and that whoever joins later has the same door.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DOOR, PLAYER, PhysicsWorld, Scenario, TICK_RATE, buildMapGeometry, initPhysics, leafBox, type DoorMotionOf, type LeafMotion, type MapDocument, type MapEntity, type ScenarioActor, type ScenarioSnapshot } from '../src/index.ts';
+import { DOOR, DOOR_MAKES, MADE_DOORS, PLAYER, PhysicsWorld, Scenario, TICK_RATE, buildMapGeometry, initPhysics, leafBox, type DoorMotionOf, type LeafMotion, type MapDocument, type MapEntity, type ScenarioActor, type ScenarioSnapshot } from '../src/index.ts';
 import { EAST, loaded, twoRooms } from './kit20.ts';
 
 beforeAll(() => initPhysics());
@@ -169,5 +169,22 @@ describe('the side in the door\'s state', () => {
     expect(row(s.scenario.fullState(), s.map)).toEqual([100, 0]);
     expect(s.shot([2.5, 1.2], [5.5, 1.2])).toBe(true);
     expect(s.walk()).toBeGreaterThan(5);
+  });
+});
+
+describe('the doors made of parts (map/doorMakes.ts), as the table has them', () => {
+  it.each(MADE_DOORS)('%s: shut it stops both, in its own time it is open, and it goes to its side', (style) => {
+    for (const x of [2, 6]) {
+      const s = setup(undefined, { style }, x);
+      expect(s.shot([2.5, 0.4], [5.5, 0.4])).toBe(false);
+      expect(s.walk()).toBeLessThan(D.x);
+      s.press();
+      expect(s.run(DOOR_MAKES[style].seconds - 0.1)).toBeLessThan(1);
+      expect(s.run(0.15)).toBe(1);
+      expect(s.shot([2.5, 0.4], [5.5, 0.4])).toBe(true);
+      expect(s.walk()).toBeGreaterThan(5);
+      const far = row(s.scenario.fullState(), s.map)?.[2] === -1;
+      expect(far).toBe(DOOR_MAKES[style].parts.into === 'away' && x === 6);
+    }
   });
 });

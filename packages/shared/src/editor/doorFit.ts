@@ -13,7 +13,8 @@ import { WALL_THICKNESS } from '../map/edgeShapes.ts';
 import { buildOccupancy, cellKey, dynamicBlockIds, resolveEdge } from '../map/geometry.ts';
 import { setEdgeCommand } from './operations.ts';
 import { coreCatalog, type Side, type TileCatalog } from '../map/catalog.ts';
-import { doorwayOf, type DoorwayStyle, type MapDocument, type MapEntity } from '../map/schema.ts';
+import { doorwayOf, oneSize } from '../map/doorMakes.ts';
+import { type DoorwayStyle, type MapDocument, type MapEntity } from '../map/schema.ts';
 import { doorWidth } from '../sim/scenarioDefs.ts';
 
 type Door = Extract<MapEntity, { kind: 'door' }>;
@@ -49,7 +50,7 @@ export function fitDoor(doc: MapDocument, door: Door, catalog: TileCatalog = cor
  * where a door is changed: there its card says which size.)
  */
 export function sizedToWall(doc: MapDocument, door: Door, catalog: TileCatalog = coreCatalog): Door {
-  if (door.size || door.style === 'arched') return door;
+  if (door.size || oneSize(door.style)) return door;
   const room: Door = { ...door, size: 'room' };
   const side = fitTileSide(doc, room, 'door_room', catalog);
   if (side) return side.commands.length ? door : room;

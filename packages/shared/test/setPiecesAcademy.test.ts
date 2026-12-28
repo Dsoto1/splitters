@@ -979,7 +979,7 @@ describe("a mess hall's main entrance: Twin arches (St. Jasper's step 7a, map fo
         expect((stopped.z - wall) * out, `${where}: the middle pier stops a walk`).toBeGreaterThan(0.2);
         // The other long wall keeps its arched window, glazed; the banner hangs on the south wall unless that is the entrance.
         expect(windowPanes(map).length, `${where}: one window pane`).toBe(1);
-        expect(map.entities.filter((e) => e.kind === 'prop' && e.model === 'prop.dg_banner').length, `${where}: banner`).toBe(north ? 1 : 0);
+        expect(map.entities.filter((e) => e.kind === 'prop' && e.model === 'kit.wall.banner').length, `${where}: banner`).toBe(north ? 1 : 0);
       }
     });
   }
@@ -1546,7 +1546,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
     const map = mapOf(messHall());
     const mine = map.entities.filter((e) => /^sp_(mess_|serve|kitchen)/.test(e.id));
     expect(mine.filter((e) => e.kind === 'light')).toHaveLength(7);
-    expect([...new Set(mine.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])))].sort()).toEqual(['kit.appliance.fridge', 'kit.appliance.stove', 'kit.board.flags', 'kit.cabinet.kitchen', 'kit.door.walk_in', 'kit.lamp.chandelier_bowl', 'kit.monument.bell_stand', 'kit.roof.timber_bay', 'kit.shelf.end', 'kit.shop.drink_station', 'kit.shop.serving_line', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.wall.arcade', 'kit.wall.fireplace', 'kit.wall.panel_window', 'prop.dg_banner']);
+    expect([...new Set(mine.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])))].sort()).toEqual(['kit.appliance.fridge', 'kit.appliance.stove', 'kit.board.flags', 'kit.cabinet.kitchen', 'kit.door.walk_in', 'kit.lamp.chandelier_bowl', 'kit.monument.bell_stand', 'kit.roof.timber_bay', 'kit.shelf.end', 'kit.shop.drink_station', 'kit.shop.serving_line', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.wall.arcade', 'kit.wall.banner', 'kit.wall.fireplace', 'kit.wall.panel_window']);
     expect(validateMap(map).filter((i) => i.severity === 'error')).toEqual([]);
     expect(validateMap(map).filter((i) => /^tunnel\./.test(i.code))).toEqual([]);
   });

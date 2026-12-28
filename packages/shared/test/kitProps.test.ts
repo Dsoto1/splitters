@@ -50,6 +50,8 @@ const prop = (over: Partial<PropEntity> = {}): PropEntity => ({ kind: 'prop', id
 /** Families with no collision: the cones replace props that had none (kit props part 10); the dome kit's trims are mouldings on a wall. */
 const NO_COLLISION = new Set([
   'kit.sign.cone', 'kit.sign.cone_slim',
+  // A door's hardware: parts of a door made of parts, whose leaf does the colliding (tools/content/kit/doors.mjs).
+  'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
   // St. Jasper's cairn step: the walk's post-and-chain edging is stepped over (it edges a walk; it is not cover).
   'kit.monument.chain_posts',
   // St. Jasper's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
@@ -107,6 +109,9 @@ const NO_COLLISION = new Set([
   'kit.home.candles', 'kit.home.coat_rack', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large',
   // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
   'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
+  // Supplies one walks through, as through the old ones.
+  'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
+  'kit.hall.wall_torch', 'kit.hall.sword_rack',
 ]);
 
 describe('kit families', () => {
@@ -149,6 +154,9 @@ describe('kit families', () => {
   });
 });
 
+/** Ours is fired clay where the old one was a brown jug, and its shards are that clay's colour (2026-12-28): only drawn. */
+const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638']]);
+
 /** Retired props whose family is another ballistic class on purpose (owner, 2026-11-10: the iron fences are iron), and the class it has. */
 const REMATERIALLED = new Map<string, string>([
   ['prop.iron_fence', 'thin_metal'], ['prop.iron_fence_damaged', 'thin_metal'],
@@ -180,6 +188,10 @@ const REMATERIALLED = new Map<string, string>([
   // Part 11, by the same rule: the anvil (concrete by the guess, so it rang as stone) is iron on a timber block:
   // metal, hard cover as it was. (The coolant pipe and the pipe junction keep their class: metal.)
   ['prop.anvil', 'metal'],
+  // The camp, tomb and vessel pieces (2026-12-28): ten that nothing collides with, before or after, so no round ever meets their class. It was
+  // concrete by the guess; now it is what each is made of. (The fourteen that collide keep theirs: owner, 2026-12-22, "Retain current penetration".)
+  ['prop.plant_small', 'foliage'], ['prop.lantern', 'metal'], ['prop.campfire', 'stone'], ['prop.banner', 'drywall'], ['prop.awning', 'drywall'],
+  ['prop.rn_candles', 'drywall'], ['prop.dg_coin_pile', 'metal'], ['prop.dg_coin_bag', 'drywall'], ['prop.dg_skull', 'stone'], ['prop.dg_banner', 'drywall'],
 ]);
 
 describe('kit aliases', () => {
@@ -222,7 +234,7 @@ describe('kit aliases', () => {
       }
       expect(now.breakable?.health, a.from).toBe(was.breakable?.health);
       expect(now.breakable?.blast, a.from).toEqual(was.breakable?.blast);
-      expect(now.breakable?.debris, a.from).toBe(was.breakable?.debris);
+      expect(now.breakable?.debris, a.from).toBe(RECOLOURED_SHARDS.get(a.from) ?? was.breakable?.debris);
       expect(now.conceals, a.from).toBe(was.conceals);
       // What rounds do (gunplay's ballistic class); the impact's sound family too.
       // (The Kenney iron fences played as thin wood, by their name; ours are thin metal: REMATERIALLED.)
