@@ -192,12 +192,14 @@ export class WeaponStage extends Turntable {
     if (!on) return void (this.asked && !this.on && this.show(this.asked));
     this.token++;
     this.clear();
+    this.models.letGo();
   }
 
   override leave(): void {
     if (this.gone) return;
     this.token++;
     this.clear();
+    this.models.letGo();
     this.frame.remove();
     this.o.scene.hideHero = false;
     super.leave();

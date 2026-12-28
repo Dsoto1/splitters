@@ -43,10 +43,12 @@ interface Asked {
 }
 let models: Asked[] = [];
 const soon = vi.fn();
+const letGo = vi.fn();
 vi.mock('../src/frontend/weaponModels.ts', () => ({
   SHOW_SIZE: 0.95,
   WeaponModels: class {
     soon = soon;
+    letGo = letGo;
     progress = () => null;
     get(d: WeaponDefinition) {
       return new Promise((there) => {
@@ -485,10 +487,11 @@ describe('the stage', () => {
     const size = watching.find((w) => w.of === one('.c-view'))!;
     Object.assign(one('.c-view'), { clientWidth: 0, clientHeight: 0 });
     size.tell();
+    letGo.mockClear();
     expect(models[0]!.freed).toBe(0);
     Object.assign(one('.screen'), { clientWidth: 0 });
     size.tell();
-    expect(models[0]!.freed).toBe(1);
+    expect([models[0]!.freed, letGo.mock.calls.length]).toEqual([1, 1]);
     expect(stands()).toBeUndefined();
     Object.assign(one('.screen'), { clientWidth: 1600 });
     Object.assign(one('.c-view'), { clientWidth: 985, clientHeight: 750 });
@@ -506,9 +509,10 @@ describe('the stage', () => {
     await models[0]!.comes();
     expect(watching.length).toBeGreaterThan(2);
     expect(watching.filter((w) => w.ended)).toEqual([]);
+    letGo.mockClear();
     ui!.leave();
     expect(watching.filter((w) => !w.ended)).toEqual([]);
-    expect(models[0]!.freed).toBe(1);
+    expect([models[0]!.freed, letGo.mock.calls.length]).toEqual([1, 1]);
     expect(scene.hideHero).toBe(false);
     expect(asked.place).toHaveBeenLastCalledWith(null);
     asked.place.mockClear();

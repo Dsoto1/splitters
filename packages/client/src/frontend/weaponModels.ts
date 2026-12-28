@@ -53,6 +53,8 @@ const partsOf = async (d: WeaponDefinition): Promise<string[]> => {
  */
 export class WeaponModels {
   private readonly made: ModelLibrary;
+  /** The files of what is fitted on weapons, each read once: they stay until `letGo`. */
+  private readonly parts = new Map<string, Promise<AssetContainer>>();
 
   constructor(private readonly scene: Scene, private readonly fetcher: () => FileFetcher | null) {
     this.made = new ModelLibrary(scene);
@@ -79,7 +81,7 @@ export class WeaponModels {
     let file: AssetContainer | null = null;
     let model: TransformNode | null = null;
     // (What is fitted on it comes beside it, not after it.)
-    if (this.fetcher()) void partsOf(d).then((paths) => paths.forEach((path) => void this.fetcher()?.get(urlOf(path), 'now').catch(() => undefined)), () => undefined);
+    if (this.fetcher()) void partsOf(d).then((paths) => paths.filter((path) => !this.parts.has(path)).forEach((path) => void this.fetcher()?.get(urlOf(path), 'now').catch(() => undefined)), () => undefined);
     for (const path of waysTo(d)) {
       try {
         if (isMade(path)) model = await this.made.instantiate(path, `armory_${d.id}`);
@@ -121,20 +123,14 @@ export class WeaponModels {
       } else for (const part of on.splice(0)) part.dispose();
       // A part's model comes in as the weapon did, a scope's its sharper copy.
       const coming: Promise<boolean>[] = [];
-      const part = (path: string, whose?: TransformNode) => {
-        const came = this.load(path).then((c) => {
-          const s = this.stand(c, `armoryPart_${path}`);
-          (whose ?? s).onDisposeObservable.add(() => c.dispose());
-          // (Gone while it came.)
-          if (whose?.isDisposed()) c.dispose();
-          return s;
-        });
+      const part = (path: string) => {
+        const came = this.part(path).then((c) => this.stand(c, `armoryPart_${path}`));
         coming.push(came.then(() => true, () => false));
         return came;
       };
-      // (The pieces of our own are made one mesh with their file's material: the file stays as long as the weapon. Their far level is not for here.)
+      // (The far level of the pieces of our own is not for here.)
       const piece = async (path: string) => {
-        const s = await part(path, mine);
+        const s = await part(path);
         for (const m of s.getChildMeshes()) if (/_lod$/.test(m.name)) m.dispose();
         return s;
       };
@@ -187,6 +183,23 @@ export class WeaponModels {
         file?.dispose();
       },
     };
+  }
+
+  /** The files of what was fitted go: no weapon is on show any more. */
+  letGo(): void {
+    for (const c of this.parts.values()) c.then((file) => file.dispose(), () => undefined);
+    this.parts.clear();
+  }
+
+  /** A part's file, read once. One that didn't come is asked for again the next time. */
+  private part(path: string): Promise<AssetContainer> {
+    let c = this.parts.get(path);
+    if (!c) {
+      this.parts.set(path, (c = this.load(path)));
+      const mine = c;
+      c.catch(() => this.parts.get(path) === mine && this.parts.delete(path));
+    }
+    return c;
   }
 
   /** A file's model in the scene, under one node, still. */

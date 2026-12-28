@@ -15,6 +15,8 @@ import { replaceMyOptics, resetOpticPrefsCache } from '../src/opticPrefs.ts';
 // The models' files come from public/ on disk; those whose name is in here don't come.
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const missing = new Set<string>();
+/** Every file read, as often as it was. */
+const read: string[] = [];
 vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
   const real = (await orig()) as typeof import('@babylonjs/core/Loading/sceneLoader');
   return {
@@ -22,6 +24,7 @@ vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
     LoadAssetContainerAsync: async (src: string, scene: Scene, opts: object) => {
       const file = src.replace(/\?.*$/, '').replace(/^\//, '');
       if ([...missing].some((m) => file.includes(m))) throw new Error(`${file}: 404`);
+      read.push(file.replace(/^.*\//, ''));
       return real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + file)), scene, opts);
     },
   };
@@ -64,6 +67,7 @@ describe('what is fitted on a weapon to look at', () => {
   }, 60_000);
   beforeEach(() => {
     for (const w of on.splice(0)) w.free();
+    models.letGo();
     missing.clear();
     resetOpticPrefsCache();
     replaceMyOptics({ [RIFLE.id]: 'reddot', [MUZZLE]: 'suppressor' });
@@ -191,7 +195,12 @@ describe('what is fitted on a weapon to look at', () => {
     }, 60_000);
 
     it('are the last ones of two in a hurry, and nothing is left of any', async () => {
-      const before = [scene.meshes.length, scene.materials.length];
+      // (Of the pictures only the parts' own: a painted weapon's copies of its pictures are game/gunPieces.ts finishGun's.)
+      const pictures = () => scene.textures.filter((t) => t.name && !t.name.startsWith('meshy') && !t.name.startsWith('data:')).length;
+      const all = () => [scene.meshes.length, scene.materials.length, pictures(), scene.geometries.length];
+      models.letGo();
+      await new Promise((r) => setTimeout(r));
+      const before = all();
       const w = await show();
       replaceMyOptics({ [STOCK]: 'heavystock', [FINISH]: 'snow' });
       const first = w.dress();
@@ -200,7 +209,9 @@ describe('what is fitted on a weapon to look at', () => {
       await painted('slate');
       expect(looks()).toMatchObject({ pieces: 1608 + 120, whole: true });
       for (const x of on.splice(0)) x.free();
-      expect([scene.meshes.length, scene.materials.length]).toEqual(before);
+      models.letGo();
+      await new Promise((r) => setTimeout(r));
+      expect(all()).toEqual(before);
     }, 60_000);
 
     it('stay on it while the next ones come: nothing goes off and on again', async () => {
@@ -208,7 +219,7 @@ describe('what is fitted on a weapon to look at', () => {
       const w = await show();
       await w.dressed;
       const [was, far, parts] = [looks(), w.reach(), drawn()];
-      replaceMyOptics({ [RIFLE.id]: 'compact', [STOCK]: 'lightstock', [MUZZLE]: 'suppressor', [FINISH]: 'sand' });
+      replaceMyOptics({ [RIFLE.id]: 'compact', [STOCK]: 'heavystock', [MUZZLE]: 'suppressor', [FINISH]: 'sand' });
       const [told, coming] = [[] as unknown[], w.dress()];
       let there = false;
       void coming.then(() => (there = true));
@@ -219,7 +230,31 @@ describe('what is fitted on a weapon to look at', () => {
       expect(told.length).toBeGreaterThan(1);
       for (const t of told) expect(t).toEqual([{ ...was, paint: 0 }, far, parts]);
       await painted('sand');
-      expect(looks()).toMatchObject({ own: was.own, pieces: was.pieces });
+      expect(looks().own).toBe(was.own);
+      expect(looks().pieces).not.toBe(was.pieces);
+    }, 60_000);
+
+    it('are read once, however often one picks: a paint worn before is there with the pick', async () => {
+      const picks = { [RIFLE.id]: 'compact', [STOCK]: 'lightstock', [MUZZLE]: 'suppressor' };
+      replaceMyOptics(picks);
+      const w = await show();
+      await w.dressed;
+      const again: Record<string, string[]> = {};
+      const pick = async (what: string, more: Record<string, string>) => {
+        read.length = 0;
+        replaceMyOptics({ ...picks, ...more });
+        expect(await w.dress()).toBe(true);
+        again[what] = read.splice(0);
+      };
+      await pick('sand', { [FINISH]: 'sand' });
+      await painted('sand');
+      await pick('forest', { [FINISH]: 'forest' });
+      await painted('forest');
+      await pick('sand again', { [FINISH]: 'sand' });
+      expect(looks().paint).toEqual(['sand']);
+      await pick('the other stock', { [FINISH]: 'sand', [STOCK]: 'heavystock' });
+      await pick('the first one again', { [FINISH]: 'sand' });
+      expect(again).toEqual({ sand: [], forest: [], 'sand again': [], 'the other stock': ['stock_heavy.glb'], 'the first one again': [] });
     }, 60_000);
 
     it('one that can not be had is said, the weapon keeping its own', async () => {
