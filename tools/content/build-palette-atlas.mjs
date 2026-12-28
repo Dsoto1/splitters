@@ -2,7 +2,7 @@
 // from its real model by the game's own thumbnail renderer (frontend/modelThumbs.ts, through
 // EditorApp.thumbFor), shrunk to small cells and packed into WebP sprite sheets, one per content
 // source (editor/paletteCatalog.ts atlasGroup: `tiles-<style pack>`, `props-<content pack>`,
-// `vehicles`), so two branches adding different packs write different files:
+// `kit-<type>`, `vehicles`), so two branches adding different packs write different files:
 //   packages/client/public/thumbs/<atlas>.<hash>.webp   16 cells a row, transparent background
 //   packages/client/public/thumbs/palette.json          the index: one line per atlas, sorted, with its
 //                                                       file, rows, bytes, pack name (props, for search)

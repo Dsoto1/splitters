@@ -77,6 +77,7 @@ describe('palette organisation', () => {
     expect(keys.filter((k) => !manifest.items[k])).toEqual([]);
     for (const k of keys) expect(manifest.items[k]![0]).toBe(atlasGroup(k, packOf.get(k)));
     expect(manifest.items['tile:core.room']![0]).toBe('tiles-core');
+    expect(manifest.items['prop:kit.crate.wood']![0]).toBe('kit-crate');
     expect(index.atlases[manifest.items['prop:prop.barrel']![0]]!.pack).toBe('Survival Kit (Kenney)');
   });
 
