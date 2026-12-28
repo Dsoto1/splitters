@@ -234,6 +234,8 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
   'setpiece.corner_tower_square': {
     // In at the door, up the ladder to the lookout and down again.
     chains: [[[1.2, 0, -7], [1.2, 0, -2.6], [1.2, 11.8, -0.6], [1.2, 0, -7]]],
+    // (Only as it comes: Top, Corner of the battlements has no ladder and no lookout; its door and room have their own test below.)
+    options: [],
   },
   // St. Jasper's step 7c: the porch (in under its arch to its back, where the hall's doorway is) and the gate tower's
   // front (under the landing; up each outside stair to the landing and across it; down the other).
@@ -1787,11 +1789,21 @@ describe("the Square Corner Tower's Top (St. Jasper's step 113: Brennock's corne
   const made = (top: string) => setPieceParts({ id: 'p', piece: TOWER, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { top } } }, library.pieces.get(TOWER)!, 'core.castle', library).entities;
   const highest = (top: string) => Math.max(...buildMapGeometry(withPiece(TOWER, 0, false, { top })).map((b) => b.max[1]).filter((y) => y < 39));
 
-  it('a lookout with its ladder as it comes; as a corner of the battlements no ladder, 13 blocks fewer, no higher than a hall front, its door and room kept', () => {
+  it('a lookout with its ladder as it comes; as a corner of the battlements no ladder, 14 blocks fewer, no higher than a hall front, its door and room kept, a slit a floor on each outer face', () => {
     expect(choicesOf(TOWER, 'top')).toEqual(['lookout', 'corner']);
     const count = (top: string, kind: string) => made(top).filter((e) => e.kind === kind).length;
     expect([count('lookout', 'ladder'), count('corner', 'ladder')]).toEqual([1, 0]);
-    expect(count('lookout', 'block') - count('corner', 'block')).toBe(13);
+    expect(count('lookout', 'block') - count('corner', 'block')).toBe(14);
+    // Each upper floor's slit shows on the south, the north and the west face, 1 to 2 cm before its surround (none on the east, against the hall).
+    const faces = (dark: boolean) => made('corner').flatMap((e) => (e.kind === 'block' && e.position[1] > 4 && e.size[1] > 1.5 && e.size[1] < 2 && (e.material === 'core.pbr_marble_black') === dark ? [[e.position[1], e.position[0] - e.size[0] / 2, e.position[2] - e.size[2] / 2, e.position[2] + e.size[2] / 2]] : [])).sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!);
+    const [slits, rims] = [faces(true), faces(false)];
+    expect([slits.length, rims.length]).toEqual([4, 4]);
+    slits.forEach((q, i) => {
+      const r = rims[i]!;
+      const out = q[1]! < -1.5 ? [r[1]! - q[1]!] : [r[2]! - q[2]!, q[3]! - r[3]!];
+      for (const d of out) expect(d).toBeGreaterThan(0.009);
+      for (const d of out) expect(d).toBeLessThan(0.021);
+    });
     expect(highest('lookout')).toBeCloseTo(13.75, 2);
     expect(highest('corner')).toBeCloseTo(13.1, 2);
     const map = withPiece(TOWER, 0, false, { top: 'corner' });

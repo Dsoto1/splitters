@@ -1,4 +1,4 @@
-# The owner's campus list: steps 107 to 116
+# The owner's campus list: steps 107 to 116, and 118
 
 The owner's map instructions of 28 December 2026, placed with MapMaker's steps on `wip/stj-walk-20261228`, one step file and one commit each. Steps 104 to 106 (road, parking, gate walls, gym path) are on [the entrance's page](../2026-12-28-entrance/README.md), step 117 (the brick walk) on [its own](../2026-12-28-brick-walk/README.md). All pictures: Low, noon; before on the left, now on the right, unless a line says otherwise.
 
@@ -14,6 +14,7 @@ The owner's map instructions of 28 December 2026, placed with MapMaker's steps o
 | 114, gate walls | Their turned ends join the walls: the 2.2 m gaps trapped a bot in the buggy. |
 | 115, offices | 25 desks and their office chairs are one piece each, the Officer's Desk with its Chair, in three looks: 24 props fewer. |
 | 116, upper landings | The five bare landings 8 m up: a cadet room and a sofa nook in Harlan Pryce's west and Wexcombe's east, a lounge in Pryce's east, a sand table with a wall map and a bookcase in Brennock's east, an honours board over a bench in Brennock's west. |
+| 118, Brennock again | The corner tower has narrow slits again, two on each outer face, in a pale surround. The open landing at the head of the roof stair is paved with dark flagstone. |
 
 ## 107 and 110: planting
 
@@ -26,6 +27,9 @@ The owner's map instructions of 28 December 2026, placed with MapMaker's steps o
 
 - **The stair's well is open to the sky**, so rain and daylight fall on the last flight and the landing below it. The test that looks for holes in roofs has it on its list of places open on purpose.
 - **The tower:** dark and a head higher than the hall, it stood out as a block of its own; in the hall's stone and at its height the corner reads as one building. What went with it: the lookout on top and its ladder. One looks out from the roof beside it now, which the new stair reaches.
+![step 118: slits and paving](slits-and-landing.jpg)
+
+- **Step 118** (lane A's lead) changed the two set pieces, not the map: no prop, and one block fewer. The slits are dark stone, not openings; the tower is hollow and closed behind them.
 
 ## 109: the fountain corner
 
@@ -84,6 +88,7 @@ The count after step 117 is on the walk's page.
 
 - `mountedRefresh.test.ts`: the bot in the buggy must get more than 35 m away in the test's time, not 40: it goes round the end of the gate's wall and gets 39 m.
 - The list of roofs open on purpose has Brennock's stair well.
+- `setPiecesAcademy.test.ts`: the climb up the corner tower is tried with the lookout only; as a corner of the battlements it has no ladder.
 
 ## Not tried
 
