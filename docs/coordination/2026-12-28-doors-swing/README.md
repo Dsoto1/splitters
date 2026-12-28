@@ -17,7 +17,7 @@
 - `physics.ts` has one new method, `setShotsOnly`.
 - The painted look and the five made of parts had no sounds once both branches were together. They have them now, from the clips already chosen for oak, arched and vault. No new file.
 
-**Tests:** `doorsSwing.test.ts` (made-up leaves, and all five looks opened from both sides), `doorsSwingGuest.test.ts` (a page that joins with the door open). 59 door tests in 7 files pass; types clean. Wider run of 118 files on 9af9865df: 2628 of 2630 pass. The other two (`palette.test.ts` atlas, `stylePacks.test.ts` lock files) compare model files, and my slim checkout borrows those from an older branch; this branch changes no model or content file, but the two are not proven here. No prepush, no check.
+**Tests:** `doorsSwing.test.ts` (made-up leaves, and all five looks opened from both sides), `doorsSwingGuest.test.ts` (a page that joins with the door open). 59 door tests in 7 files pass; types clean. Wider run of 118 files on 9af9865df: 2628 of 2630 pass. The other two are not this branch's doing. `stylePacks.test.ts`: my slim checkout borrows model files from an older branch; the branch's own file has the fingerprint the lock asks for. `palette.test.ts`: **real, and lane A's**: `public/thumbs/palette.json` has no picture for the new door leaves, on d0ba9aeaf and still on 2bbf860d0, so their check would be red until the palette pictures are made again (`content:rebuild`). No prepush, no check.
 
 **When the vehicles' rule comes:** it was tried on this code (6071a71e0) and passes for a swinging door too. `vehicleInDoor` must take `doorWidth(e)` in place of `DOOR.width`, or a room door waits for what stands beside it.
 
