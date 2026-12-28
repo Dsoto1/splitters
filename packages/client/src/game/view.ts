@@ -4347,6 +4347,13 @@ export class GameView {
   /** A scope model of our own for a gun's optic (opticHousing.ts attachOptic: a kind's `scopeModel`). */
   private readonly opticModels: OpticModelLoader = (path) => this.models.instantiate(path, 'opticScope');
 
+  /** The same on a gun in others' hands: with its lower level of detail, like the gun. */
+  private async heldOpticModel(path: string): Promise<TransformNode> {
+    const node = await this.opticModels(path);
+    this.models.attachHeldLod(path, node);
+    return node;
+  }
+
   /**
    * Your own gun's fired look (view.spent: the grapple gun without its claw) for `ms`, then back to its loaded one.
    * The spent model is built in the loaded one's frame, so it hangs under the kept viewmodel as it is: the hands,
@@ -6207,7 +6214,10 @@ export class GameView {
         if (!wanted()) return node.dispose();
         castSmall(node);
         made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, this.models.drawnAs(node) ?? def.view.model) };
-        if (!this.crowd) attachOptic(this.scene, node, def, false, opticFor(def, a.slot), this.opticModels);
+        if (!this.crowd) {
+          this.models.attachHeldLod(def.view.model, node);
+          attachOptic(this.scene, node, def, false, opticFor(def, a.slot), (path) => this.heldOpticModel(path));
+        }
         if (!old || !anim.swapHeld(old, node)) anim.holdPair(node);
         this.models.whenRight(node, wanted, () => void make().then((right) => put(right, node), () => undefined));
       };
@@ -6315,7 +6325,11 @@ export class GameView {
       // The optic it carries, the one its player picked, as everyone sees it: the housing alone (crowds leave it off: a draw a gun).
       const optic = opticFor(def, a.slot);
       a.optic = avatarOpticKey(def, a.slot);
-      if (!this.crowd) attachOptic(this.scene, node, def, false, optic, this.opticModels);
+      if (!this.crowd) {
+        // Far off its lighter model, as a crowd's guns have (theirs are GPU instances that pick their own).
+        this.models.attachHeldLod(def.view.model, node);
+        attachOptic(this.scene, node, def, false, optic, (path) => this.heldOpticModel(path));
+      }
       // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
       a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
       if (a.attach) a.muzzle.local.z += muzzleReach(def, a.slot);
