@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_tntlhdhk4eljdnag",
-      "revision": 184,
-      "contentHash": "sha256:d12b8923633433d462b96ee200d1f6c834ab74c263c8293be32ad2dcd7361f8c",
+      "versionId": "v_nnwqukgb62c2ivxo",
+      "revision": 185,
+      "contentHash": "sha256:bc1c16f0ffbffb7376e48fc49ef20271f2415bd9a7e825e053ef0ca12dad6395",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T16:32:16.305Z"
+      "releasedAt": "2026-12-28T16:37:20.508Z"
     },
     "category": "modern"
   },
@@ -33488,6 +33488,56 @@
       "scale": 0.85,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "hill_c4fodx88cl",
+      "kind": "hill",
+      "position": [
+        128,
+        0,
+        14
+      ],
+      "radius": 5
+    },
+    {
+      "id": "hill_zc9pyvtxw5",
+      "kind": "hill",
+      "position": [
+        40,
+        -0.5,
+        -83
+      ],
+      "radius": 5
+    },
+    {
+      "id": "hill_akm3y9w0kg",
+      "kind": "hill",
+      "position": [
+        -45,
+        0,
+        -52
+      ],
+      "radius": 5
+    },
+    {
+      "id": "hill_v8m0cbuhii",
+      "kind": "hill",
+      "position": [
+        44,
+        12,
+        -60
+      ],
+      "radius": 5
+    },
+    {
+      "id": "hill_fbexvxfgfl",
+      "kind": "hill",
+      "position": [
+        -3,
+        0,
+        56
+      ],
+      "radius": 5
     }
   ],
   "factions": [],
