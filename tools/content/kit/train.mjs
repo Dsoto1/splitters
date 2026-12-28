@@ -283,14 +283,14 @@ export function locomotiveMesh(seed, size, g, look, level) {
   return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
 }
 
-/** Side sills and end sills, a pair of beams down the middle and truss rods under them, of a wagon with its floor at `top`: `X` half its width, `E` half its length. */
-export function underframe(m, c, level, { X, E, top }) {
+/** Side sills and end sills, a pair of beams down the middle and truss rods under them, of a wagon with its floor at `top`: `X` half its width, `E` half its length, `rods` whether it has the truss rods. */
+export function underframe(m, c, level, { X, E, top, rods = true }) {
   const near = level === 0;
   for (const s of [-1, 1]) along(m, [0, 0, 1], () => box(m, [Math.min(s * X, s * (X - 0.12)), top - 0.34, -E + 0.01], [Math.max(s * X, s * (X - 0.12)), top - 0.07, E - 0.01], c.sill(1), near ? ['py'] : ['py', s > 0 ? 'nx' : 'px']));
   for (const s of [-1, 1]) along(m, [1, 0, 0], () => box(m, [-X + 0.001, top - 0.4, Math.min(s * (E - 0.02), s * (E + 0.1))], [X - 0.001, top - 0.05, Math.max(s * (E - 0.02), s * (E + 0.1))], c.sill(0.92)));
   if (level < 2) along(m, [0, 0, 1], () => box(m, [-0.3, top - 0.42, -E + 0.02], [0.3, top - 0.09, E - 0.02], c.sill(0.6), ['py', 'pz', 'nz']));
   if (near) quadN(m, [-X + 0.1, top - 0.075, -E], [X - 0.1, top - 0.075, -E], [X - 0.1, top - 0.075, E], [-X + 0.1, top - 0.075, E], [0, -1, 0], c.plank(0.8, 0.45));
-  if (near) for (const x of [-0.85, 0.85]) {
+  if (near && rods) for (const x of [-0.85, 0.85]) {
     const path = [[-2.95, top - 0.3], [-0.75, top - 0.62], [0.75, top - 0.62], [2.95, top - 0.3]];
     tube(m, path.map(([z, y]) => [x, y, z]), 0.02, 4, c.steel(0.9), { flat: true });
     for (const z of [-0.75, 0.75]) box(m, [x - 0.05, top - 0.6, z - 0.05], [x + 0.05, top - 0.07, z + 0.05], c.sill(0.7), ['py']);

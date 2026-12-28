@@ -128,6 +128,36 @@ export function passengerMesh(seed, size, g, look, level) {
 }
 
 /**
+ * What a wagon is heaped with, up to `h`: a net of points over the opening `hx` by `hz` (half its size), higher in the
+ * middle, every face with a tone of its own; near, a few lumps on it.
+ */
+export function heap(m, r, seed, { hx, hz, rim, h, net: [nx, nz], stuff, near, lumps }) {
+  const n1 = noise3(seed + 7);
+  const peak = h - rim;
+  const P = Array.from({ length: nz + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => {
+    const [u, v] = [(i / nx) * 2 - 1, (j / nz) * 2 - 1];
+    const edge = i === 0 || j === 0 || i === nx || j === nz;
+    const [x, z] = [u * hx + (edge || !near ? 0 : r.jitter(0.1)), v * hz + (edge || !near ? 0 : r.jitter(0.12))];
+    const humps = 0.74 + 0.2 * Math.cos(z * 2.1 + 0.6) + 0.16 * n1(x * 1.3, 0, z * 1.3);
+    return [x, edge ? rim - 0.05 : rim - 0.02 + peak * humps * (1 - Math.abs(u) ** 2.2) ** 0.8 * (1 - Math.abs(v) ** 4) ** 0.8 + (near ? r.jitter(0.06) : 0), z];
+  }));
+  const [lo, hi] = [rim - 0.05, Math.max(...P.flat().map((p) => p[1]))];
+  for (const p of P.flat()) if (p[1] > lo) p[1] = lo + ((p[1] - lo) * (h - lo)) / (hi - lo);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const [a, b, e, f] = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]];
+    for (const t of (i + j) % 2 ? [[a, b, e], [a, e, f]] : [[a, b, f], [b, e, f]]) triN(m, ...t, [0, 1, 0], scale3(stuff, near ? r.range(0.62, 1.3) : 0.94));
+  }
+  if (near) for (let i = 0; i < lumps; i++) {
+    const [j, k] = [r.int(1, nz - 1), r.int(1, nx - 1)];
+    const [x, y, z] = P[j][k];
+    const s = r.range(0.09, 0.2);
+    const q = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]].map((v) => [x + v[0] * s * r.range(0.7, 1.2), y - s * 0.25, z + v[2] * s * r.range(0.7, 1.2)]);
+    const t = [x + r.jitter(s * 0.4), Math.min(h, y + s * 0.8), z + r.jitter(s * 0.4)];
+    for (let e = 0; e < 4; e++) { const [a, b] = [q[e], q[(e + 1) % 4]]; triN(m, a, b, t, [(a[0] + b[0]) / 2 - x, 0.3, (a[2] + b[2]) / 2 - z], scale3(stuff, r.range(0.75, 1.5))); }
+  }
+}
+
+/**
  * A hopper wagon: a tub of planks that opens upward, iron straps round it. `g`: `deck` the frame's top, `rim` the top of
  * its sides, `load` 'none' | 'ore' | 'logs' (what stands out over the rim up to the size's height), `boxes`.
  */
@@ -193,32 +223,7 @@ export function hopperwagonMesh(seed, size, g, look, level) {
   { const [x, z] = half(floor).map((k) => k - (near ? 0 : T)); if (g.load !== 'ore') quadN(m, [-x, floor, -z], [x, floor, -z], [x, floor, z], [-x, floor, z], [0, 1, 0], g.load === 'none' ? c.plank(0.8, level === 2 ? 0.45 : 0.6) : c.black); }
 
   if (g.load === 'ore') {
-    // The heap: a net of points, higher in the middle, every face with a tone of its own.
-    const [nx, nz] = [[7, 14], [4, 7], [2, 3]][level];
-    const [n1, stuff] = [noise3(seed + 7), hex(look.load ?? '#5b4636')];
-    const [hx, hz] = [high[0] - T - 0.005, high[1] - T - 0.005];
-    const peak = h - g.rim;
-    const P = Array.from({ length: nz + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => {
-      const [u, v] = [(i / nx) * 2 - 1, (j / nz) * 2 - 1];
-      const edge = i === 0 || j === 0 || i === nx || j === nz;
-      const [x, z] = [u * hx + (edge || !near ? 0 : r.jitter(0.1)), v * hz + (edge || !near ? 0 : r.jitter(0.12))];
-      const humps = 0.74 + 0.2 * Math.cos(z * 2.1 + 0.6) + 0.16 * n1(x * 1.3, 0, z * 1.3);
-      return [x, edge ? g.rim - 0.05 : g.rim - 0.02 + peak * humps * (1 - Math.abs(u) ** 2.2) ** 0.8 * (1 - Math.abs(v) ** 4) ** 0.8 + (near ? r.jitter(0.06) : 0), z];
-    }));
-    const [lo, hi] = [g.rim - 0.05, Math.max(...P.flat().map((p) => p[1]))];
-    for (const p of P.flat()) if (p[1] > lo) p[1] = lo + ((p[1] - lo) * (h - lo)) / (hi - lo);
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const [a, b, e, f] = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]];
-      for (const t of (i + j) % 2 ? [[a, b, e], [a, e, f]] : [[a, b, f], [b, e, f]]) triN(m, ...t, [0, 1, 0], scale3(stuff, near ? r.range(0.62, 1.3) : 0.94));
-    }
-    if (near) for (let i = 0; i < 20; i++) { // Lumps on it.
-      const [j, k] = [r.int(1, nz - 1), r.int(1, nx - 1)];
-      const [x, y, z] = P[j][k];
-      const s = r.range(0.09, 0.2);
-      const q = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]].map((v) => [x + v[0] * s * r.range(0.7, 1.2), y - s * 0.25, z + v[2] * s * r.range(0.7, 1.2)]);
-      const t = [x + r.jitter(s * 0.4), Math.min(h, y + s * 0.8), z + r.jitter(s * 0.4)];
-      for (let e = 0; e < 4; e++) { const [a, b] = [q[e], q[(e + 1) % 4]]; triN(m, a, b, t, [(a[0] + b[0]) / 2 - x, 0.3, (a[2] + b[2]) / 2 - z], scale3(stuff, r.range(0.75, 1.5))); }
-    }
+    heap(m, r, seed, { hx: high[0] - T - 0.005, hz: high[1] - T - 0.005, rim: g.rim, h, net: [[7, 14], [4, 7], [2, 3]][level], stuff: hex(look.load ?? '#5b4636'), near, lumps: 20 });
   }
   if (g.load === 'logs') {
     // Two rows of logs, their bark round, their cut ends pale.
