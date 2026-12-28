@@ -28,7 +28,6 @@ made only on a commit that passed CI on a check branch.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - The privacy policy is written anew in plain words: accounts and saved progress, team chat, community maps, crash reports you choose to send, and how long each is kept. News on the main page says so too.
 - The Characters page shows more of each painting: less enlarged and sharper, it goes on behind the list and fades into the dark there, with no edge beside it.
-- 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - Where the painting of who you play as doesn't load, the menu's main page shows Balam Nightclaw's instead of an empty ground.
 - On the Characters and Armory pages a picture that didn't load comes by itself once the connection is back; before, its tile stayed empty until you opened the page again.
 - The Characters page says so when a character's 3D figure doesn't load, with a button to try again; the one before stood there under the new name.
