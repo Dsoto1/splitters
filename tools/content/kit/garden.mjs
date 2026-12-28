@@ -193,8 +193,15 @@ function masonry(m, seed, stones, Z, colour, level, uneven = 0.022) {
       if (p[1] < 0.01 && q[1] < 0.01) return false;
       return [0.08, 0.5, 0.92].some((t) => { const [x, y] = [lerp(p[0], q[0], t) + side[i][0] * 0.03, lerp(p[1], q[1], t) + side[i][1] * 0.03]; return !stones.some((o, k) => k !== at0 && within(o, x, y)); });
     });
-    // Where it lies open it is a little out of true: never beyond its outline.
-    const F = outline.map((p, i) => { const k = [0, 1].map(() => r.range(0.2, 1) * uneven); const [u, v] = [side[(i + N - 1) % N], side[i]]; const [a, b] = [open[(i + N - 1) % N] ? k[0] : 0, open[i] ? k[1] : 0]; return [p[0] - u[0] * a - v[0] * b, p[1] < 0.01 ? 0 : p[1] - u[1] * a - v[1] * b]; });
+    // Where it lies open it is a little out of true: never beyond its outline, and a corner at a joint slides along the joint.
+    const F = outline.map((p, i) => {
+      const k = [0, 1].map(() => r.range(0.2, 1) * uneven);
+      const [u, v] = [side[(i + N - 1) % N], side[i]];
+      const [a, b] = [open[(i + N - 1) % N] ? k[0] : 0, open[i] ? k[1] : 0];
+      const det = u[0] * v[1] - u[1] * v[0];
+      if (!a !== !b && Math.abs(det) > 0.3) return [p[0] - (a * v[1] - b * u[1]) / det, p[1] - (b * u[0] - a * v[0]) / det];
+      return [p[0] - u[0] * a - v[0] * b, p[1] - u[1] * a - v[1] * b];
+    });
     const e = level === 0 ? bevel : 0;
     const I = F.map((p, i) => { const [u, v] = [side[(i + N - 1) % N], side[i]]; const k = e / (1 + u[0] * v[0] + u[1] * v[1]); return [p[0] - (u[0] + v[0]) * k, p[1] - (u[1] + v[1]) * k]; });
     const back = e * 0.8;
