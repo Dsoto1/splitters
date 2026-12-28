@@ -506,6 +506,29 @@ function finiteQuat(q: Quaternion | null | undefined): boolean {
   return !q || (Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w));
 }
 
+/** What patchAnimatables reads of Babylon's Animatable for a quiet jump. */
+interface Jumper {
+  goToFrame(frame: number, useWeight?: boolean): void;
+  quietJump?: boolean;
+  speedRatio: number;
+  _runtimeAnimations: { currentFrame: number; _currentFrame: number; animation: { framePerSecond: number; getKeys(): { frame: number }[] } }[];
+  _frameToSyncFromJump: number | null;
+  _manualJumpDelay: number | null;
+  _goToFrame: number | null;
+}
+
+/**
+ * A clip goes on from `frame` at its next step (`goToFrame`), its joints left alone until then. Babylon's jump works out
+ * and writes every joint's value at once, past the animation gate and the clip's weight and mask, and does it again at
+ * every change of speed until the clip's next step; the joints a mask keeps out of a clip (a walk's upper body while
+ * another clip holds it) never take that step, so theirs were worked out at each change of a runner's speed. In a
+ * Chaos fight of 64 that was half a millisecond of each picture (docs/perf/2026-12-28-clip-jumps).
+ */
+function jumpTo(g: AnimationGroup, frame: number): void {
+  for (const a of g.animatables as unknown as Jumper[]) a.quietJump = true;
+  g.goToFrame(frame);
+}
+
 export function patchAnimatables(): void {
   if (gatePatched) return;
   gatePatched = true;
@@ -514,6 +537,21 @@ export function patchAnimatables(): void {
   proto._animate = function (this: typeof proto, delay: number): boolean {
     if (this.target?._animGate?.skip) return true;
     return animate.call(this, delay);
+  };
+  // A quiet jump (jumpTo): Babylon's own keeps the books (where the clip goes on from at its next step) and then works
+  // out every joint's value at that frame and writes it, though the step that follows writes them all afresh.
+  const jumping = Animatable.prototype as unknown as Jumper;
+  const jump = jumping.goToFrame;
+  jumping.goToFrame = function (this: Jumper, frame: number, useWeight?: boolean): void {
+    const all = this._runtimeAnimations;
+    if (!this.quietJump || !all[0]) return jump.call(this, frame, useWeight);
+    this._frameToSyncFromJump ??= all[0].currentFrame;
+    this._manualJumpDelay = this.speedRatio === 0 ? 0 : -(((frame - this._frameToSyncFromJump) / all[0].animation.framePerSecond) * 1000) / this.speedRatio;
+    for (const r of all) {
+      const keys = r.animation.getKeys();
+      r._currentFrame = Math.max(keys[0]!.frame, Math.min(keys[keys.length - 1]!.frame, frame));
+    }
+    this._goToFrame = frame;
   };
   // Weighted clips on a joint are blended in the order they started, pairwise from the first two: its first step is a
   // slerp by w2 / (w1 + w2). Babylon leaves a clip at weight 0 out from its second frame at 0 ("actively paused"), but
@@ -1329,7 +1367,7 @@ export class CharacterAnimator {
       if (g.mask !== mask) g.mask = mask;
       g.weight = w;
       // (Where the height has it, not where time would: held still between.)
-      if (c === next.clip) g.goToFrame(g.from + next.at * (g.to - g.from));
+      if (c === next.clip) jumpTo(g, g.from + next.at * (g.to - g.from));
     }
     if (!next.clip && this.climbW <= 0) this.endClimb();
     return !!next.clip;
@@ -1516,7 +1554,7 @@ export class CharacterAnimator {
         if (!this.unfade(g)) g.start(true);
         // In step with the loop already playing, or from a left footfall.
         const phase = lead ? matchPhase(lead.clip, lead.phase, c) : GAIT[c].footDown;
-        g.goToFrame(g.from + phase * (g.to - g.from));
+        jumpTo(g, g.from + phase * (g.to - g.from));
       }
       g.weight = w;
     }
@@ -1641,7 +1679,7 @@ export class CharacterAnimator {
       if (!this.live(l.g)) {
         if (!this.unfade(l.g)) l.g.start(true);
         const phase = lead ? matchClipPhase(lead.loop, lead.phase, l.loop) : l.loop.footDown;
-        l.g.goToFrame(l.g.from + phase * (l.g.to - l.g.from));
+        jumpTo(l.g, l.g.from + phase * (l.g.to - l.g.from));
       }
       l.g.weight = l.w;
       const ratio = Math.max(0.05, rate * l.loop.seconds);
@@ -1658,7 +1696,7 @@ export class CharacterAnimator {
         if (!this.live(g)) {
           g.mask = null;
           if (!this.unfade(g)) g.start(true);
-          g.goToFrame(g.from + cs.back.loop.footDown * (g.to - g.from));
+          jumpTo(g, g.from + cs.back.loop.footDown * (g.to - g.from));
         }
         g.weight = w;
         const warp = strideWarp(speed, cs.back.loop.speed, scale);
@@ -2022,37 +2060,15 @@ export class CharacterAnimator {
   }
 
   /**
-   * A kept overlay back to its first frame (`goToFrame`). Babylon's jump writes every joint's value at once, past the
-   * animation gate: between evaluations (animation LOD) a far bot's shot left its arms in the shot clip's own first
-   * frame (no aim, arm IK or grip), and whatever read the bones before its next evaluation read that: its skin taken
-   * from them as it came into view or back into a smoothed band (blendSkin), the hands drawn 15-35 cm off the gun for
-   * the frames to its next evaluation (characters3's far bots, docs/FLAKES.md). The joints get their values back
-   * whatever the gate is now: a shot comes between frames, and whether the next frame evaluates isn't known yet (one
-   * after an evaluated frame, the gate still open, was the next one skipped). The clip starts from its first frame all
-   * the same at the next evaluation, which writes every joint it drives (the overlay's weight over 1: no original
-   * value comes into the blend).
+   * A kept overlay back to its first frame, its joints left as they are until the next evaluation (jumpTo): Babylon's own
+   * jump left a far bot's arms in the shot clip's first frame (no aim, arm IK or grip) between evaluations (animation
+   * LOD), and whatever read the bones before the next one read that: its skin taken from them as it came into view or
+   * back into a smoothed band (blendSkin), the hands drawn 15-35 cm off the gun for the frames to its next evaluation
+   * (characters3's far bots, docs/FLAKES.md).
    */
   private restartKept(g: AnimationGroup): void {
-    const held = this.heldAtJump;
-    const ts = g.targetedAnimations;
-    for (let i = 0; i < ts.length; i++) {
-      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
-      const h = held[i];
-      if (v instanceof Quaternion) held[i] = (h instanceof Quaternion ? h : new Quaternion()).copyFrom(v);
-      else if (v instanceof Vector3) held[i] = (h instanceof Vector3 ? h : new Vector3()).copyFrom(v);
-      else held[i] = null;
-    }
-    g.goToFrame(g.from);
-    for (let i = 0; i < ts.length; i++) {
-      const v = (ts[i]!.target as Record<string, unknown> | null)?.[ts[i]!.animation.targetProperty];
-      const was = held[i];
-      if (was instanceof Quaternion && v instanceof Quaternion) v.copyFrom(was);
-      else if (was instanceof Vector3 && v instanceof Vector3) v.copyFrom(was);
-    }
+    jumpTo(g, g.from);
   }
-
-  /** The joints' values kept across restartKept's jump (one per targeted animation, reused). */
-  private readonly heldAtJump: (Quaternion | Vector3 | null)[] = [];
 
   /** The overlay is done: a kept clip pauses at weight 0 (ready for the next shot), others stop. */
   private endOverlay(): void {
