@@ -13,7 +13,7 @@ Most of it exists already, so the plan is smaller than the old notes.
 |---|---|---|
 | Linked copies | A copy can store its own style, Materials, paint, left-out parts and options, and the game reads them; Make unique (landing 2, built); Repeat (landing 5, built) | A wall or opening of its own, the buttons for a building |
 | Prop groups | Group, name, move, turn, copy, ungroup; a library with pictures, export and import | Placing one off the 8 m grid with its back to a wall; cards among the props |
-| Room fit-outs | Dress room: 25 room types, with doors, windows and lanes kept clear | Rooms other than tile rooms, exact places, walls, remembering what a room was furnished as |
+| Room fit-outs | Dress room: 25 room types, with doors, windows and lanes kept clear, in any room since landing 7 (3.3) | Exact places, walls, remembering what a room was furnished as |
 
 - **Ten landings, three map format numbers** (section 5). Prop groups need no number.
 - **Nothing new at run time:** the same blocks, doors, lights and props as today. The one new rule is a block that is only
@@ -320,7 +320,7 @@ Step lists have it as `propgroup`, `group` and `ungroup` (docs/MAPMAKER_BUILD_TO
 | Today: Dress room | Where |
 |---|---|
 | It furnishes a room as one of 25 types, in one undo step, and keeps doors, windows, spawns, pickups and a lane clear | map/dressing.ts:33, 725, client/inspector.ts:443, 496 |
-| It reads the map's own tile rooms only, not a building's or a kit piece's | map/dressing.ts:1049, 1069 |
+| It read the map's own tile rooms only, not a building's or a kit piece's, until landing 7 (3.3) | map/dressing.ts:1049, 1069 |
 | Its arrangements are code, with no exact places. Props only: no walls, no doors | map/dressing.ts:151, 194, 376 |
 | What a room was dressed as is forgotten on reload, and its props are no group | client/inspector.ts:435, 512 |
 | It wants a 2 m lane. A cadet room has 1.93 m between bunk and desks | map/dressing.ts:553 |
@@ -394,6 +394,33 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
   such boxes already (map/geometry.ts:854).
 - **Older maps:** nothing to convert. **Older client:** refuses, as for v80; it would drop all this on saving.
 
+### 3.3 As built (landing 7, 28 Dec 2026)
+
+Code: map/roomRead.ts (a room read from what is built round it), editor/dressRooms.ts (the commands), client dressTool.ts (the card and
+the tool). Pictures: docs/verify/2026-12-28-dress-any-room.
+
+**Which rooms.** Dress → Props → **Dress a room…** (also on a building's card, and in More). A click picks the room there; a drag
+draws a rectangle on any floor, and it says while you draw whether it is one.
+- **A tile room** is dressed as before, prop for prop (dressingKept.test.ts holds all 25 room types in four rooms).
+- **A building's room** is the bay clicked and every bay with no wall between, on that storey. The same card is in Tile View for the
+  bay picked there.
+- **A drawn rectangle:** half a hall, or a kit piece's own room. Within a metre of a wall it goes out to the wall's face, or in to it; a
+  side in the open stays as drawn and is no way in to keep clear. 2 m each way at least, 32 at most.
+- **Refused, and it says why:** a wall runs through it (one of windows too), a stair stands in it, part of it has no floor (a stairwell,
+  the edge of the storey), too small, too large. A kit piece's rooms stand off the 4 m lines, so a click there asks for a rectangle.
+
+**What it reads.** Walls, doorways and windows as they stand: a turned, mirrored or linked copy with a window of its own reads as itself.
+A wall is what is upright at eye height; a sill or a rail with a drop behind it is kept clear like a window, an opening one can walk on
+through like a door. A cupboard, a counter or a pillar is furnished round. What already stands there is kept clear of.
+
+**What it puts down** are ordinary props on the map, in that copy's room alone, one undo step. Dress again or Re-roll takes the last ones
+away first, Clear and a right-click all of them; what you put there yourself stays. Inside the Structure Designer they belong to the
+structure, as any prop there. The map file remembers nothing of it (that is landing 8), so the card forgets the choice on reload.
+
+**Differs from the plan above:** a kit piece's own furniture isn't ticked off first; what it furnishes stays clear of it.
+
+Step lists have it as `dressroom` (docs/MAPMAKER_BUILD_TOOL.md 10).
+
 ## 4. What play sees, and what an edit costs
 
 | | Linked copies | Prop groups | Room fit-outs |
@@ -434,7 +461,7 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 | 4 | Only this copy: the panel (built, 27 Dec 2026: section 1.6) | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
 | 5 | Repeat (built, 27 Dec 2026: section 1.4) | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: repeatRows (new), wallCardPanel, inspector | editorwalls |
 | 6 | Prop groups (built, 27 Dec 2026: section 2.3) | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
-| 7 | Dress room in any room | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing; editor: mapActions; client: inspector, bayInspector | editorux |
+| 7 | Dress room in any room (built, 28 Dec 2026: section 3.3) | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing, roomRead (new); editor: dressRooms (new), mapActions; client: dressTool (new), inspector, bayInspector | editordress |
 | 8 | Groups in groups, and what furnished a room (**v81**) | S–M | mapmakerEditing: Ungroup opens one level; a moved room's `from` moves with it | map: schema, mapKeys, migrate, validate; editor: groups, clipboard; client: groupPanel, outlinerPanel | editorground |
 | 9 | Fit-outs: cadet room, washroom | L | fitOuts (new): in the Dorm Bay's own room, everything within 5 cm of its place today | map: dressing; editor: fitOuts (new), mapActions; content; client: inspector, setPieceTools | editorux |
 | 10 | Fit-outs with walls: hall bay, office (**v82**) | M | fitOuts: an office bay counts 20 solid blocks, and its rails are in no collision | map: schema, mapKeys, migrate, geometry, validate; editor: fitOuts, budgetCounters; content; client: inspector, entityInspector | editorux |
@@ -488,6 +515,8 @@ still comes first, and no format number is reserved. Still open there: the order
 - A group's ghost. **Measured** (27 Dec 2026, St. Jasper's, page on Low, median of 90 moves): 4.6 ms a move with four things in hand,
   4.5 with two; a single prop 4.1 (9.1 before landing 6, which works a place out once a move, not twice), and 5.4 with "Stand
   against walls". The aim was 16.
+- A room read. **Measured** (28 Dec 2026, St. Jasper's, 17,411 boxes): a rectangle told from no room in 2 to 9 ms, so it is told while one
+  draws; a building's room found by a click 9 to 40 ms.
 - One room fitted, and Fit all again on 148 rooms.
 - Whether Dress room's 0.2 m grid takes today's cadet rooms with a 1.9 m lane: on paper there is 1.93 m.
 - Bots' routes through a hall bay made by a fit-out, against the kit's Dorm Bay.

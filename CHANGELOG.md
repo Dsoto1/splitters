@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Dress a room furnishes any room now, not tile rooms alone. Click a building's room, or drag a rectangle on any floor (half a hall, a room of a kit piece), then pick one of the 25 kinds of room. Drawn over a wall or a stairwell it says why not.
 - MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
 - MapMaker: a click picks the things in a room under a roof. The roof, cut away on the level you edit, still took the click, and the whole building was picked.
 - MapMaker: a map holds 256 groups, and MapMaker says so when it is full. One more could be made before, and the saved map didn't open again.
