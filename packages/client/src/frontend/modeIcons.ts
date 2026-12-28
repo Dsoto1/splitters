@@ -19,6 +19,8 @@ const PATHS: Record<GameMode, string> = {
   'core.koth': 'M4 17l-1-10 5 4 4-6 4 6 5-4-1 10Z M4 20h16',
   // Crosshair.
   'core.elim': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z M12 2v5 M12 17v5 M2 12h5 M17 12h5 M12 11.5v1',
+  // (Elimination's, until it has one of its own.)
+  'core.lastman': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z M12 2v5 M12 17v5 M2 12h5 M17 12h5 M12 11.5v1',
   // Bomb with a fuse.
   'core.bomb': 'M10.5 8a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z M14.5 9.5l2-2 M16 6c1-2 3-2 4-1 M8 13a3 3 0 0 1 2.5-2',
   // A person inside a guarded ring.
@@ -62,6 +64,7 @@ export const MODE_SHORT: Record<GameMode, string> = {
   'core.forts': 'Forts',
   'core.koth': 'King',
   'core.elim': 'Elim',
+  'core.lastman': 'Last',
   'core.bomb': 'Bomb',
   'core.hostage': 'Hostage',
   'core.breakthrough': 'Break',
