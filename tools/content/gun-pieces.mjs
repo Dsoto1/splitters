@@ -19,6 +19,11 @@ for (const part of ['stocks', 'charms']) {
 }
 for (const [id, s] of Object.entries(data.stocks)) if (s.only && s.only !== 'lightstock' && s.only !== 'heavystock') problems.push(`stocks ${id}: \`only\` is lightstock or heavystock`);
 for (const [id, m] of Object.entries(data.finishes)) if (!(m > 0 && m < 1)) problems.push(`finishes ${id}: its brightness is between 0 and 1`);
+for (const [id, list] of Object.entries(data.glass)) {
+  if (!data.finishes[id]) problems.push(`glass ${id}: takes no finish`);
+  if (!(Array.isArray(list) && list.length >= 1 && list.length <= 2)) problems.push(`glass ${id}: one or two pieces`);
+  else for (const g of list) if (!(g.at?.length === 3 && g.at.every(num) && g.half?.length === 3 && g.half.every((v) => num(v) && v > 0))) problems.push(`glass ${id}: needs \`at\` and \`half\` (three numbers each)`);
+}
 if (problems.length) {
   console.error(problems.map((p) => `content/gun-pieces.json: ${p}`).join('\n'));
   process.exit(1);
@@ -48,6 +53,16 @@ ${table(data.charms)}
 /** The guns that take a finish, each with its own picture's middling brightness. */
 export const FINISH_GUNS: Readonly<Record<string, number>> = {
 ${table(data.finishes)}
+};
+/** A lens or sight window modelled on a gun, which a finish leaves alone (the gun's model space, m): its middle and half its size each way. */
+export interface GunGlass {
+  at: readonly number[];
+  half: readonly number[];
+  /** A tube's lens (absent: a window with corners). */
+  round?: boolean;
+}
+export const GUN_GLASS: Readonly<Record<string, readonly GunGlass[]>> = {
+${table(data.glass)}
 };
 `;
 if (process.argv[2] === '--check') {

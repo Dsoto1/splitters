@@ -19,7 +19,7 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import type { WeaponDefinition } from '@tiletrigger/shared';
 import { OPTIC_KINDS, WEAPON_OPTICS } from '@tiletrigger/shared/optics';
 import { gunPiecesOn } from '@tiletrigger/shared/gunPieces';
-import { CHARM_SEATS, FINISH_GUNS, STOCK_SEATS } from '@tiletrigger/shared/gunPieceSeats';
+import { CHARM_SEATS, FINISH_GUNS, GUN_GLASS, STOCK_SEATS, type GunGlass } from '@tiletrigger/shared/gunPieceSeats';
 import { gunItemsOn } from '../opticPrefs.ts';
 import { opticFor, picksFor } from './optics.ts';
 import { lodWithHysteresis } from './propLod.ts';
@@ -297,8 +297,10 @@ class FinishPlugin extends MaterialPluginBase {
   scale = 1;
   middle = 0.2;
   tex: BaseTexture | null = null;
+  /** The gun's own lenses and sight windows (in the mesh's own space), which stay as they are. */
+  glass: readonly GunGlass[] = [];
   constructor(material: PBRMaterial) {
-    super(material, 'GunFinish', 220, { GUNFINISH: false, GUNFINISH_PATTERN: false });
+    super(material, 'GunFinish', 220, { GUNFINISH: false, GUNFINISH_PATTERN: false, GUNFINISH_GLASS: false });
     this._enable(true);
   }
   override getClassName(): string {
@@ -307,17 +309,26 @@ class FinishPlugin extends MaterialPluginBase {
   override prepareDefines(defines: MaterialDefines): void {
     defines['GUNFINISH'] = true;
     defines['GUNFINISH_PATTERN'] = this.amount > 0;
+    defines['GUNFINISH_GLASS'] = this.glass.length > 0;
   }
   override getSamplers(samplers: string[]): void {
     samplers.push('camoPattern');
   }
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
-    return { ubo: [{ name: 'camoA', size: 4, type: 'vec4' }, { name: 'camoB', size: 4, type: 'vec4' }, { name: 'camoK', size: 4, type: 'vec4' }], fragment: 'uniform vec4 camoA;\nuniform vec4 camoB;\nuniform vec4 camoK;\n' };
+    const names = ['camoA', 'camoB', 'camoK', 'camoAt0', 'camoHalf0', 'camoAt1', 'camoHalf1'];
+    return { ubo: names.map((name) => ({ name, size: 4, type: 'vec4' })), fragment: names.map((n) => `uniform vec4 ${n};\n`).join('') };
   }
   override bindForSubMesh(ubo: UniformBuffer): void {
     ubo.updateFloat4('camoA', this.a.r, this.a.g, this.a.b, this.amount);
     ubo.updateFloat4('camoB', this.b.r, this.b.g, this.b.b, this.middle);
     ubo.updateFloat4('camoK', this.scale / 0.22, 0, 0, 0);
+    for (let i = 0; i < 2; i++) {
+      const g = this.glass[i];
+      // (None: a place no gun reaches.)
+      if (g) ubo.updateFloat4(`camoAt${i}`, g.at[0]!, g.at[1]!, g.at[2]!, g.round ? 1 : 0);
+      else ubo.updateFloat4(`camoAt${i}`, 1000, 0, 0, 0);
+      ubo.updateFloat4(`camoHalf${i}`, g?.half[0] ?? 1, g?.half[1] ?? 1, g?.half[2] ?? 1, 0);
+    }
     if (this.tex) ubo.setTexture('camoPattern', this.tex);
   }
   override isCompatible(language: ShaderLanguage): boolean {
@@ -340,13 +351,36 @@ class FinishPlugin extends MaterialPluginBase {
         : { CUSTOM_VERTEX_DEFINITIONS: 'varying vec3 vCamoP;\nvarying vec3 vCamoN;\n', CUSTOM_VERTEX_MAIN_END: 'vCamoP = position;\nvCamoN = normal;\n' };
     }
     return wgsl
-      ? { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vCamoP: vec3f;\nvarying vCamoN: vec3f;\nvar camoPatternSampler: sampler;\nvar camoPattern: texture_2d<f32>;\n', CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(true), CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: PAINT }
-      : { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vec3 vCamoP;\nvarying vec3 vCamoN;\nuniform sampler2D camoPattern;\n', CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(false), CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: PAINT };
+      ? { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vCamoP: vec3f;\nvarying vCamoN: vec3f;\nvar camoPatternSampler: sampler;\nvar camoPattern: texture_2d<f32>;\n' + glassCode(true), CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(true), CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: paintCode(true) }
+      : { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vec3 vCamoP;\nvarying vec3 vCamoN;\nuniform sampler2D camoPattern;\n' + glassCode(false), CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(false), CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: paintCode(false) };
   }
 }
 
 /** Paint is not metal: a gun whose own surface is bare metal would swallow the colour (the same code in both languages). */
-const PAINT = 'metallicRoughness.r = metallicRoughness.r * 0.15; metallicRoughness.g = max(metallicRoughness.g, 0.5);\n';
+function paintCode(wgsl: boolean): string {
+  const paint = `${wgsl ? 'vec2f' : 'vec2'}(metallicRoughness.r * 0.15, max(metallicRoughness.g, 0.5))`;
+  const mr = (keep: string) => (wgsl ? `metallicRoughness = vec2f(mix(${paint}, metallicRoughness.rg, ${keep}));` : `metallicRoughness.rg = mix(${paint}, metallicRoughness.rg, ${keep});`);
+  return `
+#ifdef GUNFINISH_GLASS
+${mr('camoGlass()')}
+#else
+${mr('0.0')}
+#endif
+`;
+}
+
+/** `camoGlass()`: 1 on the gun's own glass (GUN_GLASS), 0 on the rest of it. */
+function glassCode(wgsl: boolean): string {
+  const [f, v2, v3, u] = wgsl ? ['f32', 'vec2f', 'vec3f', 'uniforms.'] : ['float', 'vec2', 'vec3', ''];
+  const fn = (name: string, args: [string, string][], ret: string, body: string) =>
+    wgsl ? `fn ${name}(${args.map(([n, t]) => `${n}: ${t}`).join(', ')}) -> ${ret} { ${body} }\n` : `${ret} ${name}(${args.map(([n, t]) => `${t} ${n}`).join(', ')}) { ${body} }\n`;
+  const let_ = (name: string, type: string, value: string) => (wgsl ? `let ${name}: ${type} = ${value};` : `${type} ${name} = ${value};`);
+  const v4 = wgsl ? 'vec4f' : 'vec4';
+  const at = `${wgsl ? 'fragmentInputs.' : ''}vCamoP`;
+  return `#ifdef GUNFINISH_GLASS
+${fn('camoGlassAt', [['p', v3], ['at', v4], ['half_', v4]], f, `${let_('q', v3, `abs(p - at.xyz) / half_.xyz`)} ${let_('r', v2, 'q.xy * q.xy')} ${let_('d', f, 'max(mix(max(q.x, q.y), sqrt(r.x + r.y), at.w), q.z)')} return 1.0 - smoothstep(0.93, 1.0, d);`)}${fn('camoGlass', [], f, `return max(camoGlassAt(${at}, ${u}camoAt0, ${u}camoHalf0), camoGlassAt(${at}, ${u}camoAt1, ${u}camoHalf1));`)}#endif
+`;
+}
 
 /** The recolouring, in either shader language: the pattern along the gun's three axes, the tint, the gun's own light and dark. */
 function camoCode(wgsl: boolean): string {
@@ -365,7 +399,11 @@ function camoCode(wgsl: boolean): string {
   ct = mix(${A}.rgb, ${B}.rgb, ${tex('(cp.zy * ca.x + cp.xz * ca.y + cp.xy * ca.z)')} * ${A}.a);
 #endif
   ${let_('cl', 'f', `dot(surfaceAlbedo, ${v3}(0.2126, 0.7152, 0.0722))`)}
-  surfaceAlbedo = ct * clamp(sqrt(cl / ${B}.a), 0.2, 1.05);
+  ${let_('cc', 'v', `ct * clamp(sqrt(cl / ${B}.a), 0.2, 1.05)`)}
+#ifdef GUNFINISH_GLASS
+  cc = mix(cc, surfaceAlbedo, camoGlass());
+#endif
+  surfaceAlbedo = cc;
 }
 `;
 }
@@ -414,6 +452,7 @@ function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMe
       p.scale = size;
       // (Each gun's own middling brightness, so a near-black one takes a light finish as well as a tan one.)
       p.middle = FINISH_GUNS[weapon]!;
+      p.glass = glassOn(m, gun, GUN_GLASS[weapon] ?? []);
       p.tex = patternOf(scene);
       made.set(key, (f = { mat, ready: false }));
       // It goes with the gun's own material (a model let go, its pictures with it).
@@ -443,4 +482,13 @@ function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMe
 function modelScale(m: AbstractMesh, gun: TransformNode): number {
   gun.computeWorldMatrix(true);
   return m.absoluteScaling.y / (gun.absoluteScaling.y || 1);
+}
+
+/** `glass` (the gun's model space) in `m`'s own, which the loader mirrors and scales. */
+function glassOn(m: AbstractMesh, gun: TransformNode, glass: readonly GunGlass[]): GunGlass[] {
+  const to = gun.getWorldMatrix().multiply(Matrix.Invert(m.getWorldMatrix()));
+  return glass.map((g) => {
+    const half = Vector3.TransformNormal(new Vector3(g.half[0], g.half[1], g.half[2]), to);
+    return { ...g, at: Vector3.TransformCoordinates(new Vector3(g.at[0], g.at[1], g.at[2]), to).asArray(), half: half.asArray().map(Math.abs) };
+  });
 }

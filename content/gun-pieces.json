@@ -1,5 +1,5 @@
 {
-  "$comment": "Where the gun pieces of our own (tools/content/attachments-own.mjs) sit on the guns that take them, in each gun's model space (metres, +Z the barrel); tools/content/gun-pieces.mjs writes the table the game reads. `stocks`: `at` the middle of the receiver's rear end or stock tube, `cut` the plane behind which the gun's own stock is taken off (none: it has none of its own; `lean`: the plane tipped back below the seat, along a raked grip), `plate` what closes the opening it leaves, `only` the one stock the gun takes (on the machine pistol the heavy one's cheek piece hides what is aimed at). `charms`: the point on the gun's left side the stud goes into. `finishes`: the guns that take one, each with its picture's middling brightness. The compact scope stands on the mount content/optics.json has for the 2x optic.",
+  "$comment": "Where the gun pieces of our own (tools/content/attachments-own.mjs) sit on the guns that take them, in each gun's model space (metres, +Z the barrel); tools/content/gun-pieces.mjs writes the table the game reads. `stocks`: `at` the middle of the receiver's rear end or stock tube, `cut` the plane behind which the gun's own stock is taken off (none: it has none of its own; `lean`: the plane tipped back below the seat, along a raked grip), `plate` what closes the opening it leaves, `only` the one stock the gun takes (on the machine pistol the heavy one's cheek piece hides what is aimed at). `charms`: the point on the gun's left side the stud goes into. `finishes`: the guns that take one, each with its picture's middling brightness. `glass`: the lenses and sight windows modelled on those guns, which a finish leaves alone: `at` the middle, `half` half its size each way, `round` a tube's (else a window's). The compact scope stands on the mount content/optics.json has for the 2x optic.",
   "stocks": {
     "core.smg": {"at": [0, 0.068, -0.178], "scale": 0.85},
     "core.machine_pistol": {"at": [0, 0.072, -0.152], "scale": 0.65, "only": "lightstock"},
@@ -74,5 +74,12 @@
     "core.volley_carbine": 0.056,
     "core.obsidian_rifle": 0.05,
     "core.frost_bore": 0.124
+  },
+  "glass": {
+    "core.blaster_x42": [{"at": [0.0018, 0.1469, -0.183], "half": [0.0235, 0.0235, 0.006], "round": true}, {"at": [-0.0009, 0.1485, 0.004], "half": [0.0205, 0.0205, 0.006], "round": true}],
+    "core.laser_cutter": [{"at": [-0.0005, 0.1205, 0.017], "half": [0.02, 0.0175, 0.034]}],
+    "core.desert_carbine": [{"at": [-0.0025, 0.1225, -0.0965], "half": [0.0165, 0.0155, 0.006]}],
+    "core.twin_rifle": [{"at": [-0.0003, 0.1245, -0.0993], "half": [0.0112, 0.0112, 0.006], "round": true}, {"at": [-0.0003, 0.1235, 0.0286], "half": [0.0165, 0.0165, 0.006], "round": true}],
+    "core.nova6": [{"at": [0, 0.1496, -0.1163], "half": [0.0115, 0.0115, 0.006], "round": true}, {"at": [0, 0.1491, 0.0833], "half": [0.0215, 0.0215, 0.006], "round": true}]
   }
 }
