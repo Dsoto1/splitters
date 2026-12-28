@@ -30,8 +30,7 @@ Milliseconds a picture, both off → both on, turns of 5 s in one page load, run
 (Home with F3 up: 0.37 → 0.24, but only one clean turn without the cure: two were jammed, one recorded no pictures.)
 
 **What stays:** a new line in the kill feed, and a power-up's or jammer's seconds, still put nodes in; those are the 5 to
-8 %. **Not shown:** the owner's steady 1.6 to 2.0. Here it is every fourth or fifth picture that is slow, not nearly
-every one; their next recording has to say how much of it is gone.
+8 %. **The owner's steady 1.6 to 2.0:** see the last paragraph of this part.
 
 **The same HUD:** 40 points on the same pixel with one view, two views, the window and the canvas alone made narrower
 mid-match; the marker's picture is the same byte for byte. 827 neighbouring tests pass; `hudAsks.test.ts` fails twice
@@ -43,6 +42,14 @@ without the cure.
 minimap is drawn, so the page restyles it at the picture's end, outside the HUD's piece. No other element of the HUD is written
 in every picture here either (counted), so the owner's nearly-every-picture is still open. What is left is the sign's own text on
 a Mac (setting the font, or finding ⌂ in another font); a trace with style events inside that piece decides it.
+
+**The owner's steady 1.7 ms: most likely this same cause (the lead's arithmetic, counted 23:10 UTC).** The dear pictures go by how often a
+distance changes, not by the picture. The page held at 34 pictures a second, both savings off, distances counted as for somebody who runs
+straight at 7 m/s: a new distance in 40 % of the pictures (15 a second), 45 % dear, HUD 1.19 ms. With the cure: a new distance in 51 %, 6 %
+dear, 0.47 ms. In all eleven turns without the cure that had two markers, the dear share was the share with a new distance or up to 10 points more.
+The owner's block (196 of 326 pictures, 60 %, some 20 a second at 34) needs about 20 changes a second. The most I saw was 19.5, two markers
+together. So it fits, but it is not shown on their Mac: the next recording, with the cure in, should have few dear pictures left. If
+not, look further. (The running was put into the distance's own sum; the player on the page kept meeting walls.)
 
 ## The count of "game" (21:50 UTC)
 
