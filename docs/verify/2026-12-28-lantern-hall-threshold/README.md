@@ -18,3 +18,23 @@ The map's file doesn't change and has no more blocks. A test walks the doorway f
 In both, the new floor touches its neighbours and overlaps none, so no two faces lie in one plane.
 
 Looked at: these pictures, no match, no phone.
+
+## After the merge with main (1df666afe): grass again, from the new lawn rule
+
+Main has a new rule for the lawn at floors since map format 80 (LAWN-EDGES, `settle.ts`, `meetFloors`). With it grass shows in four places indoors, on main as well:
+
+| Where | Floor under grass, at most |
+|---|---|
+| Lantern Hall's library, the rounded corner to the west (-51.5, -41.5) | 1.1 m², 2.5 cm over the wood |
+| The doorway to the annex, right jamb (-43, -35.6) | 0.8 m² without the tile's new floor; with it a sliver on the sill and on the lowest slab |
+| A hall's corner by a planted bed (-43.5, -68.6) | 0.2 m² |
+| The gym's court at the wall (108.4, 10.9) | 0.1 m² |
+
+![Lantern Hall on the merged state: the corner and the annex's doorway](new-lawn-rule.jpg)
+
+**Cause:** a planted bed is a floor too for that rule. It lifts the ground's point under the bed to just under the bed's top, so that the lawn meets the bed's edge, and doesn't look at the lower floor of the house half a metre on.
+The point inside the house lies 5 cm under its floor where a seam between two floors runs over it. Between the two the lawn passes over the wood. At the annex the steps' upper slab does what the bed does.
+
+`lawn-over-floor-case.mts <tree>` is the small case: a house floor in two parts, a bed before it, the lawn before the bed 20 cm higher. New rule: 2.6 cm of lawn over the floor. Old rule: 1.7 cm under it.
+
+**A cure (not made; the file is the game's):** a point is lifted only so far that the ground stays 2 cm under every lower floor that begins within the ground's next squares, not only under the floors right over the point.
