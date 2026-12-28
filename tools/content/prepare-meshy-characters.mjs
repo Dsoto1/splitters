@@ -476,7 +476,8 @@ function pose(skel, verts, ual, c) {
       posed[i] = rest[i];
     }
     // (A heeled shoe keeps the download's foot pitch: pointed the rig's flat way, its heel block came under the ankle.)
-    const rule = (c.feet && !c.heels ? [...REPOSE, ...REPOSE_FEET] : REPOSE).find((r) => r[0] === names[i]);
+    // (A download without toe joints, Annie Oakley's: nothing to point the foot by; it is levelled on its sole below.)
+    const rule = (c.feet && !c.heels ? [...REPOSE, ...REPOSE_FEET] : REPOSE).find((r) => r[0] === names[i] && index.has(r[1]));
     if (rule) {
       const child = index.get(rule[1]);
       const now = norm(qrot(rot[i], sub(rest[child], rest[i])));
@@ -516,13 +517,22 @@ function pose(skel, verts, ual, c) {
       for (let k = 1; k < 4; k++) if (W[v * 4 + k] > W[v * 4 + best]) best = k;
       return J[v * 4 + best];
     };
+    /** The middle of the skin a foot joint holds (null for too little of it). */
+    const footMiddle = (f) => {
+      let [m, k] = [[0, 0, 0], 0];
+      for (let v = 0; v < count; v++) if (major(v) === f) [m, k] = [add(m, placed(v)), k + 1];
+      return k < 20 ? null : scale(m, 1 / k);
+    };
     // Turning moves which points are lowest, so measure again after each turn (three passes settle it).
     for (let pass = 0; pass < 3; pass++) {
       let turned = false;
       for (const S of ['Left', 'Right']) {
         const [f, t] = [index.get(`${S}Foot`), index.get(`${S}ToeBase`)];
-        if (f === undefined || t === undefined) continue;
-        const ahead = norm([posed[t][0] - posed[f][0], 0, posed[t][2] - posed[f][2]]);
+        if (f === undefined) continue;
+        // (No toe joint in the download, Annie Oakley's: ahead is where most of the foot lies from its ankle.)
+        const front = t === undefined ? footMiddle(f) : posed[t];
+        if (!front) continue;
+        const ahead = norm([front[0] - posed[f][0], 0, front[2] - posed[f][2]]);
         const side = norm(cross([0, 1, 0], ahead));
         const pts = [];
         for (let v = 0; v < count; v++) {
@@ -1193,7 +1203,8 @@ async function build(c, src, out, { keep = () => true, ratio = FULL_RATIO, lod =
     const parent = j.getParentNode();
     const parentIsJoint = parent && ual.has(parent.getName());
     let t;
-    if (reverse.has(name)) t = src.posed.get(reverse.get(name));
+    // (A joint the download lacks, its toes: the rig's offset from its parent.)
+    if (src.posed.has(reverse.get(name))) t = src.posed.get(reverse.get(name));
     else if (parentIsJoint) t = add(place(parent), sub(ual.get(name).t, ual.get(parent.getName()).t));
     else t = ual.get(name).t;
     target.set(name, t);
