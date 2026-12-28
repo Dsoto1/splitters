@@ -9,6 +9,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { flameMaterial } from './propFlames.ts';
 import { pickPropLevel, propLodEdges, reachDistance } from './propLod.ts';
 import { bySquare, smallCasts } from './shadowCasters.ts';
 import { mergeItems, shownIndices } from './propMerge.ts';
@@ -497,10 +498,12 @@ export class PropBatches {
    * square's batch. Resolves false when the model can't be batched: the caller draws it as before. A `breakable` copy
    * draws only while `root` is enabled (tell `shown` when that changes). `copies`: the model's copies on the map; with
    * fewer than PROP_BATCH_MIN a copy is taken only to be merged (otherwise it resolves false: GPU instances draw it).
+   * `leave`: the parts with these materials stay out, for the caller to draw (a fire prop's own flame, which gives way
+   * to its effect copy by copy; the same for every copy of a model).
    */
-  add(path: string, root: TransformNode, small: boolean, tint: string | null, indoor = false, breakable = false, copies = Infinity): Promise<boolean> {
+  add(path: string, root: TransformNode, small: boolean, tint: string | null, indoor = false, breakable = false, copies = Infinity, leave: readonly string[] = []): Promise<boolean> {
     this.joining++;
-    const p = this.join(path, root, small, tint, indoor, breakable, copies).finally(() => {
+    const p = this.join(path, root, small, tint, indoor, breakable, copies, leave).finally(() => {
       // The last copy in: the merged squares are made at the next update.
       if (--this.joining === 0) this.lastX = Infinity;
     });
@@ -515,8 +518,8 @@ export class PropBatches {
     await Promise.allSettled(this.pending);
   }
 
-  private async join(path: string, root: TransformNode, small: boolean, tint: string | null, indoor: boolean, breakable: boolean, copies: number): Promise<boolean> {
-    const model = await this.model(path);
+  private async join(path: string, root: TransformNode, small: boolean, tint: string | null, indoor: boolean, breakable: boolean, copies: number, leave: readonly string[]): Promise<boolean> {
+    const model = await this.model(path, leave);
     if (!model || this.disposed || root.isDisposed()) return false;
     const merged = this.merge && (!breakable || this.mergeBreakable) && model.mergeable && mergesModel(model.vertices, copies);
     // Too few copies for a batch, and not merged: GPU instances draw it, as before.
@@ -548,10 +551,10 @@ export class PropBatches {
    * The model's levels for batching (null: not batchable). A file that didn't load rejects (the copy's caller is told,
    * and copies nothing else of it) and is forgotten, so a later copy asks again.
    */
-  private model(path: string): Promise<Model | null> {
+  private model(path: string, leave: readonly string[]): Promise<Model | null> {
     let p = this.models.get(path);
     if (!p) {
-      p = this.sources(path).then((src) => (src ? toModel(path, src) : null));
+      p = this.sources(path).then((src) => (src ? toModel(path, leave.length ? src.filter((m) => !flameMaterial(m.material?.name, leave)) : src) : null));
       const mine = p;
       p.catch(() => this.models.get(path) === mine && this.models.delete(path));
       this.models.set(path, p);
