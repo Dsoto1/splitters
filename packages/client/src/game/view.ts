@@ -5631,17 +5631,19 @@ export class GameView {
         // Dead without a ragdoll: the body falls from where it died instead of playing its death in mid-air.
         if (p.alive) a.fall = undefined;
         else a.fall ??= this.startFall(p.x, p.y, p.z);
-        a.root.position.set(p.x, a.fall ? a.fall.y : p.y, p.z);
+        let y = a.fall ? a.fall.y : p.y;
         if (a.emergeAt !== undefined) {
           const t = (now - a.emergeAt) / EMERGE_MS;
           if (t >= 1) a.emergeAt = undefined;
-          else a.root.position.y -= EMERGE_DEPTH * (1 - t) * (1 - t);
+          else y -= EMERGE_DEPTH * (1 - t) * (1 - t);
         }
+        // (Set only where it differs, here and below: whoever stands still between two poses isn't worked out anew, joint by joint.)
+        putAt(a.root.position, p.x, y, p.z);
         // A rider in a real seat is drawn turned no further from the seat's way than the waist turns, so the hips and
         // legs stay on the seat: one looking over its shoulder (a bench rider aiming out over the side, a pilot looking
         // back) had its legs swung off the cushion, back into the backrest, and read as standing (seatDrawnYaw).
         const sitAt = sitting.get(p.slot);
-        a.root.rotation.y = sitAt ? seatDrawnYaw(p.yaw, sitAt.yaw) : p.yaw;
+        putAt(a.root.rotation, a.root.rotation.x, sitAt ? seatDrawnYaw(p.yaw, sitAt.yaw) : p.yaw, a.root.rotation.z);
       }
       // Show hitboxes (dev and test setting): the shapes the host tests shots against, over the body.
       if (this.showHitboxes && p.alive && !a.ragdoll) {
