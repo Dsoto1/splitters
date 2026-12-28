@@ -178,8 +178,9 @@ export class Atmosphere {
         const frame = scene.getFrameId();
         if (frame === nearFrame) return;
         nearFrame = frame;
-        near.length = 0;
-        nearMoving.length = 0;
+        // (Written over from the front, not emptied first: emptied lists lose their store and grow a new one in every picture.)
+        let nearN = 0;
+        let movingN = 0;
         const c = this.camera.globalPosition;
         const many = this.cameras.length > 1;
         if (many) {
@@ -221,8 +222,8 @@ export class Atmosphere {
               if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) split.nearMoving.push(m);
             }
           }
-          for (const m of split.near) if (!m.isDisposed()) near.push(m);
-          for (const m of split.nearMoving) if (!m.isDisposed()) nearMoving.push(m);
+          for (const m of split.near) if (!m.isDisposed()) near[nearN++] = m;
+          for (const m of split.nearMoving) if (!m.isDisposed()) nearMoving[movingN++] = m;
           order = split.moving;
           to = split.moving.length;
         }
@@ -245,9 +246,11 @@ export class Atmosphere {
             }
           }
           if (off.size && underAny(m, off)) continue;
-          near.push(m);
-          if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) nearMoving.push(m);
+          near[nearN++] = m;
+          if (!(cache ? cache.isStatic(m) : isStaticCaster(m))) nearMoving[movingN++] = m;
         }
+        near.length = nearN;
+        nearMoving.length = movingN;
         // Some cast into the first view's map alone, or the further views' alone (a map's forest border).
         nearFurther = byView(near, further);
         byView(nearMoving, furtherMoving);

@@ -92,16 +92,18 @@ export function borderShadowSets(levels: readonly { crossed: boolean }[], small 
  * back in `further`, or as `all` itself when nothing is marked.
  */
 export function byView<T extends { metadata: unknown }>(all: T[], further: T[]): T[] {
-  further.length = 0;
+  // (Written over from the front: emptied first, `further` would grow a new store in every picture.)
   let marked = false;
   let n = 0;
+  let k = 0;
   for (const m of all) {
     const view = (m.metadata as { shadowView?: 'first' | 'further' } | null)?.shadowView;
     if (view) marked = true;
-    if (view !== 'first') further.push(m);
+    if (view !== 'first') further[k++] = m;
     if (view !== 'further') all[n++] = m;
   }
   all.length = n;
+  further.length = k;
   return marked ? further : all;
 }
 

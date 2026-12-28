@@ -262,6 +262,7 @@ import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { HIDING_WIDTH } from './behindWalls.ts';
 import { HiddenMeshes } from './hiddenMeshes.ts';
+import { sameFields } from './sameFields.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
@@ -498,6 +499,8 @@ interface Avatar {
    */
   retired?: boolean;
   specKey: string;
+  /** What `specKey` was written from (compared first: the key is a new text each time). */
+  spec: AvatarSpec;
   /**
    * Team-colour marker over a teammate's head (Team Deathmatch): its own disc, or in crowds a plain node where the
    * disc goes, drawn through its colour's thin instances (GameView.drawTags).
@@ -5410,7 +5413,7 @@ export class GameView {
       else if ((this.lyingDead.has(p.slot) || waitsForBody(p)) && !this.avatars.has(p.slot)) continue;
       let a = this.avatars.get(p.slot);
       const want = spec(p.slot);
-      const key = JSON.stringify(want);
+      const key = a && sameFields(a.spec, want) ? a.specKey : JSON.stringify(want);
       if (a && a.specKey !== key) {
         this.retireAvatar(a);
         a = undefined;
@@ -6382,7 +6385,7 @@ export class GameView {
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, spec, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     // (A file that didn't come: the body is made again a while later, as long as it is wanted. retryLoad.ts madeLater.)
     const wanted = () => !a.retired && !root.isDisposed();
     const { creature } = spec;
@@ -6900,10 +6903,11 @@ export class GameView {
 
   /** Breakable props follow the replicated state (already broken when you join). */
   applyPropStates(states: ReadonlyMap<number, readonly [number, number]>): void {
-    for (const [i, node] of this.props) {
+    // (`for (const [i, node] of …)` made an array for each of a map's 1,500 props in every picture.)
+    this.props.forEach((node, i) => {
       const s = states.get(i);
       if (s) this.setPropShown(node, s[0] > 0);
-    }
+    });
     this.breakWalls?.apply(states, this.physics);
   }
 
