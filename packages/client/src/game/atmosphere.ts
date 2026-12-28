@@ -22,7 +22,8 @@ import { underSmall } from './shadowFlags.ts';
 import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
 import { onMeshMade } from './newInScene.ts';
 import { perfOn } from './perfSwitches.ts';
-import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
+import { giveDepth, registerShading } from './halfShading.ts';
+import { shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { canCast, CasterKinds, keepStillCasterBounds } from './shadowBounds.ts';
 import { SHADOWS_END, SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
@@ -407,9 +408,10 @@ export class Atmosphere {
       }
       if (fx.ssao) {
         try {
-          registerCombineShader();
-          // Occlusion worked out at half size, denoised at full size: denoised at half size too it was grainy.
-          this.ssao = new SSAO2RenderingPipeline('atmosAO', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
+          // Occlusion worked out and denoised at half size, laid over by depth (halfShading.ts).
+          const blurRatio = registerShading(perfOn('aohalf') && !scene.getEngine().isWebGPU);
+          this.ssao = new SSAO2RenderingPipeline('atmosAO', scene, { ssaoRatio: 0.5, blurRatio }, [camera]);
+          if (blurRatio < 1) giveDepth(scene, this.ssao);
           // Corners and contact: a tighter radius and more strength than before the world grade (docs/LOOK.md).
           this.ssao.radius = 1.3;
           this.ssao.totalStrength = 1.15;
