@@ -118,4 +118,4 @@ openPicks(picks, { career })     // your list without what is still locked; the 
 - The numbers: forest 200 downs, bell 10 wins, lacquer 500 downs, tower 25 wins, snow 2,000 downs, lantern 100 wins, idol 300 matches.
 - The rifle downs need the weapon table loaded, as the Armory and a match have it. Without it the count is 0.
 - The items are not among the game's `UNLOCKS` yet, so no reward shows on the results page or in MapMaker's prize list before the switch.
-- Tests: `packages/shared/test/gunItems.test.ts`, 20: today's sights and attachments open with an empty career; each new item one below and at its goal.
+- Tests: `packages/shared/test/gunItems.test.ts`, 19: today's sights and attachments open with an empty career; each new item one below and at its goal.
