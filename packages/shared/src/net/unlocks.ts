@@ -358,6 +358,12 @@ export function setUnlockCampaign(data: UnlockCampaign): void {
   rebuild();
 }
 
+/** How many the career downed with the weapon class `cls` (weaponClass). 0 until the weapon table is in (setUnlockWeapons). */
+export function classDowns(cls: string, c: Pick<ChallengeCareer, 'weaponKills'>): number {
+  const kills = c.weaponKills ?? {};
+  return (weaponDefs ?? []).reduce((n, d) => n + (handWeapon(d) && weaponClass(d) === cls && Object.prototype.hasOwnProperty.call(kills, d.id) ? kills[d.id]! : 0), 0);
+}
+
 export const unlockByKey = (key: string): Unlock | undefined => UNLOCKS.find((u) => unlockKey(u) === key);
 
 /** What a lock check knows: your career and the prize bubbles you found (unlock keys). */
