@@ -108,4 +108,46 @@ describe("a skinned body part's bounds kept from its first clone (big battles st
     expect(ext(c)).toEqual(ext(plain2));
     expect(ext(c)).not.toEqual(ext(plain));
   });
+
+  it('measures copies that stand alike once, each with a skeleton of its own, and one that stands otherwise anew', async () => {
+    const { measureSkinned, skinnedBoundsStats, withoutBounds } = await import('../src/content/pointCache.ts');
+    const { Skeleton } = await import('@babylonjs/core/Bones/skeleton');
+    const { Bone } = await import('@babylonjs/core/Bones/bone');
+    const { Matrix } = await import('@babylonjs/core/Maths/math.vector');
+    const { VertexBuffer } = await import('@babylonjs/core/Buffers/buffer');
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    const src = CreateBox('sheep', { width: 1, height: 2, depth: 0.5 }, scene);
+    const n = src.getTotalVertices();
+    src.setVerticesData(VertexBuffer.MatricesIndicesKind, new Array<number>(n * 4).fill(0));
+    src.setVerticesData(VertexBuffer.MatricesWeightsKind, Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 1)));
+    src.skeleton = new Skeleton('source', 'source', scene);
+    new Bone('root', src.skeleton, null, Matrix.Identity());
+    const copy = (name: string, x: number) => {
+      // (Not measured while it is cloned: it is posed first.)
+      const m = withoutBounds(() => src.clone(name));
+      expect(skinnedBoundsStats.computed, name).toBe(before);
+      expect(points(m)).toBeNull();
+      m.skeleton = new Skeleton(name, name, scene);
+      const bone = new Bone('root', m.skeleton, null, Matrix.Identity());
+      bone.setPosition(new Vector3(x, 0, 0));
+      m.skeleton.prepare(true);
+      return m;
+    };
+    const box = (m: { getBoundingInfo(): { boundingBox: { minimum: Vector3; maximum: Vector3 } } }) => [m.getBoundingInfo().boundingBox.minimum.asArray(), m.getBoundingInfo().boundingBox.maximum.asArray()].flat();
+    const c0 = skinnedBoundsStats.computed;
+    let before = c0;
+    for (const [name, x, computed] of [['a', 3, 1], ['b', 3, 1], ['c', -4, 2]] as const) {
+      const m = copy(name, x);
+      measureSkinned(m);
+      const got = box(m);
+      before = skinnedBoundsStats.computed;
+      expect(skinnedBoundsStats.computed - c0, name).toBe(computed);
+      m.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
+      expect(got, name).toEqual(box(m));
+      expect(m.subMeshes[0]!.getBoundingInfo().boundingBox.maximum.x, name).toBeCloseTo(x + 0.5, 5);
+      expect(got[3], name).toBeCloseTo(x + 0.5, 5);
+    }
+  });
 });

@@ -29,7 +29,16 @@ import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
 import { enterMaterials } from './loadedMaterials.ts';
+import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader';
+import { measureSkinned, withoutBounds } from './pointCache.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+
+/**
+ * A model's file loaded with its first clip not started (the loader's own way): only the copies move. Playing, the hidden
+ * original was animated every picture, and every sheep thrown was copied in another moment of its trot, so none was
+ * measured or sized as the last.
+ */
+const STILL_GLB = { ...GLB, pluginOptions: { gltf: { animationStartMode: GLTFLoaderAnimationStartMode.NONE } } };
 
 /** A weapon's stand-in made from its own points (standInShapes.ts), by its id. */
 const SHAPE = 'procedural/shape/';
@@ -177,7 +186,7 @@ export class ModelLibrary {
     const url = versioned(own ? `${import.meta.env.BASE_URL}${path}` : `${MODEL_BASE}${path}`);
     // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
     // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
-    const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
+    const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, FIT_HEIGHTS.has(path) && perfOn('skinbounds') ? STILL_GLB : GLB));
     // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
     // (it has had its turn; queued again, it waited behind every character still loading).
     let tries = 0;
@@ -616,10 +625,13 @@ export class ModelLibrary {
     const skinned = container.skeletons.length > 0;
     if (instanced && !skinned) this.instanceLods(as, container);
     enterMaterials(this.scene, container.materials);
-    const entries = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: !instanced || skinned });
+    const copy = () => container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: !instanced || skinned });
+    const fit = FIT_HEIGHTS.get(as);
+    // (A copy sized below by its own pose is measured there, once for all that stand alike, not in the copying too: pointCache.ts.)
+    const once = skinned && !!fit && perfOn('skinbounds');
+    const entries = once ? withoutBounds(copy) : copy();
     const root = new TransformNode(name, this.scene);
     this.noteStandIn(root, path, as);
-    const fit = FIT_HEIGHTS.get(as);
     const holder = skinned && fit ? new TransformNode(`${name}_fit`, this.scene) : null;
     if (holder) holder.parent = root;
     for (const node of entries.rootNodes) node.parent = holder ?? root;
@@ -642,11 +654,19 @@ export class ModelLibrary {
         // (the sheep's rig: centimetre vertices, bones that scale them up, a 0.01 armature above the mesh), so its
         // skinned bounds in world space are what is drawn: size by those as they are (dividing the node's scale back
         // out, as this once did, drew the sheep 7 mm tall).
+        // (In its first clip's first moment, the same for every copy: the file's own rest pose stands much taller.)
+        const first = once ? entries.animationGroups[0] : undefined;
+        if (first) {
+          first.start(false, 1, first.from, first.to);
+          first.goToFrame(first.from);
+          first.stop();
+        }
         root.computeWorldMatrix(true);
         for (const sk of entries.skeletons) sk.prepare(true);
         for (const m of root.getChildMeshes()) {
           m.computeWorldMatrix(true);
-          if (m.skeleton) m.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
+          if (m.skeleton && once) measureSkinned(m);
+          else if (m.skeleton) m.refreshBoundingInfo({ applySkeleton: true, applyMorph: false });
         }
         const { min, max } = holder.getHierarchyBoundingVectors(true);
         const k = fit / Math.max(1e-6, max.y - min.y);
