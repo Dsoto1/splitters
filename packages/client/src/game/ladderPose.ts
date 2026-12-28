@@ -2,7 +2,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { palmOnGrip, solveArm, turnHand, type Arm, type SkeletonSpace } from './characterAnimator.ts';
-import { RUNG_OUT, RUNG_THICK, limbAt, type ClimbPlace, type ClimbReach, type Limb } from './ladderClips.ts';
+import { FOOT_BACK, RUNG_OUT, RUNG_THICK, limbAt, type ClimbPlace, type ClimbReach, type Limb } from './ladderClips.ts';
 import type { Leg } from './standLegs.ts';
 import type { CharacterInstance } from '../content/characters.ts';
 import { freshWorld } from './freshWorld.ts';
@@ -32,8 +32,6 @@ export interface ClimbPoseInput {
 const HAND_SIDE = 0.2;
 const FOOT_SIDE = 0.13;
 const RAIL_IN = 0.1;
-/** The rung is under the arch: the ankle so far back from it (m at a 1.8 m body). */
-const ARCH = 0.09;
 
 const turnTo = (from: Vector3, to: Vector3): Quaternion => {
   const q = new Quaternion();
@@ -90,7 +88,7 @@ export function climbPose(o: ClimbPoseInput): void {
       const leg = o.legs[side];
       const sign = side === 'r' ? 1 : -1;
       const { at } = rungPlace(`foot_${side}`, l, o.reach, k);
-      const ankle = at.add(up.scale(o.ankle * k)).add(out.scale(ARCH * k));
+      const ankle = at.add(up.scale(o.ankle * k)).add(out.scale(FOOT_BACK * k));
       const hip = leg.thigh.getAbsolutePosition();
       // The knee out to its side and up: against the wall it has no room ahead.
       const pole = hip.add(right.scale(sign * 0.8 * k)).subtract(out.scale(0.7 * k)).add(up.scale(0.3 * k));

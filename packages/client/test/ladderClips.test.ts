@@ -7,7 +7,7 @@ const LIMBS: Limb[] = ['hand_r', 'hand_l', 'foot_r', 'foot_l'];
 const SIZES = Object.entries(BODY_SIZES).map(([name, s]) => [name, s.scale] as const);
 const all = () => true;
 /** A body of ordinary build this size (the middle of the 187 that walk). */
-const build = (k: number) => climbReach({ shoulder: 1.41 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k });
+const build = (k: number) => climbReach({ shoulder: 1.41 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k }, 0.3);
 const REACH = build(1);
 const on = (height: number, vy: number, tall = 6, sprinting = false): ClimbInput => ({ height, tall, vy, sprinting });
 
@@ -115,7 +115,7 @@ describe.each(SIZES)('the rungs a %s body holds', (_, scale) => {
         }
         for (const l of ['foot_r', 'foot_l'] as const) {
           expect((at[l].y - h) / scale, `${l} at ${h}`).toBeGreaterThan(-0.1);
-          expect((at[l].y - h) / scale, `${l} at ${h}`).toBeLessThan(0.82);
+          expect((at[l].y - h) / scale, `${l} at ${h}`).toBeLessThan(0.9);
         }
       }
     }

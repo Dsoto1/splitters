@@ -125,7 +125,7 @@ const RATIO_EPSILON = 0.004;
  */
 import { HIP_TURN_MAX } from './riderPlacement.ts';
 import type { Leg } from './standLegs.ts';
-import { CLIMB_CLIPS, CLIMB_IDLE, climbReach, stepClimb, type ClimbClip, type ClimbPlace, type ClimbReach, type ClimbState } from './ladderClips.ts';
+import { CLIMB_CLIPS, CLIMB_IDLE, RUNG_OUT, climbReach, stepClimb, type ClimbClip, type ClimbPlace, type ClimbReach, type ClimbState } from './ladderClips.ts';
 import type { ClimbParts } from './ladderPose.ts';
 /**
  * The standing legs and the support wrist's twist (standLegs.ts), loaded after the first animator is built rather than
@@ -191,6 +191,8 @@ const CLIMB_FADE_PER_SEC = 9;
 const CLIMB_GUN_MS = 900;
 /** A climb's clip hardly runs by itself: driveClimb puts it where the height has it (at none at all Babylon can't jump it). */
 const CLIMB_STILL = 1e-3;
+/** How far the back is straightened on a ladder (0: the clips' own). */
+const CLIMB_UPRIGHT = 0.75;
 /**
  * A loop faded out of the blend stays started at weight 0 this long (ms) before it stops (docs/PERF_96.md, "Performance
  * round 4"): a strafing, backpedalling crowd crossfaded its walk, run and backward clips in and out every second or so,
@@ -640,6 +642,7 @@ export class CharacterAnimator {
     const [ll, lr] = [leg('l'), leg('r')];
     this.standing = ll && lr ? { l: ll, r: lr } : null;
     if (this.pelvis) this.hipsHome.copyFrom(this.pelvis.position);
+    this.backHome = [this.pelvis, ...this.spine, ch.joints.get('neck_01'), ch.joints.get('Head')].flatMap((j) => (j?.rotationQuaternion ? [[j, j.rotationQuaternion.clone()] as const] : []));
     this.standAt = this.standing && this.arms ? { shoulder: this.overFeet(this.arms.r.upper), hip: this.overFeet(this.standing.r.thigh), ankle: this.overFeet(this.standing.r.foot) } : null;
     void loadLimbPass();
     for (const c of LOOPS) this.weights.set(c, 0);
@@ -1212,7 +1215,7 @@ export class CharacterAnimator {
 
   /** The shoulders', hips' and ankles' heights over the feet in the bind pose (of the root's own size), and what the body reaches from them. */
   private readonly standAt: { shoulder: number; hip: number; ankle: number } | null;
-  private reach: { scale: number; of: ClimbReach } | null = null;
+  private reach: { scale: number; out: number; of: ClimbReach } | null = null;
 
   private overFeet(n: TransformNode): number {
     freshWorld(this.ch.root);
@@ -1220,10 +1223,12 @@ export class CharacterAnimator {
     return Vector3.TransformCoordinates(n.getAbsolutePosition(), Matrix.Invert(this.ch.root.getWorldMatrix())).y;
   }
 
-  /** What this body reaches on a ladder, as big as it is now (worked out on its first one). */
+  /** What this body reaches on the ladder it is on, from where it hangs there (kept while it stays as far out: a new reach is other rungs). */
   get climbReach(): ClimbReach {
     const k = this.ch.root.absoluteScaling.y || 1;
-    if (this.reach?.scale !== k) {
+    const l = this.climbPlace;
+    const out = l ? (l.feet.x - l.pos.x) * Math.sin(l.yaw) + (l.feet.z - l.pos.z) * Math.cos(l.yaw) - RUNG_OUT : 0.3;
+    if (this.reach?.scale !== k || Math.abs(this.reach.out - out) > 0.08) {
       const [a, l, at] = [this.arms?.r, this.standing?.r, this.standAt];
       // (The bones' lengths in the root's size: joints may sit under a scaled holder.)
       const long = (...chain: TransformNode[]) => {
@@ -1235,8 +1240,8 @@ export class CharacterAnimator {
         }
         return sum;
       };
-      const of = a && l && at ? climbReach({ shoulder: at.shoulder * k, hip: at.hip * k, ankle: at.ankle * k, arm: long(a.upper, a.lower, a.hand) + Vector3.Distance(palmWorld(a), a.hand.getAbsolutePosition()), leg: long(l.thigh, l.calf, l.foot) }) : climbReach({ shoulder: 1.42 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k });
-      this.reach = { scale: k, of };
+      const of = a && l && at ? climbReach({ shoulder: at.shoulder * k, hip: at.hip * k, ankle: at.ankle * k, arm: long(a.upper, a.lower, a.hand) + Vector3.Distance(palmWorld(a), a.hand.getAbsolutePosition()), leg: long(l.thigh, l.calf, l.foot) }, out) : climbReach({ shoulder: 1.42 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k }, out);
+      this.reach = { scale: k, out, of };
     }
     return this.reach!.of;
   }
@@ -1278,6 +1283,7 @@ export class CharacterAnimator {
     this.climbTurn = away * this.climbHands();
     this.climbAway = (away - this.climbTurn) * this.climbHold;
     this.ch.root.rotation.y = this.climbTurn;
+    this.climbDraw(at, facing, this.climbReach.nearer * this.climbHold);
     const mask = this.climbGun > 0.5 ? this.legs : null;
     for (const c of CLIMB_CLIPS) {
       const g = this.ch.clips.get(c);
@@ -1299,6 +1305,17 @@ export class CharacterAnimator {
     return !!next.clip;
   }
 
+  /** The body drawn `by` metres nearer to the ladder than it is (climbReach). */
+  private climbDraw(l: ClimbPlace, facing: number, by: number): void {
+    const root = this.ch.root;
+    this.climbHome ??= root.position.clone();
+    const k = (root.parent as TransformNode | null)?.absoluteScaling.x || 1;
+    // In the frame of what holds the body, which faces `facing`.
+    const turn = l.yaw + Math.PI - facing;
+    root.position.set(this.climbHome.x + (Math.sin(turn) * by) / k, this.climbHome.y, this.climbHome.z + (Math.cos(turn) * by) / k);
+  }
+  private climbHome: Vector3 | null = null;
+
   /** Off the ladder for good, or down: nothing of the climb left. */
   private endClimb(): void {
     if (!this.climbPlace) return;
@@ -1307,12 +1324,22 @@ export class CharacterAnimator {
     this.climbMix.clear();
     this.climbW = this.climbHold = this.climbGun = 0;
     this.ch.root.rotation.y = this.climbTurn = this.climbAway = 0;
+    if (this.climbHome) this.ch.root.position.copyFrom(this.climbHome);
+    this.climbHome = null;
   }
 
-  /** The hips at the height they stand at: the ladder clips crouch and bob by up to 40 cm, and the host has the body where it is. */
-  private climbHips(): void {
-    if (this.climbW > 0 && this.pelvis) Vector3.LerpToRef(this.pelvis.position, this.hipsHome, this.climbW * 0.9, this.pelvis.position);
+  /**
+   * The hips at the height they stand at and the back all but upright: the ladder clips crouch, bob by up to 40 cm and put the head a hand
+   * and a half ahead, and a shot is tested where the host has a body standing.
+   */
+  private climbUpright(): void {
+    if (this.climbW <= 0) return;
+    if (this.pelvis) Vector3.LerpToRef(this.pelvis.position, this.hipsHome, this.climbW * 0.9, this.pelvis.position);
+    const share = this.climbW * this.climbHands() * CLIMB_UPRIGHT;
+    for (const [joint, rest] of this.backHome) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, rest, share, joint.rotationQuaternion);
   }
+  /** The back's joints as they are in the bind pose, from the hips to the head. */
+  private readonly backHome: (readonly [TransformNode, Quaternion])[];
 
   /** The hands and feet on the rungs, the gun on the back (after the clips and the aim). */
   private climbLimbs(root: TransformNode): void {
@@ -2622,7 +2649,7 @@ export class CharacterAnimator {
     // much (less the long gun's blade), so the shoulders stay square to the aim. Turns are about world axes (worldTurn).
     // Far off (animation LOD's coarse detail) the stride isn't warped: a few pixels of leg.
     if (this.detail !== 'coarse') this.warpStride();
-    this.climbHips();
+    this.climbUpright();
     const hipTurn = this.twist;
     const hips = this.pelvis;
     const hipsParent = hips?.parent as TransformNode | null | undefined;
@@ -2638,6 +2665,7 @@ export class CharacterAnimator {
     const chest = this.chestFix(rootRot, hipTurn);
     // The shoulders also turn toward a third-person aim point off to the side (aimYaw).
     const twist = hipTurn - this.blade - this.aimYaw - chest;
+    const tipIn = this.climbW > 0 ? this.climbReach.tip * this.climbHands() : 0;
     for (const [i, bone] of this.spine.entries()) {
       const parent = bone.parent as TransformNode | null;
       if (!parent || !bone.rotationQuaternion) continue;
@@ -2647,7 +2675,7 @@ export class CharacterAnimator {
       const hunch = i === 0 ? -this.rollLean.hunch : i === this.spine.length - 1 ? this.rollLean.hunch : 0;
       // About the world's right a positive turn tips the top forward: aiming up (and a roll's forward tip) leans back.
       // (A slide's backward tip is taken back the same way, so the gun stays on the aim.)
-      const pitch = -((this.pitch * (this.fp ? FP_BODY_PITCH : 1) + this.rollLean.fwd + this.slideTip) * share + hunch);
+      const pitch = -((this.pitch * (this.fp ? FP_BODY_PITCH : 1) + this.rollLean.fwd + this.slideTip - tipIn) * share + hunch);
       // Both about world axes (worldTurn): the spine's joint frames are mirrored by the glTF import, and turning
       // about the up axis read through a rotation-only inverse wound the shoulders the same way as the hips (a
       // strafe turned the chest 140 degrees off the aim instead of keeping it square to the gun).

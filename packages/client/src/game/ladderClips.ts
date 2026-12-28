@@ -65,36 +65,64 @@ export type Limb = 'hand_r' | 'hand_l' | 'foot_r' | 'foot_l';
 /** Where in a round each limb takes hold (0..1). */
 const HOLDS: Readonly<Record<Limb, number>> = { hand_r: 0.25, hand_l: 0.75, foot_r: 0.15, foot_l: 0.65 };
 
+/** A body's own build for climbReach (m). */
+export interface ClimbBuild {
+  shoulder: number;
+  arm: number;
+  hip: number;
+  leg: number;
+  ankle: number;
+}
+/** The ankle is this far back from the rung its foot is on (m at a 1.8 m body). */
+export const FOOT_BACK = 0.09;
+
 /** What a body reaches on a ladder: how high over its feet a hand and a foot take hold (m), and how far it goes up before they let go (m). */
 export interface ClimbReach {
   handUp: number;
   handKeep: number;
   footUp: number;
   footKeep: number;
+  /** How much nearer to the rungs than the host has it the body is drawn (m). */
+  nearer: number;
+  /** How far its back tips forward to the rungs besides (rad): short arms only. */
+  tip: number;
 }
 /** A hand and a foot hold on this long at most (m climbed): then the other one of the two has long taken hold. */
 const KEEP = 0.65;
 /** ...and this long at least, however short the limb (it slides off its rung before that). */
 const KEEP_LEAST = 0.48;
-/** The rungs are so far ahead of the shoulders and the hips of a body on a ladder (m; the bodies measured: 0.12 to 0.34, 0.2). */
-const RUNGS_AHEAD = 0.28;
-const FOOT_AHEAD = 0.2;
-/** What a limb is stretched to at most, the other half of it the body's own sway. */
+/** What a limb is stretched to at most; the rest is the body's own sway. */
 const STRETCH = 0.95;
+/** The shoulders are this far ahead of the body's middle in the ladder clips (m at a 1.8 m body). */
+const SHOULDERS_AHEAD = 0.03;
+/** A body further out than its arms need is drawn this much nearer to the rungs at most (m): within what the host allows round a body (HITBOX_MARGIN). */
+export const DRAW_IN = 0.12;
+/** ...and short arms bring the shoulders this much further forward at most, by the back's tip. */
+const LEAN_IN = 0.18;
 
 /**
  * A body's reach from its own build: the height of its shoulders and hips over its feet, how long its arms (to the palm) and legs (to the
- * ankle) are, and the ankle's height over the sole (all m, as big as it is). A hand holds from as far over the shoulder as the arm goes,
- * at most 42 cm, to as far under it; a foot from where the leg is all but straight up to below the hip.
+ * ankle) are, and the ankle's height over the sole (all m, as big as it is). `out`: how far the rungs are from its middle. A ladder takes a
+ * body 75 cm off its wall and holds it there (sim/movement.ts ladderAt), further than most arms reach: it is drawn up to DRAW_IN nearer
+ * (`nearer`), a short-armed one leaning in as well (`tip`). A hand holds from as far over the shoulder as the arm then goes, at most 42 cm, to as far under it; a foot from where the leg is
+ * all but straight up to below the hip.
  */
-export function climbReach(b: { shoulder: number; arm: number; hip: number; leg: number; ankle: number }): ClimbReach {
+export function climbReach(b: ClimbBuild, out: number): ClimbReach {
   const rise = (long: number, ahead: number) => Math.sqrt(Math.max(0.01, (long * STRETCH) ** 2 - ahead * ahead));
-  const arm = rise(b.arm, Math.min(RUNGS_AHEAD, b.arm * 0.7));
+  const ahead = Math.max(0.05, out - SHOULDERS_AHEAD);
+  // As near as gives the hands a quarter of a metre up and down, no nearer.
+  const wants = Math.sqrt(Math.max(0.01, (b.arm * STRETCH) ** 2 - 0.25 ** 2));
+  const nearer = Math.max(0, Math.min(DRAW_IN, ahead - wants));
+  const lean = Math.max(0, Math.min(LEAN_IN, ahead - nearer - wants));
+  const arm = rise(b.arm, ahead - nearer - lean);
   const over = Math.min(0.42, arm);
   const handKeep = Math.max(KEEP_LEAST, Math.min(KEEP, over + arm));
-  const low = Math.max(0, b.hip - b.ankle - rise(b.leg, Math.min(FOOT_AHEAD, b.leg * 0.6)));
-  const footKeep = Math.max(KEEP_LEAST, Math.min(KEEP, b.hip * 0.92 - low));
-  return { handUp: b.shoulder + over, handKeep, footUp: low + footKeep, footKeep };
+  const low = Math.max(0, b.hip - b.ankle - rise(b.leg, Math.max(0.05, out - nearer - FOOT_BACK)));
+  const footKeep = Math.max(KEEP_LEAST, Math.min(KEEP, b.hip * 0.86 - low));
+  // (The tip is shared by the spine's three joints, so the shoulders go forward by what they are over the middle of them.)
+  const back = Math.max(0.1, b.shoulder - b.hip) * 0.6;
+  const tip = Math.asin(Math.min(0.7, lean / back));
+  return { handUp: b.shoulder - back * (1 - Math.cos(tip)) + over, handKeep, footUp: low + footKeep, footKeep, nearer, tip };
 }
 /** On its way a hand goes out from the rungs this far, a foot this far (m at a 1.8 m body). */
 const HAND_AWAY = 0.09;

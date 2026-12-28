@@ -11,7 +11,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BODY_SIZES, CLIMB_SPEED, bodySizeOf } from '@tiletrigger/shared';
 import { CharacterLibrary } from '../src/content/characters.ts';
 import { CharacterAnimator, loadLimbPass, palmOnGrip, palmWorld, useClimbPose, type Arm, type MotionState } from '../src/game/characterAnimator.ts';
@@ -48,7 +48,9 @@ afterAll(() => {
 const TALL = 6;
 /** A ladder on a wall facing south (−z toward the wall is north: the climber looks along +z, its place 0.4 m out). */
 const LADDER = { pos: { x: 0, y: 0, z: 0 }, yaw: Math.PI, width: 0.9, height: TALL };
-const OUT = 0.4;
+/** How far off it: against its wall, and as far as one walking up to it is held (0.73 m in a match). */
+const OUTS = [0.4, 0.73];
+let OUT = OUTS[0]!;
 const joints = (a: CharacterAnimator) => a as unknown as { arms: { r: Arm; l: Arm }; ch: { joints: Map<string, TransformNode> } };
 
 async function climber(look: string) {
@@ -68,7 +70,8 @@ async function climber(look: string) {
   return { anim, scale, step, ch, holder, dispose: () => (anim.dispose(), holder.dispose()) };
 }
 
-describe.each(['core.ottercaptain', 'core.visitor', 'core.knight'])('%s on a ladder', (look) => {
+describe.each(['core.ottercaptain', 'core.visitor', 'core.knight', 'core.dapper'].flatMap((look) => OUTS.map((out) => [look, out] as const)))('%s on a ladder, %s m off its wall', (look, out) => {
+  beforeEach(() => void (OUT = out));
   it('has its hands on the rungs all the way up', async () => {
     const c = await climber(look);
     for (let i = 0; i < 30; i++) c.step(1, 0);
