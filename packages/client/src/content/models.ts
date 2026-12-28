@@ -649,7 +649,7 @@ export class ModelLibrary {
         for (const sk of entries.skeletons) sk.dispose();
       });
       if (holder && fit) {
-        // Sized by its bind pose: `fit` metres tall, centred on its bounds like the other throwables' models.
+        // Sized in its first clip's first moment (below): `fit` metres tall, centred on its bounds like the other throwables' models.
         // Babylon draws a skinned mesh as world matrix x bone matrices x vertices, the mesh node's own scale included
         // (the sheep's rig: centimetre vertices, bones that scale them up, a 0.01 armature above the mesh), so its
         // skinned bounds in world space are what is drawn: size by those as they are (dividing the node's scale back
