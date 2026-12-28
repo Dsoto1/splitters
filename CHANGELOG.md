@@ -15,6 +15,7 @@ made only on a commit that passed CI on a check branch.
 - The Characters page says so when a character's 3D figure doesn't load, with a button to try again; the one before stood there under the new name.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
+- In the Armory and Gunsmith a weapon stays as large in the picture with a light or a laser on it: only the weapon and its parts are shown there, without the light's cone or the laser's line.
 - On a wide screen the painting on the menu's main page is a tenth smaller and sharper, with some air round the figure.
 - A chapel and an indoor pool sound like one: a shot rings on for three seconds under a stone vault, and slaps bright between a pool hall's tiles.
 - Fixed: a match played after a visit to MapMaker no longer keeps MapMaker's own page behind it, which made each change on the match's screen dearer.
