@@ -1,7 +1,7 @@
 // What a door says and sounds like (MODULAR-DOORS): the prompt is what Use will do, a door is heard to shut when it
 // begins to, not while somebody still holds it open, and every style has sounds of its own material.
-import { describe, expect, it } from 'vitest';
-import { DOOR_STYLES, type MapDocument } from '@tiletrigger/shared';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { DOOR_STYLES, PhysicsWorld, buildMapGeometry, initPhysics, type MapDocument } from '@tiletrigger/shared';
 import { button, loaded, twoRooms } from '../../shared/test/kit20.ts';
 import { SOUNDS } from '../src/audio/audio.ts';
 import { DOOR_SOUNDS, doorSound, doorSoundIds } from '../src/game/doorSounds.ts';
@@ -9,13 +9,13 @@ import { ScenarioState } from '../src/game/scenarioState.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import { usePrompt, type UsePlayer } from '../src/game/usePrompt.ts';
 
-const physics = { createBox: () => ({ translation: () => ({ x: NaN, y: NaN, z: NaN }) }), setBoxEnabled: () => {}, setBoxPose: () => {}, setBoxOBox: () => {}, commit: () => {} } as never;
+beforeAll(() => initPhysics());
 const map = loaded(twoRooms([{ id: 'door_1', kind: 'door', style: 'oak', position: [4, 0, 0], yaw: 0, auto: false, locked: false, startOpen: false }, button('button_1', [2, 0, -3])]));
 const DOOR = map.entities.findIndex((e) => e.kind === 'door');
 const BUTTON = map.entities.findIndex((e) => e.kind === 'button');
 
 const setup = () => {
-  const sc = new ScenarioState(map, physics);
+  const sc = new ScenarioState(map, new PhysicsWorld(buildMapGeometry(map)));
   const shut: number[] = [];
   sc.onDoorShuts = (i) => void shut.push(i);
   /** A message: how far the door is (percent), then what it was told. */
