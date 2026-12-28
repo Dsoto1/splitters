@@ -6,6 +6,7 @@ import {
   gridEdgeOf,
   isOutline,
   levelName,
+  mapBayCentre,
   mirroredWords,
   onlyThisCopy,
   openingCommand,
@@ -150,4 +151,9 @@ export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, 
     box.append(row(sup.rule ? 'Supports here' : 'Supports here (building: off)', sel), all);
   }
   el.append(box);
+  // Dress room for the room this bay is in (dressTool.ts): this copy's alone, as props on the map.
+  const { levelHeight } = app.doc.classicStructure;
+  const [x, z] = mapBayCentre(mx, my);
+  const room = app.dress.roomAt({ x, y: level * levelHeight, z });
+  if ('room' in room) el.append(...app.dress.section([{ label: '', room: room.room }], { space: room.space, ids: 'ed-bay-dress', note: 'In this copy alone: they stand on the map, not in the building.' }));
 }

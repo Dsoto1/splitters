@@ -147,14 +147,17 @@ export function stallMesh(seed, size, g, look, level) {
   const [tw, ty, tt] = g.table;
   const eaves = g.eaves;
   const pole = g.pole;
-  // Solid: the table and its legs, the poles, the canopy as three steps.
+  // Solid: the table and its legs, the poles, the canopy's hanging edge and its slopes as four steps.
   const lx = tw - g.leg * 1.5;
   const lz = d / 2 - g.leg * 2;
   m.boxes = [[-tw, ty - tt, -d / 2, tw, ty, d / 2]];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.boxes.push([Math.min(sx * lx, sx * (lx - g.leg)), 0, Math.min(sz * lz, sz * (lz - g.leg)), Math.max(sx * lx, sx * (lx - g.leg)), ty - tt, Math.max(sz * lz, sz * (lz - g.leg))]);
   for (const sz of [-1, 1]) m.boxes.push([-pole / 2, ty, sz < 0 ? -d / 2 : d / 2 - pole, pole / 2, h, sz < 0 ? -d / 2 + pole : d / 2]);
   const rise = h - eaves;
-  for (let k = 0; k < 3; k++) m.boxes.push([(-w / 2) * (1 - k / 3), eaves + (rise * k) / 3, -d / 2, (w / 2) * (1 - k / 3), eaves + (rise * (k + 1)) / 3, d / 2]);
+  const drop = 0.16;
+  // (Each step as wide as the slope at its foot, so that the canvas lies inside it. The goods stay drawn only: fruit stops no round.)
+  m.boxes.push([-w / 2, eaves, -d / 2, w / 2, eaves + drop, d / 2]);
+  for (let k = 0; k < 4; k++) m.boxes.push([(-w / 2) * (1 - k / 4), eaves + drop + ((rise - drop) * k) / 4, -d / 2, (w / 2) * (1 - k / 4), eaves + drop + ((rise - drop) * (k + 1)) / 4, d / 2]);
   // The table: a plank top on four legs with a rail between them.
   box(m, [-tw, ty - tt, -d / 2], [tw, ty, d / 2], tone(wood, 1));
   if (level < 2) {
@@ -164,7 +167,6 @@ export function stallMesh(seed, size, g, look, level) {
   }
   // The canopy: two slopes from the ridge to the eaves, in panels of alternate colours, with a hanging edge.
   const panels = level === 0 ? Math.max(2, g.stripes ?? 6) : 1;
-  const drop = 0.16;
   for (const sx of [-1, 1])
     for (let k = 0; k < panels; k++) {
       const za = -d / 2 + (d * k) / panels;

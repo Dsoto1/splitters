@@ -15,6 +15,7 @@
 //
 // Level 1 keeps the outline with far fewer triangles; level 2 is a stand-in of two or three boxes.
 
+import { around } from './boxes.mjs';
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, cyl, disc, groundShade, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
 
@@ -282,16 +283,8 @@ export function hopperMesh(seed, size, g, look, level) {
     solid(m, [-1.3, 1.2, -1.3, 1.3, h, 1.3], scale3(paintC, 0.85));
     return m;
   }
-  // Solid: the plinth, the cone as an eight-sided step, the drum as an eight-sided block, loaded or lidded to its rim.
-  m.boxes = [
-    [-1, 0, -1, 1, 0.8, 1],
-    [-0.65, 0.8, -1.5, 0.65, 1.2, 1.5],
-    [-1.5, 0.8, -0.65, 1.5, 1.2, 0.65],
-    [-1.15, 0.8, -1.15, 1.15, 1.2, 1.15],
-    [-0.65, 1.2, -R, 0.65, h, R],
-    [-R, 1.2, -0.65, R, h, 0.65],
-    [-1.3, 1.2, -1.3, 1.3, h, 1.3],
-  ];
+  // Solid: the plinth, the cone in two steps, the drum, loaded or lidded to its rim: round as they are drawn (boxes.mjs).
+  m.boxes = [[-1, 0, -1, 1, 0.8, 1], ...around(1.41, 0.8, 1.05, 16), ...around(R - 0.06, 1.05, 1.3, 16), ...around(R, 1.3, h, 16)];
   const r = rng(seed);
   const fine = level === 0;
   const grime = look.grime ?? 0.25;
@@ -355,13 +348,13 @@ export function tallHopperMesh(seed, size, g, look, level) {
     solid(m, [-1.4, 2.2, -1.4, 1.4, h, 1.4], scale3(paintC, 0.85));
     return m;
   }
-  // Solid: the column, the funnel in four steps, the bin (loaded or lidded to its rim), its ring beam. Open: under
+  // Solid: the column, the funnel's collar and its slope in four steps, the bin (loaded or lidded to its rim), its ring beam. Open: under
   // the funnel and the bin, round the column.
   m.boxes = [
     [-0.7, 0, -0.7, 0.7, 1.6, 0.7],
-    [-0.8, 1.4, -0.8, 0.8, 1.7, 0.8],
-    [-1, 1.7, -1, 1, 2, 1],
-    [-1.2, 2, -1.2, 1.2, 2.5, 1.2],
+    [-0.8, 1.4, -0.8, 0.8, 1.55, 0.8],
+    // (Each step as wide as the funnel at its top: a shot has to strike the slope inside a box. The lowest ends at a player's height.)
+    ...[1.55, 1.8, 2.04, 2.27].map((y, k, ys) => { const top = ys[k + 1] ?? 2.5; const a = 0.8 + (0.6 * (top - 1.55)) / 0.95; return [-a, y, -a, a, top, a]; }),
     [-1.4, 2.5, -1.4, 1.4, h, 1.4],
     [-X, 2.767, -X, X, 3.367, X],
   ];
@@ -422,6 +415,9 @@ export function tallHopperMesh(seed, size, g, look, level) {
 
 // ---------------------------------------------------------------- the piston
 
+/** The thickest rod of a piston's looks (m). */
+const ROD = 0.6;
+
 /**
  * A hydraulic piston standing on end: a flanged cylinder, a bright rod out of its top, a head as wide as the
  * cylinder's flanges. Settings `g`: `rod` (its radius, m), `bolts` (round each flange), `head` ('plate', or 'cap':
@@ -439,15 +435,9 @@ export function pistonMesh(seed, size, g, look, level) {
     solid(m, [-0.85, 1.7, -0.85, 0.85, h, 0.85], scale3(headC, 0.85));
     return m;
   }
-  // Solid: the core from the ground to the top, the cylinder and the head as crosses round it. Open: nothing you
-  // could pass or shoot through (the groove round the rod is as it was).
-  m.boxes = [
-    [-0.8, 0, -0.8, 0.8, h, 0.8],
-    [-0.45, 0, -R, 0.45, 1.4, R],
-    [-R, 0, -0.45, R, 1.4, 0.45],
-    [-0.45, 1.7, -R, 0.45, h, R],
-    [-R, 1.7, -0.45, R, h, 0.45],
-  ];
+  // Solid: the cylinder, the rod and the head, round as they are drawn (boxes.mjs). Open: the groove round the rod (as thick as the thickest look's: a
+  // family has one collision).
+  m.boxes = [...around(R, 0, 1.4, 16), ...around(ROD, 1.4, 1.7, 16), ...around(R, 1.7, h, 16)];
   const r = rng(seed);
   const fine = level === 0;
   const grime = look.grime ?? 0.25;
@@ -659,6 +649,13 @@ function zip(m, A, B, want, colour) {
   }
 }
 
+/** A box from `r0` to `r1` out from the middle towards the angle `a` (from +x to +z), `half` to each side, `h` high. */
+const spoke = (a, r0, r1, half, h) => {
+  const [mid, long] = [(r0 + r1) / 2, (r1 - r0) / 2];
+  const [x, z] = [Math.cos(a) * mid, Math.sin(a) * mid];
+  return [x - long, 0, z - half, x + long, h, z + half, -a];
+};
+
 /**
  * A giant cog lying flat: eight broad teeth round a rim, a sunk web, a hub round an open bore. Settings `g`:
  * `pockets` (dark pockets painted in the web), `bolts` (round the hub), `web` (how far the web is sunk, m).
@@ -680,18 +677,14 @@ export function cogMesh(seed, size, g, look, level) {
     }
     return m;
   }
-  // Solid: the rim and web as four bands round the bore, the four teeth on the axes, the four between as corner
-  // blocks. Open: the bore, from top to bottom.
+  // Solid: the rim and web as four bands round the bore, the eight teeth, each turned to its place and narrower at its tip, and the
+  // rim between them. Open: the bore, from top to bottom.
   m.boxes = [
     [-2.7, 0, -3.7, 2.7, h, -1.1],
     [-2.7, 0, 1.1, 2.7, h, 3.7],
     [-3.7, 0, -2.7, -1.1, h, 2.7],
     [1.1, 0, -2.7, 3.7, h, 2.7],
-    [-1.1, 0, -R, 1.1, h, -3.7],
-    [-1.1, 0, 3.7, 1.1, h, R],
-    [-R, 0, -1.1, -3.7, h, 1.1],
-    [3.7, 0, -1.1, R, h, 1.1],
-    ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a > 0 ? 2.7 : -3.25, 0, b > 0 ? 2.7 : -3.25, a > 0 ? 3.25 : -2.7, h, b > 0 ? 3.25 : -2.7]),
+    ...Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).flatMap((a) => [spoke(a, 2.6, 4.1, 1.1, h), spoke(a, 4.1, R, 0.95, h), spoke(a + Math.PI / 8, 2.6, 3.88, 0.42, h)]),
   ];
   const r = rng(seed);
   const fine = level === 0;

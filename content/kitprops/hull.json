@@ -1,0 +1,3978 @@
+{
+ "$comment": "The hull and the corridors of a space station (tools/content/kit/hull.mjs): airlock frames, hull sections and full-height walls, columns, frameworks, floors, a floor fan, floor lights, cables and a globe drawn in light. Each has the size, the front and the bullet class of the old piece it can stand in for. The machines and stores are type `station`.",
+ "type": "hull",
+ "props": [
+  {
+   "id": "kit.hull.airlock",
+   "displayName": "Airlock Frame, Open",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a painted portal across a corridor, its shoulders cut, thick at the feet, a line of light down the inside of each post and a small panel by the way in. One walks through. The size and the doorway of the old Airlock Frame (`prop.os_airlock_frame`), and it stops a round as that one does (class concrete)."
+   },
+   "size": [
+    3.612,
+    3.974,
+    1.204
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "airlock",
+    "open": [
+     1.2,
+     3.2
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61011,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61012,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61013,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.airlock_shut",
+   "displayName": "Airlock, Shut",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): the open frame with two heavy leaves in it that meet in a stepped seam. Nobody gets through. The size of the old Sealed Bulkhead (`prop.os_bulkhead`); it stops a round as that one does (class concrete)."
+   },
+   "size": [
+    3.612,
+    3.974,
+    1.204
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "airlock",
+    "open": [
+     1.2,
+     3.2
+    ],
+    "fill": "shut"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61021,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61022,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61023,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.airlock_window",
+   "displayName": "Airlock, Shut, with a Window",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): the shut airlock with a window at eye height, a bar down its middle: one sees and shoots through it, nobody climbs through. The size of the old Bulkhead with a window (`prop.os_bulkhead_window`), and its bullet class (glass)."
+   },
+   "size": [
+    3.612,
+    3.974,
+    1.204
+   ],
+   "surface": "glass",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "airlock",
+    "open": [
+     1.2,
+     3.2
+    ],
+    "fill": "window"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61031,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61032,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61033,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.airlock_gate",
+   "displayName": "Airlock with a Gate of Light",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a narrower frame with six bars of light from post to post. They glow steadily, stop nobody and hurt nobody: for that a map sets a zone. The size of the old Laser Gate Frame (`prop.os_laser_gate`)."
+   },
+   "size": [
+    3.612,
+    3.974,
+    1.204
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#ff6e52",
+   "generator": {
+    "kind": "airlock",
+    "open": [
+     0.9,
+     3.2
+    ],
+    "fill": "gate"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61041,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#ff6a4c"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61042,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#ff6a4c"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61043,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#ff6a4c"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.section",
+   "displayName": "Hull Section with Pipes",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a section of hull: a plain plate outside, inside two posts and a sill round a bay with two risers in clamps, two lines of light behind them. The size of the old Station Wall Section (`prop.os_wall_panel`), its front on the same side, and its bullet class (glass)."
+   },
+   "size": [
+    3.76,
+    3.995,
+    1.287
+   ],
+   "surface": "glass",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "hullsection"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61051,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61052,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61053,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.column",
+   "displayName": "Station Column",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): an eight-sided shaft between two collars on a broad foot, a dark band with a line of light round its waist. The size of the old Station Column (`prop.os_wall_column`), and its bullet class (concrete)."
+   },
+   "size": [
+    1.466,
+    3.979,
+    1.466
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "hullcolumn",
+    "sides": 8,
+    "rows": [
+     [
+      0.7934,
+      0,
+      "iron"
+     ],
+     [
+      0.7934,
+      0.27,
+      "trim"
+     ],
+     [
+      0.66,
+      0.4,
+      "trim",
+      2
+     ],
+     [
+      0.487,
+      0.48,
+      "paint",
+      2
+     ],
+     [
+      0.487,
+      0.6,
+      "trim",
+      2
+     ],
+     [
+      0.62,
+      0.68,
+      "trim",
+      1
+     ],
+     [
+      0.67,
+      0.76,
+      "trim",
+      2
+     ],
+     [
+      0.67,
+      1.0,
+      "trim",
+      2
+     ],
+     [
+      0.62,
+      1.08,
+      "trim",
+      1
+     ],
+     [
+      0.487,
+      1.16,
+      "paint"
+     ],
+     [
+      0.487,
+      1.86,
+      "iron",
+      2
+     ],
+     [
+      0.5,
+      1.88,
+      "iron",
+      1
+     ],
+     [
+      0.5,
+      1.92,
+      "light"
+     ],
+     [
+      0.5,
+      1.98,
+      "paint"
+     ],
+     [
+      0.487,
+      2.02,
+      "paint",
+      2
+     ],
+     [
+      0.487,
+      3.22,
+      "trim",
+      2
+     ],
+     [
+      0.62,
+      3.3,
+      "trim",
+      1
+     ],
+     [
+      0.67,
+      3.38,
+      "trim",
+      2
+     ],
+     [
+      0.67,
+      3.64,
+      "trim",
+      2
+     ],
+     [
+      0.62,
+      3.72,
+      "trim",
+      1
+     ],
+     [
+      0.487,
+      3.8,
+      "iron",
+      2
+     ],
+     [
+      0.487,
+      3.979,
+      "iron"
+     ]
+    ],
+    "hold": [
+     [
+      0.7934,
+      0,
+      0.4
+     ],
+     [
+      0.5,
+      0.4,
+      3.979
+     ],
+     [
+      0.67,
+      0.6,
+      1.16
+     ],
+     [
+      0.67,
+      3.22,
+      3.8
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61061,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61062,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61063,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.column_pipes",
+   "displayName": "Pipe Column",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): three pipes in a cage of slim posts, hoops and braces, from floor to ceiling. The size and the box of the old Pipe Column (`prop.sf_column_pipes`), and its bullet class (metal)."
+   },
+   "size": [
+    0.875,
+    5,
+    0.875
+   ],
+   "surface": "metal",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "pipecolumn"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61071,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61072,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61073,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.column_round",
+   "displayName": "Round Column, Full Height",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a round column of plates from floor to ceiling, a dark band with a line of light at chest height. The size of the old Round Column (`prop.sf_column_round`), and its bullet class (concrete)."
+   },
+   "size": [
+    1,
+    5,
+    1
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "hullcolumn",
+    "sides": 20,
+    "rows": [
+     [
+      0.5,
+      0,
+      "iron"
+     ],
+     [
+      0.5,
+      0.2,
+      "iron",
+      2
+     ],
+     [
+      0.468,
+      0.24,
+      "iron",
+      1
+     ],
+     [
+      0.468,
+      0.32,
+      "iron",
+      1
+     ],
+     [
+      0.5,
+      0.36,
+      "paint"
+     ],
+     [
+      0.5,
+      1.62,
+      "paint",
+      2
+     ],
+     [
+      0.478,
+      1.64,
+      "iron",
+      1
+     ],
+     [
+      0.478,
+      1.72,
+      "light"
+     ],
+     [
+      0.478,
+      1.78,
+      "paint"
+     ],
+     [
+      0.5,
+      1.86,
+      "trim",
+      2
+     ],
+     [
+      0.5,
+      2.02,
+      "paint",
+      2
+     ],
+     [
+      0.5,
+      4.55,
+      "iron",
+      2
+     ],
+     [
+      0.468,
+      4.59,
+      "iron",
+      1
+     ],
+     [
+      0.468,
+      4.7,
+      "iron",
+      1
+     ],
+     [
+      0.5,
+      4.74,
+      "iron",
+      2
+     ],
+     [
+      0.5,
+      5,
+      "iron"
+     ]
+    ],
+    "joints": [
+     [
+      0.38,
+      1.6,
+      0.5
+     ],
+     [
+      2.05,
+      4.53,
+      0.5
+     ]
+    ],
+    "hold": [
+     [
+      0.5412,
+      0,
+      5
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61081,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61082,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61083,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.truss",
+   "displayName": "Support Truss",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): four posts in sockets with beams between them at waist height and under the head. One steps over the low beams or crouches behind them. The size and the openings of the old Support Truss (`prop.os_truss`), and its bullet class (concrete)."
+   },
+   "size": [
+    3.3,
+    4,
+    3.3
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "framework",
+    "post": 0.42,
+    "foot": [
+     0.55,
+     0.5
+    ],
+    "inset": 0.185,
+    "collar": [
+     [
+      2.35,
+      2.75,
+      "trim"
+     ]
+    ],
+    "beams": [
+     [
+      1.2,
+      1.6,
+      0.2,
+      "paint"
+     ],
+     [
+      3.2,
+      3.6,
+      0.2,
+      "paint"
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61091,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61092,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61093,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.frame_module",
+   "displayName": "Frame Module",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a cube of posts and beams, open on every side and on top. The size of the old Frame Module (`prop.os_frame_module`), and its bullet class (concrete)."
+   },
+   "size": [
+    3,
+    3,
+    3
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "framework",
+    "post": 0.36,
+    "foot": [
+     0.4,
+     0
+    ],
+    "inset": 0,
+    "collar": [
+     [
+      0.4,
+      0.95,
+      "iron"
+     ]
+    ],
+    "beams": [
+     [
+      0,
+      0.36,
+      0.3,
+      "trim"
+     ],
+     [
+      2.7,
+      2.985,
+      0.3,
+      "trim"
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 70101,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 70102,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 70103,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.wall_banded",
+   "displayName": "Station Wall, Banded",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): thin plates over a sloping foot, a trim band at waist height. Four metres wide, floor to ceiling, one beside the other. The size and the front of the old Banded Wall, Full Height (`prop.sf_wall_band_tall`), and it stops every round as that one does (surface cast_iron)."
+   },
+   "size": [
+    4,
+    5,
+    0.208
+   ],
+   "surface": "cast_iron",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "hullwall",
+    "rows": [
+     [
+      0,
+      0.03,
+      -0.104,
+      "iron",
+      "iron"
+     ],
+     [
+      0.12,
+      0.03,
+      -0.104,
+      "iron",
+      "iron"
+     ],
+     [
+      0.5,
+      0.104,
+      -0.104,
+      "iron",
+      "iron"
+     ],
+     [
+      0.8,
+      0.104,
+      -0.104,
+      "iron",
+      "iron"
+     ],
+     [
+      0.94,
+      -0.02,
+      -0.104,
+      "trim",
+      "trim"
+     ],
+     [
+      1.2,
+      -0.02,
+      -0.104,
+      "paint",
+      "paint"
+     ],
+     [
+      5,
+      -0.02,
+      -0.104
+     ]
+    ],
+    "joints": [
+     [
+      [
+       -1,
+       1
+      ],
+      1.24,
+      3.08,
+      -0.02,
+      -0.104
+     ],
+     [
+      [
+       0
+      ],
+      3.14,
+      4.96,
+      -0.02,
+      -0.104
+     ]
+    ],
+    "bands": [
+     [
+      3.1,
+      3.12,
+      -0.018000000000000002,
+      1,
+      "iron"
+     ],
+     [
+      3.1,
+      3.12,
+      -0.106,
+      -1,
+      "iron"
+     ]
+    ],
+    "marks": [
+     [
+      1.62,
+      1.45,
+      -0.02,
+      1
+     ],
+     [
+      -1.62,
+      1.45,
+      -0.104,
+      -1
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 70201,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 70202,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 70203,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.wall_ducts",
+   "displayName": "Station Wall, Cable Duct",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): plates under an open duct over head height with three cables in it, a line of light below it; the duct is on the back, as on the old one. The size and the front of the old Cable Duct Wall, Full Height (`prop.sf_wall_cables_tall`), and it stops every round as that one does (surface cast_iron)."
+   },
+   "size": [
+    4,
+    5,
+    0.384
+   ],
+   "surface": "cast_iron",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "hullwall",
+    "rows": [
+     [
+      0,
+      0.1,
+      0.02,
+      "iron",
+      "iron"
+     ],
+     [
+      0.55,
+      0.1,
+      0.02,
+      "paint",
+      "paint"
+     ],
+     [
+      2.78,
+      0.13,
+      0.02,
+      "iron",
+      "iron"
+     ],
+     [
+      2.95,
+      0.192,
+      -0.03,
+      "paint",
+      "iron"
+     ],
+     [
+      3.45,
+      0.192,
+      -0.03,
+      "paint",
+      "paint"
+     ],
+     [
+      3.75,
+      -0.02,
+      -0.12,
+      "paint",
+      "paint"
+     ],
+     [
+      3.85,
+      -0.1,
+      -0.192,
+      "paint",
+      "paint"
+     ],
+     [
+      5,
+      -0.1,
+      -0.192
+     ]
+    ],
+    "duct": [
+     3.02,
+     3.38,
+     -0.034,
+     -1
+    ],
+    "joints": [
+     [
+      [
+       -1,
+       1
+      ],
+      0.63,
+      2.55,
+      0.128,
+      0.02
+     ],
+     [
+      [
+       0
+      ],
+      3.9,
+      4.96,
+      -0.1,
+      -0.192
+     ]
+    ],
+    "bands": [
+     [
+      0.55,
+      0.62,
+      0.105,
+      1,
+      "trim"
+     ],
+     [
+      0.55,
+      0.62,
+      0.018,
+      -1,
+      "trim"
+     ],
+     [
+      2.6,
+      2.64,
+      0.0185,
+      -1,
+      "light",
+      1.7
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61211,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61212,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61213,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.wall_panelled",
+   "displayName": "Station Wall, Panelled",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a wall of plates over a deep plinth with a line of light in it, set back over head height. The size and the front of the old Panelled Wall, Full Height (`prop.sf_wall_plastic_tall`), and it stops every round as that one does (surface cast_iron)."
+   },
+   "size": [
+    4,
+    5.018,
+    0.768
+   ],
+   "surface": "cast_iron",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "hullwall",
+    "rows": [
+     [
+      0,
+      0.2,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.1,
+      0.3,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.46,
+      0.378,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.88,
+      0.378,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.98,
+      0.2,
+      0.1,
+      "trim",
+      "trim"
+     ],
+     [
+      1.2,
+      0.2,
+      0.1,
+      "paint",
+      "paint"
+     ],
+     [
+      3.5,
+      0.2,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      3.56,
+      0.0,
+      -0.02,
+      "iron",
+      "iron"
+     ],
+     [
+      3.64,
+      -0.2,
+      -0.25,
+      "paint",
+      "paint"
+     ],
+     [
+      3.8,
+      -0.33,
+      -0.384,
+      "paint",
+      "paint"
+     ],
+     [
+      5.018,
+      -0.33,
+      -0.384
+     ]
+    ],
+    "joints": [
+     [
+      [
+       -1.3,
+       0,
+       1.3
+      ],
+      1.24,
+      3.46,
+      0.2,
+      0.1
+     ],
+     [
+      [
+       -1.3,
+       0,
+       1.3
+      ],
+      3.84,
+      4.98,
+      -0.33,
+      -0.384
+     ]
+    ],
+    "bands": [
+     [
+      2.35,
+      2.37,
+      0.202,
+      1,
+      "iron"
+     ],
+     [
+      2.35,
+      2.37,
+      0.098,
+      -1,
+      "iron"
+     ],
+     [
+      0.6,
+      0.64,
+      0.382,
+      1,
+      "light",
+      1.8
+     ]
+    ],
+    "marks": [
+     [
+      -1.6,
+      1.4,
+      0.2,
+      1
+     ],
+     [
+      1.6,
+      1.4,
+      0.1,
+      -1
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61221,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61222,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61223,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.wall_window",
+   "displayName": "Station Wall with Windows",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): the panelled wall with a row of tall windows, bars between them: one sees and shoots through them, nobody climbs through. The size, the front and the bullet class (glass) of the old Window Wall, Full Height (`prop.sf_wall_window_tall`)."
+   },
+   "size": [
+    4,
+    5.018,
+    0.771
+   ],
+   "surface": "glass",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "hullwall",
+    "rows": [
+     [
+      0,
+      0.2,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.1,
+      0.3,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.46,
+      0.3815,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.88,
+      0.3815,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.98,
+      0.2,
+      0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      3.3,
+      0.2,
+      0.1,
+      "paint",
+      "paint"
+     ],
+     [
+      3.46,
+      0.16,
+      0.06,
+      "paint",
+      "paint"
+     ],
+     [
+      3.7,
+      -0.2,
+      -0.28,
+      "paint",
+      "paint"
+     ],
+     [
+      3.86,
+      -0.33,
+      -0.3855,
+      "paint",
+      "paint"
+     ],
+     [
+      5.018,
+      -0.33,
+      -0.3855
+     ]
+    ],
+    "window": [
+     0.98,
+     3.3,
+     0.1,
+     0.2,
+     [
+      -1.95,
+      -1.17,
+      -0.39,
+      0.39,
+      1.17,
+      1.95
+     ],
+     2.35
+    ],
+    "bands": [
+     [
+      0.6,
+      0.64,
+      0.3855,
+      1,
+      "trim",
+      1.8
+     ]
+    ],
+    "joints": [
+     [
+      [
+       -1.3,
+       0,
+       1.3
+      ],
+      3.9,
+      4.98,
+      -0.33,
+      -0.3855
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61231,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61232,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61233,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.wall_ribbed",
+   "displayName": "Station Wall, Ribbed",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): plates that lean in to a cornice at three metres, a strong rib in the middle of each section, a flat wall over it. The size and the front of the old Ribbed Wall, Full Height (`prop.sf_wall_astra_tall`), and it stops every round as that one does (surface cast_iron)."
+   },
+   "size": [
+    4,
+    5.006,
+    1.209
+   ],
+   "surface": "cast_iron",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "hullwall",
+    "rows": [
+     [
+      0,
+      -0.15,
+      -0.25,
+      "iron",
+      "iron"
+     ],
+     [
+      0.3,
+      -0.12,
+      -0.22,
+      "paint",
+      "paint"
+     ],
+     [
+      2.7,
+      0.24,
+      0.14,
+      "trim",
+      "trim"
+     ],
+     [
+      2.92,
+      0.25,
+      0.15,
+      "iron",
+      "iron"
+     ],
+     [
+      3.1,
+      -0.15,
+      -0.25,
+      "paint",
+      "paint"
+     ],
+     [
+      5.006,
+      -0.15,
+      -0.25
+     ]
+    ],
+    "ribs": [
+     [
+      [
+       0
+      ],
+      0.16,
+      [
+       [
+        [
+         -0.15,
+         0.2
+        ],
+        [
+         0.08,
+         0.24
+        ],
+        [
+         0.6045,
+         2.6
+        ],
+        [
+         0.6045,
+         2.98
+        ],
+        [
+         0.3,
+         3.14
+        ],
+        [
+         -0.2,
+         3.14
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       0
+      ],
+      0.148,
+      [
+       [
+        [
+         -0.6045,
+         0
+        ],
+        [
+         -0.1,
+         0
+        ],
+        [
+         -0.05,
+         1.8
+        ],
+        [
+         -0.2,
+         1.75
+        ],
+        [
+         -0.6045,
+         0.45
+        ]
+       ]
+      ]
+     ]
+    ],
+    "joints": [
+     [
+      [
+       -1,
+       1
+      ],
+      3.15,
+      4.96,
+      -0.15,
+      -0.25
+     ]
+    ],
+    "bands": [
+     [
+      4.0,
+      4.02,
+      -0.148,
+      1,
+      "iron"
+     ],
+     [
+      4.0,
+      4.02,
+      -0.252,
+      -1,
+      "iron"
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61241,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61242,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61243,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.doorway",
+   "displayName": "Station Doorway, Full Height",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a doorway one and a half storeys high whose sides lean together towards the top, a line of light along the slopes. The size and the opening of the old Doorway Frame (`prop.sf_doorway_a`); a round goes through it as through sheet metal (the old one: wood)."
+   },
+   "size": [
+    4.871,
+    5.159,
+    0.927
+   ],
+   "surface": "sheet_metal",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "hulldoorway",
+    "outer": [
+     [
+      -2.4355,
+      0
+     ],
+     [
+      -2.4355,
+      1.25
+     ],
+     [
+      -2.4355,
+      5.159
+     ],
+     [
+      2.4355,
+      5.159
+     ],
+     [
+      2.4355,
+      1.25
+     ],
+     [
+      2.4355,
+      0
+     ]
+    ],
+    "inner": [
+     [
+      -1.5,
+      0
+     ],
+     [
+      -1.5,
+      1.25
+     ],
+     [
+      -0.4,
+      3.85
+     ],
+     [
+      0.4,
+      3.85
+     ],
+     [
+      1.5,
+      1.25
+     ],
+     [
+      1.5,
+      0
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61251,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61252,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61253,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.floor_plate",
+   "displayName": "Station Floor Plate",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a plate four metres square laid on a floor, a centimetre thick: sixteen plates, or a dark strip down the middle. Nobody stumbles over it. The size of the old Floor Plates (`prop.sf_floor_squares`, `prop.sf_floor_center`)."
+   },
+   "size": [
+    4,
+    0.01,
+    4
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "floorplate",
+    "plan": "squares"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61261,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61262,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61263,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 3,
+     "name": "graphite_strip",
+     "seed": 61264,
+     "set": {
+      "plan": "centre"
+     },
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 4,
+     "name": "white_strip",
+     "seed": 61265,
+     "set": {
+      "plan": "centre"
+     },
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.floor_fan",
+   "displayName": "Floor Ventilator",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a sloping ring with ribs, five still blades under bars. The size of the old Floor Fan (`prop.sf_fan`), and its bullet class (concrete)."
+   },
+   "size": [
+    1.677,
+    0.442,
+    1.677
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "floorfan"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 34
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61271,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61272,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61273,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.floor_light",
+   "displayName": "Floor Light",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a low wedge with a lit pane on its slope. It glows steadily; a light on the ground needs a light of the map's own. The size and the bullet class (energy) of the old Floor Light (`prop.sf_floor_light`)."
+   },
+   "size": [
+    1.333,
+    0.209,
+    0.525
+   ],
+   "surface": "energy",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "floorlight"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 34
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61281,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61282,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61283,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.floor_vent",
+   "displayName": "Floor Vent",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a frame with slats in the floor. Walked over. The size of the old Floor Vent (`prop.sf_vent`)."
+   },
+   "size": [
+    2,
+    0.08,
+    0.98
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "floorvent",
+    "slats": 14
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 34
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61291,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61292,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61293,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.cables_floor",
+   "displayName": "Floor Cables",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): two thick hoses with couplings and a thin cable, lying loose. Walked over. The size of the old Floor Cables (`prop.os_floor_cables`)."
+   },
+   "size": [
+    1.915,
+    0.16,
+    2.102
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "cables",
+    "fine": 6,
+    "runs": [
+     [
+      0.055,
+      "trim",
+      [
+       [
+        -0.88,
+        0.055,
+        -0.35
+       ],
+       [
+        -0.5,
+        0.055,
+        0.1
+       ],
+       [
+        -0.02,
+        0.055,
+        -0.12
+       ],
+       [
+        0.22,
+        0.055,
+        -0.55
+       ],
+       [
+        0.12,
+        0.055,
+        -0.98
+       ]
+      ]
+     ],
+     [
+      0.055,
+      "paint",
+      [
+       [
+        -0.35,
+        0.055,
+        0.98
+       ],
+       [
+        0.05,
+        0.055,
+        0.52
+       ],
+       [
+        0.48,
+        0.055,
+        0.42
+       ],
+       [
+        0.8,
+        0.055,
+        0.05
+       ],
+       [
+        0.86,
+        0.055,
+        -0.6
+       ]
+      ]
+     ],
+     [
+      0.02,
+      "iron",
+      [
+       [
+        -0.9,
+        0.02,
+        0.6
+       ],
+       [
+        -0.4,
+        0.02,
+        0.45
+       ],
+       [
+        -0.1,
+        0.02,
+        0.2
+       ],
+       [
+        0.3,
+        0.02,
+        0.1
+       ],
+       [
+        0.55,
+        0.02,
+        -0.4
+       ],
+       [
+        0.5,
+        0.02,
+        -0.9
+       ]
+      ]
+     ]
+    ],
+    "joints": [
+     [
+      0,
+      0.5
+     ],
+     [
+      1,
+      0.45
+     ],
+     [
+      0,
+      0.02
+     ],
+     [
+      1,
+      0.98
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 34
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61301,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61302,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61303,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.cables_long",
+   "displayName": "Long Floor Cables",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): three cables side by side under two clamps, almost six metres long. Walked over. The size of the old Long Floor Cables (`prop.sf_cable_long`)."
+   },
+   "size": [
+    1.557,
+    0.126,
+    5.735
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "cables",
+    "fine": 4,
+    "runs": [
+     [
+      0.032,
+      "iron",
+      [
+       [
+        -0.55,
+        0.032,
+        -2.86
+       ],
+       [
+        -0.4,
+        0.032,
+        -1.6
+       ],
+       [
+        0.1,
+        0.032,
+        -0.5
+       ],
+       [
+        -0.1,
+        0.032,
+        0.7
+       ],
+       [
+        0.35,
+        0.032,
+        1.8
+       ],
+       [
+        0.2,
+        0.032,
+        2.86
+       ]
+      ]
+     ],
+     [
+      0.026,
+      "trim",
+      [
+       [
+        -0.25,
+        0.026,
+        -2.86
+       ],
+       [
+        -0.2,
+        0.026,
+        -1.7
+       ],
+       [
+        0.3,
+        0.026,
+        -0.6
+       ],
+       [
+        0.12,
+        0.026,
+        0.6
+       ],
+       [
+        0.6,
+        0.026,
+        1.7
+       ],
+       [
+        0.74,
+        0.026,
+        2.86
+       ]
+      ]
+     ],
+     [
+      0.022,
+      "steel",
+      [
+       [
+        -0.76,
+        0.022,
+        -2.86
+       ],
+       [
+        -0.62,
+        0.022,
+        -1.5
+       ],
+       [
+        -0.12,
+        0.022,
+        -0.45
+       ],
+       [
+        -0.34,
+        0.022,
+        0.8
+       ],
+       [
+        0.12,
+        0.022,
+        1.9
+       ],
+       [
+        -0.1,
+        0.022,
+        2.86
+       ]
+      ]
+     ]
+    ],
+    "clamps": [
+     [
+      -0.41,
+      -1.65,
+      0.62,
+      0.16
+     ],
+     [
+      0.02,
+      0.62,
+      0.66,
+      0.16
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 34
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61311,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61312,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61313,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.cables_hanging",
+   "displayName": "Hanging Cables",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a duct under the ceiling with its front off: two loops of cable and two loose ends hang out of it, one down to the floor. Nobody collides with them. The size and the front of the old Hanging Cables (`prop.sf_hanging_cables`)."
+   },
+   "size": [
+    4,
+    4.943,
+    0.442
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "cables",
+    "fine": 5,
+    "back": 1,
+    "tray": [
+     3.6,
+     4.943
+    ],
+    "runs": [
+     [
+      0.024,
+      "iron",
+      [
+       [
+        -1.35,
+        3.7,
+        0.08
+       ],
+       [
+        -1.1,
+        3.15,
+        0.1
+       ],
+       [
+        -0.25,
+        2.85,
+        0.1
+       ],
+       [
+        0.6,
+        3.1,
+        0.1
+       ],
+       [
+        0.9,
+        3.7,
+        0.08
+       ]
+      ]
+     ],
+     [
+      0.02,
+      "steel",
+      [
+       [
+        -0.9,
+        3.7,
+        0.0
+       ],
+       [
+        -0.4,
+        3.32,
+        0.04
+       ],
+       [
+        0.5,
+        3.3,
+        0.04
+       ],
+       [
+        1.2,
+        3.7,
+        0.0
+       ]
+      ]
+     ],
+     [
+      0.026,
+      "iron",
+      [
+       [
+        1.4,
+        3.7,
+        0.06
+       ],
+       [
+        1.44,
+        2.5,
+        0.08
+       ],
+       [
+        1.5,
+        1.2,
+        0.06
+       ],
+       [
+        1.6,
+        0.4,
+        0.02
+       ],
+       [
+        1.78,
+        0.026,
+        -0.04
+       ]
+      ]
+     ],
+     [
+      0.022,
+      "trim",
+      [
+       [
+        -1.6,
+        3.7,
+        0.06
+       ],
+       [
+        -1.62,
+        2.8,
+        0.08
+       ],
+       [
+        -1.56,
+        1.9,
+        0.06
+       ],
+       [
+        -1.6,
+        1.35,
+        0.03
+       ]
+      ]
+     ]
+    ],
+    "joints": [
+     [
+      3,
+      0.98
+     ],
+     [
+      2,
+      0.97
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 40
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61321,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61322,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61323,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.platform_round",
+   "displayName": "Round Platform",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): one low step up on a round plate six metres across, a line of light round its rim. The size of the old Round Platform (`prop.sf_round_platform`), and its bullet class (concrete)."
+   },
+   "size": [
+    5.991,
+    0.17,
+    5.991
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "platform"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61331,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61332,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61333,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.floor_window",
+   "displayName": "Floor Window",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a heavy frame round dark panes one walks on. Nothing is seen through them. The size of the old Glass Floor, Narrow (`prop.sf_glass_floor`), and its bullet class (glass)."
+   },
+   "size": [
+    2.885,
+    0.413,
+    4
+   ],
+   "surface": "glass",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "floorwindow"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61341,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61342,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61343,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.globe",
+   "displayName": "Globe of Light",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a globe drawn in thin lines of light over a dish on a stand, with land on it and one wide ring: one sees past it, and shots go through the light. It takes the place of our own Holo Globe (`prop.os_holo_globe`), which is an opaque ball in a match."
+   },
+   "size": [
+    1.4,
+    2.25,
+    1.379
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "lightglobe",
+    "globe": [
+     1.78,
+     0.45
+    ],
+    "ring": 0.688
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 40
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61351,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61352,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61353,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.wall_low",
+   "displayName": "Station Wall, Low (1 m)",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a barrier one shoots over: plates between two buttresses over a dark foot, a trim edge under its cap. Four metres wide, one beside the other. The size of the old Plated and Hazard Barriers (`prop.sf_low_wall_plates`, `prop.sf_low_wall_triangles`); it stops every round."
+   },
+   "size": [
+    4,
+    0.998,
+    0.2
+   ],
+   "surface": "cast_iron",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "hullwall",
+    "rows": [
+     [
+      0,
+      0.1,
+      -0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.17,
+      0.1,
+      -0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.21,
+      0.066,
+      -0.066,
+      "paint",
+      "paint"
+     ],
+     [
+      0.76,
+      0.066,
+      -0.066,
+      "iron",
+      "iron"
+     ],
+     [
+      0.82,
+      0.095,
+      -0.095,
+      "trim",
+      "trim"
+     ],
+     [
+      0.9,
+      0.095,
+      -0.095,
+      "iron",
+      "iron"
+     ],
+     [
+      0.998,
+      0.055,
+      -0.055
+     ]
+    ],
+    "ribs": [
+     [
+      [
+       -1.4,
+       1.4
+      ],
+      0.13,
+      [
+       [
+        [
+         -0.097,
+         0.14
+        ],
+        [
+         0.097,
+         0.14
+        ],
+        [
+         0.097,
+         0.42
+        ],
+        [
+         0.064,
+         0.76
+        ],
+        [
+         -0.064,
+         0.76
+        ],
+        [
+         -0.097,
+         0.42
+        ]
+       ]
+      ],
+      2,
+      1
+     ]
+    ],
+    "joints": [
+     [
+      [
+       -0.66,
+       0.66
+      ],
+      0.23,
+      0.74,
+      0.066,
+      -0.066
+     ]
+    ],
+    "marks": [
+     [
+      1.05,
+      0.5,
+      0.066,
+      1
+     ],
+     [
+      -1.05,
+      0.5,
+      -0.066,
+      -1
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 70311,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 70312,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 70313,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.wall_half",
+   "displayName": "Station Wall, Half Height (2 m)",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): the low wall's plates at two metres, a post at each end: it hides who stands behind it. Four metres wide, one beside the other. The size of the old 2 m Wall Panels (`prop.sf_low_wall_band` and its like); it stops every round."
+   },
+   "size": [
+    4,
+    2,
+    0.2
+   ],
+   "surface": "cast_iron",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "hullwall",
+    "rows": [
+     [
+      0,
+      0.1,
+      -0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.2,
+      0.1,
+      -0.1,
+      "iron",
+      "iron"
+     ],
+     [
+      0.26,
+      0.06,
+      -0.06,
+      "trim",
+      "trim"
+     ],
+     [
+      0.4,
+      0.06,
+      -0.06,
+      "paint",
+      "paint"
+     ],
+     [
+      1.84,
+      0.06,
+      -0.06,
+      "iron",
+      "iron"
+     ],
+     [
+      1.88,
+      0.08,
+      -0.08,
+      "iron",
+      "iron"
+     ],
+     [
+      2,
+      0.08,
+      -0.08
+     ]
+    ],
+    "ribs": [
+     [
+      [
+       -1.88,
+       1.88
+      ],
+      0.09,
+      [
+       [
+        [
+         -0.096,
+         0.17
+        ],
+        [
+         0.096,
+         0.17
+        ],
+        [
+         0.096,
+         1.8
+        ],
+        [
+         0.07,
+         1.95
+        ],
+        [
+         -0.07,
+         1.95
+        ],
+        [
+         -0.096,
+         1.8
+        ]
+       ]
+      ],
+      2
+     ]
+    ],
+    "joints": [
+     [
+      [
+       -0.6,
+       0.6
+      ],
+      0.42,
+      1.82,
+      0.06,
+      -0.06
+     ]
+    ],
+    "bands": [
+     [
+      1.2,
+      1.22,
+      0.062,
+      1,
+      "iron"
+     ],
+     [
+      1.2,
+      1.22,
+      -0.062,
+      -1,
+      "iron"
+     ]
+    ],
+    "marks": [
+     [
+      1.4,
+      0.6,
+      0.06,
+      1
+     ],
+     [
+      -1.4,
+      0.6,
+      -0.06,
+      -1
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61361,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61362,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61363,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.viewport",
+   "displayName": "Round Viewport",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a round window to hang on a wall: a broad ring with four clamps, a steady line of light in its bezel, a dark pane with a few pale points in it. Nobody collides with it. Its front is at +z, unlike the walls'. The size and the front of the old Space Viewport (`prop.os_viewport`)."
+   },
+   "size": [
+    2.4,
+    2.4,
+    0.26
+   ],
+   "collide": "none",
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "viewport"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 61371,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61372,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "graphite",
+     "seed": 61373,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.hull.item_stand",
+   "displayName": "Item Stand",
+   "category": "Orbital Station",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a low stand to put a thing on show: two stepped plates and a flared dish with a steady ring of light in it. The size and the bullet class (concrete) of the old Item Pedestal (`prop.sf_item_holder`)."
+   },
+   "size": [
+    0.819,
+    0.436,
+    0.727
+   ],
+   "surface": "concrete",
+   "detail": "painted_metal",
+   "panes": "#9fdcf0",
+   "generator": {
+    "kind": "itemstand"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 34
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "graphite",
+     "seed": 61381,
+     "look": {
+      "paint": "#4a4e52",
+      "trim": "#8d2f2c",
+      "iron": "#26292c",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 1,
+     "name": "slate",
+     "seed": 61382,
+     "look": {
+      "paint": "#5b666f",
+      "trim": "#4aa6bb",
+      "iron": "#2f3439",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 61383,
+     "look": {
+      "paint": "#cdd1d2",
+      "trim": "#d08a35",
+      "iron": "#3b4147",
+      "steel": "#90969a",
+      "rust": 0.05,
+      "dark": "#1d2126",
+      "glass": "#0d2029",
+      "ink": "#9fdcf0"
+     }
+    }
+   ]
+  }
+ ]
+}
