@@ -27,12 +27,13 @@ async function ground() {
   const scene = new Scene(engine);
   scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
   const slab = async (name: string, x: number) => {
+    // (Babylon tells of a new mesh a moment after it is made, later still on a busy machine.)
+    const told = new Promise<void>((r) => scene.onNewMeshAddedObservable.addOnce(() => r()));
     const m = CreateBox(name, { width: 4, height: 0.2, depth: 4 }, scene);
     m.position.set(x, -0.1, 0);
     m.material = new StandardMaterial(name, scene);
     m.computeWorldMatrix(true);
-    // (Babylon tells of a new mesh a moment after it is made.)
-    await new Promise((r) => setImmediate(r));
+    await told;
     return m;
   };
   await slab('floor', 0);
