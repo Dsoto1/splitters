@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- The brick, plaster and shop fronts of city buildings are our own now: bricks you can tell apart, dark window panes with bars, a stone line along the top of brick walls, and no more light dots or dark seams between two panels. A map's fronts take about half the triangles they did.
 - Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.

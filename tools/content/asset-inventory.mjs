@@ -456,7 +456,7 @@ for (const id of shared.FACADES) {
     kind: 'facade',
     id,
     name: shared.FACADE_LABELS[id],
-    source: { file: shared.MODEL_FACADES.has(id) ? 'models (city kit and packs: map/faces.ts FACADE_FILES)' : 'boxes in library materials (map/faces.ts)', licence: shared.MODEL_FACADES.has(id) ? 'CC0 / owned (see content/city.json, content/packs.json)' : 'owned (made in code)' },
+    source: { file: shared.MODEL_FACADES.has(id) ? 'models (our own: map/geometry.ts FACADE_FILES)' : 'boxes in library materials (map/faces.ts)', licence: shared.MODEL_FACADES.has(id) ? 'owned (see content/packs.json)' : 'owned (made in code)' },
     collision: 'none (drawn on the outside of a room\'s walls)',
     stylePacks: listedIn('facades', id),
     rolePacks: [...library.packs.values()].filter((p) => p.roles.facade === id).map((p) => p.id).sort(byStr),

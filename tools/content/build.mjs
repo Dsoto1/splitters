@@ -601,7 +601,7 @@ const packFileCount = checkLocked(
   'packs',
   (f) => packsManifest.packs[f.source],
   packsManifest.budgets,
-  (f, pack) => (pack.download ? ['fitted to whole cells (centred, stood on the ground, uniform scale)', 'colour map embedded as a palette PNG and reused as a faint emissive map (night city)'] : ['modelled in code by tools/content/prepare-packs.mjs']),
+  (f, pack) => (pack.download ? ['fitted to whole cells (centred, stood on the ground, uniform scale)', 'colour map embedded as a palette PNG and reused as a faint emissive map (night city)'] : [`modelled in code by ${pack.url}`]),
   'node tools/content/prepare-packs.mjs [--downloads <dir>]',
 );
 const gunsManifest = JSON.parse(readFileSync(join(ROOT, 'content/guns.json'), 'utf8'));

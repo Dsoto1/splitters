@@ -1001,7 +1001,7 @@ for a building rooms with a facade, until we have city buildings of our own.
   other, courtyards and plazas without walls. The kerbs are flattened to a
   few centimetres, so the whole tile is walked at floor height.
 - **Facades** (room option *Facade*: city brick, shopfront and brick, or
-  painted plaster; the Style Pack facades are below): the outside of a room's walls is dressed bay by bay,
+  painted plaster, our own, modelled in code; the Style Pack facades are below): the outside of a room's walls is dressed bay by bay,
   windows and plain wall in turn on upper floors (a shopfront or brick base
   on the ground floor), bands over doorways and under windows, a cornice
   where nothing is built above and columns on the outer corners, which go on
@@ -1013,7 +1013,7 @@ for a building rooms with a facade, until we have city buildings of our own.
   Downtown (`maps/downtown.json`) shows all of it.
 - **Rooftop walls** (owner, 2026-12-23; `map/parapets.ts`; the orbital hull, glass and neon facades too): what a facade
   puts over the roof line, its parapet and the corner columns, is solid. It stops rounds, sight and somebody lying flat,
-  by a few boxes along the model's own outline. The city kit's are sheets a few centimetres thick, and a round takes
+  by a few boxes along the model's own outline. The city's are a few centimetres thick, and a round takes
   them for the wall they stand for (`WorldBox.thick`): pistols, SMGs, rifles and light machine guns stop, heavier rounds
   get through weakened (none through neon's concrete). The wall opens, in the picture and the collision alike, where a
   way leads onto the roof: at a ladder's top its own width and 45 cm more on either side; as wide as the floor, block or

@@ -14,6 +14,8 @@ const STOREY = 4;
 const BAND = 4 / 3;
 /** How far a panel goes back from its face. */
 const BACK = -0.31;
+/** The pale lines along the top of a brick front: a string course and the coping's stone. False: neither, the coping in the wall's brick (what stands in the way stays as it is). Then write the file again (prepare-packs.mjs). */
+const STONE_LINES = true;
 /** A face laps this far over its neighbours', whose places are rounded apart; the sides behind it stand back, so none lies in a plane with a frame. */
 const LAP = 0.001;
 const IN = 0.005;
@@ -314,9 +316,9 @@ new Piece('Brick_Beside').wall(BAND, narrow(P.brick, 2 * BRICK)).body(BAND, narr
   const p = new Piece('Cornice_Brick_Center');
   const L = HALF + LAP;
   p.wall(1.067, bricks).box(-L, L, 0, 1.067, -0.04, 0, bricks, 'blru');
-  p.box(-L, L, 0.3, 0.42, 0, 0.05, P.lime, 'flrtu');
+  if (STONE_LINES) p.box(-L, L, 0.3, 0.42, 0, 0.05, P.lime, 'flrtu');
   p.box(-L, L, 0.95, 1.067, 0, 0.035, bricks, 'flrtu');
-  p.box(-L, L, 1.067, 1.333, -0.533, 0.045, P.lime, 'fblrtu');
+  p.box(-L, L, 1.067, 1.333, -0.533, 0.045, STONE_LINES ? P.lime : bricks, 'fblrtu');
 }
 function norm(v) {
   const l = Math.hypot(...v);

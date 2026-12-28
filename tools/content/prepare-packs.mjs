@@ -468,7 +468,7 @@ for (const [set, make] of [...Object.entries(FACADES), ['city', null]]) {
   await doc.transform(dedup(), prune());
   const glb = Buffer.from(await io.writeBinary(doc));
   writeFileSync(join(OUT, `facades_${set}.glb`), glb);
-  files.push(entry(`packs/facades_${set}.glb`, 'tiletrigger-stylepacks', `tools/content/prepare-packs.mjs (${set})`, glb, doc));
+  files.push(entry(`packs/facades_${set}.glb`, make ? 'tiletrigger-stylepacks' : 'tiletrigger-city-fronts', make ? `tools/content/prepare-packs.mjs (${set})` : 'tools/content/city-fronts.mjs', glb, doc));
   console.log(`facades_${set}.glb ${triangles(doc)} tris ${glb.byteLength} B`);
 }
 const built = new Map(oldLock.files.map((f) => [f.file, f]));
