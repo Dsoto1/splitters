@@ -1336,13 +1336,22 @@ export class CharacterAnimator {
    */
   private climbUpright(): void {
     if (this.climbW <= 0) return;
-    if (this.pelvis) Vector3.LerpToRef(this.pelvis.position, this.hipsHome, this.climbW * 0.9, this.pelvis.position);
+    const [pelvis, l] = [this.pelvis, this.climbPlace];
+    if (pelvis) {
+      Vector3.LerpToRef(pelvis.position, this.hipsHome, this.climbW * 0.9, pelvis.position);
+      const by = this.climbReach.hips * this.climbHold * this.climbW;
+      const parent = pelvis.parent as TransformNode | null;
+      if (l && parent && by > 0) {
+        freshWorld(parent);
+        pelvis.position.addInPlace(Vector3.TransformNormal(new Vector3(-Math.sin(l.yaw) * by, 0, -Math.cos(l.yaw) * by), Matrix.Invert(parent.getWorldMatrix())));
+      }
+    }
     const share = this.climbW * this.climbHands() * CLIMB_UPRIGHT;
     for (const [joint, rest] of this.backHome) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, rest, share, joint.rotationQuaternion);
   }
   /** The neck back by what the spine tips forward and by CLIMB_NECK of how much nearer the body is drawn, the head level again but for a look up. */
   private climbNeck(right: Vector3, tip: number): void {
-    const by = Math.min(CLIMB_NECK, (this.climbReach.nearer + tip * 0.3) * 4) * this.climbW * this.climbHands();
+    const by = Math.min(CLIMB_NECK, (this.climbReach.nearer + Math.max(0, tip) * 0.3) * 4) * this.climbW * this.climbHands();
     for (const [name, turn] of [['neck_01', -(tip + by)], ['Head', by * 0.6]] as const) {
       const joint = this.ch.joints.get(name);
       const parent = joint?.parent as TransformNode | null | undefined;
@@ -2699,7 +2708,7 @@ export class CharacterAnimator {
       q.multiplyToRef(bone.rotationQuaternion, bone.rotationQuaternion);
     }
     // (On a ladder the neck takes a tipped back back, and more: the face looks up along the rungs, the head stays over the feet.)
-    if (tipIn > 0 || this.climbW > 0) this.climbNeck(right, tipIn);
+    if (this.climbW > 0) this.climbNeck(right, tipIn);
     this.applySit(right, up);
     this.hoverFeet(right, up, forward);
     this.applyReactions(right, up, rootRot);

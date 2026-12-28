@@ -84,7 +84,9 @@ export interface ClimbReach {
   footKeep: number;
   /** How much nearer to the rungs than the host has it the body is drawn (m). */
   nearer: number;
-  /** How far its back tips forward to the rungs besides (rad): short arms only. */
+  /** How much nearer still its hips are (m), so that the legs hang down to their rungs rather than out to them. */
+  hips: number;
+  /** How far its back tips forward to the rungs besides (rad; back under 0): short arms forward, the hips in back. */
   tip: number;
 }
 /** A hand and a foot hold on this long at most (m climbed): then the other one of the two has long taken hold. */
@@ -99,6 +101,9 @@ const SHOULDERS_AHEAD = 0.03;
 export const DRAW_IN = 0.12;
 /** ...and short arms bring the shoulders this much further forward at most, by the back's tip. */
 const LEAN_IN = 0.16;
+/** The hips are this far from the rungs (m at a 1.8 m body), as far as so much nearer than the host has them brings them (m). */
+const HIPS_OUT = 0.38;
+const HIPS_IN = 0.17;
 /** A hand reaching out brings its shoulder this much along first (m at a 1.8 m body): the collarbone, not the back, so the head stays. */
 export const SHOULDER_ALONG = 0.1;
 /** What of that counts for the reach (straight ahead; up and down it goes along as well). */
@@ -121,12 +126,13 @@ export function climbReach(b: ClimbBuild, out: number, scale = 1): ClimbReach {
   const arm = rise(b.arm, ahead - nearer - lean);
   const over = Math.min(0.42, arm);
   const handKeep = Math.max(KEEP_LEAST, Math.min(KEEP, over + arm));
-  const low = Math.max(0, b.hip - b.ankle - rise(b.leg, Math.max(0.05, out - nearer - FOOT_BACK)));
+  const hips = Math.max(0, Math.min(HIPS_IN * scale - nearer, out - nearer - HIPS_OUT * scale));
+  const low = Math.max(0, b.hip - b.ankle - rise(b.leg, Math.max(0.05, out - nearer - hips - FOOT_BACK)));
   const footKeep = Math.max(KEEP_LEAST, Math.min(KEEP, b.hip * 0.86 - low));
   // (The tip is shared by the spine's three joints, so the shoulders go forward by what they are over the middle of them.)
   const back = Math.max(0.1, b.shoulder - b.hip) * 0.6;
-  const tip = Math.asin(Math.min(0.7, lean / back));
-  return { handUp: b.shoulder - back * (1 - Math.cos(tip)) + over, handKeep, footUp: low + footKeep, footKeep, nearer, tip };
+  const tip = Math.asin(Math.min(0.7, lean / back)) - Math.asin(Math.min(0.7, hips / back));
+  return { handUp: b.shoulder - back * (1 - Math.cos(tip)) + over, handKeep, footUp: low + footKeep, footKeep, nearer, hips, tip };
 }
 /** On its way a hand goes out from the rungs this far, a foot this far (m at a 1.8 m body). */
 const HAND_AWAY = 0.09;
