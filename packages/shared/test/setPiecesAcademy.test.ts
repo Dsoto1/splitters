@@ -1715,6 +1715,42 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
     }
   });
 
+  it("the roof stair's bay over the door only: the three-floor bay's own windows there", () => {
+    for (const upperDoor of ['none', 'end']) expect(panesOf(ROOF, { upperDoor, front: 'over_door' }), upperDoor).toEqual(panesOf(BAY, { upperDoor, front: 'over_door' }));
+  });
+
+  it("the roof stair's low head (St. Jasper's step 108): with every front no room on the roof, a wall 1.1 m high round the well, bots and players still get up to the roof", { timeout: 120_000 }, () => {
+    expect(choicesOf(ROOF, 'head')).toEqual(['house', 'open']);
+    const { chains, climbs } = WALKS[ROOF]!;
+    const W = mirrorWidth(library.pieces.get(ROOF)!);
+    choicesOf(ROOF, 'front').forEach((front, i) => {
+      const rotation = ROTATIONS[i % 4]!;
+      const where = `${front} turned ${rotation}`;
+      const at = (p: P3) => place(v(p), rotation, false, W);
+      // (The map's own bounds stand 40 m high.)
+      const tops = (head: string) => Math.max(...buildMapGeometry(withPiece(ROOF, rotation, false, { front, head })).map((b) => b.max[1]).filter((y) => y < 39));
+      expect(tops('house'), where).toBeGreaterThan(15.9);
+      // The front's own corner pinnacles, 1.7 m over the roof, are the highest thing left.
+      expect(tops('open'), where).toBeLessThan(13.8);
+      const map = withPiece(ROOF, rotation, false, { front, head: 'open' });
+      expect(validateMap(map).filter((issue) => issue.severity === 'error'), where).toEqual([]);
+      const nav = navOf(map);
+      for (const chain of chains) for (let k = 1; k < chain.length; k++) expect(miss(nav, at(chain[k - 1]!), at(chain[k]!)), `${where}: ${chain[k - 1]} → ${chain[k]}`).toBeLessThan(1.2);
+      nav.destroy();
+      const boxes = buildMapGeometry(map);
+      // Its two outer sides and its hall side, a hand over the roof and just under the coping.
+      for (const p of [[0, 12.1, -3.75], [0, 13, -3.75], [-3.75, 12.1, 0], [-3.75, 13, 0], [3.75, 12.1, 0], [3.75, 13, 0]] as P3[]) {
+        const q = at(p);
+        expect(boxes.some((b) => (['x', 'y', 'z'] as const).every((k, n) => b.min[n]! < q[k] && b.max[n]! > q[k])), `${where}: the wall at ${p}`).toBe(true);
+      }
+      const physics = new PhysicsWorld(boxes, mapTerrainMesh(map));
+      for (const c of climbs!) expect(walk(physics, at(c.from), placeYaw(c.yaw, rotation, false), c.ticks).pos.y - c.from[1], `${where}: climbed from ${c.from}`).toBeGreaterThan(c.up - 0.3);
+      physics.free();
+    });
+    // Two blocks more than the room it leaves out (four of wall and coping for a ceiling and a roof).
+    expect(blocksOf(ROOF, { head: 'open' })).toHaveLength(blocksOf(ROOF, { head: 'house' }).length + 2);
+  });
+
   it('not one more solid block than the solid end, with any first-floor door (and one an east wall a storey, not two); the paired set saves the roof bay the wide window\'s three', () => {
     for (const upperDoor of DOORS) for (const front of FRONTS) expect(blocksOf(BAY, { upperDoor, front }), `${upperDoor}, ${front}`).toEqual(blocksOf(BAY, { upperDoor }));
     expect(blocksOf(BAY, { upperDoor: 'none' })).toHaveLength(11);
@@ -1722,7 +1758,7 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   });
 
   // A turn each, one after the other (each piece as it comes, and each first-floor door, are walked in all four above).
-  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['arched', 'solid', 'paired'], ['none', 'end']]] as const) {
+  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['arched', 'solid', 'paired', 'over_door'], ['none', 'end']]] as const) {
     it(`${id}: every front with every first-floor door builds; bots go from the lawn to the top; every flight still climbs`, { timeout: 120_000 }, () => {
       // Every choice there is (the roof bay's windows are how it comes).
       expect(choicesOf(id, 'front').filter((c) => id === BAY || c !== 'windows')).toEqual(fronts);
