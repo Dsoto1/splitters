@@ -132,6 +132,18 @@ describe("sculpting a map's edge in MapMaker", () => {
     expect(places()).toEqual(before);
   });
 
+  it.each<Style>(['water', 'coast'])("the %s outside is drawn anew as the map's own sea gets another colour, not for the same one", async (style) => {
+    const doc = sea(flat(style), -0.5, 160);
+    const { show, meshes } = await open(doc);
+    const first = meshes();
+    await show({ ...doc });
+    expect(meshes()).toEqual(first);
+    await show({ ...doc, entities: doc.entities.map((e) => (e.kind === 'water' ? { ...e, tint: '#3e6a5c' } : e)) });
+    const after = meshes();
+    expect(after.length).toBe(first.length);
+    expect(after.some((m) => first.includes(m))).toBe(false);
+  });
+
   it("keep the forest's trees standing until the new ones do", async () => {
     // (The band and the far cones are drawn at once; the near trees load. Here they load when the test says so.)
     type Trees = { up: () => void; gone: boolean };

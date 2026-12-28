@@ -126,6 +126,8 @@ interface Splat {
   pieces: Piece[];
   /** The last look written (so a resting splat writes nothing). */
   last: string;
+  /** How far spread its texture coordinates were written (-1: never). */
+  spreadTo: number;
   /** On fire (a burning patch), or null. */
   burn: SplatBurn | null;
 }
@@ -204,6 +206,9 @@ export class Splats {
   /** Cuts marks out itself (splatClip.ts; `?perfoff=markcut`: Babylon's CreateDecal, the same mark). */
   ownCut = perfOn('markcut');
 
+  /** A mark spread out rests, on fire too (`refresh`). */
+  rests = perfOn('markrest');
+
   /** Splats lying now (not already going). */
   get count(): number {
     let n = 0;
@@ -257,7 +262,7 @@ export class Splats {
     this.stats.maxMs = Math.max(this.stats.maxMs, ms);
     this.stats.pieces += pieces.length;
     const id = this.nextId++;
-    this.list.push({ id, look, color, data, at, size, born: performance.now(), pinned: !!o.pinned, outAt: null, pieces, last: '', burn: null });
+    this.list.push({ id, look, color, data, at, size, born: performance.now(), pinned: !!o.pinned, outAt: null, pieces, last: '', spreadTo: -1, burn: null });
     const now = performance.now();
     for (const i of overCap(this.list.map((s) => ({ pinned: s.pinned, going: s.outAt !== null })), SPLATS.cap)) this.list[i]!.outAt = now;
     this.refresh();
@@ -380,7 +385,10 @@ export class Splats {
       const st = splatState(age, life, s.pinned, out);
       const key = s.burn ? `burn${now}` : `${st.spread.toFixed(3)}|${st.wet.toFixed(2)}|${st.alpha.toFixed(2)}`;
       if (key === s.last) return true;
-      const spreadChanged = s.burn ? st.spread < 1 || !s.last.startsWith('burn') : !s.last.startsWith(`${st.spread.toFixed(3)}|`);
+      // (By what was written, not by the look: a fire changes that every picture, and each burning mark sent its texture
+      // coordinates again and had its shader's text made anew until the fire was out. `?perfoff=markrest`: as it was.)
+      const spreadChanged = this.rests ? st.spread !== s.spreadTo : s.burn ? st.spread < 1 || !s.last.startsWith('burn') : !s.last.startsWith(`${st.spread.toFixed(3)}|`);
+      s.spreadTo = st.spread;
       s.last = key;
       for (const p of s.pieces) {
         if (spreadChanged) this.spread(p, st.spread);
