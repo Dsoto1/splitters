@@ -21,5 +21,5 @@ St. Jasper's, High, the same moment drawn with the old glass (left) and the new 
 - [two-panes.jpg](two-panes.jpg): a figure on the lawn behind the house, seen through two panes in line, four times enlarged.
 - [slant-and-bay.jpg](slant-and-bay.jpg): along a wall of windows, and the big bay window.
 
-Looked at in nine places on High. Whoever stands behind a pane is easier to make out from both sides, most of all through two panes; the panes still
+Looked at in nine places on High and on Low. Whoever stands behind a pane is easier to make out from both sides, most of all through two panes; the panes still
 show as glass by their rims and by the sky in them at a slant. The case of trophies has no pane of its own, so nothing changes there.
