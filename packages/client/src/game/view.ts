@@ -123,6 +123,7 @@ import {
   getLook,
   hangDepth,
   ladderAt,
+  SWIM_DEPTH,
   mapLadders,
   type Ladder,
   mapZiplines,
@@ -250,7 +251,7 @@ import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { CLIMB_PARTS } from './ladderPose.ts';
-import type { ClimbPlace } from './ladderClips.ts';
+import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
@@ -4057,7 +4058,8 @@ export class GameView {
       a.vy = Math.abs(p.y - a.last.y) > 4 ? 0 : (a.vy ?? 0) + (vy - (a.vy ?? 0)) * Math.min(1, dt * 12);
     }
     const l = p.alive && !p.grounded && p.zip === undefined && !p.chute ? ladderAt(this.ladders, p, !!a.climb) : null;
-    a.climb = l ? { pos: l.pos, yaw: l.yaw, width: l.width, height: l.height, feet: { x: p.x, y: p.y, z: p.z }, vy: a.vy ?? 0, ...(p.scoped ? { aiming: true } : {}) } : undefined;
+    const swims = !!l && this.liquids.length > 0 && !!liquidAt(this.liquids, { x: p.x, y: p.y + SWIM_DEPTH, z: p.z });
+    a.climb = l && onLadder(l, p, a.vy ?? 0, swims, !!a.climb) ? { pos: l.pos, yaw: l.yaw, width: l.width, height: l.height, feet: { x: p.x, y: p.y, z: p.z }, vy: a.vy ?? 0, ...(p.scoped ? { aiming: true } : {}) } : undefined;
   }
 
   /**

@@ -1,3 +1,5 @@
+import { LADDER_FACING } from '@tiletrigger/shared';
+
 /**
  * Climbing a ladder, as a rule (docs/CHARACTERS.md, "Ladder clips"): which of the clip set's five ladder clips a body is in, how far
  * into it, and which rung each hand and foot is on. Pure, no Babylon: the animator asks it each update (CharacterAnimator.driveClimb)
@@ -208,6 +210,18 @@ export function stepClimb(s: Readonly<ClimbState>, on: ClimbInput | null, dt: nu
   const want: ClimbClip = dir < 0 ? 'clip_climb_slow' : on.sprinting ? 'clip_climb_fast' : 'clip_climb_loop';
   const clip = has(want) ? want : has('clip_climb_loop') ? 'clip_climb_loop' : null;
   return clip ? { clip, at: share(roundAt(on.height, reach) + LOOP_FROM[clip as keyof typeof LOOP_FROM]), dir, off: 0 } : { ...CLIMB_IDLE, dir };
+}
+
+/** As near its foot's height as this (m) a body is at a ladder, not under it (sim/movement.ts LADDER_LEVEL). */
+const AT_FOOT = 0.2;
+/**
+ * Whether a body off the ground by ladder `l` (shared ladderAt) is on it, as the host has it (sim/movement.ts): in the air any is; swimming,
+ * or from under the ladder's foot, only one going up it with its face to it, until (swimming) it goes down. `was`: it was on it already.
+ */
+export function onLadder(l: { pos: { y: number }; yaw: number }, p: { y: number; yaw: number }, vy: number, swims: boolean, was: boolean): boolean {
+  if (!swims && (was || p.y >= l.pos.y - AT_FOOT)) return true;
+  if (was) return vy > -CLIMB_MOVING;
+  return vy > CLIMB_MOVING && -Math.cos(p.yaw - l.yaw) > LADDER_FACING;
 }
 
 /** The ladder a body is on, for its animator (MotionState.climb): where it stands, and the body on it. */
