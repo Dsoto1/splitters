@@ -218,7 +218,7 @@ Every base-theme change goes through one dialog: Map settings, "Use theme", and 
 
 It has three buttons:
 - **Change** applies the change.
-- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. The frames of doors and windows in built walls are kept too (`frames` on a wall, the role `frames` on a copy: the map format step after v80). A wall whose finish names a dressing of its own has its frames in that under every theme: Collegiate Rubble, `dressing` in content/materials.json.
+- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. The frames of doors and windows in built walls are kept too (`frames` on a wall, the role `frames` on a copy: the map format v81). A wall whose finish names a dressing of its own has its frames in that under every theme: Collegiate Rubble, `dressing` in content/materials.json.
 - **Cancel** puts the select back.
 
 Change and Keep current look are each one undo step. A change where nothing would differ skips the dialog: an empty map, say, or a theme with the same materials.

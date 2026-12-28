@@ -1,7 +1,7 @@
 import type { MapGroup } from './schema.ts';
 
 /**
- * MapMaker's groups by who lies in whom (the format step after v80; docs/MAPMAKER_BLOCKS.md 3.2). A group's `in` may
+ * MapMaker's groups by who lies in whom (format v81; docs/MAPMAKER_BLOCKS.md 3.2). A group's `in` may
  * name a group that isn't there, or go round in a circle: a file from elsewhere, or one mended by hand. Such a link is
  * left out here, before anything walks the groups, in the file's order (of a circle, the link of its first group), so
  * the same file always reads the same: that group counts as outermost. The file itself is not changed by it: opened and

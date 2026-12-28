@@ -11,7 +11,7 @@ import type { Selection } from './operations.ts';
  * and deleting work on it as one through the ordinary selection commands. A thing is in one group at most. Groups
  * belong to one map (set pieces are the kind that travel between maps) and play ignores them.
  *
- * (The format step after v80; docs/MAPMAKER_BLOCKS.md 3.2) A group may lie in another (`in`): a click picks the
+ * (Format v81; docs/MAPMAKER_BLOCKS.md 3.2) A group may lie in another (`in`): a click picks the
  * outermost, Ungroup opens one level. And a group may say what furnished the room it is (`from`), which goes with it
  * where it is moved as a whole; changed by hand, it is `own`. Everything here reads who lies in whom from groupTree
  * (map/groupTree.ts), which leaves a link to nothing, or round in a circle, out.

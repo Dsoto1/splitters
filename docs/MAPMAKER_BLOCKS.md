@@ -467,7 +467,7 @@ map is (no groups), before and after this landing, six runs each: moving a block
 
 ## 5. Format numbers and order of work
 
-**None of these numbers is reserved** (owner, 22 Dec 2026, 17:42 and 23:35 UTC: v80 stays free). They only say which landings need one and in what order; the next approved format change takes the next free number, whichever it is, and these move up.
+**None of these numbers is reserved** (owner, 22 Dec 2026, 17:42 and 23:35 UTC: v80 stays free). They only say which landings need one and in what order; the next approved format change takes the next free number, whichever it is, and these move up. (**v81 is taken now**, lane A, 28 Dec 2026: landing 8 with three other parts, docs/design/2026-12-28-next-format.md. The next free one is v82.)
 
 - **v80** (landing 3): `overrides.edges`; addresses in `overrides.paint` and `overrides.hide`.
 - **v81** (landing 8; built, 28 Dec 2026, with two parts of other plans: docs/design/2026-12-28-next-format.md): `in` and `from` on a

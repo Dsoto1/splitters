@@ -1132,7 +1132,7 @@ to this door*. A doorway cut in blocks is framed on both faces; a tile's
 outside wall keeps the Doorway framed inside only, as on every shipped map (the
 Arched doorway's voussoirs dress both faces).
 
-**Room doors** (28 Dec 2026, DOOR-NARROW; the format step after v80; `DoorEntity.size: "room"`,
+**Room doors** (28 Dec 2026, DOOR-NARROW; format v81; `DoorEntity.size: "room"`,
 `sim/scenarioDefs.ts` `ROOM_DOOR`). A door has two sizes: 3 × 3 m, and 2 × 2.6 m for the *Room doorway*
 (`door_room`). Two that fit two openings, no free width: a leaf fills its frame. Every look takes both
 but the Arched door. One put into a Room doorway takes its size by itself; elsewhere the door's card has

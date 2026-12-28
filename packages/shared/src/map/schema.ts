@@ -347,7 +347,7 @@ export const DoorEntity = EntityBase.extend({
   /** Look (absent: sliding). */
   style: z.enum(DOOR_STYLES).optional(),
   /**
-   * (The format step after v80) `room`: 2 m wide and 2.6 m high, for the Room doorway (a house's, a study's). Absent: 3 m
+   * (Format v81) `room`: 2 m wide and 2.6 m high, for the Room doorway (a house's, a study's). Absent: 3 m
    * by 3 m. Two sizes that fit two openings, no free width: a leaf fills its frame. The Arched door has one size only.
    */
   size: z.literal('room').optional(),
@@ -685,7 +685,7 @@ export const BlockEntity = EntityBase.extend({
    */
   glass: z.enum(GLASS_KINDS).optional(),
   /**
-   * What the frames of its openings are in where they would follow the theme's trim (the format step after v80;
+   * What the frames of its openings are in where they would follow the theme's trim (format v81;
    * docs/MAPMAKER_PAINTING_PLAN.md, "Keep current look"). A finish that brings a dressing of its own frames them in that.
    */
   frames: SurfaceStyle.optional(),
@@ -1348,7 +1348,7 @@ export const SetPieceRoleValues = z.object({
   facade: z.enum(FACADES).optional(),
   door: z.enum(DOOR_STYLES).optional(),
   glass: z.enum([...GLASS_KINDS, 'none']).optional(),
-  /** (The format step after v80) the frames of its walls' openings, where they would follow the theme's trim (a block's `frames`). */
+  /** (Format v81) the frames of its walls' openings, where they would follow the theme's trim (a block's `frames`). */
   frames: SurfaceStyle.optional(),
 });
 export type SetPieceRoleValues = z.infer<typeof SetPieceRoleValues>;
@@ -1787,8 +1787,8 @@ export const SetPiecePlacement = z.object({
    */
   family: z.string().regex(/^[a-z][a-z0-9_]*$/).max(32).optional(),
   /**
-   * (Format v54) walls of its tile parts breakable, as a placed tile's `breakWalls`: every one, or (the format step after
-   * v80) only its `sides`, cell sides of the piece's own frame, "dx,dy,dz:S" before its turn and mirroring. So they stay
+   * (Format v54) walls of its tile parts breakable, as a placed tile's `breakWalls`: every one, or (format
+   * v81) only its `sides`, cell sides of the piece's own frame, "dx,dy,dz:S" before its turn and mirroring. So they stay
    * the same walls however the copy stands, and whichever of two parts in a cell an option picks.
    */
   breakWalls: BreakWalls.optional(),
@@ -1833,7 +1833,7 @@ export const MapGroup = z.object({
   name: z.string().min(1).max(40).optional(),
   /** Its own things; those of the groups that lie in it are listed there. */
   members: z.array(StableId).max(2048),
-  /** (The format step after v80; docs/MAPMAKER_BLOCKS.md 3.2) The group it lies in (map/groupTree.ts: a link that leads nowhere counts as none). */
+  /** (Format v81; docs/MAPMAKER_BLOCKS.md 3.2) The group it lies in (map/groupTree.ts: a link that leads nowhere counts as none). */
   in: StableId.optional(),
   /**
    * (The same step) What furnished the room its things are (Dress room): the room type, how full and which arrangement;
