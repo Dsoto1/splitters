@@ -1,5 +1,5 @@
 {
-  "$comment": "Street furniture (tools/content/kit/street.mjs; Tileset 11, Urban & Civilian: docs/map-briefs/urban/URBAN_PLAN.md step C): a bike rack, a street mailbox, a newspaper box and a bus stop sign, generated in code. They replace nothing. No real marks: the mailbox and the newspaper box are plain paint, with no service's or publisher's name, sign or livery; the bus stop sign is a plain picture of a bus, with no words, no route number and no operator's mark. The bollard is kit.barrier.bollard, the cable spool kit.spool.cable, the awning kit.shop.awning.",
+  "$comment": "Street furniture (tools/content/kit/street.mjs; Tileset 11, Urban & Civilian: docs/map-briefs/urban/URBAN_PLAN.md step C): a bike rack, a street mailbox, a newspaper box and a bus stop sign, generated in code. They replace nothing. No real marks: the mailbox and the newspaper box are plain paint, with no service's or publisher's name, sign or livery; the bus stop sign is a plain picture of a bus, with no words, no route number and no operator's mark. The bollard is kit.barrier.bollard, the cable spool kit.spool.cable, the awning kit.shop.awning. And the street itself (tools/content/kit/roads.mjs; STREETS-AND-YARDS, 2026-12-28; docs/CONTENT_PIPELINE.md, \"Streets and yards\"): street lights, traffic lights, a name sign, a sign gantry, a power line, in the sizes of the old pack's pieces they are to follow; the lamps' glass shines at night.",
   "type": "street",
   "props": [
     {
@@ -73,6 +73,130 @@
         { "index": 1, "name": "yellow", "seed": 12412, "look": { "plate": "#dba81e", "picture": "#1d1f22", "pole": "#8f9498", "grime": 0.25, "wear": 0.15, "rust": 0.08 } },
         { "index": 2, "name": "green", "seed": 12413, "look": { "plate": "#2c6a48", "picture": "#f2f0e8", "pole": "#2a2d30", "grime": 0.25, "wear": 0.15, "rust": 0.08 } },
         { "index": 3, "name": "red", "seed": 12414, "look": { "plate": "#b02a22", "picture": "#f2f0e8", "pole": "#dedbd0", "grime": 0.3, "wear": 0.2, "rust": 0.12 } }
+      ]
+    },
+    {
+      "id": "kit.street.light",
+      "displayName": "Street Light",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version (STREETS-AND-YARDS, 2026-12-28): a street light 7 m tall, its arm reaching 1.8 m over the road (towards -z), on a concrete foot, a door in its sleeve. Its glass shines from dusk to dawn (`panes`) and lights nothing round it: put a light under it where the street needs one. The size of the old pack's Street Light (`prop.nc_streetlight`); collides as its foot and pole." },
+      "size": [0.519, 7, 2.333],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "panes": "#ffd9a0",
+      "generator": { "kind": "roadlight", "at": 0.907, "arms": [-1], "head": [0.74, 0.34, 0.2], "boxes": [[-0.24, 0, 0.667, 0.24, 0.18, 1.147], [-0.13, 0.18, 0.777, 0.13, 1.17, 1.037], [-0.08, 1.17, 0.827, 0.08, 5.95, 0.987], [-0.07, 5.95, 0.5, 0.07, 6.8, 0.94]] },
+      "lods": [{ "distance": 0 }, { "distance": 32 }, { "distance": 90 }],
+      "variants": [
+        { "index": 0, "name": "grey", "seed": 74011, "look": { "paint": "#8e9397", "iron": "#44474b", "steel": "#8b8f93", "base": "#a29d93", "glass": "#e6e1d2", "rust": 0.12, "trim": "#d2a32a" } },
+        { "index": 1, "name": "graphite", "seed": 74012, "look": { "paint": "#474b50", "iron": "#44474b", "steel": "#8b8f93", "base": "#a29d93", "glass": "#e6e1d2", "rust": 0.12, "trim": "#d2a32a" } },
+        { "index": 2, "name": "bronze", "seed": 74013, "look": { "paint": "#5d4a3a", "iron": "#44474b", "steel": "#8b8f93", "base": "#a29d93", "glass": "#e6e1d2", "rust": 0.12, "trim": "#d2a32a" } }
+      ]
+    },
+    {
+      "id": "kit.street.light_double",
+      "displayName": "Double Street Light",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version (STREETS-AND-YARDS, 2026-12-28): Street Light with an arm to either side, for the middle of a wide road. The size of the old pack's Double Street Light (`prop.nc_streetlight_double`); collides as its foot and pole." },
+      "size": [0.519, 7, 4.148],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "panes": "#ffd9a0",
+      "generator": { "kind": "roadlight", "at": 0, "arms": [-1, 1], "head": [0.74, 0.34, 0.2], "boxes": [[-0.24, 0, -0.24, 0.24, 0.18, 0.24], [-0.13, 0.18, -0.13, 0.13, 1.17, 0.13], [-0.08, 1.17, -0.08, 0.08, 6.2, 0.08]] },
+      "lods": [{ "distance": 0 }, { "distance": 32 }, { "distance": 90 }],
+      "variants": [
+        { "index": 0, "name": "grey", "seed": 74021, "look": { "paint": "#8e9397", "iron": "#44474b", "steel": "#8b8f93", "base": "#a29d93", "glass": "#e6e1d2", "rust": 0.12, "trim": "#d2a32a" } },
+        { "index": 1, "name": "graphite", "seed": 74022, "look": { "paint": "#474b50", "iron": "#44474b", "steel": "#8b8f93", "base": "#a29d93", "glass": "#e6e1d2", "rust": 0.12, "trim": "#d2a32a" } },
+        { "index": 2, "name": "bronze", "seed": 74023, "look": { "paint": "#5d4a3a", "iron": "#44474b", "steel": "#8b8f93", "base": "#a29d93", "glass": "#e6e1d2", "rust": 0.12, "trim": "#d2a32a" } }
+      ]
+    },
+    {
+      "id": "kit.street.traffic_light",
+      "displayName": "Traffic Light",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version (STREETS-AND-YARDS, 2026-12-28): a traffic light 4 m tall on a post, looking towards -x, a visor over each lamp, a button for those who cross. At night the amber lamp shines, steadily: it never blinks. No writing. The size of the old pack's Traffic Light (`prop.nc_traffic_light`); collides as its foot, post and head." },
+      "size": [0.913, 4, 0.699],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "panes": "#ffae3c",
+      "generator": { "kind": "trafficlight", "post": [0.107, 0], "foot": [0.3495, 0.3495], "head": { "x": -0.226, "y0": 2.93, "y1": 3.86, "z": 0, "deep": 0.17, "half": 0.155, "visor": 0.23 }, "boxes": [[-0.24, 0, -0.349, 0.456, 0.17, 0.349], [-0.02, 0.17, -0.125, 0.234, 0.9, 0.125], [0.037, 0.9, -0.07, 0.177, 4, 0.07], [-0.24, 2.88, -0.2, -0.05, 3.92, 0.2]] },
+      "lods": [{ "distance": 0 }, { "distance": 24 }, { "distance": 70 }],
+      "variants": [
+        { "index": 0, "name": "yellow", "seed": 74031, "look": { "base": "#a29d93", "steel": "#8b8f93", "glass": "#e6e1d2", "rust": 0.1, "red": "#7d1c17", "amber": "#c98a2c", "green": "#1d5b40", "paint": "#8e9397", "iron": "#3f4246", "trim": "#d2a32a", "plate": 1 } },
+        { "index": 1, "name": "white", "seed": 74032, "look": { "base": "#a29d93", "steel": "#8b8f93", "glass": "#e6e1d2", "rust": 0.1, "red": "#7d1c17", "amber": "#c98a2c", "green": "#1d5b40", "paint": "#474b50", "iron": "#3f4246", "trim": "#dedbd0", "plate": 1 } },
+        { "index": 2, "name": "green", "seed": 74033, "look": { "base": "#a29d93", "steel": "#8b8f93", "glass": "#e6e1d2", "rust": 0.1, "red": "#7d1c17", "amber": "#c98a2c", "green": "#1d5b40", "paint": "#33503f", "iron": "#33503f", "trim": "#d2a32a", "plate": 0 } }
+      ]
+    },
+    {
+      "id": "kit.street.traffic_light_hanging",
+      "displayName": "Hanging Traffic Light",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version (STREETS-AND-YARDS, 2026-12-28): a traffic light hung over the road from a mast arm, looking towards -x; one passes under it (3.9 m). The size of the old pack's Hanging Traffic Light (`prop.nc_traffic_light_hanging`), which nobody bumped into: this one collides as its foot, post and head." },
+      "size": [1.27, 5.5, 3.187],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "panes": "#ffae3c",
+      "generator": { "kind": "trafficlight", "post": [0.142, 1.1], "foot": [0.493, 0.493], "arm": [4.75, 5.02, -1.5935], "head": { "x": -0.36, "y0": 3.98, "y1": 5.32, "z": -1.24, "deep": 0.24, "half": 0.21, "visor": 0.275 }, "boxes": [[-0.35, 0, 0.608, 0.634, 0.17, 1.593], [-0.025, 0.17, 0.93, 0.309, 0.9, 1.27], [0.05, 0.9, 1.0, 0.234, 5.5, 1.19], [-0.36, 3.95, -1.48, -0.1, 5.36, -1.0]] },
+      "lods": [{ "distance": 0 }, { "distance": 28 }, { "distance": 80 }],
+      "variants": [
+        { "index": 0, "name": "yellow", "seed": 74041, "look": { "base": "#a29d93", "steel": "#8b8f93", "glass": "#e6e1d2", "rust": 0.1, "red": "#7d1c17", "amber": "#c98a2c", "green": "#1d5b40", "paint": "#8e9397", "iron": "#3f4246", "trim": "#d2a32a", "plate": 1 } },
+        { "index": 1, "name": "white", "seed": 74042, "look": { "base": "#a29d93", "steel": "#8b8f93", "glass": "#e6e1d2", "rust": 0.1, "red": "#7d1c17", "amber": "#c98a2c", "green": "#1d5b40", "paint": "#474b50", "iron": "#3f4246", "trim": "#dedbd0", "plate": 1 } },
+        { "index": 2, "name": "green", "seed": 74043, "look": { "base": "#a29d93", "steel": "#8b8f93", "glass": "#e6e1d2", "rust": 0.1, "red": "#7d1c17", "amber": "#c98a2c", "green": "#1d5b40", "paint": "#33503f", "iron": "#33503f", "trim": "#d2a32a", "plate": 0 } }
+      ]
+    },
+    {
+      "id": "kit.street.name_sign",
+      "displayName": "Street Name Sign",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version (STREETS-AND-YARDS, 2026-12-28): a street corner's post with two blank name plates, one along each street (towards -x and +z). No names, no numbers. The size of the old pack's Street Sign (`prop.nc_street_sign`); collides as its foot and post." },
+      "size": [1.322, 3.2, 1.322],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": { "kind": "namesign", "post": [0.491, -0.491], "foot": 0.17, "plates": [[2.44, 0.28], [2.8, 0.28]], "boxes": [[0.321, 0, -0.661, 0.661, 0.14, -0.321], [0.441, 0.14, -0.541, 0.541, 3.2, -0.441]] },
+      "lods": [{ "distance": 0 }, { "distance": 16 }, { "distance": 45 }],
+      "variants": [
+        { "index": 0, "name": "green", "seed": 74051, "look": { "base": "#a29d93", "iron": "#505357", "steel": "#8b8f93", "rust": 0.1, "edge": "#e6e4da", "paint": "#1f5a3f" } },
+        { "index": 1, "name": "blue", "seed": 74052, "look": { "base": "#a29d93", "iron": "#505357", "steel": "#8b8f93", "rust": 0.1, "edge": "#e6e4da", "paint": "#274a7d" } },
+        { "index": 2, "name": "white", "seed": 74053, "look": { "base": "#a29d93", "iron": "#505357", "steel": "#8b8f93", "rust": 0.1, "edge": "#34373b", "paint": "#d9d6cb" } }
+      ]
+    },
+    {
+      "id": "kit.street.sign_gantry",
+      "displayName": "Overhead Sign Gantry",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version (STREETS-AND-YARDS, 2026-12-28): two posts 8.7 m apart with a lattice beam, two blank signs with arrows towards +z, lamps before them that shine from dusk to dawn (`panes`). One drives under it (4.3 m). No places, no road numbers. The size of the old pack's Overhead Sign Gantry (`prop.nc_highway_sign`); collides as posts, beam and signs." },
+      "size": [9.189, 6.5, 1.216],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "panes": "#ffe3b8",
+      "generator": { "kind": "signgantry", "posts": [4.365, -0.38], "beam": [4.72, 5.56], "face": 0.06, "signs": [[-3.79, 0.42, 4.42, 6.5, 0, [-2.6, 4.62, 0.62, 0], [-0.77, 4.62, 0.62, 0]], [0.62, 3.79, 4.52, 6.32, 1, [3.05, 5.75, 0.72, 2.356]]], "boxes": [[4.135, 0, -0.608, 4.594, 0.58, -0.152], [-4.594, 0, -0.608, -4.135, 0.58, -0.152], [4.24, 0.58, -0.505, 4.49, 5.68, -0.255], [-4.49, 0.58, -0.505, -4.24, 5.68, -0.255], [-4.24, 4.66, -0.44, 4.24, 5.62, -0.32], [-3.79, 4.42, -0.02, 0.42, 6.5, 0.06], [0.62, 4.52, -0.02, 3.79, 6.32, 0.06]] },
+      "lods": [{ "distance": 0 }, { "distance": 40 }, { "distance": 110 }],
+      "variants": [
+        { "index": 0, "name": "green", "seed": 74061, "look": { "base": "#a29d93", "iron": "#505357", "steel": "#8b8f93", "rust": 0.12, "edge": "#e6e4da", "glass": "#e6e1d2", "paint": "#1f5a3f", "trim": "#274a7d" } },
+        { "index": 1, "name": "blue", "seed": 74062, "look": { "base": "#a29d93", "iron": "#505357", "steel": "#8b8f93", "rust": 0.12, "edge": "#e6e4da", "glass": "#e6e1d2", "paint": "#274a7d", "trim": "#1f5a3f" } },
+        { "index": 2, "name": "brown", "seed": 74063, "look": { "base": "#a29d93", "iron": "#505357", "steel": "#8b8f93", "rust": 0.12, "edge": "#e6e4da", "glass": "#e6e1d2", "paint": "#5b3f2a", "trim": "#1f5a3f" } }
+      ]
+    },
+    {
+      "id": "kit.street.power_line",
+      "displayName": "Power Line",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": { "1": "First version (STREETS-AND-YARDS, 2026-12-28): two wooden poles 8.3 m apart with crossarms, three wires that sag between them and run on to the piece's ends, so that one after another makes a line; a transformer on one of them, steps from 2.9 m up. The size of the old pack's Power Pole (`prop.nc_power_pole`); collides as poles, crossarms and transformer: nobody is stopped by a wire." },
+      "size": [9.927, 9, 3.672],
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": { "kind": "powerline", "poles": 4.15, "arm": 8.05, "sag": 0.5, "boxes": [[4.0, 0, -0.15, 4.3, 8.7, 0.15], [-4.3, 0, -0.15, -4.0, 8.7, 0.15], [4.25, 7.97, -1.836, 4.37, 8.13, 1.836], [-4.05, 7.97, -1.836, -3.93, 8.13, 1.836], [3.92, 6.0, 0.21, 4.38, 6.9, 0.67]] },
+      "lods": [{ "distance": 0 }, { "distance": 40 }, { "distance": 110 }],
+      "variants": [
+        { "index": 0, "name": "brown", "seed": 74071, "look": { "iron": "#3f4246", "steel": "#8b8f93", "rust": 0.2, "trim": "#7f868b", "wood": "#75685a", "dark": "#40382f" } },
+        { "index": 1, "name": "grey", "seed": 74072, "look": { "iron": "#3f4246", "steel": "#8b8f93", "rust": 0.2, "trim": "#7f868b", "wood": "#948d84", "dark": "#5e5953" } },
+        { "index": 2, "name": "tarred", "seed": 74073, "look": { "iron": "#3f4246", "steel": "#8b8f93", "rust": 0.2, "trim": "#7f868b", "wood": "#544a42", "dark": "#322d29" } }
       ]
     }
   ]

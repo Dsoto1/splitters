@@ -59,7 +59,8 @@
       "stainedglass": 280000,
       "tenniscourt": 320000,
       "flatwagon": 170000,
-      "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000
+      "locomotive": 320000, "passenger": 255000, "hopperwagon": 187000, "containercar": 231000, "tankcar": 218000, "diesel": 256000, "metrocar": 207000, "lightwagon": 164000,
+      "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
       "crate": [
@@ -522,6 +523,7 @@
         1120,
         400
       ], "passenger": [3900, 760, 180], "hopperwagon": [3000, 820, 190], "railtrack": [1240, 180, 64], "containercar": [3300, 930, 110], "tankcar": [4050, 820, 200], "lightwagon": [2400, 710, 270], "diesel": [4000, 880, 150], "metrocar": [3200, 750, 100], "tram": [1800, 590, 210],
+      "roadlight": [660, 226, 70], "trafficlight": [550, 265, 55], "namesign": [390, 134, 26], "signgantry": [652, 363, 89], "powerline": [1510, 640, 164], "guardframe": [412, 252, 118], "floodmast": [567, 152, 103], "yardlamp": [351, 173, 55], "pallet": [227, 213, 45], "fueltank": [930, 414, 95], "storagetank": [2480, 714, 154], "watertower": [2060, 565, 160], "armytruck": [2460, 600, 336],
       "flatwagon": [
         2700,
         600,
