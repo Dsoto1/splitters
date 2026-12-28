@@ -8,10 +8,8 @@ import { noise3 } from '../env/noise.mjs';
 import { norm } from '../env/mesh.mjs';
 import { Mesh, bar, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { along, fan, fill, sheet, tube } from './vessel.mjs';
-import { apart } from './coplanar.mjs';
+import { apart, layerStep } from './coplanar.mjs';
 
-/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
-const APART = [0, 0.0085, 0.033];
 
 const RUST = [0.17, 0.065, 0.025];
 const AXES = { x: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], y: [[0, 1, 0], [0, 0, 1], [1, 0, 0]], z: [[0, 0, 1], [1, 0, 0], [0, 1, 0]] };
@@ -284,7 +282,7 @@ export function locomotiveMesh(seed, size, g, look, level) {
     box(m, [-0.09, 0.8, -D + 0.12], [0.09, 0.95, -3.2], c.iron(0.8), ['pz']);
     turned(m, 'y', [0, 0, -D + 0.12], level === 2 ? [[0.12, 0.75], [0.12, 1.0]] : [[0, 0.75], [0.12, 0.75], [0.12, 1.0], [0, 1.0]], [10, 6, 4][level], c.iron(0.9));
   }
-  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /** Side sills and end sills, a pair of beams down the middle and truss rods under them, of a wagon with its floor at `top`: `X` half its width, `E` half its length, `rods` whether it has the truss rods. */
@@ -390,5 +388,5 @@ export function flatwagonMesh(seed, size, g, look, level) {
   trucks(m, c, level);
   couplers(m, c, level, { E, D });
   if (level < 2) brakeWheel(m, c, level, [0.95, top - 0.3, -E - 0.05], top + 0.72);
-  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), layerStep(size, level)), size), { boxes: g.boxes });
 }

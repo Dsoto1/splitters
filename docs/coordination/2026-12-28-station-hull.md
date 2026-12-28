@@ -86,6 +86,8 @@ The lead's station machines (`kit.station.*`: consoles, tables, chair, chest, cr
 - **The doorway is metal and was wood.** A rifle's rounds went through the old jambs nearly a metre thick; ours stops them. One stands in Creature Lab. **Decided:** accepted as it is.
 - **The globe is drawn in thin lines.** The old one was a solid ball that hid a head and stopped rounds; one sees and shoots past ours, and only the stand gives cover. That was the order (a see-through globe). Three are placed.
 - **Bots' ground.** Bots come closer to our round and eight-sided bodies (columns, shut airlock, fan, globe), up to 4 m² more. They lose 1.6 m² at the ribbed wall and 1 m² at the doorway. The ways round each placed piece are to be walked at the swap.
+- **The round viewport hangs too deep in Halcyon Station's walls.** All four old ones stand out of the wall by 4 cm only, so their pane is inside it today and one
+  sees a ring round bare wall. Ours has its pane 9 cm behind its front and would look the same there. At the swap the four want to come 10 cm further out.
 - **The gate, the round column's sides, the fan, the floor light:** a few more shots strike ours, because our boxes hold what is drawn.
 
 **Mended after measuring:** the round platform's turned boxes had cost bots 12.9 m² of its rim (their map finds no floor on turned boxes); it has straight ones now and is within every limit.

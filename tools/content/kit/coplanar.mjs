@@ -95,8 +95,22 @@ export function coplanarLayers(mesh, { eps = 0.0005, tol = 0.002, limit = 5 } = 
  * buffer"). Of two faces closer together than that, either may win, and which one changes as one moves.
  */
 export const depthStep = (d) => d * d * 6e-7;
-/** How far away a family's level `i` is drawn at most, for that: up to the next one, the last to twice its own distance, 120 to 200 m. */
-export const levelReach = (lods, i) => lods[i + 1]?.distance ?? Math.min(200, Math.max(120, lods[i].distance * 2));
+/** How the game chooses a level (packages/client/src/game/propLod.ts; the test holds the two together): by the size on screen, not by the written distance alone. */
+const [COVER, FLOOR, CAP, HYSTERESIS] = [[0, 0.05, 0.015], [0, 20, 45], [0, 60, 150], 0.15];
+/** From how far away a piece of `size` (m) draws each level, `lods` its written distances. */
+export function levelStarts(lods, size) {
+  const r = Math.hypot(...size) / 2;
+  const out = [];
+  lods.forEach((d, i) => { const k = Math.min(i, 2); out.push(i ? Math.max(d, FLOOR[k], Math.min(CAP[k], r / (Math.tan(1.35 / 2) * COVER[k])), out[i - 1] * (1 + 3 * HYSTERESIS)) : 0); });
+  return out;
+}
+/** How far away level `i` is drawn at most: until the next one takes over (15 % past its line), the last at least to 200 m. */
+export function levelReach(lods, i, size) {
+  const at = levelStarts(lods, size);
+  return i + 1 < at.length ? at[i + 1] * (1 + HYSTERESIS) : Math.max(200, at[i] * (1 + HYSTERESIS));
+}
+/** How far apart the layers of a level must lie on a piece of `size`, for `apart` (the nearest level stays as it is drawn). */
+export const layerStep = (size, level) => (level ? depthStep(levelReach([0, 0, 0], level, size)) * 1.25 : 0);
 
 /** Colours closer than this look alike from there (linear, of 1). */
 const CONTRAST = 0.04;

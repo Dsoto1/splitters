@@ -6,6 +6,7 @@
       "id": "kit.skytrain.cab",
       "displayName": "Skytrain Cab",
       "category": "Trains & Rail",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version (STREETS-AND-YARDS, 2026-12-28): the front of the elevated train, astride its beam: a raked windscreen, a low fairing round its nose with the headlamps in it, one double door and a window each side, cooling fans on the roof. Its skirts hang to y = 0, its floor lies 0.62 m up on the beam. Closed: nobody gets in. The size of the old pack's Skytrain Cab (`prop.nc_skytrain_front`). It shines at night: windows, headlamps, a line under the roof."

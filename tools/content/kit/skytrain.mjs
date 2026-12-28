@@ -10,10 +10,8 @@ import { paints, turned, turnRound } from './train.mjs';
 import { concrete, lit, stack } from './roads.mjs';
 import { prism } from './depot.mjs';
 import { slab } from './stock.mjs';
-import { apart } from './coplanar.mjs';
+import { apart, layerStep } from './coplanar.mjs';
 
-/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
-const APART = [0, 0.0085, 0.033];
 
 const middle = (points) => [0, 1, 2].map((k) => points.reduce((s, p) => s + p[k], 0) / points.length);
 
@@ -152,7 +150,7 @@ export function skytrainMesh(seed, size, g, look, level) {
       }
     }
   }
-  return Object.assign(fill(apart(g.turn ? turnRound(m) : m, APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(g.turn ? turnRound(m) : m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /** The beam the train rides on, along z: a cast girder with a waist, a rail for its current in each side. `g`: `boxes`. */
@@ -164,7 +162,7 @@ export function guidewayMesh(seed, size, g, look, level) {
   const near = level === 0;
   const h = level === 2 ? top : top - 0.006; // (The strips its tyres run on lie on the cast.)
   const round = (half) => [...half, ...[...half].reverse().map(([x, y]) => [-x, y])];
-  if (level === 2) { prism(m, 2, round([[W, 0], [W, h]]), -D, D, cast()); return Object.assign(fill(apart(m, APART[level]), size), { boxes: g.boxes }); }
+  if (level === 2) { prism(m, 2, round([[W, 0], [W, h]]), -D, D, cast()); return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes }); }
   // Foot, waist and head, each closed for itself: the slopes run on 3 cm into the waist, so the sun finds no way in where they meet.
   const [foot, head] = [[[W, 0], [W, 0.2], [W - 0.19, 0.31]], [[W - 0.19, h - 0.33], [W, h - 0.22], [W, h - (near ? 0.03 : 0)], ...(near ? [[W - 0.03, h]] : [])]];
   prism(m, 2, round([...foot, [W - 0.225, 0.33]]), -D, D, cast(), { ends: false });
@@ -177,7 +175,7 @@ export function guidewayMesh(seed, size, g, look, level) {
     box(m, [Math.min(s * (W - 0.14), s * (W - 0.08)), 0.46, -D + 0.01], [Math.max(s * (W - 0.14), s * (W - 0.08)), 0.56, D - 0.01], c.steel(1), [s > 0 ? 'nx' : 'px']);
     if (near) for (let q = 0; q < 6; q++) { const z = -D + 0.6 + q * ((2 * D - 1.2) / 5); box(m, [Math.min(s * (W - 0.2), s * (W - 0.13)), 0.42, z - 0.05], [Math.max(s * (W - 0.2), s * (W - 0.13)), 0.6, z + 0.05], c.trim(1), [s > 0 ? 'nx' : 'px']); }
   }
-  return Object.assign(fill(apart(m, APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 
 /** The pylon: four posts on sockets, two rings, the upper one the cradle the beam lies in, braces between them. `g`: `at` the posts' places, `post`, `foot`, `rings` [[from, to], …], `boxes`. */
@@ -204,7 +202,7 @@ export function skypylonMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) for (const x of [-0.5, 0.5]) box(m, [x - 0.16, g.rings[1][1] - 0.01, s * a - 0.12], [x + 0.16, g.rings[1][1] + 0.06, s * a + 0.12], c.iron(0.8), ['ny']);
     for (const x of [-a, a]) for (const z of [-a, a]) { const o = 0.006; stackBand(m, x, z, p + o, 0.72, 1.0, c.trim(1)); }
   }
-  return Object.assign(fill(apart(m, APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
 /** A band of paint round a square post. */
 function stackBand(m, x, z, o, y0, y1, colour) {
@@ -238,5 +236,5 @@ export function skypierMesh(seed, size, g, look, level) {
       slab(m, p, q, g.band[0], g.band[1], c.trim(1), { o: 0.006 });
     }
   }
-  return Object.assign(fill(apart(m, APART[level]), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }
