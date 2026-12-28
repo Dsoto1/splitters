@@ -420,6 +420,98 @@
       ]
     },
     {
+      "id": "kit.school.desk_chair",
+      "displayName": "Officer's Desk with its Chair",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 115, 2026-12): the Officer's Desk with Chairs without its visitors: the pedestal desk 1.7 m long and the swivel armchair behind it, one prop instead of a desk and a chair. The same three variants (orders, charts, books). Its sitter faces +z, the desk in the middle. Solid as the desk and the chair's seat and back."
+      },
+      "size": [
+        1.7,
+        1.2,
+        2.2
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "orders",
+          "seed": 44061,
+          "look": {
+            "wood": "#6b4a30",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#4f6b4a",
+            "inlay": "#2f4a36",
+            "leather": "#4a2f22",
+            "shade": "#2f5a3c",
+            "metal": "#b59a55",
+            "cap": "#2f3a2c"
+          },
+          "set": {
+            "item": "desk_chair",
+            "things": "orders"
+          }
+        },
+        {
+          "index": 1,
+          "name": "charts",
+          "seed": 44062,
+          "look": {
+            "wood": "#a67c4e",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#46607c",
+            "inlay": "#2c3a5a",
+            "leather": "#5a3a28",
+            "shade": "#23262b",
+            "metal": "#b08d4a",
+            "cap": "#2c3350"
+          },
+          "set": {
+            "item": "desk_chair",
+            "things": "charts"
+          }
+        },
+        {
+          "index": 2,
+          "name": "books",
+          "seed": 44063,
+          "look": {
+            "wood": "#4e382a",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "seat": "#7c2f2b",
+            "inlay": "#5a2420",
+            "leather": "#6e4a34",
+            "shade": "#d8cfae",
+            "metal": "#b59a55"
+          },
+          "set": {
+            "item": "desk_chair",
+            "things": "books"
+          }
+        }
+      ]
+    },
+    {
       "id": "kit.school.table_group",
       "displayName": "Long Table with Six Chairs",
       "category": "Furniture",

@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_mx5bmf4rjufdpwny",
-      "revision": 188,
-      "contentHash": "sha256:cc3a0594e6e827fcea5668903f6e8e59e28b0b769d8081de13a8da0897c8ddd5",
+      "versionId": "v_lgbty3yynaemqc2s",
+      "revision": 189,
+      "contentHash": "sha256:bfecec94484288b69241471e5ac355d17864b6f7aa81ec0761b0f69fe64153b3",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T16:55:15.702Z"
+      "releasedAt": "2026-12-28T17:20:58.028Z"
     },
     "category": "modern"
   },
@@ -6100,34 +6100,6 @@
       "tint": null
     },
     {
-      "id": "prop_82w6moh061",
-      "position": [
-        9.6,
-        0,
-        39.6
-      ],
-      "kind": "prop",
-      "model": "kit.table.desk",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ui2x62ggyx",
-      "position": [
-        10.75,
-        0,
-        39.6
-      ],
-      "kind": "prop",
-      "model": "kit.seat.office",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_h21njtzwqi",
       "position": [
         7.95,
@@ -6184,20 +6156,6 @@
       "tint": null
     },
     {
-      "id": "prop_zq98kcyave",
-      "position": [
-        8.5,
-        0,
-        39.6
-      ],
-      "kind": "prop",
-      "model": "kit.seat.office",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_vtu7bs5gzi",
       "position": [
         5.05,
@@ -6249,34 +6207,6 @@
       "kind": "prop",
       "model": "kit.bookcase.wide",
       "yaw": 3.142,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_mqtw166gxv",
-      "position": [
-        8,
-        -4,
-        47.4
-      ],
-      "kind": "prop",
-      "model": "kit.table.desk",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_reevxnrl9q",
-      "position": [
-        8,
-        -4,
-        46.3
-      ],
-      "kind": "prop",
-      "model": "kit.seat.office",
-      "yaw": 0,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -10229,21 +10159,6 @@
       "fixture": "bulb"
     },
     {
-      "id": "prop_pfm24eqpy5",
-      "position": [
-        174,
-        -6.85,
-        -77.2
-      ],
-      "kind": "prop",
-      "model": "kit.table.desk",
-      "yaw": 3.142,
-      "scale": 1,
-      "solid": true,
-      "variant": 1,
-      "tint": null
-    },
-    {
       "id": "prop_663fogjbs8",
       "position": [
         180.5,
@@ -10498,35 +10413,6 @@
       "kind": "prop",
       "model": "prop.hp_bed",
       "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_qu12er05ke",
-      "position": [
-        -35.6,
-        0.15,
-        -130.6
-      ],
-      "kind": "prop",
-      "model": "kit.table.desk",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "variant": 3,
-      "tint": null
-    },
-    {
-      "id": "prop_lgyubixdo3",
-      "position": [
-        -34.2,
-        0.15,
-        -130.6
-      ],
-      "kind": "prop",
-      "model": "kit.seat.office",
-      "yaw": -1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -12203,21 +12089,6 @@
       "tint": null
     },
     {
-      "id": "prop_6jvqd8hoyn",
-      "position": [
-        174,
-        -6.85,
-        -78.2
-      ],
-      "kind": "prop",
-      "model": "kit.seat.office",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "variant": 4,
-      "tint": null
-    },
-    {
       "id": "prop_xn1cdm1wlp",
       "position": [
         172.9,
@@ -12612,35 +12483,6 @@
       "tint": null
     },
     {
-      "id": "prop_nmxy1sdta4",
-      "position": [
-        -32.95,
-        0.15,
-        -143.7
-      ],
-      "kind": "prop",
-      "model": "kit.table.desk",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "variant": 3,
-      "tint": null
-    },
-    {
-      "id": "prop_3pxcolhgib",
-      "position": [
-        -33.85,
-        0.15,
-        -143.7
-      ],
-      "kind": "prop",
-      "model": "kit.seat.office",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_a2vbtvgi5e",
       "position": [
         -32.85,
@@ -12680,7 +12522,7 @@
       "yaw": -1.571,
       "scale": 1,
       "solid": true,
-      "variant": 3,
+      "variant": 4,
       "tint": null
     },
     {
@@ -12726,36 +12568,6 @@
       "scale": 1,
       "solid": true,
       "variant": 1,
-      "tint": null
-    },
-    {
-      "id": "prop_vie5fcfl93",
-      "position": [
-        -59.07,
-        0.15,
-        -143.7
-      ],
-      "kind": "prop",
-      "model": "kit.table.desk",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "variant": 3,
-      "tint": null
-    },
-    {
-      "id": "prop_8wyyeaqs8o",
-      "position": [
-        -58.2,
-        0.15,
-        -143.7
-      ],
-      "kind": "prop",
-      "model": "kit.seat.office",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "variant": 2,
       "tint": null
     },
     {
@@ -33538,6 +33350,368 @@
       ],
       "kind": "hill",
       "radius": 5
+    },
+    {
+      "id": "prop_j97jvybr21",
+      "kind": "prop",
+      "position": [
+        9.6,
+        0,
+        39.6
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_txv0xsp38t",
+      "kind": "prop",
+      "position": [
+        8.3,
+        0,
+        39.6
+      ],
+      "model": "kit.sofa.armchair",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 3
+    },
+    {
+      "id": "prop_c42h4huvqf",
+      "kind": "prop",
+      "position": [
+        8,
+        -4,
+        47.4
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_k6oh2puwxr",
+      "kind": "prop",
+      "position": [
+        -35.6,
+        0.15,
+        -130.6
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_55o9nl7a4m",
+      "kind": "prop",
+      "position": [
+        174,
+        -6.85,
+        -77.2
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_11j447most",
+      "kind": "prop",
+      "position": [
+        -32.95,
+        0.15,
+        -143.7
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_5ifp4hrxf8",
+      "kind": "prop",
+      "position": [
+        -59.07,
+        0.15,
+        -143.7
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_dv5ra1pe39",
+      "kind": "prop",
+      "position": [
+        45.75,
+        4,
+        11.52
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_lxq0pbujtc",
+      "kind": "prop",
+      "position": [
+        45.75,
+        4,
+        4.48
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_a92g0pw2dp",
+      "kind": "prop",
+      "position": [
+        38.7,
+        0,
+        -61.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fdyavesvr7",
+      "kind": "prop",
+      "position": [
+        40.7,
+        0,
+        -61.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_g4uairm0b4",
+      "kind": "prop",
+      "position": [
+        48.9,
+        0,
+        -54.4
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_9xdyt09607",
+      "kind": "prop",
+      "position": [
+        38.7,
+        0,
+        -50.2
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_mqwon5nh34",
+      "kind": "prop",
+      "position": [
+        48,
+        0,
+        -46.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_j2uknq0zbr",
+      "kind": "prop",
+      "position": [
+        41.6,
+        -4,
+        -61.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_nnmy3hb389",
+      "kind": "prop",
+      "position": [
+        40,
+        -4,
+        -54.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_3pcu5116ui",
+      "kind": "prop",
+      "position": [
+        46.4,
+        -4,
+        -53.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 2
+    },
+    {
+      "id": "prop_mgxsbtoh8f",
+      "kind": "prop",
+      "position": [
+        38.7,
+        4,
+        -53.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_1dq537lvxp",
+      "kind": "prop",
+      "position": [
+        40.7,
+        4,
+        -53.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_0zrx0a1d6i",
+      "kind": "prop",
+      "position": [
+        41.6,
+        4,
+        -37.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_q4em7y4xu3",
+      "kind": "prop",
+      "position": [
+        38.7,
+        4,
+        -50.2
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_76tsfepcfh",
+      "kind": "prop",
+      "position": [
+        49.3,
+        4,
+        -45.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_xgz7oqk0x2",
+      "kind": "prop",
+      "position": [
+        47.3,
+        4,
+        -45.8
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_23eeh0m6hn",
+      "kind": "prop",
+      "position": [
+        109.9,
+        0,
+        10.2
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null,
+      "variant": 1
+    },
+    {
+      "id": "prop_4schtc5saj",
+      "kind": "prop",
+      "position": [
+        -102.4,
+        0,
+        -65.5
+      ],
+      "model": "kit.school.desk_chair",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
@@ -37233,7 +37407,13 @@
           "furniture": "set",
           "south": "officers",
           "washstands": "paired"
-        }
+        },
+        "hide": [
+          99,
+          100,
+          101,
+          102
+        ]
       }
     },
     {
@@ -38085,7 +38265,13 @@
         "options": {
           "south": "registrar",
           "north": "meeting"
-        }
+        },
+        "hide": [
+          64,
+          65,
+          66,
+          67
+        ]
       }
     },
     {
@@ -38099,7 +38285,11 @@
       "overrides": {
         "options": {
           "south": "waiting"
-        }
+        },
+        "hide": [
+          21,
+          22
+        ]
       }
     },
     {
@@ -38113,7 +38303,13 @@
       "overrides": {
         "options": {
           "north": "duty"
-        }
+        },
+        "hide": [
+          26,
+          27,
+          74,
+          75
+        ]
       }
     },
     {
@@ -38147,7 +38343,11 @@
           "end": "east",
           "south": "records",
           "pictures": "scenes"
-        }
+        },
+        "hide": [
+          87,
+          88
+        ]
       }
     },
     {
@@ -38165,7 +38365,13 @@
           "south": "duty",
           "north": "records",
           "pictures": "officers"
-        }
+        },
+        "hide": [
+          108,
+          109,
+          140,
+          141
+        ]
       }
     },
     {
@@ -38217,7 +38423,13 @@
           "offices": "shut",
           "south": "registrar",
           "pictures": "classes_later"
-        }
+        },
+        "hide": [
+          64,
+          65,
+          66,
+          67
+        ]
       }
     },
     {
@@ -38234,7 +38446,11 @@
           "offices": "shut",
           "south": "records",
           "pictures": "classes"
-        }
+        },
+        "hide": [
+          87,
+          88
+        ]
       }
     },
     {
@@ -38423,7 +38639,15 @@
         "options": {
           "wayIn": "door",
           "north": "registrar"
-        }
+        },
+        "hide": [
+          26,
+          27,
+          30,
+          31,
+          32,
+          33
+        ]
       }
     },
     {
@@ -38833,6 +39057,8 @@
       "mirror": false,
       "overrides": {
         "hide": [
+          114,
+          115,
           118,
           119
         ],
@@ -39435,7 +39661,9 @@
           115,
           120,
           125,
-          130
+          130,
+          141,
+          142
         ],
         "options": {
           "offices": "duty",

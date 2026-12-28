@@ -1,5 +1,6 @@
 // An office's furniture in two groups (St. Jasper's, 2026-12; the owner: "make it look good and work"): kit families
-// `kit.school.desk_group` and `kit.school.table_group`, items of the generator `schoolfittings` (kit/campus.mjs). Each is
+// `kit.school.desk_group` (and `kit.school.desk_chair`, the same desk without its visitors' chairs) and
+// `kit.school.table_group`, items of the generator `schoolfittings` (kit/campus.mjs). Each is
 // one piece because a room of single desks and chairs costs one of a map's props a chair, and because nine chairs keep
 // more triangles from afar than a whole room should: here the far levels are drawn for the group.
 //
@@ -307,10 +308,12 @@ const chairBoxes = (x, z, dir, w, d, seat, back, top) => {
 };
 
 export function deskGroup(m, seed, g, look, level, solids) {
+  // (`desk_chair`: the desk with its own chair alone, for a room where nobody is received.)
+  const guests = g.item !== 'desk_chair';
   const r = rng(seed);
   const wood = hex(look.wood);
   const [X, Z] = DESK;
-  solids.push([-X, 0, -Z, X, TOP, Z], ...chairBoxes(0, -0.73, -1, 0.25, 0.23, 0.5, 0.05, 1.08), ...[-0.44, 0.44].flatMap((x) => chairBoxes(x, 0.74, 1, 0.205, 0.2, 0.485, 0.045, 0.95)));
+  solids.push([-X, 0, -Z, X, TOP, Z], ...chairBoxes(0, -0.73, -1, 0.25, 0.23, 0.5, 0.05, 1.08), ...(guests ? [-0.44, 0.44] : []).flatMap((x) => chairBoxes(x, 0.74, 1, 0.205, 0.2, 0.485, 0.045, 0.95)));
   if (level >= 2) {
     box(m, [-X, TOP - 0.06, -Z], [X, TOP, Z], wood, ['ny']);
     for (const s of [-1, 1]) box(m, [s > 0 ? 0.42 : -0.8, 0, -Z + 0.05], [s > 0 ? 0.8 : -0.42, TOP - 0.06, Z - 0.05], scale3(wood, 0.85), ['ny', 'py', s > 0 ? 'nx' : 'px']);
@@ -338,9 +341,11 @@ export function deskGroup(m, seed, g, look, level, solids) {
   }
   const chairWood = hex(look.chair ?? look.wood);
   put(m, armchair(chairWood, hex(look.leather ?? '#4a2f22'), level), 0, 0, -0.73, level === 0 ? 0.12 : 0);
-  const side = sideChair(chairWood, hex(look.seat), level);
-  put(m, side, -0.44, 0, 0.74, Math.PI + (level === 0 ? 0.09 : 0));
-  put(m, side, 0.44, 0, 0.74, Math.PI - (level === 0 ? 0.06 : 0));
+  if (guests) {
+    const side = sideChair(chairWood, hex(look.seat), level);
+    put(m, side, -0.44, 0, 0.74, Math.PI + (level === 0 ? 0.09 : 0));
+    put(m, side, 0.44, 0, 0.74, Math.PI - (level === 0 ? 0.06 : 0));
+  }
   deskThings(m, g.things, look, level);
 }
 

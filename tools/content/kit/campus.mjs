@@ -3220,9 +3220,9 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     }
     return done();
   }
-  if (item === 'desk_group' || item === 'table_group') {
+  if (item === 'desk_group' || item === 'desk_chair' || item === 'table_group') {
     // An office's desk with its chairs, a long table with six: kit/office.mjs.
-    (item === 'desk_group' ? deskGroup : tableGroup)(m, seed, g, look, level, solids);
+    (item === 'table_group' ? tableGroup : deskGroup)(m, seed, g, look, level, solids);
     return done();
   }
   throw new Error(`school fittings: no item ${item}`);
