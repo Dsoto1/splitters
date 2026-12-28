@@ -1,11 +1,12 @@
-// Door leaves (tools/content/kit/doors.mjs, kit.door.leaf_*): what the doors put together from parts rely on
+// Door leaves and their hardware (tools/content/kit/doors.mjs, kit.door.leaf_*, kit.hardware.*): what the doors put together from parts rely on
 // (docs/design/2026-12-28-modular-doors.md).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KINDS } from '../kitprops.mjs';
 
-const { props } = JSON.parse(readFileSync(new URL('../../../content/kitprops/door.json', import.meta.url), 'utf8'));
-const leaves = props.filter((p) => p.generator.kind === 'doorleaf');
+const read = (file) => JSON.parse(readFileSync(new URL(`../../../content/kitprops/${file}.json`, import.meta.url), 'utf8')).props;
+const leaves = read('door').filter((p) => p.generator.kind === 'doorleaf');
+const hardware = read('hardware').flatMap((p) => [0, 1, 2].map((level) => ({ p, level, name: `${p.id} level ${level}`, m: KINDS.doorhardware(p.variants[0].seed, p.size, p.generator, p.variants[0].look, level) })));
 const made = leaves.flatMap((p) => [0, 1, 2].map((level) => ({ p, level, name: `${p.id} level ${level}`, m: KINDS.doorleaf(p.variants[0].seed, p.size, p.generator, p.variants[0].look, level) })));
 const corners = (m) => Array.from({ length: m.vertexCount }, (_, i) => ({ at: m.P.slice(i * 3, i * 3 + 3), n: m.N.slice(i * 3, i * 3 + 3), c: m.C.slice(i * 3, i * 3 + 3) }));
 const key = (v) => v.map((x) => (Math.round(x * 1e4) / 1e4 + 0).toFixed(4)).join(' ');
@@ -23,7 +24,7 @@ describe('door leaves', () => {
   });
 
   it('both faces are alike, so a leaf turned half round is the other hand’s', () => {
-    for (const { m, name } of made) {
+    for (const { m, name } of [...made, ...hardware]) {
       const all = corners(m);
       const seen = new Set(all.map((v) => `${key(v.at)}|${key(v.n)}|${key(v.c)}`));
       const odd = all.filter(({ at: [x, y, z], n: [a, b, c], c: col }) => !seen.has(`${key([x, y, -z])}|${key([a, b, -c])}|${key(col)}`));
@@ -32,7 +33,7 @@ describe('door leaves', () => {
   });
 
   it('every triangle faces the way its corners say', () => {
-    for (const { m, name } of made) {
+    for (const { m, name } of [...made, ...hardware]) {
       let wrong = 0;
       for (let i = 0; i < m.I.length; i += 3) {
         const [a, b, c] = [0, 1, 2].map((k) => m.P.slice(m.I[i + k] * 3, m.I[i + k] * 3 + 3));
@@ -76,7 +77,7 @@ describe('door leaves', () => {
       expect(m.boxes[0][0], name).toBeCloseTo(-p.size[0] / 2, 6);
       expect(m.boxes.at(-1)[3], name).toBeCloseTo(p.size[0] / 2, 6);
       for (const [x0, y0, z0, , y1, z1] of m.boxes) {
-        expect([y0, z0, z1], name).toEqual([0, -p.generator.thick / 2, p.generator.thick / 2]);
+        expect([y0, z0, z1], name).toEqual([0, -0.04, 0.04]);
         if (p.id !== 'kit.door.leaf_chapel') expect(y1).toBe(p.size[1]);
         else expect(y1 - (2.1 + Math.sqrt(Math.max(0, 1.5 ** 2 - (0.75 - x0) ** 2)))).toBeLessThan(0.301);
       }
@@ -87,6 +88,32 @@ describe('door leaves', () => {
     for (const { m, name } of made.filter((q) => q.p.generator.leaf === 'dorm' && q.level < 2)) {
       const inside = corners(m).filter(({ at: [x, y, z] }) => Math.abs(x) < 0.76 && y > 1.681 && y < 1.859 && Math.abs(z) > 0.01);
       expect(inside.length, name).toBe(0);
+    }
+  });
+
+  it('the hardware sits on an 8 cm leaf: on its face, not in it, from the hinge edge inward or from the latch edge', () => {
+    expect(hardware.length).toBe(21);
+    for (const { m, p, name } of hardware) {
+      const [lo, hi] = m.bounds();
+      const inward = p.generator.part.startsWith('straps');
+      if (inward) expect(lo[0], name).toBeCloseTo(0, 2);
+      else expect(hi[0], name).toBeLessThan(0);
+      expect(inward ? hi[0] : -lo[0], name).toBeLessThan(1.44);
+      // Every corner on the face or over it, and no more than a hand over it.
+      for (const { at: [, y, z] } of corners(m)) {
+        expect(Math.abs(z), name).toBeGreaterThanOrEqual(0.04 - 1e-9);
+        expect(Math.abs(z), name).toBeLessThan(0.115);
+        expect(y, name).toBeGreaterThan(0.25);
+        expect(y, name).toBeLessThan(2.3);
+      }
+    }
+  });
+
+  it('knob, lever, ring, pull and bar are where a hand reaches', () => {
+    for (const { m, p, name } of hardware.filter((q) => !q.p.generator.part.startsWith('straps'))) {
+      const [lo, hi] = m.bounds();
+      expect(lo[1], name).toBeGreaterThan(0.84);
+      expect(hi[1], name).toBeLessThan(1.4);
     }
   });
 });

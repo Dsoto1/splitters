@@ -2,16 +2,19 @@
 // in a doorway, without its frame, for the doors that are put together from parts (the owner's MODULAR-DOORS, 28 December
 // 2026). All generated here from seeds: nothing downloaded, nothing drawn from a photograph.
 //
-// A leaf stands in the plane z = 0, centred like every kit piece: its HINGE EDGE IS AT x = −w/2, its latch edge at x = +w/2,
-// its foot at y = 0. Both faces are alike, mirrored through the leaf (z → −z), so the same leaf turned half round is the
-// other hand's: one model hangs on either post, and the two leaves of a double door are one model twice. One material a leaf,
-// hardware and glass baked into its colours, so all the leaves of a kind on a map are one draw.
+// A LEAF (`doorleaf`) stands in the plane z = 0, centred like every kit piece: its HINGE EDGE IS AT x = −w/2, its latch edge at
+// x = +w/2, its foot at y = 0. Both faces are alike, mirrored through the leaf (z → −z), so the same leaf turned half round is
+// the other hand's: one model hangs on either post, and the two leaves of a double door are one model twice. It comes without
+// its handle and its great hinges, which are pieces of their own, so a door's hardware can be changed. All leaves are 8 cm thick:
+// 'dorm' (framed, six raised panels, a kick plate; the rail at 1.68–1.86 m is left plain for the room's number), 'entrance'
+// (framed oak planks, a small barred window), 'chapel' (planks under a round head: its top follows an arch that springs at
+// `spring` with the radius of the leaf's width, a nailed border along it), 'gym' (a steel frame round one tall pane and a panel),
+// 'utility' (sheet steel, two pressed fields, a louvred vent).
 //
-// Leaves (`leaf`): 'dorm' (framed oak, six raised panels, a brass knob; the rail at 1.68–1.86 m is left plain for the
-// room's number), 'entrance' (framed oak planks, three iron straps with forged points and studs, a small barred window, a ring),
-// 'chapel' (planks under a round head: its top follows an arch that springs at `spring` with the radius of the leaf's width;
-// two great hinges whose iron curls out in scrolls), 'gym' (a steel frame round one tall pane and a panel, a push bar), 'utility'
-// (grey sheet steel, two pressed fields, a louvred vent, a pull and a lock).
+// HARDWARE (`doorhardware`, kit.hardware.*) sits on both faces of an 8 cm leaf, in one piece; y = 0 is the door's foot, z = 0 the
+// leaf's middle. From the hinge edge (x = 0, reaching to +x): 'straps' (three plain ones), 'straps_chapel' (two great ones with
+// scrolls). From the latch edge (x = 0, reaching to −x, so one piece fits every width): 'knob', 'ring', 'pull', 'lever',
+// 'push_bar'. Parts of a door only: MapMaker doesn't offer them by themselves (content/retiredProps.ts).
 //
 // Level 1 keeps panels, straps and panes as flat fields; level 2 is a slab in a few fields of colour.
 
@@ -20,6 +23,8 @@ import { Mesh, bare, clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs'
 import { woodTone } from './crate.mjs';
 
 const FRONT = [0, 0, 1];
+/** Every leaf from face to face, m: its hardware is made to sit on it. */
+const THICK = 0.08;
 
 /** Draws `half` (everything at z ≥ 0) on `m`, and once more mirrored to z ≤ 0. */
 function bothFaces(m, half) {
@@ -163,7 +168,7 @@ function butts(m, w, z, ys, colour) {
   }
 }
 
-// ---------------------------------------------------------------- the five
+// ---------------------------------------------------------------- the leaves
 
 function dorm(m, ctx) {
   const { w, h, z, level, wood, tone, brass } = ctx;
@@ -197,15 +202,11 @@ function dorm(m, ctx) {
   }
   bare(m, () => {
     const c = metal(brass);
-    const x = X - 0.085;
     if (fine) {
-      turned(m, x, 1.05, [[0.044, z], [0.044, z + 0.006], [0.014, z + 0.01], [0.013, z + 0.034], [0.031, z + 0.044], [0.033, z + 0.056], [0.02, z + 0.066], [0, z + 0.068]], 8, c, [1, 2]);
-      raised(m, x - 0.014, x + 0.014, 0.93, 0.98, z, z + 0.005, 0.005, c);
       butts(m, w, z, [0.3, h / 2, h - 0.3], c);
       // A kick plate along the foot.
       raised(m, -X + 0.06, X - 0.06, 0.035, 0.2, z, z + 0.004, 0.004, c);
     } else {
-      raised(m, x - 0.032, x + 0.032, 1.018, 1.082, z, z + 0.05, 0.012, c);
       field(m, -X + 0.06, X - 0.06, 0.035, 0.2, z + 0.004, scale3(brass, 0.95));
     }
   });
@@ -237,7 +238,7 @@ function entrance(m, ctx) {
   edges(m, w, h, z, tone(scale3(wood, 0.78), 1));
   if (level >= 2) {
     field(m, -X, X, 0, h, z, scale3(wood, 0.9));
-    for (const y of [0.42, 1.38, 2.42]) field(m, -X, X * 0.55, y, y + 0.09, z + 0.004, scale3(iron, 1.1));
+    bare(m, () => field(m, -0.17, 0.17, 1.52, 1.94, z + 0.004, scale3(iron, 0.9)));
     return;
   }
   const inner = z - 0.016;
@@ -250,11 +251,6 @@ function entrance(m, ctx) {
   else field(m, -X + st + 0.012, X - st - 0.012, 0.232, h - 0.172, inner, tone(wood, 20));
   bare(m, () => {
     const c = metal(iron, 0.12);
-    // Three straps from the hinge edge, nails along each.
-    for (const y of [0.46, 1.36, 2.46]) {
-      strap(m, [[-X, y], [X * 0.36, y]], 0.11, 0.06, z + 0.003, 0.012, c, { point: fine ? 0.17 : 0.13 });
-      if (fine) for (const t of [0.12, 0.42, 0.72]) stud(m, -X + (X * 1.36) * t, y, z + 0.013, 0.017, scale3(iron, 1.7));
-    }
     // A small window with a grate, at eye height.
     const [gx0, gx1, gy0, gy1] = [-0.13, 0.13, 1.56, 1.9];
     raised(m, gx0 - 0.045, gx1 + 0.045, gy0 - 0.045, gy1 + 0.045, inner, z + 0.006, 0.01, c);
@@ -263,7 +259,7 @@ function entrance(m, ctx) {
       for (const x of [gx0 + 0.087, gx1 - 0.087]) strap(m, [[x, gy0], [x, gy1]], 0.026, 0.026, z + 0.014, 0.012, c);
       strap(m, [[gx0, (gy0 + gy1) / 2], [gx1, (gy0 + gy1) / 2]], 0.026, 0.026, z + 0.016, 0.014, c);
     }
-    ringHandle(m, X - 0.17, 1.13, z, c, fine);
+    if (fine) butts(m, w, z, [0.3, h / 2, h - 0.3], c);
     if (fine) for (const x of [-X + 0.065, X - 0.065]) for (const y of [0.11, h - 0.08]) stud(m, x, y, z, 0.018, scale3(iron, 1.7));
   });
 }
@@ -291,7 +287,6 @@ function chapel(m, ctx) {
   for (let i = 0; i < n; i++) quadN(m, [curve[i], top(curve[i]), 0], [curve[i + 1], top(curve[i + 1]), 0], [curve[i + 1], top(curve[i + 1]), z], [curve[i], top(curve[i]), z], [-1, 1, 0], edge);
   planks(m, -X, X, 0, along, z, [7, 1, 1][level], wood, tone, { bends: curve.slice(1, -1) });
   if (level >= 2) {
-    for (const y of [0.55, 1.75]) field(m, -X, X * 0.6, y, y + 0.11, z + 0.004, scale3(iron, 1.1));
     return;
   }
   // A border board along the curve, nailed: from the springing to the crown, its inner edge drawn in towards the arch's centre.
@@ -311,23 +306,6 @@ function chapel(m, ctx) {
     quadN(m, [...i0, rise], [...i1, rise], [...i1, z], [...i0, z], [X - o0[0], spring - o0[1] - 1e-3, 0.2], (p) => scale3(rim(p), 0.55));
   }
   bare(m, () => {
-    const c = metal(iron, 0.12);
-    // Two great hinges: a strap with a forged point, and on either side of it a branch that curls back on itself.
-    for (const y of [0.6, 1.8]) {
-      strap(m, [[-X, y], [X * 0.5, y]], 0.12, 0.055, z + 0.003, 0.014, c, { point: fine ? 0.2 : 0.16 });
-      for (const s of [-1, 1]) {
-        const scroll = (x, r, turns, k) => Array.from({ length: k + 1 }, (_, i) => {
-          // Out of the strap, up (or down) and round: a spiral that closes to a third of its size.
-          const a = (i / k) * turns * Math.PI * 2;
-          const q = r * (1 - 0.62 * (i / k));
-          return [x + Math.sin(a) * q * 1.15, y + s * (0.02 + r - Math.cos(a) * q)];
-        });
-        strap(m, scroll(-X + 0.28, 0.17, 0.95, fine ? 9 : 5), 0.05, 0.022, z + 0.002, 0.009, c);
-        if (fine) strap(m, scroll(X * 0.02, 0.115, 0.95, 8), 0.04, 0.02, z + 0.002, 0.008, c);
-      }
-      if (fine) for (const t of [0.1, 0.45, 0.8]) stud(m, -X + X * 1.5 * t, y, z + 0.015, 0.018, scale3(iron, 1.7));
-    }
-    ringHandle(m, X - 0.15, 1.15, z, c, fine);
     if (fine) for (let i = 1; i < n; i += 2) stud(m, ...inward(curve[i], wide / 2), rise, 0.017, scale3(iron, 1.7));
   });
 }
@@ -374,21 +352,7 @@ function gym(m, ctx) {
     // The kick plate.
     if (fine) raised(m, -X + 0.04, X - 0.04, 0.03, bot - 0.05, z, z + 0.004, 0.004, s);
     else field(m, -X + 0.04, X - 0.04, 0.03, bot - 0.05, z + 0.004, scale3(steel, 0.9));
-    // The push bar: two housings and the bar between them.
-    const y = (rail[0] + rail[1]) / 2;
-    const reach = X - 0.07;
-    if (fine) {
-      for (const x of [-reach, reach - 0.13]) raised(m, x, x + 0.13, y - 0.05, y + 0.05, z, z + 0.07, 0.012, scale3(steel, 0.42));
-      const [x0, x1] = [-reach + 0.12, reach - 0.12];
-      const sec = [[-0.032, 0.022], [-0.032, 0.052], [-0.014, 0.066], [0.014, 0.066], [0.032, 0.052], [0.032, 0.022]];
-      for (let k = 0; k < sec.length; k++) {
-        const [a, b] = [sec[k], sec[(k + 1) % sec.length]];
-        const out = [0, -(b[1] - a[1]) * -1, 0];
-        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.044];
-        quadN(m, [x0, y + a[0], z + a[1]], [x1, y + a[0], z + a[1]], [x1, y + b[0], z + b[1]], [x0, y + b[0], z + b[1]], [out[0], mid[0], mid[1]], s);
-      }
-      butts(m, w, z, [0.3, h / 2, h - 0.3], s);
-    } else raised(m, -reach, reach, y - 0.035, y + 0.035, z, z + 0.066, 0.01, s);
+    if (fine) butts(m, w, z, [0.3, h / 2, h - 0.3], s);
   });
 }
 
@@ -432,18 +396,12 @@ function utility(m, ctx) {
   }
   bare(m, () => {
     const s = metal(steel, 0.3);
-    const x = X - 0.1;
     if (fine) {
-      // A pull on two feet, the lock's round plate over it, a rubbing strip along the foot.
-      for (const y of [0.98, 1.2]) raised(m, x - 0.014, x + 0.014, y - 0.014, y + 0.014, z, z + 0.04, 0.001, s);
-      raised(m, x - 0.018, x + 0.018, 0.95, 1.23, z + 0.036, z + 0.058, 0.007, s);
-      turned(m, x, 1.36, [[0.034, z], [0.03, z + 0.01], [0.012, z + 0.012], [0, z + 0.012]], 10, s, [1]);
       raised(m, -X + 0.05, X - 0.05, 0.03, 0.2, z, z + 0.004, 0.004, s);
       butts(m, w, z, [0.3, h / 2, h - 0.3], s);
       // Rivets round the vent.
       for (const px of [-vx - 0.03, vx + 0.03]) for (const py of [vy0 + 0.02, (vy0 + vy1) / 2, vy1 - 0.02]) stud(m, px, py, z, 0.01, scale3(steel, 0.8));
     } else {
-      raised(m, x - 0.018, x + 0.018, 0.95, 1.23, z, z + 0.056, 0.006, s);
       field(m, -X + 0.05, X - 0.05, 0.03, 0.2, z + 0.004, scale3(steel, 0.9));
     }
   });
@@ -452,15 +410,14 @@ function utility(m, ctx) {
 const LEAVES = { dorm, entrance, chapel, gym, utility };
 
 /**
- * A door's leaf (`doorleaf`). Settings `g`: `leaf` (see above), `thick` (m, face to face without its hardware), `spring` (chapel:
- * how high its arch springs). `look`: `wood`, `iron`, `brass` or `paint`, `steel`, `glass` (hex), `jitter`, `grime`. Collides as its
- * slab; under a round head as upright boxes up to the curve.
+ * A door's leaf (`doorleaf`). Settings `g`: `leaf` (see above), `spring` (chapel: how high its arch springs). `look`: `wood`, `iron`,
+ * `brass` or `paint`, `steel`, `glass` (hex), `jitter`, `grime`. Collides as its slab; under a round head as upright boxes up to the curve.
  */
 export function doorLeafMesh(seed, size, g, look, level) {
   const [w, h] = size;
   const m = new Mesh();
   const r = rng(seed);
-  const T = g.thick ?? 0.07;
+  const T = THICK;
   const wood = hex(look.paint ?? look.wood ?? '#7a5232');
   // Under paint every part of a leaf has the one colour; bare wood differs from board to board.
   const tone = look.paint ? (c) => paint(c, look.grime) : (c, k) => woodTone(c, r, look, seed + k);
@@ -475,5 +432,112 @@ export function doorLeafMesh(seed, size, g, look, level) {
       m.boxes = Array.from({ length: steps }, (_, i) => [at(i), 0, -T / 2, at(i + 1), ctx.spring + ((h - ctx.spring) * (i + 1)) / steps, T / 2]);
     }
   }
+  return m;
+}
+
+// ---------------------------------------------------------------- the hardware
+
+/** Straps of plain iron from the hinge edge: a forged point, nails along each. */
+function straps(m, z, level, c, nail) {
+  for (const y of [0.42, 1.25, 2.18]) {
+    if (level >= 2) {
+      field(m, 0, 1.02, y - 0.045, y + 0.045, z + 0.005, c([0, 0, 0], [0, 0.3, 1]));
+      continue;
+    }
+    strap(m, [[0, y], [0.93, y]], 0.11, 0.06, z + 0.003, 0.012, c, { point: level ? 0.13 : 0.17 });
+    if (!level) for (const x of [0.11, 0.39, 0.67]) stud(m, x, y, z + 0.013, 0.017, nail);
+  }
+}
+
+/** Two great hinges: a strap with a forged point, and on either side of it a branch that curls back on itself. */
+function strapsChapel(m, z, level, c, nail) {
+  for (const y of [0.6, 1.8]) {
+    if (level >= 2) {
+      field(m, 0, 1.2, y - 0.05, y + 0.05, z + 0.005, c([0, 0, 0], [0, 0.3, 1]));
+      continue;
+    }
+    const fine = level === 0;
+    strap(m, [[0, y], [1.125, y]], 0.12, 0.055, z + 0.003, 0.014, c, { point: fine ? 0.2 : 0.16 });
+    for (const s of [-1, 1]) {
+      const scroll = (x, r, turns, k) => Array.from({ length: k + 1 }, (_, i) => {
+        // Out of the strap, up (or down) and round: a spiral that closes to a third of its size.
+        const a = (i / k) * turns * Math.PI * 2;
+        const q = r * (1 - 0.62 * (i / k));
+        return [x + Math.sin(a) * q * 1.15, y + s * (0.02 + r - Math.cos(a) * q)];
+      });
+      strap(m, scroll(0.28, 0.17, 0.95, fine ? 9 : 5), 0.05, 0.022, z + 0.002, 0.009, c);
+      if (fine) strap(m, scroll(0.765, 0.115, 0.95, 8), 0.04, 0.02, z + 0.002, 0.008, c);
+    }
+    if (fine) for (const x of [0.11, 0.51, 0.9]) stud(m, x, y, z + 0.015, 0.018, nail);
+  }
+}
+
+/** From far off a fitting is one small field of its colour. */
+const speck = (m, x0, x1, y0, y1, z, c) => field(m, x0, x1, y0, y1, z + 0.05, c([0, 0, 0], [0, 0.3, 1]));
+
+/** A turned knob on its rose, a keyhole's plate under it. */
+function knob(m, z, level, c) {
+  const x = -0.085;
+  if (level >= 2) return speck(m, x - 0.032, x + 0.032, 1.018, 1.082, z, c);
+  if (level) {
+    raised(m, x - 0.032, x + 0.032, 1.018, 1.082, z, z + 0.05, 0.012, c);
+    return;
+  }
+  turned(m, x, 1.05, [[0.044, z], [0.044, z + 0.006], [0.014, z + 0.01], [0.013, z + 0.034], [0.031, z + 0.044], [0.033, z + 0.056], [0.02, z + 0.066], [0, z + 0.068]], 8, c, [1, 2]);
+  raised(m, x - 0.014, x + 0.014, 0.93, 0.98, z, z + 0.005, 0.005, c);
+}
+
+/** A lever on a long plate, its grip away from the door's edge. */
+function lever(m, z, level, c) {
+  const x = -0.085;
+  if (level >= 2) return speck(m, x - 0.135, x + 0.02, 1.03, 1.07, z, c);
+  raised(m, x - 0.026, x + 0.026, 0.92, 1.12, z, z + 0.008, 0.006, c);
+  if (!level) turned(m, x, 1.05, [[0.012, z + 0.006], [0.012, z + 0.036], [0.014, z + 0.038]], 8, c);
+  raised(m, x - 0.135, x + 0.014, 1.036, 1.064, z + (level ? 0.008 : 0.034), z + 0.056, 0.008, c);
+}
+
+/** A ring hanging from its plate. */
+function ring(m, z, level, c) {
+  if (level >= 2) raised(m, -0.225, -0.085, 0.97, 1.13, z, z + 0.02, 0.05, c);
+  else ringHandle(m, -0.155, 1.1, z, c, !level);
+}
+
+/** A bar to pull on two feet, a lock's round plate over it. */
+function pull(m, z, level, c) {
+  const x = -0.1;
+  if (level >= 2) return speck(m, x - 0.02, x + 0.02, 0.92, 1.2, z, c);
+  if (level) {
+    raised(m, x - 0.018, x + 0.018, 0.92, 1.2, z, z + 0.056, 0.006, c);
+    return;
+  }
+  for (const y of [0.95, 1.17]) raised(m, x - 0.014, x + 0.014, y - 0.014, y + 0.014, z, z + 0.04, 0.001, c);
+  raised(m, x - 0.018, x + 0.018, 0.92, 1.2, z + 0.036, z + 0.058, 0.007, c);
+  turned(m, x, 1.33, [[0.034, z], [0.03, z + 0.01], [0.012, z + 0.012], [0, z + 0.012]], 10, c, [1]);
+}
+
+/** A bar to push: two housings and the bar between them. */
+function pushBar(m, z, level, c, _nail, base) {
+  const [y, x0, x1] = [1.03, -1.27, -0.17];
+  if (level >= 2) return speck(m, x0, x1, y - 0.035, y + 0.035, z, c);
+  if (level) {
+    raised(m, x0, x1, y - 0.035, y + 0.035, z, z + 0.066, 0.01, c);
+    return;
+  }
+  for (const x of [x0, x1 - 0.13]) raised(m, x, x + 0.13, y - 0.05, y + 0.05, z, z + 0.07, 0.012, scale3(base, 0.42));
+  // Its section: up the back, over the front, down again.
+  const sec = [[-0.032, 0.022], [-0.032, 0.052], [-0.014, 0.066], [0.014, 0.066], [0.032, 0.052], [0.032, 0.022]];
+  for (let k = 0; k < sec.length; k++) {
+    const [a, b] = [sec[k], sec[(k + 1) % sec.length]];
+    quadN(m, [x0 + 0.12, y + a[0], z + a[1]], [x1 - 0.12, y + a[0], z + a[1]], [x1 - 0.12, y + b[0], z + b[1]], [x0 + 0.12, y + b[0], z + b[1]], [0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.044], c);
+  }
+}
+
+const HARDWARE = { straps, straps_chapel: strapsChapel, knob, lever, ring, pull, push_bar: pushBar };
+
+/** A door's hardware (`doorhardware`). Settings `g`: `part` (see above). `look`: `metal` (hex), `shine`. Collides as nothing: the leaf does. */
+export function doorHardwareMesh(_seed, _size, g, look, level) {
+  const m = new Mesh();
+  const base = hex(look.metal);
+  bothFaces(m, (half) => bare(half, () => HARDWARE[g.part](half, THICK / 2, level, metal(base, look.shine ?? 0.3), scale3(base, 1.5), base)));
   return m;
 }
