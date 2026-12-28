@@ -22028,10 +22028,11 @@ async function environmentFlow(browser) {
     const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(180000) }).then(() => true, () => false);
     const drawn = playing
       ? await page.waitForFunction((env) => {
-          const v = window.__cs.view;
-          const s = v.environment?.stats();
-          const nodes = v.scene.transformNodes.filter((n) => /^prop_/.test(n.name)).length;
-          return env ? (s && s.copies > 2000 && s.drawnBatches > 0 ? { copies: s.copies, batches: s.drawnBatches, nodes } : null) : !v.environment && nodes > 2000 ? { nodes } : null;
+          // The map's own species: the forest round it is in the same renderer, with ?env=0 too (one wood: docs/perf/2026-12-28-stj-frames).
+          const s = window.__cs.view.environment?.stats('map') ?? { copies: 0, drawnBatches: 0 };
+          const nodes = window.__cs.view.scene.transformNodes.filter((n) => /^prop_/.test(n.name)).length;
+          const drawn = { copies: s.copies, batches: s.drawnBatches, nodes };
+          return (env ? s.copies > 2000 && s.drawnBatches > 0 && nodes === 0 : s.copies === 0 && nodes > 2000) ? drawn : null;
         }, env, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null)
       : null;
     check(!!drawn, `the showcase map plays ${env ? 'with the environment renderer (by default)' : 'with its species as props (?env=0)'} (${JSON.stringify(drawn)})`);
