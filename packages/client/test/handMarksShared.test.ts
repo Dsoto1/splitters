@@ -8,7 +8,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import type { CharacterLibrary } from '../src/content/characters.ts';
-import { handMarks, handMarksWork, markAt, measureHandMarks } from '../src/game/handProbe.ts';
+import { handMarks, handMarksAhead, handMarksWork, markAt, measureHandMarks } from '../src/game/handProbe.ts';
 import { drawnInto, handMesh } from '../src/game/skinGuard.ts';
 
 // The library's files come from public/ on disk (the loader is handed their bytes).
@@ -103,5 +103,39 @@ describe("a hand's marks", () => {
     expect(handMarksWork.measured - m0).toBe(3);
     a.dispose();
     b.dispose();
+  }, 120000);
+
+  it('of new bodies are measured ahead of the first pistol, one character at a time, and are the same', async () => {
+    const bodies = [await body('core.patton', 7), await body('core.anubis', 7), await body('core.anubis', 8), await body('core.shiba', 7), await body('core.dale', 7)];
+    // (Other tests have measured some of them: new ones to the marks by their geometry's own copy.)
+    for (const b of bodies.slice(0, 1).concat(bodies.slice(3))) (handMesh(b.meshes, 'r') as unknown as { makeGeometryUnique(): void }).makeGeometryUnique();
+    const jointOf = (x: Body) => (n: string) => x.joints.get(n);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const m0 = handMarksWork.measured;
+      for (const b of bodies) handMarksAhead(b.meshes, jointOf(b));
+      bodies[4]!.dispose();
+      expect(handMarksWork.measured).toBe(m0);
+      const seen: number[] = [];
+      for (let i = 0; i < 10; i++) {
+        vi.advanceTimersByTime(60);
+        seen.push(handMarksWork.measured - m0);
+      }
+      // Never two in one go, and what's gone isn't measured.
+      expect(seen.every((n, i) => n - (seen[i - 1] ?? 0) <= 1)).toBe(true);
+      expect(seen.at(-1)).toBeGreaterThanOrEqual(2);
+      expect(seen.at(-1)).toBeLessThanOrEqual(3);
+      const m1 = handMarksWork.measured;
+      const b = bodies[3]!;
+      const got = handMarks(b.meshes, jointOf(b), 'r')!;
+      expect(handMarksWork.measured).toBe(m1);
+      const fresh = measureHandMarks(handMesh(b.meshes, 'r')!, jointOf(b), 'r')!;
+      expect(got.at).toEqual(fresh.at);
+      pose(b, 1.5);
+      expect(Array.from(drawnInto(got.set))).toEqual(Array.from(drawnInto(fresh.set)));
+    } finally {
+      vi.useRealTimers();
+    }
+    for (const b of bodies.slice(0, 4)) b.dispose();
   }, 120000);
 });

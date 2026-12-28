@@ -54,3 +54,44 @@ Each its own commit and switch on `wip/stj-fight`.
 With only the marks' first two commits the count of long pictures had not fallen (193 and 295): the pile-up of blasts was the reason, hence `scorchlater`.
 
 Left in the longest pictures: a vehicle's explosion (its burning ground, several marks and flames, all on time: 23 ms of a 172 ms picture), closing pistol fingers round the trigger (`padOnTrigger`, in `characterAnimator.ts`, lane A's), and drawing many different things.
+
+## What the effects throw away
+Two Chaos starts, 63 bots, High, 75 s each, draw calls left out; every object and array by the code that made it (garbage.mjs, garbage.py), megabytes a second. The fights differ from run to run.
+
+| | start 1 before | now | start 2 before | now |
+|---|---|---|---|---|
+| Everything on the page's heap | 70.8 | 64.4 | 75.6 | 60.6 |
+| All effects | 19.0 | 9.7 | 25.0 | 9.7 |
+| of them marks | 9.1 | 1.5 | 8.7 | 1.2 |
+| the effects' colours on High (`wayBack`) | 1.4 | 0.2 | 7.5 | 0.6 |
+| fires | 1.6 | 1.8 | 1.7 | 1.4 |
+| sparks, debris, lights, zones, blast effects together | 0.7 | 0.8 | 1.0 | 0.9 |
+| Drawing the scene (not ours) | | 36.7 | | 33.2 |
+| Characters (not ours) | | 14.7 | | 14.9 |
+
+- b7c740e7e, `?perfoff=markcut`: marks cut out in arrays used again (`splatClip.ts`) in place of Babylon's decal. Every corner, normal and texture coordinate equal as the graphics card gets them. A 6 m scorch 0.9 to 0.6 ms (median), 4.6 to 1.6 (most).
+- 499a6a948, no switch, as the result is the same to the last bit (300 looks compared): `frameFit.ts` fits 728 colours again whenever the look shifts a little; it made arrays for each. 1.8 to 1.0 ms a time.
+
+**Full clean-ups:** before 1 and 1 in 75 s, after the marks 0 and 1 (two drops in one moment), at the end 0 and 0. Too few to call it a gain.
+
+What is left in the effects is spread thin: particle steps about 1.5, bullet holes and tracers 1.3, fires 1.5. Not worth more work now.
+
+## What drawing the scene throws away (list only, nothing changed)
+Start 1 of the Chaos fight on 65fcfc9ed's game (499a6a948), 63 bots, 75 s, by source file through the build's source maps (drawgarb.cjs). Inside `scene.render`: High 33.4 MB/s (1,148 kB a picture; 25.2 charged to Babylon's functions), Medium 24.0 (710 kB; 16.6 to Babylon's).
+
+**A quarter of Babylon's share isn't Babylon's.** The profiler charges a small function to the one it is built into. With `?perfoff=glcache` (our `glStateCache.ts` off) `setMatrices`, `setArray`, `bindAttachmentsForEffect`, `_afterRenderingMeshStage` and the pipeline's `setMatrix` leave the list, and a picture throws away 889 kB in place of 1,148.
+
+| | High MB/s | Medium MB/s | Whose doing |
+|---|---|---|---|
+| 1. Uniforms and draw targets sent (the five above) | 6.8 | 1.2 and up | **Ours**, `glStateCache.ts`: an array for every call, a string and an array for every switch of targets (High only: the pre-pass) |
+| 2. `Mesh.render` | 1.9 | 1.5 | Babylon alone: walks two lists of steps with an iterator for each mesh drawn (1.3 of it) |
+| 3. A caster asked whether its shadow shader is ready (`shadowGenerator.isReady`, `_prepareShadowDefines`) | 1.4 | 0.4 and up | Babylon builds the shader's text for every caster and cascade; how many are asked is `shadowCache.ts` (lane A) |
+| 4. Animation values between two keys (`_interpolate`, `_setValue`) | 1.3 | 1.5 | Babylon alone; how many bodies run is ours |
+| 5. The sun bound for each mesh (`_bindLight`, `bindShadowLight`) | 1.2 | 0.6 and up | Babylon alone: puts the names of its numbers together for every draw |
+| 6. Colour settings bound for each PBR mesh (`imageProcessing.bind`, `setFloat4`) | 1.2 | not in the first 18 | Babylon: its PBR material sends them even when the whole picture is graded afterwards, as on High; the plain material doesn't |
+| 7. `_evaluateActiveMeshes` | 0.7 | 0.8 | Babylon's walk; its length is lane A's hidden meshes |
+| 8. `Matrix.multiply` | 0.6 | 0.6 | Ours: about two thirds from `characterAnimator.ts` (lane A) |
+| 9. `getWorldMatrix` | 0.5 | 0.6 | Half from `firstPersonBody.ts` `place` |
+| 10. A shader's text built again (`materialDefines.toString`) | 0.4 to 1.5 | 0.4 | Asked for by see-through materials that count as changed; which ones isn't known yet |
+
+`drawElementsType` (0.6) is left out: it is there with the cache on and off, and at least part of it is the measuring script's own hook. One 75 s fight each, so a row may be off by a few tenths.
