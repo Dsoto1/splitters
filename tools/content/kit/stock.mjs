@@ -16,7 +16,7 @@ const lohi = (p, q) => [p.map((k, i) => Math.min(k, q[i])), p.map((k, i) => Math
  * A flat piece on an upright wall that runs from `a` to `b` (both [x, z]), between the heights `y0` and `y1`, standing `o`
  * out from it: its face, and for `rim` (the sides to draw: t, b, 0 at `a`, 1 at `b`) what joins it to the wall.
  */
-function slab(m, a, b, y0, y1, colour, { o = 0, rim = '', deep = 0 } = {}) {
+export function slab(m, a, b, y0, y1, colour, { o = 0, rim = '', deep = 0 } = {}) {
   const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
   const L = Math.hypot(dx, dz);
   let n = [dz / L, -dx / L];

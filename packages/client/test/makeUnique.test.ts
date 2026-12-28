@@ -23,6 +23,8 @@ vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () =
 vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
 const { EditorApp } = await import('../src/editor/editorApp.ts');
 const { SetPieceTools } = await import('../src/editor/setPieceTools.ts');
+const { copyCard } = await import('../src/editor/copyCard.ts');
+const { CopyScope } = await import('../src/editor/copyScope.ts');
 
 const lib = builtInSetPieces();
 
@@ -59,12 +61,16 @@ function maker(copies: number, library: string[] = []) {
     buildTool: () => undefined,
     toast: (text: string) => void said.push(text),
   })) as App);
+  Object.defineProperty(app, 'copyScope', { value: new CopyScope(app) });
   app.refresh(false);
   const tools = Object.assign(Object.create(SetPieceTools.prototype) as Tools, { app, myPieces, placeControls: () => undefined });
+  Object.assign(app.pieces, { makeUnique: (id: string) => tools.makeUnique(id) });
   /** The card of one copy, drawn anew. */
   const card = (id: string): El => {
     const el = page.createElement('div') as unknown as El;
     const p = app.placementOf(id)!;
+    const top = copyCard(app, p, app.pieceDef(p.piece) as never);
+    if (top) el.append(top as unknown as El);
     tools.structureRows(el as unknown as HTMLElement, p, app.pieceDef(p.piece) as never);
     return el;
   };
@@ -78,7 +84,7 @@ describe('Make unique on a copy’s card', () => {
     const card = m.card('copy1');
     const unique = card.querySelector('#ed-struct-unique')!;
     expect([unique.textContent, unique.disabled]).toEqual(['Make unique', false]);
-    expect(words(card)).toContain('Every edit changes all 3 copies. Make unique cuts this one loose.');
+    expect(words(card)).toContain('Hall bay · copy 2 of 3');
     unique.click();
     expect([m.piece('copy0'), m.piece('copy1'), m.piece('copy2')]).toEqual(['local.hall_bay', 'local.hall_bay_2', 'local.hall_bay']);
     expect(m.said).toEqual(['This copy is Hall bay 2 now; 2 copies of Hall bay are as before']);
@@ -88,7 +94,7 @@ describe('Make unique on a copy’s card', () => {
 
   it('the only copy has a line there, and no button that does nothing', () => {
     const card = maker(1).card('copy0');
-    expect([card.querySelector('#ed-struct-unique'), card.querySelector('#ed-struct-only')]).toEqual([null, null]);
+    expect([card.querySelector('#ed-struct-unique'), card.querySelector('#ed-copies-one')]).toEqual([null, null]);
     expect(words(card)).toContain('The only copy: a change to it changes nothing else.');
   });
 

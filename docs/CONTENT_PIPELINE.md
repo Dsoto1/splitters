@@ -1515,6 +1515,22 @@ corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. Ma
 **Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
 a mover's props never collide; change a piece's shape and those blocks want another look.
 
+#### Streets and yards (28 December 2026, in place of the old pack's)
+
+`content/kitprops/street.json` and `depot.json`: `tools/content/kit/roads.mjs` draws the street lights, the traffic lights, the
+street name sign, the overhead sign gantry and the power line; `depot.mjs` the square guard frames, the floodlight mast, the yard lamp, the
+pallet, the fuel and the storage tank, the steel water tower and the lorry (one `armytruck`, with a cover or a flat bed). Each has the old piece's
+size, so *Replace all* swaps them in place. Shared parts: `stack` turns a pole's rows round an upright axis, `shell` thickens a sheet, `plate`
+is a sign with a border and marks that read as lettering from a distance without being any, `prism` pushes an outline along an axis.
+**Lamps that shine:** `lit` gives a lamp's glass the share of the glow each corner has, and the family names the colour (`panes`); it
+shines at night and dusk, steadily, and lights nothing round it (`packages/client/src/content/lampPanes.ts`). **A tank's hoops are rings
+of their own round a wall that runs on behind them:** hoops as steps in the wall's outline let the sun through at each step.
+**The elevated line** (`skytrain.json`, `skytrain.mjs`): a train that rides astride its beam, so its skirts hang to y = 0 and its floor lies
+0.62 m up: on a beam (1.04 m high) it stands 42 cm above the beam's foot. Cars couple 5 m apart, beams run into each other every 8 m and lie
+on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to front, and its collision boxes are cut from the same rings, a new
+set for every 20 cm of the raked nose. Numbers and
+pictures: docs/verify/2026-12-28-streets-and-yards/.
+
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
 Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).
@@ -1761,6 +1777,17 @@ selection in MapMaker), so it plays anywhere.
    proved by a test of its own, as in `setPieces3.test.ts` and `setPiecesAcademy.test.ts`) and `setPieceEdit.test.ts` (placement checks, commands, budgets) pick a new
    piece up; add a case for what is new about it. Look at it in the game (MapMaker
    → TEST): nothing floating, upside down, flickering or blocking an opening.
+
+#### How to add a prop group
+
+`content/setpieces/groups.json` holds the prop groups MapMaker ships (docs/MAPMAKER_BLOCKS.md, section 2). One is written
+like a set piece of loose parts, but it is never placed as one: its things go on the map, in a group of its name.
+
+- Its parts are kit pieces of ours only (`kit.*`; a test asks), two or more. Its back, the side that goes to the wall, is
+  at −Z, its floor at 0; nothing of it stands in another of its things.
+- The quickest way: set it out in MapMaker, Save as prop group…, then Export… and copy the parts.
+- `node tools/content/setpieces.mjs`, then the card's picture (`pnpm content:rebuild`), and look at it in MapMaker.
+  `packages/shared/test/propGroups.test.ts` puts each one down at a wall.
 
 The map as played (hand-placed pieces and parts together) holds at most 4096 tiles and 8192 entities (4096 before map format v48) and 3 MB of JSON (2 MB before 2026-11-22),
 the schema's own caps: it is what a joining player's welcome carries and every client loads it again. The file's caps

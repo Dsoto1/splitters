@@ -31,6 +31,11 @@ const OLDER = {
   'kit.table.mess_small': 44, 'kit.wall.stone_broken': 9, 'kit.window.great': 18, 'kit.window.great_front': 38,
 };
 
+/** Pieces that are open work by design, in percent, and what stands outside: nothing a player would take for a wall. */
+const OPEN = {
+  'kit.depot.water_tower': 16, // a ladder, two railings and crossed rods between the legs, 2 to 4 cm thick
+};
+
 const pieces = readdirSync(new URL('../../../content/kitprops/', import.meta.url))
   .filter((f) => f.endsWith('.json'))
   .flatMap((f) => familiesOf(f.slice(0, -5)))
@@ -42,7 +47,7 @@ test('a kit piece draws its walls inside its collision boxes, so shots strike wh
   const wrong = [];
   for (const { id, mesh } of pieces) {
     const share = outsideShare(mesh);
-    const most = id in OLDER ? OLDER[id] / 100 : MOST;
+    const most = id in OLDER ? OLDER[id] / 100 : id in OPEN ? OPEN[id] / 100 : MOST;
     if (share <= most) continue;
     const o = outsideParts(mesh)[0];
     const at = (p) => p.map((c) => c.toFixed(2)).join(', ');
@@ -51,7 +56,7 @@ test('a kit piece draws its walls inside its collision boxes, so shots strike wh
   expect(wrong).toEqual([]);
 });
 
-test('the list of older pieces holds only pieces that still need their line', () => {
+test('both lists hold only pieces that still need their line', () => {
   const now = new Map(pieces.map((p) => [p.id, outsideShare(p.mesh)]));
-  expect(Object.keys(OLDER).filter((id) => !((now.get(id) ?? 0) > MOST))).toEqual([]);
+  expect([...Object.keys(OLDER), ...Object.keys(OPEN)].filter((id) => !((now.get(id) ?? 0) > MOST))).toEqual([]);
 });

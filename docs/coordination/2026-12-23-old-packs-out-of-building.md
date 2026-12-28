@@ -131,6 +131,11 @@ says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.t
 
 ### 2. City streets and signs (Neon Megacity first, then Urban & Civilian)
 
+**Done, 28 December 2026** ([verify/2026-12-28-streets-and-yards](../verify/2026-12-28-streets-and-yards/README.md)):
+`kit.street.light`, `light_double`, `traffic_light`, `traffic_light_hanging`, `name_sign`, `sign_gantry` and `power_line`, and for the
+square barriers `kit.depot.guard_frame` and `guard_frame_high`, in the old ones' sizes; the elevated line is
+`kit.skytrain.cab`, `car`, `tail`, `beam`, `pylon` and `pier`.
+
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|
 | Traffic light on a post, and one hanging over the road | 0.9 × 4.0 × 0.7; 1.3 × 5.5 × 3.2 (walked through) | 4 on 1 | packs: Neon Megacity, Urban & Civilian |
@@ -191,6 +196,9 @@ Low; it should be see-through. Dress leaves it out of the lab until then; the pa
 | First aid case | 0.4 × 0.30 × 0.16 (walked through) | 5 on 5 | Dress: Armoury |
 
 ### 5. Yards, docks and depots
+
+**Done, 28 December 2026** (the same page): `kit.depot.pallet`, `fuel_tank`, `storage_tank`, `floodlight_mast`, `yard_lamp`,
+`supply_truck`, `flatbed_truck` and `water_tower`, in the old ones' sizes.
 
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|

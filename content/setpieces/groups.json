@@ -1,0 +1,97 @@
+{
+  "$comment": "Prop groups (docs/MAPMAKER_BLOCKS.md section 2; shared editor/propGroups.ts): a few props put down together as ordinary things in a named group, never placed as a set piece. Dress -> Props -> Prop groups. A group's back is at -z: the wall it is stood against. Our own kit pieces only.",
+  "family": "groups",
+  "pieces": [
+    {
+      "id": "setpiece.group_sink_row",
+      "displayName": "Sink row",
+      "category": "Washroom",
+      "blurb": "Two sinks with their mirror cabinets, side by side.",
+      "footprint": {"cells": [[0, 0]], "levels": [0, 0]},
+      "mirror": "none",
+      "parts": [
+        {"kind": "prop", "model": "kit.cabinet.sink_mirror", "position": [-0.55, 0, 0], "yaw": 0},
+        {"kind": "prop", "model": "kit.cabinet.sink_mirror", "position": [0.55, 0, 0], "yaw": 0}
+      ]
+    },
+    {
+      "id": "setpiece.group_dorm_corner",
+      "displayName": "Dorm corner",
+      "category": "Dorm",
+      "blurb": "A bunk with its footlocker, a desk with shelves and its chair: for a corner.",
+      "footprint": {"cells": [[0, 0]], "levels": [0, 0]},
+      "mirror": "none",
+      "parts": [
+        {"kind": "prop", "model": "kit.bed.bunk_chest", "position": [-0.75, 0, 0], "yaw": 0},
+        {"kind": "prop", "model": "kit.table.desk_hutch", "position": [0.62, 0, -1.0], "yaw": 0},
+        {"kind": "prop", "model": "kit.seat.chair", "position": [0.62, 0, -0.375], "yaw": 3.1416}
+      ]
+    },
+    {
+      "id": "setpiece.group_classroom_front",
+      "displayName": "Classroom front",
+      "category": "School",
+      "blurb": "A chalkboard, the screen rolled down over it and the teacher's desk before them.",
+      "footprint": {"cells": [[0, 0]], "levels": [0, 0]},
+      "mirror": "none",
+      "parts": [
+        {"kind": "prop", "model": "kit.board.chalk", "position": [0, 0.85, -0.75], "yaw": 0},
+        {"kind": "prop", "model": "kit.board.screen", "position": [0, 2.1, -0.73], "yaw": 0},
+        {"kind": "prop", "model": "kit.table.desk", "position": [0, 0, 0.39], "yaw": 3.1416}
+      ]
+    },
+    {
+      "id": "setpiece.group_classroom_desks",
+      "displayName": "Classroom desks",
+      "category": "School",
+      "blurb": "Three rows of school desks looking one way, the last with a seat fewer beside the door.",
+      "footprint": {"cells": [[0, 0]], "levels": [0, 0]},
+      "mirror": "none",
+      "parts": [
+        {"kind": "prop", "model": "kit.table.school_desks", "position": [0, 0, 1.53], "yaw": 3.1416},
+        {"kind": "prop", "model": "kit.table.school_desks", "position": [0, 0, 0], "yaw": 3.1416},
+        {"kind": "prop", "model": "kit.table.school_desks_three_left", "position": [0, 0, -1.53], "yaw": 3.1416}
+      ]
+    },
+    {
+      "id": "setpiece.group_office_desk",
+      "displayName": "Office desk",
+      "category": "Office",
+      "blurb": "A desk that looks into the room, its chair behind it and two bookcases at the wall.",
+      "footprint": {"cells": [[0, 0]], "levels": [0, 0]},
+      "mirror": "none",
+      "parts": [
+        {"kind": "prop", "model": "kit.bookcase.tall", "position": [-0.46, 0, -1.016], "yaw": 0},
+        {"kind": "prop", "model": "kit.bookcase.tall", "position": [0.46, 0, -1.016], "yaw": 0},
+        {"kind": "prop", "model": "kit.seat.office", "position": [0, 0, -0.05], "yaw": 0},
+        {"kind": "prop", "model": "kit.table.desk", "position": [0, 0, 0.8], "yaw": 3.1416}
+      ]
+    },
+    {
+      "id": "setpiece.group_mess_tables",
+      "displayName": "Mess tables",
+      "category": "Mess hall",
+      "blurb": "Two long tables with their seats, end to the wall, room to walk between them.",
+      "footprint": {"cells": [[0, 0]], "levels": [0, 0]},
+      "mirror": "none",
+      "parts": [
+        {"kind": "prop", "model": "kit.table.mess", "position": [-1.4, 0, 0], "yaw": 1.5708},
+        {"kind": "prop", "model": "kit.table.mess", "position": [1.4, 0, 0], "yaw": 1.5708}
+      ]
+    },
+    {
+      "id": "setpiece.group_waiting_corner",
+      "displayName": "Waiting corner",
+      "category": "Lounge",
+      "blurb": "A sofa and an armchair with a side table between them, a plant at the end.",
+      "footprint": {"cells": [[0, 0]], "levels": [0, 0]},
+      "mirror": "none",
+      "parts": [
+        {"kind": "prop", "model": "kit.plant.potted", "position": [-1.93, 0, 0.18], "yaw": 0},
+        {"kind": "prop", "model": "kit.sofa.two_seat", "position": [-0.45, 0, 0], "yaw": 0},
+        {"kind": "prop", "model": "kit.table.console", "position": [0.9, 0, -0.2], "yaw": 0},
+        {"kind": "prop", "model": "kit.sofa.armchair", "position": [1.8, 0, 0], "yaw": 0}
+      ]
+    }
+  ]
+}
