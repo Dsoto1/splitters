@@ -17,6 +17,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - Leaving MapMaker for the menu frees the memory of the map you had open; it used to stay behind every match you played afterwards.
+- Your left forearm no longer opens into a slit while you walk or sprint with a rifle in full-body first person (Cai, Teddy, Scary Larry and the Pharaoh Mummy Warrior).
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - The privacy policy is written anew in plain words: accounts and saved progress, team chat, community maps, crash reports you choose to send, and how long each is kept. News on the main page says so too.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.

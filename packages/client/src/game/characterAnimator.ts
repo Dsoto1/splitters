@@ -3631,7 +3631,7 @@ export class CharacterAnimator {
           solveArm(space, arms.l, supportAt, elbowL, w);
         }
       }
-      if (grip.style === 'long') shareTwist(arms.l, w);
+      if (grip.style === 'long') shareTwist(arms.l, w, this.ch.grip?.forearmL);
       // A pistol's support fingers close round the front of the shooting hand's, no further, its thumb forward along
       // the frame.
       const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : undefined;
@@ -4833,9 +4833,9 @@ export function holdWith(space: SkeletonSpace, arms: HoldingArms, weapon: Transf
  * share of the hand's twist off its rest, turned about its own line; the hand is then set back as it was (on the gun).
  */
 const FOREARM_TWIST_SHARE = 0.4;
-function shareTwist(arm: Arm, weight: number): void {
+function shareTwist(arm: Arm, weight: number, share = FOREARM_TWIST_SHARE): void {
   if (standShare <= 0 || !limbPass) return;
-  limbPass.shareWristTwist(arm.lower, arm.hand, arm.handRest, FOREARM_TWIST_SHARE * weight);
+  limbPass.shareWristTwist(arm.lower, arm.hand, arm.handRest, share * weight);
   refreshArm(arm);
 }
 
