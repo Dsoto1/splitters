@@ -214,7 +214,7 @@ export class Splats {
   land(look: SplatLook, at: V3, normal: V3, size: number, o: LandOptions = {}): number {
     if (o.later && !o.optional && !this.budget.room()) {
       // A burst of kills round the camera built every pool in one frame (40-50 ms frames in a 65-player fight).
-      this.waiting.push({ look, at, normal, size, o: { ...o, later: false } });
+      this.waiting.push({ look, at: { x: at.x, y: at.y, z: at.z }, normal: { x: normal.x, y: normal.y, z: normal.z }, size, o: { ...o, later: false } });
       this.stats.waited++;
       if (this.waiting.length > SPLATS_WAITING_MAX) {
         const w = this.waiting.shift()!;
