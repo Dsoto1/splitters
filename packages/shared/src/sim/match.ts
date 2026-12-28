@@ -966,8 +966,11 @@ const MINE_HIT_LIFT = 0.1;
 const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
 /** Mines that hurt nobody and go off under a foot: the Gravity Inverter (an enemy's) and the Rewind Mine (anyone's). */
 const underfoot = (spec: Projectile['spec']): boolean => !!(spec.float || spec.rewind);
-/** A Gravity Inverter's floor: whom its burst lifts stand at most this much above or below it (m; a storey is 3 or more). */
-const LIFT_FLOOR = 1.5;
+/**
+ * A Gravity Inverter's levels: whom it lifts has their feet less than this above or below it (m), one and a half of
+ * MapMaker's 4 m storeys: its own level, the one above and the one below (docs/GUNPLAY_SPEC.md: how far apart our maps' floors are).
+ */
+const LIFT_LEVELS = 6;
 /**
  * A landing from one (Match.trackFall): nothing up to `safe` m, all of `most` health from `full` m, in between by the drop
  * (a lift in the open drops you about 3.6 m, under a ceiling less).
@@ -976,8 +979,6 @@ const LIFT_LANDING = { most: 5, safe: 1, full: 3.5 } as const;
 /** Down again, nobody lifts them for this long (ticks); and a lift whose landing never came is forgotten this long after it. */
 const LIFT_REST = Math.round(1.5 * TICK_RATE);
 const LIFT_LOST = 5 * TICK_RATE;
-/** Its burst leaves from this far over it (m): over a kerb, not over a wall. */
-const LIFT_FROM = 0.4;
 /** Whether someone with their feet at `feet` is within a lying mine's trigger: a Gravity Inverter's or a Rewind Mine's to step on, a Proximity Mine's round the chest. */
 const standsOn = (p: Pick<Projectile, 'pos' | 'spec'>, feet: Vec3): boolean => {
   const r = p.spec.mine?.triggerRadius ?? 0;
@@ -6132,7 +6133,7 @@ export class Match {
         const armed = this.tick >= (p.armAt ?? 0);
         if (spec.float) {
           // A Gravity Inverter: an enemy it can lift stepping on it once armed. (Its side walks over it.)
-          if (armed && this.actors().some((c) => standsOn(p, c.move.pos) && this.liftable(by, c))) {
+          if (armed && this.actors().some((c) => standsOn(p, c.move.pos) && this.hostile(by, c) && this.liftable(c))) {
             this.lift(p, by);
             continue;
           }
@@ -6725,27 +6726,26 @@ export class Match {
   }
 
   /**
-   * Whether a Gravity Inverter of `by`'s can lift `c`: somebody they fight, on foot (no vehicle, ice or zipline), not
-   * under spawn protection, and not in the air from another or only just down from one.
+   * Whether a Gravity Inverter can lift `c`: on foot (no vehicle, ice or zipline), not under spawn protection, and not in
+   * the air from another or only just down from one.
    */
-  private liftable(by: Combatant, c: Combatant): boolean {
-    return c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && this.tick >= (c.liftFrom ?? 0) && this.hostile(by, c) && !this.shielded(c);
+  private liftable(c: Combatant): boolean {
+    return c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && this.tick >= (c.liftFrom ?? 0) && !this.shielded(c);
   }
 
   /**
-   * A Gravity Inverter of `by`'s goes off (stepProjectiles): its burst reaches `float.radius` m across the floor it lies on
-   * (LIFT_FLOOR) and stops at walls and floors. Each enemy in it floats up for `float.seconds` to about `float.height`
+   * A Gravity Inverter of `by`'s goes off (stepProjectiles): everybody in the square of `float.across` m round it, square to
+   * the map, on its level, the one above and the one below (LIFT_LEVELS), whoever laid it and their side too; walls and
+   * floors don't shield them (owner, 2026-12-27). Each floats up for `float.seconds` to about `float.height`
    * (MoveEnv `float`; jump and sprint masked in applyInputs), then drops.
    */
   private lift(p: Projectile, by: Combatant): void {
     const f = p.spec.float!;
     const total = Math.round(f.seconds * TICK_RATE);
-    const from = { x: p.pos.x, y: p.pos.y + LIFT_FROM, z: p.pos.z };
+    const half = f.across / 2;
     const on = this.actors().filter((c) => {
       const at = c.move.pos;
-      if (!this.liftable(by, c) || Math.abs(at.y - p.pos.y) > LIFT_FLOOR || horizontalDistance(at, p.pos) > f.radius) return false;
-      // (Whoever stands on it is lifted whatever is between: the device itself may lie against a step.)
-      return standsOn(p, at) || this.physics.lineOfSight(from, chest(at));
+      return this.liftable(c) && Math.abs(at.x - p.pos.x) <= half && Math.abs(at.z - p.pos.z) <= half && Math.abs(at.y - p.pos.y) < LIFT_LEVELS;
     });
     for (const c of on) {
       c.float = { t: 0, total, height: f.height };
@@ -8995,9 +8995,11 @@ export class Match {
     // The Gravity Inverter's landing and the fall's never add up: the larger of the two.
     const landed = lifted ? LIFT_LANDING.most * clamp((drop - LIFT_LANDING.safe) / (LIFT_LANDING.full - LIFT_LANDING.safe), 0, 1) : 0;
     if (lifted && landed > fell) {
-      // (Whoever laid it gets the credit; how hard they hit otherwise makes no landing harder.)
+      // (Whoever laid it gets the credit for an enemy; how hard they hit otherwise makes no landing harder. Their own side
+      // and they themselves land as hard, on nobody's account, as in any fall: friendly fire has no part in it.)
       const by = this.firedBy(lifted);
-      this.damage(c, landed / (by.stats.damage * (by.damageTicks > 0 ? DAMAGE_BOOST : 1)), by, throwableWeaponId('inverter'));
+      const foe = this.hostile(by, c);
+      this.damage(c, foe ? landed / (by.stats.damage * (by.damageTicks > 0 ? DAMAGE_BOOST : 1)) : landed, foe ? by : null, throwableWeaponId('inverter'));
     } else if (fell > 0) this.damage(c, fell, null, 'core.fall');
   }
 

@@ -12841,7 +12841,7 @@
      "float": {
       "seconds": 2,
       "height": 4,
-      "radius": 4,
+      "across": 8,
       "each": 1,
       "side": 2,
       "match": 4

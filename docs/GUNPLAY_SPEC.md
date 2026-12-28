@@ -3487,10 +3487,16 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 
 - **Who and whom** (owner, 27 December 2026; `inverterRules.test.ts`): once armed (1.2 s after it stops) it waits for an
   enemy's foot within 0.7 m (`mine.triggerRadius`); its layer and their side walk over it, and somebody under spawn
-  protection, in a vehicle, in ice or on a zipline doesn't set it off. Its burst is a circle 8 m across (`float.radius` 4),
-  one MapMaker tile, and lifts every enemy in it who stands within 1.5 m of its height (the same floor) with a clear line
-  from 0.4 m over it to their chest: walls and floors stop it, a kerb doesn't. (Until then anybody within 1.4 m set it
-  off, its layer too, and only they were lifted.)
+  protection, in a vehicle, in ice or on a zipline doesn't set it off. Then everybody goes up who stands in the square of
+  8 x 8 m round it (`float.across`; one MapMaker tile in size, its middle on the device, its sides along the map's axes, not
+  the tile the device happens to lie in: so it is always as wide on every side): the enemy on it, others, its layer and
+  their side, people, bots and NPCs. Walls and floors don't shield anybody; solid things still stop the body, a ceiling ends the rise. Left out: whoever is
+  under spawn protection, in a vehicle, in ice or on a zipline. (Until then anybody within 1.4 m set it off, its layer too,
+  and only they were lifted.)
+- **Its levels:** its own, the one above and the one below: feet less than 6 m above or below it (`LIFT_LEVELS`), one and a
+  half of MapMaker's 4 m storeys. Heights, not storeys counted, as a map needs no building to have levels. Looked at on 13 of our maps
+  (a grid of 1.5 to 2.2 m, floors with room to stand on): of 22,492 floors with a second one over them, 110 (0.5 %) had that second
+  one nearer than 6 m. A hall 6 m high or more counts as two levels, so the floor over it is out of reach.
 - **How many** (owner, 27 December 2026; `float.each` 1, `side` 2, `match` 4; `Match.setLimit`, `inverterLimits.test.ts`):
   one carried, one set per player, two per team, four in the match, bots alike, those in the air counted. At a limit the
   throw is refused: it stays in the hand and a message for that player alone says which limit ("Your Gravity Inverter is
@@ -3503,8 +3509,9 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
   costs up to 5 health, once, by the real drop from the top (times gravity there): nothing up to 1 m, all 5 from 3.5 m; in
   the open the drop is about 3.6 m, under a low ceiling less. It counts whether or not the match has fall damage; with it
   on, the larger of the two counts, never both. Nothing for a landing on water, a ladder, a zipline or a jump pad, under a
-  canopy or in Moon Boots. It is the layer's hit (`core.inverter`), so a kill by it is theirs; their strength or Double
-  Damage makes it no harder, while a match's own damage scales hold. Nobody is lifted again in the air or for 1.5 s after
+  canopy or in Moon Boots. For an enemy it is the layer's hit (`core.inverter`), so a kill by it is theirs; their strength or Double
+  Damage makes it no harder, while a match's own damage scales hold. The layer and their side land as hard, whatever friendly
+  fire is set to, and it is nobody's hit, as a fall is: a death by it is no kill and no team kill. Nobody is lifted again in the air or for 1.5 s after
   landing (`LIFT_REST`): a second trap beside the first waits.
 - **Shootable mines** (owner, 2026-12-14: "yes pop the proximity mine too"): a planted mine with `shootable` pops when a
   round or a thrown thing passes within 0.25 m of it (every path that shatters glass: hitscan, rounds in flight,
@@ -3516,7 +3523,7 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
 - **The look** (client `view.ts`): the cube on its base; once armed, 22 bits of grit and small stones (1-8 cm, mostly
   small) rise off the ground over its first second and hang over its reach, bobbing and drifting round. Nothing else marks
   it: the standing amber ring and Binbun's lift over it went on the owner's word (2026-12-27), and with them the one lasting
-  effect each armed mine held; going off, a soft amber ring spreads over the ground to the burst's edge in 0.65 s, 36 small stones jump
+  effect each armed mine held; going off, a soft amber square spreads over the ground to the edge of what it lifts in 0.65 s, 36 small stones jump
   off the ground inside it, and each floater rolls slowly up to 8 degrees either way about the waist (`floatRoll`: the model
   others see; your camera, your aim and the shapes shots are tested against stay upright) and is wrapped in a faint amber
   column that follows them up and down (`floatLift`; not round your own first-person body). Shot: a small ring and a

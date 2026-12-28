@@ -101,6 +101,18 @@ describe('coming down from a Gravity Inverter', () => {
     expect(kills(ev)).toEqual([expect.objectContaining({ victim: s.tia.slot, killer: s.ann.slot, weapon: 'core.inverter' })]);
   });
 
+  it('its layer and a teammate land the same: 5 health once, friendly fire off, and a death by it is nobody\'s kill', () => {
+    const s = squads(undefined, { fallDamage: false });
+    s.plant(s.ann, AT, 'inverter');
+    s.ready(s.ann, [AT[0] - 2, 0]);
+    s.ready(s.eve, [AT[0] + 2, 0], 3);
+    s.ready(s.tia, AT);
+    const ev = s.run(300);
+    expect(lost(s.ann)).toBeCloseTo(5, 3);
+    expect(lost(s.tia)).toBeCloseTo(5, 3);
+    expect(kills(ev)).toEqual([expect.objectContaining({ victim: s.eve.slot, killer: null, weapon: 'core.inverter' })]);
+  });
+
   it('a strong or boosted layer makes no landing harder', () => {
     const s = under();
     s.ann.damageTicks = 1000;

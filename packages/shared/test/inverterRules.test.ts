@@ -4,9 +4,9 @@ import { initNavigation, type Combatant, type Match } from '../src/match.ts';
 import { bt04p, ffaRules, squads } from './bt04pScene.ts';
 
 /**
- * INVERTER-2 (owner, 27 December 2026): who sets a Gravity Inverter off, and whom its burst lifts. An enemy's foot sets it
- * off, its layer's and their side's never; the burst is one MapMaker tile across (8 m) and lifts the enemies on that
- * floor with no wall between.
+ * INVERTER-2 (owner, 27 December 2026, 23:32 UTC): who sets a Gravity Inverter off, and whom it lifts. An enemy's foot sets
+ * it off, its layer's and their side's never; then everybody in a square of one MapMaker tile (8 x 8 m) round it goes up,
+ * its layer and their side too, on its level, the one above and the one below, through walls and floors.
  */
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -36,7 +36,7 @@ function laid() {
 describe('who sets a Gravity Inverter off', () => {
   it('has a small trigger, well inside its burst of one tile', () => {
     expect(mine!.triggerRadius).toBeLessThan(1);
-    expect(float!.radius * 2).toBe(8);
+    expect(float!.across).toBe(8);
     expect(float).toMatchObject({ seconds: 2, height: 4 });
     expect(mine!.armSeconds).toBe(1.2);
   });
@@ -76,42 +76,74 @@ describe('who sets a Gravity Inverter off', () => {
     s.plant(ann, AT, 'inverter');
     s.ready(ann, AT);
     expect(lifted(s.run(20))).toEqual([]);
+    s.ready(ann, near(-20));
     s.ready(tom, AT);
     expect(lifted(s.run(2))).toEqual([tom.slot]);
   });
 });
 
-describe('whom its burst lifts', () => {
-  it('every enemy within 4 m, nobody of the layer\'s side, none further off', () => {
+describe('whom it lifts', () => {
+  it('everybody in the square once an enemy steps on it: that enemy, another, a teammate and its layer', () => {
     const s = laid();
     s.ready(s.ann, near(-1));
     s.ready(s.eve, near(1));
     s.ready(s.tao, near(0, 3.6));
+    expect(lifted(s.run(5))).toEqual([]);
     s.ready(s.tia, AT);
-    expect(lifted(s.run(2)).sort()).toEqual([s.tia.slot, s.tao.slot].sort());
-    expect([s.ann.float, s.eve.float]).toEqual([undefined, undefined]);
-    const far = laid();
-    far.ready(far.tao, near(0, 4.4));
-    far.ready(far.tia, AT);
-    expect(lifted(far.run(2))).toEqual([far.tia.slot]);
+    expect(lifted(s.run(2)).sort()).toEqual([s.ann, s.eve, s.tao, s.tia].map((c) => c.slot).sort());
+    s.run(60);
+    for (const c of [s.ann, s.eve, s.tao, s.tia]) expect(c.move.pos.y).toBeGreaterThan(3);
   });
 
-  it('not one behind a wall, one behind a kerb', () => {
-    for (const [h, up] of [[3, false], [0.25, true]] as const) {
+  it('every man for himself: its layer too', () => {
+    const s = bt04p(ffaRules, [{ name: 'Ann', at: [0, 0] }, { name: 'Tom', at: [150, 0] }]);
+    const [ann, tom] = s.who as [Combatant, Combatant];
+    s.plant(ann, AT, 'inverter');
+    s.ready(ann, near(-2));
+    s.ready(tom, AT);
+    expect(lifted(s.run(2)).sort()).toEqual([ann.slot, tom.slot].sort());
+  });
+
+  it('its four corners, nobody just past them or past its sides', () => {
+    for (const [dx, dz, up] of [
+      [3.9, 3.9, true], [-3.9, 3.9, true], [3.9, -3.9, true], [-3.9, -3.9, true],
+      [4.1, 3.9, false], [-3.9, 4.1, false], [4.1, 0, false], [0, -4.1, false],
+    ] as const) {
       const s = laid();
-      s.box(AT[0] + 1.5, { x: 0.1, y: h / 2, z: 4 });
-      s.ready(s.tao, near(3));
-      s.ready(s.tia, near(-0.3));
-      expect(lifted(s.run(2)).includes(s.tao.slot), `${h} m high`).toBe(up);
+      s.ready(s.tao, near(dx, dz));
+      s.ready(s.tia, AT);
+      expect(lifted(s.run(2)).includes(s.tao.slot), `${dx}, ${dz}`).toBe(up);
     }
   });
 
-  it('not one on the floor above', () => {
+  it('through a wall', () => {
     const s = laid();
-    s.box(AT[0], { x: 5, y: 0.1, z: 5 }, 2.8);
-    s.at(s.tao, near(1), 3.02);
+    s.box(AT[0] + 1.5, { x: 0.1, y: 1.5, z: 4 });
+    s.ready(s.tao, near(3));
+    s.ready(s.tia, near(-0.3));
+    expect(lifted(s.run(2)).sort()).toEqual([s.tia.slot, s.tao.slot].sort());
+  });
+
+  it('one level up and one down, not two', () => {
+    // (Storeys of 4 m, MapMaker's; the lower ones by where they stand: their feet are what counts.)
+    for (const [y, up] of [[4, true], [-4, true], [8, false], [-8, false]] as const) {
+      const s = laid();
+      if (y > 0) s.box(AT[0], { x: 5, y: 0.1, z: 5 }, y - 0.22);
+      s.ready(s.tia, AT);
+      s.at(s.tao, near(1), y + 0.02);
+      expect(lifted(s.run(1)).includes(s.tao.slot), `${y} m`).toBe(up);
+    }
+  });
+
+  it('a floor over them still stops them: they go up to the ceiling and no further', () => {
+    const s = laid();
+    s.box(AT[0], { x: 5, y: 0.1, z: 5 }, 3);
+    s.at(s.tao, near(1), 3.22);
     s.ready(s.tia, AT);
-    expect(lifted(s.run(2))).toEqual([s.tia.slot]);
+    expect(lifted(s.run(2)).sort()).toEqual([s.tia.slot, s.tao.slot].sort());
+    s.run(60);
+    expect(s.tia.move.pos.y).toBeLessThan(3 - 1.6);
+    expect(s.tao.move.pos.y).toBeGreaterThan(6);
   });
 
   it('not one just back under spawn protection', () => {

@@ -8,7 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
-- The Gravity Inverter waits for an enemy: you and your team walk over it safely. When one steps on it, a burst one tile across lifts every enemy on that floor who isn't behind a wall.
+- The Gravity Inverter waits for an enemy: you and your team can walk over it. When an enemy steps on it, everybody within one map tile (8 x 8 m) goes up, you and your team too, on that level and the ones above and below, through walls and floors.
 - Gravity Inverters come one at a time: one carried, one set per player, two per team and four in a match. If yours can't be set, you keep it and read why.
 - Chaos deals the Gravity Inverter half as often: one grenade in eight, at spawn and from pickups.
 - Coming down from a Gravity Inverter costs up to 5 health by how far you drop (nothing on water, a pad, a ladder or under a parachute), and a second one can't lift you again straight away.

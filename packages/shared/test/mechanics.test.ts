@@ -490,7 +490,7 @@ describe('extended arsenal', () => {
     expect(mine.pos.x).toBeGreaterThan(x + 0.5);
   });
 
-  it('a Gravity Inverter lifts whoever steps on it to about 4 m for 2 s (no jump or sprint), then drops them', () => {
+  it('a Gravity Inverter lifts an enemy who steps on it to about 4 m for 2 s (no jump or sprint), then drops them', () => {
     const { match, d, a, others, aim } = duel([[20, 0, 4]], 'core.pistol');
     const t = others[0]!;
     a.throwable = { kind: 'inverter', count: 1 };
@@ -503,7 +503,8 @@ describe('extended arsenal', () => {
     const ground = t.move.pos.y;
     const ev = d.run(1, () => aim());
     const lift = ev.find((e) => e.e === 'float');
-    expect(lift?.e === 'float' && lift.t).toEqual([t.slot]);
+    // (The thrower stands in its square too: up they go as well, inverterRules.test.ts.)
+    expect(lift?.e === 'float' && [...lift.t].sort()).toEqual([a.slot, t.slot].sort());
     expect(t.float).toBeDefined();
     let top = ground;
     let jumped = false;

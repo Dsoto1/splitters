@@ -369,17 +369,16 @@ function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void 
 const BURST_CHUNKS = 36;
 const BURST_UP = 1.1;
 const BURST_MS = 650;
-/** A burst's stones, `f` (0..1) through it: each up and down once, from its own place in the circle of `reach` m, small by the end. */
-function burstChunks(mesh: Mesh, seed: number, reach: number, f: number): void {
+/** A burst's stones, `f` (0..1) through it: each up and down once, from its own place in the square of `across` m, small by the end. */
+function burstChunks(mesh: Mesh, seed: number, across: number, f: number): void {
   const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < BURST_CHUNKS; i++) {
-    const a = (i / BURST_CHUNKS) * Math.PI * 2 * 5 + rnd();
-    const r = reach * Math.sqrt((i + 0.5) / BURST_CHUNKS);
+    const [x, z] = [((i % 6) + rnd()) / 6 - 0.5, (Math.floor(i / 6) + rnd()) / 6 - 0.5];
     const top = BURST_UP * (0.4 + rnd() * 0.6);
     const size = (0.02 + rnd() ** 2 * 0.07) * Math.min(1, (1 - f) * 4);
     const turn = rnd() * Math.PI * 2 + f * 5;
-    CHUNK_P.set(Math.cos(a) * r, 4 * top * f * (1 - f), Math.sin(a) * r);
+    CHUNK_P.set(x * across, 4 * top * f * (1 - f), z * across);
     CHUNK_S.set(size, size * 0.7, size);
     Quaternion.RotationYawPitchRollToRef(turn, turn * 0.6, 0, CHUNK_Q);
     Matrix.ComposeToRef(CHUNK_S, CHUNK_Q, CHUNK_P, CHUNK_M);
@@ -3112,21 +3111,22 @@ export class GameView {
   }
 
   /**
-   * A Gravity Inverter went off at `at` (its `float` event): a soft amber ring spreads over the ground from it to the
-   * burst's edge (`float.radius`), stones jump off the ground inside, and each lifted player in `slots` rolls a little
+   * A Gravity Inverter went off at `at` (its `float` event): a soft amber square spreads over the ground from it to the
+   * edge of what it lifts (a square of `float.across`), stones jump off the ground inside, and each lifted player in `slots` rolls a little
    * (floatRoll) in a faint amber column that follows them up and down for `ms` (eased in, faded out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
    * nothing that flickers (Reduce flashing changes nothing here; the sparks are fewer with it).
    */
   floatLift(at: Vec3, slots: readonly number[], ms: number, pop = false): void {
     if (!pop) this.floatLifts++;
     const now = performance.now();
-    const ring = CreateTorus('floatRing', { diameter: 1, thickness: 0.05, tessellation: 40 }, this.scene);
+    // (1 m across outside at a scale of 1. Going off it is the square it lifts in, true to the map's axes: a torus of four sides, turned.)
+    const ring = CreateTorus('floatRing', pop ? { diameter: 0.95, thickness: 0.05, tessellation: 40 } : { diameter: Math.SQRT2 - 0.07, thickness: 0.07, tessellation: 4 }, this.scene);
+    if (!pop) ring.rotation.y = Math.PI / 4;
     ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
     ring.isPickable = false;
     ring.position.set(at.x, at.y + 0.04, at.z);
-    // (The ring is 1 m across at a scale of 1.)
-    const edge = THROWABLE_DEFS.inverter.projectile.float!.radius;
-    const reach = pop ? 1.2 : edge * 2 - 0.3;
+    const across = THROWABLE_DEFS.inverter.projectile.float!.across;
+    const reach = pop ? 1.2 : across - 0.3;
     this.effects.push({
       mesh: ring,
       born: now,
@@ -3152,8 +3152,8 @@ export class GameView {
     stones.thinInstanceSetBuffer('matrix', matrices, 16, false);
     stones.position.set(at.x, at.y - 0.06, at.z);
     const seed = Math.round(Math.abs(at.x * 73 + at.z * 179) * 100) >>> 0;
-    burstChunks(stones, seed, edge, 0);
-    this.effects.push({ mesh: stones, born: now, ttl: BURST_MS, shared: STREAM_FX, update: (f) => burstChunks(stones, seed, edge, f) });
+    burstChunks(stones, seed, across, 0);
+    this.effects.push({ mesh: stones, born: now, ttl: BURST_MS, shared: STREAM_FX, update: (f) => burstChunks(stones, seed, across, f) });
     for (const slot of slots) {
       this.floating.set(slot, { born: now, ttl: ms });
       const column = CreateCylinder('floatColumn', { diameter: 1.1, height: 2.3, tessellation: 20, cap: 0 }, this.scene);

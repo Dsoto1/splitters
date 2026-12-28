@@ -353,13 +353,13 @@
         "selfDamageScale": 0,
         "visual": "inverter",
         "mine": { "armSeconds": 1.2, "triggerRadius": 0.7 },
-        "float": { "seconds": 2, "height": 4, "radius": 4, "each": 1, "side": 2, "match": 4 },
+        "float": { "seconds": 2, "height": 4, "across": 8, "each": 1, "side": 2, "match": 4 },
         "shootable": true
       },
       "view": { "model": "guns/inverter_cube.glb" },
       "notes": {
         "group": "New weapon kinds, group 1 (docs/weapons/2026-12-14-group1-plan.md, section 4).",
-        "design": "A floor mine (the owner's form of 2026-12-27): it waits for an enemy's foot; its layer and their side walk over it. Then a burst 8 m across lifts every enemy on that floor with no wall between for 2 s, to about 4 m (a ceiling stops them): they can still shoot but can't jump or sprint, then drop. It shows by floating grit and can be shot: one hit breaks it. One carried, one set per player, two per team, four in a match; at a limit the throw is refused and kept."
+        "design": "A floor mine (the owner's form of 2026-12-27): it waits for an enemy's foot; its layer and their side walk over it. Then everybody in the 8 x 8 m square round it goes up for 2 s, to about 4 m (a ceiling stops them), its layer and their side too, on its level, the one above and the one below, through walls and floors: they can still shoot but can't jump or sprint, then drop. It shows by floating grit and can be shot: one hit breaks it. One carried, one set per player, two per team, four in a match; at a limit the throw is refused and kept."
       }
     },
     {
