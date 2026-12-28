@@ -1,4 +1,4 @@
-// The hull and the corridors of a space station or a laboratory (kit-prop type `hull`, docs/CONTENT_PIPELINE.md, "The hull"; 2026-12-28): airlock frames
+// The hull and the corridors of a space station or a laboratory (kit-prop type `hull`, docs/CONTENT_PIPELINE.md, "Kit props"; docs/coordination/2026-12-28-station-hull.md): airlock frames
 // (open, shut, shut with a window, with a gate of light), wall sections one or one and a half storeys high, columns, open frameworks, floor plates, a floor
 // fan, floor lights, cables, and a globe drawn in light on its stand. Each is the size of the old pack's piece it is to follow, with its front on the same
 // side (-z). Painted plates over a dark frame, in the station machines' colours (kit/station.mjs). Their lights glow steadily (`panes`: kit/lamps.mjs); nothing
@@ -305,7 +305,8 @@ export function pipeColumnMesh(seed, size, g, look, level) {
   const [X, Z] = [w / 2, d / 2];
   const t = 0.075;
   m.boxes.push([-X, 0, -Z, X, h, Z]);
-  if (level === 2) { box(m, [-X, 0, -Z], [X, h, Z], c.iron(0.9), ['ny']); return done(m, size); }
+  // (From afar one box in the colour the cage and its pipes have together.)
+  if (level === 2) { box(m, [-X, 0, -Z], [X, h, Z], mix3(hex(look.iron), hex(look.paint), 0.4), ['ny']); return done(m, size); }
   const seg = [10, 6][level];
   const P = [[-0.16, -0.14, 0.19, 'steel'], [0.2, -0.17, 0.15, 'trim'], [0.06, 0.18, 0.17, 'paint'], [-0.24, 0.22, 0.09, 'iron']];
   for (const [x, z, r, tone] of P) turned(m, 'y', [x, 0, z], [[r, 0.02], [r, h - 0.02], [0, h - 0.02]], seg, c[tone](1));
@@ -490,7 +491,11 @@ export function floorPlateMesh(seed, size, g, look, level) {
   const { m, c, dark } = begin(seed, look);
   const [X, Z] = [w / 2, d / 2];
   const lay = (x0, z0, x1, z1, y, colour) => quadN(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, 1, 0], colour);
-  if (level === 2) { lay(-X, -Z, X, Z, h, c.paint(0.95)); quadN(m, [-X, 0, Z], [X, 0, Z], [X, h, Z], [-X, h, Z], [0, 0, 1], dark); return done(m, size); }
+  if (level === 2) {
+    if (g.plan === 'centre') { for (const s of [-1, 1]) lay(Math.min(s * X, s * 0.9), -Z, Math.max(s * X, s * 0.9), Z, h, c.paint(0.95)); lay(-0.9, -Z, 0.9, Z, h, c.iron(1.15)); } else lay(-X, -Z, X, Z, h, c.paint(0.95));
+    quadN(m, [-X, 0, Z], [X, 0, Z], [X, h, Z], [-X, h, Z], [0, 0, 1], dark);
+    return done(m, size);
+  }
   lay(-X, -Z, X, Z, h - 0.004, scale3(dark, 1.2));
   for (const s of [-1, 1]) { quadN(m, [-X, 0, s * Z], [X, 0, s * Z], [X, h - 0.004, s * Z], [-X, h - 0.004, s * Z], [0, 0, s], dark); quadN(m, [s * X, 0, -Z], [s * X, 0, Z], [s * X, h - 0.004, Z], [s * X, h - 0.004, -Z], [s, 0, 0], dark); }
   const tile = (x0, z0, x1, z1, colour, q = 0.07) => {

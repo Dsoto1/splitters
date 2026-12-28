@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: 26 pieces of our own for space stations and laboratories, each in three looks: airlocks (open, shut, with a window, with a gate of light), full-height walls and a wall of windows, a tall doorway, columns, open frames, floor plates, a floor window, lights, vents and a ventilator, cables, a round platform and a globe drawn in light.
 - MapMaker: our nightstand, dresser, chest of drawers, coffin, chest, cask and palisade splinter and knock like wood when shot; they rang like stone or sheet metal.
 - MapMaker has street and yard pieces of our own again: street lights with one arm or two, traffic lights, a street name sign, an overhead sign, a power line, a floodlight mast and a yard lamp whose glass shines at night, square guard frames, a pallet, a fuel and a storage tank, a steel water tower, a supply and a flatbed truck, each in three looks; and an elevated train line: cab, car and tail astride a concrete beam, its pylon and a pier, with windows that shine at night.
 - MapMaker's Steam Train is back, with a locomotive and flat wagons of our own in three paints each: ride a wagon, the footplate or the cab's roof. Both are in the props list too, to stand on a siding.
