@@ -16,6 +16,7 @@ made only on a commit that passed CI on a check branch.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
 
+- Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
