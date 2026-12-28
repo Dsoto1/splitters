@@ -1,0 +1,11 @@
+Tile Trigger weapon attachments (generated in code)
+
+These models are original to Tile Trigger. They are not taken from any pack
+and no generative AI service made them: tools/content/attachments-own.mjs
+builds each one from plain geometry (turned shells, rounded sections, bars)
+and one small palette of flat colours. Re-run it to rebuild them; it writes
+the same files.
+
+They belong to the Tile Trigger owner and ship as part of the game
+(licence "Owned" in content/attachments-own.lock.json and the provenance
+ledger).
