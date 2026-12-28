@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
 - MapMaker: a click picks the things in a room under a roof. The roof, cut away on the level you edit, still took the click, and the whole building was picked.
 - MapMaker: a map holds 256 groups, and MapMaker says so when it is full. One more could be made before, and the saved map didn't open again.
 - The lawn meets the floors of buildings on every map: no ditch along a wall any more, no grass over a floor's edge. On Diamond Park you walk into the sunken paths without a jump.
