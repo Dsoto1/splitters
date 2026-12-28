@@ -164,7 +164,7 @@ export function gasBottleMesh(seed, size, g, look, level) {
   return done(m, size, level, g);
 }
 
-/** A plastic bin on two wheels: a body narrower at its foot, a lid with a lip in front, a bar to pull it by behind (+z). `g.boxes`. `look`: `body`, `lid`, `wheel`. */
+/** A plastic bin on two wheels: a body narrower at its foot, a lid with a lip in front, a bar to pull it by behind. `g.boxes`. `look`: `body`, `lid`, `wheel`. */
 export function wheelieBinMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const [w, h, d] = size;
@@ -177,13 +177,13 @@ export function wheelieBinMesh(seed, size, g, look, level) {
   const xs = (y) => lerp(0.195, X - 0.022, y / yt);
   const c = level === 0 ? 0.035 : 0;
   const ring = (y, o = 0) => { const [x, a, b] = [xs(y) + o, zf(y) - o, zb(y) + o]; return level === 0 ? [[x, b - c], [x - c, b], [-x + c, b], [-x, b - c], [-x, a + c], [-x + c, a], [x - c, a], [x, a + c]].map(([p, q]) => [p, y, q]) : [[x, b], [-x, b], [-x, a], [x, a]].map(([p, q]) => [p, y, q]); };
-  const rows = level === 0 ? [ring(0.02), ring(0.5), ring(0.5, 0.007), ring(0.535, 0.007), ring(0.535), ring(yt - 0.055), ring(yt - 0.055, 0.016), ring(yt, 0.016)] : level === 1 ? [ring(0.02), ring(yt - 0.055), ring(yt - 0.055, 0.016), ring(yt, 0.016)] : [ring(0), ring(yt)];
-  skin(m, rows.map((R) => [...R].reverse()), (p) => body(p), { wrap: true, hard: rows.map((_, i) => i), seam: () => true });
+  const rows = level === 0 ? [ring(0.02), ring(0.49), ring(0.5, 0.007), ring(0.56), ring(yt - 0.055), ring(yt - 0.055, 0.016), ring(yt, 0.016)] : level === 1 ? [ring(0.02), ring(yt - 0.055), ring(yt - 0.055, 0.016), ring(yt, 0.016)] : [ring(0), ring(yt)];
+  skin(m, rows, (p) => body(p), { wrap: true, hard: rows.map((_, i) => i), seam: () => true });
   sheet(m, rows[0], [0, -1, 0], (p) => scale3(body(p), 0.4));
   // The lid: a shallow hood, its front lip over the rim, its hinge behind.
   const L = (y, o, f = 0) => [[X - o, y, Z - 0.05 - o], [-X + o, y, Z - 0.05 - o], [-X + o, y - f, -Z + o], [X - o, y - f, -Z + o]];
   const lr = level === 2 ? [L(yt - 0.01, 0), L(h - 0.025, 0.05, 0.02)] : [L(yt - 0.012, 0.004), L(yt + 0.03, 0), L(h - 0.045, 0.03, 0.02), L(h - 0.022, 0.1, 0.02)];
-  skin(m, lr.map((R) => [...R].reverse()), (p) => lid(p), { wrap: true, hard: lr.map((_, i) => i), seam: () => true });
+  skin(m, lr, (p) => lid(p), { wrap: true, hard: lr.map((_, i) => i), seam: () => true });
   sheet(m, lr[lr.length - 1], norm([0, 1, -0.04]), (p) => scale3(lid(p), 1.08));
   if (level < 2) sheet(m, lr[0], [0, -1, 0], (p) => scale3(lid(p), 0.4));
   // The bar behind, on two arms.
@@ -201,6 +201,8 @@ export function wheelieBinMesh(seed, size, g, look, level) {
   }
   if (level < 2) box(m, [-0.19, wr - 0.014, wz - 0.014], [0.19, wr + 0.014, wz + 0.014], scale3(dark, 1.3), ['nx', 'px']);
   if (level === 0) for (const s of [-1, 1]) box(m, [s * 0.15 - 0.02, wr - 0.02, 0.14], [s * 0.15 + 0.02, wr + 0.05, wz + 0.02], (p) => scale3(body(p), 0.85));
+  // (Drawn with its wheels to +z, then turned round: its front looks to +z.)
+  for (const q of [m.P, m.N]) for (let v = 0; v < q.length; v += 3) { q[v] = -q[v]; q[v + 2] = -q[v + 2]; }
   return done(m, size, level, g);
 }
 
@@ -208,6 +210,7 @@ export function wheelieBinMesh(seed, size, g, look, level) {
 
 /** A steady flame of its own: tongues round `o`, `high` metres, each a leaf of light on both faces, pale at its heart. It glows by the lamps' way and never moves. */
 function flame(m, o, high, wide, n, level, r, [outer, heart]) {
+  bare(m, () => {
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI + 0.35;
     const side = [Math.cos(a), 0, Math.sin(a)];
@@ -221,6 +224,7 @@ function flame(m, o, high, wide, n, level, r, [outer, heart]) {
       if (core) lit(m, core.map(([x, y]) => at(x, y).map((v, i) => v + nn[i] * f * 0.004)), nn.map((v) => v * f), heart, 0.95);
     }
   }
+  });
 }
 
 /** A torch on a stake: a hewn pole, rags bound round its head with wire, black where they burn. `look`: `wood`, `dark`, `rag`, `wire`, `flame`, `heart`. */
@@ -260,12 +264,12 @@ export function litCampfireMesh(seed, size, g, look, level) {
     const a = (i / g.logs) * TAU + 0.25;
     const [cx, cz] = [Math.cos(a), Math.sin(a)];
     const reach = 1 / Math.max(Math.abs(cx) / (w / 2), Math.abs(cz) / (d / 2));
-    const k = Math.min(reach, Math.hypot(w, d) / 2 * 0.86) - 0.05;
+    const k = Math.min(reach, Math.hypot(w, d) / 2 * 0.86) - 0.055;
     const c = (p) => { const q = Math.hypot(p[0], p[2]); return mix3(i % 2 ? split : bark, coal, clamp01(1.25 - (q / k) * 1.25 + 0.2 * n1(p[0] * 13, p[1] * 13, p[2] * 13))); };
-    const r0 = r.range(0.05, 0.06);
+    const r0 = r.range(0.066, 0.076);
     pole(m, [cx * k, r0 + 0.002, cz * k], [cx * 0.05, r0 + 0.075 + (i % 2) * 0.03, cz * 0.05], r0, r0 * 0.82, [7, 5, 4][level], c, r, { steps: level === 0 ? 3 : 1, bend: 0.02, cut: (p) => mix3(split, coal, clamp01(1.1 - Math.hypot(p[0], p[2]) / k)), ends: level < 2 });
   }
-  if (level < 2) for (let i = 0; i < (level === 0 ? 9 : 4); i++) { const a = r.range(0, TAU); const q = r.range(0.06, 0.2); const s = r.range(0.018, 0.03); const o = [Math.cos(a) * q, 0.04, Math.sin(a) * q]; lit(m, [[o[0] - s, o[1], o[2] - s * 0.6], [o[0] + s * 0.7, o[1], o[2] - s], [o[0] + s, o[1], o[2] + s * 0.7], [o[0] - s * 0.5, o[1], o[2] + s]], [0, 1, 0], hex(look.ember), 0.8); }
+  if (level < 2) bare(m, () => { for (let i = 0; i < (level === 0 ? 9 : 4); i++) { const a = r.range(0, TAU); const q = r.range(0.06, 0.2); const s = r.range(0.018, 0.03); const o = [Math.cos(a) * q, 0.04, Math.sin(a) * q]; lit(m, [[o[0] - s, o[1], o[2] - s * 0.6], [o[0] + s * 0.7, o[1], o[2] - s], [o[0] + s, o[1], o[2] + s * 0.7], [o[0] - s * 0.5, o[1], o[2] + s]], [0, 1, 0], hex(look.ember), 0.8); } });
   flame(m, [0, 0.05, 0], h - 0.05, 0.4, [4, 3, 2][level], level, r, [hex(look.flame), hex(look.heart)]);
   if (level === 0) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.9; flame(m, [Math.cos(a) * 0.13, 0.05, Math.sin(a) * 0.13], h * r.range(0.4, 0.55), 0.18, 2, 1, r, [hex(look.flame), hex(look.heart)]); }
   return done(m, size, level, g);
@@ -280,13 +284,13 @@ export function fireRingMesh(seed, size, g, look, level) {
   const tones = look.stone.map(hex);
   const ash = hex(look.ash);
   const seg = [18, 10, 6][level];
-  fan(m, Array.from({ length: seg }, (_, i) => { const a = (i / seg) * TAU; const q = 1 + 0.08 * n1(Math.cos(a) * 2, 7, Math.sin(a) * 2); return [Math.cos(a) * w * 0.27 * q, 0.012, Math.sin(a) * d * 0.27 * q]; }), [0, 1, 0], (p, n, mid) => (mid ? scale3(ash, 0.35) : scale3(ash, 0.9 + 0.3 * n1(p[0] * 5, 1, p[2] * 5))), [0, 0.03, 0]);
+  fan(m, Array.from({ length: seg }, (_, i) => { const a = (i / seg) * TAU; const q = 1 + 0.08 * n1(Math.cos(a) * 2, 7, Math.sin(a) * 2); return [Math.cos(a) * w * 0.29 * q, 0.012, Math.sin(a) * d * 0.29 * q]; }), [0, 1, 0], (p, n, mid) => (mid ? scale3(ash, 0.35) : scale3(ash, 0.9 + 0.3 * n1(p[0] * 5, 1, p[2] * 5))), [0, 0.03, 0]);
   for (let i = 0; i < g.stones; i++) {
     const a = ((i + r.jitter(0.1)) / g.stones) * TAU;
     const tone = scale3(tones[i % tones.length], r.range(0.9, 1.1));
-    const wide = ((Math.PI * (w + d) * 0.4) / g.stones) * r.range(0.82, 1);
+    const wide = ((Math.PI * (w + d) * 0.4) / g.stones) * r.range(1.08, 1.3);
     const tall = i === 2 ? h : h * r.range(0.62, 0.95);
-    const deep = r.range(0.5, 0.62);
+    const deep = r.range(0.72, 0.86);
     const at = [Math.cos(a) * (w / 2 - deep / 2), 0, Math.sin(a) * (d / 2 - deep / 2)];
     // Moss on some tops, soot where they look at the fire.
     const colour = (p, n) => { const inward = clamp01(-(n[0] * Math.cos(a) + n[2] * Math.sin(a))); return scale3(mix3(mix3(tone, hex('#2a2622'), 0.45 * inward), hex(look.moss), 0.5 * clamp01(n[1] * 1.4 - 0.5) * clamp01(0.4 + n1(p[0] * 2, 9, p[2] * 2))), (1 + 0.14 * n1(p[0] * 6, p[1] * 6, p[2] * 6)) * groundShade(p[1], 0.2, 0.7)); };
@@ -322,7 +326,7 @@ export function loosePlanksMesh(seed, size, g, look, level) {
   const T = g.t;
   g.planks.forEach(([x, y, z, yaw, tilt, len, wide], i) => {
     // (From afar the ones under others are left out.)
-    if (level && (i === 2 || i === 5 || (level === 2 && (i === 1 || i === 7)))) return;
+    if (level && (i === 1 || i === 2 || (level === 2 && (i === 5 || i === 3)))) return;
     const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
     const [ct, st] = [Math.cos(tilt), Math.sin(tilt)];
     // Along it (z before it is turned), across it, up.
@@ -382,7 +386,7 @@ export function ironSheetMesh(seed, size, g, look, level) {
   const [iron, rust, rail] = [look.iron, look.rust, look.rail].map(hex);
   const share = Number(look.share);
   const deep = 0.075;
-  const bolts = [-0.78, -0.02, 0.76].flatMap((x) => [0.3, h - 0.3].map((y) => [x, y]));
+  const bolts = [-0.78, -0.02, 0.76].flatMap((x) => [0.05, h - 0.3].map((y) => [x, y]));
   const c = (p, back) => {
     const foot = clamp01(1 - p[1] / (0.25 + 0.5 * share + 0.25 * n1(p[0] * 2.5, 1, 3)));
     const spots = clamp01(n1(p[0] * 2.2, p[1] * 2.2, back ? 4 : 0) * 1.6 - 0.75 + share * 0.9);
@@ -405,9 +409,9 @@ export function ironSheetMesh(seed, size, g, look, level) {
   if (level === 0) for (const i of [0, cols]) quadN(m, at(i, 0, 0.0025), at(i, h, 0.0025), at(i, h, -0.0025), at(i, 0, -0.0025), [i ? 1 : -1, 0, 0], scale3(iron, 1.1));
   // Two rails behind it and the feet they stand on.
   const zr = Z - deep - 0.002;
-  for (const y of [0.3, h - 0.3]) box(m, [-X + 0.05, y - 0.04, zr - 0.045], [X - 0.05, y + 0.04, zr], (p, q) => scale3(rail, q[1] > 0.5 ? 1.1 : 0.9));
+  for (const y of [0.05, h - 0.3]) box(m, [-X + 0.02, y - 0.05, zr - 0.045], [X - 0.02, y + 0.05, zr], (p, q) => scale3(rail, q[1] > 0.5 ? 1.1 : 0.9));
   for (const s of [-1, 1]) box(m, [s * (X - 0.24) - 0.035, 0, -Z + (level === 2 ? 0.05 : 0)], [s * (X - 0.24) + 0.035, h - 0.2, -Z + 0.07], (p, q) => scale3(rail, (q[1] > 0.5 ? 1.1 : 0.85) * groundShade(p[1], 0.3, 0.75)), ['ny']);
-  if (level === 0) for (const s of [-1, 1]) { const x = s * (X - 0.24); for (const y of [0.3, h - 0.3]) box(m, [x - 0.02, y - 0.03, -Z + 0.068], [x + 0.02, y + 0.03, zr - 0.043], scale3(rail, 0.7), ['pz', 'nz']); }
+  if (level === 0) for (const s of [-1, 1]) { const x = s * (X - 0.24); for (const y of [0.05, h - 0.3]) box(m, [x - 0.02, y - 0.03, -Z + 0.068], [x + 0.02, y + 0.03, zr - 0.043], scale3(rail, 0.7), ['pz', 'nz']); }
   if (level === 0) for (const [x, y] of bolts) spun(m, [x, y, Z - 0.012], [0, 0, 1], [[0.024, 0], [0.024, 0.004], [0.012, 0.0045], [0.012, 0.011], [0, 0.012]], 6, () => scale3(iron, r.range(0.7, 1)), { hard: [1, 2, 3] });
   return done(m, size, level, g);
 }
@@ -498,7 +502,7 @@ export function radioMesh(seed, size, g, look, level) {
     const e = 0.008;
     const ring = (y, i) => [[X - i, Z - 0.012 - i], [-X + i, Z - 0.012 - i], [-X + i, -Z + 0.004 + i], [X - i, -Z + 0.004 + i]].map(([x, z]) => [x, y, z]);
     const rows = [ring(0, e * 0.5), ring(e * 0.5, 0), ring(top - e, 0), ring(top, e)];
-    skin(m, rows.map((R) => [...R].reverse()), (p) => body(p), { wrap: true, hard: [0, 1, 2, 3], seam: () => true });
+    skin(m, rows, (p) => body(p), { wrap: true, hard: [0, 1, 2, 3], seam: () => true });
     sheet(m, rows[3], [0, 1, 0], (p) => scale3(body(p), 1.08));
     sheet(m, rows[0], [0, -1, 0], (p) => scale3(body(p), 0.5));
   } else box(m, [-X, 0, -Z + 0.004], [X, top, Z - 0.012], (p, n) => scale3(body(p), n[1] > 0.5 ? 1.08 : 1));
@@ -512,7 +516,7 @@ export function radioMesh(seed, size, g, look, level) {
   // The grip and the wire.
   if (level < 2) { for (const s of [-1, 1]) box(m, [s * (X - 0.03) - 0.006, top - 0.002, -0.008], [s * (X - 0.03) + 0.006, top + 0.035, 0.008], metal); box(m, [-X + 0.022, top + 0.025, -0.0105], [X - 0.022, top + 0.041, 0.0105], (p) => scale3(body([p[0], 0.2, p[2]]), 0.8)); }
   else box(m, [-X + 0.02, top, -0.008], [X - 0.02, top + 0.038, 0.008], (p) => scale3(body([p[0], 0.2, p[2]]), 0.8));
-  const [ax, az] = [X - 0.014, -Z + 0.012];
+  const [ax, az] = [-X + 0.014, -Z + 0.012];
   if (level < 2) tube(m, [[ax, top - 0.004, az], [ax, h - 0.008, az]], [0.0026, 0.0016], level === 0 ? 5 : 3, () => metal);
   if (level === 0) box(m, [ax - 0.004, h - 0.01, az - 0.004], [ax + 0.004, h, az + 0.004], metal);
   if (level === 2) for (const f of [1, -1]) triN(m, [ax - 0.004, top, az], [ax + 0.004, top, az], [ax, h, az], [0, 0, f], metal);
