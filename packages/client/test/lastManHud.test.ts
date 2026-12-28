@@ -38,15 +38,17 @@ describe('Last Man Standing on screen', () => {
     expect(one.status()).toBe('31 left · 1:34');
   });
 
-  it('the fallen are back next round, or not in a match of one round; after a drawn one they are', () => {
+  it('the fallen are back next round, or not in a match of one round; nothing over the winner between rounds', () => {
     const two = seat(2);
     two.lm(1, 0, 5, 50);
     expect(two.hud.waitLabel).toBe('Out until the next round');
     const one = seat(1);
     one.lm(1, 0, 5, 50);
     expect(one.hud.waitLabel).toBe('Out until the next match');
-    one.lm(1, 3, 2);
-    expect(one.hud.waitLabel).toBe('Out until the next round');
+    for (const s of [one, two]) {
+      s.lm(1, 3, 2);
+      expect(s.hud.waitLabel).toBe('');
+    }
   });
 
   it('who won the round, by name', () => {

@@ -219,8 +219,9 @@ export class ModeHud {
     // (Read before what happened in the same message: event() goes on from the pool as it was.)
     this.btLeft = this.md?.bt?.[7] === BT_ROUND_PLAYING ? this.md.bt[4]! : null;
     this.md = md;
-    // Last Man Standing: back in the next round, or (one round is the match, and it is still in play) not in this match.
-    if (md.lm) this.hud.waitLabel = this.roundsToWin() === 1 && !md.lm[1] ? OUT_THIS_MATCH : OUT_THIS_ROUND;
+    // Last Man Standing: back in the next round, or (one round is the match) not in this match. Between rounds the line
+    // under the clock counts to the next one, and who won stands where this would (over it on a phone).
+    if (md.lm) this.hud.waitLabel = md.lm[1] ? '' : this.roundsToWin() === 1 ? OUT_THIS_MATCH : OUT_THIS_ROUND;
     // Whoever only watches starts afresh when they join a side again: their last death says nothing about that wait. On a
     // side with reinforcements there: a refill goes to the fallen first, and joining takes one, so one of them was yours.
     if (md.bt && !this.myTeam) this.btPaid = null;
