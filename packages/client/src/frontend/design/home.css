@@ -8,11 +8,12 @@
 #menu .tt-design .h-page::before { content: none; }
 #menu .tt-design .h-page > .h-art { position: absolute; inset: 0 0 calc(var(--u) * 64 + env(safe-area-inset-bottom)); overflow: hidden; }
 #menu .tt-design .h-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: min(50%, var(--h-right)) 7.6%; }
-/* Wide windows: the painting a tenth smaller, from the top right corner, so the figure has some air round it; its left and its foot fade into the page. */
+/* Wide windows: the painting 83 % of the window's width (owner, 28 Dec 2026), from the top right corner; its left and its foot fade into the page.
+   Never higher than the place over the footer: in a wider window it is as wide as that height allows (1672 x 941), so nothing of its foot is cut off. */
 @media (min-width: 1024px) and (min-height: 560px) and (min-aspect-ratio: 1001/1000) {
-  #menu .tt-design .h-art { --h-one: 0.9091vw; }
+  #menu .tt-design .h-art { --h-one: 0.83vw; container-type: size; }
   #menu .tt-design .h-art img {
-    width: 90.91%; height: auto; min-height: 90.91%; margin-left: auto;
+    width: 83%; width: min(83cqw, 177.68cqh); height: auto; min-height: 90.91%; margin-left: auto;
     --h-side: linear-gradient(90deg, transparent, #000 14%); --h-foot: linear-gradient(0deg, transparent, #000 9%);
     -webkit-mask: var(--h-side), var(--h-foot); -webkit-mask-composite: source-in; mask: var(--h-side), var(--h-foot); mask-composite: intersect;
   }

@@ -50,7 +50,7 @@ export const HOME_ART: Readonly<Record<string, { v: string; face: number; beside
   'core.chimp': { v: 'fb1ede2250', face: 78 },
   'core.chimp_aztec': { v: 'd13e64262d', face: 82 },
   'core.chimp_cowboy': { v: '747ec688b5', face: 79 },
-  'core.chimp_cyber': { v: 'd9e443a0a1', face: 81 },
+  'core.chimp_cyber': { v: '7f9945ecbb', face: 81 },
   'core.chimp_disco': { v: 'b0e4a1aeb2', face: 82 },
   'core.chimp_egyptian': { v: '41e414f829', face: 80 },
   'core.chimp_ninja': { v: '17e5b174a4', face: 70 },
