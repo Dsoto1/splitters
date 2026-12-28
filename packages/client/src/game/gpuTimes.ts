@@ -27,7 +27,8 @@ const MAX_PICTURES = 6000;
 
 /** The part a post effect belongs to, by its name. */
 export function gpuGroupOf(name: string): GpuGroup {
-  if (/ssao|combine/i.test(name)) return 'ao';
+  // (`BlurH` and `BlurV` are the ambient occlusion's own; bloom's are `horizontal blur` and `vertical blur`.)
+  if (/ssao|^Blur[HV]$/i.test(name)) return 'ao';
   if (/bloom|highlights|HDRBlur|horizontal blur|vertical blur/i.test(name)) return 'bloom';
   if (/heatHaze/i.test(name)) return 'haze';
   if (/fog|sunRays|scatter/i.test(name)) return 'air';

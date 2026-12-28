@@ -165,7 +165,8 @@ describe("the graphics chip's time", () => {
   });
 
   it('knows which part a post effect belongs to', () => {
-    for (const [name, g] of [['ssao2', 'ao'], ['SSAOCombine', 'ao'], ['heightFog', 'air'], ['sunRays', 'air'], ['heatHaze', 'haze'], ['highlights', 'bloom'], ['imageProcessing', 'look'], ['fxaa', 'look']] as const) expect(gpuGroupOf(name), name).toBe(g);
+    // (High's own, in the order it draws them: read from a match, 2026-12-28.)
+    for (const [name, g] of [['highlights', 'bloom'], ['horizontal blur', 'bloom'], ['vertical blur', 'bloom'], ['bloomMerge', 'bloom'], ['imageProcessing', 'look'], ['SSAOOriginalSceneColor', 'ao'], ['ssao', 'ao'], ['BlurH', 'ao'], ['BlurV', 'ao'], ['ssaoCombine', 'ao'], ['heightFog', 'air'], ['sunRays', 'air'], ['heatHaze', 'haze'], ['fxaa', 'look']] as const) expect(gpuGroupOf(name), name).toBe(g);
   });
 });
 
