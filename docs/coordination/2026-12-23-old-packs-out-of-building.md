@@ -63,7 +63,7 @@ in a list. None of ours left one. *(old)* is the number of old entries among the
 | Pack | Props (old) → now | Came in from what we have | Went without one of ours (wanted) |
 |---|---|---|---|
 | 01 Military Compound | 50 (18) → 39 | Cargo Crate and Stack, Double Street Lamp, Urban Dumpster, Tarp Tent, Radio Console, Fuel Can | Broken barrier, brick rubble, fuel and storage tank, steel water tower, pallet, supply and flatbed truck |
-| 02 Frontier Dust | 71 (24) → 56 | Rail, Barrel A, Bucket, Cart A, Chair, Gold Bar (Wild West set), Straw Bale, Timber Stack, Tall Headstone | The locomotives, cars and wagons, and the *Steam Train* card with them; broken track, signpost, coffin, powder keg |
+| 02 Frontier Dust | 71 (24) → 56 | Rail, Barrel A, Bucket, Cart A, Chair, Gold Bar (Wild West set), Straw Bale, Timber Stack, Tall Headstone | The locomotives, cars and wagons, and the *Steam Train* card with them (ours since 28 December: section 1); broken track, signpost, coffin, powder keg |
 | 03 Imperial Arena | 32 (12) → 24 | Stone Arcade, Broken Column, Ruined Stone Stair, Cart A | Ruined walls, buttress |
 | **04 Orbital Station** | 37 (29) → **21** | Hospital Wall, Wall with Window, Doorway, Pillar and Bed (white wall sections with a dark foot), Control Console, Control Cabinet, Heavy Machine, Rooftop AC Unit, Satellite Dish, Sci-Fi Cargo Crate, Office Chair, Strip Light | Corridor frames, hull sections, machines, floors: the station kit below |
 | 05 Gothic Estate | 44 (23) → 31 | Stone Coffin, Coffin Lid, Dungeon Door Arched, Clay Pot, Lantern, Stone Fireplace, Oak Door, Chest of Drawers, Tiered Fountain, Dead Tree | Three gravestones, grave mound, wooden coffins, candles, pumpkin, skull |
@@ -100,6 +100,14 @@ maps* counts the old piece's own placements in the 90 map files, not those insid
 
 ### 1. A steam locomotive and a flatbed wagon
 
+**Done, 28 December 2026** ([verify/2026-12-28-steam-train](../verify/2026-12-28-steam-train/README.md)): `kit.train.locomotive`
+and `kit.train.flatcar`, in the old ones' sizes, and the card is on the palette again; `RETIRED_CARDS` is gone. The
+passenger car, the hopper, ore and timber wagons and the whole track came with them (`kit.train.passenger_car`, `hopper_wagon`,
+`ore_wagon`, `timber_wagon`, `track`), a narrow track and bare rails for the old ones that stand on five maps, and the working
+stock: `coal_tub`, `log_wagon`, `flat_trolley`, `container_wagon`, `tank_wagon`, `diesel_shunter`, `metro_car`, `tram`. Style Packs
+show them again (Frontier Dust, Industrial Factory, Coastal Harbor, Urban & Civilian). Still wanted from the table: a broken
+track. What follows is how the card built its train until then (trains on maps still are that).
+
 First, because a gameplay piece went with them: the **Steam Train** card is off the palette until we have both, and a test
 says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.test.ts). How the card builds a train
 (`mover:train`, packages/shared/src/editor/operations.ts), all along its facing, heights above the rails:
@@ -122,6 +130,11 @@ says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.t
 | Railway track, whole and broken (`ww_rail` is a narrow one, 1.5 × 3.5 m; the Rail Line tile has its own rails) | 2.6 × 0.26 × 10.4 (walked through); 2.7 × 0.26 × 10.4 (walked through) | 15 on 2 | packs: Frontier Dust |
 
 ### 2. City streets and signs (Neon Megacity first, then Urban & Civilian)
+
+**Done, 28 December 2026** ([verify/2026-12-28-streets-and-yards](../verify/2026-12-28-streets-and-yards/README.md)):
+`kit.street.light`, `light_double`, `traffic_light`, `traffic_light_hanging`, `name_sign`, `sign_gantry` and `power_line`, and for the
+square barriers `kit.depot.guard_frame` and `guard_frame_high`, in the old ones' sizes; the elevated line is
+`kit.skytrain.cab`, `car`, `tail`, `beam`, `pylon` and `pier`.
 
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|
@@ -183,6 +196,9 @@ Low; it should be see-through. Dress leaves it out of the lab until then; the pa
 | First aid case | 0.4 × 0.30 × 0.16 (walked through) | 5 on 5 | Dress: Armoury |
 
 ### 5. Yards, docks and depots
+
+**Done, 28 December 2026** (the same page): `kit.depot.pallet`, `fuel_tank`, `storage_tank`, `floodlight_mast`, `yard_lamp`,
+`supply_truck`, `flatbed_truck` and `water_tower`, in the old ones' sizes.
 
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|

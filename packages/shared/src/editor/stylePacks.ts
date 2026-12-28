@@ -76,6 +76,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.barrier.concrete', 'ammo_crate', 'ammo_stack', 'kit.crate.ammo_ww2', 'fuel_drum',
       'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.framed',
       'hs_lamppost', 'street_dumpster', 'mv_tarp_tent', 'so_radio_console', 'street_fuel_can', 'kit.sign.warning', 'kit.sign.cone', 'kit.bed.bunk',
+      // Yards and depots of our own (28 December 2026).
+      'kit.depot.supply_truck', 'kit.depot.flatbed_truck', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.depot.guard_frame', 'kit.depot.guard_frame_high',
+      'kit.depot.fuel_tank', 'kit.depot.storage_tank', 'kit.depot.water_tower', 'kit.depot.pallet',
     ),
     materials: ['core.pbr_bunker_panels', 'core.pbr_olive_corrugated', 'core.pbr_grey_corrugated', 'core.pbr_burlap'],
     facades: ['concrete', 'corrugated'],
@@ -89,7 +92,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '02',
     displayName: 'Frontier Dust',
     style: 'Wild West',
-    blurb: 'A saloon, bank, jail, general store, chapel, livery, rail station, water tower, a mine and the railroad; mine carts, dynamite and breakable wood.',
+    blurb: 'A saloon, bank, jail, general store, chapel, livery, rail station, water tower, a mine and the railroad; a moving train, mine carts, dynamite and breakable wood.',
     themes: ['core.frontier', 'core.adobe', 'core.saloon', 'core.desert'],
     tiles: [
       'frontier.saloon', 'frontier.bank', 'frontier.jail', 'frontier.store', 'frontier.church', 'frontier.livery', 'frontier.station',
@@ -100,6 +103,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'mine_cart', 'ore_cart', 'dynamite_crate', 'dynamite_bundle', 'mine_frame', 'rail_buffer',
       'hitching_post', 'water_trough', 'wagon_wheel', 'wanted_board', 'outhouse', 'tumbleweed', 'covered_wagon', 'wind_pump', 'rustic_market_stall',
       'kit.drum.steel', 'kit.drum.steel_open', 'kit.crate.wood', 'kit.crate.wood_long', 'straw_bale', 'timber_stack', 'ge_headstone_tall', 'kit.table.dining', 'kit.seat.chair',
+      // Our own railway: the train and its wagons, the small wagons of the mine, the track for both.
+      'kit.train.locomotive', 'kit.train.flatcar', 'kit.train.passenger_car', 'kit.train.hopper_wagon', 'kit.train.ore_wagon', 'kit.train.timber_wagon',
+      'kit.train.coal_tub', 'kit.train.log_wagon', 'kit.train.flat_trolley', 'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
       // From the Low Poly Wild West set (LowPolyAssets, CC0): the track, a barrel and a bucket, the hand cart, the saloon's chair, the bank's gold.
       'ww_rail', 'ww_barrel_a', 'ww_bucket', 'ww_cart_a', 'ww_chair', 'ww_gold_bar',
       // loafbrr's Mines and Caves set (CC0).
@@ -109,7 +115,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     ),
     materials: ['core.pbr_weathered_planks', 'core.pbr_weathered_siding', 'core.pbr_adobe', 'core.pbr_dusty_road'],
     facades: ['false_front', 'adobe'],
-    gameplay: ['door:saloon', 'door:vault', 'mover:minecart', 'block:planks', 'boards', 'crate', 'barrel', 'button', 'ladder', 'light:bulb', 'light:wall'],
+    gameplay: ['door:saloon', 'door:vault', 'mover:train', 'mover:minecart', 'block:planks', 'boards', 'crate', 'barrel', 'button', 'ladder', 'light:bulb', 'light:wall'],
     mounts: ['turret_mg'],
     pickups: ['core.dynamite', 'core.weapon_hand_cannon', 'core.weapon_sawed_off', 'core.weapon_marksman', 'core.weapon_shotgun', 'core.weapon_rifle', 'core.health_small', 'core.health_large', 'core.armor_small'],
     demo: 'dustwater',
@@ -294,7 +300,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '07',
     displayName: 'Neon Megacity',
     style: 'Futuristic city',
-    blurb: 'Wet asphalt streets and alleys between glass towers, neon trim, holographic billboards and signs. Elevators up the towers, sky trams between the roofs and rooftop traversal.',
+    blurb: 'Wet asphalt streets and alleys between glass towers, neon trim, holographic billboards and signs. Elevators up the towers, sky trams between the roofs, a train on its beam over the street and rooftop traversal.',
     themes: ['core.neon_megacity'],
     // (Its towers, shop and streets were the old packs': maps keep theirs, and it lists towers again once they are ours.)
     tiles: [
@@ -302,6 +308,11 @@ export const STYLE_PACKS: readonly StylePack[] = [
     ],
     props: /* @__PURE__ */ props(
       'nc_neon_barrier', 'kit.sign.cone_slim', 'nc_vending', 'nc_holo_kiosk', 'nc_food_stall', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna',
+      // Streets of our own: lights, signs over the road and at the corner, the line overhead (28 December 2026).
+      'kit.street.light', 'kit.street.light_double', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.street.name_sign', 'kit.street.sign_gantry', 'kit.street.power_line',
+      'kit.depot.guard_frame_high',
+      // The elevated line: the train that stands astride its beam, pylon and pier.
+      'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.tail', 'kit.skytrain.beam', 'kit.skytrain.pylon', 'kit.skytrain.pier',
       // Already in the game: a street lamp, a sign, a barrier, a dumpster and a crate.
       'hs_lamppost', 'kit.street.bus_stop', 'kit.barrier.water', 'gs_dumpster', 'cargo_scifi_crate',
     ),
@@ -506,6 +517,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.bin', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.drum.steel', 'kit.drum.steel_open', 'street_barrel', 'street_rusty_barrel', 'fuel_drum',
       'mv_sacks', 'mv_tarp_crates', 'timber_stack', 'ww_lantern', 'kit.seat.bench',
       'rock_pile', 'env.rock.boulder_round', 'env.rock.boulder_angular', 'env.rock.outcrop', 'env.cliff.face',
+      'kit.train.diesel_shunter', 'kit.train.container_wagon', 'kit.train.track',
+      'kit.depot.pallet', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp',
     ),
     materials: ['core.pier_decking', 'core.quay_granite', 'core.harbour_setts', 'core.shingle', 'core.sea_bed', 'core.rusty_corrugated', 'core.blue_corrugated', 'core.tarred_boards', 'core.harbour_render', 'core.lighthouse_bands', 'core.harbour_paint', 'core.lamp_glow'],
     facades: ['harbour_render', 'tarred_timber'],
@@ -544,6 +557,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'ammo_crate', 'ammo_stack', 'fuel_drum', 'kit.container.dry_58', 'kit.container.site_office', 'kit.crate.army', 'kit.crate.cargo_stack',
       'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.framed', 'street_barrel', 'street_rusty_barrel', 'sb_propane_tank',
       'kit.bed.bunk', 'lf_wooden_fence_closed',
+      'kit.depot.fuel_tank', 'kit.depot.storage_tank', 'kit.depot.supply_truck', 'kit.depot.flatbed_truck', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.depot.pallet',
     ),
     materials: ['core.packed_snow', 'core.drift_snow', 'core.lake_ice', 'core.glacier_ice', 'core.prefab_red', 'core.prefab_white', 'core.snowy_concrete', 'core.frozen_rock', 'core.steel_grating', 'core.beacon_red'],
     facades: ['prefab', 'snow_bunker'],
@@ -582,6 +596,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.machine.heavy', 'kit.machine.window', 'kit.hopper.round', 'kit.hopper.tall', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.lever', 'kit.machine.cog', 'kit.pipe.riser', 'kit.table.workbench', 'mp_control_cabinet', 'so_pipe_run',
       'cargo_ibc_tank', 'cargo_gantry_crane', 'kit.crate.cargo_stack', 'so_generator', 'so_chainlink_fence',
       'kit.sign.cone', 'fuel_drum', 'hs_lamppost', 'street_dumpster', 'street_rusty_barrel', 'street_fuel_can', 'sb_propane_tank',
+      'kit.depot.storage_tank', 'kit.depot.fuel_tank', 'kit.depot.water_tower', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.depot.pallet',
+      'kit.train.diesel_shunter', 'kit.train.container_wagon', 'kit.train.tank_wagon', 'kit.train.coal_tub', 'kit.train.track', 'kit.train.track_narrow',
     ),
     materials: ['core.steel_grating', 'core.pbr_tread_plate', 'core.pbr_rusted_plate', 'core.hazard', 'core.pbr_grey_corrugated', 'core.rusty_corrugated', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_steel'],
     facades: ['corrugated', 'concrete', 'brick'],
@@ -627,6 +643,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
     props: /* @__PURE__ */ props(
       // The street: lights and signs.
       'hs_lamppost', 'kit.lamp.post_banner', 'kit.sign.warning', 'street_panel',
+      // Our own street lights, traffic lights, signs and the power line (28 December 2026).
+      'kit.street.light', 'kit.street.light_double', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.street.name_sign', 'kit.street.sign_gantry', 'kit.street.power_line',
       // Benches, bins and dumpsters.
       'kit.seat.bench', 'mt_bench', 'kit.bin.waste', 'street_trash_can', 'street_trash_can_classic', 'street_city_trash', 'sb_wheelie_bin', 'gs_trash_bags', 'street_trash_pile',
       'gs_dumpster', 'street_dumpster',
@@ -638,7 +656,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       // Parked cars.
       'sb_sedan', 'car_beetle', 'car_pickup', 'car_offroader', 'car_racer',
       // Metro and transit.
-      'mt_ticket_gate', 'mt_ticket_machine', 'mt_bin', 'mt_light', 'mt_subway_car',
+      'mt_ticket_gate', 'mt_ticket_machine', 'mt_bin', 'mt_light', 'mt_subway_car', 'kit.train.metro_car', 'kit.train.tram', 'kit.train.track',
       // The gas station and the shop.
       'gs_fuel_pump', 'gs_fuel_pump_slim', 'sb_gas_pump', 'gs_shop_counter', 'gs_shop_shelving', 'gs_ice_chest', 'gs_drinks_fridge', 'gs_coffee_machine', 'gs_slush_machine',
       'kit.shelf.gondola', 'kit.shop.checkout', 'kit.shop.cart', 'kit.box.carton',
@@ -649,6 +667,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.site_panel',
       // Warehouses and building sites.
       'kit.crate.wood', 'kit.drum.steel', 'kit.container.shipping', 'cargo_gantry_crane', 'dc_scaffold',
+      'kit.depot.pallet', 'kit.depot.supply_truck', 'kit.depot.flatbed_truck', 'kit.depot.yard_lamp', 'kit.depot.floodlight_mast',
     ),
     materials: [
       'core.pbr_asphalt', 'core.pbr_wet_asphalt', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_hex_paving', 'core.pbr_flagstone', 'core.pbr_walkway', 'core.white_tiles',

@@ -47,7 +47,7 @@ export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
  * left to show.
  */
 export const PROP_GROUPS = [
-  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls'] },
+  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls', 'Trains & Rail'] },
   { id: 'everyday', label: 'Home & Town', categories: ['Furniture', 'Home', 'Household', 'Decor', 'Shop', 'Garage & Garden', 'Gas Station', 'Hospital', 'Metro', 'Suburban Chaos'] },
   { id: 'scifi', label: 'Sci-Fi', categories: ['Orbital Station', 'Neon Megacity'] },
   { id: 'medieval', label: 'Medieval & Gothic', categories: ['Medieval Village', 'Medieval', 'Town & Market', 'Gothic', 'Gothic Estate'] },
@@ -61,11 +61,6 @@ export const PROP_GROUPS = [
 export const NATURE_PROP_CATEGORIES: readonly string[] = ['Trees', 'Rocks & Wood', 'Plants & Flowers'];
 /** Retired from the palette, kept in the game (shared content/retiredProps.ts, which says which and why). */
 export { RETIRED_PROPS };
-/**
- * Gameplay cards that put retired props on the map, off the palette until one of ours does the job: the Steam Train (its
- * locomotive and wagons are Kenney's). Trains already on a map run, play and are edited as before.
- */
-export const RETIRED_CARDS: ReadonlySet<string> = new Set(['mover:train']);
 /**
  * The props offered for a new placement, by category (none without one): what the palette's cards and the inspector's
  * Model list show. `own`, a placed piece's model, stays in the list though it's retired, so its inspector names it.

@@ -658,3 +658,15 @@ export function fountainMesh(seed, size, g, look, level) {
   m.boxes = g.boxes;
   return m;
 }
+
+/** A rectangle with its corners cut or rounded: `n` points a corner of radius `r` (1: sharp), from x −hx to hx, z0 to z1. */
+export function plan(y, hx, z0, z1, r, n) {
+  return [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sz], k) => {
+    if (n === 1) return [[sx * hx, y, sz > 0 ? z1 : z0]];
+    const [cx, cz] = [sx * (hx - r), sz > 0 ? z1 - r : z0 + r];
+    return Array.from({ length: n }, (_, i) => {
+      const a = ((k + i / (n - 1)) * Math.PI) / 2;
+      return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    });
+  });
+}

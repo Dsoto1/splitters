@@ -760,7 +760,7 @@ look is its model).
 The types (2026-11-04): `concrete`, `stone`, `rock` (boulders, cliffs; stone class), `brick`, `plaster` (drywall),
 `wood`, `thin_wood`, `bark` (trunks, stumps, logs; class `heavy_wood`, full cover), `foliage` (bushes; class
 `foliage`, pass-through), `metal`, `sheet_metal` (thin_metal), `glass`, `dirt`, `grass`, `sand`, `gravel`, `snow`
-(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `cast_iron` (2026-12-27: the cast-iron lamp posts; class `energy`, so every round stops and none glances off, as at the posts they stand in for, with plate's mark, sparks and sound), `energy`.
+(all soil), `ice` (2026-11-26: the three ice materials; class stone, the floor ices keep their `soil` override, so nothing shoots differently; no sparks, shards and a hard glassy knock), `water`, `flesh`, `fabric` and `plastic` (drywall), `armor`, `cast_iron` (2026-12-27: the cast-iron lamp posts; class `energy`, so every round stops and none glances off, as at the posts they stand in for, with plate's mark, sparks and sound), `planks_as_sheet` and `planks_as_concrete` (2026-12-28: wood that stands in for a piece with another class and keeps what that did to a round, `thin_metal` or `concrete`; mark, splinters, sound and steps are `wood`'s; the hand cart and the rowing boat; a third class gets its own type the same way), `energy`.
 
 **How a hit is drawn by material** (impact effects by material, 2026-11-26; `game/impactVisuals.ts`): the hole takes its surface's look (`propHoles.ts holeLook`, by sound family: wood warm, metal small and bright, stone and brick wide, glass and ice small and frosted, soft ground dark and wide), in the level as in props and blocks (a per-hole tint on the level's one hole mesh); chips take their shape and flight from the type's `debris` (long thin splinters that spin, flat leaves that drift down slowly, chunky grit that drops, clods, thin shards for glass and ice); sparks only where `debris` lists them, a third of them (smaller, shorter) under Reduce flashing, which also leaves out the metal strike accent. Spark, chip and dust records are reused, so a burst into a wall makes no new objects.
 
@@ -1044,7 +1044,7 @@ barrels and boxes first; fences and walls, then containers, come next.
   collision, settling, footing, budgets, breaking, the palette and the inspector need nothing new. Its collision is its
   box: every variant's level 0 fills `size` to 2 mm and no level leaves it (the build and
   `tools/content/test/kitprops.test.mjs` check). A family with `bounds: "within"` only has to stay inside `size`;
-  it collides as its generator's boxes, or not at all. Variants (`PropEntity.variant`) share the size, collision, surface and
+  it collides as its generator's boxes, or not at all. **The boxes hold what is drawn**: a shot counts only on drawn faces inside them, so a wall outside its box (2 cm are enough) lets every bullet through; a round body gets nested boxes round its circle, never boxes inside it. `node tools/content/outside-boxes.mjs <type> <piece>` says what no box holds and where; `tools/content/test/outsideBoxes.test.mjs` allows 8 % (rods, wires, fittings). Variants (`PropEntity.variant`) share the size, collision, surface and
   breakable data and change only the drawn file (`kitModelFile`; client game/propVisuals.ts). MapMaker offers each
   family in its category; the prop inspector picks a variant, Randomise rolls one.
 - **Budgets:** triangles per level by kind (`budgets.triangles`), bytes per file; and against what each alias
@@ -1502,6 +1502,34 @@ size (`k`), so a build makes each level once: the whole kit builds in about 13 s
 The catalogue packs have no flat blocks: 35 of 1,378 props (hero pieces) have a lighter level, and it is their own
 model simplified (`prepare-props.mjs` `HERO_LOD`); the rest are drawn whole. The environment's trees end on a picture
 card already rendered from the tree.
+
+#### The railway (28 December 2026, in place of the old pack's)
+
+`content/kitprops/train.json`: `tools/content/kit/train.mjs` draws the locomotive and the flat wagon, `wagons.mjs` the passenger
+car, the hopper, ore and timber wagons, two widths of track and bare rails, `stock.mjs` the container and tank wagon, the tub, log
+wagon and trolley of the narrow track, the diesel shunter, the metro car and the tram. Every piece looks towards −z with its wheels on
+y = 0 and has the old piece's size, so *Replace all* swaps them in place. `underframe`, `trucks`, `couplers` and `brakeWheel`
+(`train.mjs`) are shared: a new wagon is a body on them. A wheel with few sides needs a corner at the bottom at every level,
+or the whole level sinks when it is set on y = 0. `slab` (`stock.mjs`) lays panes, doors and stripes on an upright wall from one
+corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. MapMaker's
+**Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
+a mover's props never collide; change a piece's shape and those blocks want another look.
+
+#### Streets and yards (28 December 2026, in place of the old pack's)
+
+`content/kitprops/street.json` and `depot.json`: `tools/content/kit/roads.mjs` draws the street lights, the traffic lights, the
+street name sign, the overhead sign gantry and the power line; `depot.mjs` the square guard frames, the floodlight mast, the yard lamp, the
+pallet, the fuel and the storage tank, the steel water tower and the lorry (one `armytruck`, with a cover or a flat bed). Each has the old piece's
+size, so *Replace all* swaps them in place. Shared parts: `stack` turns a pole's rows round an upright axis, `shell` thickens a sheet, `plate`
+is a sign with a border and marks that read as lettering from a distance without being any, `prism` pushes an outline along an axis.
+**Lamps that shine:** `lit` gives a lamp's glass the share of the glow each corner has, and the family names the colour (`panes`); it
+shines at night and dusk, steadily, and lights nothing round it (`packages/client/src/content/lampPanes.ts`). **A tank's hoops are rings
+of their own round a wall that runs on behind them:** hoops as steps in the wall's outline let the sun through at each step.
+**The elevated line** (`skytrain.json`, `skytrain.mjs`): a train that rides astride its beam, so its skirts hang to y = 0 and its floor lies
+0.62 m up: on a beam (1.04 m high) it stands 42 cm above the beam's foot. Cars couple 5 m apart, beams run into each other every 8 m and lie
+on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to front, and its collision boxes are cut from the same rings, a new
+set for every 20 cm of the raked nose. Numbers and
+pictures: docs/verify/2026-12-28-streets-and-yards/.
 
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
