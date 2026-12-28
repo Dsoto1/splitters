@@ -474,8 +474,7 @@ export function styleFits(style: BuildingEdgeStyle, half: number): boolean {
  * Why an opening can't go on an edge (null: it can): the edge must have a wall (an outline edge, or an inner wall);
  * corner-anchored, the next edge along must be a wall of the same kind; the style must fit the length it gets.
  */
-export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: BuildingEdgeStyle, corner: boolean, buildsWall = false): string | null {
-  const bays = new Set(storey.bays);
+export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: BuildingEdgeStyle, corner: boolean, buildsWall = false, bays: ReadonlySet<string> = new Set(storey.bays)): string | null {
   const here = edgeAt(storey, bays, e);
   if (!canonicalEdgeKey(bays, e)) return 'Openings go in a building’s walls: draw a Room or Floor first';
   // (`buildsWall`: the Build tool's Opening asks, which builds the wall with it where an edge inside the building has none.)
@@ -1205,8 +1204,14 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 2) : { parts: [], posts: [], low: Infinity };
   add('support', '0:support:0', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
-  // appended after the derived parts, so every copy has them and a parts-only reader plays them.
-  for (const t of b.things ?? []) add('thing', '0:thing:0', structuredClone(t) as SetPiecePart);
+  // appended after the derived parts, so every copy has them and a parts-only reader plays them. (v80) Each at an
+  // address of its own, by its number.
+  const numbers = thingNumbers(b.things);
+  (b.things ?? []).forEach((t, i) => {
+    const { ref: _ref, ...part } = structuredClone(t);
+    void _ref;
+    add('thing', `0:thing:${numbers[i]}`, part as SetPiecePart);
+  });
   const cells = new Map<string, [number, number]>();
   for (const st of b.storeys) for (const k of st.bays) {
     const [x, y] = parseBay(k);
@@ -1231,8 +1236,44 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   };
 }
 
+/**
+ * (v80) The number each of a building's own props and lights goes by, in their order: its `ref`, else its place in the
+ * list counted from 1 (every one in a map from before v80). Play names it by that on every copy (`sp_<copy>_t<number>`,
+ * map/setPieces.ts), and its address ends in it (`0:thing:<number>`): neither moves when a wall comes or goes, or
+ * another of them does. No two have the same (in a file made by hand the later one takes the next free number).
+ */
+export function thingNumbers(things: BuildingData['things']): number[] {
+  const given = new Set((things ?? []).flatMap((t) => t.ref ?? []));
+  let last = Math.max(things?.length ?? 0, ...given);
+  const taken = new Set<number>();
+  return (things ?? []).map((t, i) => {
+    const own = t.ref ?? (given.has(i + 1) ? undefined : i + 1);
+    const n = own === undefined || taken.has(own) ? ++last : own;
+    taken.add(n);
+    return n;
+  });
+}
+/** (v80) Which of a building's stored parts are its own props and lights, by part index: the number each goes by. None in any other piece. */
+export function thingParts(def: Pick<SetPieceDefinition, 'building' | 'parts'>): ReadonlyMap<number, number> {
+  const things = def.building?.things;
+  if (!things?.length) return NO_THINGS;
+  const out = new Map<number, number>();
+  const hidden = new Set(def.building!.hide ?? []);
+  // (All else that a building is made of are blocks, doors and ladders; one left out is not among its parts.)
+  const made = thingNumbers(things).filter((n) => !hidden.has(`0:thing:${n}`));
+  let k = 0;
+  def.parts.forEach((q, i) => {
+    if ((q.kind === 'prop' || q.kind === 'light') && made[k] !== undefined) out.set(i, made[k++]!);
+  });
+  return out;
+}
+const NO_THINGS: ReadonlyMap<number, number> = new Map();
+
+/** The parts whose address names no storey of theirs (`0:` in all of them): a building's supports, and its own props and lights. */
+const WHOLE = /^0:(support|thing):/;
 /** (v69) A part's address with its bay or bay side moved by whole bays and its storey by dz (a building re-based on a new origin). */
 export function shiftAddress(at: string, dx: number, dy: number, dz = 0): string {
+  if (WHOLE.test(at)) return at;
   const m = /^(-?\d+):([a-z]+):([hv]?)(-?\d+),(-?\d+)(#\d+)?$/.exec(at);
   if (!m) {
     const i = at.indexOf(':');
@@ -1352,19 +1393,18 @@ function derivation(def: Numbered): Derivation | null {
   if (c?.of !== b) derivations.set(def.parts, (c = { of: b, ...deriveStored(def.parts, b), bare: null }));
   return c;
 }
-/** A building's definition derived again without the outline walls a copy leaves to its neighbours (buildingJoins.ts asks for it, and keeps it). */
-export function definitionWithout<D extends SetPieceDefinition>(def: D, building: BuildingData, left: ReadonlyMap<number, ReadonlySet<string>>): D {
+/**
+ * A building's definition made again as one copy has it (ownChanges.ts asks for it, and keeps it): from `building`, the
+ * structure's choices with the copy's own, and without the outline walls it leaves to its neighbours (`left`).
+ */
+export function definitionWith<D extends SetPieceDefinition>(def: D, building: BuildingData, left?: ReadonlyMap<number, ReadonlySet<string>>): D {
   // (By the rules its own parts were made by, the walls it leaves here among them.)
-  const { age } = derivation({ building, parts: def.parts })!;
+  const { age } = derivation(def)!;
   const d = deriveBuilding(building, left, age);
   derivations.set(d.parts, { of: building, left, age, d, bare: null });
-  return { ...def, parts: d.parts };
+  return { ...def, parts: d.parts, ...(building === def.building ? {} : { building, ports: d.ports }) };
 }
-/**
- * The derivation a building's definition is numbered by: the rule that made each part and the addresses it answers to,
- * for the structure's own definition and for the piece as a copy stands (buildingJoins.ts pieceAsItStands). Worked out
- * once a definition. Null: not a building.
- */
+
 export const derivationOf = (def: Numbered): DerivedBuilding | null => derivation(def)?.d ?? null;
 /** By how old rules a building's stored parts were made, so what its parts' numbers mean (0: today's; and what is no building). */
 export const rulesAgeOf = (def: Numbered): RulesAge => derivation(def)?.age ?? 0;

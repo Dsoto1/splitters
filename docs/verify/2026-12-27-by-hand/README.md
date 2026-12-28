@@ -66,7 +66,7 @@ stops at the door. Fit ground, a raised lawn or a laid path didn't help; a step 
 - the Problems list names such a door, by the ground as it is played, and puts a step before it with one press
   (docs/BUILDING_KIT.md, "Doorway sills"); tried here on that branch's build: before it nobody gets in at the door or at an
   arch, after it one walks in at both, undo takes the steps away. A door upstairs that opens on to a hill has the same fault
-  and is named too (tried in the simulation only);
+  and is named too (tried in the browser further down);
 - Fit ground no longer digs a pit 4 m deep round a house with a cellar;
 - the cure of the lawn itself lies ready for the next map format step
   (docs/map-briefs/st_johns/patches/cellar-lawn.patch).
@@ -84,6 +84,12 @@ east side, a cellar under both. A Test without bots, straight at the middle of e
 - **After:** one walks in at both, 6.3 m and 5.1 m past the wall. No page errors.
 
 ![The list and the door before; the door and the arch with their steps; the walks in at each, before and after](door.jpg)
+
+**A door upstairs that opens on to a hill,** the same way: a house of two storeys against a hill whose ground lies 15 cm under
+the upper floor. The list names it (46 cm: the walls under it draw the hill down); one stops 0.42 m outside; the step put, one
+walks in on the upper floor, 4.1 m past the wall. Undo and redo as above, no page errors.
+
+![The house against the hill; its upper door before and after; the walk in, before and after](door-upstairs.jpg)
 
 ## Not tried
 

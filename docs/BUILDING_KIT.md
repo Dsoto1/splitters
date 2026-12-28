@@ -684,7 +684,7 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   right-click menu). Name it; the dialog says what it holds (tiles, blocks, props, doors, ladders and lights; set
   pieces count as their parts; spawns and the like are left out), its size, ports, whether it mirrors, and whether its
   materials matched a look (then they become roles and the piece re-themes). It goes into **My set pieces**, kept in
-  this browser next to your maps (`cs.setpieces`, at most 64). Placed in a map, the map carries its definition
+  this browser next to your maps (`cs.setpieces`, at most 128 with your prop groups). Placed in a map, the map carries its definition
   (`setPieceDefs`), so the map plays anywhere.
 - **Your library:** pick one of your pieces to **Export…** it (a `.setpiece.json` file, with the styles of your own it
   wears) or **Delete** it; **Import…** (under My set pieces) adds pieces from a file, checked first (a piece naming a
@@ -692,6 +692,12 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   uploaded.
 - **The owner** also sees **Export for content/setpieces/**: the piece as a family file (its id `setpiece.<name>`) to
   add to `content/setpieces/` and ship, the way official maps are files (docs/CONTENT_PIPELINE.md, "Set pieces").
+- **Prop groups** (Dress → Props): a few props put down with one click, as ordinary props in a named group: a sink row, a
+  dorm corner, an office desk. Point at a wall and the group turns its back to it and stands against it; in a corner it
+  touches both walls. R turns it, Ctrl frees it, right-click takes a group away. Make your own: select two things or more
+  (props, blocks, doors, ladders, lights), **Save as prop group…** in the inspector; the dialog shows it from above with
+  the side that goes to the wall. **My prop groups** keeps it in this browser, with Export and Import as set pieces have;
+  **Prop groups on this map** lists the groups you gave a name. docs/MAPMAKER_BLOCKS.md, section 2.3.
 - **Replace all with a set piece…** (every tile's inspector; set pieces part 6): pick a piece, and every placement of
   that tile in the map becomes it at the same cell, level and turn, selected, one undo step. A piece bigger than the
   tile must fit where it lands (MapMaker says what's in the way).
@@ -2153,6 +2159,8 @@ template automatically.
   back; Esc clears it. Nothing measured goes in the map.
 - **Props drop onto what's under the pointer**: a tabletop, a roof, a ledge, the ground. The see-through preview shows
   where. Against a wall, the prop stands at its foot. Ctrl (or Shift) places it off the grid.
+- **Stand against walls** (above the props; off until ticked): a prop held at a wall turns its back to it and stands flat
+  against it, in a corner against both walls. R turns it from there by quarters, Ctrl frees it.
 - **Randomise** (above the props in Dress → Props, Ground → Cover and Game → Vehicles; off by default): each prop you
   place gets a random turn, size and variant within the ranges you pick, the preview showing the next one.
 - **Turning by mouse.** With Select, drag the yellow ring round the selection's gizmo: it turns by the selected
