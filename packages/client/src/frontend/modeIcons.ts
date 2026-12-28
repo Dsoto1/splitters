@@ -5,8 +5,8 @@ import type { GameMode } from '@tiletrigger/shared';
  * for the mode tiles in match setup. Our own drawings.
  */
 const PATHS: Record<GameMode, string> = {
-  // Skull.
-  'core.deathmatch': 'M12 3a7 7 0 0 0-7 7c0 2.4 1.2 4 2.5 5v3h9v-3c1.3-1 2.5-2.6 2.5-5a7 7 0 0 0-7-7Z M9 10.5h.01 M15 10.5h.01 M10 18v3 M14 18v3 M11.2 14l.8-1.2.8 1.2',
+  // Crosshair.
+  'core.deathmatch': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z M12 2v5 M12 17v5 M2 12h5 M17 12h5 M12 11.5v1',
   // A die (a new character every life).
   'core.roulette': 'M5 5h14v14H5Z M8.5 8.5h.01 M15.5 8.5h.01 M12 12h.01 M8.5 15.5h.01 M15.5 15.5h.01',
   // Crossed swords.
@@ -17,8 +17,8 @@ const PATHS: Record<GameMode, string> = {
   'core.forts': 'M5 21V5h2.5v2.5h3V5h3v2.5h3V5H19v16Z M10 21v-4a2 2 0 0 1 4 0v4 M9 11h.01 M15 11h.01',
   // Crown.
   'core.koth': 'M4 17l-1-10 5 4 4-6 4 6 5-4-1 10Z M4 20h16',
-  // Crosshair.
-  'core.elim': 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z M12 2v5 M12 17v5 M2 12h5 M17 12h5 M12 11.5v1',
+  // Skull.
+  'core.elim': 'M12 3a7 7 0 0 0-7 7c0 2.4 1.2 4 2.5 5v3h9v-3c1.3-1 2.5-2.6 2.5-5a7 7 0 0 0-7-7Z M9 10.5h.01 M15 10.5h.01 M10 18v3 M14 18v3 M11.2 14l.8-1.2.8 1.2',
   // One person left, the others crossed out.
   'core.lastman': 'M12 2.2a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z M8.6 21.6v-6a3.4 3.4 0 0 1 6.8 0v6 M1.2 17l4.6 4.6 M5.8 17l-4.6 4.6 M18.2 17l4.6 4.6 M22.8 17l-4.6 4.6',
   // Bomb with a fuse.

@@ -26,4 +26,11 @@ describe("the modes' signs", () => {
       seen.set(d, mode);
     }
   });
+
+  // Quick Match shows Deathmatch's icon, Match Setup its sign: a skull in one and a crosshair in the other were two modes.
+  it('Deathmatch is the crosshair and Elimination the skull, as sign and as icon', () => {
+    const crosshair = (svg: SVGSVGElement) => /M[\d.]+ [\d.]+[hH]\d/.test(line(svg));
+    expect([modeSign, modeIcon].map((draw) => crosshair(draw('core.deathmatch')))).toEqual([true, true]);
+    expect([modeSign, modeIcon].map((draw) => crosshair(draw('core.elim')))).toEqual([false, false]);
+  });
 });
