@@ -24,4 +24,26 @@ A match of two rounds won, up to 16 players, therefore takes a few minutes; abov
 - Only bots: people hide better and longer than bots do, so with people the clock will end more rounds than here.
 - "Won by" is a count, not a rate: how often each character was dealt isn't in it.
 
-`same.mts` marks every other mode's match tick for tick, to hold two revisions side by side.
+## With the bots' survival rules
+
+Three builds, the same 143 pairs, seeds and rounds (858 rounds each): the first table above (every bot hunts after 30 s); the
+careful ones hunting up to 30 s later; and that with the one-life rules (`BotWorldView.lastLife`), which is what ships.
+
+| | middle: 8 | 16 | 32 | 64 players | on the clock |
+|---|---|---|---|---|---|
+| hunt after 30 s for all | 45 s | 58 s | 72 s | 83 s | 11 (1.3 %) |
+| the careful hunt later (`LIFE=0`) | 54 s | 69 s | 87 s | 99 s | 27 (3.1 %) |
+| and the one-life rules | 58 s | 77 s | 99 s | 112 s | 44 (5.1 %) |
+
+- Bots live longer: at 60 s, 3 of 16 stand instead of 2, 5 of 32 instead of 4, 8 of 64 instead of 6 (last two rows).
+- 5.1 % on the clock is under the one in ten set beforehand (8 players 1 %, 16 to 64 players 7 % each). `iron_maw` alone has 7 of its
+  18 rounds on the clock; the next, `fernwood_moon`, 4 of 18.
+- Who wins hardly moves: marksman 291 (288 without), wanderer 140 (134), coward 109 (107), berserker 74 (73), warlord 39 (60).
+
+**Time** (St. Jasper's, 64 bots, alone on the machine): 3.45 ms a tick with the rules, 3.59 without (6 rounds each, the arms by turns).
+Slowest single thought (`thoughts.mts`, two seeds, 110 s, 400,000 thoughts each, the fastest of three goes): 14.7 and 8.2 ms with, 11.2
+and 11.8 without; 999 in 1000 under 0.5 and 0.9 ms with, 0.4 and 0.6 without. No cost to see in the tick; the slowest thought differs
+more between seeds than between arms.
+
+**Every other mode is as it was:** 103 matches of 14 modes, 60 s each, the same tick for tick on f525a2bb4 and on 23fb322ce, the
+revision before the mode (`same.mts 60` and `same.mts 60 rest`).

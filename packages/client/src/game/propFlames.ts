@@ -7,6 +7,11 @@ import type { LastingFx } from './lastingFx.ts';
 /** Fire props further than this aren't asked for at all (LastingFx draws none past 70 m). */
 const ASK_RANGE = 75;
 
+/** Whether material `name` is one of a fire prop's `hide` materials (tinted copies are named `<material>_<tint>`). */
+export function flameMaterial(name: string | undefined, hide: readonly string[]): boolean {
+  return !!name && hide.some((h) => name === h || name.startsWith(`${h}_#`));
+}
+
 interface Entry {
   id: string;
   key: string;
@@ -37,7 +42,7 @@ export class PropFlames {
   /** `enabled` false (low graphics): no pack flames, the models' own flames only. */
   constructor(
     private readonly lasting: LastingFx,
-    private readonly enabled: boolean,
+    readonly enabled: boolean,
   ) {}
 
   add(entityId: string, root: TransformNode, flame: PropFlame, scale: number, moving: boolean): void {
@@ -102,8 +107,7 @@ export class PropFlames {
     if (e.plain) return e.plain;
     const meshes = e.root.getChildMeshes(false);
     if (!meshes.length) return null;
-    // Tinted props draw with their own copies of the materials, named `<material>_<tint>`.
-    e.plain = meshes.filter((m) => !!m.material && e.hide.some((h) => m.material!.name === h || m.material!.name.startsWith(`${h}_#`)));
+    e.plain = meshes.filter((m) => flameMaterial(m.material?.name, e.hide));
     return e.plain;
   }
 

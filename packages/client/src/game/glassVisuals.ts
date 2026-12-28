@@ -19,7 +19,8 @@ import { skyReflection } from './reflections.ts';
  * the older Window pane destructibles) is a thin instance of one unit box in a
  * shared material per tint:
  *
- * - see-through with a slight tint, clearer face on and more opaque towards
+ * - see-through with a slight tint, nearly clear face on (one sees who stands
+ *   behind it: owner, 2026-12-28) and more opaque towards
  *   grazing angles (Fresnel opacity), a little darker and greener at its edges
  *   (a small edge texture, like the thickness of float glass seen at the rim);
  * - a Fresnel reflection of the map's sky picture (no render target: it shares
@@ -41,6 +42,12 @@ export const GLASS_CHUNK = CHUNK;
 const BAR_SHADOW_SQUARE = 64;
 /** Crack decals kept (oldest reused first). */
 const MAX_CRACKS = 192;
+/** The glass material's opacity, and the share of it a pane has in its middle and at its rim (the edge texture): about 5 % and 30 %. */
+const GLASS_ALPHA = 0.32;
+export const GLASS_MIDDLE = 0.17;
+const GLASS_RIM = 0.92;
+/** How much more opaque bulletproof glass gets until it is cracked all over: about a third in its middle then. */
+const FROST = 5;
 
 /** The shared glass material for a tint (one per tint per scene). */
 export function glassMaterial(scene: Scene, tint: string = GLASS.tint): StandardMaterial {
@@ -57,7 +64,7 @@ export function glassMaterial(scene: Scene, tint: string = GLASS.tint): Standard
   m.diffuseTexture = edgeTexture(scene);
   m.diffuseTexture.hasAlpha = true;
   m.useAlphaFromDiffuseTexture = true;
-  m.alpha = 0.32;
+  m.alpha = GLASS_ALPHA;
   m.useSpecularOverAlpha = true;
   m.useReflectionOverAlpha = true;
   m.backFaceCulling = false;
@@ -67,12 +74,12 @@ export function glassMaterial(scene: Scene, tint: string = GLASS.tint): Standard
   // order (one tint: the same result), and what is behind glass still shows through it.
   m.disableDepthWrite = true;
   // Babylon adds the Fresnel opacity on top: about nothing face on ("right"), most of the way to opaque edge on ("left").
-  m.opacityFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.48, 0.48, 0.48), rightColor: new Color3(0.0, 0.0, 0.0), bias: 0, power: 2.6 });
+  m.opacityFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.42, 0.42, 0.42), rightColor: new Color3(0.0, 0.0, 0.0), bias: 0, power: 3 });
   const sky = skyReflection(scene);
   if (sky) {
     m.reflectionTexture = sky;
-    // About 6 % face on (real glass is ~4 %), a mirror at grazing angles.
-    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.72, 0.72, 0.72), rightColor: new Color3(0.06, 0.06, 0.06), bias: 0, power: 3 });
+    // About 3 % face on (real glass is ~4 %), half a mirror at grazing angles: the sky shows in a window without hiding the room.
+    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.55, 0.55, 0.55), rightColor: new Color3(0.03, 0.03, 0.03), bias: 0, power: 3.6 });
   }
   return m;
 }
@@ -95,8 +102,7 @@ function edgeTexture(scene: Scene): Texture {
       px[i] = Math.round(255 * (1 - rim * 0.45));
       px[i + 1] = Math.round(255 * (1 - rim * 0.3));
       px[i + 2] = Math.round(255 * (1 - rim * 0.38));
-      // Times the material's alpha (0.32): about 0.1 in the middle, 0.3 at the rim.
-      px[i + 3] = Math.round(255 * (0.32 + rim * 0.6));
+      px[i + 3] = Math.round(255 * (GLASS_MIDDLE + rim * (GLASS_RIM - GLASS_MIDDLE)));
     }
   }
   const tex = RawTexture.CreateRGBATexture(px, n, n, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
@@ -400,7 +406,7 @@ export class GlassVisuals {
     tmp.copyToArray(p.chunk.matrices, p.slot * 16);
     // Bulletproof glass frosts as it cracks: whiter and more opaque.
     const c = gone || p.kind !== 'reinforced' ? 0 : glassCracks(health);
-    p.chunk.colors.set([1 + c * 0.5, 1 + c * 0.5, 1 + c * 0.5, 1 + c * 2.2], p.slot * 4);
+    p.chunk.colors.set([1 + c * 0.5, 1 + c * 0.5, 1 + c * 0.5, 1 + c * FROST], p.slot * 4);
     // Its sash bars go with the glass and come back with it.
     p.bars?.forEach((bar, i) => {
       const [set, k] = p.barSlots[i]!;

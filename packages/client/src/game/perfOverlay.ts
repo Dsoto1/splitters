@@ -5,6 +5,7 @@ import { currentFrameCap, loadGraphicsQuality, loadRenderScale } from './graphic
 import { memoryLine } from '../memoryReadout.ts';
 import { contextLossLine } from './contextLosses.ts';
 
+import { perfOn } from './perfSwitches.ts';
 export { loadPerfOverlay, savePerfOverlay } from './perfPrefs.ts';
 
 /**
@@ -168,6 +169,9 @@ const SPLIT_LABEL: Record<keyof FrameSplit, string> = {
 /** The match runs on a worker (offline play by default; a friend's game runs on its host): none of its ticks run here. */
 const onWorker = (frames: readonly FrameSample[]) => frames.every((f) => f.ticks === 0);
 
+/** How often the display is worked out and written again while it is up: quick enough to follow, slow enough to read. */
+export const OVERLAY_EVERY_MS = 250;
+
 export class PerfOverlay {
   private counts: DrawCounts[] = [];
   private shown = false;
@@ -189,6 +193,7 @@ export class PerfOverlay {
   set visible(on: boolean) {
     if (on === this.shown) return;
     this.shown = on;
+    this.kept = null;
     if (on) {
       perfProbe.frames = [];
       this.counts = [];
@@ -228,6 +233,16 @@ export class PerfOverlay {
 
   /** The overlay's lines (label → value), over the last few seconds. */
   lines(): Record<string, string> {
+    // (Worked out anew a few times a second, as it is shown: every picture, it cost the frame rate it reads.)
+    const now = performance.now();
+    if (this.kept && now - this.keptAt < OVERLAY_EVERY_MS && perfOn('f3pace')) return this.kept;
+    this.keptAt = now;
+    return (this.kept = this.linesNow());
+  }
+  private kept: Record<string, string> | null = null;
+  private keptAt = 0;
+
+  private linesNow(): Record<string, string> {
     const { frames, counts } = this.recent(WINDOW_S);
     if (!frames.length) return { performance: 'measuring…' };
     const dt = frames.map((f) => f.dt);

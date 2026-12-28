@@ -1,6 +1,20 @@
 import { BUILT_MOUNT_BASE, airCraftDef, enterReach, MAX_TEAMS, MOUNT_DEFS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_OFF, MOUNT_FLAG_WRECK, SEAT_LEG_DROP, TICK_RATE, resupplyReach, airRoute, getMountDef, mapTeams, mountTint, routePose, type MapDocument, type MountDef, type MountSnapshot, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 import type { RiderSeat } from './riderPlacement.ts';
 import { visionTeams } from './teamColours.ts';
+import { perfOn } from './perfSwitches.ts';
+
+type Collider = ReturnType<PhysicsWorld['createBox']>;
+
+/**
+ * Whether a body already stands at `at`, turned `yaw`: asked of the body itself, since your own prediction moves the
+ * vehicle you drive between messages. (The physics keeps single-precision numbers.)
+ */
+function standsAt(body: Collider, at: Vec3, yaw: number): boolean {
+  const t = body.translation();
+  if (t.x !== Math.fround(at.x) || t.y !== Math.fround(at.y) || t.z !== Math.fround(at.z)) return false;
+  const r = body.rotation();
+  return r.x === 0 && r.z === 0 && r.y === Math.fround(Math.sin(yaw / 2)) && r.w === Math.fround(Math.cos(yaw / 2));
+}
 
 /** One mount as the client knows it: the latest server state and a smoothed pose to draw. */
 export interface ClientMount {
@@ -38,7 +52,7 @@ export interface ClientMount {
   spin: number;
   tick: number;
   at: number;
-  body: ReturnType<PhysicsWorld['createBox']>;
+  body: Collider;
   /**
    * Raycast suspension from the server (snapshot `ms`, vehicles with MountDef.vehicle.suspension): the sprung body's
    * height (m), pitch (+ nose up) and roll (+ leaning right), the front wheels' steering (-1..1) and each wheel's hub
@@ -164,7 +178,10 @@ export class MountState {
       // The wreck is solid on the server too: keep it in the prediction physics until it goes. The plane never blocks.
       const solid = (alive || wreck) && !m.def.airplane;
       this.physics.setBoxEnabled(m.body, solid);
-      if (solid) this.physics.setBoxPose(m.body, { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z }, m.yaw);
+      // (One that stands where it stood stays untouched: a body put anywhere, even where it is, has the whole physics
+      // world worked out again, and a parked vehicle is in every message.)
+      const at = { x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z };
+      if (solid && !(perfOn('parkedmounts') && standsAt(m.body, at, m.yaw))) this.physics.setBoxPose(m.body, at, m.yaw);
     }
     this.physics.commit();
   }
