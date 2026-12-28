@@ -168,7 +168,7 @@ import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { VeilDraws } from './veilDraws.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder, sightOf } from './propBatches.ts';
 import { kitOneOn } from './kitOne.ts';
-import { castSmall } from './shadowFlags.ts';
+import { castAsShot, castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { askAsDrawn } from './askedAsDrawn.ts';
 import { ImpactVisuals, VEHICLE_SMOKE } from './impactVisuals.ts';
@@ -7091,6 +7091,8 @@ export class GameView {
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
         p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        // Its shadow, near you alone, as a gun's (its model comes later, under the node).
+        if (perfOn('shotshadows')) castAsShot(p.node, visual);
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
         const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
