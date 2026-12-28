@@ -1,0 +1,22 @@
+// Shots' shadows everywhere against near you only, at the same moments of a drawn Chaos fight: BASE=<client> node sameshot.mjs <outdir> [high|medium] [seed]
+import { mkdirSync, writeFileSync } from 'node:fs'; const { chromium } = await import(process.env.PLAYWRIGHT);
+const [OUT, Q = 'high', SEED = '1', N = '40'] = process.argv.slice(2); mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 800, height: 450 } }); await ctx.addInitScript((q) => { localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); }, Q);
+const page = await ctx.newPage(); page.setDefaultTimeout(0); const errs = []; page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
+await page.goto(`${process.env.BASE}/?offline=st_johns&gamemode=core.ctf&weapons=chaos&test=1&seed=${SEED}&god=1&bots=63&graphics=${Q}`);
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && __cs.phase() === 'playing' && __cs.local?.alive, null, { polling: 300 });
+await page.addStyleTag({ content: 'body *{visibility:hidden!important} canvas{visibility:visible!important}' }); console.log('playing');
+await page.evaluate(() => { const t0 = performance.now(); setInterval(() => { const g = window.__cs; if (!g?.input) return; const t = (performance.now() - t0) / 1000; g.input.yaw += 0.02 * Math.sin(t / 2.3) + 0.008; g.input.pitch = -0.08 + 0.06 * Math.sin(t / 3); window.__autoInput = { forward: 1, right: Math.sin(t / 1.7), buttons: 128 }; }, 33); });
+await new Promise((r) => setTimeout(r, 20000)); const rows = []; let kept = 0;
+for (let k = 0; k < +N; k++) { await new Promise((r) => setTimeout(r, 2500));
+  const r = await page.evaluate(() => {
+    const v = __cs.view, cv = v.scene.getEngine().getRenderingCanvas(), W = cv.width, H = cv.height; const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const g = c2.getContext('2d', { willReadFrequently: true }); const now = performance.now, t = performance.now(); performance.now = () => t; const eng = v.scene.getEngine(); eng.getDeltaTime = () => 0;
+    const ms = []; for (const p of v.projectiles.values()) for (const m of p.node.getChildMeshes(false)) if (m.metadata?.smallCaster) ms.push(m);
+    const draws = () => { let n = 0; const at = v.atmosphere; return at.casterCount ?? n; };
+    const shot = (on) => { for (const m of ms) m.metadata.smallCaster = on; v.render(); g.drawImage(cv, 0, 0); return { px: g.getImageData(0, 0, W, H).data, casters: draws(), url: null, keep: () => c2.toDataURL('image/png') }; };
+    const diff = (a, b, lim = 0) => { let n = 0, most = 0, at = null; for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); if (d > lim) n++; if (d > most) { most = d; at = [(i / 4) % W, (i / 4 / W) | 0]; } } return [n, most, at]; };
+    try { let was = shot(false), rest = 0; for (; rest < 12; rest++) { const n = shot(false), d = diff(was.px, n.px)[0]; was = n; if (!d) break; } const all = shot(false), A = all.keep(), odd = shot(false), near = shot(true), B = near.keep(), near2 = shot(true), all2 = shot(false); const e = v.scene.activeCamera.globalPosition; return { shots: ms.length, dist: ms.map((m) => +m.getBoundingInfo().boundingSphere.centerWorld.subtract(e).length().toFixed(0)).sort((x, y) => x - y).slice(0, 8), rest, noise: diff(all.px, all2.px), change: diff(all.px, near.px), change2: diff(odd.px, near2.px), over8: diff(all.px, near.px, 8)[0], casters: [all.casters, near.casters], A, B }; } finally { for (const m of ms) m.metadata.smallCaster = true; performance.now = now; delete eng.getDeltaTime; }
+  });
+  const real = r.noise[0] === 0 && r.change[0] > 0; if (real && kept < 16) { kept++; writeFileSync(`${OUT}/${String(k).padStart(2, '0')}-all.png`, Buffer.from(r.A.split(',')[1], 'base64')); writeFileSync(`${OUT}/${String(k).padStart(2, '0')}-left.png`, Buffer.from(r.B.split(',')[1], 'base64')); } delete r.A; delete r.B; rows.push({ k, ...r }); console.log(k, JSON.stringify(r)); }
+writeFileSync(`${OUT}/rows.json`, JSON.stringify(rows)); console.log('errors', errs.length, errs[0] ?? ''); console.log('done'); await b.close();
