@@ -97,7 +97,7 @@
     {
       "id": "kit.supply.petrol_can",
       "displayName": "Petrol Can",
-      "category": "Survival",
+      "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a pressed steel can with a cross in either side, bars to carry it by and a capped spout. The size, the health and the bullet class (thin metal) of the old Gas Can (`prop.sv_gas_can`), which bursts without a blast."
@@ -163,7 +163,7 @@
     {
       "id": "kit.supply.wheelie_bin",
       "displayName": "Wheeled Bin",
-      "category": "Survival",
+      "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a bin narrower at its foot, a lid with a lip in front, two wheels and a bar behind. The size, the front and the bullet class (metal) of the old Metal Trash Can (`prop.sv_trashcan_metal`), which was a wheeled bin too."
@@ -331,7 +331,7 @@
     {
       "id": "kit.supply.gas_bottle",
       "displayName": "Gas Bottle",
-      "category": "Survival",
+      "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a steel bottle on a foot ring, a collar round its valve. The size, the health and the boxes of the old Propane Tank (`prop.sv_propane`), which bursts without a blast; thin metal to a shot (the old one counted as glass, by its name)."
@@ -417,7 +417,7 @@
     {
       "id": "kit.supply.rucksack",
       "displayName": "Rucksack",
-      "category": "Survival",
+      "category": "Household",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a stuffed bag with a buckled lid, pockets, a blanket rolled on top and straps behind. The size of the old Backpack (`prop.sv_backpack`)."
@@ -486,7 +486,7 @@
     {
       "id": "kit.supply.torch",
       "displayName": "Standing Torch",
-      "category": "Survival",
+      "category": "Medieval",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a hewn stake with rags bound round its head, burning steadily; the game's own torch flame burns round it. The size of the old Torch Stand (`prop.sv_torch_stand`)."
@@ -826,7 +826,7 @@
     {
       "id": "kit.supply.radio",
       "displayName": "Portable Radio",
-      "category": "Survival",
+      "category": "Household",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a small set with a cloth over its speaker, a dial with a red needle, two knobs, a grip and a wire up; nothing written on it. The size of the old Radio (`prop.sv_radio`)."
@@ -1212,7 +1212,7 @@
     {
       "id": "kit.supply.campfire",
       "displayName": "Burning Camp Fire",
-      "category": "Survival",
+      "category": "Medieval",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): split logs laid like a star on embers, flames over them that stand still; the game's own fire burns round them, no taller than a camp fire's. The size of the old Campfire (`prop.sv_campfire`)."
@@ -1388,7 +1388,7 @@
     {
       "id": "kit.supply.shovel",
       "displayName": "Shovel",
-      "category": "Survival",
+      "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a pressed blade with treads, an ash shaft and a D-grip, standing. The size of the old Shovel (`prop.sv_shovel`)."
@@ -1454,7 +1454,7 @@
     {
       "id": "kit.supply.cook_pot",
       "displayName": "Cooking Pot",
-      "category": "Survival",
+      "category": "Household",
       "assetVersion": 1,
       "notes": {
         "1": "First version (28 December 2026): a black iron pot with two ear handles. The size of the old Cooking Pot (`prop.sv_cook_pot`)."

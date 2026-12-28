@@ -208,22 +208,36 @@ export function wheelieBinMesh(seed, size, g, look, level) {
 
 // ---------------------------------------------------------------- fire
 
-/** A steady flame of its own: tongues round `o`, `high` metres, each a leaf of light on both faces, pale at its heart. It glows by the lamps' way and never moves. */
-function flame(m, o, high, wide, n, level, r, [outer, heart]) {
+/**
+ * A steady flame of its own: `n` tongues round `o`, the first `high` metres, the others shorter. Each leans one way and curls its thin tip back the other, thickest low
+ * down, a flat strip seen from both sides, paler at its heart. It glows by the lamps' way and never moves; the game's own flame, where it is drawn, hides it.
+ */
+export function flame(m, o, high, wide, n, level, r, [outer, heart]) {
   bare(m, () => {
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI + 0.35;
-    const side = [Math.cos(a), 0, Math.sin(a)];
-    const nn = [-side[2], 0, side[0]];
-    const [H, W, sway] = [high * (k ? r.range(0.7, 0.9) : 1), wide * r.range(0.85, 1), r.jitter(0.16) * wide];
-    const at = (x, y) => [o[0] + side[0] * (x * W + sway * y), o[1] + y * H, o[2] + side[2] * (x * W + sway * y)];
-    const edge = level === 0 ? [[0.32, 0], [0.5, 0.26], [0.34, 0.6], [0.06, 1], [-0.22, 0.66], [-0.5, 0.3], [-0.32, 0]] : [[0.4, 0], [0.46, 0.34], [0.03, 1], [-0.46, 0.34], [-0.4, 0]];
-    const core = level === 0 ? [[0.2, 0.02], [0.26, 0.2], [0.02, 0.58], [-0.24, 0.24], [-0.2, 0.02]] : null;
-    for (const f of [1, -1]) {
-      lit(m, edge.map(([x, y]) => at(x, y)), nn.map((v) => v * f), outer, 0.7);
-      if (core) lit(m, core.map(([x, y]) => at(x, y).map((v, i) => v + nn[i] * f * 0.004)), nn.map((v) => v * f), heart, 0.95);
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.05 + 0.35;
+      const side = [Math.cos(a), 0, Math.sin(a)];
+      const nn = [-side[2], 0, side[0]];
+      const H = high * (k ? r.range(0.66, 0.78) - 0.16 * (k - 1) : 1);
+      const W = wide * (k ? r.range(0.6, 0.72) : 0.8);
+      const lean = (k % 2 ? -1 : 1) * r.range(0.9, 1.1);
+      // Its middle line and its half width from foot to tip, in shares of H and of W.
+      const line = level === 0 ? [[0, 0, 0.3], [-0.1, 0.13, 0.5], [-0.13, 0.32, 0.43], [0.08, 0.55, 0.24], [0.27, 0.77, 0.1], [0.12, 1, 0]] : level === 1 ? [[0, 0, 0.32], [-0.12, 0.22, 0.5], [0.08, 0.56, 0.24], [0.14, 1, 0]] : [[0, 0, 0.36], [-0.08, 0.3, 0.46], [0.14, 1, 0]];
+      const out = k ? 0.2 * wide : 0;
+      const at = (x, y, off = 0) => [o[0] + side[0] * x + nn[0] * off + Math.cos(a + 1.1) * out * (1 - y), o[1] + y * H, o[2] + side[2] * x + nn[2] * off + Math.sin(a + 1.1) * out * (1 - y)];
+      const strip = (rows, share, tone, off) => {
+        for (let i = 0; i + 1 < rows.length; i++) {
+          const [[x0, y0, w0], [x1, y1, w1]] = [rows[i], rows[i + 1]];
+          const L = (x, w, q) => (x * lean + w * q) * W;
+          for (const f of [1, -1]) {
+            const p = [at(L(x0, w0, -1), y0, off * f), at(L(x0, w0, 1), y0, off * f), ...(w1 > 1e-6 ? [at(L(x1, w1, 1), y1, off * f), at(L(x1, w1, -1), y1, off * f)] : [at(L(x1, 0, 1), y1, off * f)])];
+            lit(m, p, nn.map((v) => v * f), tone, share);
+          }
+        }
+      };
+      strip(line, 0.5, scale3(outer, k % 2 ? 0.82 : 1), 0);
+      if (level === 0) strip(line.slice(0, 4).map(([x, y, w], i) => [x * 0.9, 0.02 + y * 0.8, i === 3 ? 0 : w * 0.48]), 0.75, heart, 0.004);
     }
-  }
   });
 }
 
@@ -246,7 +260,7 @@ export function torchMesh(seed, size, g, look, level) {
   const cloth = (p) => mix3(scale3(rag, 0.9 + 0.25 * n1(p[0] * 40, p[1] * 60, p[2] * 40)), coal, clamp01((p[1] - (top - 0.12)) / 0.16));
   spun(m, [0, top - 0.2, 0], [0, 1, 0], level === 0 ? [[0.03, 0], [0.056, 0.022], [0.062, 0.06], [0.056, 0.075], [0.068, 0.11], [0.06, 0.13], [0.07, 0.17], [0.05, 0.21], [0, 0.22]] : level === 1 ? [[0.032, 0], [0.064, 0.05], [0.068, 0.17], [0, 0.22]] : [[0.05, 0], [0.066, 0.17], [0, 0.22]], seg, cloth);
   if (level === 0) for (const y of [0.066, 0.12]) spun(m, [0, top - 0.2 + y, 0], [0, 1, 0], [[0.06, 0], [0.0665, 0.004], [0.06, 0.008]], 9, () => hex(look.wire));
-  flame(m, [0, top - 0.03, 0], h - top + 0.03, 0.17, [3, 2, 2][level], level, r, [hex(look.flame), hex(look.heart)]);
+  flame(m, [0, top - 0.03, 0], h - top + 0.03, 0.2, [3, 3, 2][level], level, r, [hex(look.flame), hex(look.heart)]);
   return done(m, size, level, g);
 }
 
@@ -270,8 +284,8 @@ export function litCampfireMesh(seed, size, g, look, level) {
     pole(m, [cx * k, r0 + 0.002, cz * k], [cx * 0.05, r0 + 0.075 + (i % 2) * 0.03, cz * 0.05], r0, r0 * 0.82, [7, 5, 4][level], c, r, { steps: level === 0 ? 3 : 1, bend: 0.02, cut: (p) => mix3(split, coal, clamp01(1.1 - Math.hypot(p[0], p[2]) / k)), ends: level < 2 });
   }
   if (level < 2) bare(m, () => { for (let i = 0; i < (level === 0 ? 9 : 4); i++) { const a = r.range(0, TAU); const q = r.range(0.06, 0.2); const s = r.range(0.018, 0.03); const o = [Math.cos(a) * q, 0.04, Math.sin(a) * q]; lit(m, [[o[0] - s, o[1], o[2] - s * 0.6], [o[0] + s * 0.7, o[1], o[2] - s], [o[0] + s, o[1], o[2] + s * 0.7], [o[0] - s * 0.5, o[1], o[2] + s]], [0, 1, 0], hex(look.ember), 0.8); } });
-  flame(m, [0, 0.05, 0], h - 0.05, 0.4, [4, 3, 2][level], level, r, [hex(look.flame), hex(look.heart)]);
-  if (level === 0) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.9; flame(m, [Math.cos(a) * 0.13, 0.05, Math.sin(a) * 0.13], h * r.range(0.4, 0.55), 0.18, 2, 1, r, [hex(look.flame), hex(look.heart)]); }
+  flame(m, [0, 0.05, 0], h - 0.05, 0.42, [3, 3, 2][level], level, r, [hex(look.flame), hex(look.heart)]);
+  if (level === 0) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.9; flame(m, [Math.cos(a) * 0.13, 0.05, Math.sin(a) * 0.13], h * r.range(0.36, 0.5), 0.2, 1, 1, r, [hex(look.flame), hex(look.heart)]); }
   return done(m, size, level, g);
 }
 
@@ -439,7 +453,7 @@ export function shovelMesh(seed, size, g, look, level) {
   tube(m, [[0, yb - 0.13, 0.004], [0, yb, 0.002], [0, yb + 0.12, 0]], level === 2 ? [0.015, 0.02, 0.019] : [0.004, 0.02, 0.0195], [8, 5, 3][level], () => blade_);
   const top = h - 0.13;
   const n1 = noise3(seed + 1);
-  tube(m, level === 0 ? [[0, yb + 0.1, 0], [0, 0.7, -0.004], [0, top, 0]] : [[0, yb + 0.1, 0], [0, top, 0]], 0.0165, [8, 5, 3][level], (p) => scale3(shaft, 0.92 + 0.2 * n1(p[0] * 40, p[1] * 3, p[2] * 40)));
+  tube(m, level === 0 ? [[0, yb + 0.1, 0], [0, 0.7, -0.004], [0, top, 0]] : [[0, yb + 0.1185, 0], [0, top, 0]], 0.0165, [8, 5, 3][level], (p) => scale3(shaft, 0.92 + 0.2 * n1(p[0] * 40, p[1] * 3, p[2] * 40)));
   // The grip: a fork and a bar.
   const bar = h - 0.014;
   if (level < 2) for (const s of [-1, 1]) tube(m, level === 0 ? [[0, top - 0.02, 0], [s * 0.03, top + 0.03, 0], [s * (X - 0.017), top + 0.075, 0], [s * (X - 0.014), bar, 0]] : [[0, top - 0.02, 0], [s * (X - 0.015), top + 0.06, 0], [s * (X - 0.014), bar, 0]], [0.016, 0.0125, 0.0115, 0.0115], [7, 4, 3][level], () => grip);
