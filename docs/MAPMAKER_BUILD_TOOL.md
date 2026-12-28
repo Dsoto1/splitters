@@ -577,6 +577,10 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
 - `propgroup` (docs/MAPMAKER_BLOCKS.md 2): a prop group's card clicked at `at` ([x, z]), looking straight down. `piece` names
   the group. By a wall its back goes to it, in a corner its side to the other wall; `turns` is R, a quarter each; `"free":
   true` is Ctrl: no wall, no grid. It says how many things went in, where, and at which wall.
+- `dressroom` (docs/MAPMAKER_BLOCKS.md 3.3): Dress a room…. The room at `at` ([x, z]), or a rectangle drawn on the floor in `rect`
+  ([west, south, east, north]), on `level`; furnished `as` one of the room types (`office`, `bedroom`, …), with `density` (`sparse`,
+  `normal`, `full`) and `roll` (Re-roll counts up from 0). `"clear": true` takes away what it put there. A rectangle that is no room
+  is refused with the card's reason.
 - `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
   on anything in a group.
 

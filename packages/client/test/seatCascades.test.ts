@@ -106,6 +106,31 @@ describe('split screen at High: each seat its own cascades', () => {
     expect([...seatList]).toEqual([...mainList]);
   });
 
+  it('what is switched off is not asked about at all, still or moving, and is back in the picture it is switched on', () => {
+    const { scene, sun } = high();
+    const main = (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!;
+    const [wall, runner, source] = ['wall', 'runner', 'source'].map((n, i) => {
+      const b = CreateBox(n, { size: 2 }, scene);
+      b.position.set(5 + 3 * i, 1, 0);
+      return b;
+    });
+    wall!.computeWorldMatrix(true);
+    wall!.freezeWorldMatrix();
+    source!.createInstance('copy').position.set(9, 1, 0);
+    const names = () => (scene.render(), [...(main.getCustomRenderList!(0, main.renderList!, main.renderList!.length) ?? [])].map((m) => m.name).filter((n) => ['wall', 'runner', 'source', 'copy'].includes(n)).sort());
+    expect(names()).toEqual(['copy', 'runner', 'source', 'wall']);
+    // An instances' source stays (Babylon notes the picture on it), its copies draw.
+    for (const m of [wall, runner, source]) m!.setEnabled(false);
+    let asked = 0;
+    const bounds = runner!.getBoundingInfo.bind(runner!);
+    runner!.getBoundingInfo = () => (asked++, bounds());
+    expect(names()).toEqual(['copy', 'source']);
+    expect(asked).toBe(0);
+    for (const m of [wall, runner]) m!.setEnabled(true);
+    expect(names()).toEqual(['copy', 'runner', 'source', 'wall']);
+    expect(asked).toBeGreaterThan(0);
+  });
+
   it("what casts for one view's map alone (a map's forest border) is in that map only, before, while and after a second player is there", () => {
     const { scene, first, second, sun, atmosphere } = high();
     const main = (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!;

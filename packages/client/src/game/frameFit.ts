@@ -31,15 +31,33 @@ const smooth = (a: number, b: number, x: number) => {
 };
 const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-/**
- * The frame's tone map (Babylon's imageProcessingFunctions: exposure, ACES, power 2.2, contrast, colour curves) turned
- * round: the colour to write so that the frame shows `c`.
- */
-export function beforeFrame(f: FrameLook, c: Rgb): Rgb {
-  const y = luma(...c);
+/** What `before` and `written` work out: red, green, blue. (Their own, used again: a new look asks for 728 colours, up to four tries each, in play.) */
+const put = new Float64Array(3);
+const out3 = new Float64Array(3);
+const g = new Float64Array(4);
+
+/** Contrast's part of the way back for one channel: `want` before it, then the display's 2.2. */
+function uncontrast(want: number, con: number): number {
+  // Contrast x + con (3x² - 2x³ - x): two Newton steps back.
+  let x = want;
+  for (let i = 0; i < 2; i++) x -= (x + con * (3 * x * x - 2 * x * x * x - x) - want) / (1 + con * (6 * x - 6 * x * x - 1));
+  return clamp(x) ** 2.2;
+}
+
+/** ACES' curve turned round for one channel. */
+function uncurve(v: number): number {
+  const s = clamp(v, 0, 0.99);
+  const a = 0.983729 * s - 1;
+  const b = 0.432951 * s - 0.0245786;
+  return (-b - Math.sqrt(Math.max(b * b - 4 * a * (0.238081 * s + 0.000090537), 0))) / (2 * a);
+}
+
+/** beforeFrame's work, into `put`. */
+function before(f: FrameLook, r: number, gr: number, b: number): void {
+  const y = luma(r, gr, b);
   // The curves go by the light before them (l): twice round is close enough.
   let l = y;
-  const g = [f[2]!, f[3]!, f[4]!, f[5]!];
+  for (let k = 0; k < 4; k++) g[k] = f[2 + k]!;
   for (let i = 0; i < 2; i++) {
     const hi = clamp(l * 3 - 1.5);
     const lo = clamp(l * -3 + 1.5);
@@ -47,21 +65,26 @@ export function beforeFrame(f: FrameLook, c: Rgb): Rgb {
     l = y / Math.max(1 + (luma(g[0]!, g[1]!, g[2]!) - 1) * g[3]!, 0.2);
   }
   const con = f[1]! - 1;
-  const p = c.map((v, k) => {
-    const want = clamp((l + (v - l) / Math.max(g[3]!, 0.2)) / Math.max(g[k]!, 0.2));
-    // Contrast x + con (3x² - 2x³ - x): two Newton steps back.
-    let x = want;
-    for (let i = 0; i < 2; i++) x -= (x + con * (3 * x * x - 2 * x * x * x - x) - want) / (1 + con * (6 * x - 6 * x * x - 1));
-    return clamp(x) ** 2.2;
-  }) as Rgb;
+  const sat = Math.max(g[3]!, 0.2);
+  const p0 = uncontrast(clamp((l + (r - l) / sat) / Math.max(g[0]!, 0.2)), con);
+  const p1 = uncontrast(clamp((l + (gr - l) / sat) / Math.max(g[1]!, 0.2)), con);
+  const p2 = uncontrast(clamp((l + (b - l) / sat) / Math.max(g[2]!, 0.2)), con);
   // (Both matrices are ACESFitted's, inverted.)
-  const q = [0.643038 * p[0] + 0.311187 * p[1] + 0.045775 * p[2], 0.059269 * p[0] + 0.931436 * p[1] + 0.009295 * p[2], 0.005962 * p[0] + 0.063929 * p[1] + 0.930118 * p[2]].map((v) => {
-    const s = clamp(v, 0, 0.99);
-    const a = 0.983729 * s - 1;
-    const b = 0.432951 * s - 0.0245786;
-    return (-b - Math.sqrt(Math.max(b * b - 4 * a * (0.238081 * s + 0.000090537), 0))) / (2 * a);
-  }) as Rgb;
-  return [1.764741 * q[0] - 0.675778 * q[1] - 0.088963 * q[2], -0.147028 * q[0] + 1.160252 * q[1] - 0.013224 * q[2], -0.036337 * q[0] - 0.162436 * q[1] + 1.198773 * q[2]].map((v) => Math.max(0, v) / f[0]!) as Rgb;
+  const q0 = uncurve(0.643038 * p0 + 0.311187 * p1 + 0.045775 * p2);
+  const q1 = uncurve(0.059269 * p0 + 0.931436 * p1 + 0.009295 * p2);
+  const q2 = uncurve(0.005962 * p0 + 0.063929 * p1 + 0.930118 * p2);
+  put[0] = Math.max(0, 1.764741 * q0 - 0.675778 * q1 - 0.088963 * q2) / f[0]!;
+  put[1] = Math.max(0, -0.147028 * q0 + 1.160252 * q1 - 0.013224 * q2) / f[0]!;
+  put[2] = Math.max(0, -0.036337 * q0 - 0.162436 * q1 + 1.198773 * q2) / f[0]!;
+}
+
+/**
+ * The frame's tone map (Babylon's imageProcessingFunctions: exposure, ACES, power 2.2, contrast, colour curves) turned
+ * round: the colour to write so that the frame shows `c`.
+ */
+export function beforeFrame(f: FrameLook, c: Rgb): Rgb {
+  before(f, c[0], c[1], c[2]);
+  return [put[0]!, put[1]!, put[2]!];
 }
 
 /**
@@ -71,24 +94,37 @@ export function beforeFrame(f: FrameLook, c: Rgb): Rgb {
  * brighter. White has no hue to keep: it stays as bright as it was, and what is nearly white goes most of the way there.
  */
 export function writtenFor(f: FrameLook, c: Rgb): Rgb {
-  const was = Math.max(...c);
-  if (was <= 0) return [0, 0, 0];
-  const pale = Math.min(...c) / was;
+  written(f, c);
+  return [out3[0]!, out3[1]!, out3[2]!];
+}
+
+/** writtenFor's work, into `out3`. */
+function written(f: FrameLook, c: Rgb): void {
+  const [c0, c1, c2] = [c[0], c[1], c[2]];
+  const was = Math.max(c0, c1, c2);
+  if (was <= 0) {
+    out3.fill(0);
+    return;
+  }
+  const pale = Math.min(c0, c1, c2) / was;
   const bright = smooth(0.5, 0.9, was);
   const paler = 0.5 * smooth(0.4, 0.6, pale) * bright;
-  const aim = c.map((v) => v + (was - v) * paler) as Rgb;
+  const a0 = c0 + (was - c0) * paler;
+  const a1 = c1 + (was - c1) * paler;
+  const a2 = c2 + (was - c2) * paler;
   let s = 1 - 0.07 * was * was;
-  let put: Rgb = [0, 0, 0];
   let top = 0;
   for (let i = 0; i < 4; i++) {
-    put = beforeFrame(f, [aim[0] * s, aim[1] * s, aim[2] * s]);
-    top = Math.max(...put);
+    before(f, a0 * s, a1 * s, a2 * s);
+    top = Math.max(put[0]!, put[1]!, put[2]!);
     if (top <= was) break;
     s *= (was / top) ** 0.18;
   }
   const cut = top > was ? was / top : 1;
   const white = smooth(0.8, 1, pale) * bright;
-  return put.map((v, k) => v * cut + (c[k]! - v * cut) * white) as Rgb;
+  out3[0] = put[0]! * cut + (c0 - put[0]! * cut) * white;
+  out3[1] = put[1]! * cut + (c1 - put[1]! * cut) * white;
+  out3[2] = put[2]! * cut + (c2 - put[2]! * cut) * white;
 }
 
 /** The sum's terms for a colour: its channels, brightest and darkest one, plain, times the brightest, times its square; and the squares. */
@@ -133,12 +169,25 @@ function fit(): { colours: Rgb[]; solve: Float64Array[] } {
   return (fitting = { colours, solve });
 }
 
+/** wayBack's own, used again: the square roots it is fitted to. */
+let want: Float64Array | null = null;
+
 /** The sum's numbers for a look, three (red, green, blue) a term. Fitted to square roots: even steps to the eye. */
 export function wayBack(look: FrameLook): number[] {
   const { colours, solve } = fit();
-  const want = colours.map((c) => writtenFor(look, c).map(Math.sqrt));
+  want ??= new Float64Array(colours.length * 3);
+  for (let j = 0; j < colours.length; j++) {
+    written(look, colours[j]!);
+    for (let k = 0; k < 3; k++) want[j * 3 + k] = Math.sqrt(out3[k]!);
+  }
   const out: number[] = [];
-  for (const row of solve) for (let k = 0; k < 3; k++) out.push(want.reduce((a, w, j) => a + w[k]! * row[j]!, 0));
+  for (const row of solve) {
+    for (let k = 0; k < 3; k++) {
+      let sum = 0;
+      for (let j = 0; j < colours.length; j++) sum += want[j * 3 + k]! * row[j]!;
+      out.push(sum);
+    }
+  }
   return out;
 }
 

@@ -48,6 +48,8 @@ import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
+import { anyRoomAt, clearDressingCommand, dressBuiltRoomCommand, drawnRoom } from './dressRooms.ts';
+import { DRESS_DENSITIES, ROOM_TYPES, type DressDensity, type RoomType } from '../map/dressing.ts';
 import { groupCommand, groupName, ungroupCommand, withGroupsTidied } from './groups.ts';
 import { isPropGroup, placePropGroupCommand, propGroupFrame } from './propGroups.ts';
 import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
@@ -1313,6 +1315,28 @@ export class MapActions {
         const at = need(s.at, 'at') as readonly [number, number];
         if (!Array.isArray(at) || at.length !== 2 || !at.every((v) => typeof v === 'number' && Number.isFinite(v))) throw new Error('`at` takes two numbers: x, z');
         return this.placePropGroup(need(s.piece, 'piece') as string, at[0], at[1], { turns: Number(s.turns ?? 0), free: s.free === true });
+      }
+      case 'dressroom': {
+        // Dress room (docs/MAPMAKER_BLOCKS.md section 5, landing 7): the room at a place (`at`), or a rectangle drawn on the floor (`rect`).
+        const four = s.rect as readonly number[] | undefined;
+        const two = four ? undefined : (need(s.at, 'at') as readonly number[]);
+        if (![four, two].some((v) => Array.isArray(v) && v.length === (four ? 4 : 2) && v.every((n) => typeof n === 'number' && Number.isFinite(n)))) throw new Error(four ? '`rect` takes four numbers: west, south, east, north' : '`at` takes two numbers: x, z');
+        const y = Number(s.level ?? this.level) * this.doc.classicStructure.levelHeight;
+        const view = this.viewDoc();
+        const room = four ? drawnRoom(view, { x0: four[0]!, z0: four[1]!, x1: four[2]!, z1: four[3]! }, y) : anyRoomAt(this.doc, { x: two![0]!, y, z: two![1]! }, { view, library: this.placeLib, catalog: this.catalog });
+        if (!room) throw new Error("Can't dress it: there is no room there");
+        if ('error' in room) throw new Error(`Can't dress it: ${room.error}`);
+        if (s.clear === true) {
+          this.run('Clear room dressing', clearDressingCommand(this.doc, room));
+          return 'cleared';
+        }
+        const type = need(s.as, 'as') as RoomType;
+        if (!ROOM_TYPES.includes(type)) throw new Error(`no room type "${String(type)}" (${ROOM_TYPES.join(', ')})`);
+        if (s.density !== undefined && !DRESS_DENSITIES.includes(s.density as DressDensity)) throw new Error(`no density "${String(s.density)}" (${DRESS_DENSITIES.join(', ')})`);
+        const r = dressBuiltRoomCommand(this.doc, room, type, { roll: Number(s.roll ?? 0), library: this.placeLib, catalog: this.catalog, ...(s.density ? { density: s.density as DressDensity } : {}) });
+        if ('error' in r) throw new Error(`Can't dress it: ${r.error}`);
+        this.run('Dress room', r.command);
+        return `${type}: ${r.count} props`;
       }
       case 'group': {
         const r = groupCommand(this.doc, this.selOf(targets(), 'group'), s.name as string | undefined);
