@@ -1,0 +1,10 @@
+import json,sys,collections
+sys.setrecursionlimit(9000); d=json.load(open(sys.argv[1])); secs=d['secs']; want=sys.argv[2]; out=collections.Counter()
+G={'AbstractEngine._boundRenderFunction','_renderLoop','_processFrame','_renderFrame','frame','drawFrame','(anon)'}
+def w(n,p):
+    q=p+[n['callFrame']['functionName'] or '(anon)']
+    if n['selfSize'] and want in q:
+        k=[x for x in q[1:] if x not in G]; out['>'.join(k[:12])]+=n['selfSize']
+    for c in n['children']: w(c,q)
+w(d['old']['head'],[]); print(want,'%.2f MB/s'%(sum(out.values())/1048576/secs))
+for k,v in out.most_common(int(sys.argv[3])): print('  %.3f'%(v/1048576/secs),k)
