@@ -119,7 +119,8 @@ export function roadLightMesh(seed, size, g, look, level) {
   if (poles.length === 1) tube(m, [...shaft, ...poles[0]], [level === 2 ? 0.1 : 0.088, 0.06, ...radii], sides, c.paint(1));
   else {
     tube(m, shaft, [level === 2 ? 0.1 : 0.088, 0.064], sides, c.paint(1), { caps: true });
-    for (const p of poles) tube(m, [[0, y - bend - 0.12, z0], ...p], [0.05, ...radii], sides, c.paint(1));
+    // (Both arms begin inside the pole: 4 mm apart, not in one plane.)
+    for (const [k, p] of poles.entries()) tube(m, [[0, y - bend - 0.12, z0], ...p].map(([x, py, z]) => [x + (k ? 0.002 : -0.002), py, z]), [0.05, ...radii], sides, c.paint(1));
     if (level < 2) turned(m, 'y', [0, 0, z0], [[0.075, y - bend - 0.2], [0.082, y - bend - 0.19], [0.082, y - bend + 0.02], [0, y - bend + 0.06]], near ? 8 : 5, c.paint(0.95));
   }
   for (const s of g.arms) lampHead(m, [0, y], s * (reach - long), s * reach, wide, tall, c, look, level);
@@ -290,7 +291,6 @@ export function signGantryMesh(seed, size, g, look, level) {
       box(m, [x - 0.04, y0 + 0.02, pz + 0.04], [x + 0.04, y1 - 0.1, zb], c.steel(0.8), ['pz']);
       if (near) bar(m, [x, y0 + 0.06, zb], [x, y0 - 0.02, d / 2 - 0.12], 0.045, c.steel(0.9));
     }
-    if (level === 2) continue;
     const [l0, l1, yl] = [x0 + 0.3, x1 - 0.3, y0 - 0.06];
     box(m, [l0, yl, d / 2 - 0.2], [l1, yl + 0.1, d / 2], c.iron(1.1), ['nz']);
     lit(m, [[l0, yl, d / 2 - 0.2], [l1, yl, d / 2 - 0.2], [l1, yl + 0.1, d / 2 - 0.2], [l0, yl + 0.1, d / 2 - 0.2]], [0, 0, -1], hex(look.glass), 0.9);

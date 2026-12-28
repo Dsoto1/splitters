@@ -89,7 +89,7 @@ export function floodMastMesh(seed, size, g, look, level) {
   mast(m, 0, g.r, g.bar, w / 2, c, look, seed, level);
   const end = d / 2 - 0.05;
   box(m, [-0.03, g.bar - 0.03, -end], [0.03, g.bar + 0.03, end], c.steel(1));
-  if (level < 2) for (const s of [-1, 1]) bar(m, [0, g.bar - 0.5, 0], [0, g.bar - 0.03, s * 0.5], 0.035, c.steel(0.9));
+  if (level < 2) for (const s of [-1, 1]) bar(m, [s * 0.003, g.bar - 0.5, 0], [s * 0.003, g.bar - 0.03, s * 0.5], 0.035, c.steel(0.9)); // (They meet at the pole: 6 mm apart, not in one plane.)
   const X = w / 2;
   const [glass, y] = [hex(look.glass), h];
   for (const q of [-1, 1]) {
