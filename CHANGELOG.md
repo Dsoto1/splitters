@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: Dress room has fifteen kinds of rooms with more in them: a coat stand by the door, a small fireplace, a large palm, a long table in one piece, a round rug in the reading corner, candles on the altar and in the crypt, speakers and a crate of bottles in the bar, an open carton among the stores, a first aid case on the armoury's wall.
 - MapMaker: Dress a room furnishes any room now, not tile rooms alone. Click a building's room, or drag a rectangle on any floor (half a hall, a room of a kit piece), then pick one of the 25 kinds of room. Drawn over a wall or a stairwell it says why not.
 - MapMaker: our nightstand, dresser, chest of drawers, coffin, chest, cask and palisade splinter and knock like wood when shot; they rang like stone or sheet metal.
 - MapMaker has street and yard pieces of our own again: street lights with one arm or two, traffic lights, a street name sign, an overhead sign, a power line, a floodlight mast and a yard lamp whose glass shines at night, square guard frames, a pallet, a fuel and a storage tank, a steel water tower, a supply and a flatbed truck, each in three looks; and an elevated train line: cab, car and tail astride a concrete beam, its pylon and a pier, with windows that shine at night.

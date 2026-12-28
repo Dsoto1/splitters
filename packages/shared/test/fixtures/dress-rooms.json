@@ -16,12 +16,17 @@
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,-2.25],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "dining": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_round_table\",\"position\":[0,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.88,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.88,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[3.16,0,-0.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.wall.fireplace\",\"position\":[1.35,0,3.06],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.dc_vase\",\"position\":[-3.02,0,-3.02],\"yaw\":0.6231,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_table\",\"position\":[0,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.41,0,0.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.41,0,-0.66],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.41,0,0.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.41,0,-0.66],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[1.13,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-1.13,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[-2.68,0,-3.16],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,-3.07],\"yaw\":-0.76,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.08,0,3.07],\"yaw\":-2.5047,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,2.55],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "living": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[-0.66,0,1.14],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
@@ -29,10 +34,11 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_sofa\",\"position\":[-0.66,0,2.48],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_armchair\",\"position\":[0.97,0,1.14],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_armchair\",\"position\":[-2.29,0,1.14],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase\",\"position\":[-1.32,0,3.22],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[2.94,0,-2.94],\"yaw\":-0.9831,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.08],\"yaw\":0.9328,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,0.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.fireplace\",\"position\":[-3.14,0,1.24],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[1,0,3.18],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.2681,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.08,0,-3.07],\"yaw\":-0.6024,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-0.25,1.6,3.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bedroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bed_single\",\"position\":[-2.2,0,2.35],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -42,7 +48,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-0.69,0,2.34],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[-1.07,0.8,3.05],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[0,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.08,0,3.07],\"yaw\":-2.4946,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.08,0,3.07],\"yaw\":-2.4946,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-2.13,0,-3.14],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bathroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bath\",\"position\":[2.46,0,3.07],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -61,7 +68,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[3.05,0,0.11],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[2.22,0,0.11],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,-3.07],\"yaw\":-0.8657,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.08,0,3.07],\"yaw\":2.4936,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.08,0,3.07],\"yaw\":2.4936,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-2.13,0,-3.14],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "classroom": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[-0.09,0,3.05],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -78,19 +86,24 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.45,0,0.3],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[3.18,0,2.6],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bin.waste\",\"position\":[-3.23,0,-3.23],\"yaw\":0.8255,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[2.9,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[2.9,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[2.42,0,-3.14],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "library": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[3.21,0,2.76],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[1.36,0,3.21],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.wide\",\"position\":[-3.14,0,-1.64],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[1.53,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[2.05,0,0.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[2.05,0,-0.8],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.02,0,0.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.02,0,-0.8],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[1.53,0.8,0],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.7344,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.table_long\",\"position\":[-1.86,0,1.34],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-0.62,0,0.3],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-0.62,0,2.38],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-1.44,0,0.3],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-1.45,0,2.38],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-2.27,0,0.3],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-2.27,0,2.38],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-3.09,0,0.3],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-3.09,0,2.38],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[-1.86,0.85,1.34],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[2.93,0,-2.93],\"yaw\":-0.8171,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "storage": [
    "{\"kind\":\"prop\",\"model\":\"kit.crate.wood_long\",\"position\":[0.05,0,2.91],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -100,7 +113,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.crate.wood\",\"position\":[2.91,1.1,-1.75],\"yaw\":-1.2708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[2.89,0,0.93],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[2.89,0,1.63],\"yaw\":-0.8708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel_open\",\"position\":[2.29,0,1.28],\"yaw\":-0.1708,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel_open\",\"position\":[2.29,0,1.28],\"yaw\":-0.1708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.carton_open\",\"position\":[-2.72,0,-3.27],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "warehouse": [
    "{\"kind\":\"prop\",\"model\":\"kit.crate.bin\",\"position\":[-2.44,0,-0.41],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -138,7 +152,8 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.88,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.88,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.street_barrel\",\"position\":[-3.13,0,-2.92],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[2.99,0,2.99],\"yaw\":-2.4703,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[2.99,0,2.99],\"yaw\":-2.4703,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.bottle_crate\",\"position\":[1.16,0,2.96],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "shop": [
    "{\"kind\":\"prop\",\"model\":\"kit.shop.bottle_return\",\"position\":[-3.02,0,2.96],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -156,6 +171,8 @@
   ],
   "chapel": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.altar\",\"position\":[-0.15,0,2.84],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.candles\",\"position\":[0.6,1,2.62],\"yaw\":2.3916,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.candles\",\"position\":[-0.9,1,2.62],\"yaw\":-2.3916,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.pew\",\"position\":[-0.1,0,1.35],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.ge_candelabra\",\"position\":[2.98,0,2.94],\"yaw\":-2.215,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.ge_candelabra\",\"position\":[-2.95,0,2.96],\"yaw\":2.3936,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -171,7 +188,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.crate.wood_long\",\"position\":[2.36,0,2.5],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.crate.wood_long\",\"position\":[-2.36,0,-0.9],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.fuel_drum\",\"position\":[3.01,0,-3.01],\"yaw\":-0.7106,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.fuel_drum\",\"position\":[-3.01,0,3.01],\"yaw\":2.3608,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.fuel_drum\",\"position\":[-3.01,0,3.01],\"yaw\":2.3608,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.first_aid\",\"position\":[2.57,1.4,3.39],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "server": [
    "{\"kind\":\"prop\",\"model\":\"kit.console.panel\",\"position\":[1.52,0,2.93],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -184,9 +202,11 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[-1.49,0,3.13],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[-1.1,0.8,2.3],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.sofa.two_seat\",\"position\":[-3.08,0,1.26],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[-2.83,0,-2.83],\"yaw\":0.9848,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[2.82,0,2.82],\"yaw\":-2.1978,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[2.82,0,-2.82],\"yaw\":-0.9003,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.palm\",\"position\":[2.08,0,2.09],\"yaw\":-2.1615,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[2.82,0,-2.82],\"yaw\":-0.9527,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[-2.81,0,-2.81],\"yaw\":0.8415,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.2893,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[3.14,0,-1.53],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conference": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[0,0,0],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -199,7 +219,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.cabinet.media\",\"position\":[0.04,0,3.22],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_tv\",\"position\":[0.04,0.6,3.22],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.2759,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.2647,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.2647,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[1.28,0,3.33],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "parlour": [
    "{\"kind\":\"prop\",\"model\":\"prop.dc_rug\",\"position\":[0,0,1.41],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
@@ -215,16 +236,19 @@
    "{\"kind\":\"prop\",\"model\":\"prop.jt_sarcophagus\",\"position\":[0,0,1.22],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.sd_coffin\",\"position\":[-3.09,0,2.1],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.sd_coffin\",\"position\":[-1.3,0,3.09],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.sd_pot\",\"position\":[3.04,0,3.04],\"yaw\":-2.4255,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.sd_pot\",\"position\":[3.04,0,3.04],\"yaw\":-2.4255,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.candles\",\"position\":[-2.26,0,-3.26],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.candles\",\"position\":[3.26,0,-2.46],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conservatory": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[1.93,0,0],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[1.93,0,0],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[1.93,0,0],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[0.83,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[3.02,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.19,0,-3.19],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[1.21,0,3.19],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.19,0,2.81],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.palm\",\"position\":[-2.07,0,2.08],\"yaw\":2.2081,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[-3.26,0,-2.43],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[-2.63,0,-3.26],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.jg_monstera\",\"position\":[1.11,0,2.51],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "shrine": [
    "{\"kind\":\"prop\",\"model\":\"prop.jg_altar_stone\",\"position\":[-0.15,0,2.56],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -246,11 +270,15 @@
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,2.7],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "dining": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_round_table\",\"position\":[0,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.88,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.88,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[-3.16,0,-2.68],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,2.7],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_table\",\"position\":[0,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.41,0,0.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.41,0,-0.66],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.41,0,0.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.41,0,-0.66],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[1.13,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-1.13,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[-3.16,0,-2.48],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,-2.45],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "living": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[-1.06,0,-2.06],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
@@ -258,8 +286,7 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_sofa\",\"position\":[-1.06,0,-0.72],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_armchair\",\"position\":[0.57,0,-2.06],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_armchair\",\"position\":[-2.69,0,-2.06],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[3.18,0,-2.4],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_wall_shelf\",\"position\":[-3.27,1.6,-2.46],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[3.18,0,-2.4],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "bedroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bed_single\",\"position\":[-2.35,0,-2],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -335,7 +362,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-1.01,0,0.44],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.01,0,-0.44],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-1.01,0,-0.44],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.street_barrel\",\"position\":[3.13,0,-2.32],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.street_barrel\",\"position\":[3.13,0,-2.32],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.bottle_crate\",\"position\":[-2.96,0,-2.24],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "shop": [
    "{\"kind\":\"prop\",\"model\":\"kit.shop.bottle_return\",\"position\":[3.02,0,-2.24],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -369,10 +397,11 @@
    "{\"kind\":\"prop\",\"model\":\"prop.mp_control_cabinet\",\"position\":[0.56,0,-1.03],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "lobby": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[0,0,-2.17],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[0,0,-2.17],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[-1.1,0,-2.17],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[1.1,0,-2.17],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[0,0,-1.37],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[0,0,-1.37],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[-1.1,0,-1.37],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[1.1,0,-1.37],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[3.14,0,-2.53],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conference": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[0,0,0],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -384,24 +413,23 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[1.41,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "parlour": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[0,0,-2.07],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[0,0,-2.07],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[1.1,0,-2.07],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[-1.1,0,-2.07],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_grandfather_clock\",\"position\":[3.23,0,-2.72],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_portrait\",\"position\":[-3.33,1.5,2.45],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[0,0,-1.32],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[0,0,-1.32],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[1.1,0,-1.32],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[-1.1,0,-1.32],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_grandfather_clock\",\"position\":[3.23,0,-2.32],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_portrait\",\"position\":[-3.33,1.5,2.05],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "crypt": [
-   "{\"kind\":\"prop\",\"model\":\"prop.jt_sarcophagus\",\"position\":[0,0,-1.22],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.jt_sarcophagus\",\"position\":[0,0,-1.22],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.candles\",\"position\":[-3.26,0,-3.06],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conservatory": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[0,0,-2.17],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[0,0,-2.17],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[-1.1,0,-2.17],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[1.1,0,-2.17],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.19,0,-1.79],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.19,0,-2.39],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.19,0,-3.19],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[0,0,-1.37],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[0,0,-1.37],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[-1.1,0,-1.37],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[1.1,0,-1.37],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[-3.01,0,-2],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "shrine": [
    "{\"kind\":\"prop\",\"model\":\"prop.jg_altar_stone\",\"position\":[0,0,-1.5],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}"
@@ -425,25 +453,30 @@
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,-2.25],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "dining": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_round_table\",\"position\":[0,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.88,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.88,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[3.16,0,-0.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.08,0,3.07],\"yaw\":2.5197,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.08,0,3.07],\"yaw\":-2.5203,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,0.75],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_table\",\"position\":[0,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.41,0,0.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.41,0,-0.66],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.41,0,0.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.41,0,-0.66],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[1.13,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-1.13,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[-3.16,0,2.67],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.08,0,3.07],\"yaw\":-2.4949,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "living": [
-   "{\"kind\":\"prop\",\"model\":\"kit.wall.fireplace\",\"position\":[3.06,0,1.15],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[-3.21,0,2.71],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,-3.05],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.fireplace\",\"position\":[3.14,0,0.44],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase\",\"position\":[3.22,0,-1.52],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.3621,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.3731,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_wall_shelf\",\"position\":[3.27,1.6,2.35],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bedroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bed_single\",\"position\":[2.35,0,0.45],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bedside\",\"position\":[3.2,0,1.25],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[-3.16,0,2.47],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[0,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.5,-0.25],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.5,-0.25],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[3.02,0,3.14],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bathroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bath\",\"position\":[3.07,0,0.26],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -459,7 +492,8 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_monitor\",\"position\":[-0.38,0.8,-0.38],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.wide\",\"position\":[3.14,0,1.36],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[-3.18,0,2.55],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,-1.05],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,-1.05],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,-2.13],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "classroom": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[3.05,0,0.11],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -481,7 +515,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-0.98,0,-0.9],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.05,0,-2.5],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.05,0,-0.9],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[-0.47,0.8,-1.7],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[-0.47,0.8,-1.7],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.08],\"yaw\":-2.2149,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "storage": [
    "{\"kind\":\"prop\",\"model\":\"kit.crate.wood_long\",\"position\":[2.91,0,0.85],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -490,7 +525,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.box.carton\",\"position\":[-0.15,0,0],\"yaw\":0.7,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.crate.wood\",\"position\":[-0.48,0,0.55],\"yaw\":1.4,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.box.carton\",\"position\":[-3.18,0,3.18],\"yaw\":2.4478,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.box.carton\",\"position\":[3.18,0,3.18],\"yaw\":-2.2371,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.box.carton\",\"position\":[3.18,0,3.18],\"yaw\":-2.2371,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.carton_open\",\"position\":[3.27,0,-2.12],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "warehouse": [
    "{\"kind\":\"prop\",\"model\":\"kit.crate.bin\",\"position\":[2.44,0,0.59],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
@@ -514,7 +550,8 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_round_table\",\"position\":[0,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[0.88,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[-0.88,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[3.13,0,3.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[3.13,0,3.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[3.33,0,-2.12],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "shop": [
    "{\"kind\":\"prop\",\"model\":\"kit.shop.bottle_return\",\"position\":[-3.02,0,-2.24],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -538,7 +575,8 @@
   ],
   "armoury": [
    "{\"kind\":\"prop\",\"model\":\"prop.im_weapon_rack\",\"position\":[3.27,0,1.92],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.crate.framed\",\"position\":[2.91,0,0.3],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.crate.framed\",\"position\":[2.91,0,0.3],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.first_aid\",\"position\":[3.39,1.4,-2.83],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "server": [
    "{\"kind\":\"prop\",\"model\":\"kit.console.panel\",\"position\":[2.93,0,0.92],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
@@ -547,8 +585,7 @@
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[2.3,0,0.51],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[3.13,0,0.51],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[2.3,0.8,0.13],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.3891,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.3722,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,2.02],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conference": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[-0.17,0,-0.25],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -561,29 +598,23 @@
    "{\"kind\":\"prop\",\"model\":\"kit.cabinet.media\",\"position\":[3.22,0,1.64],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_tv\",\"position\":[3.22,0.6,1.64],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.3774,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.3556,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.3556,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[3.33,0,0.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "parlour": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[1.58,0,0.34],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[1.58,0,0.34],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[2.67,0,0.34],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[0.48,0,0.34],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_grandfather_clock\",\"position\":[3.23,0,2.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_portrait\",\"position\":[-3.33,1.5,2.45],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.fireplace\",\"position\":[3.14,0,0.24],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_writing_desk\",\"position\":[3.08,0,2.49],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_portrait\",\"position\":[-3.33,1.5,-2.3],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "crypt": [
    "{\"kind\":\"prop\",\"model\":\"prop.jt_sarcophagus\",\"position\":[-0.25,0,-1.68],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.sd_coffin\",\"position\":[3.09,0,2.1],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.sd_brazier\",\"position\":[-3.17,0,3.17],\"yaw\":2.4321,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.sd_brazier\",\"position\":[-3.17,0,3.17],\"yaw\":2.4321,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.tomb.candles\",\"position\":[3.18,0,0.04],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conservatory": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[1.58,0,0.34],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[1.58,0,0.34],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[0.48,0,0.34],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[2.67,0,0.34],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.19,0,2.36],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[3.01,0,1.2],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.19,0,3.19],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.19,0,3.16],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.19,0,0.61],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "shrine": [
    "{\"kind\":\"prop\",\"model\":\"prop.jg_carved_pillar\",\"position\":[2.87,0,0.58],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -619,29 +650,33 @@
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[13.95,1.6,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "dining": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_round_table\",\"position\":[8,0,3.7],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[8.88,0,3.7],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[7.12,0,3.7],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[14.01,0,7.79],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[14.81,0,7.28],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[13.21,0,7.28],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[14.81,0,8.31],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[13.21,0,8.31],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[14.01,0,9.85],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[14.81,0,9.34],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[13.21,0,9.34],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[14.81,0,10.37],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[13.21,0,10.37],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.lamp.chandelier_bowl\",\"position\":[14.01,2.3,8.82],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[-3.16,0,8.52],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.cabinet.kitchen\",\"position\":[8,0,18.98],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.wall.fireplace\",\"position\":[19.06,0,13.55],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.dc_vase\",\"position\":[-3.02,0,19.02],\"yaw\":2.2285,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,19.07],\"yaw\":-2.2583,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,-3.07],\"yaw\":-0.7862,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.7119,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[12.55,1.6,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[12.15,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_table\",\"position\":[2.34,0,8],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[2.76,0,8.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[2.76,0,7.34],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[1.93,0,8.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[1.93,0,7.34],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[3.48,0,8],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chair\",\"position\":[1.21,0,8],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[8.49,0,17.01],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[9.01,0,17.81],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[9.01,0,16.21],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[7.98,0,17.81],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[7.98,0,16.21],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[6.43,0,17.01],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[6.95,0,17.81],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[6.95,0,16.21],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[5.92,0,17.81],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[5.92,0,16.21],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.lamp.chandelier_bowl\",\"position\":[7.46,2.3,17.01],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.cabinet.media\",\"position\":[-3.22,0,7.92],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[7.72,0,-3.16],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.fireplace\",\"position\":[14.64,0,-3.14],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,-3.07],\"yaw\":-0.8837,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.08,0,19.07],\"yaw\":-2.5398,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.8546,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,19.07],\"yaw\":2.2735,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,-0.25],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[19.4,1.6,15.75],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "living": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[8,0,12.25],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
@@ -654,12 +689,11 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase\",\"position\":[18.08,0,19.22],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase\",\"position\":[10.08,0,-3.22],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_sofa_small\",\"position\":[4.37,0,-3.02],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.8477,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,19.07],\"yaw\":-2.3585,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,-2.93],\"yaw\":-0.8174,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.93,0,18.93],\"yaw\":2.3967,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,-0.05],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_wall_shelf\",\"position\":[-1.66,1.6,-3.27],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.palm\",\"position\":[18.07,0,-2.06],\"yaw\":-0.6961,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.93,0,-2.93],\"yaw\":0.8129,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.93,0,18.93],\"yaw\":2.3058,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_wall_shelf\",\"position\":[13.94,1.6,19.27],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_wall_shelf\",\"position\":[0.95,1.6,-3.27],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bedroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bed_single\",\"position\":[6.4,0,18.35],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -676,7 +710,8 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,19.07],\"yaw\":2.4003,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.7052,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[8.75,1.5,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.5,12.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.5,12.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,5.27],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bathroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bath\",\"position\":[19.07,0,9.86],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -722,7 +757,8 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,-3.07],\"yaw\":-0.6543,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,19.07],\"yaw\":2.4823,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[13.15,1.6,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,7.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,7.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[19.14,0,2.27],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "classroom": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[8.11,0,-3.05],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -771,7 +807,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.bin.waste\",\"position\":[-3.23,0,19.24],\"yaw\":2.1921,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[0.55,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[19.4,1.6,9.15],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,9.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,9.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[19.14,0,0.87],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "library": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[8.56,0,-3.21],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -784,31 +821,29 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[6.56,0,-3.21],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[7.56,0,19.21],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[-3.21,0,9.96],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[-0.71,0,8],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-1.22,0,7.2],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-1.22,0,8.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-0.19,0,7.2],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-0.19,0,8.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[-0.71,0.8,8],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[1.35,0,8],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.84,0,7.2],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.84,0,8.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.87,0,7.2],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.87,0,8.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[1.35,0.8,8],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[15.62,0,8],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[15.1,0,7.2],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[15.1,0,8.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[16.13,0,7.2],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[16.13,0,8.8],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[15.62,0.8,8],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[8,0,12.35],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[8,0,12.35],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[6.9,0,12.35],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[9.1,0,12.35],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[18.86,0,18.86],\"yaw\":-2.3692,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.93,0,-2.93],\"yaw\":0.866,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,-2.93],\"yaw\":-0.7608,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.table_long\",\"position\":[1.57,0,9.74],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.34,0,10.78],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.34,0,8.7],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.16,0,10.78],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.16,0,8.7],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.98,0,10.78],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[1.98,0,8.7],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[2.8,0,10.78],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[2.8,0,8.7],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[1.57,0.85,9.74],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[13.58,0,6.68],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[12.78,0,7.2],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[14.38,0,7.2],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[12.78,0,6.17],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[14.38,0,6.17],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_desk_lamp\",\"position\":[13.58,0.8,6.68],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[8,0,12.11],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[8,0,12.11],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[9.1,0,12.11],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[6.9,0,12.11],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.08,0,-3.07],\"yaw\":0.6155,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[18.88,0,-2.86],\"yaw\":-0.955,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,19.07],\"yaw\":-2.4487,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "storage": [
    "{\"kind\":\"prop\",\"model\":\"kit.crate.wood_long\",\"position\":[0.05,0,-2.91],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -838,7 +873,9 @@
    "{\"kind\":\"prop\",\"model\":\"kit.drum.steel_open\",\"position\":[13.45,0,6.34],\"yaw\":-1.7416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.crate.cargo\",\"position\":[-2.6,0,-2.6],\"yaw\":0.6934,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.box.carton\",\"position\":[19.18,0,-3.18],\"yaw\":-0.72,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.crate.wood\",\"position\":[19.03,0,19.03],\"yaw\":-2.2507,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.crate.wood\",\"position\":[19.03,0,19.03],\"yaw\":-2.2507,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.carton_open\",\"position\":[14.28,0,-3.27],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.carton_open\",\"position\":[-3.27,0,1.08],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "warehouse": [
    "{\"kind\":\"prop\",\"model\":\"kit.crate.bin\",\"position\":[10.79,0,-2.44],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -937,7 +974,11 @@
    "{\"kind\":\"prop\",\"model\":\"prop.street_barrel\",\"position\":[10.08,0,19.13],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,-3.07],\"yaw\":-0.7646,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,19.07],\"yaw\":-2.3508,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[-2.99,0,-2.99],\"yaw\":0.9458,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.drum.steel\",\"position\":[-2.99,0,-2.99],\"yaw\":0.9458,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.bottle_crate\",\"position\":[18.96,0,-2.04],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.bottle_crate\",\"position\":[-2.96,0,-0.24],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[16.68,0,19.33],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[19.33,0,17.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "shop": [
    "{\"kind\":\"prop\",\"model\":\"kit.shop.bottle_return\",\"position\":[17.36,0,-3.02],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -974,6 +1015,8 @@
   ],
   "chapel": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.altar\",\"position\":[7.85,0,-2.84],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.candles\",\"position\":[7.1,1,-2.62],\"yaw\":-0.75,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.candles\",\"position\":[8.6,1,-2.62],\"yaw\":0.75,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.bench\",\"position\":[8.39,0,-0.93],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.bench\",\"position\":[7.61,0,-0.93],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.bench\",\"position\":[10.76,0,-0.93],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -1021,7 +1064,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.table.workbench\",\"position\":[12.7,0,8],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.table.workbench\",\"position\":[13.9,0,8],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.street_barrel\",\"position\":[18.99,0,18.99],\"yaw\":-2.2376,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.street_barrel\",\"position\":[18.99,0,-2.99],\"yaw\":-0.6722,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.street_barrel\",\"position\":[18.99,0,-2.99],\"yaw\":-0.6722,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.first_aid\",\"position\":[-3.39,1.4,1.57],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "server": [
    "{\"kind\":\"prop\",\"model\":\"kit.console.panel\",\"position\":[12.52,0,18.93],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -1050,14 +1094,15 @@
    "{\"kind\":\"prop\",\"model\":\"kit.sofa.corner\",\"position\":[-2.7,0,6.66],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.sofa.corner\",\"position\":[2.26,0,18.7],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.sofa.corner\",\"position\":[5.46,0,18.7],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[8,0,3.65],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[8,0,3.65],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[9.1,0,3.65],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[6.9,0,3.65],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,18.93],\"yaw\":-2.4242,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.93,0,18.93],\"yaw\":2.3335,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,-2.93],\"yaw\":-0.8013,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.93,0,-2.93],\"yaw\":0.8397,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[8,0,12.11],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[8,0,12.11],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[9.1,0,12.11],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[6.9,0,12.11],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.palm\",\"position\":[18.06,0,18.06],\"yaw\":-2.3295,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.palm\",\"position\":[18.07,0,-2.07],\"yaw\":-0.8874,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.08],\"yaw\":0.9474,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,19.07],\"yaw\":2.4415,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[6.27,0,-3.14],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conference": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.dining\",\"position\":[14.55,0,9.7],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -1074,7 +1119,9 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,-2.93],\"yaw\":-0.7057,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,18.93],\"yaw\":-2.4189,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.94,0,18.94],\"yaw\":2.2343,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.71,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.71,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[9.08,0,-3.33],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[9.48,0,-3.33],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "parlour": [
    "{\"kind\":\"prop\",\"model\":\"prop.dc_rug\",\"position\":[0.73,0,7.62],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
@@ -1106,24 +1153,28 @@
    "{\"kind\":\"prop\",\"model\":\"prop.sd_brazier\",\"position\":[-3.17,0,19.17],\"yaw\":2.5342,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.sd_brazier\",\"position\":[-3.17,0,-3.17],\"yaw\":0.6748,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.sd_brazier\",\"position\":[19.17,0,19.17],\"yaw\":-2.2747,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.sd_brazier\",\"position\":[19.17,0,-3.17],\"yaw\":-0.6579,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.sd_brazier\",\"position\":[19.17,0,-3.17],\"yaw\":-0.6579,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.tomb.candles\",\"position\":[19.18,0,12.44],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.tomb.candles\",\"position\":[4.84,0,19.18],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.tomb.candles\",\"position\":[-0.96,0,19.18],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "conservatory": [
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[8,0,3.65],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[8,0,3.65],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[6.9,0,3.65],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[9.1,0,3.65],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[5.17,0,19.26],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[-3.26,0,12.17],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[-3.26,0,1.37],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[-3.26,0,3.97],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[1.37,0,19.26],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[19.26,0,7.17],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[-3.26,0,6.57],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.mv_planter\",\"position\":[-2.43,0,-3.26],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.jt_planter\",\"position\":[-2.11,0,18.11],\"yaw\":2.1894,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.jg_giant_fern\",\"position\":[17.3,0,17.31],\"yaw\":-2.4188,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.jg_giant_fern\",\"position\":[17.31,0,-1.3],\"yaw\":-0.8692,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[8,0,12.11],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.table.console\",\"position\":[8,0,12.11],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[6.9,0,12.11],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.sofa.armchair\",\"position\":[9.1,0,12.11],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.palm\",\"position\":[18.08,0,-2.08],\"yaw\":-0.9518,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.palm\",\"position\":[-2.09,0,18.08],\"yaw\":2.5556,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[-3.01,0,7.2],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[8.6,0,-3.01],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[19.01,0,2.6],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[19.01,0,3.6],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-0.19,0,-3.19],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[2.2,0,19.01],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[19.01,0,0.2],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.ge_topiary\",\"position\":[12.2,0,-3.01],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.jt_planter\",\"position\":[18.12,0,18.11],\"yaw\":-2.1624,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"prop.jt_planter\",\"position\":[-2.1,0,-2.09],\"yaw\":0.8551,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "shrine": [
    "{\"kind\":\"prop\",\"model\":\"prop.jg_altar_stone\",\"position\":[8.05,0,-2.56],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
