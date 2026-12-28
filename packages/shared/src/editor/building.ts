@@ -21,6 +21,7 @@ import { SET_PIECE_PACKS } from '../content/setPieces.generated.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes, shapeOf } from '../map/edgeShapes.ts';
 import { FLOOR_QUARTERS, type FloorQuarter } from '../map/schema.ts';
+import { oneSize } from '../map/doorMakes.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, blockLengths, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
@@ -1170,7 +1171,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
           auto: !o?.press,
           ...(o?.team ? { team: o.team } : {}),
           ...(style ? { style } : {}),
-          ...(inRoom ? { size: 'room' as const } : {}),
+          ...(inRoom && !(typeof style === 'string' && oneSize(style)) ? { size: 'room' as const } : {}),
+          ...(o?.parts ? { parts: o.parts } : {}),
           ...(o?.ref ? { ref: o.ref } : {}),
         } as DoorPart;
         add('door', `${st.z}:door:${r.gk}`, door);

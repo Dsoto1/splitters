@@ -8,6 +8,7 @@ import type { DestructibleModel, MapDocument, MapEntity, TargetEntity, TrapKind 
 import type { Vec3 } from '../math.ts';
 import { PLAYER, TICK_RATE } from './constants.ts';
 import { ELECTRIC_FENCE } from '../map/border.ts';
+import { DOORWAY_SIZES, doorMake, doorPartsOf, doorwayOf } from '../map/doorMakes.ts';
 import type { PhysicsWorld } from './physics.ts';
 import { GLASS, isGlassBlock, windowPanes, type GlassPane } from './glass.ts';
 import { boxObox, cachedWallSections, wallSectionIndex, type WallSection } from './breakWalls.ts';
@@ -175,18 +176,18 @@ export const DOOR = {
 } as const;
 
 /** The Arched door's height (v52): up to its Arched doorway's crown (content/tiles/edges.json `door_arched`). */
-export const ARCHED_DOOR_HEIGHT = 3.6;
+export const ARCHED_DOOR_HEIGHT = DOORWAY_SIZES.door_arched.height;
 
 /** A door of `room` size (schema DoorEntity `size`): the Room doorway's opening (content/tiles/edges.json `door_room`). */
-export const ROOM_DOOR = { width: 2, height: 2.6 } as const;
+export const ROOM_DOOR = DOORWAY_SIZES.door_room;
 
-type DoorShape = Pick<Extract<MapEntity, { kind: 'door' }>, 'style' | 'size'>;
-/** Whether a door is of `room` size (the Arched door has one size only). */
-export const isRoomDoor = (e: DoorShape): boolean => e.size === 'room' && e.style !== 'arched';
+type DoorShape = Pick<Extract<MapEntity, { kind: 'door' }>, 'style' | 'size' | 'parts'>;
+/** Whether a door is of `room` size, by its own choice or as its look is made (map/doorMakes.ts). */
+export const isRoomDoor = (e: DoorShape): boolean => doorwayOf(e.style, e.size) === 'door_room';
 /** How wide a door is, both leaves together. */
-export const doorWidth = (e: DoorShape): number => (isRoomDoor(e) ? ROOM_DOOR.width : DOOR.width);
+export const doorWidth = (e: DoorShape): number => DOORWAY_SIZES[doorwayOf(e.style, e.size)].width;
 /** How high a door's leaves stand: the Arched door's reach its arch's crown, every other look's DOOR.height (or the room size's). */
-export const doorHeight = (e: DoorShape): number => (e.style === 'arched' ? ARCHED_DOOR_HEIGHT : isRoomDoor(e) ? ROOM_DOOR.height : DOOR.height);
+export const doorHeight = (e: DoorShape): number => DOORWAY_SIZES[doorwayOf(e.style, e.size)].height;
 
 /**
  * How one leaf of a door moves, in the door's own frame (x along the door, + to its right; z through it). The one place
@@ -210,9 +211,22 @@ export interface LeafMotion {
   into?: 1 | -1 | 'away';
 }
 
-/** How each leaf of a door moves. Every look there is today is two leaves that slide into the wall, also where they are drawn swinging or rising. */
+/**
+ * How each leaf of a door moves. The older looks are two leaves that slide into the wall, also where they are drawn swinging
+ * or rising; those made of parts move as they look (map/doorMakes.ts), inside their lining.
+ */
 export function doorMotion(e: DoorShape): readonly LeafMotion[] {
   const half = doorWidth(e) / 2;
+  const [make, parts] = [doorMake(e.style), doorPartsOf(e)];
+  if (make && parts) {
+    const { motion, into } = parts;
+    const at = half - make.lining;
+    const width = (2 * at) / make.leaves;
+    const height = doorHeight(e) - make.lining;
+    const side = into === 'away' ? into : into === 'front' ? 1 : -1;
+    const leaf = (way: 1 | -1): LeafMotion => ({ kind: motion, at: -way * at, way, width, height, thick: make.thick, travel: motion === 'swing' ? make.turn : motion === 'slide' ? width : height, seconds: make.seconds, ...(motion === 'swing' ? { into: side } : {}) });
+    return make.leaves === 2 ? [leaf(1), leaf(-1)] : [leaf(parts.hinge === 'left' ? 1 : -1)];
+  }
   const leaf = (way: 1 | -1): LeafMotion => ({ kind: 'slide', at: -way * half, way, width: half, height: doorHeight(e), thick: DOOR.thickness, travel: half, seconds: DOOR.travelSeconds });
   return [leaf(1), leaf(-1)];
 }
@@ -651,7 +665,12 @@ export class ScenarioBodies {
     if (!leaves || e?.kind !== 'door' || this.doorOpen.get(index) === open) return;
     this.doorOpen.set(index, open);
     const boxes = doorLeaves(e, open);
-    leaves.forEach((c, k) => this.physics.moveBox(c, boxes[k]!.center));
+    leaves.forEach((c, k) => {
+      const b = boxes[k]!;
+      // (A leaf of a door made of parts turns as well.)
+      if (doorMake(e.style)) this.physics.setBoxTransform(c, b.center, yawRot(b.yaw));
+      else this.physics.moveBox(c, b.center);
+    });
     // Fully open leaves sit inside the wall; disabling them keeps the doorway clean for movement and shots.
     for (const c of leaves) this.physics.setBoxEnabled(c, open < 0.999);
   }
