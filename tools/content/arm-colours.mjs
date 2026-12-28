@@ -4,7 +4,8 @@
 //   skin   the hands: the texture under the skin that is mostly on the hand and finger joints (a glove's colour on a
 //          gloved hand, fur on a paw)
 //   cloth  the sleeves: the forearms' skin (lower arm joints)
-//   trim   the upper arms' skin, darkened toward the cloth when it is near it (a cuff or strap reads as trim)
+//   trim   the upper arms' skin, darkened toward the cloth when it is near it (a cuff or strap reads as trim);
+//          first person no longer draws it: the gloves take the hand's colour (client content/dye.ts armDyes)
 // Each is the median of the texture's colour at those vertices (robust to a stray seam or a ring), in sRGB.
 //
 //   node tools/content/arm-colours.mjs            print them
