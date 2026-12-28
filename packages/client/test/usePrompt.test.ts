@@ -8,7 +8,7 @@ import { usePrompt, type UsePlayer, type UseWorld } from '../src/game/usePrompt.
  * place, aim, team and seat, with their own keys or controller buttons in it.
  */
 
-const physics = { createBox: () => ({}), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
+const physics = { createBox: () => ({ translation: () => ({ x: NaN, y: NaN, z: NaN }) }), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
 const BUGGY = 0;
 const DOOR = 1;
 const BUTTON = 2;
