@@ -49,3 +49,8 @@ Whether a bullet's mark lies on the mouth of a walk is a plain loop now. 23,250 
 
 - The clips' own step throws away about 60 kB a fighter a picture. Most of it is the engine's and short-lived.
 - No time on a real graphics card yet.
+- **Looked into and left: asking materials whether they are ready.** In a fight of 64 at St. Jasper's (533 pictures, High) the engine
+  asks 261 times a picture, 1.8 ms of about 22 in software, spread over some fifty materials; the dearest, the goo marks, take
+  0.15 ms. The still ones are frozen and hardly ever woken (8 times in 25 s, by a new weapon in somebody's hands). Freezing the
+  handful left that never change would save about 0.2 ms here: not worth a rule of its own.
+- **And the walk over the meshes:** 3.9 ms a picture in software, no part of it over 0.6. The drawing itself is the largest part, 7.6 ms.
