@@ -32,7 +32,7 @@ import { perfOn } from '../game/perfSwitches.ts';
 import { parkSource } from './parked.ts';
 import { enterMaterials } from './loadedMaterials.ts';
 import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader';
-import { measureSkinned, withoutBounds } from './pointCache.ts';
+import { measureSkinned, withSourceBounds, withoutBounds } from './pointCache.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 /**
@@ -685,7 +685,7 @@ export class ModelLibrary {
     const fit = FIT_HEIGHTS.get(as);
     // (A copy sized below by its own pose is measured there, once for all that stand alike, not in the copying too: pointCache.ts.)
     const once = skinned && !!fit && perfOn('skinbounds');
-    const entries = once ? withoutBounds(copy) : copy();
+    const entries = once ? withoutBounds(copy) : perfOn('copybounds') ? withSourceBounds(copy) : copy();
     const root = new TransformNode(name, this.scene);
     this.noteStandIn(root, path, as);
     const holder = skinned && fit ? new TransformNode(`${name}_fit`, this.scene) : null;

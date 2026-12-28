@@ -108,8 +108,12 @@ export class PickupBatch {
     if (!this.disposed) this.waiting.push(node);
   }
 
+  /** The models under pickups that move on a skeleton (the sheep grenade): copies of their own, not in the batch (fallenBodies.ts layThing). */
+  readonly skinned = new Set<TransformNode>();
+
   private take(node: TransformNode): void {
     for (const m of node.getChildMeshes(false)) {
+      if (m.skeleton) this.skinned.add(node);
       if (!(m instanceof InstancedMesh)) continue;
       const stand = new TransformNode(m.name, this.scene);
       stand.parent = m.parent;
@@ -518,6 +522,7 @@ export class PickupBatch {
     this.disposed = true;
     this.stop();
     this.waiting.length = 0;
+    this.skinned.clear();
     for (const b of this.batches.values()) {
       b.mesh.dispose(false, false);
       this.dropCaster(b);

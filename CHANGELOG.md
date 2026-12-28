@@ -16,6 +16,18 @@ made only on a commit that passed CI on a check branch.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
+- **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
+- A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
+- High graphics: the sun's rays through trees and past buildings, and the soft shading in corners, ask far less of the graphics card. It looks the same.
+- Clearer window glass: the room behind a pane, and whoever stands in it, is easier to make out from both sides.
+- Smoother big fights: players behind a wall, fallen bodies and sheep grenades you can't see are no longer drawn, flags and flying shots take fewer pieces, and doors, parked vehicles, fallen bodies and trodden grass are only worked out while they move. The picture is the same.
+- Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
+- A gun new in your hands no longer holds up the picture as its paint comes in.
+- Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
+- Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
+- Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
+- A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
