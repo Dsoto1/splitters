@@ -2858,6 +2858,8 @@ export class GameView {
     // a first visit still downloading finishes this after the start; parked, they were never drawn and the first gun
     // in your hands built its own mid-match).
     for (const m of [...stage.getChildMeshes(), ...held.flatMap((g) => g?.getChildMeshes() ?? [])]) m.alwaysSelectAsActiveMesh = true;
+    // The level, the props and the trees came in one after another, each burst with shadow squares of its own: one set.
+    this.atmosphere.joinStatic();
     // Three frames: the atmosphere sorts new meshes into the shadow map a frame later (their shaders differ). Capped
     // at 2 s even once the game shows: drawing the whole stage (and the effects above) out of sight for as long as a
     // slow machine's frames took made its first seconds of play stall (CI's hosted match dropped a friend's page).

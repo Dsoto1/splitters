@@ -318,7 +318,7 @@ export class Atmosphere {
           // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
           // `seatdepth`: a further seat's map keeps nothing from frame to frame, so its still casters are asked too, with
           // the reach of their own height over the lowest ground.
-          const still = csm && layer > 0 && this.casterDepthTest ? (cache ? cache.isStatic(m, first ? layer : undefined) : isStaticCaster(m)) : false;
+          const still = csm && layer > 0 && this.casterDepthTest ? (cache ? cache.isStatic(m, first ? layer : undefined) || (first && cache.takesIn(m, layer)) : isStaticCaster(m)) : false;
           if (csm && layer > 0 && this.casterDepthTest && (!still || (!first && seatDepth))) {
             if (view.frame !== frame) {
               view.frame = frame;
@@ -669,6 +669,21 @@ export class Atmosphere {
     for (const b of this.batches) if (b.dirty) this.rebuild(b);
     if (!this.staticQueue.length || now - this.staticAt < STATIC_SETTLE_MS) return;
     const b = { sources: this.staticQueue.splice(0).filter((m) => !m.isDisposed()), proxies: [] as AbstractMesh[], dirty: false };
+    this.batches.push(b);
+    this.rebuild(b);
+  }
+
+  /**
+   * The loading gate (view.ts prewarm): what came in as several batches becomes one, so each square is drawn once in the
+   * shadow map, not once for every batch that has something in it.
+   */
+  joinStatic(): void {
+    if (!this.shadows || !perfOn('proxyjoin')) return;
+    this.sortNew();
+    if (this.batches.length + (this.staticQueue.length ? 1 : 0) < 2) return;
+    const old = this.batches.splice(0);
+    const b = { sources: [...old.flatMap((x) => x.sources), ...this.staticQueue.splice(0)].filter((m) => !m.isDisposed()), proxies: [] as AbstractMesh[], dirty: false };
+    for (const x of old) for (const p of x.proxies) p.dispose();
     this.batches.push(b);
     this.rebuild(b);
   }
