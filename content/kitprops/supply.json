@@ -23,7 +23,7 @@
       },
       "generator": {
         "kind": "pottedplant",
-        "leaves": 15,
+        "leaves": 14,
         "pot": [
           0.118,
           0.172,
@@ -489,7 +489,7 @@
       "category": "Survival",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (28 December 2026): a hewn stake with rags bound round its head, burning steadily; the game's own torch flame burns round it, where the old one's stood. The size of the old Torch Stand (`prop.sv_torch_stand`)."
+        "1": "First version (28 December 2026): a hewn stake with rags bound round its head, burning steadily; the game's own torch flame burns round it. The size of the old Torch Stand (`prop.sv_torch_stand`)."
       },
       "size": [
         0.28,
@@ -498,15 +498,15 @@
       ],
       "surface": "wood",
       "detail": "wood",
-      "panes": "#ffb060",
+      "panes": "#ff8426",
       "flame": {
         "fx": "torch",
         "at": [
           0,
-          0.95,
+          1.1,
           0
         ],
-        "size": 0.6
+        "size": 0.75
       },
       "generator": {
         "kind": "standtorch"
@@ -1215,7 +1215,7 @@
       "category": "Survival",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (28 December 2026): split logs laid like a star on embers, flames over them that stand still; the game's own fire burns round them, where the old one's stood. The size of the old Campfire (`prop.sv_campfire`)."
+        "1": "First version (28 December 2026): split logs laid like a star on embers, flames over them that stand still; the game's own fire burns round them, no taller than a camp fire's. The size of the old Campfire (`prop.sv_campfire`)."
       },
       "size": [
         0.847,
@@ -1224,15 +1224,15 @@
       ],
       "surface": "wood",
       "detail": "wood",
-      "panes": "#ffa050",
+      "panes": "#ff7e22",
       "flame": {
         "fx": "campfire",
         "at": [
-          0.02,
+          0,
           0.05,
-          -0.02
+          0
         ],
-        "size": 0.85
+        "size": 0.32
       },
       "generator": {
         "kind": "litcampfire",

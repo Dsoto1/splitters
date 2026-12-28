@@ -27,11 +27,11 @@ export function pottedPlantMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const r = rng(seed);
   const [w, h, d] = size;
-  const seg = [16, 8, 5][level];
+  const seg = [14, 8, 5][level];
   const [r0, r1, ph] = g.pot;
   const pot = hex(look.pot);
   const shade = (p) => scale3(pot, groundShade(p[1], 0.25, 0.78));
-  lathe(m, level === 0 ? [[r0, 0], [r0 + 0.006, 0.01], [r1 - 0.012, ph - 0.08], [r1, ph - 0.07], [r1, ph - 0.006], [r1 - 0.008, ph], [r1 - 0.024, ph - 0.003], [r1 - 0.03, ph - 0.05]] : [[r0, 0], [r1, ph]], seg, (p, n, b) => scale3(shade(p), level === 0 && b > 5 ? 0.8 : 1), { hard: level === 0 ? [3, 5, 6] : [] });
+  lathe(m, level === 0 ? [[r0, 0], [r1 - 0.012, ph - 0.075], [r1, ph - 0.072], [r1, ph - 0.004], [r1 - 0.024, ph], [r1 - 0.03, ph - 0.05]] : [[r0, 0], [r1, ph]], seg, (p, n, b) => scale3(shade(p), level === 0 && b > 3 ? 0.8 : 1), { hard: level === 0 ? [1, 2, 3, 4] : [] });
   const soil = level ? ph : ph - 0.035;
   sheet(m, Array.from({ length: seg }, (_, k) => { const a = (k / seg) * TAU; const q = level ? r1 : r1 - 0.028; return [Math.cos(a) * q, soil, Math.sin(a) * q]; }), [0, 1, 0], hex(look.soil ?? '#2c221a'));
   const [leaf, under, edge] = [hex(look.leaf), hex(look.under), look.edge ? hex(look.edge) : null];
@@ -47,8 +47,8 @@ export function pottedPlantMesh(seed, size, g, look, level) {
     const foot = 0.02 + 0.03 * (1 - t);
     const wide = lerp(0.026, 0.036, r.range(0, 1)) * (g.wide ?? 1);
     const at = (q) => [dir[0] * (foot + (out - foot) * q ** 1.6), soil + (top - soil) * q, dir[2] * (foot + (out - foot) * q ** 1.6)];
-    const qs = level === 0 ? [0, 0.38, 0.75, 1] : [0, 1];
-    const ws = level === 0 ? [wide * 0.6, wide, wide * 0.62, 0] : [wide * [1, 1.35, 1.7][level], 0];
+    const qs = level === 0 ? [0, 0.5, 1] : [0, 1];
+    const ws = level === 0 ? [wide * 0.62, wide, 0] : [wide * [1, 1.35, 1.7][level], 0];
     const c = scale3(leaf, 1 + r.jitter(0.12));
     blade(m, qs.map(at), ws, side, [-dir[0] * 0.45, 0.1, -dir[2] * 0.45], c, scale3(under, 1 + r.jitter(0.1)), level === 0 ? edge : null);
   }
@@ -177,7 +177,7 @@ export function wheelieBinMesh(seed, size, g, look, level) {
   const xs = (y) => lerp(0.195, X - 0.022, y / yt);
   const c = level === 0 ? 0.035 : 0;
   const ring = (y, o = 0) => { const [x, a, b] = [xs(y) + o, zf(y) - o, zb(y) + o]; return level === 0 ? [[x, b - c], [x - c, b], [-x + c, b], [-x, b - c], [-x, a + c], [-x + c, a], [x - c, a], [x, a + c]].map(([p, q]) => [p, y, q]) : [[x, b], [-x, b], [-x, a], [x, a]].map(([p, q]) => [p, y, q]); };
-  const rows = level === 0 ? [ring(0.02), ring(0.49), ring(0.5, 0.007), ring(0.56), ring(yt - 0.055), ring(yt - 0.055, 0.016), ring(yt, 0.016)] : level === 1 ? [ring(0.02), ring(yt - 0.055), ring(yt - 0.055, 0.016), ring(yt, 0.016)] : [ring(0), ring(yt)];
+  const rows = level === 0 ? [ring(0.02), ring(0.49), ring(0.5, 0.007), ring(0.56), ring(yt - 0.055), ring(yt - 0.055, 0.016), ring(yt, 0.016)] : [ring(level === 1 ? 0.02 : 0), ring(yt)];
   skin(m, rows, (p) => body(p), { wrap: true, hard: rows.map((_, i) => i), seam: () => true });
   sheet(m, rows[0], [0, -1, 0], (p) => scale3(body(p), 0.4));
   // The lid: a shallow hood, its front lip over the rim, its hinge behind.
@@ -197,7 +197,7 @@ export function wheelieBinMesh(seed, size, g, look, level) {
   const wz = 0.235;
   for (const s of [-1, 1]) {
     const o = [s * 0.19, wr, wz];
-    spun(m, o, [s, 0, 0], level === 0 ? [[0, 0], [wr - 0.01, 0], [wr, 0.008], [wr, 0.042], [wr - 0.01, 0.05], [wr * 0.55, 0.05], [wr * 0.5, 0.042], [0, 0.042]] : [[wr, 0], [wr, 0.05], [0, 0.05]], [16, 10, 6][level], (p, n, b) => (level === 0 && b >= 5 ? scale3(hex('#8b8f92'), 0.8) : dark), { hard: level === 0 ? [1, 2, 3, 4, 5, 6] : [1] });
+    spun(m, o, [s, 0, 0], level === 0 ? [[0, 0], [wr - 0.01, 0], [wr, 0.008], [wr, 0.042], [wr - 0.01, 0.05], [wr * 0.55, 0.05], [wr * 0.5, 0.042], [0, 0.042]] : [[0, 0], [wr, 0], [wr, 0.05], [0, 0.05]], [16, 9, 6][level], (p, n, b) => (level === 0 && b >= 5 ? scale3(hex('#8b8f92'), 0.8) : dark), { hard: level === 0 ? [1, 2, 3, 4, 5, 6] : [1, 2] });
   }
   if (level < 2) box(m, [-0.19, wr - 0.014, wz - 0.014], [0.19, wr + 0.014, wz + 0.014], scale3(dark, 1.3), ['nx', 'px']);
   if (level === 0) for (const s of [-1, 1]) box(m, [s * 0.15 - 0.02, wr - 0.02, 0.14], [s * 0.15 + 0.02, wr + 0.05, wz + 0.02], (p) => scale3(body(p), 0.85));
@@ -240,7 +240,7 @@ export function torchMesh(seed, size, g, look, level) {
   const seg = [9, 6, 4][level];
   tube(m, level === 0 ? [[0.012, 0, 0], [0.02, 0.06, 0.004], [-0.004, 0.36, -0.006], [0.008, 0.68, 0.005], [0, top - 0.1, 0]] : [[0.016, 0, 0], [0, top - 0.1, 0]], level === 0 ? [0.02, 0.031, 0.029, 0.027, 0.029] : [0.028, 0.029], seg, bark);
   // Two stones' worth of earth trodden round its foot would be the map's; it has pegs instead: three short stakes that hold it up.
-  if (level < 2) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.6; tube(m, [[Math.cos(a) * (w / 2 - 0.02), 0, Math.sin(a) * (d / 2 - 0.02)], [Math.cos(a) * 0.022, 0.24, Math.sin(a) * 0.022]], [0.013, 0.01], level === 0 ? 5 : 3, (p) => scale3(bark(p), 0.85), { caps: level === 0 }); }
+  for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.6; tube(m, [[Math.cos(a) * (w / 2 - 0.02), 0, Math.sin(a) * (d / 2 - 0.02)], [Math.cos(a) * 0.022, 0.24, Math.sin(a) * 0.022]], [0.013, 0.01], level === 0 ? 5 : 3, (p) => scale3(bark(p), 0.85), { caps: level === 0 }); }
   if (level === 0) spun(m, [0.004, 0.2, 0], [0, 1, 0], [[0.032, 0], [0.041, 0.008], [0.041, 0.034], [0.032, 0.042]], 9, (p) => scale3(hex(look.wire), 1), { hard: [] });
   // The head: rags wound round, charred upward.
   const cloth = (p) => mix3(scale3(rag, 0.9 + 0.25 * n1(p[0] * 40, p[1] * 60, p[2] * 40)), coal, clamp01((p[1] - (top - 0.12)) / 0.16));
@@ -388,7 +388,8 @@ export function ironSheetMesh(seed, size, g, look, level) {
   const deep = 0.075;
   const bolts = [-0.78, -0.02, 0.76].flatMap((x) => [0.05, h - 0.3].map((y) => [x, y]));
   const c = (p, back) => {
-    const foot = clamp01(1 - p[1] / (0.25 + 0.5 * share + 0.25 * n1(p[0] * 2.5, 1, 3)));
+    // (From afar its colours run from foot to head in one: a little of it, not half the sheet.)
+    const foot = clamp01(1 - p[1] / (0.25 + 0.5 * share + 0.25 * n1(p[0] * 2.5, 1, 3))) * (level === 2 ? 0.35 : 1);
     const spots = clamp01(n1(p[0] * 2.2, p[1] * 2.2, back ? 4 : 0) * 1.6 - 0.75 + share * 0.9);
     const run = Math.max(0, ...bolts.map(([x, y]) => (p[1] < y + 0.02 ? clamp01(1 - Math.abs(p[0] - x) / 0.05) * clamp01(1 - (y - p[1]) / 0.35) : 0)));
     return mix3(iron, rust, clamp01(foot * 0.8 + spots + run * 0.6));
@@ -462,7 +463,9 @@ export function rucksackMesh(seed, size, g, look, level) {
   const lean = ([x, y, z]) => [x * (1 - 0.12 * clamp01((y - 0.1) / 0.35)), y, z - 0.02 * clamp01(y / 0.4)];
   pillow(m, [-0.175, 0, zb + 0.005], [0.175, 0.36, 0.075], 0.055, cloth, level, { bend: lean, under: level < 2 });
   // The lid hangs over the front.
-  pillow(m, [-0.178, 0.29, zb], [0.178, 0.42, 0.095], 0.045, lid, level, { bend: lean });
+  // (From afar it is that much wider than the bag; `apart` would else pull its sides off its top.)
+  const o = level === 2 ? 0.013 : 0;
+  pillow(m, [-0.178 - o, 0.29, zb - o], [0.178 + o, level === 2 ? 0.46 : 0.43, 0.095 + o], 0.045, lid, level, { bend: lean });
   pillow(m, [-0.125, 0.045, 0.06], [0.125, 0.225, Z], 0.035, (p, n) => scale3(cloth(p, n), 1.05), level, { bend: lean });
   if (level < 2) for (const s of [-1, 1]) pillow(m, [s > 0 ? 0.16 : -0.225, 0.04, -0.07], [s > 0 ? 0.225 : -0.16, 0.24, 0.055], 0.03, (p, n) => scale3(cloth(p, n), 0.95), level, {});
   // The blanket roll across its top, its ends wound.
@@ -532,7 +535,7 @@ export function parasolMesh(seed, size, g, look, level) {
   const [top, pole_, foot] = [look.top, look.pole, look.foot].map(hex);
   const seg = [22, 8, 6][level];
   spun(m, [0, 0, 0], [0, 1, 0], level === 0 ? [[0.27, 0], [0.275, 0.035], [0.255, 0.06], [0.07, 0.085], [0.045, 0.1], [0.045, 0.2], [0.026, 0.21]] : [[0.275, 0], [0.03, 0.085]], level ? 6 : seg, (p) => scale3(foot, groundShade(p[1], 0.12, 0.75)), { hard: level === 0 ? [1, 5] : [1] });
-  tube(m, [[0, 0.05, 0], [0, h - (level ? 0 : 0.07), 0]], 0.024, [10, 3, 3][level], () => pole_);
+  tube(m, [[0, 0.05, 0], [0, h - (level ? 0 : 0.07), 0]], level ? 0.031 : 0.024, [10, 3, 3][level], () => pole_);
   // The table: a top with a rolled edge, a collar under it.
   const [R, ty] = g.table;
   if (level < 2) spun(m, [0, ty - 0.03, 0], [0, 1, 0], level === 0 ? [[R - 0.02, 0], [R, 0.008], [R, 0.024], [R - 0.008, 0.03]] : [[R, 0], [R, 0.03]], seg, () => scale3(top, 0.92), { hard: level === 0 ? [1, 2] : [] });
