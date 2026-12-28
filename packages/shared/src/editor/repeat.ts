@@ -15,7 +15,7 @@ import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, Map
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { piecesFor, SET_PIECE_PLAYED_MAX, setPieceDoorId, setPieceFootprint, type SetPieceLibrary } from '../map/setPieces.ts';
 import { BAY, bayKey, canonicalEdgeKey, edgeAt, edgeChoice, edgeDoorOf, gridEdgeBays, gridEdgeKey, gridEdgeOf, insideOf, isOutline, nextAlong, openingRefusal, passable, prevAlong, sortRecord, type GridEdge } from './building.ts';
-import { anchorBays, atAnchor, bayOnMap, cloneBuilding, edgeOn, mirroredAt, mirroredWords, storeyFor, wallAt, writeBuilding, type BuildingWall, type MapEdge, type PlacedBuilding, type Result } from './buildTool.ts';
+import { anchorBays, atAnchor, bayOnMap, cloneBuilding, edgeDrawn, mirroredAt, mirroredWords, storeyFor, wallAt, writeBuilding, type BuildingWall, type MapEdge, type PlacedBuilding, type Result } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { freshCopies, type MapItems } from './copyItems.ts';
 import { addGroupsCommand, copiedGroups } from './groups.ts';
@@ -59,8 +59,12 @@ function pickedOpening(doc: MapDocument, e: MapEdge, level: number, library: Set
     return { error: m ? mirroredWords(doc, m.b.def.displayName) : 'No building’s wall here' };
   }
   if (wall.style === 'wall' || wall.style === 'none' || wall.style === 'open') return { error: 'there is no opening here to repeat' };
-  const hit = edgeOn(doc, wall.edge, level, library)!;
-  return { b: hit.b, wall, storey: hit.st, edge: gridEdgeOf(hit.bay[0], hit.bay[1], hit.side), style: wall.style, wide: wall.corner ? 2 : 1 };
+  const hit = edgeDrawn(doc, wall.edge, level, library)!;
+  const edge = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+  // (v80) One the picked copy has of its own isn't the structure's, which every copy would take the others from.
+  const theirs = edgeAt(hit.st, new Set(hit.st.bays), edge);
+  if (theirs.style !== wall.style || theirs.corner !== wall.corner) return { error: 'only this copy has this opening: put it in all copies first, or repeat it on this copy alone' };
+  return { b: hit.b, wall, storey: hit.st, edge, style: wall.style, wide: wall.corner ? 2 : 1 };
 }
 
 /** The straight wall an edge is in: the outline as far as it goes on with the building on the same side, an inner wall as far as one stands. */

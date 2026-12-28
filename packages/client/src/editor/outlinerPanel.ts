@@ -1,4 +1,5 @@
 import {
+  copiesThatDiffer,
   designerOutline,
   emptyOutlinerFlags,
   levelName,
@@ -16,6 +17,7 @@ import {
   type Selection,
   structureGroups,
 } from '@tiletrigger/shared';
+import { DIFFERS, DIFFERS_SAYS } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 
@@ -60,6 +62,8 @@ export class OutlinerPanel {
   private entriesFor: MapDocument | null = null;
   private entries: OutlineEntry[] = [];
   private rows: OutlineRow[] = [];
+  /** The linked copies that have something of their own: a steady dot after the name (copyCard.ts). */
+  private differ: ReadonlySet<string> = new Set();
   private query = '';
   private closed: Set<string>;
   private readonly list: HTMLElement;
@@ -174,6 +178,7 @@ export class OutlinerPanel {
     };
     const all = outlineEntries(this.app.doc, nameOf, (id) => groups.get(id));
     this.entries = designing ? designerOutline(all) : all;
+    this.differ = designing ? new Set() : copiesThatDiffer(this.app.doc, this.app.placeLib);
     this.search.placeholder = designing ? 'Search the structure…' : 'Search the map…';
     this.search.setAttribute('aria-label', designing ? 'Search everything in the structure' : 'Search everything in the map');
     this.rebuildRows();
@@ -227,7 +232,8 @@ export class OutlinerPanel {
     const frag = document.createDocumentFragment();
     for (let i = start; i < end; i++) {
       const r = this.rows[i]!;
-      const sig = rowSig(r);
+      const differs = r.type === 'item' && this.differ.has(r.entry.id);
+      const sig = `${rowSig(r)}${differs ? DIFFERS : ''}`;
       const was = kept.get(i);
       if (was && was.dataset.sig === sig) {
         if (r.type === 'item') {
@@ -246,7 +252,7 @@ export class OutlinerPanel {
         el.className = itemClass(e.id);
         el.dataset.id = e.id;
         el.setAttribute('role', 'treeitem');
-        el.innerHTML = `<span class="nm"></span><span class="lv"></span><button type="button" class="ed-ol-eye" data-act="hide" title="Hide in MapMaker (editor only)" aria-label="Hide"></button><button type="button" class="ed-ol-lock" data-act="lock" title="Lock: can't be picked or selected (editor only)" aria-label="Lock"></button>`;
+        el.innerHTML = `<span class="nm"></span>${differs ? `<span class="ed-differs" title="${DIFFERS_SAYS}">${DIFFERS}</span>` : ''}<span class="lv"></span><button type="button" class="ed-ol-eye" data-act="hide" title="Hide in MapMaker (editor only)" aria-label="Hide"></button><button type="button" class="ed-ol-lock" data-act="lock" title="Lock: can't be picked or selected (editor only)" aria-label="Lock"></button>`;
         el.querySelector('.nm')!.textContent = e.name;
         el.querySelector('.lv')!.textContent = levelName(e.level);
       } else {

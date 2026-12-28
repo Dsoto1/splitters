@@ -31,8 +31,8 @@ Most of it exists already, so the plan is smaller than the old notes.
 |---|---|
 | Copies share one definition. Every building edit is written by one function, for all copies | editor/buildTool.ts:130 |
 | A copy's entry can hold a style (`pack`), Materials, paint, left-out parts and options. The game reads them before the structure's | map/schema.ts:1731, 1746, map/setPieces.ts:362, 371, 434 |
-| MapMaker writes them for kit pieces only. A building's style, Materials and paint go to the structure, so to all copies | editor/changeStyle.ts:72, editor/buildTool.ts:218 |
-| **Only this copy** is on the card, greyed out; **Make unique** works (landing 2: docs/STRUCTURE_DESIGNER.md 6) | client/setPieceTools.ts `structureRows` |
+| MapMaker writes them for kit pieces, and for one linked copy of a building where that is the answer (1.6); else a building's style, Materials and paint go to the structure, so to all copies | editor/changeStyle.ts, editor/ownCopy.ts |
+| **Only this copy** and **Make unique** work (1.5, 1.6; landing 2: docs/STRUCTURE_DESIGNER.md 6) | client/copyScope.ts, client/copyCard.ts |
 | "⛓ Linked · N copies", all copies outlined, "N on this map" on the palette card | client/setPieceTools.ts:915, 581, client/structureOutlines.ts:27 |
 | One click makes one opening; only walls can be dragged along | editor/buildTool.ts:1014, 944 |
 
@@ -44,7 +44,7 @@ differently from the structure's own list, and several tools still look a part u
 - **Paint lands on another part.** Tried on two linked rooms side by side, "this part only": of 18 clicks on the second
   one, 13 painted another part of it, or nothing (editor/paintTargets.ts:62).
 - **Explode brings the shared wall back,** so it stands there twice (editor/setPieceEdit.ts:113; tried, 4 blocks more).
-- **Not mended by landing 1:** paint stored by part number moves to another part when a neighbour that gives or takes the
+- **Mended by landing 3 (27 Dec):** paint stored by part number moved to another part when a neighbour that gives or takes the
   shared wall is moved or deleted, since the numbers after it shift. Addresses (section 1.3) end that. None of our maps has any.
   Tried 22 Dec 2026, on main and with the kept looks of `wip/fix-kept-looks-join`, two linked rooms side by side: with paint on
   one numbered part of the second, moving the first away sent it to another part for 13 of 18. Today's way to get there
@@ -59,9 +59,9 @@ differently from the structure's own list, and several tools still look a part u
 - The same mistake, read first and since tried (16 of 22 new tests fail on main, `wip/linked-copy-parts`): a storey's style
   by click (editor/changeStyle.ts:36), "keep the current look" and the look's layers (editor/paintLayers.ts:226, 369), deck
   levels (editor/buildTool.ts:2315), and paint on a flat roof's parapet.
-- **Left for landing 3:** exploding the copy that draws the shared wall. Its neighbour, alone then, draws its own wall beside
-  the exploded one (44 parts, not 40; so on main too, and right when a copy is deleted). Landing 3 lets the neighbour store
-  that side as open.
+- **Mended by landing 3 too:** exploding the copy that draws the shared wall. Its neighbour, alone then, drew its own wall beside
+  the exploded one (44 parts, not 40; right when a copy is deleted). It stores that side as open now, and leaves out what only
+  an open side has (a parapet over it, steps down from a plinth), so it stays exactly as it was.
 
 The fix is what one-copy changes need anyway: **one function that returns a piece as this copy stands** (the structure,
 its own changes, the walls left to neighbours), asked by every tool, as editor/adapting.ts:104 does already.
@@ -117,7 +117,9 @@ three bays keep theirs. The chapel's one sacristy door needs Make unique first (
     "paint": { "0:wall:h0,0": { "material": "core.pbr_plaster_white", "tint": null } }, "hide": ["0:post:2,0"] } }
 ```
 
-- `edges` is storey → bay edge → what a building's own `edges` hold (map/schema.ts:1500, 1572). `open` takes a wall out.
+- `edges` is storey → bay edge → what a building's own `edges` hold (map/schema.ts:1500, 1572). `open` takes a wall out. A
+  wall between two of the building's bays says so (`{ "style": "wall", "inner": true }`): the key alone doesn't tell it from
+  an outer wall, and a room added beside that wall later would turn one into the other.
   `paint` keys and `hide` entries are a part's number (kit pieces, old maps) or its address (map/schema.ts:1485).
 - **A door only one copy has: after Make unique, for now** (GPT, 22 Dec). A number of its own from 5001 is not safe yet: the
   file already allows 1 to 9999 (map/schema.ts:1493) and the tool counts up from the highest in use
@@ -127,12 +129,16 @@ three bays keep theirs. The chapel's one sacristy door needs Make unique first (
 - A change whose wall a later Save took away stays, does nothing, and shows as "1 change has no wall any more · Remove"
   (one undo step).
   A Save that moves the structure's origin moves these keys, as it moves the copies today (editor/structureDesign.ts:278).
-- **Older maps:** nothing to convert: none of the 90 shipped maps holds a building of parts. In a player's map, paint a
-  copy holds by number moves to addresses on that copy at the next edit. Today it moves to the structure, so to every
-  copy (editor/buildTool.ts:156).
+- **Older maps:** a structure's own props and lights get their fixed names as the map opens (docs/STRUCTURE_DESIGNER.md 7);
+  nothing else is converted. (St. Jasper's has 13 buildings of parts since, none with things of its own.) In a player's map,
+  paint a copy holds by number moves to addresses on that copy at the next edit. Until v80 it moved to the structure, so to
+  every copy.
 - **Older client:** refuses the map with "This game runs a newer map format…" (packages/shared/src/protocol.ts:52). That
   is why it takes a number: an older MapMaker would drop these fields when it saves.
-- **Limits a copy:** 512 edges, 1,024 paints, 1,024 left-out parts. A map: 1,024 placements and 64 own pieces, as today.
+- **Limits a copy:** 4,096 edges, 32,768 addresses with paint and as many left out: more than any building has (at most 1,024
+  parts, 17 of them slabs of 1,024 bays, each bay an address of its own: under 18,500), so no change a map maker makes gets there.
+  The plan said 512 and 1,024: "Keep current look" on a large building holds more, and the map would not have opened again.
+  A building's own paint and left-out parts have the same bound now (paint had none, left-out parts 1,024). A map: 1,024 placements and 64 own pieces, as today.
 
 ### 1.4 Repeat, as built (landing 5, 27 Dec 2026)
 
@@ -160,6 +166,80 @@ the map format is as it was.
 - The first ones and the copies are picked after, so a row goes again another way: two presses make a grid.
 
 Step lists have it as `repeat` (docs/MAPMAKER_BUILD_TOOL.md 10).
+
+### 1.5 Only this copy, as built (landing 3, 27 Dec 2026: data, rules, steps; the panel: 1.6)
+
+**One place works a copy's own changes in** (editor/ownChanges.ts): the structure's choices with the copy's walls, openings,
+paint and left-out parts make the building "as this copy has it", and everything is made of that: its parts, its trim, the
+wall it shares with a neighbour, the way out the door check reads, the checks on its card, its ports. The other copies stay
+the same objects, so nothing of them is drawn again.
+
+**An edit for one copy** (editor/ownCopy.ts `onlyThisCopy`) is the Build tool's own command, run on the map as if that copy were
+a structure of its own; what comes out otherwise than the structure has it is what the copy holds. So every rule of the tool
+counts, and what it shows is what Make unique and the same edit would show (tried on 1,200 random buildings: 5,935 edits for one
+copy, 5,808 for one and for all copies mixed, 908 on a wall two copies share; no difference).
+Refused, with the way out in the words: a change of shape, and a door. A door walled up on one copy comes back, name and all,
+when a door is put there again.
+
+**A wall two copies share is one wall.** What is set there for one copy is seen, whoever draws it: the neighbour's opening goes,
+and a side left open is left open by both. The wall's card, Erase and Opening take the building whose wall one sees; until now
+they took the one whose bay the pointer was in, also where the window was the other's. An edit for one copy begins with what
+one sees there too: the neighbour's window is erased from this side.
+
+**A change to all copies, where the copy clicked has its own:** its own goes, so one sees what one did. It goes as well on every
+other copy that has the same there (two copies made of one; "Keep current look", which gives all of them the same). A copy
+with something else there keeps it. What the structure comes to have itself is no change of one copy's any more.
+
+**What has no wall any more** stays with the copy and does nothing, also through a Save that moves the origin; it comes back when
+the wall does.
+
+**What all copies hold alike** the Structure Designer opens as the structure's, and Save takes it off them. The only copy left of
+a structure is its building: its own changes are written there at the next edit.
+
+**"Keep current look"** holds paint by address: it stays on its parts when the copy beside it goes or comes. Paint and left-out
+parts held by number (older maps) go by address on that copy at the next edit, no longer to every copy.
+
+Steps: `"only": true` on `opening`, `wall` and `erase` (a wall or opening); `hide`, `show` and `role` change one copy as before,
+`hide` by address. Tests: onlyThisCopy.test.ts, thingNames.test.ts, keptLooks.test.ts, linkedCopyParts.test.ts.
+
+### 1.6 The panel, as built (landing 4, 27 Dec 2026)
+
+**The question** (client/copyScope.ts). The first change to a linked copy asks, in a strip by the pointer (under the list it was
+picked in): **All 4 copies · Only this copy · Make unique**. Nothing is changed before the answer; Esc, a click beside it or
+another tool calls it off, and the list shows again what is. The answer holds while that copy stays picked: until something
+else is selected, or another copy is changed. Deleting a part, which leaves nothing selected, keeps it. **Undo of that very
+change** takes the answer back as well, so the next change asks again; an answer given on the card stays.
+- The strip keeps off the wall the change is about, on a phone's narrow window too: beside the pointer, else next to the wall
+  (viewLabels.ts, `questionSpot`).
+- What one copy can't have (its shape, a door, a storey's own style) greys Only this copy, with the reason under it. Where Only
+  this copy was the answer, such a change asks again, and All 4 copies there is for that change alone.
+- Make unique cuts the copy loose and makes the change on it: one undo step.
+- A copy edited in place changes all of them, as it says. The only copy of a structure, a kit piece and the Structure Designer
+  ask nothing, nor does Change style with the scope on Every copy.
+- A paint stroke that runs on to another linked copy leaves it as it is and says so. The press there asks.
+
+**The top of the card** (client/copyCard.ts): "Hall bay · copy 3 of 4", "⛓ Linked · 4 copies · rev 2", **Changes go to** with the
+two buttons (none pressed: the first change asks), **Make unique**; under it what differs, a line each with **Reset**, and
+**Reset copy**. What has no wall any more: "1 change has no wall any more", **Remove**. A wall two linked copies share goes back
+on both sides. Every step is one undo step.
+
+**The dot ●,** steady, marks a copy that differs: on its tag in the view, in the outliner, in the card's list of copies. After a
+change to one copy that copy lights up as all of them do after a change to all (eased, dimmer with Reduce flashing).
+
+**Where it is asked:** the wall's card (what the wall is, Repeat, its door), the Build tool (its card says whom the click is for,
+the ghost is that copy's), a part picked with Alt-click and Delete (a post is left out of that copy), the bay inspector, the
+building's rows (roof, plinth, posts, stairs, rules, basement: all copies or Make unique), Style, Storey styles, Materials,
+Change style and Paint. A selection of several buildings changes all their copies, as before.
+
+**After a change of style for all copies** that some of them cover with their own: "2 copies keep their own look · **Clear
+overrides too**", in Styles and as a notice after a change on the card.
+
+**Save as my style** on a copy in a look of its own puts the saved style on that copy alone; until then it went on all of them.
+
+Tests: copyScope.test.ts, viewLabels.test.ts, makeUnique.test.ts, paintOwnFinish.test.ts (client), oneCopyLooks.test.ts,
+copyDifferences.test.ts (shared); in the browser editorstructure (a window closed on one copy, then Reset) and editordress (a
+style on one copy). By hand, with pictures, and two versions of the game against each other:
+docs/verify/2026-12-27-only-this-copy/README.md.
 
 ## 2. Prop groups
 
@@ -320,8 +400,8 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 |---|---|---|---|---|---|
 | 1 | A copy read as it stands, by the `paint` step too | S–M | paintTargets: on a copy that touches another, the part clicked is the part painted (13 of 18 miss) | editor: buildingJoins, building, paintTargets, changeStyle, paintLayers, buildTool, setPieceEdit, mapActions | editorstructure |
 | 2 | Make unique (built, 27 Dec 2026) | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
-| 3 | Only this copy: data, rules, steps (**v80**), no doors yet (1.3); before it, fixed names for a structure's own props and lights; Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
-| 4 | Only this copy: the panel | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
+| 3 | Only this copy: data, rules, steps (**v80**; built, 27 Dec 2026: section 1.5), no doors yet (1.3); before it, fixed names for a structure's own props and lights; Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
+| 4 | Only this copy: the panel (built, 27 Dec 2026: section 1.6) | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
 | 5 | Repeat (built, 27 Dec 2026: section 1.4) | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: repeatRows (new), wallCardPanel, inspector | editorwalls |
 | 6 | Prop groups | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
 | 7 | Dress room in any room | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing; editor: mapActions; client: inspector, bayInspector | editorux |
@@ -371,10 +451,10 @@ still comes first, and no format number is reserved. Still open there: the order
 
 ## 9. To measure
 
-- One copy's change on St. Jasper's. It should cost like a Save with one copy: 212 ms to undo and 205 to redo on the
-  slowed page, against 399 and 443 with ten (docs/perf/2026-12-22-mapmaker-save.md:87).
-- A Save with ten copies, five of them different, and a map where 100 copies all differ, against the gates of
-  docs/STRUCTURE_DESIGNER.md, section 9.
+- One copy's change on St. Jasper's. **Measured** (27 Dec 2026, docs/verify/2026-12-27-only-this-copy): 153 ms on the slowed page,
+  less than a Save with one copy (248 ms).
+- A Save with ten copies, five of them different: **432 ms**, with none different 449 (main 424; the limit is 600). A map where
+  100 copies all differ: one copy's change 156 ms, a Save of all of them 1.1 s (0.8 s when they are alike; no limit is set).
 - A group's ghost (16 ms a move), one room fitted, and Fit all again on 148 rooms.
 - Whether Dress room's 0.2 m grid takes today's cadet rooms with a 1.9 m lane: on paper there is 1.93 m.
 - Bots' routes through a hall bay made by a fit-out, against the kit's Dorm Bay.

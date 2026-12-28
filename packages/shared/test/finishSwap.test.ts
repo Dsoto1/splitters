@@ -132,6 +132,24 @@ describe('swapFinishCommand: one finish for another, wherever the map shows it',
     expect(twice.setPieceDefs![0]!.building).toMatchObject({ roles: { stone: GOLD, trim: BRICK }, paint: { '0:wall:h0,2': BRICK } });
   });
 
+  it('a copy with a finish of its own (Only this copy) keeps it, on its walls and in its Materials; its own of the old finish changes', () => {
+    const at = (id: string, x: number, overrides?: object) => ({ id, piece: 'local.house', x, y: -3, z: 0, rotation: 0 as const, mirror: false, ...(overrides ? { overrides } : {}) });
+    const own = [
+      at('a', 2, { paint: { '0:wall:h0,2': STEEL }, roles: { stone: STEEL } }),
+      at('b', 8, { paint: { '0:wall:h0,2': STEEL, '0:wall:v0,0': BRICK }, edges: { 0: { '0,0:S': 'window' } } }),
+      at('c', 14, { roles: { stone: BRICK } }),
+      at('d', 20),
+    ];
+    // (Four copies; and each of them the only one.)
+    for (const copies of [own, ...own.map((p) => [p])]) {
+      const doc = plain({ setPieceDefs: [house({ roles: { stone: BRICK, trim: STEEL }, paint: { '0:wall:h0,2': BRICK, '0:wall:h1,2': BRICK } })], setPieces: copies as MapDocument['setPieces'] });
+      const after = swap(doc, BRICK, GOLD);
+      const wall = (id: string) => after.setPieces!.find((p) => p.id === id)?.overrides?.paint?.['0:wall:h0,2'];
+      for (const { id } of copies) if (id === 'a' || id === 'b') expect(wall(id), `${id} of ${copies.length}`).toEqual(STEEL);
+      expect(after.setPieceDefs![0]!.building!.roles).toMatchObject({ stone: GOLD, trim: STEEL });
+    }
+  });
+
   it('a style’s finish changes across the placement, by its role; the style itself stays', () => {
     const stone = library.packs.get('collegiate')!.roles.stone as SurfaceStyle;
     const doc = plain({ setPieces: [{ id: 'gate', piece: 'setpiece.courtyard_gate', x: 2, y: -3, z: 0, rotation: 0, mirror: false, pack: 'collegiate' }] });

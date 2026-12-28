@@ -15,7 +15,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
 import { BAY, bayKey, buildingPostLook, derivationOf, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
 import { ROOF_PITCH, STOREY, stairApproach, wellBays } from './buildingShapes.ts';
-import { bayOnMap, buildingsOn, builtUnder, type PlacedBuilding } from './buildTool.ts';
+import { bayOnMap, buildingHere, buildingsOn, builtUnder, type PlacedBuilding } from './buildTool.ts';
 import { bayName } from './bayNames.ts';
 import { levelName } from './operations.ts';
 
@@ -105,15 +105,15 @@ export function whyThisShape(b: BuildingData): WhyRow[] {
  * 2b (an older map not edited since), so its parts are as drawn then.
  */
 export function partRuleOf(doc: MapDocument, entityId: string, library: SetPieceLibrary = builtInSetPieces()): { rule: PartRule; info: RuleInfo; building: string; stale: boolean } | null {
-  // (v66) A door set on the wall's card is named by its ref (`sp_<placement>_d<ref>`): the door rule.
-  const m = /^sp_(.+)_(d?)(\d+)$/.exec(entityId);
+  // (v66) A door set on the wall's card is named by its ref (`sp_<placement>_d<ref>`): the door rule. (v80) So are its own props and lights (`_t<number>`).
+  const m = /^sp_(.+)_([dt]?)(\d+)$/.exec(entityId);
   if (!m) return null;
   const p = doc.setPieces?.find((q) => q.id === m[1]);
   const def = p && pieceAsItStands(doc, piecesFor(doc, library), p);
   // (Both keep what they work out, one derive per building as it stands: the hover asks on every pointer move.)
   const d = def && derivationOf(def);
   if (!def?.building || !d) return null;
-  const rule = m[2] ? 'door' : d.rules[Number(m[3])];
+  const rule = m[2] === 'd' ? 'door' : m[2] ? 'thing' : d.rules[Number(m[3])];
   if (!rule) return null;
   return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale: d.parts.length !== def.parts.length };
 }
@@ -295,7 +295,8 @@ function heldUp(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary): 
 /** A building's checks on the map: each message with the map bays it names ("C4, C5") and its map level. */
 export function placedChecks(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary = builtInSetPieces()): { check: BuildingCheck['check']; message: string; at: string; level: number; bay: [number, number] }[] {
   const onMap = (bay: string) => bayOnMap(b, ...parseBay(bay));
-  return buildingChecks(b.def.building, b.placement.z, heldUp(doc, b, library)).map((c) => {
+  // (With the walls this copy has of its own: one that shuts its only way in is this copy's alone.)
+  return buildingChecks(buildingHere(b), b.placement.z, heldUp(doc, b, library)).map((c) => {
     const names = c.bays.map(({ bay }) => {
       const [x, y] = onMap(bay);
       return bayName(doc, x, y) ?? `${x},${y}`;
