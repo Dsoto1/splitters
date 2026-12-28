@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Animation } from '@babylonjs/core/Animations/animation';
+import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
+import '@babylonjs/core/Animations/animatable';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { STREAM_VISUALS } from '@tiletrigger/shared';
 import { ARSENAL_LOOKS, animateArsenalProjectile, createArsenalProjectile } from '../src/game/arsenalVisuals.ts';
@@ -71,11 +75,36 @@ describe('the bodies of ended shots (spentShots.ts)', () => {
   it('are not kept of what is thrown, sticks or changes, nor once gone', () => {
     const scene = newScene();
     const spent = new SpentShots();
-    for (const look of ['spear', 'slime', 'sticky', 'molotov', 'sheep', 'mine', 'rewind', 'inverter'] as const) expect(spent.keep(look, createArsenalProjectile(scene, 1, 'nail')), look).toBe(false);
+    for (const look of ['spear', 'slime', 'sticky', 'molotov', 'mine', 'rewind', 'inverter'] as const) expect(spent.keep(look, createArsenalProjectile(scene, 1, 'nail')), look).toBe(false);
     const nail = createArsenalProjectile(scene, 1, 'nail');
     spent.keep('nail', nail);
     nail.dispose();
     expect(spent.take('nail', 2)).toBeNull();
+  });
+
+  it('keep a sheep whole: its walk rests while it is kept, and starts again from its first step', () => {
+    const scene = newScene();
+    const spent = new SpentShots();
+    const sheep = createArsenalProjectile(scene, 1, 'sheep');
+    const model = new TransformNode('thrown_1', scene);
+    model.parent = sheep;
+    const walk = new Animation('walk', 'position.y', 30, Animation.ANIMATIONTYPE_FLOAT);
+    walk.setKeys([{ frame: 0, value: 0.25 }, { frame: 30, value: 1.25 }]);
+    const clip = new AnimationGroup('walk', scene);
+    clip.addTargetedAnimation(walk, model);
+    model.metadata = { clips: [clip] };
+    animateArsenalProjectile(sheep, 'sheep', 0, new Vector3(1, 0, 0), 0);
+    expect(clip.isPlaying).toBe(true);
+    clip.goToFrame(20);
+    expect(model.position.y).toBeGreaterThan(0.5);
+    expect(spent.keep('sheep', sheep)).toBe(true);
+    expect(clip.isPlaying).toBe(false);
+    expect(scene.animatables.length).toBe(0);
+    expect(spent.take('sheep', 2)).toBe(sheep);
+    expect(model.position.y).toBeCloseTo(0.25);
+    expect(clip.isPlaying).toBe(false);
+    animateArsenalProjectile(sheep, 'sheep', 0, new Vector3(1, 0, 0), 0);
+    expect(clip.isPlaying).toBe(true);
   });
 
   it("are where the view gets its shots, and where it puts the ended ones", () => {

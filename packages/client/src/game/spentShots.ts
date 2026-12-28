@@ -1,3 +1,4 @@
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { STREAM_VISUALS, type ProjectileVisual } from '@tiletrigger/shared';
 import { perfOn } from './perfSwitches.ts';
@@ -13,7 +14,7 @@ const ANEW: ReadonlySet<ProjectileVisual> = new Set<ProjectileVisual>(['slime', 
  * nail, dart and rocket was built when fired and thrown away when it hit: several meshes, their bounds, and a set of
  * shader settings for each, all of it garbage a second later, and long-lived enough to wait for a big clean-up. Now it is
  * hidden and goes out again as the next one, as it was built: at rest, unturned, with no heading yet. Only what guns fire
- * in streams; what is thrown lies about and changes. They go with the scene. `?perfoff=spentshots`: built for every shot.
+ * in streams, and the sheep, which brings a skeleton and its clips; what else is thrown lies about and changes. They go with the scene. `?perfoff=spentshots`: built for every shot.
  */
 export class SpentShots {
   private readonly byLook = new Map<ProjectileVisual, TransformNode[]>();
@@ -32,18 +33,29 @@ export class SpentShots {
       md.aimed = undefined;
       md.from = undefined;
     }
+    // (A walk starts from its clip's first moment, as in a copy just made: models.ts instantiate.)
+    const first = clipsOf(node)[0];
+    if (first) {
+      first.start(false, 1, first.from, first.to);
+      first.goToFrame(first.from);
+      first.stop();
+    }
     node.setEnabled(true);
     return node;
   }
 
   /** Keep the body of a shot that has ended; false: not one to keep, the caller disposes of it. */
   keep(look: ProjectileVisual, node: TransformNode): boolean {
-    if (!perfOn('spentshots') || !STREAM_VISUALS.has(look) || ANEW.has(look)) return false;
+    if (!perfOn('spentshots') || !(STREAM_VISUALS.has(look) || look === 'sheep') || ANEW.has(look)) return false;
     let kept = this.byLook.get(look);
     if (!kept) this.byLook.set(look, (kept = []));
     if (kept.length >= SPENT_KEPT) return false;
+    for (const g of clipsOf(node)) g.stop();
     node.setEnabled(false);
     kept.push(node);
     return true;
   }
 }
+
+/** The clips of the model a shot is drawn with (models.ts keeps them on the model's root). */
+const clipsOf = (node: TransformNode): AnimationGroup[] => (node.getChildren((c) => !!(c.metadata as { clips?: unknown } | null)?.clips, true)[0]?.metadata as { clips: AnimationGroup[] } | undefined)?.clips ?? [];
