@@ -27,7 +27,7 @@ Ours is a cloth 1.26 m wide on a pole. The old one is a pennant of about 40 cm o
 - **The refectory's four come through the alias, and nothing visible changes there:** the set piece hangs its banner behind the face of the wall, where neither the old one nor ours is seen. A version with visible banners is the St. Jasper's helper's and waits for the owner, and with it the question of their colour.
 - **All of our banner's cloth is in the back half of its depth now** (`kit.wall.banner`, version 2: 4 to 5 cm nearer its wall, the folds a little flatter). Before that, only the pole and a stripe for each fold came out of the wall in Citadel and Gallows Yard. On a proper wall it has 1 cm of air behind it.
 - **The two gold stripes are on its back too**, woven into the cloth and not laid over it, so nothing can flicker there: Citadel's and Gallows Yard's four show their back.
-- **Hollowmere's two doorway banners hang on the wall now,** between each door and the fireplace (±5, 1.1, 27.42). Ours is wider than the old one and would have covered the doorway at head height, where bots see through it. Made with MapMaker's own steps, `docs/map-briefs/hollowmere_manor/steps-1-banners.json`, revision 3. As the game loads it nothing else in the map differs. The export writes today's map format, 80, where the file had 50, so a host from before that format keeps the map it came with until it is updated; and the file names the map's category by its new word (`historic`), which is what the game made of the old tag anyway.
+- **Hollowmere's two doorway banners hang on the wall now,** between each door and the fireplace (±5, 1.1, 27.42). Ours is wider than the old one and would have covered the doorway at head height, where bots see through it. Made with MapMaker's own steps, `docs/map-briefs/hollowmere_manor/steps-1-banners.json`, revision 3. Pictures of both doorways, main and this branch: `2026-12-28-kit-takes-over/doorways.jpg`. As the game loads it nothing else in the map differs. The export writes today's map format, 80, where the file had 50, so a host from before that format keeps the map it came with until it is updated; and the file names the map's category by its new word (`historic`), which is what the game made of the old tag anyway.
 
 ### The fallen log
 
@@ -72,6 +72,7 @@ Pieces of the same kind that have no counterpart of ours yet, so they stand as t
 - **Barrels:** `dg_barrel` (18 / 9), `powder_keg` (6 / 5).
 - **Fires and candles:** `candles` (22 / 7), `campfire_stones` (7 / 2), `sv_campfire` (5 / 4), `fire_basket` (16 / 4).
 - **Banners:** `banner_red` (14 / 3), `banner_long` (9 / 4).
+- **The potted plant,** `potted_plant` (81 / 15), the pale turquoise one. `plant_small` gives way to ours; this one is larger and wants a plant of its own size.
 - **Camp:** `sv_backpack` (21 / 8), `woodpile` (9 / 4), `sv_torch_stand` (16 / 4).
 
 The files of the 24 old pieces stay in the build for now: MapMaker opens the maps that name them, and an older page on a newer host asks for them.
@@ -83,3 +84,10 @@ The new kits (steam train, home, streets) stand together on `wip/kit-streets-202
 ## 7. To undo it
 
 One piece: take its line out of `aliases` in `content/kitprops.json` and run `pnpm content:rebuild`. The old piece is back on every map, as its files are still in the build and no map names ours. All of them: revert this branch's commits but the banner's and the log's, which only change our own models. Hollowmere's two banners are fine where they hang with the old piece too.
+
+## 8. Looked at and checked
+
+- **Pictures from the same eye, before and after:** 42 views on 20 maps on Low, and one view each of Hollowmere Manor, Jade Sanctum, Sunstone Crag and Backwoods on High. Every piece stands where the old one stood, on its ground. Two things were mended for them: the log's bark and the banner's cloth (section 1). The refectory's bay is the same picture before and after.
+- **Unit tests** on this branch with main of 28 December 03:52 UTC merged: every map headless (`allMaps1` to `allMaps8`, 90), the pieces and their aliases (`kitProps`, `legacyPieces`, `retiredProps`, `sentMap`, `surfaceTypes`, `coverageMap`, `propOpenings`), the kit's own (`tools/content/test`: `kitprops`, `compare-pieces`, `prop-proportions`, `surface-types`, `rebuild-order`), and those that read the rebuilt tables (`palette`, `zfight` and others). All passed.
+- **Not run here:** the academy's set pieces (`setPiecesAcademy`, over ten minutes on this machine) and the browser flows. CI's.
+- **Still to come before it lands:** 0.13.0 out, and lane B's check of an older page against a newer host.
