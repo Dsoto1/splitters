@@ -21,6 +21,7 @@ script, run from **AWS CloudShell** (no local tools, no keys to manage):
 | `tools/ci/client-release.sh` | CI: packages the site build and publishes it to GitHub Releases |
 | `infra/turn-check.py` | proves the relay refuses anyone without fresh credentials and won't reach private addresses |
 | `infra/tiletrigger-backup.py` | runs on the box (`sudo tiletrigger-backup`, a nightly timer): backs up `/var/lib/tiletrigger` to S3; the deploy's restore step unpacks with it |
+| `infra/tiletrigger-account.py` | runs on the box (`sudo tiletrigger-account`): shows or deletes what the hub keeps about one player ([A player asks](#a-player-asks-to-see-or-delete-their-account)) |
 | `infra/test/cost-guard-check.py` | a local rehearsal of the cost guard Lambda (no AWS) |
 | `tools/perf/visit-bytes.mjs` | measures a first and a return visit's download size |
 | `infra/test/update-dry-run.sh` | a local rehearsal of updates, refusals and rollbacks (no AWS, no GitHub) |
@@ -225,6 +226,23 @@ for any hub code change). Step 3 moves the relay to
   (then ~0.085 USD/GB and ~0.01 USD per 10,000 requests). The certificate is free. The CloudFront alarm in
   the cost guard stops it long before that matters.
 
+#### A player asks to see or delete their account
+
+The privacy page promises an answer within 30 days, to the address they sign in with. The owner does it:
+
+1. **Find them.** AWS console → Cognito → the ToshiroPlay user pool → Users → search by the email address the
+   request came from. Copy the user's `sub`: that is their account ID. No user with that address: ask them to write
+   from the one they sign in with.
+2. **See.** On the box (Lightsail → the instance → Connect): `sudo tiletrigger-account --show <account ID>` prints
+   all the hub keeps: the profile (username, region, career, picks) and the community maps they made, played, hosted
+   or reported. Name and email are in Cognito alone.
+3. **Delete.** In Cognito first: Disable, then Delete the user. **The pool is shared:** this ends their sign-in for
+   Flavius too, so say so when you answer. Then on the box `sudo tiletrigger-account --delete <account ID>` says what
+   would go, and with `--yes` it goes. The hub is stopped for a second or two while it writes, so hosted games drop
+   out of the list until their next check-in. A map of theirs stays, without a maker's name.
+4. **Answer** that it is done, and that copies in the nightly backups run out within 30 days. If a backup from before
+   is ever restored in that time, delete them again.
+
 #### Backups: `/var/lib/tiletrigger` every night
 
 - **What:** the hub's state: `profiles/` (usernames, careers), `community/` (community map stats and
@@ -419,8 +437,11 @@ the on-box builds; at idle the box does little:
   src/hub.ts`, ~190 MB). Its only timers are PeerJS's broker sweeps (300 ms
   and 1 s, a few microseconds with nobody connected); the lobby prunes on
   requests, not on a timer. Startup compiles TypeScript once (~2 s).
-- coturn: logs to journald only (no verbose logging, no CLI, no TLS
+- coturn: logs to syslog only (no verbose logging, no CLI, no TLS
   listeners, no Prometheus), so idle relay threads just wait on sockets.
+- Logs last 14 days, as the privacy page says: journald by its own limit (300 MB, 14 days), and
+  Ubuntu's own files (`/var/log/syslog`, `kern.log`, `auth.log`) by a new file a day, 14 days in all
+  (`/etc/logrotate.d/rsyslog`, set by `infra/host-setup.sh`).
 - Caddy: no access logs; compresses only text the hub hasn't already
   gzipped.
 - The update timer is off by default; on, it makes one small HTTPS request

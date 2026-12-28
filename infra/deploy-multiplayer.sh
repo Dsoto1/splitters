@@ -603,7 +603,7 @@ fi
 } > "$WORK/bootstrap.env"
 chmod 600 "$WORK/bootstrap.env"
 
-scp -q "${SSH_OPTS[@]}" "$HERE/host-setup.sh" "$HERE/tiletrigger-update.sh" "$HERE/tiletrigger-backup.py" "$HERE/turn-check.py" "$WORK/bootstrap.env" "$WORK/turn-secret" "$SSH_USER@$STATIC_IP:$REMOTE/"
+scp -q "${SSH_OPTS[@]}" "$HERE/host-setup.sh" "$HERE/tiletrigger-update.sh" "$HERE/tiletrigger-backup.py" "$HERE/tiletrigger-account.py" "$HERE/turn-check.py" "$WORK/bootstrap.env" "$WORK/turn-secret" "$SSH_USER@$STATIC_IP:$REMOTE/"
 rm -f "$WORK/bootstrap.env"
 
 log "Bootstrapping the instance (packages, Caddy, hub, coturn, the site build; a few minutes the first time, under a minute later)"

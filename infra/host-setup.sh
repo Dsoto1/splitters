@@ -4,7 +4,7 @@
 #
 #   sudo bash host-setup.sh /path/to/bootstrap.env
 #
-# tiletrigger-update.sh and tiletrigger-backup.py must sit next to this script (the deploy script copies them).
+# tiletrigger-update.sh, tiletrigger-backup.py and tiletrigger-account.py must sit next to this script (the deploy script copies them).
 #
 # bootstrap.env (written by the deploy script, mode 0600, deleted after use):
 #   DOMAIN=trigger.toshiroplay.com      site + hub hostname (Caddy, HTTPS/WSS)
@@ -56,6 +56,7 @@ AUTO_UPDATE="${AUTO_UPDATE:-}"
 PROVENANCE="${PROVENANCE:-required}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 [ -f "$HERE/tiletrigger-update.sh" ] || { echo "tiletrigger-update.sh must be next to host-setup.sh"; exit 1; }
+[ -f "$HERE/tiletrigger-account.py" ] || { echo "tiletrigger-account.py must be next to host-setup.sh"; exit 1; }
 [ -f "$HERE/tiletrigger-backup.py" ] || { echo "tiletrigger-backup.py must be next to host-setup.sh"; exit 1; }
 CDN="${CDN:-off}"
 ORIGIN_HOST="${ORIGIN_HOST:-}"
@@ -105,6 +106,9 @@ printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgr
 mkdir -p /etc/systemd/journald.conf.d
 printf '[Journal]\nSystemMaxUse=300M\nMaxRetentionSec=14day\n' > /etc/systemd/journald.conf.d/tiletrigger.conf
 systemctl restart systemd-journald
+# Ubuntu keeps the same lines a second time in files of its own (/var/log/syslog, kern.log, auth.log), about a month:
+# a new file a day, gone after 14 days, as the privacy page says. (A no-op where rsyslog isn't installed.)
+sed -i -E -e '/^\s*maxage /d' -e 's/^(\s*)weekly$/\1daily/' -e 's/^(\s*)rotate [0-9]+$/\1rotate 13\n\1maxage 14/' /etc/logrotate.d/rsyslog 2>/dev/null || true
 
 # Node 22 (NodeSource; it runs the hub) and pnpm (corepack; the hub's production dependencies).
 if ! node -v 2>/dev/null | grep -q '^v22'; then
@@ -154,6 +158,8 @@ CONF
 # A fresh box gets the latest backup before the hub first starts (the deploy downloads it from the bucket
 # with the owner's credentials and copies it here; the box's own key can't read the bucket).
 install -m 755 "$HERE/tiletrigger-backup.py" /usr/local/bin/tiletrigger-backup
+# What the owner answers a player with who asks to see or delete their account (docs/HOSTING.md).
+install -m 755 "$HERE/tiletrigger-account.py" /usr/local/bin/tiletrigger-account
 if [ -n "$RESTORE_FILE" ]; then
   if [ "$RESTORE_FORCE" = 1 ]; then
     systemctl stop tiletrigger-hub 2>/dev/null || true
