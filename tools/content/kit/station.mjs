@@ -41,6 +41,13 @@ const round = (a, y0, y1, [x, z] = [0, 0], n = 8) => CROSS[n].map(([p, q]) => [x
 /** Boxes kept inside the piece's size, to the millimetre. */
 const within = (boxes, [w, h, d]) => boxes.map((b) => b.map((v, i) => { const lim = [w / 2, h, d / 2][i % 3]; return Math.round(Math.max(i % 3 === 1 ? 0 : -lim, Math.min(lim, v)) * 1000) / 1000; }));
 const done = (m, size, boxes) => Object.assign(fill(m, size), { boxes: within(boxes, size) });
+/** The piece as its mirror image, left for right (its boxes with it). */
+const swapped = (m) => {
+  for (let i = 0; i < m.P.length; i += 3) { m.P[i] = -m.P[i]; m.N[i] = -m.N[i]; }
+  for (let i = 0; i < m.I.length; i += 3) [m.I[i + 1], m.I[i + 2]] = [m.I[i + 2], m.I[i + 1]];
+  m.boxes = m.boxes.map(([a, b, c, d, e, f]) => [-d, b, c, -a, e, f]);
+  return m;
+};
 
 // ---------------------------------------------------------------- flat work on a face
 
@@ -284,7 +291,7 @@ export function stationdeskMesh(seed, size, g, look, level) {
   const flip = (o) => o.map(([d, y]) => [Z - d, y]);
   const straight = [...slabs(flip([[0, 0], [knee[0], 0], [brow[0], brow[1]], [0, brow[1]]]), -W, W, 1), ...slabs(flip([[0, brow[1]], brow, crown, [0, crown[1]]]), -W, W, 3), ...slabs(flip(g.shelf), -W, W, 1), ...g.feet.map((x) => [x - 0.032, 0, Z - tip[0] + 0.04, x + 0.032, g.shelf[0][1] + 0.02, Z - knee[0]])];
   const turnedArm = g.corner ? [...slabs(flip([[0, 0], [knee[0], 0], [brow[0], brow[1]], [0, brow[1]]]), -W, W, 1), ...slabs(flip([[0, brow[1]], brow, crown, [0, crown[1]]]), -W, W, 3), ...slabs(flip(g.shelf), -W, W, 1)].map(([, y0, z0, , y1, z1]) => [-W + (Z - z1), y0, -Z, -W + (Z - z0), y1, Z]).concat(g.feetZ.map((z) => [-W + knee[0], 0, z - 0.032, -W + tip[0] - 0.04, g.shelf[0][1] + 0.02, z + 0.032])) : [];
-  return done(m, size, [...straight, ...turnedArm]);
+  return g.corner ? swapped(done(m, size, [...straight, ...turnedArm])) : done(m, size, [...straight, ...turnedArm]);
 }
 
 // ---------------------------------------------------------------- the console one stands at, and the wide one (at +z)
@@ -519,8 +526,8 @@ export function maptableMesh(seed, size, g, look, level) {
   const D = Z - 0.09;
   const rows = near
     ? [[W, D, 0.2, 0], [W, D, 0.2, 0.07], [0.9, D - 0.09, 0.18, 0.12], [0.84, D - 0.13, 0.17, 0.48], [0.98, D - 0.02, 0.2, 0.58], [1.0, D, 0.2, 0.6], [1.0, D, 0.2, 0.67], [0.98, D - 0.02, 0.19, 0.69]]
-    : level === 1 ? [[W, D, 0.2, 0], [W, D, 0.2, 0.08], [0.84, D - 0.13, 0.17, 0.48], [1.0, D, 0.2, 0.59], [1.0, D, 0.2, 0.69]] : [[W, D, 0.2, 0], [0.86, D - 0.12, 0.17, 0.4], [1.0, D, 0.2, 0.69]];
-  rise(m, rows.map(([a, b, k, y]) => cutRing(a, b, k, y, at)), near ? [c.iron(1), c.iron(1.1), c.paint(0.97), c.paint(1), c.iron(1.1), c.iron(1.1), c.iron(1.15)] : level === 1 ? [c.iron(1), c.paint(0.97), c.paint(1), c.iron(1.1)] : [c.paint(0.92), c.paint(1)]);
+    : level === 1 ? [[W, D, 0.2, 0], [W, D, 0.2, 0.08], [0.84, D - 0.13, 0.17, 0.48], [1.0, D, 0.2, 0.59], [1.0, D, 0.2, 0.69]] : [[W, D, 0.2, 0], [0.86, D - 0.12, 0.17, 0.4], [1.0, D, 0.2, 0.59], [1.0, D, 0.2, 0.69]];
+  rise(m, rows.map(([a, b, k, y]) => cutRing(a, b, k, y, at)), near ? [c.iron(1), c.iron(1.1), c.paint(0.97), c.paint(1), c.iron(1.1), c.iron(1.1), c.iron(1.15)] : level === 1 ? [c.iron(1), c.paint(0.97), c.paint(1), c.iron(1.1)] : [c.paint(0.92), c.paint(1), c.iron(1.1)]);
   const F = face([-0.86, 0.69, at[1] + 0.44], [1, 0, 0], [0, 0, -1]);
   display(m, F, 1.72, 0.88, 'plan', look, seed, level, { rim: 0.03 });
   // The model: halls, a tower and two domes.
@@ -570,7 +577,7 @@ export function powerunitMesh(seed, size, g, look, level) {
       // Handles over its top.
       for (const x of [-0.5, 0.4]) tube(m, [[x, h - 0.05, -0.28], [x, h - 0.012, -0.16], [x, h - 0.012, 0.36], [x, h - 0.05, 0.5]], 0.012, 5, c.steel(1));
     } else strip(m, front, 0.62, 0.14, 1.2, 0.56, 0.004, c.iron(0.9));
-  }
+  } else glow(m, face([x0, 0.2, 0.66], [1, 0, 0], [0, 1, 0]), 0.1, 0.32, 0.48, 0.55, 0.004, mix3(hex(look.dark ?? '#1d2126'), hex(look.ink ?? '#7fd0ea'), 0.25), 0.25);
   // The cable: loops on a hook on its back, their end plugged in low down.
   const [cx, cy, r] = [W - 0.42, 0.525, 0.385];
   const n = near ? 16 : level === 1 ? 10 : 7;
@@ -581,7 +588,7 @@ export function powerunitMesh(seed, size, g, look, level) {
   }
   // (The coil as square rings of boxes: what is drawn of it lies in them, the hole stays open to a shot.)
   const q = r + 0.04;
-  return done(m, size, [[-W, 0, -0.59, 0.87, 0.09, 0.59], [-0.86, 0.085, -Z, 0.82, 0.21, Z], ...slabs([[-0.456, 0.2], [0.678, 0.2], [0.678, 0.84], [-0.456, 0.84]], x0 - 0.016, x1, 1), ...slabs([[-0.44, 0.84], [0.66, 0.84], [0.62, 0.92], [0.5, h - 0.02], [0.42, h], [-0.2, h], [-0.3, h - 0.02], [-0.44, 0.88]], x0, x1, 3), ...CROSS[0].map(([a, b]) => [cx - q * a, cy - q * b, -Z, cx + q * a, cy + q * b, -0.58]), [cx - 0.05, cy + r - 0.09, -Z, cx + 0.05, cy + r - 0.034, -0.43]]);
+  return swapped(done(m, size, [[-W, 0, -0.594, 0.877, 0.093, 0.594], [-0.863, 0.085, -Z, 0.826, 0.21, Z], ...slabs([[-0.456, 0.2], [0.678, 0.2], [0.678, 0.84], [-0.456, 0.84]], x0 - 0.016, x1 + 0.007, 1), ...slabs([[-0.44, 0.84], [0.66, 0.84], [0.62, 0.92], [0.5, h - 0.02], [0.42, h], [-0.2, h], [-0.3, h - 0.02], [-0.44, 0.88]], x0 - 0.004, x1 + 0.007, 3), ...CROSS[0].map(([a, b]) => [cx - q * a, cy - q * b, -Z, cx + q * a, cy + q * b, -0.58]), [cx - 0.05, cy + r - 0.09, -Z, cx + 0.05, cy + r - 0.034, -0.43]]));
 }
 
 // ---------------------------------------------------------------- the chair (its front towards +z)
@@ -599,9 +606,10 @@ export function stationchairMesh(seed, size, g, look, level) {
   else rise(m, [[0.235, 0], [0.235, 0.03], [0.09, 0.075]].map(([a, y]) => oct(a, y)), c.iron(1.05));
   turned(m, 'y', [0, 0, 0], [[0.05, 0.05], [0.05, 0.38]], near ? 8 : 4, c.steel(1));
   const seat = near ? [[-0.2, 0.38], [0.2, 0.36], [Z, 0.42], [Z, 0.46], [0.24, 0.49], [-0.2, 0.47]] : [[-0.2, 0.37], [0.2, 0.37], [Z, 0.43], [0.24, 0.49], [-0.2, 0.47]];
-  prism(m, 0, seat, -0.27, 0.27, c.paint(1));
+  // (From far off the cushions are the seat's and the back's own faces.)
+  prism(m, 0, seat, -0.27, 0.27, c.paint(1), level === 2 ? { only: { 3: cloth(1.05) } } : {});
   const back = [[-0.235, 0.4], [-0.1, 0.42], [-0.13, 1.0], [-0.21, 1.0]];
-  prism(m, 0, back.map(([z, y]) => [z, y]), -0.23, 0.23, c.paint(1));
+  prism(m, 0, back.map(([z, y]) => [z, y]), -0.23, 0.23, c.paint(1), level === 2 ? { only: { 1: cloth(1) } } : {});
   prism(m, 0, near ? [[-0.24, 0.9], [-0.11, 0.9], [-0.1, 0.94], [-0.12, h - 0.01], [-0.15, h], [-Z, h - 0.03]] : [[-0.24, 0.9], [-0.1, 0.93], [-0.13, h], [-Z, h - 0.03]], -0.16, 0.16, c.paint(1.04));
   if (level < 2) {
     // Cushions of cloth on seat, back and head.
@@ -635,7 +643,7 @@ export function supplychestMesh(seed, size, g, look, level) {
   const [z, x] = [Z - 0.022, W - 0.022];
   const tub = near ? [[-z + 0.05, 0.02], [z - 0.05, 0.02], [z, 0.07], [z, 0.44], [-z, 0.44], [-z, 0.07]] : [[-z, 0.0], [z, 0.0], [z, 0.44], [-z, 0.44]];
   const lid = [[-z, 0.462], [z, 0.462], [z, 0.6], [z - 0.09, h - 0.012], [-z + 0.09, h - 0.012], [-z, 0.6]];
-  if (level === 2) { prism(m, 0, [[-Z, 0], [Z, 0], [Z, 0.6], [Z - 0.1, h], [-Z + 0.1, h], [-Z, 0.6]], -W, W, c.paint(1), { skip: [0], only: { 3: c.paint(1.08) } }); return done(m, size, chestBoxes(size)); }
+  if (level === 2) { prism(m, 0, [[-Z, 0], [Z, 0], [Z, 0.6], [Z - 0.1, h], [-Z + 0.1, h], [-Z, 0.6]], -W, W, c.paint(1), { skip: [0], only: { 3: c.paint(1.08) } }); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.2, 0.34, W - 0.06, 0.4, 0.003, hex(look.ink ?? '#7fd0ea'), 0.5); return done(m, size, chestBoxes(size)); }
   prism(m, 0, tub, -x, x, c.paint(0.97), { skip: near ? [] : [0] });
   prism(m, 0, lid, -x, x, c.paint(1.04));
   box(m, [-x + 0.012, 0.43, -z + 0.012], [x - 0.012, 0.47, z - 0.012], c.iron(0.7), ['py', 'ny']);
@@ -644,6 +652,7 @@ export function supplychestMesh(seed, size, g, look, level) {
   for (const s of [-1, 1]) { const at = s * W * 0.52; hoop(at - 0.05, at + 0.05, near ? 0.009 : 0, c.iron(1.1)); hoop(Math.min(s * W, s * (W - 0.07)), Math.max(s * W, s * (W - 0.07)), 0, c.iron(1.05)); }
   const front = face([-W, 0, z], [1, 0, 0], [0, 1, 0]);
   strip(m, front, W - 0.24, 0.1, W + 0.24, 0.3, 0.003, c.trim(1));
+  if (!near) glow(m, front, W - 0.2, 0.345, W - 0.065, 0.38, 0.003, hex(look.ink ?? '#7fd0ea'), 0.5);
   if (near) {
     for (const s of [-1, 1]) { const at = W + s * W * 0.52; const F = face([-W, 0, Z], [1, 0, 0], [0, 1, 0]); strip(m, F, at - 0.04, 0.35, at + 0.04, 0.55, -0.0055, c.steel(0.55)); strip(m, F, at - 0.026, 0.37, at + 0.026, 0.53, -0.0005, c.steel(1.05)); }
     for (let i = 0; i < 3; i++) glow(m, front, W - 0.2 + i * 0.05, 0.345, W - 0.165 + i * 0.05, 0.38, 0.003, hex(look.ink ?? '#7fd0ea'), i ? 0.35 : 1);
@@ -673,10 +682,10 @@ export function canisterMesh(seed, size, g, look, level) {
     const [a, y0, y1, w] = g.posts;
     if (level < 2) for (let i = 0; i < 4; i++) { const t = (i + 0.5) * (Math.PI / 2); const [x, z] = [Math.sin(t) * a, Math.cos(t) * a]; const q = [Math.cos(t), -Math.sin(t)]; const o = [Math.sin(t), Math.cos(t)]; const P = (s, k, y) => [x + q[0] * s * w + o[0] * k, y, z + q[1] * s * w + o[1] * k]; for (const [p, s, n] of [[1, -1, o], [0, 0, null]]) if (n) { quadN(m, P(-1, 0.05, y0), P(1, 0.05, y0), P(1, 0.05, y1), P(-1, 0.05, y1), [o[0], 0, o[1]], by.iron); for (const e of [-1, 1]) quadN(m, P(e, 0, y0), P(e, 0.05, y0), P(e, 0.05, y1), P(e, 0, y1), [q[0] * e, 0, q[1] * e], by.iron); } }
   }
-  if (g.gauge && level < 2) {
+  if (g.gauge) {
     const [y0, y1, w, a] = g.gauge;
     const F = face([-w / 2, y0, a], [1, 0, 0], [0, 1, 0]);
-    pad(m, F, 0, 0, w, y1 - y0, g.gauge[4] ?? 0.014, 0.012, c.iron(0.8), c.iron(1.1));
+    if (level < 2) pad(m, F, 0, 0, w, y1 - y0, g.gauge[4] ?? 0.014, 0.012, c.iron(0.8), c.iron(1.1));
     const k = (g.gauge[4] ?? 0.014) + 0.0025;
     const H = y1 - y0;
     if (near) { for (let i = 0; i < 6; i++) glow(m, F, w * 0.3, H * (0.1 + i * 0.135), w * 0.7, H * (0.2 + i * 0.135), k, i < 4 ? hex(look.ink ?? '#7fd0ea') : hex(look.glass ?? '#0d2029'), i < 4 ? 0.95 : 0.12); }
@@ -711,7 +720,7 @@ export function cargocrateMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const c = paints(seed, look);
   const [W, h, Z] = [size[0] / 2, size[1], size[2] / 2];
-  if (level === 2) { box(m, [-W, 0, -Z], [W, h, Z], c.paint(0.97), ['ny']); return done(m, size, [[-W, 0, -Z, W, h, Z]]); }
+  if (level === 2) { box(m, [-W, 0, -Z], [W, h, Z - 0.004], c.paint(0.97), ['ny']); glow(m, face([-W, 0, Z], [1, 0, 0], [0, 1, 0]), W - 0.16, h * 0.27, W + 0.16, h * 0.37, 0, hex(look.ink ?? '#7fd0ea'), 0.6); return done(m, size, [[-W, 0, -Z, W, h, Z]]); }
   const near = level === 0;
   const [r, k] = [0.1, 0.03];
   // The body behind its frame, then on every side four rails that stand proud of it.
@@ -729,7 +738,7 @@ export function cargocrateMesh(seed, size, g, look, level) {
       const w = sub(F(e[4][0], e[4][1], 0), F(0, 0, 0));
       quadN(m, F(e[0], e[1], 0), F(e[2], e[3], 0), F(e[2], e[3], -k), F(e[0], e[1], -k), w, c.iron(0.85));
     });
-    if (!near) { if (i < 4) strip(m, F, a * 0.3, b * 0.42, a * 0.7, b * 0.58, -k + 0.004, c.trim(1)); return; }
+    if (!near) { if (i === 0) glow(m, F, a / 2 - 0.14, b * 0.3, a / 2 + 0.14, b * 0.36, -k + 0.004, hex(look.ink ?? '#7fd0ea'), 0.75); if (i < 4) strip(m, F, a * 0.3, b * 0.42, a * 0.7, b * 0.58, -k + 0.004, c.trim(1)); return; }
     // The panel: a raised plate across it, a stripe, corner caps on the frame.
     pad(m, Object.assign((s, t, o = 0) => F(s, t, o - k), { n: F.n }), r + 0.06, r + 0.06, a - r - 0.06, b - r - 0.06, 0.016, 0.03, c.paint(1.05), c.paint(0.86));
     if (i < 4) strip(m, F, r + 0.12, b * 0.62, a - r - 0.12, b * 0.7, -k + 0.0185, c.trim(1));
