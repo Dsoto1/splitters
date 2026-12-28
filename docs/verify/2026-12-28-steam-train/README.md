@@ -71,20 +71,26 @@ so nothing changes now. Sizes and places agree to within 5 cm but for the locomo
 
 | Old piece, places | Ours | Shots that struck the old and pass ours | A rifle's round stopped on | Bots' ground, less / more |
 |---|---|---|---|---|
-| coal car, 3 | `coal_tub` | 16.9 % (31.3 from its worst side) | 6.91 → 6.42 m² | 0 / 0.44 m² |
-| lumber car, 1 | `log_wagon` | 14.6 % (44.3) | 9.84 → 5.93 m² | 0 / 1.04 m² |
-| flatbed car, 2 | `flat_trolley` | 39.5 % (60.5) | 1.34 → 0.39 m² | 0 / 1.20 m² |
+| coal car, 3 | `coal_tub` | 8.4 % (12.7 from its worst side) | 6.91 → 7.31 m² | 0 / 0 m² |
+| lumber car, 1 | `log_wagon` | 14.6 % (43.8) | 9.84 → 6.00 m² | 0 / 1.04 m² |
+| flatbed car, 2 | `flat_trolley` | 38.3 % (58.6) | 1.34 → 0.42 m² | 0 / 0 m² |
 | container cars, 5 | `container_wagon` | 8.3 % (13.4) | 21.67 → 20.38 m² | 0 / 1.80 m² |
-| tank car, 3 | `tank_wagon` | 25.8 % (49.5) | 14.96 → 11.87 m² | 3.72 / 1.04 m² |
-| locomotive, 2 | `locomotive` | 18.8 % (27.4) | 19.77 → 17.97 m² | 1.76 / 2.64 m² |
-| diesel, 2 | `diesel_shunter` | 26.3 % (81.8) | 16.70 → 13.06 m² | 1.16 / 0.68 m² |
-| subway car, 4 | `metro_car` | 8.7 % (18.8) | 17.35 → 17.66 m² | 5.80 / 0 m² |
-| tram, 2 | `tram` | 17.7 % (37.6) | 8.84 → 8.09 m² | 0 / 1.76 m² |
+| tank car, 3 | `tank_wagon` | 10.9 % (22.1) | 14.96 → 14.22 m² | 3.72 / 1.04 m² |
+| locomotive, 2 | `locomotive` | 16.0 % (20.0) | 19.77 → 18.70 m² | 1.76 / 2.64 m² |
+| diesel, 2 | `diesel_shunter` | 17.2 % (35.4) | 16.70 → 14.65 m² | 1.16 / 0.68 m² |
+| subway car, 4 | `metro_car` | 3.5 % (8.2) | 17.35 → 19.58 m² | 5.80 / 0 m² |
+| tram, 2 | `tram` | 10.2 % (20.1) | 8.84 → 9.43 m² | 0 / 0.60 m² |
 
-Most of what passes goes under the frames: ours stand on wheels and trucks one sees between, the old ones were nearly solid
-down to the rail. The rest: logs and planks are wood, which a rifle goes through; the tank's ends have air over the deck;
-the diesel has a walk with railings where the old one was a full block. **So the tank wagon, the log wagon, the trolley and
-the diesel give less cover than what they'd replace,** and the bots' ways beside the metro cars want a look.
+**The first table here was worse, by my own fault** (tank wagon 25.8 %, diesel 26.3, tram 17.7, coal tub 16.9): a shot counts only on
+drawn faces inside a piece's collision boxes, and I had laid boxes inside the round tank and 1 to 3 cm inside flat walls, so shots flew
+through what one sees. The boxes hold the walls now (a round body: nested boxes round its circle).
+`node tools/content/outside-boxes.mjs train` measures it, and `tools/content/test/outsideBoxes.test.mjs` fails for any piece that draws more
+than 8 % of its surface outside: red for ten of these pieces with the old boxes, green now (0.3 to 6.8 %).
+
+What still passes goes under the frames: ours stand on wheels and trucks one sees between, the old ones were nearly solid down to the
+rail. Logs and planks are wood, which a rifle goes through, and the diesel has a walk with railings where the old one was a full block.
+**So the log wagon, the trolley and the diesel give less cover than what they'd replace,** and the bots' ways beside the metro cars and the
+tank wagon want a look.
 
 ## Not in this step
 
