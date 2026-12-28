@@ -14,6 +14,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: 16 supplies of our own, each in three looks: a potted dracaena, a petrol can, a wheeled bin, a table under a parasol, a gas bottle, a rucksack, a burning torch and a burning camp fire, a sheet of corrugated iron, a fallen trunk, a radio, a powder keg that blows up, a heap of planks, a ring of boulders, a shovel and a cooking pot.
 - The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
+- Broadleaf trunks and fallen logs wear real bark close up: plates, furrows and cracks where there were a few broad black bands.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
 
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
