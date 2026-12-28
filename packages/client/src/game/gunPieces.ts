@@ -376,6 +376,22 @@ interface Finished {
 }
 const finished = new WeakMap<Scene, Map<string, Finished>>();
 
+const PICTURES = ['albedoTexture', 'bumpTexture', 'metallicTexture', 'emissiveTexture', 'ambientTexture', 'opacityTexture', 'reflectionTexture'] as const;
+/**
+ * `copy` uses the pictures and the reflection of the material it was cloned from. The clone brings copies of its own, which
+ * nobody would let go again (they kept the gun's pictures in memory), and a copy of the drawn reflection never gets ready.
+ */
+function sharePictures(copy: PBRMaterial, of: PBRMaterial): void {
+  const own = new Set<BaseTexture>();
+  for (const k of PICTURES) {
+    const t = copy[k];
+    if (t === of[k]) continue;
+    if (t) own.add(t);
+    (copy as Record<(typeof PICTURES)[number], BaseTexture | null>)[k] = of[k];
+  }
+  for (const t of own) t.dispose();
+}
+
 /** The gun's own materials changed for their finished copies: one for every gun of a kind in a finish, so ten rifles alike are one, as they are plain. */
 function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMesh[], weapon: string, finish: string): void {
   const t = FINISHES[finish]!;
@@ -389,9 +405,8 @@ function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMe
     if (!made) finished.set(scene, (made = new Map()));
     let f = made.get(key);
     if (!f) {
-      // The gun's own pictures and its reflection, shared, not copied (a copy of the drawn reflection never gets ready).
       const mat = was.clone(`${was.name}_${finish}`, true);
-      mat.reflectionTexture = was.reflectionTexture;
+      sharePictures(mat, was);
       const p = new FinishPlugin(mat);
       p.a = Color3.FromHexString(t.a).toLinearSpace();
       p.b = Color3.FromHexString(t.b).toLinearSpace();
