@@ -1,0 +1,24 @@
+# class.py <run.json> [msg>ms] [own>ms]: time in the long spans by one cause each (first match from the innermost of the named)
+import json,sys,collections,bisect
+exec(open('/tmp/claude-0/s/635851531484/scratchpad/peaks/read.py').read().split("def show(")[0])
+C=[('memory clean-up',['(garbage collector)']),('blast marks',['land@','lay@','blast@4','scorch@','freshMaterials@11','refresh@5965','emberHeat','emberTexels','burningShare']),('fire/zone start',['updateZones','fires.start']),('death recap',['showRecap']),('feed row (kill)',['kill@2806']),('window panes first',['cachedWindowPanes']),('ragdoll start',['startRagdoll']),('body made',['createAvatar']),('projectile made',['createProjectile']),('matchMedia',['matchMedia']),('prediction replay',['reconcile']),('ragdoll step',['stepWorld@','step@204']),('other effects',['drain@','updateEffects','advance@']),('characters',['updateAvatars','sample@']),('hud',['Hud','setTeamScore'])]
+M=float(sys.argv[2]) if len(sys.argv)>2 else 6; O=float(sys.argv[3]) if len(sys.argv)>3 else 55
+def cls(s):
+    ns=[name(j) for j in st(s)]; 
+    for c,ks in C:
+        if any(n.startswith(k) for n in ns for k in ks): return c
+    if any(n.startswith('render@20015') for n in ns): return 'render'
+    return 'rest'
+cc={}
+def summ(spans):
+    tot=collections.Counter(); top=collections.Counter()
+    for a,b in spans:
+        c=collections.Counter()
+        for k in slot(a,b):
+            s=S[k]; cc.setdefault(s,None) or cc.__setitem__(s,cls(s)); c[cc[s]]+=ms(k)
+        c.pop('render',0); tot.update(c)
+        if c: top[c.most_common(1)[0][0]]+=1
+    return tot,top
+for t,sp in (('messages > %g ms'%M,[(a,b) for a,b in g['msgs'] if b-a>M]),('own part > %g ms'%O,[(f['s'],f['s']+f['js']+f['msg']+f['r']) for f in fr if f['js']>O]),('own part, all pictures',[(f['s'],f['s']+f['js']+f['msg']+f['r']) for f in fr])):
+    tot,top=summ(sp); s=sum(tot.values()) or 1
+    print('\n',t,len(sp),'| time:',', '.join('%s %.0f%%'%(c,100*v/s) for c,v in tot.most_common(12)),'| largest in:',dict(top.most_common(8)))

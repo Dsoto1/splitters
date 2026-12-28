@@ -1,0 +1,54 @@
+# read.py <run.json> [long ms] : attributes the long message and own-part spans to functions, from the CPU profile.
+import json,sys,collections
+d=json.load(open(sys.argv[1])); LONG=float(sys.argv[2]) if len(sys.argv)>2 else 8
+g=d['got']; p=d['profile']; nodes={n['id']:n for n in p['nodes']}; par={}
+for n in p['nodes']:
+    for c in n.get('children',[]): par[c]=n['id']
+name=lambda i:(nodes[i]['callFrame']['functionName'] or '(anon)')+'@'+str(nodes[i]['callFrame']['lineNumber']+1)
+t=p['startTime']; T=[]
+for dt in p['timeDeltas']: t+=dt; T.append(t/1000)
+S=p['samples']
+stack={}
+def st(i):
+    if i not in stack:
+        r=[];j=i
+        while j in par: r.append(j); j=par[j]
+        stack[i]=r[::-1]
+    return stack[i]
+# clock: the sync marks' function in the profile
+sy=[k for k,s in enumerate(S) if any('__syncMark' in name(j) for j in st(s))]
+a=[k for k in sy if T[k]<T[sy[0]]+1000]; z=[k for k in sy if T[k]>T[sy[-1]]-1000]
+o0=T[a[-1]]-g['sync'][0][1]; o1=T[z[-1]]-g['sync'][-1][1]; print('clock offset',round(o0,1),'drift',round(o1-o0,2))
+T=[x-o0 for x in T]
+import bisect
+def slot(a,b):
+    i=bisect.bisect_left(T,a); j=bisect.bisect_right(T,b); return range(i,min(j,len(S)))
+def ms(k): return min(5,T[k+1]-T[k]) if k+1<len(T) else 0
+fr=g['frames']; pct=lambda v,q:sorted(v)[int(q*(len(v)-1))]
+for k in('msg','js','r'):
+    v=[f[k] for f in fr]; print(k,'mean %.2f p50 %.2f p99 %.1f max %.1f'%(sum(v)/len(v),pct(v,.5),pct(v,.99),max(v)),'over',LONG,sum(x>LONG for x in v))
+def show(title,spans):
+    print('\n==',title,len(spans),'spans'); tot=collections.Counter(); inn=collections.Counter(); own=collections.Counter()
+    for a,b,_ in spans:
+        for k in slot(a,b):
+            m=ms(k); s=S[k]; tot[0]+=m; own[name(s)]+=m
+            for n in {name(j) for j in st(s)}: inn[n]+=m
+    print('  under:', '  '.join('%s %.0f%%'%(n,100*v/max(1,tot[0])) for n,v in inn.most_common(45)))
+    print('  self :', '  '.join('%s %.0f%%'%(n,100*v/max(1,tot[0])) for n,v in own.most_common(16)))
+def one(a,b,top=9):
+    inn=collections.Counter(); own=collections.Counter()
+    for k in slot(a,b):
+        m=ms(k); s=S[k]; own[name(s)]+=m
+        for n in {name(j) for j in st(s)}: inn[n]+=m
+    return ' | '.join('%s %.1f'%(n,v) for n,v in inn.most_common(26)[3:])[:900]+'  SELF '+' '.join('%s %.1f'%(n,v) for n,v in own.most_common(5))
+t0=fr[0]['s']; M=[(a,b,b-a) for a,b in g['msgs'] if b-a>LONG]
+show('messages over %g ms'%LONG,M)
+for a,b,w in sorted(M,key=lambda x:-x[2])[:10]: print('  %.1fs %.1f ms: %s'%((a-t0)/1000,w,one(a,b)))
+F=[(f['s'],f['s']+f['js']+f['msg']+f['r'],f['js']) for f in fr if f['js']>LONG]
+# the own part: outside scene.render
+def ownspans(f):
+    a,b=f['s'],f['s']+f['js']+f['msg']+f['r']; return a,b-f['r']
+F=[(*ownspans(f),f['js'],f) for f in fr if f['js']>LONG]
+show('own part over %g ms'%LONG,[x[:3] for x in F])
+for a,b,w,f in sorted(F,key=lambda x:-x[2])[:12]: print('  %.1fs %.1f ms sys %s: %s'%((a-t0)/1000,w,f['sys'],one(a,b)))
+gc=sum(ms(k) for k in range(len(S)-1) if 'garbage' in name(S[k])); print('\nGC share of long: see self; GC total %.0f ms of %.0f'%(gc,T[-1]-T[0]))
