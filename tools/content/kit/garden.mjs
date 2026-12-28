@@ -186,12 +186,13 @@ const within = (F, x, y) => {
 /**
  * Dressed stones laid in a wall `Z` half as deep: each an outline [[x, y], …] seen from the front, its first corner one that sees all the others (it is
  * filled from there). On the near level their edges are broken, so that the joints show; what lies against another stone isn't drawn. Every stone is
- * pushed in or out a little and has a tone of its own, the same on every level.
+ * pushed in or out a little (not far off) and has a tone of its own, the same on every level.
  */
 function masonry(m, seed, stones, Z, colour, level, uneven = 0.022) {
   stones.forEach((outline, at0) => {
     const r = rng(seed * 31 + at0 * 7919);
-    const [dz, tone, bevel] = [r.range(-0.028, 0.028), r.range(0.8, 1.14), r.range(0.028, 0.055)];
+    // (Far off all lie in one plane: there is no core behind the joints.)
+    const [dz, tone, bevel] = [r.range(-0.028, 0.028) * (level === 2 ? 0 : 1), r.range(0.8, 1.14), r.range(0.028, 0.055)];
     const c = (p, n, k = 1) => scale3(colour(p, n), tone * k);
     const N = outline.length;
     const area = outline.reduce((q, p, i) => q + p[0] * outline[(i + 1) % N][1] - outline[(i + 1) % N][0] * p[1], 0);
