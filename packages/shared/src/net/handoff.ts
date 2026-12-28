@@ -2,7 +2,7 @@ import { sha256Hex } from '../map/identity.ts';
 import { HOST_BOT_SKILLS, type MatchPhase } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS } from '../sim/constants.ts';
 import { FORT_COMBAT, FORT_MAX_PIECES, FORT_PIECES, FORT_PIECE_KINDS } from '../sim/forts.ts';
-import { isGameMode, type MatchRules } from '../sim/rules.ts';
+import { MODE_LABELS, isGameMode, type GameMode, type MatchRules } from '../sim/rules.ts';
 import type { VoteOption, VoteWin } from '../sim/mapVote.ts';
 import { sanitizeName } from './clientMessages.ts';
 import { isPartyTag } from './party.ts';
@@ -26,10 +26,20 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`); 6, what each player
  * carries besides their weapons' magazines and reserves (`kit`), and a round of Breakthrough that has begun, or waits
  * with nobody on one side (`b`, `e` in `bt`, `g` in `lf`); 7, how long a place is still kept for someone whose link was
- * gone already (`hold`).
+ * gone already (`hold`); 8, Last Man Standing at all, and its round (`ls`): a build that reads less is told to reload
+ * before it takes a place there (modeRefusal).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 7;
+export const CHECKPOINT_READS = 8;
+
+/** Modes a build only knows since it reads this much of a checkpoint (its hello's `hv`; none: an older build). */
+const MODE_READS: Partial<Record<GameMode, number>> = { 'core.lastman': 8 };
+
+/** Whether a guest's build knows the mode being played, by its hello's `hv`. Null: let it in. Else why not, in the words it shows. */
+export function modeRefusal(mode: GameMode, hv: number | undefined): string | null {
+  if ((hv ?? 0) >= (MODE_READS[mode] ?? 0)) return null;
+  return `This game plays ${MODE_LABELS[mode]}, which your page doesn't know yet. Reload the page to update, or pick another game.`;
+}
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -238,7 +248,7 @@ export interface MatchCheckpoint {
   rn?: number;
   /**
    * Last Man Standing, in play: its round (LastManMode.lsState), so whoever is out stays out. (A page that doesn't know
-   * the mode reads none of the checkpoint.)
+   * the mode reads none of the checkpoint.) CHECKPOINT_READS 8.
    */
   ls?: LastManCheckpoint;
   /**
