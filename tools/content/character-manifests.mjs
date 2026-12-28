@@ -276,12 +276,13 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
   if (x.grip !== undefined) {
     // This look's own hands and arms on a gun (GripTune in packages/shared/src/content/looks.ts).
     const g = x.grip;
-    const NUM = { elbowOut: 0.4, elbowDown: 0.4, curlR: 1.6, curlL: 1.6, rollR: 1.6, rollL: 1.6 };
+    const NUM = { elbowOut: 0.4, elbowDown: 0.4, curlR: 1.6, curlL: 1.6, rollR: 1.6, rollL: 1.6, forearmL: 1 };
     const PTS = ['supportPistol', 'supportLong', 'gripLong', 'gripPistol'];
     need(g && typeof g === 'object' && Object.keys(g).every((k) => k in NUM || PTS.includes(k)), `fixes.grip: { ${[...Object.keys(NUM), ...PTS].join(', ')} }`);
     for (const k of ['elbowOut', 'elbowDown']) need(g?.[k] === undefined || (typeof g[k] === 'number' && Math.abs(g[k]) <= NUM[k]), `fixes.grip.${k}: metres (−${NUM[k]}–${NUM[k]})`);
     for (const k of ['rollR', 'rollL']) need(g?.[k] === undefined || (typeof g[k] === 'number' && Math.abs(g[k]) <= NUM[k]), `fixes.grip.${k}: radians (−${NUM[k]}–${NUM[k]})`);
     for (const k of ['curlR', 'curlL']) need(g?.[k] === undefined || (typeof g[k] === 'number' && g[k] >= 0 && g[k] <= NUM[k]), `fixes.grip.${k}: 0–${NUM[k]} (a share of the hand's measured curl)`);
+    need(g?.forearmL === undefined || (typeof g.forearmL === 'number' && g.forearmL >= 0 && g.forearmL <= 1), 'fixes.grip.forearmL: 0–1 (the share of the support hand\'s turn its forearm takes)');
     for (const k of PTS) need(g?.[k] === undefined || (isPoint(g[k]) && g[k].every((v) => Math.abs(v) <= 0.15)), `fixes.grip.${k}: [right, up, ahead] in the gun's frame (m, each −0.15–0.15)`);
   }
   for (const k of ['seamWeld', 'cloth', 'feet', 'centre', 'armCloth', 'skinClean']) need(x[k] === undefined || typeof x[k] === 'boolean', `fixes.${k}: true or false`);
