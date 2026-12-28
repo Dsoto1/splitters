@@ -242,14 +242,13 @@ export function storageTankMesh(seed, size, g, look, level) {
   const O = [0, 0, z0];
   const streak = noise3(seed + 9);
   const coat = (k) => (p, n) => scale3(c.paint(k)(p, n), 1 - 0.14 * clamp01(streak(Math.atan2(p[0], p[2] - z0) * 9, p[1] * 0.35, 3) + 0.2));
-  turned(m, 'y', O, [[w / 2, 0], [w / 2, 0.2], [r - 0.02, 0.2]], seg, concrete(seed, look.base)());
+  turned(m, 'y', O, [[w / 2, 0], [w / 2, 0.2], [r - 0.06, 0.2]], seg, concrete(seed, look.base)());
   const lift = (wall - 0.2) / 3;
-  const rows = [[r, 0.19]];
-  if (near) for (const i of [1, 2]) { const y = 0.2 + lift * i; rows.push([r, y - 0.02], [r + 0.016, y - 0.012], [r + 0.016, y + 0.012], [r, y + 0.02]); }
-  rows.push([r, wall]);
-  // (The wall is lit smooth all round; its seams are beads.)
-  turned(m, 'y', O, rows, seg, coat(1));
-  turned(m, 'y', O, level === 2 ? [[r, wall], [0, g.roof]] : [[r, wall - 0.02], [r + 0.07, wall - 0.02], [r + 0.07, wall + 0.05], [0.42, g.roof - 0.02], [0.42, g.roof + 0.1], [0.46, g.roof + 0.1], [0.46, g.roof + 0.15], [0, g.roof + 0.19]], seg, coat(0.96));
+  // The wall runs on behind its beads, into the foot and up under the roof: no seam lets the sun in.
+  turned(m, 'y', O, [[r, 0.14], [r, wall + 0.02]], seg, coat(1));
+  if (near) for (const i of [1, 2]) { const y = 0.2 + lift * i; turned(m, 'y', O, [[r - 0.03, y - 0.02], [r + 0.016, y - 0.012], [r + 0.016, y + 0.012], [r - 0.03, y + 0.02]], seg, coat(1)); }
+  turned(m, 'y', O, level === 2 ? [[r + 0.02, wall - 0.01], [0, g.roof]] : [[r - 0.05, wall - 0.02], [r + 0.07, wall - 0.02], [r + 0.07, wall + 0.05], [0, g.roof + 0.02]], seg, coat(0.96));
+  if (level < 2) turned(m, 'y', O, [[0.42, g.roof - 0.08], [0.42, g.roof + 0.12], [0.46, g.roof + 0.1], [0.46, g.roof + 0.15], [0, g.roof + 0.19]], near ? 16 : 8, coat(0.96)); // (The vent.)
   // The railing: posts and two rails.
   const R = r - 0.08;
   const edge = wall + 0.05;
@@ -310,14 +309,13 @@ export function waterTowerMesh(seed, size, g, look, level) {
   const seg = near ? 20 : level === 1 ? 10 : 6;
   const R = d / 2;
   const [r, t0, t1] = g.tank;
-  turned(m, 'y', [0, 0, 0], [[0, deck - 0.06], [R - 0.06, deck - 0.06], [R - 0.06, deck + 0.08], [r - 0.05, deck + 0.08]], seg, c.iron(1.05));
+  turned(m, 'y', [0, 0, 0], [[0, deck - 0.06], [R - 0.06, deck - 0.06], [R - 0.06, deck + 0.08], [r - 0.1, deck + 0.08]], seg, c.iron(1.05));
   const coat = (k) => c.paint(k);
   const hoops = near ? [0.18, 0.5, 0.82] : [];
-  const rows = [[r, deck + 0.07]];
-  for (const q of hoops) { const y = t0 + (t1 - t0) * q; rows.push([r, y - 0.035], [r + 0.025, y - 0.03], [r + 0.025, y + 0.03], [r, y + 0.035]); }
-  rows.push([r, t1]);
-  turned(m, 'y', [0, 0, 0], rows, seg, (p, n, row) => (near && row % 4 === 2 ? c.trim(1)(p) : coat(1)(p)));
-  turned(m, 'y', [0, 0, 0], level === 2 ? [[r + 0.12, t1 - 0.02], [0, h]] : [[r - 0.02, t1 - 0.03], [r + 0.14, t1 - 0.03], [r + 0.14, t1 + 0.02], [0.12, h - 0.3], [0.12, h - 0.12], [0.16, h - 0.12], [0, h]], seg, c.roof(1.05));
+  turned(m, 'y', [0, 0, 0], [[r, deck + 0.02], [r, t1 + 0.02]], seg, coat(1)); // (It runs on behind its hoops, into the walk and the roof.)
+  for (const q of hoops) { const y = t0 + (t1 - t0) * q; turned(m, 'y', [0, 0, 0], [[r - 0.03, y - 0.036], [r + 0.025, y - 0.03], [r + 0.025, y + 0.03], [r - 0.03, y + 0.036]], seg, c.trim(1)); }
+  turned(m, 'y', [0, 0, 0], level === 2 ? [[r + 0.12, t1 - 0.02], [0, h]] : [[r - 0.07, t1 - 0.03], [r + 0.14, t1 - 0.03], [r + 0.14, t1 + 0.02], [0, h - 0.24]], seg, c.roof(1.05));
+  if (level < 2) turned(m, 'y', [0, 0, 0], [[0.12, h - 0.4], [0.12, h - 0.11], [0.16, h - 0.12], [0, h]], near ? 10 : 5, c.roof(1.02)); // (Its cap.)
   if (level < 2) {
     const ring = (y) => ringAt(R - 0.02, y, seg);
     for (const y of near ? [deck + 1, deck + 0.55] : [deck + 1]) tube(m, ring(y), 0.02, 3, c.steel(1), { closed: true });

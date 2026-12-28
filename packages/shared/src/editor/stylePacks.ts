@@ -76,6 +76,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.barrier.concrete', 'ammo_crate', 'ammo_stack', 'kit.crate.ammo_ww2', 'fuel_drum',
       'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.framed',
       'hs_lamppost', 'street_dumpster', 'mv_tarp_tent', 'so_radio_console', 'street_fuel_can', 'kit.sign.warning', 'kit.sign.cone', 'kit.bed.bunk',
+      // Yards and depots of our own (28 December 2026).
+      'kit.depot.supply_truck', 'kit.depot.flatbed_truck', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.depot.guard_frame', 'kit.depot.guard_frame_high',
+      'kit.depot.fuel_tank', 'kit.depot.storage_tank', 'kit.depot.water_tower', 'kit.depot.pallet',
     ),
     materials: ['core.pbr_bunker_panels', 'core.pbr_olive_corrugated', 'core.pbr_grey_corrugated', 'core.pbr_burlap'],
     facades: ['concrete', 'corrugated'],
@@ -305,6 +308,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
     ],
     props: /* @__PURE__ */ props(
       'nc_neon_barrier', 'kit.sign.cone_slim', 'nc_vending', 'nc_holo_kiosk', 'nc_food_stall', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna',
+      // Streets of our own: lights, signs over the road and at the corner, the line overhead (28 December 2026).
+      'kit.street.light', 'kit.street.light_double', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.street.name_sign', 'kit.street.sign_gantry', 'kit.street.power_line',
+      'kit.depot.guard_frame_high',
       // Already in the game: a street lamp, a sign, a barrier, a dumpster and a crate.
       'hs_lamppost', 'kit.street.bus_stop', 'kit.barrier.water', 'gs_dumpster', 'cargo_scifi_crate',
     ),
@@ -510,6 +516,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'mv_sacks', 'mv_tarp_crates', 'timber_stack', 'ww_lantern', 'kit.seat.bench',
       'rock_pile', 'env.rock.boulder_round', 'env.rock.boulder_angular', 'env.rock.outcrop', 'env.cliff.face',
       'kit.train.diesel_shunter', 'kit.train.container_wagon', 'kit.train.track',
+      'kit.depot.pallet', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp',
     ),
     materials: ['core.pier_decking', 'core.quay_granite', 'core.harbour_setts', 'core.shingle', 'core.sea_bed', 'core.rusty_corrugated', 'core.blue_corrugated', 'core.tarred_boards', 'core.harbour_render', 'core.lighthouse_bands', 'core.harbour_paint', 'core.lamp_glow'],
     facades: ['harbour_render', 'tarred_timber'],
@@ -548,6 +555,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'ammo_crate', 'ammo_stack', 'fuel_drum', 'kit.container.dry_58', 'kit.container.site_office', 'kit.crate.army', 'kit.crate.cargo_stack',
       'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.framed', 'street_barrel', 'street_rusty_barrel', 'sb_propane_tank',
       'kit.bed.bunk', 'lf_wooden_fence_closed',
+      'kit.depot.fuel_tank', 'kit.depot.storage_tank', 'kit.depot.supply_truck', 'kit.depot.flatbed_truck', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.depot.pallet',
     ),
     materials: ['core.packed_snow', 'core.drift_snow', 'core.lake_ice', 'core.glacier_ice', 'core.prefab_red', 'core.prefab_white', 'core.snowy_concrete', 'core.frozen_rock', 'core.steel_grating', 'core.beacon_red'],
     facades: ['prefab', 'snow_bunker'],
@@ -586,6 +594,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.machine.heavy', 'kit.machine.window', 'kit.hopper.round', 'kit.hopper.tall', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.lever', 'kit.machine.cog', 'kit.pipe.riser', 'kit.table.workbench', 'mp_control_cabinet', 'so_pipe_run',
       'cargo_ibc_tank', 'cargo_gantry_crane', 'kit.crate.cargo_stack', 'so_generator', 'so_chainlink_fence',
       'kit.sign.cone', 'fuel_drum', 'hs_lamppost', 'street_dumpster', 'street_rusty_barrel', 'street_fuel_can', 'sb_propane_tank',
+      'kit.depot.storage_tank', 'kit.depot.fuel_tank', 'kit.depot.water_tower', 'kit.depot.floodlight_mast', 'kit.depot.yard_lamp', 'kit.depot.pallet',
       'kit.train.diesel_shunter', 'kit.train.container_wagon', 'kit.train.tank_wagon', 'kit.train.coal_tub', 'kit.train.track', 'kit.train.track_narrow',
     ),
     materials: ['core.steel_grating', 'core.pbr_tread_plate', 'core.pbr_rusted_plate', 'core.hazard', 'core.pbr_grey_corrugated', 'core.rusty_corrugated', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_steel'],
@@ -632,6 +641,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
     props: /* @__PURE__ */ props(
       // The street: lights and signs.
       'hs_lamppost', 'kit.lamp.post_banner', 'kit.sign.warning', 'street_panel',
+      // Our own street lights, traffic lights, signs and the power line (28 December 2026).
+      'kit.street.light', 'kit.street.light_double', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.street.name_sign', 'kit.street.sign_gantry', 'kit.street.power_line',
       // Benches, bins and dumpsters.
       'kit.seat.bench', 'mt_bench', 'kit.bin.waste', 'street_trash_can', 'street_trash_can_classic', 'street_city_trash', 'sb_wheelie_bin', 'gs_trash_bags', 'street_trash_pile',
       'gs_dumpster', 'street_dumpster',
@@ -654,6 +665,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.site_panel',
       // Warehouses and building sites.
       'kit.crate.wood', 'kit.drum.steel', 'kit.container.shipping', 'cargo_gantry_crane', 'dc_scaffold',
+      'kit.depot.pallet', 'kit.depot.supply_truck', 'kit.depot.flatbed_truck', 'kit.depot.yard_lamp', 'kit.depot.floodlight_mast',
     ),
     materials: [
       'core.pbr_asphalt', 'core.pbr_wet_asphalt', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_hex_paving', 'core.pbr_flagstone', 'core.pbr_walkway', 'core.white_tiles',
