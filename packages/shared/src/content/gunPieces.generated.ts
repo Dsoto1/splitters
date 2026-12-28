@@ -88,3 +88,17 @@ export const FINISH_GUNS: Readonly<Record<string, number>> = {
   'core.volley_carbine': 0.056,
   'core.woodland_smg': 0.088,
 };
+/** A lens or sight window modelled on a gun, which a finish leaves alone (the gun's model space, m): its middle and half its size each way. */
+export interface GunGlass {
+  at: readonly number[];
+  half: readonly number[];
+  /** A tube's lens (absent: a window with corners). */
+  round?: boolean;
+}
+export const GUN_GLASS: Readonly<Record<string, readonly GunGlass[]>> = {
+  'core.blaster_x42': [{"at":[0.0018,0.1469,-0.183],"half":[0.0235,0.0235,0.006],"round":true},{"at":[-0.0009,0.1485,0.004],"half":[0.0205,0.0205,0.006],"round":true}],
+  'core.desert_carbine': [{"at":[-0.0025,0.1225,-0.0965],"half":[0.0165,0.0155,0.006]}],
+  'core.laser_cutter': [{"at":[-0.0005,0.1205,0.017],"half":[0.02,0.0175,0.034]}],
+  'core.nova6': [{"at":[0,0.1496,-0.1163],"half":[0.0115,0.0115,0.006],"round":true},{"at":[0,0.1491,0.0833],"half":[0.0215,0.0215,0.006],"round":true}],
+  'core.twin_rifle': [{"at":[-0.0003,0.1245,-0.0993],"half":[0.0112,0.0112,0.006],"round":true},{"at":[-0.0003,0.1235,0.0286],"half":[0.0165,0.0165,0.006],"round":true}],
+};
