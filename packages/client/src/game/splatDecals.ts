@@ -464,7 +464,7 @@ export class Splats {
   }
 
   /**
-   * The big meshes' triangle grids, made ahead in idle moments (one mesh a tick, a few seconds after loading, when the
+   * The big meshes' triangle grids, made ahead (a millisecond at a time, from a few seconds after loading, when the
    * map's models are in, and again from the loading screen's end, `?perfoff=gridsahead` leaves that out: much of what the
    * map is merged into comes after the first), so a fight's first splat on the terrain or a merged level doesn't pay for
    * its grid.
@@ -473,31 +473,42 @@ export class Splats {
     const turn = ++this.preparing;
     let queue: AbstractMesh[] | null = null;
     let making: { positions: FloatArray; steps: Generator<void, TriangleGrid, void> } | null = null;
+    const next = (): boolean => {
+      if (!queue) {
+        queue = this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && mayReceive(m) && receives(this.info(m)));
+        // The nearest to the camera first (taken from the end): where the first fight is.
+        const eye = this.scene.activeCamera?.globalPosition;
+        if (eye) {
+          const far = new Map(queue.map((m) => [m, Vector3.DistanceSquared(m.getBoundingInfo().boundingSphere.centerWorld, eye)]));
+          queue.sort((a, b) => far.get(b)! - far.get(a)!);
+        }
+      }
+      const m = queue.pop();
+      if (!m) return false;
+      const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
+      const g = m.isDisposed() ? null : src.geometry;
+      const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
+      const indices = g?.getIndices();
+      if (positions && indices && !this.grids.has(positions)) making = { positions, steps: triangleGridSteps(positions, indices) };
+      return true;
+    };
     const step = () => {
       // (Asked again meanwhile: that one goes over them all.)
       if (this.scene.isDisposed || turn !== this.preparing) return;
-      if (making) {
-        // A big one a little at a time, and not at all if a mark needed it first.
-        const t0 = performance.now();
-        while (making && !this.grids.has(making.positions) && performance.now() - t0 < 1) {
-          const s = making.steps.next();
-          if (!s.done) continue;
-          this.grids.set(making.positions, s.value);
-          making = null;
-        }
+      // About a millisecond at a time: many small ones, or a part of a big one.
+      for (const end = performance.now() + 1; ; ) {
+        // (Not at all if a mark needed it first.)
         if (making && this.grids.has(making.positions)) making = null;
-        setTimeout(step, 30);
-        return;
+        if (making) {
+          const s = making.steps.next();
+          if (s.done) {
+            this.grids.set(making.positions, s.value);
+            making = null;
+          }
+        } else if (!next()) return;
+        if (performance.now() >= end) break;
       }
-      queue ??= this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && mayReceive(m) && receives(this.info(m)));
-      const m = queue.pop();
-      if (!m) return;
-      const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
-      const g = src.geometry;
-      const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
-      const indices = g?.getIndices();
-      if (g && positions && indices && !m.isDisposed() && !this.grids.has(positions)) making = { positions, steps: triangleGridSteps(positions, indices) };
-      setTimeout(step, making ? 30 : 0);
+      setTimeout(step, 30);
     };
     setTimeout(step, 4000);
   }
