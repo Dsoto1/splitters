@@ -198,16 +198,20 @@ function masonry(m, seed, stones, Z, colour, level, uneven = 0.022) {
     const w = area > 0 ? 1 : -1;
     // Each side's outward direction, and whether it lies open (seen from three places along it).
     const side = outline.map((p, i) => { const q = outline[(i + 1) % N]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(w * (q[1] - p[1])) / l, (-w * (q[0] - p[0])) / l]; });
-    const open = outline.map((p, i) => {
+    const shown = outline.map((p, i) => {
       const q = outline[(i + 1) % N];
-      if (p[1] < 0.01 && q[1] < 0.01) return false;
-      return [0.08, 0.5, 0.92].some((t) => { const [x, y] = [lerp(p[0], q[0], t) + side[i][0] * 0.03, lerp(p[1], q[1], t) + side[i][1] * 0.03]; return !stones.some((o, k) => k !== at0 && within(o, x, y)); });
+      if (p[1] < 0.01 && q[1] < 0.01) return 0;
+      const T = [0.02, 0.08, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92, 0.98];
+      return T.filter((t) => { const [x, y] = [lerp(p[0], q[0], t) + side[i][0] * 0.03, lerp(p[1], q[1], t) + side[i][1] * 0.03]; return !stones.some((o, k) => k !== at0 && within(o, x, y)); }).length / T.length;
     });
+    // Drawn where any of it shows; moved only where no other stone touches it (or one would look through the joint).
+    const open = shown.map((k) => k > 0.12);
+    const free = shown.map((k) => k === 1);
     // Where it lies open it is a little out of true: never beyond its outline, and a corner at a joint slides along the joint.
     const F = outline.map((p, i) => {
       const k = [0, 1].map(() => r.range(0.2, 1) * uneven);
       const [u, v] = [side[(i + N - 1) % N], side[i]];
-      const [a, b] = [open[(i + N - 1) % N] ? k[0] : 0, open[i] ? k[1] : 0];
+      const [a, b] = [free[(i + N - 1) % N] ? k[0] : 0, free[i] ? k[1] : 0];
       const det = u[0] * v[1] - u[1] * v[0];
       if (!a !== !b && Math.abs(det) > 0.3) return [p[0] - (a * v[1] - b * u[1]) / det, p[1] - (b * u[0] - a * v[0]) / det];
       return [p[0] - u[0] * a - v[0] * b, p[1] - u[1] * a - v[1] * b];
