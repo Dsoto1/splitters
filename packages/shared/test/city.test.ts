@@ -15,7 +15,7 @@ function glbNodes(path: string): string[] {
 
 describe('city kit', () => {
   it('ships every facade piece the layout can ask for', () => {
-    const nodes = glbNodes(new URL('../../client/public/city/facades.glb', import.meta.url).pathname);
+    const nodes = glbNodes(new URL('../../client/public/packs/facades_city.glb', import.meta.url).pathname);
     for (const p of FACADE_PIECES) expect(nodes, p).toContain(p);
   });
 
@@ -24,10 +24,10 @@ describe('city kit', () => {
     expect(validateMap(map).filter((i) => i.severity === 'error')).toEqual([]);
     const pieces = buildFacades(map);
     expect(pieces.length).toBeGreaterThan(0);
-    // On the side shared with the next room (x = 4), only what shuts the north and south facades' ends there: a storey's
-    // panel as deep as the facade, and its cornice's.
+    // On the side shared with the next room (x = 4), only what shuts the north and south facades' ends there: plates a
+    // third of a storey tall, as deep as the facade, and its cornice's.
     const shared = pieces.filter((p) => Math.abs(p.at[0] - 4) < 0.6 && p.piece !== 'Trim_Column_Center');
-    expect(shared.map((p) => [p.piece, p.at[1], Math.sign(p.at[2]), Number((p.sx * (8 / 3)).toFixed(3))])).toEqual([['Brick_Plain_3', 0, 1, 0.32], ['Brick_Plain_1', 4, 1, 0.533], ['Brick_Plain_3', 0, -1, 0.32], ['Brick_Plain_1', 4, -1, 0.533]]);
+    expect(shared.map((p) => [p.piece, Number(p.at[1].toFixed(3)), Math.sign(p.at[2]), Number((p.sx * (8 / 3)).toFixed(3))])).toEqual([1, -1].flatMap((z) => [['Brick_End', 0, z, 0.32], ['Brick_End', 1.333, z, 0.32], ['Brick_End', 2.667, z, 0.32], ['Brick_End', 4, z, 0.533]]));
     // The west side is solid wall: three bays, windows either end.
     const west = pieces.filter((p) => p.at[0] < -4 && p.at[1] === 0 && p.piece !== 'Trim_Column_Center');
     expect(west.map((p) => p.piece)).toEqual(['Brick_Window_Trim_Single', 'Brick_BottomTrim', 'Brick_Window_Trim_Single']);

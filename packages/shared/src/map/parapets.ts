@@ -69,11 +69,11 @@ export interface Parapets {
 type Section = readonly [v0: number, v1: number, y0: number, y1: number];
 
 interface ParapetShape {
-  /** Its model from the side (public/city/facades.glb, public/packs/facades_*.glb: test/parapets.test.ts holds them together). */
+  /** Its model from the side (public/packs/facades_*.glb: test/parapets.test.ts holds them together). */
   solid: readonly Section[];
   /**
-   * The city kit's are skins: a round takes them for a wall this thick (WorldBox.thick), which stops a rifle's and a light
-   * machine gun's as the stone parapets do. The packs' are closed: as thick as they are.
+   * The city's are thin: a round takes them for a wall this thick (WorldBox.thick), which stops a rifle's and a light
+   * machine gun's as the stone parapets do. The packs' are as thick as they are.
    */
   thick: number;
   /** What it is made of, for rounds, their marks and footsteps. */
@@ -88,8 +88,8 @@ interface ParapetShape {
 
 const paint = (material: string, tint: string | null = null): NonNullable<WorldBox['surface']> => ({ material, tint });
 // (Tinted to the models' own colours: what is drawn beside them, a post or a plate, and the marks of rounds.)
-const STONE = paint('core.stone_trim', '#c6c3a3');
-const SHOP_METAL = paint('core.pbr_grey_corrugated', '#7f7266');
+const STONE = paint('core.stone_trim', '#dcd7c3');
+const SHOP_METAL = paint('core.pbr_grey_corrugated', '#868078');
 const HULL = paint('core.pbr_grey_corrugated');
 const GLASS_FRAME = paint('core.pbr_grey_corrugated', '#535e6e');
 const NEON_CONCRETE = paint('core.pbr_concrete_dark', '#9897bd');
@@ -106,7 +106,7 @@ const SHAPES: Partial<Record<Facade, ParapetShape>> = {
     solid: [[0.02, 0.133, 0, 0.11], [0.02, 0.067, 0.11, 0.8], [-0.133, 0.067, 0.8, 1.22], [-0.133, 0.133, 1.22, 1.333]],
     thick: 0.36,
     surface: SHOP_METAL,
-    post: { section: [-0.16, 0.16, -0.02, 1.4], surface: paint('core.pbr_steel', '#93857b') },
+    post: { section: [-0.16, 0.16, -0.02, 1.4], surface: paint('core.pbr_steel', '#9b9590') },
     head: [{ out: 0.332, from: 0, to: 1.393, surface: SHOP_METAL }, { out: 0.448, from: 1.393, to: 1.513, surface: STONE }],
   },
   plaster: {

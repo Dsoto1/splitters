@@ -167,9 +167,9 @@ export const CORNERS = ['square', 'posts', 'columns', 'chamfered', 'rounded'] as
 export type Corner = (typeof CORNERS)[number];
 /**
  * Facades: the outside of a room's walls dressed, purely visual (doorways and
- * windows stay our own openings). City facades (Quaternius' Downtown City
- * MegaKit at 4/3 scale): brick, a shopfront ground floor or painted plaster,
- * with a cornice along the top and columns on the outer corners. The Style
+ * windows stay our own openings). City facades (our own, modelled in
+ * code): brick, a shopfront ground floor or painted plaster, with a cornice
+ * along the top and columns on the outer corners. The Style
  * Packs add their own: white station hull with round viewports (Orbital
  * Station), a glass curtain wall and a neon-lit block (Neon Megacity), drawn
  * from models; and boxes in library materials: bunker concrete or corrugated

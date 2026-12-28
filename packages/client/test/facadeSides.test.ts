@@ -115,7 +115,7 @@ function fromFile(scene: Scene, name: string, oneSided = true): Mesh {
 const place = (x: number, yaw: number, sx = 1, sy = 1) => Matrix.Compose(new Vector3(sx, sy, 1), Quaternion.RotationAxis(Vector3.Up(), yaw), new Vector3(x, 0, 3));
 
 describe('the city kit in a map', () => {
-  for (const file of ['city/facades.glb', 'packs/facades_neon.glb', 'packs/facades_orbital.glb']) {
+  for (const file of ['packs/facades_city.glb', 'city/facades.glb', 'packs/facades_neon.glb', 'packs/facades_orbital.glb']) {
     it(`${file}: every piece shows its outside at every bay`, async () => {
       const { scene, models } = setup();
       const winding = winds(scene);
@@ -144,7 +144,7 @@ describe('the city kit in a map', () => {
 
 /** The fronts were cast anew in every picture: 9 draws a view at St. Jasper's, 27 at most (docs/perf/2026-12-28-stj-frames, `frontshadows`). */
 describe("a map's fronts never move", () => {
-  const FILE = 'city/facades.glb';
+  const FILE = 'packs/facades_city.glb';
   async function town(at: [number, number, number][]) {
     const { scene, models } = setup();
     const pieces = ((await models.load(FILE)).rootNodes[0] as TransformNode).getChildTransformNodes(true).map((n) => n.name);

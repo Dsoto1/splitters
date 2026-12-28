@@ -6,7 +6,9 @@
 //                                                turns them into placeable props
 //   packages/client/public/packs/facades_<set>.glb  facade pieces for the room option
 //                                                Facade (Station hull, Glass tower, Neon
-//                                                block), one node per piece, also ours
+//                                                block; the city's brick, plaster and shop
+//                                                fronts, tools/content/city-fronts.mjs), one
+//                                                node per piece, also ours
 //   packages/client/public/packs/neon_<tower>.glb   glass towers from Kenney's City Kit
 //                                                (Commercial) (CC0), fitted to whole cells
 //
@@ -27,6 +29,7 @@ import { Logger, NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, weld } from '@gltf-transform/functions';
 import sharp from 'sharp';
+import { cityFronts } from './city-fronts.mjs';
 import { Piece, piecesDocument } from './pieces.mjs';
 import { writeLock } from './lockfile.mjs';
 
@@ -459,8 +462,9 @@ for (const [id, make] of Object.entries(PROPS)) {
   writeFileSync(join(SRC, `${id}.glb`), Buffer.from(await io.writeBinary(doc)));
 }
 console.log(`wrote ${Object.keys(PROPS).length} prop sources to assets-src/tiletrigger-stylepacks`);
-for (const [set, make] of Object.entries(FACADES)) {
-  const doc = piecesDocument(make(), 'tiletrigger prepare-packs');
+for (const [set, make] of [...Object.entries(FACADES), ['city', null]]) {
+  // (The brick, plaster and shop fronts come from city-fronts.mjs, with a painted sheet of their own.)
+  const doc = make ? piecesDocument(make(), 'tiletrigger prepare-packs') : await cityFronts('tiletrigger prepare-packs');
   await doc.transform(dedup(), prune());
   const glb = Buffer.from(await io.writeBinary(doc));
   writeFileSync(join(OUT, `facades_${set}.glb`), glb);

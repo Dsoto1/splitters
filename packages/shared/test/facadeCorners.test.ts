@@ -1,6 +1,6 @@
-// Nobody looks in behind a facade drawn from models (map/geometry.ts buildFacades: city/facades.glb and the packs' own
-// files). Most of its panels are skins that stand 32 cm in front of our wall, so they need an end where the dressed wall
-// ends (St. Jasper's Gym Front, 2026-12-22: a pale strip beside the last window). Checked on the models' own triangles.
+// Nobody looks in behind a facade drawn from models (map/geometry.ts buildFacades: packs/facades_*.glb). Its panels stand
+// 32 cm in front of our wall, so they need an end where the dressed wall ends (St. Jasper's Gym Front, 2026-12-22: a pale
+// strip beside the last window). Checked on the models' own triangles.
 import { describe, expect, it } from 'vitest';
 import { MODEL_FACADES, buildFacades, buildMapDecor, buildMapGeometry, isDrawnBox, type Facade, type FacadePiece, type MapDocument } from '../src/index.ts';
 import { drawn, near, reach, type P3 } from './facadeTriangles.ts';
