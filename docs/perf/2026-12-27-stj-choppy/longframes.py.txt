@@ -1,0 +1,12 @@
+import json,sys,re,collections
+STALL=re.compile(r'^(\(idle\)|useProgram|uniform\w+|bindBufferBase|bufferSubData|bufferData|bindTexture|activeTexture|bindFramebuffer|clear|blitFramebuffer|readPixels|vertexAttribPointer|bindBuffer|drawBuffers|viewport|bindVertexArray|enable|disable\w*|depthMask|texSubImage2D|invalidateFramebuffer|clientWaitSync|getError|flush|finish|createVertexArray|deleteVertexArray|getProgramParameter) ?')
+for f in sys.argv[1:]:
+    d=json.load(open(f)); near=lambda t: any(0<=t-p<1200 for p in d['put'])
+    R=[]
+    for l in d['long']:
+        w=l['ms']-max(l['idle'],0)-sum(m for n,m in l['self'] if STALL.match(n) and not n.startswith('(idle'))
+        R.append((w,l))
+    b=[(w,l) for w,l in R if not near(l['at']*1000) and l['at']>5]
+    print('\n##',f,'work>50:',sum(w>50 for w,_ in b),'work>80:',sum(w>80 for w,_ in b),'gc total in long',sum(l['gc'] for _,l in R),'gc>20:',[(l['at'],l['gc']) for _,l in R if l['gc']>20])
+    for w,l in sorted(b,key=lambda x:-x[0])[:14]:
+        print(round(w),'of',l['ms'],'@',l['at'],'gc',l['gc'],'draws',[x[2] for x in d['series'] if abs(x[0]-l['at']*1000)<8],[f"{n.split(':')[0]} {m:.0f}" for n,m in l['tot'] if not re.match(r'^(\(root|\(idle|Abstract|_render|_process|frame |drawFrame|render |notifyObs|\(anon)',n)][:16])
