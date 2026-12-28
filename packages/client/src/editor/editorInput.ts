@@ -644,7 +644,10 @@ export class EditorInput {
         }
         if (this.marquee) this.endMarquee();
         if (this.app.build.drag) this.app.build.pointerUp();
-        if (this.app.dress.drag) this.app.dress.pointerUp();
+        if (this.app.dress.drag) {
+          this.app.dress.pointerUp();
+          this.app.hover.updateHover();
+        }
         this.app.terrain.endStroke();
         const clicked = !this.drag?.moved;
         this.endDrag();

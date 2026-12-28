@@ -6,7 +6,7 @@
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { dressRoom, dressSpace, modelBudget, ROOM_TYPE_LABELS, roomCells, type DressDensity, type DressedProp, type DressRect, type DressSpace, type RoomType } from '../map/dressing.ts';
 import { buildMapGeometry, type WorldBox } from '../map/geometry.ts';
-import { builtRoomAt, readRoom, wallsOffTheLines, whyNoRoom } from '../map/roomRead.ts';
+import { builtRoomAt, floorBetweenWalls, readRoom, wallsOffTheLines, whyNoRoom } from '../map/roomRead.ts';
 import type { MapDocument, MapEntity, TilePlacement } from '../map/schema.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
@@ -40,6 +40,12 @@ const hashed = (of: string) => {
 export const dressTag = (placementId: string, level: number): string => `dr_${hashed(`${placementId}:${level}`)}`;
 /** A room as it is built, by where it is. */
 const placeOf = ({ rects, y }: BuiltRoom) => [Math.min(...rects.map((r) => r.x0)), Math.min(...rects.map((r) => r.z0)), Math.max(...rects.map((r) => r.x1)), Math.max(...rects.map((r) => r.z1)), y].map((v) => v.toFixed(1)).join(',');
+
+/** "a kitchen", "an office". */
+export function roomTypeWords(type: RoomType): string {
+  const name = ROOM_TYPE_LABELS[type].toLowerCase();
+  return `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
+}
 
 /** A room by a short name of its own, the same for as long as it stands there: what it was last dressed as is kept by it. */
 export const roomKey = (room: AnyRoom): string => ('tile' in room ? dressTag(room.tile.id, room.level) : `dr_${hashed(placeOf(room))}`);
@@ -80,11 +86,11 @@ export function anyRoomAt(doc: MapDocument, at: { x: number; y: number; z: numbe
   return room && wallsOffTheLines(room.rects, room.y, geometry) ? { error: 'its walls stand off the 4 m lines: draw a rectangle inside the room' } : room;
 }
 
-/** A rectangle drawn on a floor as a room to dress, or why it is none. `view`: the map with its set pieces expanded. */
+/** A rectangle drawn on a floor as a room to dress, out to the walls it stops short of, or why it is none. `view`: the map with its set pieces expanded. */
 export function drawnRoom(view: MapDocument, rect: DressRect, y: number, geometry: readonly WorldBox[] = buildMapGeometry(view)): BuiltRoom | { error: string } {
   const r: DressRect = { x0: Math.min(rect.x0, rect.x1), z0: Math.min(rect.z0, rect.z1), x1: Math.max(rect.x0, rect.x1), z1: Math.max(rect.z0, rect.z1) };
   const why = whyNoRoom(view, r, y, geometry);
-  return why ? { error: why } : { rects: [r], y, drawn: true };
+  return why ? { error: why } : { rects: floorBetweenWalls([r], y, geometry), y, drawn: true };
 }
 
 export interface DressRoomOptions {
@@ -107,7 +113,7 @@ export function dressBuiltRoomCommand(doc: MapDocument, room: AnyRoom, type: Roo
     models: modelBudget(bare),
     max: Math.max(0, Math.min(ROOM_PROPS, MAP_PROPS - bare.entities.filter((e) => e.kind === 'prop').length)),
   });
-  if (!props.length) return { error: `nothing fits in this room as a ${ROOM_TYPE_LABELS[type].toLowerCase()}` };
+  if (!props.length) return { error: `nothing fits in this room as ${roomTypeWords(type)}` };
   // (A thing it put down that was carried off to another room keeps its name there: this room's get another.)
   const taken = new Set(bare.entities.map((e) => e.id));
   let tag = roomKey(room);

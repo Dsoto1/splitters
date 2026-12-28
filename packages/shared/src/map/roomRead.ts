@@ -181,9 +181,20 @@ function stretches(at: readonly { of: Of }[], step: number): { of: Of; from: num
 
 /**
  * The same rectangles with every side of the floor drawn out, or in, to the face of the wall there. A side is judged between
- * the sides next to it (`within`: the floor once those are in place): the end of a wall round the corner is not its own.
+ * the sides next to it: the end of a wall round the corner is not its own. So they are judged again with those in place, until none moves.
  */
-function fitted(rects: readonly DressRect[], boxes: readonly WorldBox[], y: number, within?: readonly DressRect[]): DressRect[] {
+function fitted(rects: readonly DressRect[], boxes: readonly WorldBox[], y: number): DressRect[] {
+  let out = fittedOnce(rects, boxes, y);
+  for (let i = 0; i < 4; i++) {
+    const next = fittedOnce(rects, boxes, y, out);
+    if (JSON.stringify(next) === JSON.stringify(out)) break;
+    out = next;
+  }
+  return out;
+}
+
+/** `within`: the floor as it was last judged. */
+function fittedOnce(rects: readonly DressRect[], boxes: readonly WorldBox[], y: number, within?: readonly DressRect[]): DressRect[] {
   const span = (alongX: boolean): [number, number] => {
     const r = within?.length ? within : rects;
     return alongX ? [Math.min(...r.map((q) => q.x0)), Math.max(...r.map((q) => q.x1))] : [Math.min(...r.map((q) => q.z0)), Math.max(...r.map((q) => q.z1))];
@@ -198,8 +209,7 @@ function fitted(rects: readonly DressRect[], boxes: readonly WorldBox[], y: numb
     const mine = sides.filter(({ s }) => s.alongX === alongX && Math.abs(s.line - at) < 1e-3 && (alongX ? s.nz : s.nx) === up && s.a0 < a1 - 1e-3 && s.a1 > a0 + 1e-3);
     return mine.length ? at + up * Math.max(...mine.map((m) => m.face)) : at;
   };
-  const out = rects.map((r) => ({ x0: move(r, false, r.x0, 1), z0: move(r, true, r.z0, 1), x1: move(r, false, r.x1, -1), z1: move(r, true, r.z1, -1) })).filter((r) => r.x1 - r.x0 > 0.5 && r.z1 - r.z0 > 0.5);
-  return within ? out : fitted(rects, boxes, y, out);
+  return rects.map((r) => ({ x0: move(r, false, r.x0, 1), z0: move(r, true, r.z0, 1), x1: move(r, false, r.x1, -1), z1: move(r, true, r.z1, -1) })).filter((r) => r.x1 - r.x0 > 0.5 && r.z1 - r.z0 > 0.5);
 }
 
 /**
@@ -266,6 +276,9 @@ export function builtRoomAt(map: MapDocument, at: { x: number; y: number; z: num
   }
   return { rects, y };
 }
+
+/** A floor drawn, or told by the 4 m lines, out or in to the faces of the walls it stands at. */
+export const floorBetweenWalls = (rects: readonly DressRect[], y: number, geometry: readonly WorldBox[]): DressRect[] => fitted(rects, near(geometry, rects, y), y);
 
 /** A room is at least so wide, and at most (metres). */
 const [LEAST, MOST] = [2, 32];

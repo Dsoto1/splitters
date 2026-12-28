@@ -127,11 +127,22 @@ describe('a rectangle drawn on a floor', () => {
     // (The rest of the room is floor beside it, not a way in to keep clear.)
     const part = ok(drawnRoom(view, rect(76.2, 76.3, 80, 83.8), 0));
     expect(spaceOf(house, part).openings.map((o) => o.kind)).toEqual(['door']);
-    // (Its south side is a doorway but for the corner post, which stands 10 cm proud of the wall.)
-    expect(spaceOf(house, part).rects).toEqual([{ x0: 76.5, z0: 76.6, x1: 80, z1: 83.5 }]);
+    // (Its south side is a doorway but for half a metre of wall and the corner post, which stands 10 cm proud of it.)
+    expect(spaceOf(house, part).rects).toEqual([{ x0: 76.5, z0: 76.5, x1: 80, z1: 83.5 }]);
+    expect(part.rects).toEqual(spaceOf(house, part).rects);
     const r = ok(dressBuiltRoomCommand(house, part, 'office', {}));
     expect(r.count).toBeGreaterThan(2);
     for (const e of applyCommand(house, r.command).entities) expect(e.position[0]).toBeLessThan(80.1);
+  });
+
+  it('drawn short of the walls it is the same room: what stands at the walls goes with the rest', () => {
+    const [short, wide] = [rect(77, 77, 83.2, 83), rect(76.2, 76.2, 83.9, 83.8)].map((r) => ok(drawnRoom(view, r, 0))) as [BuiltRoom, BuiltRoom];
+    expect(short).toEqual(wide);
+    for (const type of ['office', 'library', 'storage'] as const) {
+      const after = applyCommand(house, ok(dressBuiltRoomCommand(house, short, type, {})).command);
+      expect(dressedIn(after, short).length, type).toBe(after.entities.length - house.entities.length);
+      expect(applyCommand(after, ok(clearDressingCommand(after, short))).entities).toEqual(house.entities);
+    }
   });
 
   it('a wall of windows is a wall too; a tall cupboard is something to furnish round', () => {

@@ -16,6 +16,7 @@ import {
   ROOM_TYPES,
   roomCells,
   roomKey,
+  roomTypeWords,
   seededRandom,
   surfaceHit,
   type AnyRoom,
@@ -62,7 +63,7 @@ export class DressTool {
     this.choices.set(roomKey(room), { type, density, roll });
     const r = dressBuiltRoomCommand(this.app.doc, room, type, { density, roll, library: this.app.placeLib });
     if ('error' in r) return this.app.toast(`${r.error[0]!.toUpperCase()}${r.error.slice(1)}`, true);
-    if (this.app.run(`Dress room: ${ROOM_TYPE_LABELS[type]}`, r.command)) this.app.toast(`Dressed as a ${ROOM_TYPE_LABELS[type].toLowerCase()}: ${plural(r.count, 'prop')}`);
+    if (this.app.run(`Dress room: ${ROOM_TYPE_LABELS[type]}`, r.command)) this.app.toast(`Dressed as ${roomTypeWords(type)}: ${plural(r.count, 'prop')}`);
   }
 
   clear(room: AnyRoom): void {
