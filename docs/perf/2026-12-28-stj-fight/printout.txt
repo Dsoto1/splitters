@@ -1,0 +1,10 @@
+High's passes compared on St. Jasper's Military Academy, core.tdm, weapon set chaos; 0.12.0 (e48ff7912); ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver); drawn at 640×320
+  3 rounds of 9.0 s turns
+  an ordinary picture: 1385.9 ms long, the game's own work 47.5, the graphics chip 1321.7
+  a picture without the part is shorter by (ms):
+    ambient occlusion          chip 60.5 ± 37.5 (not told apart from nothing); own work -9.9 ± 9.9 (not told apart from nothing); length 51.3 ± 28.3 (not told apart from nothing); 3 turns
+    bloom                      chip 19.1 ± 2.0; own work 4.9 ± 3.0 (not told apart from nothing); length 25.7 ± 3.5; 3 turns
+    fog and sun shafts         chip 170.5 ± 14.9; own work 2.9 ± 0.8 (not told apart from nothing); length 174.1 ± 14.7; 3 turns
+    drawing the shadow maps    chip 112.3 ± 6.7; own work 3.3 ± 1.7 (not told apart from nothing); length 115.9 ± 5.8; 3 turns
+    combat effects             chip 32.8 ± 19.0 (not told apart from nothing); own work 0.1 ± 1.2 (not told apart from nothing); length 34.0 ± 21.1 (not told apart from nothing); 3 turns
+    all of these               chip 392.7 ± 9.2; own work 3.9 ± 0.3; length 397.1 ± 8.7; 3 turns
