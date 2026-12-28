@@ -19,6 +19,9 @@
  */
 import { squareIn, type Span } from '../squares.ts';
 
+/** How far ahead of the camera the sun's shadows reach on High (m, along the way it looks). */
+export const SHADOWS_END = 120;
+
 /** Small clutter starts casting within this many metres of the camera (its shadow is a speck further off). */
 export const SMALL_REACH_IN = 20;
 /** And stops casting only past this many (the band between is hysteresis: no flicker at the line). */

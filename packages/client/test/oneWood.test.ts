@@ -94,12 +94,12 @@ it('the same trees at the same levels, in fewer draws, with the same static shad
 it("the outside's cast into further views as they are drawn, stand-ins never", async () => {
   const c = await campus(true);
   c.look(0, 0);
-  for (const m of c.meshes(/^env_/)) expect(m.metadata, m.name).toEqual(m.name.includes('_l3_') ? { castsNoShadow: true } : m.name.includes('_l0_') ? expect.anything() : { shadowView: 'further' });
+  for (const m of c.meshes(/^env_/)) expect(m.metadata, m.name).toEqual(m.name.includes('_l3_') ? { castsNoShadow: true, takesNoShadow: true } : m.name.includes('_l0_') ? expect.anything() : { shadowView: 'further' });
   c.forest.dispose();
   c.belt.dispose();
   c.look(1, 1);
   expect(c.meshes(/^env_/).length).toBeGreaterThan(0);
-  for (const m of c.meshes(/^env_/)) expect(m.metadata, m.name).toEqual({ castsNoShadow: true });
+  for (const m of c.meshes(/^env_/)) expect(m.metadata, m.name).toMatchObject({ castsNoShadow: true });
 });
 
 it('one goes, or is hidden, and the others stay', async () => {

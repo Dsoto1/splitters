@@ -25,7 +25,7 @@ import { perfOn } from './perfSwitches.ts';
 import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
-import { SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
+import { SHADOWS_END, SMALL_REACH_IN, byView, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
 import { type ViewBudget, viewBudget } from './viewBudget.ts';
 
@@ -105,7 +105,7 @@ export class Atmosphere {
       const csm = new CascadedShadowGenerator(2048, sun);
       csm.numCascades = 3;
       csm.lambda = 0.85;
-      csm.shadowMaxZ = 120;
+      csm.shadowMaxZ = SHADOWS_END;
       csm.stabilizeCascades = true;
       csm.cascadeBlendPercentage = 0.08;
       this.shadows = csm;
@@ -748,7 +748,8 @@ export class Atmosphere {
     for (const m of this.pending.splice(0)) {
       if (!this.worldly(m)) continue;
       // Instances take it from their source mesh (setting it on one only logs a warning: thousands in a match).
-      if (!m.isAnInstance && !(m.metadata as { shadowOnly?: boolean } | null)?.shadowOnly) m.receiveShadows = true;
+      const meta = m.metadata as { shadowOnly?: boolean; takesNoShadow?: boolean } | null;
+      if (!m.isAnInstance && !meta?.shadowOnly && !meta?.takesNoShadow) m.receiveShadows = true;
       // (Not what is parked far under the map, a model's source: its copies are drawn from there.)
       m.computeWorldMatrix(true);
       const foot = m.getBoundingInfo().boundingBox.minimumWorld.y;
