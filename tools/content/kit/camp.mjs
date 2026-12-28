@@ -27,7 +27,7 @@ function woodColours(seed, wood, dark, reach = 0.35) {
 }
 
 /** A sapling for a pole from `a` to `b`: a hair bent, thinner at its far end, its cut ends pale. `steps` rings along it. */
-function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut = null, ends = true, square = false, broad = 1 } = {}) {
+export function pole(m, a, b, r0, r1, sides, colour, r, { steps = 3, bend = 0.012, cut = null, ends = true, square = false, broad = 1 } = {}) {
   const d = norm(sub(b, a));
   const side = norm(Math.abs(d[1]) > 0.9 ? cross(d, [1, 0, 0]) : cross(d, [0, 1, 0]));
   const over = cross(d, side);
@@ -71,7 +71,7 @@ function winding(m, c, d, rad, long, colour, sides = 6) {
  * A field stone: a rough block with its corners knocked off, `size` [across, high, deep], standing on `at`, turned by `yaw`.
  * Every face is flat, as split stone is.
  */
-function stone(m, r, at, size, yaw, colour, { cols = 7 } = {}) {
+export function stone(m, r, at, size, yaw, colour, { cols = 7 } = {}) {
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
   const put = (x, y, z) => [at[0] + (x * c + z * s) * size[0] * 0.5, at[1] + y * size[1], at[2] + (-x * s + z * c) * size[2] * 0.5];
   const knock = Array.from({ length: cols }, () => r.range(0.86, 1.04));
