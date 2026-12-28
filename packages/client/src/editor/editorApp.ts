@@ -128,6 +128,7 @@ import { type BoxHit } from './raycast.ts';
 import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
+import { PropGroupTools } from './propGroupTools.ts';
 import { SetPieceTools } from './setPieceTools.ts';
 import { StyleTools } from './styleTools.ts';
 import { listDrafts } from './storage.ts';
@@ -204,6 +205,7 @@ export class EditorApp {
   readonly terrain: TerrainTools;
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
   readonly pieces: SetPieceTools;
+  readonly propGroups: PropGroupTools;
   /** (MapMaker 3.2) Dress → Styles: the style cards and Change style. */
   readonly styles: StyleTools;
   /** The palette's contents and pictures (paletteBuilder.ts). */
@@ -411,6 +413,7 @@ export class EditorApp {
     this.copyScope = new CopyScope(this);
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
+    this.propGroups = new PropGroupTools(this);
     this.styles = new StyleTools(this);
     this.palettes = new PaletteBuilder(this);
     this.inspector = new Inspector(this);
@@ -813,6 +816,7 @@ export class EditorApp {
       // What the edit removed leaves the selection (the rest stays selected); the panels below are redrawn anyway.
       if (this.adoptSelection(pruneSelection(this.doc, this.selection))) this.outliner.draw(true);
       this.pieces.renderMyPieces();
+      this.propGroups.render();
       this.updateSelectionVisuals();
       this.topBar.syncToolbar();
       this.checks.validate();
@@ -904,6 +908,7 @@ export class EditorApp {
       if (this.pieceMirror && def && setPieceMirrorRefusal(def)) this.pieceMirror = false;
     }
     this.pieces.renderPieceInfo();
+    this.propGroups.render();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
     // (Ground: the sculpt brushes and shapes are on Shape, the pane `terrain`; Ground paint and the grass brush on Cover.)
@@ -935,6 +940,7 @@ export class EditorApp {
           (tool.kind === 'scenario' && t === `scenario:${tool.key}`) ||
           (tool.kind === 'edge' && t === `edge:${tool.style}`) ||
           (tool.kind === 'prop' && t === `prop:${tool.model}`) ||
+          (tool.kind === 'propgroup' && t === toolKey(tool)) ||
           (tool.kind === 'mount' && t === `mount:${tool.model}`) ||
           (tool.kind === 'terrain' && t === `terrain:${this.terrain.shape ?? this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
@@ -970,6 +976,7 @@ export class EditorApp {
       style: ['Change style', "Click a building or set piece: it takes the style in hand (its walls, openings and roof stay; a linked copy asks: all copies, or only this one) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in Dress → Props'],
+      propgroup: ['Place', 'Click puts the group down, its back to the wall you point at (Ctrl: no wall, no snap) · R turns it 90° (Shift+R 15°) · right-click removes a group · on the map it is ordinary things in a group'],
       mount: ['Place', `Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with ${keyFor('use')}`],
       terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
@@ -1087,6 +1094,8 @@ export class EditorApp {
         return SCENARIO_PALETTE.find((x) => x.key === tool.key)?.label ?? 'Object';
       case 'prop':
         return getProp(tool.model)?.displayName ?? 'Prop';
+      case 'propgroup':
+        return this.propGroups.def(tool.id)?.displayName ?? 'Prop group';
       case 'mount':
         return MOUNT_DEFS[tool.model].displayName;
       case 'npc':
