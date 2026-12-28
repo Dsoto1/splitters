@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyCareer, openPicks, parseClientMessage } from '@tiletrigger/shared';
+import { emptyCareer, getWeapon, openPicks, parseClientMessage } from '@tiletrigger/shared';
+import { attachmentChoices } from '@tiletrigger/shared/attachments';
+import { FINISH_GUNS } from '@tiletrigger/shared/gunPieceSeats';
 import { cleanOpticChoices } from '@tiletrigger/shared/opticChoice';
 
 const store = new Map<string, string>();
@@ -7,8 +9,8 @@ const page = { search: '' };
 vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
 vi.stubGlobal('location', page);
 const prefs = await import('../src/opticPrefs.ts');
-const { opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } = await import('../src/game/optics.ts');
-const { pieceSeats, pieceSig, piecesFor, pickedPieceModels } = await import('../src/game/gunPieces.ts');
+const { opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } = await import('../src/game/optics.ts');
+const { hasPicks, pieceSeats, pieceSig, piecesFor, pickedPieceModels } = await import('../src/game/gunPieces.ts');
 const { attachmentSig } = await import('../src/game/attachments.ts');
 
 const rifle = { id: 'core.rifle' };
@@ -40,6 +42,16 @@ describe('gun items behind their switch', () => {
     expect(pickedPieceModels()).toEqual([]);
     expect(seatPicks(undefined, mine, {})).toEqual(today);
     expect(prefs.myOptics()).toEqual(mine);
+  });
+
+  it('shows the pause menu\'s Loadout… row for a gun that takes only a finish while they are on, and not while they are off', () => {
+    const only = Object.keys(FINISH_GUNS).map(getWeapon).filter((d) => !opticChoices(d).length && !attachmentChoices(d.id).length);
+    expect(only.length).toBeGreaterThan(0);
+    for (const d of only) expect(hasPicks(d), d.id).toBe(false);
+    expect(hasPicks(getWeapon('core.rifle'))).toBe(true);
+    start('?gunitems=1', {});
+    for (const d of only) expect(hasPicks(d), d.id).toBe(true);
+    expect(hasPicks(getWeapon('core.katana'))).toBe(false);
   });
 
   it('on: only what you have earned; earning more brings it in and tells the listeners', () => {

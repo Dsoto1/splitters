@@ -18,10 +18,11 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import type { WeaponDefinition } from '@tiletrigger/shared';
 import { OPTIC_KINDS, WEAPON_OPTICS } from '@tiletrigger/shared/optics';
-import { gunPiecesOn } from '@tiletrigger/shared/gunPieces';
+import { attachmentChoices } from '@tiletrigger/shared/attachments';
+import { gunPiecesOn, takesPieces } from '@tiletrigger/shared/gunPieces';
 import { CHARM_SEATS, FINISH_GUNS, GUN_GLASS, STOCK_SEATS, type GunGlass } from '@tiletrigger/shared/gunPieceSeats';
 import { gunItemsOn } from '../opticPrefs.ts';
-import { opticFor, picksFor } from './optics.ts';
+import { opticChoices, opticFor, picksFor } from './optics.ts';
 import { lodWithHysteresis } from './propLod.ts';
 
 /**
@@ -43,6 +44,9 @@ export function piecesFor(def: Pick<WeaponDefinition, 'id'>, slot?: number): Gun
   if (!gunItemsOn()) return {};
   return { ...gunPiecesOn(def.id, picksFor(slot)), ...(opticFor(def, slot)?.compact ? { compact: true } : {}) };
 }
+
+/** Whether `def` has anything to pick in a match: a sight, an attachment or, while they are on, a stock, charm or finish. */
+export const hasPicks = (def: WeaponDefinition): boolean => opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0 || (!!gunItemsOn() && takesPieces(def.id));
 
 /** A key naming them ('' for none): the view builds a gun again when it changes. */
 export function pieceSig(def: Pick<WeaponDefinition, 'id'>, slot?: number): string {

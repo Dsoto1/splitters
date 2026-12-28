@@ -23,6 +23,9 @@ export function gunPieceKinds(weapon: string, slot: GunPieceSlot): string[] {
   return GUN_ITEMS.filter((i) => i.slot === slot && (!only || i.id === only)).map((i) => i.id);
 }
 
+/** Whether `weapon` takes any stock, charm or finish. */
+export const takesPieces = (weapon: string): boolean => SLOTS.some((s) => gunPieceKinds(weapon, s).length > 0);
+
 /** Whether `kind` is the compact scope and `weapon` takes it: a gun that takes the 2x optic, built on its top. */
 export const takesCompact = (weapon: string, kind: string): boolean => kind === COMPACT_SCOPE && has(WEAPON_OPTICS, weapon) && !!WEAPON_OPTICS[weapon]!.mount && !WEAPON_OPTICS[weapon]!.window && (WEAPON_OPTICS[weapon]!.allowed as readonly string[]).includes('x2');
 

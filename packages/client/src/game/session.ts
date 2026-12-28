@@ -337,9 +337,10 @@ import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import type { AvatarSpec } from '../content/creatures.ts';
 import { ADS_FOV } from './sightPose.ts';
-import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
+import { hasPicks } from './gunPieces.ts';
+import { eyepieceOf, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, picksRuleChanged, setMyOptic } from '../opticPrefs.ts';
-import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
+import { ATTACHMENT_SLOT_NAMES, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
 import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
@@ -2110,14 +2111,14 @@ export class GameSession {
 
   /**
    * Settings → Loadout… (the player's menus P3, 2026-12-10: sights and attachments live in the Armory): a row for a gun
-   * in your hands that takes a sight or attachments; Loadout… opens the Armory's Gunsmith panel for that gun right here
+   * in your hands that takes a sight, attachments or (while they're on) a stock, charm or finish; Loadout… opens the Armory's Gunsmith panel for that gun right here
    * (gunsmithPanel.ts, loaded on demand), its picks the Armory's, drawn at once and sent to the host (onOpticsChange).
    * Back (or another gun in hand) closes it, back to the settings.
    */
   private drawLoadoutLink(): void {
     const row = $('pause-loadout-row');
     const def = this.pauserWeapon();
-    const has = !!def && (opticChoices(def).length > 0 || attachmentChoices(def.id).length > 0);
+    const has = !!def && hasPicks(def);
     row.hidden = !has;
     // Warm the panel's code as the link shows, so Loadout… opens at once (the first load can take seconds mid-match).
     if (has) void loadGunsmithPanel();
