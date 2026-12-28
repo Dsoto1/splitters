@@ -12,6 +12,8 @@ type P3 = [number, number, number];
 
 /** How far off the wall's face the mark sits (clear of z-fighting, inside the trim). */
 export const MARK_LIFT = 0.025;
+/** Before a front, the mark stands clear of what lies along it this far out (a plinth, a string course); a deeper piece (a buttress) goes through it. */
+export const MARK_CLEARS = 0.15;
 /** The dashed outline: dash and gap along each edge, in metres. */
 export const MARK_DASH = 0.35;
 export const MARK_GAP = 0.2;
@@ -48,7 +50,8 @@ const point = (along: 'x' | 'z', u: number, y: number, plane: number): P3 => (al
 /**
  * The faces MapMaker marks on breakable walls (format v54; shared map/geometry.ts tags a breakable side's wall boxes
  * `breakWall`): both big faces of every such wall box, lifted a little off it. Trim is left out (its wall says it), and
- * so is a turned box (side walls never are).
+ * so is a turned box (side walls never are). Where a front (a facade built of boxes) breaks with the wall, the mark is on
+ * the front's cladding on that side, where it can be seen, and not on the wall behind it.
  */
 export function breakWallMarkFaces(boxes: readonly WorldBox[]): MarkFace[] {
   const out: MarkFace[] = [];
@@ -61,14 +64,39 @@ export function breakWallMarkFaces(boxes: readonly WorldBox[]): MarkFace[] {
     const len = Math.max(dx, dz);
     if (len > (axis.get(b.breakWall!)?.len ?? -1)) axis.set(b.breakWall!, { along: dx >= dz ? 'x' : 'z', len });
   }
-  for (const b of marked) {
+  /** The fronts that go with a wall: which way out they are, and where the mark before them stands. */
+  const fronts = new Map<number, { out: 1 | -1; plane: number }>();
+  const clad = boxes.filter((b) => b.breakWall !== undefined && b.front === 'face' && b.max[1] - b.min[1] > 0.01);
+  for (const b of clad) {
+    const k = b.breakWall!;
+    const wall = marked.find((w) => w.breakWall === k);
+    if (!wall) continue;
+    const across = axis.get(k)!.along === 'x' ? 2 : 0;
+    const out = b.min[across] + b.max[across] > wall.min[across] + wall.max[across] ? 1 : -1;
+    const face = out > 0 ? b.max[across] : b.min[across];
+    const had = fronts.get(k);
+    if (!had || face * out > had.plane * out) fronts.set(k, { out, plane: face });
+  }
+  if (fronts.size) {
+    const cladding = new Map([...fronts].map(([k, f]) => [k, f.plane]));
+    for (const b of boxes) {
+      const f = b.front === 'piece' && fronts.get(b.breakWall!);
+      if (!f) continue;
+      const across = axis.get(b.breakWall!)!.along === 'x' ? 2 : 0;
+      const face = f.out > 0 ? b.max[across] : b.min[across];
+      if (face * f.out > f.plane * f.out && Math.abs(face - cladding.get(b.breakWall!)!) <= MARK_CLEARS) f.plane = face;
+    }
+  }
+  for (const b of [...marked, ...clad.filter((c) => fronts.has(c.breakWall!))]) {
     const [x0, y0, z0] = b.min;
     const [x1, y1, z1] = b.max;
     const h = y1 - y0;
     // Marked on both faces across the wall's thickness.
     const along = axis.get(b.breakWall!)!.along;
     const [u0, u1, p0, p1] = along === 'x' ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
-    for (const plane of [p0 - MARK_LIFT, p1 + MARK_LIFT]) {
+    const front = fronts.get(b.breakWall!);
+    const planes = b.front ? [front!.plane + front!.out * MARK_LIFT] : [...(front?.out === -1 ? [] : [p0 - MARK_LIFT]), ...(front?.out === 1 ? [] : [p1 + MARK_LIFT])];
+    for (const plane of planes) {
       out.push({ corners: [point(along, u0, y0, plane), point(along, u1, y0, plane), point(along, u1, y1, plane), point(along, u0, y1, plane)], width: u1 - u0, height: h, along, plane, u0, u1, y0, y1, k: b.breakWall! });
     }
   }
@@ -138,7 +166,7 @@ export function breakWallMarkLines(faces: readonly MarkFace[]): [P3, P3][] {
 /** A key for the marked boxes, so the marks are only built again when they change. */
 export function breakWallMarkKey(boxes: readonly WorldBox[]): string {
   return boxes
-    .filter((b) => b.breakWall !== undefined && b.kind === 'wall')
+    .filter((b) => b.breakWall !== undefined && (b.kind === 'wall' || (b.front && b.kind === 'trim')))
     .map((b) => `${b.breakWall}:${b.min.join(',')}:${b.max.join(',')}`)
     .join(';');
 }
@@ -166,8 +194,10 @@ export class BreakWallMarks {
   /** Marked faces drawn now. */
   count = 0;
 
-  /** The level's boxes as shown (EditorView.setMap): marks for the breakable walls among them. */
-  update(boxes: readonly WorldBox[]): void {
+  /** The level's boxes as shown (EditorView.setMap): marks for the breakable walls among them. `drawn`: with their trim, the fronts among it. */
+  update(level: readonly WorldBox[], drawn: readonly WorldBox[] = level): void {
+    // (The trim is only looked through on a map with such a wall.)
+    const boxes = level.some((b) => b.breakWall !== undefined) ? drawn : [];
     const key = breakWallMarkKey(boxes);
     if (key === this.key) return;
     this.key = key;

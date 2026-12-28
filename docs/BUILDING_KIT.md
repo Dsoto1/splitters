@@ -414,7 +414,8 @@ placement's) `breakWalls: { sides?, health?, shots? }`.
 
 **The mark** (owner, 2026-11-26; `editor/breakWallMarks.ts`): in MapMaker's 3D view every breakable wall's faces carry a
 faint orange tint, thin diagonal orange hatching and a steady dashed outline round the whole wall (both faces; a
-doorway or window in it stays clear; an arch's thin slices are only inside the outline), drawn with the level's depth. View → **Breakable walls** switches it off and on (on each visit); it hides
+doorway or window in it stays clear; an arch's thin slices are only inside the outline), drawn with the level's depth. On a wall whose
+facade breaks with it the outer mark is on the facade, clear of its plinth and string course. View → **Breakable walls** switches it off and on (on each visit); it hides
 with the Tiles layer and in the map's picture, and play, Test and the menu's map views never draw it. Nothing blinks.
 
 - A wall between two pieces is one wall: it breaks (both faces) if either side is marked. A see-through side (bars,

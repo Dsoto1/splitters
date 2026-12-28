@@ -648,7 +648,7 @@ export class EditorView {
     // (The ground as drawn, its roads laid in: what the land outside has to meet, as in play.)
     this.backdrop.build(shown, boxes);
     this.lightLamps();
-    this.breakMarks.update(boxes);
+    this.breakMarks.update(boxes, drawn);
     this.showWeather(doc);
     this.border.update(shown, boxes, this.backdrop);
     void this.city.setMap(visible);
