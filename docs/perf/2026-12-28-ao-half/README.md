@@ -7,7 +7,7 @@ one view; split screen has no corner shading. Code: `packages/client/src/game/ha
 
 The shading of corners (SSAO) was already worked out at half the picture's width and height, 16 samples a pixel. Denoising it was not: two
 passes over the full picture, each reading shading and depth at 16 places, about 66 reads for every pixel of the picture. An earlier try to
-denoise at half size in the engine's own way was grainy (docs/LOOK.md): its steps get twice as wide there, and the depth it goes by is read
+denoise at half size in the engine's own way was grainy: its steps get twice as wide there, and the depth it goes by is read
 smoothed, a mix of near and far along every edge.
 
 ## What it does now
