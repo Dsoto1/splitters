@@ -14,7 +14,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
-import { apart, closeLayers, depthStep, levelReach, levelStarts, onePlane, tinyAt, turnedRound } from '../kit/coplanar.mjs';
+import { apart, closeLayers, depthStep, levelReach, levelStarts, onePlane, tinyAt, openEdges, turnedRound } from '../kit/coplanar.mjs';
 import { PROP_LOD_HYSTERESIS, propLodEdges } from '../../../packages/client/src/game/propLod.ts';
 import { detailCoords } from '../kit/glb.mjs';
 import { Mesh, hex, quadN } from '../kit/geom.mjs';
@@ -370,6 +370,22 @@ describe('kit-prop generator', () => {
       }
     }
     expect(turned).toEqual([]);
+  }, 120000);
+
+  it('no edge between two faces opens when they are moved apart: nobody looks into a post at its corner', async () => {
+    first ??= await build(content, families);
+    const open = {};
+    for (const f of families) {
+      for (const v of f.variants) {
+        const drawn = first.drawn.get(`${f.id}#${v.name}`);
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
+          if (!level || drawn[level].every((x, i) => x === mesh.P[i])) return;
+          for (const e of openEdges(mesh, drawn[level], 2e-3)) open[f.id] = [(open[f.id]?.[0] ?? 0) + 1, Math.max(open[f.id]?.[1] ?? 0, Math.round(e.gap * 1000))];
+        });
+      }
+    }
+    // (Edges and the widest in mm. A few squares of leaded glass and the foot of the framed pictures' cards, where more planes meet than a corner can follow.)
+    expect(open).toEqual({ 'kit.window.stained': [6, 16], 'kit.school.pictures': [12, 11] });
   }, 120000);
 
   it("the bars of the gym's half-round window stand in front of its glass, from outside and from inside", async () => {

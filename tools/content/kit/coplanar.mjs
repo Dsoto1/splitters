@@ -178,6 +178,11 @@ export function apart(m, need) {
   const F = flats(m).map((f) => Object.assign(f, { up: 0 }));
   const pairs = [];
   F.forEach((a, i) => { for (const b of F.slice(i + 1)) { const o = over(a, b, 2e-6, 0); if (o && Math.abs(o.gap) > 1e-5) pairs.push(o.gap > 0 ? { low: a, high: b, gap: o.gap } : { low: b, high: a, gap: -o.gap }); } });
+  // Which faces share an edge: those of one body; and in one plane two pieces of one face (two colours of a pane), which stay side by side.
+  const free = F.filter((f) => f.free);
+  const kin = new Map(free.map((f) => [f, new Set()]));
+  for (const l of edges(m, free).values()) if (l.length === 2) { kin.get(l[0].f).add(l[1].f); kin.get(l[1].f).add(l[0].f); }
+  const beside = free.flatMap((f) => [...kin.get(f)].filter((g) => dot(f.n, g.n) > 0.99999 && Math.abs(f.d - g.d) < 2e-4).map((g) => [f, g]));
   // From the lowest up, until nothing moves (a layer that rose lifts the ones over it).
   for (let moved = true, k = 0; moved && k < 40; k++) {
     moved = false;
@@ -185,9 +190,70 @@ export function apart(m, need) {
       const short = p.low.up + need - p.gap - p.high.up;
       if (short > 1e-6 && p.high.free) { p.high.up += short; moved = true; }
     }
+    for (const [f, g] of beside) if (g.up - f.up > 1e-6) { f.up = g.up; moved = true; }
   }
-  for (const f of F) if (f.up) for (const v of f.ids) for (let k = 0; k < 3; k++) m.P[v * 3 + k] += f.n[k] * f.up;
+  if (!F.some((f) => f.up)) return m;
+  // (A corner goes with every face that meets in it: a post's front that rises takes its sides along, or one looks into the post between them.)
+  const met = corners(m, free);
+  const to = [];
+  for (const f of free) for (const v of f.ids) to.push([v, cornerMove(f, met.get(place(m, v)), kin.get(f))]);
+  for (const [v, x] of to) for (let k = 0; k < 3; k++) m.P[v * 3 + k] += x[k];
   return m;
+}
+
+const place = (m, v) => [0, 1, 2].map((k) => Math.round(m.P[v * 3 + k] * 2e4)).join();
+/** Which of these flats have a corner in the same place: Map(place -> flats). */
+function corners(m, F) {
+  const met = new Map();
+  for (const f of F) for (const v of f.ids) { const at = place(m, v); const l = met.get(at) ?? met.set(at, []).get(at); if (!l.includes(f)) l.push(f); }
+  return met;
+}
+
+/** The edges of these flats by where they are: Map(places -> [{ f, ends: its own two corners, in the same order }]). Two of the same body have it once each. */
+function edges(m, F) {
+  const all = new Map();
+  for (const f of F) for (const t of f.tris) t.ids.forEach((v, i) => {
+    const w = t.ids[(i + 1) % 3];
+    const [a, b] = [place(m, v), place(m, w)];
+    if (a === b) return;
+    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+    (all.get(key) ?? all.set(key, []).get(key)).push({ f, ends: a < b ? [v, w] : [w, v] });
+  });
+  return all;
+}
+
+/**
+ * Where flat `f`'s corner goes when each flat that meets in it rises by its own `up`: on f's plane always, and on as many of the others as can be had,
+ * those it shares an edge with first (`kin`: the faces of one body, not of the one beside it), then the highest.
+ */
+function cornerMove(f, met, kin) {
+  const x = f.n.map((q) => q * f.up);
+  const base = [f.n];
+  for (const g of met.filter((q) => q !== f).sort((a, b) => kin.has(b) - kin.has(a) || b.up - a.up)) {
+    if (base.length === 3) break;
+    let e = g.n;
+    for (const b of base) { const s = dot(e, b); e = e.map((q, k) => q - b[k] * s); }
+    const l = Math.hypot(...e);
+    if (l < 0.3) continue; // (Nearly the same plane: the corner would run far off.)
+    const s = (g.up - dot(g.n, x)) / l;
+    e.forEach((q, k) => (x[k] += (q / l) * s));
+    base.push(e.map((q) => q / l));
+  }
+  return x;
+}
+
+/** The edges two flats shared at the positions `drawn` that stand open now: [{ gap (m, at the wider end), long (m) }]. */
+export function openEdges(m, drawn, least = 1e-3) {
+  const D = { ...m, P: drawn };
+  const at = (v) => [0, 1, 2].map((k) => m.P[v * 3 + k]);
+  const apartBy = (v, w) => Math.hypot(...at(v).map((q, k) => q - at(w)[k]));
+  const out = [];
+  // (Two faces only: where more meet, boxes stand side by side and each goes its own way.)
+  for (const l of edges(D, flats(D).filter((f) => f.free)).values()) if (l.length === 2 && l[0].f !== l[1].f) {
+    const gap = Math.max(apartBy(l[0].ends[0], l[1].ends[0]), apartBy(l[0].ends[1], l[1].ends[1]));
+    if (gap > least) out.push({ gap, long: apartBy(...l[0].ends) });
+  }
+  return out;
 }
 
 /**

@@ -26,7 +26,12 @@ another when they are moved apart"). What the step can't know is a layer that wa
 all. Now they stand 2 cm in front of the glass on both faces, and the far level draws them too (108 triangles, 60 before; budget raised to that). It has its own test. The rest
 of what lies wholly behind something bigger, at any level, was read through once: boards under straps, tops under charts and cloths, the ground of a pane; all meant so.
 
-**What changed.** 214 of 1,269 model files with the mends below, 20 kB more in all. The two rugs are drawn in one plane at their lighter levels, each band round the next (24 and 10 triangles).
+**Corners stay closed.** A face that moves out takes the faces it shares an edge with along: their corners go with it, and pieces of one face in two colours move together. The
+first version moved each face alone. A box then stood open at its edges by as much as its front had moved, up to 3 cm, and at 55 m one looked into a bakery stand through a slit
+of one pixel (seen in the pictures of 28 December). 2,852 edges in 98 looks stood open; 18 are left in three, of 16 mm at most: a few squares of leaded glass and the foot of the
+framed pictures' cards, where more planes meet than one corner can follow (`openEdges`, and the test "no edge between two faces opens when they are moved apart").
+
+**What changed.** 358 of 1,269 model files with the mends below, 26 kB more in all. The two rugs are drawn in one plane at their lighter levels, each band round the next (24 and 10 triangles).
 
 **Not moved.**
 
