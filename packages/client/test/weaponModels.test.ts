@@ -6,9 +6,10 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { getWeapon } from '@tiletrigger/shared';
 import { attachmentKey, attachmentsOn } from '@tiletrigger/shared/attachments';
+import { gunPieceKey } from '@tiletrigger/shared/gunPieces';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WeaponModels, WeaponOnShow } from '../src/frontend/weaponModels.ts';
-import { replaceMyOptics } from '../src/opticPrefs.ts';
+import { replaceMyOptics, resetOpticPrefsCache } from '../src/opticPrefs.ts';
 
 // The models' files come from public/ on disk; those whose name is in here don't come.
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
@@ -52,7 +53,8 @@ describe('what is fitted on a weapon to look at', () => {
   };
 
   beforeAll(async () => {
-    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
+    // (Every gun item open: what is drawn is asked here, not whose it is.)
+    vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'tiletrigger.gunitems' ? 'all' : null), setItem: () => undefined, removeItem: () => undefined });
     engine = new NullEngine();
     scene = new Scene(engine);
     models = new (await import('../src/frontend/weaponModels.ts')).WeaponModels(scene, () => null);
@@ -60,6 +62,7 @@ describe('what is fitted on a weapon to look at', () => {
   beforeEach(() => {
     for (const w of on.splice(0)) w.free();
     missing.clear();
+    resetOpticPrefsCache();
     replaceMyOptics({ [RIFLE.id]: 'reddot', [MUZZLE]: 'suppressor' });
   });
   afterAll(() => {
@@ -142,6 +145,75 @@ describe('what is fitted on a weapon to look at', () => {
     expect(await w.dress()).toBe(true);
     expect(drawn()).toEqual({ parts: ['attachment_muzzle: guns/att_suppressor.glb'], sight: true });
   }, 60_000);
+
+  describe('stocks, charms, finishes and the compact scope', () => {
+    const [STOCK, FINISH] = [gunPieceKey(RIFLE.id, 'stock'), gunPieceKey(RIFLE.id, 'finish')];
+    /** The triangles of the weapon's own and of the pieces on it, the paint on it, and whether what they are drawn with is still there. */
+    const looks = () => {
+      const meshes = on.at(-1)!.node.getChildMeshes().filter((m) => m.getTotalVertices());
+      const pieces = meshes.filter((m) => m.name.startsWith('gun_pieces') && !m.name.endsWith('_far'));
+      const own = meshes.filter((m) => !/^(gun_pieces|attachment|armoryPart_|optic)/.test(m.name));
+      const kept = scene.materials.concat();
+      return {
+        own: own.reduce((n, m) => n + m.getTotalIndices() / 3, 0),
+        pieces: pieces.reduce((n, m) => n + m.getTotalIndices() / 3, 0),
+        paint: [...new Set(own.map((m) => /_(sand|forest|lacquer|slate|snow)$/.exec(m.material?.name ?? '')?.[1] ?? ''))],
+        whole: meshes.every((m) => !!m.material && kept.includes(m.material)),
+      };
+    };
+    const painted = (paint: string) => vi.waitFor(() => expect(looks().paint).toEqual([paint]), 5000);
+
+    it('are on it, a stock in place of its own, and off it again without a trace', async () => {
+      replaceMyOptics({});
+      const w = await show();
+      await w.dressed;
+      const [bare, far] = [looks(), w.reach()];
+      expect(bare).toMatchObject({ pieces: 0, paint: [''], whole: true });
+      replaceMyOptics({ [STOCK]: 'lightstock' });
+      expect(await w.dress()).toBe(true);
+      const light = looks();
+      expect(light.own).toBeLessThan(bare.own);
+      // (The stock at full detail and the plate behind the receiver: neither their far level nor the weapon's own stock.)
+      expect(light).toMatchObject({ pieces: 1608 + 120, whole: true });
+      replaceMyOptics({ [STOCK]: 'heavystock', [RIFLE.id]: 'compact', [FINISH]: 'sand', [MUZZLE]: 'suppressor' });
+      expect(await w.dress()).toBe(true);
+      await painted('sand');
+      expect(looks()).toMatchObject({ own: light.own, whole: true });
+      expect(looks().pieces).toBeGreaterThan(light.pieces);
+      expect(drawn()).toEqual({ parts: ['attachment_muzzle: guns/att_suppressor.glb'], sight: false });
+      replaceMyOptics({});
+      expect(await w.dress()).toBe(true);
+      expect(looks()).toEqual(bare);
+      expect(w.reach()).toBe(far);
+    }, 60_000);
+
+    it('are the last ones of two in a hurry, and nothing is left of any', async () => {
+      const before = [scene.meshes.length, scene.materials.length];
+      const w = await show();
+      replaceMyOptics({ [STOCK]: 'heavystock', [FINISH]: 'snow' });
+      const first = w.dress();
+      replaceMyOptics({ [STOCK]: 'lightstock', [FINISH]: 'slate' });
+      await Promise.all([first, w.dress()]);
+      await painted('slate');
+      expect(looks()).toMatchObject({ pieces: 1608 + 120, whole: true });
+      for (const x of on.splice(0)) x.free();
+      expect([scene.meshes.length, scene.materials.length]).toEqual(before);
+    }, 60_000);
+
+    it('one that can not be had is said, the weapon keeping its own', async () => {
+      replaceMyOptics({});
+      const w = await show();
+      await w.dressed;
+      const bare = looks();
+      missing.add('stock_light');
+      replaceMyOptics({ [STOCK]: 'lightstock' });
+      expect(await w.dress()).toBe(false);
+      expect(looks()).toEqual(bare);
+      missing.clear();
+      expect(await w.dress()).toBe(true);
+      expect(looks().pieces).toBe(1608 + 120);
+    }, 60_000);
+  });
 
   it('the weapon itself can not be had: nothing, and nothing of it is left', async () => {
     const before = scene.meshes.length + scene.transformNodes.length;

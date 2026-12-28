@@ -1,16 +1,20 @@
 import { emptyCareer, xpAtLevel, type Career } from '@tiletrigger/shared';
-import { attachmentKey } from '@tiletrigger/shared/attachments';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { lockedLine, picksInUse, pickLocks } from '../src/frontend/gunItemLock.ts';
+import { lockedLine, pickLocks } from '../src/frontend/gunItemLock.ts';
+import { resetOpticPrefsCache } from '../src/opticPrefs.ts';
 
-/** What the Armory, the Gunsmith and the pause menu say of a gun item that isn't yours yet; the rules are lane B's (shared net/gunItems.ts). */
+/** What the Armory, the Gunsmith and the pause menu say of a gun item that isn't yours yet; the rules are shared net/gunItems.ts's, what is on a gun opticPrefs.ts's (gunItems.test.ts). */
 const kept = new Map<string, string>();
 vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
 const played = (c: Partial<Career>) => void kept.set('tiletrigger.career', JSON.stringify({ ...emptyCareer(), ...c }));
 
 describe('gun items not earned yet', () => {
   beforeAll(async () => void (await (await import('../src/weaponTableLoader.ts')).loadWeaponTable()), 60_000);
-  beforeEach(() => kept.clear());
+  beforeEach(() => {
+    kept.clear();
+    kept.set('tiletrigger.gunitems', '1');
+    resetOpticPrefsCache();
+  });
 
   it('say what they ask and, where it counts, how far you are', () => {
     played({ matches: 5, wins: 3, weaponKills: { 'core.rifle': 37 } });
@@ -30,19 +34,15 @@ describe('gun items not earned yet', () => {
     expect(['bell', 'die', 'tile', 'reddot', 'suppressor', ''].map(pickLocks())).toEqual([null, null, null, null, null, null]);
   });
 
-  it('picked before, they wait in your list and are not on the gun', () => {
-    const RIFLE = 'core.rifle';
-    const list = { [RIFLE]: 'compact', [attachmentKey(RIFLE, 'muzzle')]: 'suppressor' };
-    expect(picksInUse(list)).toEqual({ [attachmentKey(RIFLE, 'muzzle')]: 'suppressor' });
-    expect(list[RIFLE]).toBe('compact');
-    played({ points: xpAtLevel(10) });
-    expect(picksInUse(list)).toBe(list);
+  it('are all open where every one is switched on to be looked at', () => {
+    kept.set('tiletrigger.gunitems', 'all');
+    resetOpticPrefsCache();
+    expect(pickLocks()('snow')).toBeNull();
   });
 
   it('are all open where unlocks are off: a browser test that does not ask for them', () => {
     vi.stubGlobal('navigator', { webdriver: true });
     expect(pickLocks()('snow')).toBeNull();
-    expect(picksInUse({ a: 'snow' })).toEqual({ a: 'snow' });
     vi.unstubAllGlobals();
   });
 });

@@ -1,14 +1,14 @@
 import type { WeaponDefinition } from '@tiletrigger/shared';
-import { ATTACHMENTS_PER_GUN, attachmentRoom, type AttachmentSlot } from '@tiletrigger/shared/attachments';
-import { myOptics, setMyOptic } from '../opticPrefs.ts';
+import { ATTACHMENT_SLOT_NAMES, ATTACHMENTS_PER_GUN, attachmentRoom, type AttachmentSlot } from '@tiletrigger/shared/attachments';
+import { myOptics, setMyOptic, usedOf } from '../opticPrefs.ts';
 import { sign } from './design/signs.ts';
-import { lockedLine, picksInUse, pickLocks } from './gunItemLock.ts';
+import { lockedLine, pickLocks } from './gunItemLock.ts';
 import { gunsmithPick, gunsmithSlots, type GunsmithSlot } from './gunsmithData.ts';
 import './gunsmithPanel.css';
 
 /**
  * The Gunsmith's picks (the player's menus P3, 2026-12-10: sights and attachments live in one place): a card per slot
- * of the gun (Sights, Muzzle, Underbarrel, Side rail, Magazine; gunsmithData.ts) and the slot's choices, kept for your
+ * of the gun (Sights, Muzzle, Underbarrel, Side rail, Magazine, Stock, Charm, Finish; gunsmithData.ts) and the slot's choices, kept for your
  * loadout (opticPrefs.ts). The Armory's Gunsmith draws it beside the turning gun; the pause menu's Loadout… draws the
  * same panel for the gun in your hands, so a pick there is the Armory's pick.
  */
@@ -46,7 +46,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
  */
 export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['id'] | null }, redraw: (focus: { slot?: string; choice?: string }) => void, store: PickStore = MINE): GunsmithPicks {
   const kept = store.picks();
-  const picks = picksInUse(kept);
+  const picks = usedOf(kept);
   const lockOf = pickLocks();
   const slots = gunsmithSlots(d);
   if (!state.slot || !slots.some((x) => x.id === state.slot && !x.later)) state.slot = slots.find((x) => !x.later)?.id ?? null;
@@ -101,9 +101,8 @@ export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['
       b.addEventListener('click', () => {
         if (slot.id === 'sights') store.set(d.id, c.id, slot.choices[0]!.id);
         else {
-          const at = slot.id as AttachmentSlot;
-          // At most a few on a gun (content/attachments.json perGun): another is refused until one comes off.
-          if (!attachmentRoom(d.id, at, c.id, picks)) return refuse(`At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`);
+          // At most a few attachments on a gun (content/attachments.json perGun): another is refused until one comes off. (A stock, a charm, a finish is none.)
+          if (slot.id in ATTACHMENT_SLOT_NAMES && !attachmentRoom(d.id, slot.id as AttachmentSlot, c.id, picks)) return refuse(`At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`);
           store.set(slot.key!, c.id || null);
         }
         redraw({ choice: c.id });

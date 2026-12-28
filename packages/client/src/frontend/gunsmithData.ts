@@ -1,18 +1,21 @@
-import { getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
+import { COMPACT_SCOPE, GUN_ITEMS, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import { ATTACHMENT_KINDS, ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentMods, type AttachmentSlot } from '@tiletrigger/shared/attachments';
+import { gunPieceKey, gunPieceKinds, takesCompact, type GunPieceSlot } from '@tiletrigger/shared/gunPieces';
 import { opticChoices, opticOf } from '../game/optics.ts';
+import { gunItemsOn } from '../opticPrefs.ts';
 import { armoryStats, type ArmoryStat } from './armoryData.ts';
 
 /**
  * The Gunsmith (owner, 2026-11-29; docs/ARSENAL.md, "Gunsmith"): one screen per gun for what goes on it, the gun turning
- * on the plinth as it changes. Its slots are the gun's sights (its optic choices) and each attachment slot it has
- * (content/attachments.json), then camo, to come. What is picked is your loadout's (opticPrefs.ts: the same picks as
+ * on the plinth as it changes. Its slots are the gun's sights (its optic choices), each attachment slot it has
+ * (content/attachments.json), then the stock, the charm and the finish it takes (shared sim/gunPieces.ts; while those are
+ * switched off, opticPrefs.ts gunItemsOn, camo to come stands there). What is picked is your loadout's (opticPrefs.ts: the same picks as
  * the Armory's selects and the Profile's loadout), so nothing new is stored. The page is a mode of
  * design/armoryPage.ts; this is its data, kept free of the page so it can be tested.
  */
 
 /** A slot on the Gunsmith's page. */
-export type GunsmithSlotId = 'sights' | AttachmentSlot | 'camo';
+export type GunsmithSlotId = 'sights' | AttachmentSlot | GunPieceSlot | 'camo';
 
 export interface GunsmithChoice {
   /** The pick's id ('' for none). */
@@ -30,28 +33,45 @@ export interface GunsmithSlot {
   /** The key its pick is kept under in your loadout's picks (opticPrefs.ts), null for one to come. */
   key: string | null;
   choices: GunsmithChoice[];
-  /** Not there yet (camo): shown, not picked. */
+  /** Not there yet (camo, while finishes are off): shown, not picked. */
   later?: true;
 }
 
-/** The slots `def` has on the Gunsmith: its sights where it has a choice, each attachment slot, then camo (to come). */
+const itemName = (id: string): string => GUN_ITEMS.find((i) => i.id === id)?.name ?? id;
+/** A piece's slot by name, and what stands there with none picked. */
+const PIECE_SLOTS: Readonly<Record<GunPieceSlot, readonly [name: string, none: string]>> = { stock: ['Stock', 'Its own stock'], charm: ['Charm', 'No charm'], finish: ['Finish', 'Its own finish'] };
+
+/** The slots `def` has on the Gunsmith: its sights where it has a choice, each attachment slot, then its stock, charm and finish. */
 export function gunsmithSlots(def: WeaponDefinition): GunsmithSlot[] {
   const out: GunsmithSlot[] = [];
   const sights = opticChoices(def);
-  if (sights.length) out.push({ id: 'sights', name: 'Sights', key: def.id, choices: sights.map((c, i) => ({ id: c.id, name: i === 0 ? `${c.name} (its own)` : c.name, short: c.name, effect: opticEffect(c.id) })) });
+  if (sights.length) {
+    const choices: GunsmithChoice[] = sights.map((c, i) => ({ id: c.id, name: i === 0 ? `${c.name} (its own)` : c.name, short: c.name, effect: opticEffect(c.id) }));
+    // (Beside the 2x sight, which it is in a body of its own.)
+    if (gunItemsOn() && takesCompact(def.id, COMPACT_SCOPE)) choices.splice(choices.findIndex((c) => c.id === 'x2') + 1, 0, { id: COMPACT_SCOPE, name: itemName(COMPACT_SCOPE), effect: 'the 2x view in a smaller body' });
+    out.push({ id: 'sights', name: 'Sights', key: def.id, choices });
+  }
   for (const { slot, kinds } of attachmentChoices(def.id))
     out.push({ id: slot, name: ATTACHMENT_SLOT_NAMES[slot], key: attachmentKey(def.id, slot), choices: [{ id: '', name: `No ${ATTACHMENT_SLOT_NAMES[slot].toLowerCase()} attachment`, effect: 'as the gun comes' }, ...kinds.map((k) => ({ id: k.id, name: k.name, effect: attachmentEffect(ATTACHMENT_KINDS[k.id]!.mods) }))] });
-  if (def.kind !== 'melee' && def.slot > 0) out.push({ id: 'camo', name: 'Camo', key: null, choices: [], later: true });
+  if (gunItemsOn()) {
+    for (const [slot, [name, none]] of Object.entries(PIECE_SLOTS) as [GunPieceSlot, (typeof PIECE_SLOTS)[GunPieceSlot]][]) {
+      const kinds = gunPieceKinds(def.id, slot);
+      if (kinds.length) out.push({ id: slot, name, key: gunPieceKey(def.id, slot), choices: [{ id: '', name: none, effect: 'as the gun comes' }, ...kinds.map((id) => ({ id, name: itemName(id), effect: 'looks only' }))] });
+    }
+  } else if (def.kind !== 'melee' && def.slot > 0) out.push({ id: 'camo', name: 'Camo', key: null, choices: [], later: true });
   return out;
 }
 
-/** Whether `def` has anything to change on the Gunsmith (a sight choice or an attachment slot). */
+/** Whether `def` has anything to change on the Gunsmith. */
 export const hasGunsmith = (def: WeaponDefinition): boolean => gunsmithSlots(def).some((s) => !s.later);
 
 /** The pick in a slot under `picks` (the sights: the carried optic, its own when none is picked; '' for none). */
 export function gunsmithPick(def: WeaponDefinition, slot: GunsmithSlot, picks: Readonly<Record<string, string>>): string {
   if (slot.later || !slot.key) return '';
-  if (slot.id === 'sights') return opticOf(def, picks[def.id])?.id ?? slot.choices[0]?.id ?? '';
+  if (slot.id === 'sights') {
+    const on = opticOf(def, picks[def.id]);
+    return on?.compact ? COMPACT_SCOPE : (on?.id ?? slot.choices[0]?.id ?? '');
+  }
   const id = picks[slot.key] ?? '';
   return slot.choices.some((c) => c.id === id) ? id : '';
 }

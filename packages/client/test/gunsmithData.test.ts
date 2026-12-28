@@ -1,11 +1,48 @@
-import { describe, expect, it } from 'vitest';
-import { CORE_WEAPONS, getWeapon } from '@tiletrigger/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CORE_WEAPONS, GUN_ITEMS, getWeapon } from '@tiletrigger/shared';
 import { ATTACHMENT_KINDS, attachmentChoices, attachmentKey } from '@tiletrigger/shared/attachments';
+import { cleanPiecePicks, gunPieceKey } from '@tiletrigger/shared/gunPieces';
+import { cleanOpticChoices } from '@tiletrigger/shared/opticChoice';
 import { opticChoices } from '../src/game/optics.ts';
+import { resetOpticPrefsCache } from '../src/opticPrefs.ts';
 import { gunsmithPick, gunsmithSlots, gunsmithStats, gunsmithWeapon, hasGunsmith } from '../src/frontend/gunsmithData.ts';
 
 /** The Gunsmith (docs/ARSENAL.md, "Gunsmith"): a gun's slots, its picks and its stats with them on. */
 describe('Gunsmith data', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetOpticPrefsCache();
+  });
+
+  it('with the gun items switched on: a stock, a charm and a finish where a gun takes one, the compact scope beside the 2x, no camo to come', () => {
+    vi.stubGlobal('location', { search: '?gunitems=1' });
+    resetOpticPrefsCache();
+    const of = (id: string) => Object.fromEntries(gunsmithSlots(getWeapon(id)).map((s) => [s.id, s.choices.map((c) => c.id)]));
+    const rifle = of('core.rifle');
+    expect(Object.keys(rifle).slice(-2)).toEqual(['stock', 'finish']);
+    expect(rifle.stock).toEqual(['', 'lightstock', 'heavystock']);
+    expect(rifle.sights!.indexOf('compact')).toBe(rifle.sights!.indexOf('x2') + 1);
+    expect(of('core.machine_pistol').stock).toEqual(['', 'lightstock']);
+    expect(of('core.smg').charm).toEqual(['', 'tile', 'die', 'bell', 'tower', 'lantern', 'idol']);
+    expect(gunsmithSlots(getWeapon('core.knife'))).toEqual([]);
+    const seen = new Set<string>();
+    for (const d of Object.values(CORE_WEAPONS)) {
+      for (const s of gunsmithSlots(d)) {
+        expect(s.later, `${d.id} ${s.id}`).toBeUndefined();
+        for (const c of s.choices.slice(1)) {
+          seen.add(c.id);
+          // Every pick it offers is one a match keeps, shows as picked and calls by its name.
+          const list = { [s.key!]: c.id };
+          expect(cleanOpticChoices(list), `${d.id} ${c.id}`).toEqual(list);
+          expect(gunsmithPick(d, s, list), `${d.id} ${c.id}`).toBe(c.id);
+          expect(c.name).not.toBe(c.id);
+        }
+      }
+    }
+    expect(GUN_ITEMS.map((i) => i.id).filter((id) => !seen.has(id))).toEqual([]);
+    expect(cleanPiecePicks({ [gunPieceKey('core.rifle', 'stock')]: 'heavystock' })).not.toEqual({});
+  });
+
   it("a gun's slots: its sights where it has a choice, each attachment slot it has, then camo to come", () => {
     for (const d of Object.values(CORE_WEAPONS)) {
       const slots = gunsmithSlots(d);

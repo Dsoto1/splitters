@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { CORE_LOOKS, getLook, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
+import { CORE_LOOKS, emptyCareer, getLook, getWeapon, xpAtLevel, type Career, type WeaponDefinition } from '@tiletrigger/shared';
 import { attachmentChoices, attachmentKey } from '@tiletrigger/shared/attachments';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
+import { gunPieceKey } from '@tiletrigger/shared/gunPieces';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ArmoryOptions, ArmoryPage } from '../src/frontend/design/armoryPage.ts';
 import type { Lock } from '../src/frontend/design/characterCard.ts';
 import { WEAPON_PICTURES } from '../src/frontend/weaponPictureIndex.ts';
-import { replaceMyOptics } from '../src/opticPrefs.ts';
+import { replaceMyOptics, resetOpticPrefsCache } from '../src/opticPrefs.ts';
 import { PAD } from '../src/inputMode.ts';
 import { body, El, media, page, pageDom } from './pageDom.ts';
 
@@ -70,20 +71,6 @@ vi.mock('../src/frontend/weaponModels.ts', () => ({
     }
   },
 }));
-
-/**
- * Two of today's sights and attachments locked, as gun items to be earned will be (shared net/gunItems.ts; they themselves are in no gun's list yet): what
- * each asks, by its id; none unless a test says so.
- */
-const locked = new Map<string, { need: string; count?: number; goal?: number }>();
-vi.mock('@tiletrigger/shared', async (orig) => {
-  const real = (await orig()) as typeof import('@tiletrigger/shared');
-  return {
-    ...real,
-    gunItemState: (...a: Parameters<typeof real.gunItemState>) => (locked.has(a[0]) ? { open: false, ...locked.get(a[0])! } : real.gunItemState(...a)),
-    openPicks: (picks: Record<string, string>, p: Parameters<typeof real.openPicks>[1]) => real.openPicks(Object.fromEntries(Object.entries(picks).filter(([, id]) => !locked.has(id))), p),
-  };
-});
 
 /** What the scene does before each picture it draws. */
 const frames = new Set<() => void>();
@@ -195,7 +182,7 @@ const choice = (id: string) => press(all('.gunsmith-choice').find((s) => s.datas
 beforeEach(() => {
   for (const f of [...Object.values(asked), ...Object.values(audio), scene.setShot, scene.cover, soon]) f.mockClear();
   kept.clear();
-  locked.clear();
+  resetOpticPrefsCache();
   replaceMyOptics({}, true);
   open();
 });
@@ -592,10 +579,11 @@ describe('its sight and attachments', () => {
   });
 });
 
-describe('a sight or an attachment not earned yet', () => {
-  const HOLO = { need: '10 wins', count: 3, goal: 10 };
+describe('a gun item not earned yet', () => {
+  const [STOCK, FINISH] = [gunPieceKey(RIFLE, 'stock'), gunPieceKey(RIFLE, 'finish')];
   const row = (id: string) => all('.gunsmith-choice').find((c) => c.dataset.choice === id)!;
   const option = (field: string, value: string) => (one(field).children as El[]).find((o) => (o as unknown as { value: string }).value === value) as unknown as { textContent: string; disabled: boolean; selected: boolean };
+  const played = (c: Partial<Career>) => void kept.set('tiletrigger.career', JSON.stringify({ ...emptyCareer(), ...c }));
   const enter = async (list: Record<string, string> = {}) => {
     replaceMyOptics(list, true);
     open({ shown: RIFLE });
@@ -603,38 +591,46 @@ describe('a sight or an attachment not earned yet', () => {
     key('g');
   };
   beforeEach(() => {
-    locked.set('holo', HOLO);
-    locked.set('suppressor', { need: 'Level 8' });
+    kept.set('tiletrigger.gunitems', '1');
+    resetOpticPrefsCache();
+    played({ weaponKills: { [RIFLE]: 37 } });
   });
 
   it('stands in the Gunsmith with a padlock, what it asks and how far you are; pressed, it fits nothing and says so', async () => {
     await enter();
-    const holo = row('holo');
-    expect(holo.querySelectorAll('svg')).toHaveLength(1);
-    expect(holo.querySelector('.gunsmith-need')!.textContent).toBe('Locked: 10 wins (3 of 10)');
-    expect((holo.querySelector('.gunsmith-far')!.children as El[])[0]!.style).toMatchObject({ width: '30%' });
-    expect([holo.getAttribute('aria-disabled'), holo.getAttribute('aria-selected')]).toEqual(['true', 'false']);
-    press(holo);
+    expect(all('.gunsmith-slot').map((c) => c.dataset.slot)).toEqual(expect.arrayContaining(['sights', 'muzzle', 'stock', 'finish']));
+    slot('stock');
+    const stock = row('heavystock');
+    expect(stock.querySelectorAll('svg')).toHaveLength(1);
+    expect(stock.querySelector('.gunsmith-need')!.textContent).toBe('Locked: 100 rifle downs (37 of 100)');
+    expect((stock.querySelector('.gunsmith-far')!.children as El[])[0]!.style).toMatchObject({ width: '37%' });
+    expect([stock.getAttribute('aria-disabled'), stock.getAttribute('aria-selected')]).toEqual(['true', 'false']);
+    press(stock);
     expect(picks()).toEqual({});
     expect(models[0]!.dressed).toBe(0);
-    expect(says('#gunsmith-hint')).toBe('Holographic sight opens with 10 wins, 3 of 10 so far.');
+    expect(says('#gunsmith-hint')).toBe('Heavy stock opens with 100 rifle downs, 37 of 100 so far.');
     expect(one('#gunsmith-hint').getAttribute('role')).toBe('status');
-    // One that only asks for a level has no bar; the others are as they were.
-    slot('muzzle');
-    expect(row('suppressor').querySelector('.gunsmith-need')!.textContent).toBe('Locked: Level 8');
-    expect(row('suppressor').querySelector('.gunsmith-far')).toBeNull();
-    expect(row('compensator').querySelector('svg')).toBeNull();
-    choice('compensator');
-    expect(picks()).toEqual({ [MUZZLE]: 'compensator' });
+    // One that only asks for a level has no bar; those open from the start are as any other choice.
+    slot('sights');
+    expect(row('compact').querySelector('.gunsmith-need')!.textContent).toBe('Locked: Level 10');
+    expect(row('compact').querySelector('.gunsmith-far')).toBeNull();
+    expect(row('reddot').querySelector('svg')).toBeNull();
+    slot('finish');
+    expect(row('sand').querySelector('svg')).toBeNull();
+    choice('sand');
+    expect(picks()).toEqual({ [FINISH]: 'sand' });
+    expect(models[0]!.dressed).toBe(1);
+    expect(says('#armory-info .c-bio')).toBe('Iron sights · Sand finish');
+    expect(says('.a-plate')).toBe('0 of 3 attachments');
   });
 
   it('is in reach of the arrows and of a controller, and Enter there changes nothing', async () => {
     await enter();
     const ids = all('.gunsmith-choice').map((c) => c.dataset.choice);
-    for (let i = 0; i <= ids.indexOf('holo'); i++) ui!.pad(PAD.down);
-    expect(page.activeElement?.dataset.choice).toBe('holo');
-    press(row('holo'), 'key');
-    expect(page.activeElement?.dataset.choice).toBe('holo');
+    for (let i = 0; i <= ids.indexOf('compact'); i++) ui!.pad(PAD.down);
+    expect(page.activeElement?.dataset.choice).toBe('compact');
+    press(row('compact'), 'key');
+    expect(page.activeElement?.dataset.choice).toBe('compact');
     expect(picks()).toEqual({});
   });
 
@@ -643,41 +639,60 @@ describe('a sight or an attachment not earned yet', () => {
     key('Escape');
     press(one('#armory-more'));
     const told = (field: string, value: string) => [option(field, value).textContent, option(field, value).disabled];
-    expect(told('#armory-optic', 'holo')).toEqual(['Holographic sight · Locked: 10 wins (3 of 10)', true]);
-    expect(told('#armory-attach-muzzle', 'suppressor')).toEqual(['Suppressor · Locked: Level 8', true]);
+    expect(told('#armory-attach-stock', 'heavystock')).toEqual(['Heavy stock · Locked: 100 rifle downs (37 of 100)', true]);
+    expect(told('#armory-optic', 'compact')).toEqual(['Compact scope · Locked: Level 10', true]);
     expect(told('#armory-optic', 'reddot')).toEqual(['Red dot', false]);
+    choose('#armory-attach-finish', 'sand');
+    expect(picks()).toEqual({ [FINISH]: 'sand' });
   });
 
-  it('picked before, it waits: the gun, its stats and its words are without it, your list keeps it, and it is on once earned', async () => {
-    const list = { [RIFLE]: 'holo', [MUZZLE]: 'suppressor' };
+  it('picked before, it waits: the gun and its words are without it, your list keeps it, and it is on once earned', async () => {
+    const list = { [RIFLE]: 'compact', [STOCK]: 'heavystock' };
     await enter(list);
     expect(all('.gunsmith-choice.on').map((c) => c.dataset.choice)).toEqual(['irons']);
-    expect(row('holo').querySelector('.gunsmith-need')!.textContent).toBe('Locked: 10 wins (3 of 10) · kept for you');
-    expect(says('.a-plate')).toBe('0 of 3 attachments');
+    expect(row('compact').querySelector('.gunsmith-need')!.textContent).toBe('Locked: Level 10 · kept for you');
     expect(says('#armory-info .c-bio')).toBe('Iron sights');
-    expect(one('#armory-stats').querySelectorAll('.stat-row').filter((r) => r.dataset.change !== '0')).toEqual([]);
-    press(row('holo'));
-    expect(says('#gunsmith-hint')).toBe('Holographic sight opens with 10 wins, 3 of 10 so far. It is kept for you until then.');
+    press(row('compact'));
+    expect(says('#gunsmith-hint')).toBe('Compact scope opens at Level 10. It is kept for you until then.');
     key('Escape');
     press(one('#armory-more'));
-    expect([one('#armory-optic').value, one('#armory-attach-muzzle').value]).toEqual(['irons', '']);
-    expect(option('#armory-attach-muzzle', 'suppressor').textContent).toBe('Suppressor · Locked: Level 8 · kept for you');
+    expect([one('#armory-optic').value, one('#armory-attach-stock').value]).toEqual(['irons', '']);
+    expect(option('#armory-attach-stock', 'heavystock').textContent).toBe('Heavy stock · Locked: 100 rifle downs (37 of 100) · kept for you');
     expect(says('#armory-attach-hint')).toMatch(/^One for each place/);
-    expect(picks()).toEqual(list);
     // Earned meanwhile.
-    locked.clear();
+    played({ weaponKills: { [RIFLE]: 100 }, points: xpAtLevel(10) });
     await enter(list);
-    expect(all('.gunsmith-choice.on').map((c) => c.dataset.choice)).toEqual(['holo']);
-    expect(says('.a-plate')).toBe('1 of 3 attachments');
+    expect(all('.gunsmith-choice.on').map((c) => c.dataset.choice)).toEqual(['compact']);
+    expect(says('#armory-info .c-bio')).toBe('Compact scope · Heavy stock');
   });
 
-  it('takes no place of the three', async () => {
-    const [a, b, c] = attachmentChoices(RIFLE).filter((x) => x.slot !== 'muzzle').slice(0, 3);
-    await enter({ [MUZZLE]: 'suppressor', [attachmentKey(RIFLE, a!.slot)]: a!.kinds[0]!.id, [attachmentKey(RIFLE, b!.slot)]: b!.kinds[0]!.id });
-    slot(c!.slot);
-    choice(c!.kinds[0]!.id);
-    expect(picks()[attachmentKey(RIFLE, c!.slot)]).toBe(c!.kinds[0]!.id);
+  it('is no attachment: with three on, a stock, a finish and the compact scope still go on', async () => {
+    played({ points: xpAtLevel(10) });
+    const three = Object.fromEntries(attachmentChoices(RIFLE).slice(0, 3).map((x) => [attachmentKey(RIFLE, x.slot), x.kinds[0]!.id]));
+    await enter(three);
     expect(says('.a-plate')).toBe('3 of 3 attachments');
+    for (const [place, id] of [['sights', 'compact'], ['stock', 'lightstock'], ['finish', 'sand']] as const) {
+      slot(place);
+      choice(id);
+      expect(all('.gunsmith-choice.on').map((c) => c.dataset.choice)).toEqual([id]);
+    }
+    expect(picks()).toEqual({ ...three, [RIFLE]: 'compact', [STOCK]: 'lightstock', [FINISH]: 'sand' });
+    expect(says('.a-plate')).toBe('3 of 3 attachments');
+  });
+
+  it('is nowhere while the gun items are off: camo to come, and nothing of yours touched', async () => {
+    kept.delete('tiletrigger.gunitems');
+    resetOpticPrefsCache();
+    played({ points: xpAtLevel(10) });
+    const list = { [RIFLE]: 'compact', [STOCK]: 'lightstock' };
+    await enter(list);
+    expect(all('.gunsmith-slot').map((c) => c.dataset.slot).slice(-1)).toEqual(['camo']);
+    expect(all('.gunsmith-slot').map((c) => c.dataset.slot)).not.toContain('stock');
+    expect(all('.gunsmith-choice').map((c) => c.dataset.choice)).not.toContain('compact');
+    expect(says('#armory-info .c-bio')).toBe('Iron sights');
+    slot('muzzle');
+    choice('suppressor');
+    expect(picks()).toEqual({ ...list, [MUZZLE]: 'suppressor' });
   });
 });
 

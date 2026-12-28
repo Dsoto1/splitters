@@ -937,9 +937,13 @@ Gunsmith for the gun shown (a mode of `frontend/design/armoryPage.ts`; its picks
 pause menu's Loadout… draws too; its data `frontend/gunsmithData.ts`):
 
 - **Slots** in the list's place: Sights (its optic choices), then each attachment slot the gun has (content/attachments.json:
-  Muzzle, Underbarrel, Side rail, Magazine), then **Camo, coming later**. A slot shows its pick; picking it lists its
+  Muzzle, Underbarrel, Side rail, Magazine), then the **Stock**, the **Charm** and the **Finish** it takes (shared
+  `sim/gunPieces.ts`), the compact scope among its sights beside the 2x. Those are off for everyone until their rewards are
+  in (`opticPrefs.ts` `gunItemsOn`: `?gunitems=1` the ones you have earned, `?gunitems=all` every one); while off, **Camo,
+  coming later** stands in their place. A slot shows its pick; picking it lists its
   choices with what each changes ("less climb", "more rounds, slower reload"). A pick goes on the gun on the stage at
-  once, and off it again. At most `perGun` attachments (3), as in the Armory.
+  once, and off it again. At most `perGun` attachments (3), as in the Armory; a stock, a charm and a finish are looks only
+  and don't count.
 - **The gun** turns slowly by itself, but not where less motion is asked for (drag or , . still turn it), and is drawn
   larger than in the Armory, so the attachments read.
 - **Stats** beside its name, with your picks against the gun as it comes (armoryData.ts `armoryStats(def, mods)`: the
@@ -947,8 +951,8 @@ pause menu's Loadout… draws too; its data `frontend/gunsmithData.ts`):
   better, amber worse, the white mark the gun's own; over them how many attachments are on it, and which.
 - What you pick is your loadout's (opticPrefs.ts, the same picks as the Armory's selects and the Profile), so everyone
   sees it on your gun; nothing new is stored or sent.
-- **Not earned yet** (shared `net/gunItems.ts`, whose rules and words the screens only show: `frontend/gunItemLock.ts`; none of
-  today's sights and attachments is): the item stands in its place with a padlock, what it asks and how far you are, and a thin
+- **Not earned yet** (shared `net/gunItems.ts`, whose rules and words the screens only show: `frontend/gunItemLock.ts`; what of
+  your list is on a gun is `opticPrefs.ts` `usedOf`'s, one rule for the screens, the match and the host): the item stands in its place with a padlock, what it asks and how far you are, and a thin
   bar that stands still; pressed, it fits nothing and says why; in the Armory's sheet its line has the same words and can't be
   picked. One picked before waits in your list, and the gun, its stats and its words are without it. In split screen it is the
   career of whose browser it is, for every seat.

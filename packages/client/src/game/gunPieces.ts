@@ -50,7 +50,8 @@ export function pieceSig(def: Pick<WeaponDefinition, 'id'>, slot?: number): stri
   return p.stock || p.charm || p.finish || p.compact ? `/${p.stock ?? ''}/${p.charm ?? ''}/${p.finish ?? ''}/${p.compact ? 'c' : ''}` : '';
 }
 
-const modelOf = (piece: string): string => `attachments/${piece}.glb`;
+/** A piece's model file. */
+export const modelOf = (piece: string): string => `attachments/${piece}.glb`;
 const STOCK_MODELS: Readonly<Record<string, string>> = { lightstock: 'stock_light', heavystock: 'stock_heavy' };
 
 /** The models of the pieces you picked (warmed with the match's view, as attachments' are). */
