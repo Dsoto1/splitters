@@ -1,0 +1,14 @@
+Tile Trigger character paintings: seven famous people
+
+Paintings of the game's own characters Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini,
+Joan of Arc and Rasputin, for the Characters page and the menu's main page. Astra (GPT) made them for the owner with
+OpenAI image generation, after the owner's own models of the seven. The owner approved them on 2026-12-28.
+
+They belong to the Tile Trigger owner and ship as part of the game (licence "Owned" in content/character-art.json and
+the provenance ledger). Only what tools/content/character-art.mjs makes of them ships: a backdrop and a tile each.
+
+What was handed off, and what the pictures are made from, are full-size WebP copies (1672 x 941, quality 94), not the
+original PNGs, which aren't in the repository. The copies are in the repository's history only, at commit
+100e749739ccc2c5d9fe8ca930f719a072f1290d, in docs/handoffs/character-portraits/historical-seven (git fetch origin
+100e749739ccc2c5d9fe8ca930f719a072f1290d); content/character-art.json has the sha256 of each copy, as the hand-off's own list
+(character-crops.json) does.

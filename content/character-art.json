@@ -27,6 +27,15 @@
       "license": "Owned",
       "licenseFile": "assets-src/astra-paintings/License.txt",
       "retrieved": "2026-12-27"
+    },
+    "astra-historical": {
+      "id": "astra-historical",
+      "title": "Tile Trigger character paintings: seven famous people",
+      "creator": "Astra (GPT), for the owner, with OpenAI image generation (approved by the owner, 2026-12-28)",
+      "url": "https://github.com/Dsoto1/splitters/tree/100e749739ccc2c5d9fe8ca930f719a072f1290d/docs/handoffs/character-portraits/historical-seven",
+      "license": "Owned",
+      "licenseFile": "assets-src/astra-historical/License.txt",
+      "retrieved": "2026-12-28"
     }
   },
   "pictures": {
@@ -34,6 +43,14 @@
     "tile": { "width": 256, "maxBytes": 20000 }
   },
   "looks": {
+    "core.annieoakley": {
+      "pack": "astra-historical",
+      "sha256": "3f9e75724018253bfeca2197f30745df31fc617d556d1ead4bae7492c9a0f120",
+      "from": 56.5,
+      "grid": [63.53, 0, 395.3],
+      "backdrop": [100, 0, 143.65],
+      "phone": [100, 0, 155.43]
+    },
     "core.aztecjaguar": {
       "pack": "astra-character-art",
       "sha256": "97c3d3e7b3f597027cc0b48dc4643822be038b3e8223b6ddca1b352dbdbf27ef",
@@ -170,6 +187,14 @@
       "grid": [84.83, 0, 294],
       "backdrop": [100, 0, 189],
       "phone": [100, 0, 196]
+    },
+    "core.ameliaearhart": {
+      "pack": "astra-historical",
+      "sha256": "f0d294a4d482516cf5cebd43f899feda0e3232c0b9414e6eeff58a68e23cc933",
+      "from": 56.4,
+      "grid": [63.97, 0, 420.51],
+      "backdrop": [100, 0, 145.62],
+      "phone": [100, 0, 157.57]
     },
     "core.ankhmummy": {
       "pack": "astra-paintings",
@@ -437,6 +462,14 @@
       "backdrop": [91.31, 0, 189],
       "phone": [93.17, 0, 196]
     },
+    "core.cleopatra": {
+      "pack": "astra-historical",
+      "sha256": "ace70a62ef46ce8042e2941c586c91ba2f95ae3676696f805a8ccb8e888648e3",
+      "from": 56.9,
+      "grid": [64.3, 0, 433.17],
+      "backdrop": [100, 0, 146.93],
+      "phone": [100, 0, 158.98]
+    },
     "core.coachtortoise": {
       "pack": "astra-paintings",
       "sha256": "d1281a998ace337c3da172abfc1bd85391b2efaf50eef90a426194c9e7d6d3b6",
@@ -630,6 +663,14 @@
       "grid": [100, 0, 376],
       "backdrop": [100, 6.04, 261],
       "phone": [100, 3.86, 279]
+    },
+    "core.davinci": {
+      "pack": "astra-historical",
+      "sha256": "18930b4f2d062699949e9c520dd92bd7ded97a63a9118da7f124bab80dd9fc83",
+      "from": 60.7,
+      "grid": [69.63, 4.17, 394.33],
+      "backdrop": [100, 0, 162.1],
+      "phone": [100, 0, 175.39]
     },
     "core.detectiveduck": {
       "pack": "astra-paintings",
@@ -968,6 +1009,14 @@
       "backdrop": [100, 0, 189],
       "phone": [100, 0, 196]
     },
+    "core.houdini": {
+      "pack": "astra-historical",
+      "sha256": "1b71ec11698663f484a0bd873bea83a0087c6e51f038286d8d5b2eaf177f4617",
+      "from": 55.6,
+      "grid": [63.38, 1.8, 408.85],
+      "backdrop": [100, 0, 151.18],
+      "phone": [100, 0, 151.18]
+    },
     "core.hyena": {
       "pack": "astra-paintings",
       "sha256": "c1ed2ae03db39dfecd9714757886cf7688718098c9dc3feba2b3cfd86b4cc3ab",
@@ -1007,6 +1056,14 @@
       "grid": [70.96, 0, 263],
       "backdrop": [100, 0, 169],
       "phone": [100, 0, 176]
+    },
+    "core.joanofarc": {
+      "pack": "astra-historical",
+      "sha256": "dc5d3fe266a050d76dbe0abcc852bd35f8edac50ef2a474c834f9de131f926cd",
+      "from": 60.2,
+      "grid": [69.47, 1.57, 403.83],
+      "backdrop": [100, 0, 162.1],
+      "phone": [100, 0, 175.39]
     },
     "core.karen": {
       "pack": "astra-paintings",
@@ -1305,6 +1362,14 @@
       "grid": [75.8, 0, 263],
       "backdrop": [100, 18.88, 169],
       "phone": [100, 0, 176]
+    },
+    "core.rasputin": {
+      "pack": "astra-historical",
+      "sha256": "dd071ba84e94775bfa71870ed39d6d109b072cd836895530e53858e2c489bdf4",
+      "from": 57.8,
+      "grid": [65.3, 0, 413.9],
+      "backdrop": [100, 0, 149.22],
+      "phone": [100, 0, 161.46]
     },
     "core.ravennoir": {
       "pack": "astra-paintings",
