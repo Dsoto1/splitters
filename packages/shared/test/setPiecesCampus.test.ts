@@ -13,8 +13,10 @@ import {
   blockBoxes,
   boxBounds,
   buildFacades,
+  buildMapDecor,
   buildMapGeometry,
   builtInSetPieces,
+  coplanarOverlaps,
   emptyInput,
   getProp,
   initPhysics,
@@ -30,6 +32,7 @@ import {
   serializeMap,
   setPieceParts,
   stepMovement,
+  visibleFaces,
   type MapDocument,
   type MoveState,
   type Rotation,
@@ -37,6 +40,7 @@ import {
   type Vec3,
 } from '../src/index.ts';
 import { NavWorld, buildMapNav, initNavigation } from '../src/match.ts';
+import { doubled } from './drawnFaces.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -641,6 +645,39 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
     expect(miss(nav, v([-14, 0, 4]), v([2.5, 4, 4])), 'up to the gallery').toBeLessThan(1.2);
     expect(miss(nav, v([4, 0, -5.8]), v([30, 0, -5.8])), 'along the lean-to aisle by the nave').toBeLessThan(1.2);
     nav.destroy();
+  });
+});
+
+describe('Chapel Aisles side by side (AISLE-ROOF): one roof over all of them', () => {
+  const row = (options: (Record<string, string> | undefined)[], rotation: Rotation = 0): MapDocument =>
+    mapOf(options.map((o, i): SetPiecePlacement => {
+      const [x, y] = rotateXZ(i, 0, rotation);
+      return { id: `aisle${i}`, piece: 'setpiece.chapel_aisle', x: Math.round(x), y: Math.round(y), z: 0, rotation, mirror: false, pack: 'collegiate', ...(o ? { overrides: { options: o } } : {}) };
+    }));
+
+  it('no sky shows between two of them, from the front of the slope to the wall', () => {
+    const map = row([undefined, undefined, { form: 'enclosed' }]);
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const open: string[] = [];
+    for (const joint of [4, 12])
+      for (let x = joint - 0.1; x <= joint + 0.101; x += 0.02)
+        for (let z = 1.2; z < 3.7; z += 0.25) if (physics.raycastWorld({ x, y: 2.8, z }, { x: 0, y: 1, z: 0 }, 4) === null) open.push(`${x.toFixed(2)}, ${z.toFixed(2)}`);
+    physics.free();
+    expect(open).toEqual([]);
+  });
+
+  it('no two of its faces lie in one plane, alone or in a row, with any of its choices', () => {
+    const choices = library.pieces.get('setpiece.chapel_aisle')!.options!;
+    const of = (name: string) => choices.find((o) => o.name === name)!.choices.map((c) => c.value);
+    for (const form of of('form'))
+      for (const door of of('door'))
+        for (const ends of of('ends'))
+          for (const options of [[{ form, door, ends }], [undefined, { form, door, ends }, { form: 'enclosed' }]] as (Record<string, string> | undefined)[][]) {
+            const map = row(options);
+            const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+            const say = (list: { a: number; b: number; area: number }[]) => list.map(({ a, b, area }) => `${boxes[a]!.sourceId} ${boxes[a]!.min.map((v) => v.toFixed(2))} / ${boxes[b]!.sourceId} ${boxes[b]!.min.map((v) => v.toFixed(2))} ${(area * 1e4).toFixed(0)} cm2`);
+            expect(say(doubled(boxes, visibleFaces(boxes))), JSON.stringify(options)).toEqual([]);
+          }
   });
 });
 
