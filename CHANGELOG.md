@@ -8,14 +8,36 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
-- St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
 - High graphics: the sun's rays through trees and past buildings ask far less of the graphics card. The picture is the same.
 - Less to draw in big fights: fallen bodies and sheep grenades you can't see are no longer drawn. The picture is the same.
-- Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
+
+- Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+
+## 0.13.0 (2026-12-28)
+**In short:**
+- **A new menu.** Home is one list over a painting of your character, with Quick Match on top. Custom Match shows the chosen map large and the setup beside it, thirteen modes on a page of their own. Favourites, recent maps and the search stand right over the maps. Collection, Armory and Story are new pages in the same look, and nearly every character (226 of 231) has a painting of their own.
+- **The first campaign trilogy** is in the game: Cradle of Idols, Vinefall Sanctum and Step Temple, one after the other from the Story page.
+- **St. Jasper's Military Academy** is rebuilt from the chapel to the barracks: furnished rooms, open dorm hallways, an assault course, a red rappelling tower, a tower clock that chimes, and a chapel and pool hall that ring like real ones.
+- **Split screen** has a compact HUD for two, three and four players, shields for all, sides you choose, and a scope that sways and steadies for everybody.
+- **New weapons** to place on your own maps in MapMaker (ours carry none of them yet): the Barrier Foam Cannon, whose foam swells into a wall; the EMP Pulse Disruptor, which stops vehicles, turrets and mines for a few seconds; and the Rewind Mine, which puts whoever steps on it back where they were three seconds ago. The Gravity Inverter has a new look, lets your own team walk over it, and lifts everybody within one map tile.
+- **You hear and see more of a fight:** far gunfire, near misses, a sound of its own for body, head, armour and shield, and new hit markers. Third person shows each gun's recoil, and the camera changes shoulders.
+- **Under water** you see and hear your air run low, on every map with water deep enough to dive.
+- **Bots** no longer get trapped behind jumps, go round mines, drive where they mean to, ride lifts without falling, see out of open vehicles, and in Capture the Flag clear the way for their flag carrier instead of crowding round.
+- **Lighter and quicker:** at High a big map takes far less work to draw, at St. Jasper's a third fewer things one by one, and what used to pile up in single pictures of a big fight is spread out; on a slow line Home is there in about half the time on a first visit, and after an update only what changed is loaded again.
+- **MapMaker** repeats windows and props along a wall, lets one copy of a linked building be different and stay linked, puts groups of props down against the wall with one click, warns of doors and ladders nobody can use, and has a great chapel, round corners and roads that join. The lawn meets every building's floor.
+- **Pieces of our own in MapMaker:** trains with their wagons and track, streets and a depot, an elevated railway, a space station and a ship's hull, bedrooms, kitchens and living rooms, 123 pieces in all; and Dress room furnishes any room, fuller than before.
+- **Shots strike what you see:** on open doors, lamps, headstones, domes and other round pieces they no longer fly through a part that looks solid.
+- **Trees, bushes and grass** take the sun and the sky as the ground they stand on does, on every graphics setting; before, they stood nearly black in the shade.
+- **The sea** outside a map looks like the map's own water on Medium and High, without a seam, and the forest ends at the shore.
+
+**All changes:**
+- St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
+- Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.
+- Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
 - On Medium and High the sea outside a map looks like the map's own water: it reflects the sky and takes that water's colour, with no dark or turquoise band and, on High, no white strip of foam where the two meet.
 - Outside a map by the sea, no trees float over the water or stand in it any more (Iron Coast, Shingle Point, Norman Shores).
 - Every Exploding Sheep is the same size; before, the first one of a match came out much smaller than the rest.
