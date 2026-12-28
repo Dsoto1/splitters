@@ -20,8 +20,9 @@ import { FX_MAP } from './fxMap.generated.ts';
 import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
+import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -131,6 +132,11 @@ interface Splat {
 /** How deep a splat reaches into and out of its surface (m): enough to wrap a kerb or a road's lift over the ground. */
 export const splatDepth = (size: number): number => Math.max(0.35, Math.min(2.5, size * 0.4));
 
+/** Triangles gathered for a mark at most. */
+const GATHER_MAX = 4000;
+/** gatherTriangles' limit for `g`, which counts what `g` holds already: what is left of the mark's own, `total` taken so far. */
+const room = (g: Gathered, total: number): number => g.indices.length / 3 + GATHER_MAX - total;
+
 /** A decal only takes triangles facing within this of its surface (a pool doesn't smear down walls). */
 const FACING = 0.3;
 /** Draws over its receiver: one step past its receiver's own depth offset (a road over the ground, a decal over the road). */
@@ -184,6 +190,9 @@ export class Splats {
     private readonly scene: Scene,
     private readonly physics: () => EffectsWorld | null,
   ) {}
+
+  /** Looks for triangles only where the mark is (`?perfoff=markbox`: in a cube round it, as before). */
+  fitted = perfOn('markbox');
 
   /** Splats lying now (not already going). */
   get count(): number {
@@ -564,12 +573,12 @@ export class Splats {
 
   /** The drawn triangles near a placement, by their mesh's depth offset. */
   private gather(pl: Placement, depth: number): Map<{ factor: number; units: number }, Gathered> {
-    const box = splatBox(pl.at, pl.size * 1.3, depth);
+    const box = this.fitted ? markBox(pl.at, pl.normal, pl.size, depth) : splatBox(pl.at, pl.size * 1.3, depth);
     const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
     for (const m of this.receivers(box)) {
-      if (total >= 4000) break;
+      if (total >= GATHER_MAX) break;
       this.stats.looked++;
       if (!this.meets(m, box) || !receives(this.info(m))) continue;
       this.stats.meshes++;
@@ -591,12 +600,12 @@ export class Splats {
       if (thin) {
         const b = this.localBounds(geometry, positions);
         for (const i of copiesNear(thin, (m as Mesh).thinInstanceCount, meshWorld.isIdentity() ? null : meshWorld.m, b.c, b.r, box, this.copies)) {
-          if (total >= 4000) break;
+          if (total >= GATHER_MAX) break;
           const world = Matrix.FromArrayToRef(thin, i * 16, this.placed).multiplyToRef(meshWorld, this.placed);
-          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), 4000 - total, facing);
+          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), room(group.g, total), facing);
         }
       } else {
-        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), 4000 - total, facing);
+        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), room(group.g, total), facing);
       }
     }
     return new Map([...byBias.values()].map((x) => [x.bias, x.g]));

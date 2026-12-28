@@ -46,6 +46,18 @@ export interface TriangleGrid {
 
 /** The triangles of a mesh by grid cell (each listed in every cell its bounds touch): two passes into flat arrays. */
 export function triangleGrid(positions: ArrayLike<number>, indices: ArrayLike<number>, cell = GRID_CELL): TriangleGrid {
+  const steps = triangleGridSteps(positions, indices, cell);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/** Triangles a step of triangleGridSteps looks at (a fraction of a millisecond). */
+export const GRID_STEP = 2048;
+
+/** triangleGrid a little at a time, so that a big mesh's can be made in play between frames. */
+export function* triangleGridSteps(positions: ArrayLike<number>, indices: ArrayLike<number>, cell = GRID_CELL): Generator<void, TriangleGrid, void> {
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (let i = 0; i < positions.length; i += 3) {
     const x = positions[i]!, z = positions[i + 2]!;
@@ -53,6 +65,7 @@ export function triangleGrid(positions: ArrayLike<number>, indices: ArrayLike<nu
     if (x > x1) x1 = x;
     if (z < z0) z0 = z;
     if (z > z1) z1 = z;
+    if (i % (GRID_STEP * 9) === 0) yield;
   }
   const nx = Math.max(1, Math.floor((x1 - x0) / cell) + 1);
   const nz = Math.max(1, Math.floor((z1 - z0) / cell) + 1);
@@ -74,6 +87,7 @@ export function triangleGrid(positions: ArrayLike<number>, indices: ArrayLike<nu
   };
   const r = new Int32Array(4);
   for (let t = 0; t < indices.length; t += 3) {
+    if (t % (GRID_STEP * 3) === 0) yield;
     span(t, r);
     for (let j = r[1]!; j <= r[3]!; j++) for (let i = r[0]!; i <= r[2]!; i++) count[j * nx + i + 1]!++;
   }
@@ -82,6 +96,7 @@ export function triangleGrid(positions: ArrayLike<number>, indices: ArrayLike<nu
   const fill = count.slice(0, nx * nz);
   const tris = new Int32Array(start[nx * nz]!);
   for (let t = 0; t < indices.length; t += 3) {
+    if (t % (GRID_STEP * 3) === 0) yield;
     span(t, r);
     for (let j = r[1]!; j <= r[3]!; j++) for (let i = r[0]!; i <= r[2]!; i++) tris[fill[j * nx + i]!++] = t;
   }
@@ -289,6 +304,21 @@ export function boxesMeet(a: Box3, b: Box3): boolean {
 export function splatBox(at: { x: number; y: number; z: number }, size: number, depth: number): Box3 {
   const r = size * 0.75 + depth;
   return { min: [at.x - r, at.y - r, at.z - r], max: [at.x + r, at.y + r, at.z + r] };
+}
+
+/** Half a mark's diagonal for each metre of its size: a pool is drawn up to 1.15 across, a drip 1 by 1.25 (splatDecals.ts `build`). */
+const MARK_HALF = 0.82;
+
+/**
+ * The axis box round the very block a mark is cut from: `size` across its surface whichever way it is turned, `depth` through
+ * it in all (half to each side). What lies outside can't be in the mark. (splatBox reaches as far up and down as sideways: on
+ * St. Jasper's a blast's mark of 6 m gathered 620 triangles to keep 40.)
+ */
+export function markBox(at: { x: number; y: number; z: number }, normal: { x: number; y: number; z: number }, size: number, depth: number): Box3 {
+  const across = size * MARK_HALF;
+  const reach = (n: number) => across * Math.sqrt(Math.max(0, 1 - n * n)) + (depth / 2) * Math.abs(n) + 0.01;
+  const x = reach(normal.x), y = reach(normal.y), z = reach(normal.z);
+  return { min: [at.x - x, at.y - y, at.z - z], max: [at.x + x, at.y + y, at.z + z] };
 }
 
 /** Cell (m) of the receivers' index over x and z. */
