@@ -160,8 +160,17 @@ const nGon = (n) => (a, y, [x, z] = [0, 0]) => Array.from({ length: n }, (_, i) 
 function rise(m, rings, colour, { top = true, foot = false } = {}) {
   const mid = (R) => R.reduce((s, p) => [s[0] + p[0] / R.length, s[1] + p[1] / R.length, s[2] + p[2] / R.length], [0, 0, 0]);
   const c = mid(rings[0]);
+  // Where the outline folds inwards, the faces on both sides run on past the fold into the body (2.5 cm): two faces that only
+  // meet there let the sun through between them (the shadow is drawn from faces pulled in a little).
+  const steps = rings.map((R) => [Math.hypot(...[0, 2].map((k) => (R[0][k] + R[1][k]) / 2 - c[k])), R[0][1]]);
+  const folds = rings.map((_, r) => {
+    if (!r || r + 1 >= rings.length) return false;
+    const [u, v, w] = [steps[r - 1], steps[r], steps[r + 1]];
+    return (v[0] - u[0]) * (w[1] - v[1]) - (v[1] - u[1]) * (w[0] - v[0]) < -1e-6;
+  });
+  const past = (P, Q) => P.map((p, i) => { const d = sub(p, Q[i]); const l = Math.hypot(...d) || 1; return p.map((x, k) => x + (d[k] / l) * 0.025); });
   for (let r = 0; r + 1 < rings.length; r++) {
-    const [A, B] = [rings[r], rings[r + 1]];
+    const [A, B] = [folds[r] ? past(rings[r], rings[r + 1]) : rings[r], folds[r + 1] ? past(rings[r + 1], rings[r]) : rings[r + 1]];
     for (let i = 0; i < A.length; i++) {
       const j = (i + 1) % A.length;
       const e = sub(A[j], A[i]);
@@ -339,7 +348,7 @@ export function wideconsoleMesh(seed, size, g, look, level) {
   const shelf = [[0.3, 0.5], [Z, 0.47], [Z, 0.53], [0.3, 0.72]];
   prism(m, 0, slab, -W, W, c.paint(1));
   for (const s of [-1, 1]) prism(m, 0, leg, s > 0 ? 0.53 : -0.78, s > 0 ? 0.78 : -0.53, c.iron(1), { skip: [0] });
-  prism(m, 0, shelf, -0.65, 0.65, c.iron(1.1), { skip: [3] });
+  prism(m, 0, shelf, -0.65, 0.65, c.iron(1.1));
   const L = Math.hypot(hi[0] - lo[0], hi[1] - lo[1]);
   const F = face([-W, lo[1], lo[0]], [1, 0, 0], [0, hi[1] - lo[1], hi[0] - lo[0]]);
   const n = g.shows.length;
@@ -559,7 +568,7 @@ export function powerunitMesh(seed, size, g, look, level) {
   const [W, h, Z] = [size[0] / 2, size[1], size[2] / 2];
   const near = level === 0;
   const [x0, x1] = [-0.7, 0.6];
-  const hull = near ? [[-0.44, 0.2], [0.66, 0.2], [0.66, 0.84], [0.62, 0.92], [0.5, h - 0.02], [0.42, h], [-0.2, h], [-0.3, h - 0.02], [-0.44, 0.88]] : [[-0.44, 0.2], [0.66, 0.2], [0.66, 0.88], [0.46, h], [-0.26, h], [-0.44, 0.88]];
+  const hull = near ? [[-0.44, 0.15], [0.66, 0.15], [0.66, 0.84], [0.62, 0.92], [0.5, h - 0.02], [0.42, h], [-0.2, h], [-0.3, h - 0.02], [-0.44, 0.88]] : [[-0.44, 0.15], [0.66, 0.15], [0.66, 0.88], [0.46, h], [-0.26, h], [-0.44, 0.88]];
   for (const z of [-0.5, 0.5]) prism(m, 0, [[z - 0.09, 0], [z + 0.09, 0], [z + 0.09, 0.09], [z - 0.09, 0.09]], -W, 0.87, c.iron(1), { skip: [0] });
   box(m, [-0.86, 0.085, -Z], [0.82, 0.21, Z], c.iron(1.1), level === 2 ? ['ny'] : []);
   prism(m, 0, hull, x0, x1, c.paint(1), { skip: [0] });
@@ -758,15 +767,16 @@ export function oreskipMesh(seed, size, g, look, level) {
   const [W, h, Z] = [size[0] / 2, size[1], size[2] / 2];
   const near = level === 0;
   const rim = 0.92;
-  const R = [[0.46, 0.8, 0.1], [0.565, Z - 0.05, 0.78]];
+  // (The tub runs up into the rim's beam, the ore's edge into its inner side: nothing only meets there.)
+  const R = [[0.46, 0.8, 0.1], [0.5735, Z - 0.0378, 0.835]];
   const quad4 = ([a, b, y]) => cutRing(a, b, 0.0001, y).filter((_, i) => i % 2 === 0).map(([x, , z]) => [Math.sign(x) * a, y, Math.sign(z) * b]);
   rise(m, [quad4(R[0]), quad4(R[1])], c.paint(1), { top: false, foot: level < 2 });
   // The rim: a hollow beam round it.
   const outer = [[W, Z, rim - 0.16], [W, Z, rim]].map(quad4);
   rise(m, outer, c.iron(1.1), { top: false });
-  const [low, inn, deep] = [quad4([0.545, Z - 0.07, rim - 0.16]), quad4([W - 0.05, Z - 0.05, rim]), quad4([W - 0.05, Z - 0.05, rim - 0.12])];
+  const [low, inn, deep] = [quad4([0.5, Z - 0.13, rim - 0.16]), quad4([W - 0.05, Z - 0.05, rim]), quad4([W - 0.05, Z - 0.05, rim - 0.155])];
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quadN(m, outer[0][i], outer[0][j], low[j], low[i], [0, -1, 0], c.iron(0.9)); quadN(m, outer[1][i], outer[1][j], inn[j], inn[i], [0, 1, 0], c.iron(1.15)); const o = [inn[i][0] + inn[j][0], 0, inn[i][2] + inn[j][2]]; quadN(m, inn[i], inn[j], deep[j], deep[i], [-o[0], 0, -o[2]], c.iron(0.8)); }
-  for (const s of [-1, 1]) { if (level === 2) box(m, [s * 0.36 - 0.06, 0, -0.78], [s * 0.36 + 0.06, 0.1, 0.78], c.iron(1), ['py', 'ny']); else prism(m, 2, [[s * 0.36 - 0.07, 0], [s * 0.36 + 0.07, 0], [s * 0.36 + 0.05, 0.12], [s * 0.36 - 0.05, 0.12]], -0.86, 0.86, c.iron(1), { skip: [2] }); }
+  for (const s of [-1, 1]) { if (level === 2) box(m, [s * 0.36 - 0.06, 0, -0.78], [s * 0.36 + 0.06, 0.1, 0.78], c.iron(1), ['py', 'ny']); else prism(m, 2, [[s * 0.36 - 0.07, 0], [s * 0.36 + 0.07, 0], [s * 0.36 + 0.05, 0.12], [s * 0.36 - 0.05, 0.12]], -0.86, 0.86, c.iron(1)); }
   if (level < 2) {
     // Ribs up its long sides, a lug at each end.
     const ribs = near ? [-0.62, -0.2, 0.2, 0.62] : [-0.4, 0.4];
@@ -774,11 +784,13 @@ export function oreskipMesh(seed, size, g, look, level) {
     for (const s of [-1, 1]) for (const z of ribs) { const w = 0.035; const P = (y, o, e) => [s * (lean(y) + o), y, z + e * w]; quadN(m, P(0.12, 0.03, -1), P(0.12, 0.03, 1), P(0.79, 0.03, 1), P(0.79, 0.03, -1), [s, 0, 0], c.paint(0.92)); for (const e of [-1, 1]) quadN(m, P(0.12, 0, e), P(0.12, 0.03, e), P(0.79, 0.03, e), P(0.79, 0, e), [0, 0, e], c.paint(0.8)); quadN(m, P(0.12, 0, -1), P(0.12, 0, 1), P(0.12, 0.03, 1), P(0.12, 0.03, -1), [0, -1, 0], c.paint(0.7)); }
     if (near) for (const s of [-1, 1]) { const F = s > 0 ? face([-0.5, 0.1, 0.8], [1, 0, 0], [0, 0.68, Z - 0.85]) : face([0.5, 0.1, -0.8], [-1, 0, 0], [0, 0.68, -(Z - 0.85)]); strip(m, F, 0.16, 0.42, 0.84, 0.49, 0.003, c.trim(1)); pad(m, F, 0.42, 0.16, 0.58, 0.34, 0.02, 0.012, c.steel(1), c.iron(1)); }
   }
+  // A lid under the ore: between its lumps' faces the sun would come through.
+  if (level < 2) sheet(m, quad4([W - 0.03, Z - 0.03, 0.838]), [0, 1, 0], c.iron(0.6));
   // The ore: lumps of flat faces, highest in the middle.
   const [ore, vein] = [hex(look.ore ?? '#6d5244'), hex(look.vein ?? '#b98a5a')];
   const [bump, tint] = [noise3(seed + 5), noise3(seed + 9)];
   const [nx, nz] = near ? [7, 11] : level === 1 ? [3, 5] : [2, 2];
-  const [bx, bz] = [W - 0.05, Z - 0.05];
+  const [bx, bz] = [W - 0.02, Z - 0.02];
   const P = (i, j) => {
     const [u, v] = [(i / nx) * 2 - 1, (j / nz) * 2 - 1];
     const edge = Math.min(1, 1.6 * Math.min(1 - Math.abs(u), 1 - Math.abs(v)) + 0.0);
