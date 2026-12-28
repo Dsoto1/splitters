@@ -45,6 +45,15 @@
       "license": "Owned",
       "licenseFile": "assets-src/astra-ziggy-eye/License.txt",
       "retrieved": "2026-12-28"
+    },
+    "astra-einstein-eye": {
+      "id": "astra-einstein-eye",
+      "title": "Tile Trigger character paintings: Albert Einstein, his eyes straightened",
+      "creator": "Astra (GPT), for the owner, with OpenAI image generation (approved by the owner, 2026-12-28)",
+      "url": "https://github.com/Dsoto1/splitters/tree/f6999b948ed049c3e7ba584f85b5dc502561f6e2/docs/handoffs/einstein",
+      "license": "Owned",
+      "licenseFile": "assets-src/astra-einstein-eye/License.txt",
+      "retrieved": "2026-12-28"
     }
   },
   "pictures": {
@@ -722,8 +731,8 @@
       "phone": [100, 0, 185]
     },
     "core.einstein": {
-      "pack": "astra-paintings",
-      "sha256": "2a2c70e4c50a50e1478bb9f5d089de66ce7cb4f6a55dadca8e08f047b038b0a3",
+      "pack": "astra-einstein-eye",
+      "sha256": "67f179a7d9e5c68721cc5f5095407c11332374a4d2b522b44a00e34d1e6b1c17",
       "from": 66,
       "grid": [86.35, 0, 294],
       "backdrop": [100, 0, 189],

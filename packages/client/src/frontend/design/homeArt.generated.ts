@@ -90,7 +90,7 @@ export const HOME_ART: Readonly<Record<string, { v: string; face: number; beside
   'core.eagleace': { v: 'a04bdebafd', face: 78 },
   'core.eagleclan': { v: '28a47a69d5', face: 83 },
   'core.easterbunny': { v: 'b8e3dba67f', face: 81 },
-  'core.einstein': { v: 'd9cadd87ac', face: 88 },
+  'core.einstein': { v: 'a2f3ff3faf', face: 88 },
   'core.elder': { v: 'ae19eca7b5', face: 85 },
   'core.elephantwarrior': { v: '4c5817d3a5', face: 81 },
   'core.elf': { v: '67ed8ef5cc', face: 85 },

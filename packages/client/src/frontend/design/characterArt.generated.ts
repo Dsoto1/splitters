@@ -101,7 +101,7 @@ export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
   'core.eagleace': { tile: 'core.eagleace.tile.webp?v=e142a19de3', backdrop: 'core.eagleace.webp?v=a04bdebafd', at: [1600, 30, 0], side: '93.9% 0% / 200%', phone: '95.46% 0% / 208%' },
   'core.eagleclan': { tile: 'core.eagleclan.tile.webp?v=2afcdee211', backdrop: 'core.eagleclan.webp?v=28a47a69d5', at: [1600, 70, 1], side: '100% 0% / 178%', phone: '100% 0% / 185%' },
   'core.easterbunny': { tile: 'core.easterbunny.tile.webp?v=9c74d6d8f8', backdrop: 'core.easterbunny.webp?v=b8e3dba67f', at: [1600, 46, 1], side: '100% 15.26% / 178%', phone: '100% 0% / 185%' },
-  'core.einstein': { tile: 'core.einstein.tile.webp?v=874b2698c9', backdrop: 'core.einstein.webp?v=d9cadd87ac', at: [1600, 174, 0], side: '100% 0% / 189%', phone: '100% 0% / 196%' },
+  'core.einstein': { tile: 'core.einstein.tile.webp?v=bab26bd622', backdrop: 'core.einstein.webp?v=a2f3ff3faf', at: [1600, 174, 0], side: '100% 0% / 189%', phone: '100% 0% / 196%' },
   'core.elder': { tile: 'core.elder.tile.webp?v=eef64de1e4', backdrop: 'core.elder.webp?v=ae19eca7b5', at: [1600, 142, 0], side: '100% 3.2% / 200%', phone: '100% 0% / 208%' },
   'core.elephantwarrior': { tile: 'core.elephantwarrior.tile.webp?v=a7ccdbdbeb', backdrop: 'core.elephantwarrior.webp?v=4c5817d3a5', at: [1600, -6, 4], side: '100% 0% / 160%', phone: '100% 0% / 167%' },
   'core.elf': { tile: 'core.elf.tile.webp?v=c8d2f0c655', backdrop: 'core.elf.webp?v=67ed8ef5cc', at: [1600, 110, 1], side: '100% 9.01% / 178%', phone: '100% 0% / 185%' },
