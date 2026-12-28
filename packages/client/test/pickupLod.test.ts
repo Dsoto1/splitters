@@ -17,6 +17,7 @@ import '@babylonjs/core/Meshes/instancedMesh';
 import { PickupBatch } from '../src/game/pickupBatch.ts';
 import { setPropLodReach, setPropLodZoom } from '../src/game/propLod.ts';
 import { copiesOf } from '../src/game/sideCopies.ts';
+import { PICKUP_BOB } from '../src/game/pickupVisuals.ts';
 
 const off = new Set<string>();
 vi.mock('../src/game/perfSwitches.ts', async (orig) => ({ ...(await orig<object>()), perfOn: (n: string) => !off.has(n) }));
@@ -144,14 +145,56 @@ describe('the pickups a view draws', () => {
     pickup('behind', 0, -5);
     await settle();
     const boxes = () => meshes().map((m) => [...copiesOf(m)!.now].map((v) => +v.toFixed(2)));
-    // (Half a metre wide, at eye height.)
-    expect(boxes()).toEqual([[-0.25, 0.75, 4.75, 0.25, 1.25, 5.25], [-0.25, 0.75, 59.75, 0.25, 1.25, 60.25]]);
+    // (Half a metre wide, at eye height; its corners, 0.35 m from the middle, turn, and it bobs 16 cm from end to end.)
+    expect(boxes()).toEqual([[-0.36, 0.58, 4.64, 0.36, 1.42, 5.36], [-0.36, 0.58, 59.64, 0.36, 1.42, 60.36]]);
     near.position.x = 1;
     frame();
-    expect(boxes()[0]).toEqual([0.75, 0.75, 4.75, 1.25, 1.25, 5.25]);
+    expect(boxes()[0]).toEqual([0.64, 0.58, 4.64, 1.36, 1.42, 5.36]);
     near.setEnabled(false);
     frame();
     expect(boxes()[0]).toEqual([]);
+  });
+
+  it('by a box that holds a pickup at every turn and height of its bob, and stands still meanwhile', async () => {
+    const { pickup, settle, frame, meshes, drawn } = setup();
+    // A long one held off its middle, as a gun with a stock is; the camera sees it all the while.
+    const roots = [pickup('near', 0.5, 6), pickup('far', -3, 45)];
+    for (const root of roots) {
+      const part = root.getChildTransformNodes(true).at(-1)!;
+      part.position.set(0.35, 0.1, -0.05);
+      part.scaling.set(3, 0.5, 0.4);
+      part.rotation.set(0.3, 0.4, 0.2);
+    }
+    await settle();
+    const told = () => meshes().map((m) => copiesOf(m)!.version);
+    const at = told();
+    let widest = 0;
+    for (let i = 0; i < 400; i++) {
+      for (const [k, root] of roots.entries()) {
+        root.rotation.y = 0.7 + k + i * 0.05;
+        root.position.y = 1 + Math.sin(0.4 * k + i * 0.09) * PICKUP_BOB;
+      }
+      frame();
+      for (const m of meshes()) {
+        const [x0, y0, z0, x1, y1, z1] = copiesOf(m)!.now as unknown as number[];
+        // What is drawn this frame, point by point.
+        const p = m.getVerticesData('position')!;
+        const d = (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData;
+        for (let v = 0; v < p.length; v += 3) {
+          const [x, y, z] = [0, 1, 2].map((a) => p[v]! * d[a]! + p[v + 1]! * d[4 + a]! + p[v + 2]! * d[8 + a]! + d[12 + a]!) as [number, number, number];
+          if (!(x >= x0! && x <= x1! && y >= y0! && y <= y1! && z >= z0! && z <= z1!)) throw new Error(`frame ${i}: ${m.name} at ${[x, y, z]} outside its box`);
+          widest = Math.max(widest, Math.hypot(x - (x0! + x1!) / 2, z - (z0! + z1!) / 2) / ((x1! - x0!) / 2));
+        }
+      }
+    }
+    expect(drawn().map((d) => d.length)).toEqual([1, 1]);
+    // Nobody had to ask again, and the box is no wider than it need be.
+    expect(told()).toEqual(at);
+    expect(widest).toBeGreaterThan(0.8);
+    // Put elsewhere, it is told anew.
+    roots[0]!.position.x += 2.5;
+    frame();
+    expect(told()[0]).toBeGreaterThan(at[0]!);
   });
 
   it('each camera its own', async () => {
