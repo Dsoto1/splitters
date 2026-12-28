@@ -8764,6 +8764,38 @@ async function editorwallsFlow(browser) {
   await settle();
   check((await played()).length === 2 && (await page.inputValue('#ed-wall-style')) === 'door_room', 'and No door takes it out again, the doorway stays');
 
+  // ---- Doors made of parts (MODULAR-DOORS): one click on a picture hangs one, its parts are below, the wall is cut to fit.
+  await page.click('.ed-door-makes [data-door="dorm"]');
+  await settle();
+  await page.click('#ed-door-parts > summary');
+  await page.selectOption('#ed-door-finish', 'navy');
+  await settle();
+  await page.fill('#ed-door-number', 'b12');
+  await page.press('#ed-door-number', 'Enter');
+  await settle();
+  const partsOf = () => page.evaluate(() => {
+    const ed = window.__editor;
+    // (Shown ones: MapMaker keeps the last states of a thing hidden, for undo.)
+    const doors = ed.view.scene.transformNodes.filter((n) => n.isEnabled() && /_hung\d$/.test(n.name) && n.getChildMeshes().some((m) => m.name.includes('_hung')));
+    return { wall: document.getElementById('ed-wall-style').value, open: document.getElementById('ed-door-parts')?.open, leaves: doors.length, stored: JSON.stringify(ed.doc.setPieceDefs.flatMap((d) => d.building?.storeys ?? []).flatMap((st) => Object.values(st.edges ?? {})).filter((e) => e.door?.kind === 'dorm' || e.door?.kind === 'chapel')) };
+  });
+  await page.waitForFunction(() => window.__editor.view.scene.transformNodes.some((n) => n.isEnabled() && /_hung0$/.test(n.name) && n.getChildMeshes().some((m) => m.name.includes('_hung'))), null, { timeout: T(20000) });
+  const dorm = await partsOf();
+  await shot('made-door');
+  check(dorm.wall === 'door_room' && dorm.open && dorm.leaves === 1 && /"kind":"dorm"/.test(dorm.stored) && /"finish":"navy"/.test(dorm.stored) && /"number":"B12"/.test(dorm.stored), `a picture on the card hangs a Dorm door, its finish and number are set below, and its leaf is drawn (${JSON.stringify(dorm)})`);
+  await page.click('.ed-door-makes [data-door="chapel"]');
+  await settle();
+  await page.selectOption('#ed-door-top', 'pointed');
+  await settle();
+  const pointed = await partsOf();
+  await shot('made-door-pointed');
+  check(pointed.wall === 'door_gothic' && /"kind":"chapel"/.test(pointed.stored) && /"number":"B12"/.test(pointed.stored) && !/navy|pointed/.test(pointed.stored), `the Chapel door in its place keeps the number alone; pointed, its doorway changes with it (${JSON.stringify(pointed)})`);
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Control+KeyZ');
+    await settle();
+  }
+  check((await played()).length === 2 && (await page.inputValue('#ed-wall-style')) === 'door_room', 'five undos take all of it back');
+
   // ---- A tile's side, on the same card: the starter room's south wall.
   await look([1, 5, -18], [1, 1.5, -4]);
   const tilePick = await clickWall([2.6, 2.2, -4]);
