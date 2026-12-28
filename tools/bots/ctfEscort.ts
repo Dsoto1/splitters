@@ -6,6 +6,7 @@
  *
  *   packages/server/node_modules/.bin/tsx tools/bots/ctfEscort.ts <map id…> [--size=32] [--seeds=1,2,3] [--minutes=15]
  *     [--parts=0|1] [--out=file (one JSON line a match)] [--trace=file (places every half second while both are away)]
+ *     [--stage (every two minutes each side's flag is put into the hands of the attacker of the other side nearest its own base: both carriers home, waiting)]
  *   … ctfEscort.ts --table <file> [<file to compare with>]
  */
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -33,7 +34,7 @@ else await run();
 
 /** What was seen in the seconds of one kind (one flag carried; both). */
 function seen() {
-  return { s: 0, mates: 0, with10: 0, max10: 0, over8: 0, near: 0, nearN: 0, ahead: 0, beside: 0, behind: 0, hunters: 0, inWay: 0, crowd: 0 };
+  return { s: 0, mates: 0, with10: 0, max10: 0, over8: 0, near: 0, nearN: 0, ahead: 0, beside: 0, behind: 0, hunters: 0, inWay: 0, crowd: 0, chase: 0 };
 }
 
 async function run(): Promise<void> {
@@ -68,6 +69,13 @@ async function run(): Promise<void> {
       let lastMeet = -Infinity;
       const last = new Map<number, P>();
       for (let t = 1; t <= r.minutes * 60 * TICK_RATE; t++) {
+        if (args.includes('--stage') && t % (TICK_RATE * 120) === TICK_RATE * 60)
+          for (const f of flags) {
+            if (f.carrier !== null) continue;
+            const base = flags.find((x) => x !== f).base as P;
+            const who = match.combatants().filter((c) => c.alive && c.faction !== f.team && mode.botPlan.roles.get(c.slot) === 'attack').sort((a, b) => dist(a.move.pos, base) - dist(b.move.pos, base))[0];
+            if (who) mode.take(f, who);
+          }
         const t0 = performance.now();
         let ev: Any[];
         try {
@@ -131,6 +139,8 @@ async function run(): Promise<void> {
           into.with10 += close;
           into.max10 = Math.max(into.max10, close);
           if (close > 8) into.over8++;
+          const mine = flags.find((x) => x.team === c.faction);
+          if (mine.carrier !== null) into.chase += mates.filter((x) => dist(x.move.pos, mine.pos) < 25).length;
           into.hunters += live.filter((x) => x.faction !== c.faction && dist(x.move.pos, c.move.pos) < 25).length;
           const all = [c, ...mates];
           let crowd = 0;
@@ -175,7 +185,7 @@ function table(files: string[]): void {
       console.log(`== ${file.split('/').at(-1)} · ${id} · ${rs.length} matches of ${rs[0].minutes} min, flags ${rs[0].trip} m apart`);
       for (const k of ['one', 'both'] as const) {
         const q = (key: string, by = 's') => sum((r) => r[k][key]) / Math.max(1, sum((r) => r[k][by]));
-        console.log(`  ${k === 'one' ? 'one flag carried  ' : 'both flags carried'} ${sum((r) => r[k].s)} carrier seconds · side alive ${q('mates').toFixed(1)} · within 10 m ${q('with10').toFixed(1)} (most ${Math.max(...rs.map((r) => r[k].max10))}, over 8: ${(100 * q('over8')).toFixed(0)} % of the time) · largest crowd ${q('crowd').toFixed(1)} · nearest teammate ${q('near', 'nearN').toFixed(1)} m · within 40 m ahead ${q('ahead').toFixed(1)}, beside ${q('beside').toFixed(1)}, behind ${q('behind').toFixed(1)} · in the way ${(q('inWay') * 100).toFixed(0)} % · enemies within 25 m ${q('hunters').toFixed(1)}`);
+        console.log(`  ${k === 'one' ? 'one flag carried  ' : 'both flags carried'} ${sum((r) => r[k].s)} carrier seconds · side alive ${q('mates').toFixed(1)} · within 10 m ${q('with10').toFixed(1)} (most ${Math.max(...rs.map((r) => r[k].max10))}, over 8: ${(100 * q('over8')).toFixed(0)} % of the time) · largest crowd ${q('crowd').toFixed(1)} · nearest teammate ${q('near', 'nearN').toFixed(1)} m · within 40 m ahead ${q('ahead').toFixed(1)}, beside ${q('beside').toFixed(1)}, behind ${q('behind').toFixed(1)} · within 25 m of the enemy carrier ${q('chase').toFixed(1)} · in the way ${(q('inWay') * 100).toFixed(0)} % · enemies within 25 m ${q('hunters').toFixed(1)}`);
       }
       console.log(`  both carried ${sum((r) => r.bothAway)} s in ${sum((r) => r.bothSpells)} spells, longest ${Math.max(...rs.map((r) => r.longestBoth))} s · crowds met ${sum((r) => r.meets)} times (${((60 * sum((r) => r.meets)) / Math.max(1, sum((r) => r.bothAway))).toFixed(1)} a minute of it), ${(sum((r) => r.meetSize) / Math.max(1, sum((r) => r.meets))).toFixed(0)} people there`);
       console.log(`  takes ${sum((r) => r.takes)} · captures ${sum((r) => r.captures[0] + r.captures[1])} [${rs.map((r) => r.captures.join(':')).join(' ')}] · returns ${sum((r) => r.returns)} · drops ${sum((r) => r.drops)} · kills ${sum((r) => r.kills)} · standing ${((100 * sum((r) => r.still)) / sum((r) => r.alive)).toFixed(1)} %`);
