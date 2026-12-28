@@ -22727,7 +22727,14 @@ async function storyFlow(browser) {
     const other = await phone.waitForSelector('#story-sector-lockdown.on', { timeout: T(10000) }).then(() => true, () => false);
     // (On its side the briefing stands beside the rows.)
     const bar = await phone.evaluate(() => (document.getElementById('story-brief')?.getBoundingClientRect().height ?? 0) > 0);
-    if (bar) await phone.tap('#story-brief');
+    // (On the spot where it is, as a finger does it: Playwright's own tap first scrolls until the bar is "in view", which moves the page to the real button, and the bar goes.)
+    if (bar) {
+      const at = await phone.evaluate(() => {
+        const r = document.getElementById('story-brief').getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await phone.touchscreen.tap(at.x, at.y);
+    }
     const brief = await phone.waitForFunction(() => { const [n, s] = ['.t-name', '.t-skills'].map((q) => document.querySelector(q)?.getBoundingClientRect()); return !!n && !!s && n.top >= 0 && s.bottom <= innerHeight; }, null, { timeout: T(10000) }).then(() => true, () => false);
     if (process.env.E2E_SHOTS) await phone.screenshot({ path: `${process.env.E2E_SHOTS}/story-brief-${width}x${height}.png`, timeout: T(60000) }).catch(() => {});
     check(seen.start && !seen.missed.length && !seen.covered.length && !seen.sideways && other && bar === width < 680 && brief, `Story at ${width} x ${height}: a start in view, every card and word in reach, no face over a name; another sector's mission pressed, its briefing is in view${bar ? ' after a press on the slim bar' : ''} (${JSON.stringify({ ...seen, other, bar, brief })})`);
