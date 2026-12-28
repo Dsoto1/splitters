@@ -2992,6 +2992,8 @@ export class GodotVfx {
     let m = this.meshes.get(key);
     if (!m) {
       m = godotMesh(this.scene, spec, `gvBase_${this.meshes.size}`);
+      // (No caster of shadows either: a fight's 319 of them stood in the shadow map's list, atmosphere.ts worldly.)
+      m.metadata = EFFECT;
       m.setEnabled(false);
       this.meshes.set(key, m);
     }

@@ -38,7 +38,7 @@ import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
 import { buildCoast } from './borderCoast.ts';
 import { cloudReady } from './game/cloudShadows.ts';
-import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
+import { EnvScatter, type EnvCopy, type SharedWood } from './environment/envScatter.ts';
 
 type V3 = [number, number, number];
 
@@ -106,8 +106,8 @@ export class BorderVisuals {
     private readonly scene: Scene,
     private readonly styler: MapStyler,
     private readonly models?: ModelLibrary,
-    /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. */
-    private readonly options: { shadowSets?: boolean | 'first' } = {},
+    /** `shadowSets`: the forest casts through static batches (envScatter.ts): the game's own view, where the sun casts. `wood`: it is drawn with the map's own trees. */
+    private readonly options: { shadowSets?: boolean | 'first'; wood?: SharedWood } = {},
   ) {}
 
   /** (Re)build for this map, a forest on the land outside as the backdrop drew it (build that first); cheap to call again when nothing changed. */
@@ -494,7 +494,7 @@ export class BorderVisuals {
       this.add(cone);
     }
     if (!copies.length) return;
-    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree', shadowSets: this.options.shadowSets });
+    const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree', shadowSets: this.options.shadowSets, wood: this.options.wood });
     this.scatters.push(scatter);
     // (Built again meanwhile: update() has already disposed it, and it stops loading.)
     await scatter.set(copies);

@@ -925,6 +925,9 @@ export class EnvMaterials {
       const tex = name === 'env.leaf' ? this.texture(ENV_TEXTURES.leaves) : (own as Texture | null);
       if (tex) {
         tex.hasAlpha = true;
+        // A far tree's card shows its picture once, to its very edges. Repeating (as the model's file says), its top row took
+        // in the trunk's foot at the bottom: thin dark strokes in the sky above every far tree.
+        if (name !== 'env.leaf') tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
         m.albedoTexture = tex;
       }
       // Cut-outs: alpha-tested, never blended (no sorting, no blended overdraw).

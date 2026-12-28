@@ -18,9 +18,10 @@ import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { PropBatches } from './game/propBatches.ts';
 import { cloudReady } from './game/cloudShadows.ts';
+import { tellTriangles } from './game/sideCopies.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import type { Observer } from '@babylonjs/core/Misc/observable';
-import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
+import { EnvScatter, type EnvCopy, type SharedWood } from './environment/envScatter.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { versioned } from './assetUrl.ts';
 import { looseGround, MIX_SIZE, MIX_TILES, mixGround, type MixedGround, WAIT_AGAIN_MS } from './outsideGround.ts';
@@ -73,6 +74,8 @@ export class BackdropVisuals {
     private readonly models?: ModelLibrary,
     /** The side of the land's mixed pictures (outsideGround.ts). */
     private readonly mixSize = MIX_SIZE,
+    /** `shadowSets`: the belt's trees cast through static batches (envScatter.ts), as a map's forest border does (borderVisuals.ts). */
+    private readonly options: { shadowSets?: boolean | 'first'; wood?: SharedWood } = {},
   ) {
     // The engine outlives a match's scene (MapMaker's view after a Test), and a match's view lets its scene go without
     // disposing this: the watch goes with the scene too, or the engine keeps the ended match in memory.
@@ -563,6 +566,7 @@ export class BackdropVisuals {
     } else this.paintLand(doc, ground, mesh, uvs);
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
+    tellTriangles(mesh);
     this.meshes.push(mesh);
   }
 
@@ -791,11 +795,12 @@ export class BackdropVisuals {
   /**
    * Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as
    * stand-ins only. `shadows` false: they cast none (the belt's rocks, as the belt's props: a draw a cascade each, for
-   * shadows nobody could tell were there).
+   * shadows nobody could tell were there). The belt's trees do: with `shadowSets` through batches that never change, in
+   * squares as wide as they are drawn in (a second set of small ones would be hundreds of meshes round a large map).
    */
   private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200, shadows = true): void {
     if (!copies.length) return;
-    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows });
+    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows, wood: this.options.wood, ...(farOnly || !shadows ? {} : { shadowSets: this.options.shadowSets, shadowSquare: sector }) });
     this.scatters.push(sc);
     this.scatterLoads.push(sc.set(copies));
   }
@@ -1037,7 +1042,7 @@ export class BackdropVisuals {
       const b = (i + 1) * n + r;
       indices.push(a, b, a + 1, a + 1, b, b + 1);
     }
-    this.addMesh('backdrop_ridge', positions, indices, colors);
+    tellTriangles(this.addMesh('backdrop_ridge', positions, indices, colors));
   }
 
   /**
