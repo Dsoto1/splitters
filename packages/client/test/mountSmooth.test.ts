@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MountState } from '../src/game/mountState.ts';
 import type { MapDocument, MountSnapshot } from '@tiletrigger/shared';
 
-const physics = { createBox: () => ({}), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
+const physics = { createBox: () => ({ translation: () => ({ x: NaN, y: NaN, z: NaN }) }), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
 const map = { entities: [{ id: 'spdr', kind: 'mount', model: 'speeder', position: [0, 0, 0], yaw: 0 }] } as unknown as MapDocument;
 
 describe('vehicle smoothing', () => {
