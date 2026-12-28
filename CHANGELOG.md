@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
+- Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. A match takes them all now, your account the 64 newest, and this browser keeps every one.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.

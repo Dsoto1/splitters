@@ -366,6 +366,8 @@ export function attachOptic(scene: Scene, gun: TransformNode, def: WeaponDefinit
   if (optic?.kind.scopeModel) return load ? attachScopeModel(scene, gun, def, own, optic, load, tier) : null;
   if (!builtHousing(optic)) return null;
   if (!own && optic.window) return null;
+  // (The compact scope's body is a model, put on with the gun's other pieces: gunPieces.ts.)
+  if (optic.compact) return null;
   const root = new TransformNode(`optic_${def.id}`, scene);
   root.parent = gun;
   // The model's own open sight (`window`): nothing to build, the glass goes in its window.

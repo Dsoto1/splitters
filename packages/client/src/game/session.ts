@@ -338,7 +338,7 @@ import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import type { AvatarSpec } from '../content/creatures.ts';
 import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
-import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
+import { myOpticFor, myOptics, onOpticsChange, picksRuleChanged, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
 import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
@@ -1313,6 +1313,8 @@ export class GameSession {
       this.opts.transport.sendOptics?.({ ...op });
     });
     signal.addEventListener('abort', offOptics);
+    // (The weapon table is in now: the gun items earned with a class of guns count from here.)
+    picksRuleChanged();
     const lock = () => {
       opts.audio.unlock();
       // (Whoever asks for play is there: the idle rule hears of it with the next input.)

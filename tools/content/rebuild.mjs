@@ -112,6 +112,8 @@ node('tools/content/sight-fit.mjs');
 node('tools/content/optics.mjs');
 // Which attachments each gun takes and where they go on it (content/attachments.json; after the weapons and gun models).
 node('tools/content/attachments.mjs');
+// Where the stocks and charms of our own sit, and which guns take a finish (content/gun-pieces.json).
+node('tools/content/gun-pieces.mjs');
 
 step('palette atlas');
 let pending = all;
