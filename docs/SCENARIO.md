@@ -19,7 +19,8 @@ Try it: main menu → **Play The Vault**, or MapMaker → Open… → **The Vaul
 | **Lift / Sliding Wall / Drawbridge** | A **mover** with the block it carries (v20): see *Movers* below. | Mode, speed, turn speed, wait, points, carried blocks |
 
 A door by hand (its own opening off): one press of Use opens it and it stays open, one more shuts it. It never shuts on
-somebody in its doorway: it waits, and shuts once they are out; pressed again meanwhile, it stays open. The prompt says what
+somebody in its doorway: it waits, and shuts once they are out; pressed again meanwhile, it stays open. No door, by hand or by itself, shuts on a
+vehicle standing where its leaves go; one beside the doorway, or a wreck, holds nothing. The prompt says what
 Use will do. Each look sounds like its material (`game/doorSounds.ts`).
 
 Buttons, doors and zones take an optional **Team only** (v20): only that team

@@ -1374,6 +1374,7 @@ export class Match {
       },
       players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, team: c.faction })),
       actors: () => this.actors().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, team: c.faction })),
+      vehicles: () => this.mounts.filter((m) => m.alive && m.def.vehicle && !m.route).map((m) => ({ pos: m.pos, yaw: m.yaw, half: m.def.half })),
       teamOf: (slot) => this.actor(slot)?.faction ?? null,
       hurt: (slot, amount, weapon) => {
         const c = this.actor(slot);

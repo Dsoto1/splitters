@@ -24,6 +24,7 @@ import {
   wallBreakable,
   windowPaneIndex,
   type Breakable,
+  doorHeight,
   doorway,
   entityPos,
   localToWorld,
@@ -44,6 +45,7 @@ import {
 import { ELECTRIC_FENCE, borderFloor, borderRect, borderShockLines, borderStyles, fenceRun, shockLineNearest, type ShockLine } from '../map/border.ts';
 import { buildMapGeometry } from '../map/geometry.ts';
 import { BARREL_PHYSICS, Barrels } from './barrels.ts';
+import { footprintGap } from './mounts.ts';
 
 /** Someone the scenario reacts to; `team` (their team or faction) matters to team-only buttons, doors and zones. */
 export interface ScenarioActor {
@@ -63,6 +65,8 @@ export interface ScenarioHost {
   players(): readonly ScenarioActor[];
   /** Players and NPCs: doors open for them and traps hurt them. */
   actors(): readonly ScenarioActor[];
+  /** Vehicles in play, by the footprint they stand on: a door doesn't shut on one. */
+  vehicles?(): readonly { pos: Vec3; yaw: number; half: readonly [number, number, number] }[];
   /** The team (or faction) of an actor, for team-only buttons and doors used with E. */
   teamOf?(slot: number): string | null;
   hurt(slot: number, amount: number, weapon: string): void;
@@ -79,6 +83,9 @@ export interface ScenarioHost {
   /** A runtime budget was hit (once per kind and match): the host logs it. */
   budgetWarning?(text: string): void;
 }
+
+/** A door waits for a vehicle whose hull is this close to its leaves' path (m). */
+const VEHICLE_DOOR_GAP = 0.05;
 
 interface DoorRt {
   i: number;
@@ -662,11 +669,19 @@ export class Scenario {
       }
       if (d.open < d.target) d.open = Math.min(1, d.open + speed);
       else if (d.open > d.target) {
-        // Never close on someone standing in the doorway.
-        if (!players.some((p) => playerInOBox(way, p.pos))) d.open = Math.max(0, d.open - speed);
+        // Never close on someone standing in the doorway, nor on a vehicle in it.
+        if (!players.some((p) => playerInOBox(way, p.pos)) && !this.vehicleInDoor(d.e)) d.open = Math.max(0, d.open - speed);
       }
       this.bodies.setDoorOpen(d.i, Math.round(d.open * 1000) / 1000);
     }
+  }
+
+  /** Whether a vehicle's hull stands where the leaves go (one beside the doorway holds nothing). Asked only while a door shuts. */
+  private vehicleInDoor(e: DoorEntity): boolean {
+    const vehicles = this.host.vehicles?.();
+    if (!vehicles?.length) return false;
+    const slab = { pos: entityPos(e), yaw: e.yaw, half: [DOOR.width / 2, doorHeight(e) / 2, DOOR.thickness / 2 + VEHICLE_DOOR_GAP] as const };
+    return vehicles.some((v) => (footprintGap(slab, v)?.gap ?? 0) < 0);
   }
 
   private setDoor(d: DoorRt, target: 0 | 1, instigator: number | null): void {
