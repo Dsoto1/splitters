@@ -117,3 +117,16 @@ Marks come in bursts: the busiest quarter of the moments has 70 to 96 draws of t
 4. **The strongest offset for the whole mark** (thin.mjs: a bright bar 5 and 20 cm high lying on the mark, 30 and 60 m, with and without a scope, three spots; marks-thin.png). The mark creeps up the bar's foot by at most about one row of pixels more than today, whatever the distance. A thing only a pixel or so high can go under it: a 2 cm strip at 15 m without a scope was covered wholly, today by half.
 
 **Marks on marks** (marks-overlap.png, 12 views: blood on scorch, two scorches, oil on fire): as today, without the hard blocks. **Cost of laying one:** 0.7 ms in the middle both ways, 1.1 against 1.3 at the 95th of 100: no gain claimed. **Thrown away for a mark:** 55 to 61 kB against 110 to 121 (mem1.mjs, six rounds). **Flows** on the final code before the merge: physicsfx, flashing, splitfour; blastview and warmvariants on the commit before it.
+
+## Plain materials asked whether they are ready: looked at, not built (13:08 UTC 28 Dec, bebf8dc07, software)
+St. Jasper's, 63 bots, Chaos, one 60 s fight each (ready.mjs; the profile is taken before anything is hooked in).
+
+| | High | Medium |
+|---|---|---|
+| Page's script a picture | 17.0 ms | 14.7 ms |
+| of it all readiness checks (`isReadyForSubMesh` and what it calls) | 0.45 ms (2.6 %) | 0.42 ms (2.8 %) |
+| Asked a picture: frozen, answered at once | 90 | 106 |
+| Asked and gone through in full | 107 | 131 |
+| Shader settings written out as text again | 0.3 | 0.4 |
+
+The text written again each time was the marks' and is gone with `markrest` (on main). What goes through in full now are things that move or change: mounts, held guns, bodies, marks, puffs. The still ones that could be frozen as well (kit parts, glass, city bricks) are 13 of the 107 on High, some 0.05 ms a picture if each costs the same. Not worth the risk of a frozen material missing a change.
