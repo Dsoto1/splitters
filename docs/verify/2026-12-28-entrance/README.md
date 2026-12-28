@@ -10,7 +10,7 @@ The owner's map instructions of 28 December 2026 (14:52 and 14:55 UTC), placed w
 | Step | What stands there now |
 |---|---|
 | 104, the road | The visitor road runs on past the brick entrance to Tamarack Street, 7 m wide with the same lines. The drive from the east meets it opposite the entrance: a T. Along the hall frontage the road stands 3.8 m nearer the halls than before, so that the bays open straight onto it. It passes between the two rows of maples and goes down 5 m in a cutting, 11.6° at its steepest. |
-| 105, walls and parking | From each lamp pier 12 m of the low capped fieldstone wall, then a gap of 2.2 m to walk through, then 4 m turned in toward the halls. In front of each wall four bays 2.9 m wide, a slim concrete wheel stop in each, empty ones too. The Beetle and the pickup stand in the north row, the offroader in the south row. |
+| 105, walls and parking | From each lamp pier 12 m of the low capped fieldstone wall, then 4 m turned in toward the halls. (At first there was a gap of 2.2 m before the turned end; step 114 closed it, because a bot in the buggy took it for its road and got stuck. One walks round the ends now, 6 m and more wide. The pictures show the gaps.) In front of each wall four bays 2.9 m wide, a slim concrete wheel stop in each, empty ones too. The Beetle and the pickup stand in the north row, the offroader in the south row. |
 | 106, the gym side | The old parking strip is lawn. A cobbled path 3 m wide runs from the junction into the curved gym walk. Seen toward the halls: on the left one soft L of low wall, on the right a short leg beside the drive and one along the cross street, the path open between them. Low bushes behind the walls. |
 
 **The parking row is one piece** (`kit.wall.parking_row`): the wall, the lines and the four stops together, so a row costs one prop. Its kind takes the place of the plain gate pier, which stood once on the map, at the end of the west wall; two blocks of the same stone stand there now, without the pier's blank bronze plaque.
@@ -19,7 +19,7 @@ The owner's map instructions of 28 December 2026 (14:52 and 14:55 UTC), placed w
 
 **Left out, both optional:** the bronze crest (the one on the map is 1.5 m high, the wall 0.9 m) and the planter beside the diagonal.
 
-## Checked
+## Checked, after step 106
 
 | | Before | Now |
 |---|---|---|
@@ -34,4 +34,4 @@ The owner's map instructions of 28 December 2026 (14:52 and 14:55 UTC), placed w
 
 The hauler and the buggy by the chapel were each driven out once by a bot to the T, to Tamarack Street, to the east road and to the north road: 8 of 8 arrive (`scripts/drives-out.mts`). The buggy's way to the T takes 8.6 s instead of 4.2 s: it goes round the new L of wall.
 
-Not done yet: draw counts from the 41 starts (after the planting, the roof stair and the fountain corner), High pictures (at the end), a match.
+Draw counts and the later steps are on [the page of steps 107 to 116](../2026-12-28-campus-list/README.md). Not tried: a match.
