@@ -7,7 +7,8 @@
  * floor, or roof) without a hole there. Two walls that hide someone only together don't count, nor what can open, break or move
  * (doors, glass, lifts and breakable walls are drawn apart from the level).
  *
- * Only the walls the line from the camera to the body goes through are asked, so it costs a few millionths of a second a body.
+ * Only the walls the line from the camera to the body goes through are asked, and somebody whom none of them hides is asked
+ * about again only SHOWN_REST pictures later: that costs a draw at most. Whoever is hidden is asked about every picture.
  */
 
 /** A mesh of the level, in world space: its corners and triangles, all of them opaque; a face is a fan of triangles. */
@@ -22,6 +23,8 @@ export const LEAST_WALL = 0.5;
 const NEAR = 0.1;
 /** Faces of a plane go into one piece if they lie in the same square of this size (m). */
 const SQUARE = 24;
+/** Pictures for which somebody no wall hides goes on being drawn before a wall is looked for again. */
+export const SHOWN_REST = 6;
 /** The steps (m) by which a place on a piece finds its row and column. */
 const STEP = 0.25;
 
@@ -256,13 +259,20 @@ export interface Room {
   down: number;
 }
 
+interface Found {
+  wall: FlatPiece | null;
+  rest: number;
+}
+
 /** The level's walls: gathered a little at a time after a load, then asked whether one of them hides a body from a camera. */
 export class OneWall {
   private work: Generator<void, FlatPiece[]> | null;
   private squares: Square[] = [];
-  /** The wall that hid a body from a camera last: asked first. */
-  private readonly last = new WeakMap<object, WeakMap<object, FlatPiece>>();
-  private walls: WeakMap<object, FlatPiece> | null = null;
+  /** What a camera last found for each body: the wall that hides it, or for how many more pictures none is looked for. */
+  private readonly last = new WeakMap<object, WeakMap<object, Found>>();
+  private found: WeakMap<object, Found> | null = null;
+  /** So that not all of them are asked about in the same picture. */
+  private turn = 0;
   private readonly box = new Float64Array(6);
   private readonly m = new Float64Array(16);
   private x = 0;
@@ -304,26 +314,28 @@ export class OneWall {
     this.y = -(x * (f * g - d * i) + y * (a * i - c * g) + w * (c * d - a * f)) / det;
     this.z = -(x * (d * h - e * g) + y * (b * g - a * h) + w * (a * e - b * d)) / det;
     this.near = Math.max(NEAR, camera.minZ);
-    let walls = this.last.get(camera);
-    if (!walls) this.last.set(camera, (walls = new WeakMap()));
-    this.walls = walls;
+    let found = this.last.get(camera);
+    if (!found) this.last.set(camera, (found = new WeakMap()));
+    this.found = found;
     return true;
   }
 
   /** Whether one wall hides all the room of `body` from the camera that looked last. */
   hides(body: object, room: Room): boolean {
-    const { box, walls } = this;
+    let was = this.found?.get(body);
+    if (was && !was.wall && was.rest-- > 0) return false;
+    const { box } = this;
     box[0] = room.x - room.half;
     box[1] = room.y - room.down;
     box[2] = room.z - room.half;
     box[3] = room.x + room.half;
     box[4] = room.y + room.up;
     box[5] = room.z + room.half;
-    const last = walls?.get(body);
-    if (last && this.covers(last, box)) return true;
-    const wall = this.find(box);
-    if (wall) walls?.set(body, wall);
-    return wall !== null;
+    if (was?.wall && this.covers(was.wall, box)) return true;
+    if (!was) this.found?.set(body, (was = { wall: null, rest: 0 }));
+    was.wall = this.find(box);
+    if (!was.wall) was.rest = SHOWN_REST - 1 - (this.turn++ % 3);
+    return was.wall !== null;
   }
 
   /** A wall that hides the box alone. The line to the box's middle goes through it, so only the walls along that line are asked. */

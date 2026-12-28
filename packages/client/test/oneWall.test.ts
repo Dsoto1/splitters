@@ -10,7 +10,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { buildMapGeometry, newMapDocument, type MapDocument, type MapEntity } from '@tiletrigger/shared';
 import { BodyCull, selectLiveCandidates } from '../src/game/meshSelection.ts';
-import { OneWall, type LevelFaces, type Room } from '../src/game/oneWall.ts';
+import { OneWall, SHOWN_REST, type LevelFaces, type Room } from '../src/game/oneWall.ts';
 
 const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : k === 'measureText' ? () => ({ width: 100 }) : noop2d()), set: () => true });
 class NoCanvas {
@@ -89,8 +89,31 @@ describe('a player behind one wall', () => {
     expect(at(0, 8)).toBe(1);
     // An arm's length past the wall's end is enough (it ends at 9.6 m, seen from here at 16 m).
     expect(at(10.6, 16)).toBe(1);
-    expect(at(0, 14)).toBe(0);
-    expect(at(10.6, 16)).toBe(1);
+    // Back behind it: a few pictures more are drawn at most, and out again in the very picture it shows.
+    for (let turn = 0; turn < 5; turn++) {
+      let drawn = 0;
+      while (at(0, 14)) drawn++;
+      expect(drawn).toBeLessThan(SHOWN_REST);
+      for (let n = 0; n < turn; n++) expect(at(0, 14)).toBe(0);
+      expect(at(10.6, 16)).toBe(1);
+    }
+  });
+
+  it('costs next to nothing for those whom no wall hides: a wall is looked for in one picture of six at most', () => {
+    const walls = gathered(level);
+    const find = vi.spyOn(walls as unknown as { find: () => unknown }, 'find');
+    const v = viewer();
+    const bodies = Array.from({ length: 12 }, () => ({}));
+    let most = 0;
+    for (let picture = 0; picture < 60; picture++) {
+      const before = find.mock.calls.length;
+      walls.look(v.camera, v.transform());
+      for (const b of bodies) expect(walls.hides(b, room(0, 0, 8))).toBe(false);
+      if (picture) most = Math.max(most, find.mock.calls.length - before);
+    }
+    expect(find.mock.calls.length).toBeLessThan((60 * 12) / 3.5);
+    // (Not all in one picture.)
+    expect(most).toBeLessThan(12);
   });
 
   it('is drawn until the walls are gathered', () => {
@@ -132,6 +155,7 @@ describe('a player behind one wall', () => {
     expect(picture(0, 8, here)).toBe(false);
     // (Split screen: another seat sees it; or looks the other way.)
     expect(picture(0, 14, here, beyond)).toBe(false);
+    for (let n = 0; n < SHOWN_REST; n++) picture(0, 14, here, away);
     expect(picture(0, 14, here, away)).toBe(true);
     // (Merely beside the view: turning round is quicker than a pose.)
     expect(picture(0, 14, away)).toBe(false);
