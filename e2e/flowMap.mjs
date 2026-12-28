@@ -375,6 +375,8 @@ const RULES = [
   // Pickups' floor glows (Binbun's Loot VFX): the flicker check records them; the flows that walk over pickups.
   // Power-ups' looks (the HUD line, the glow and shimmer on bodies, MapMaker's palette icons): the flicker check's
   // `powerups` moment, the coverage map's pickups, MapMaker's palette.
+  // See-through bodies and all they hold: Classes' cloak and the Phantom power-up (whose moments the flicker check records).
+  [/^packages\/client\/src\/game\/seeThrough\.ts$/, ['offline', 'coverage', 'classes', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(powerupGlow|powerupLook|powerupAura)\.ts$/, ['offline', 'coverage', 'editor', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/lootGlow\.ts$/, ['offline', 'physicsfx', 'visual', ...FLASHING_FLOWS], ['client']],
   // Portals' swirls and jump pads' lifts (Binbun's Portal and Magic Area VFX): the flicker check records them; the

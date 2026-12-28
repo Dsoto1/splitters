@@ -7,7 +7,15 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+
 - Big matches on maps with parked vehicles take less work, and the performance display (F3) no longer slows the pictures it counts: its numbers change four times a second.
+- Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
+- A gun new in your hands no longer holds up the picture as its paint comes in.
+- Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
+- Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
+- Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
+- A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

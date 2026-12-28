@@ -24,6 +24,12 @@ export type CharacterGateId = 'triangles' | 'lod' | 'hands' | 'clips' | 'hitbox'
 
 /** The clips a whole clip set holds, as the game asks for them (CLIP_SET_CLIPS in tools/content/character-manifests.mjs; a test keeps them equal). */
 export const CLIP_SET_CLIPS = ['clip_walk', 'clip_run', 'clip_shoot_fwd', 'clip_shoot_run', 'clip_shoot_back'] as const;
+/**
+ * A shared set's ladder clips (optional: a body whose set lacks them climbs on the rig's own poses; CLIP_SET_CLIMB_CLIPS
+ * in tools/content/character-manifests.mjs, kept equal by a test): getting on at the foot, the loop, slow and fast
+ * climbs, stepping off at the top (game/ladderClips.ts).
+ */
+export const CLIP_SET_CLIMB_CLIPS = ['clip_climb_start', 'clip_climb_loop', 'clip_climb_slow', 'clip_climb_fast', 'clip_climb_finish'] as const;
 
 /**
  * Gates that only report for every tier, with why. Empty today: every gate below passes for the whole core roster.

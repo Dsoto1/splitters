@@ -147,8 +147,8 @@ describe('character manifests', () => {
     expect(sets.map((c) => c.id)).toContain('shooter');
     const good = JSON.parse(readFileSync(join(CLIP_SETS_DIR, 'shooter.json'), 'utf8'));
     expect(clipSetProblems(good, 'shooter.json')).toEqual([]);
-    // Every source is a CC0 model the owner rigged and animated, with its licence recorded.
-    for (const s of Object.values(good.sources)) expect([s.license, s.rig]).toEqual(['CC0', 'owner']);
+    // Every source is a model the owner rigged and animated, with its licence recorded: CC0, or the owner's own (the officer's ladder clips).
+    for (const [k, s] of Object.entries(good.sources)) expect([k, s.license, s.rig]).toEqual([k, k === 'royalengineer' ? 'owned' : 'CC0', 'owner']);
     const bad = { ...good, sources: { ...good.sources, x: { license: 'CC-BY', file: '(' } }, clips: { clip_walk: good.clips.clip_walk, clip_dance: { from: 'nobody', clip: 'Dance' } } };
     const p = clipSetProblems(bad, 'shooter.json').join('\n');
     expect(p).toMatch(/sources.x.license/);

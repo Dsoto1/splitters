@@ -2,7 +2,7 @@
 // only the MapMaker imported it before it loaded on demand.
 import { BuildTurns } from './buildTurns.ts';
 import { isSwing } from './eventClip.ts';
-import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
+import { currentCap, heldQuality, installDeviceBudget, thisDevice } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
 import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
@@ -122,6 +122,10 @@ import {
   mountDamageState,
   getLook,
   hangDepth,
+  ladderAt,
+  SWIM_DEPTH,
+  mapLadders,
+  type Ladder,
   mapZiplines,
   type Zipline,
   suspensionOf,
@@ -213,7 +217,6 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
-import { OwnedAssets } from '../content/ownedAssets.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
@@ -244,14 +247,17 @@ import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
-import { lateImages, spreadImageUploads } from './lateUploads.ts';
+import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
 import { handMarksAhead } from './handProbe.ts';
-import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
+import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
+import { CLIMB_PARTS } from './ladderPose.ts';
+import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
-import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
+import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal, bodyToDrop } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
+import { isTouchDevice } from '../touchDevice.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
 import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
 import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
@@ -277,6 +283,7 @@ import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
+import { ghostOf, seeThrough, solidOf } from './seeThrough.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
 import { lightLimit } from '../lightSquares.ts';
@@ -287,11 +294,12 @@ import { waitsForBody, type RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
-import { keepSplatsOff } from './splatPlace.ts';
+import { keepSplatsOff, noMarks } from './splatPlace.ts';
 import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
+useClimbPose(CLIMB_PARTS);
 
 /** A small splash's least size (View.splash), and its brightness at most with Reduce flashing on. */
 const SPLASH_MIN_SCALE = 0.22;
@@ -541,6 +549,9 @@ interface Avatar {
   /** A rank-up's soft halo behind the badge (setRankHalo), while it shows. */
   rankHalo?: Mesh;
   last?: { x: number; y: number; z: number; t: number };
+  /** How fast it goes up or down as drawn (m/s), and the ladder it is on (climbOf). */
+  vy?: number;
+  climb?: ClimbPlace;
   vel: { x: number; z: number };
   /** Status-effect shell (burning, poisoned, frozen…), made on first need. */
   aura?: Mesh;
@@ -1649,6 +1660,7 @@ export class GameView {
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
       if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) {
         this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+        if (perfOn('picbeside')) decodeBeside(uploadSpread);
         // KTX2 maps that aren't a character's (none ship yet) wait in the same queue (content/ktx2Uploads.ts).
         spreadOtherKtx2(lateImages);
       }
@@ -2333,6 +2345,7 @@ export class GameView {
   /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
   buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
+    this.ladders = mapLadders(doc.entities);
     this.seatsHere = doc.entities.some((e) => e.kind === 'mount');
     this.mountsHere = doc.entities.flatMap((e) => (e.kind === 'mount' ? [liveMount(e.model)] : []));
     const styler = new MapStyler(this.scene);
@@ -3498,8 +3511,8 @@ export class GameView {
     const person = a.anim instanceof CharacterAnimator;
     for (const { material } of a.anim.ch.meshes) {
       if (!material || !('emissiveColor' in material)) continue;
-      const own = ghostOf.get(material) ?? material;
-      for (const m of [own, ghostMaterials.get(own)]) {
+      const own = solidOf(material);
+      for (const m of [own, ghostOf(own)]) {
         if (!m) continue;
         if (person) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
         else setCreatureGlow(m, glow);
@@ -4107,6 +4120,20 @@ export class GameView {
   /** A jetpack flame (a glowing cone pointing down behind the shoulders). */
   /** The map's ziplines (riders' poses name one by index). */
   private ziplines: Zipline[] = [];
+  /** The map's ladders: a body on one's rungs is drawn climbing it (ladderClips.ts). */
+  private ladders: Ladder[] = [];
+
+  /** Before a body's last place is taken over by this frame's: how fast it goes up or down, and the ladder it is on, as the host has it there (shared ladderAt). */
+  private climbOf(a: Avatar, p: RemotePose, dt: number): void {
+    if (!this.ladders.length) return;
+    if (a.last && dt > 0) {
+      const vy = (p.y - a.last.y) / dt;
+      a.vy = Math.abs(p.y - a.last.y) > 4 ? 0 : (a.vy ?? 0) + (vy - (a.vy ?? 0)) * Math.min(1, dt * 12);
+    }
+    const l = p.alive && !p.grounded && p.zip === undefined && !p.chute ? ladderAt(this.ladders, p, !!a.climb) : null;
+    const swims = !!l && this.liquids.length > 0 && !!liquidAt(this.liquids, { x: p.x, y: p.y + SWIM_DEPTH, z: p.z });
+    a.climb = l && onLadder(l, p, a.vy ?? 0, swims, !!a.climb) ? { pos: l.pos, yaw: l.yaw, width: l.width, height: l.height, feet: { x: p.x, y: p.y, z: p.z }, vy: a.vy ?? 0, ...(p.scoped ? { aiming: true } : {}) } : undefined;
+  }
 
   /**
    * A zipline trolley: a steel block with two grooved wheels riding the
@@ -5502,6 +5529,7 @@ export class GameView {
         // Respawn teleports are not motion.
         if (Math.hypot(p.x - a.last.x, p.z - a.last.z) > 4) a.vel = { x: 0, z: 0 };
       }
+      this.climbOf(a, p, dt);
       // In place: a crowd's avatars made one of these a frame each (performance round 4's garbage pass).
       if (a.last) {
         a.last.x = p.x;
@@ -5700,6 +5728,7 @@ export class GameView {
           celebrate: (celebrate || !!p.emote) && p.alive,
           stance: (setBraced(a.attach, (p.stance ?? 0) > 0), p.stance ?? 0),
           sprinting: !!p.sprinting,
+          ...(a.climb && !seated.has(p.slot) ? { climb: a.climb, yaw: p.yaw } : {}),
           ...(p.sliding ? { sliding: true } : {}),
           ...(p.dodge ? { dodge: p.dodge, dodgePhase: Math.min(1, (p.dodgeTicks ?? 0) / dodgeTicks(p.dodge, 1 / TICK_RATE)) } : {}),
           ...(p.lean ? { lean: p.lean } : {}),
@@ -6200,6 +6229,7 @@ export class GameView {
       if (Math.hypot(p.x - a.last.x, p.z - a.last.z) > 4) a.vel = { x: 0, z: 0 };
     }
     if (first) a.vel = { x: 0, z: 0 };
+    this.climbOf(a, p, dt);
     a.last = { x: p.x, y: p.y, z: p.z, t: now };
     a.root.position.set(p.x, p.y, p.z);
     a.root.rotation.set(0, sit ? seatDrawnYaw(p.yaw, sit.yaw) : p.yaw, 0);
@@ -6216,6 +6246,7 @@ export class GameView {
         celebrate: false,
         stance: p.stance ?? 0,
         sprinting: !!p.sprinting,
+        ...(a.climb && !seated ? { climb: a.climb, yaw: p.yaw } : {}),
         ...(p.sliding ? { sliding: true } : {}),
         ...(p.lean ? { lean: p.lean } : {}),
         ...(sit ? { seated: true, legDrop: sit.legDrop, straddle: sit.straddle ?? 0, seatFacing: angleDelta(seatDrawnYaw(p.yaw, sit.yaw), sit.yaw) } : {}),
@@ -6615,6 +6646,7 @@ export class GameView {
     mesh.parent = root;
     mesh.position.y = PLAYER.height + 0.68;
     mesh.isPickable = false;
+    mesh.metadata = { marker: true };
     return mesh;
   }
 
@@ -6643,6 +6675,13 @@ export class GameView {
    * apart at a glance. A soldier's is their rank badge instead (insigniaMesh.ts), on both sides, in the same colour.
    */
   private tagDisc(name: string, color: string, turned = true, ins: InsigniaId | null = null): Mesh {
+    const mesh = this.tagShape(name, color, turned, ins);
+    // (The water's depth map leaves it out: waterVisuals.ts depthNearWater.)
+    mesh.metadata = { ...(mesh.metadata as object | null), marker: true };
+    return mesh;
+  }
+
+  private tagShape(name: string, color: string, turned: boolean, ins: InsigniaId | null): Mesh {
     if (ins) return createInsigniaMesh(name, ins, color, this.scene);
     const enemy = isEnemyTag(color);
     const mesh = CreateDisc(name, { radius: enemy ? 0.13 : 0.11, tessellation: enemy ? 3 : 4 }, this.scene);
@@ -6668,7 +6707,7 @@ export class GameView {
       mesh.freezeWorldMatrix();
       // A handful of small discs: drawn without a bounds test (they move every frame), and they cast no shadow.
       mesh.alwaysSelectAsActiveMesh = true;
-      mesh.metadata = { castsNoShadow: true };
+      mesh.metadata = { ...(mesh.metadata as object | null), castsNoShadow: true };
       const matrices = new Float32Array(16 * 16);
       mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
       mesh.setEnabled(false);
@@ -6789,6 +6828,14 @@ export class GameView {
   /** Every kept body with its spec key, longest-kept first (bodyPoolTotal). */
   private readonly pooled = new Map<CharacterAnimator, string>();
 
+  /**
+   * Whether this match may keep the bigger pool (bodyPool.ts): not on a phone, a tablet or a computer short of memory,
+   * nor in Roulette (`auraOf`), where every life is dealt another look and a kept body is rarely taken back.
+   */
+  private roomyPool(): boolean {
+    return perfOn('bodyspare') && !this.auraOf && thisDevice().kind === 'desktop' && !isTouchDevice();
+  }
+
   /** Keep a going avatar's character for reuse (taken off the avatar, hidden, its clips paused); false: pool full. */
   private keepBody(key: string, anim: CharacterAnimator): boolean {
     if (this.scene.isDisposed || anim.firstPerson || anim.ch.root.isDisposed()) return false;
@@ -6806,11 +6853,12 @@ export class GameView {
     list.push(anim);
     this.pooled.set(anim, key);
     bodyPoolStats.kept++;
-    const total = (bodyPoolStats.size = bodyPoolTotal(this.mostPoses));
-    // Over the total: the longest-kept body goes (a Map keeps the order they were put in).
+    const total = (bodyPoolStats.size = bodyPoolTotal(this.mostPoses, undefined, this.roomyPool()));
+    // Over the total: one goes, a look's second before anybody's only one (bodyToDrop; a Map keeps the order they were put in).
     while (this.pooled.size > total) {
       bodyPoolStats.evicted++;
-      const [oldest, itsKey] = this.pooled.entries().next().value!;
+      const oldest = bodyToDrop(this.pooled)!;
+      const itsKey = this.pooled.get(oldest)!;
       this.pooled.delete(oldest);
       const its = this.bodyPool.get(itsKey);
       const i = its ? its.indexOf(oldest) : -1;
@@ -7045,7 +7093,7 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        p = { node: noMarks(this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
         const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
@@ -7472,7 +7520,7 @@ export class GameView {
 
   private plainBlast(): Mesh {
     if (this.plainBall && !this.plainBall.isDisposed()) return this.plainBall;
-    const ball = CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene);
+    const ball = noMarks(CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene));
     ball.material = glow(this.scene, 'boomMat', '#ffb347', 1);
     ball.isPickable = false;
     ball.setEnabled(false);
@@ -7641,7 +7689,7 @@ export class GameView {
   private debrisChunk(color: string, size: number): BatchPiece {
     let batch = this.debrisBatch;
     if (!batch || batch.mesh.isDisposed()) {
-      const base = CreateBox('debris', { size: 1 }, this.scene);
+      const base = noMarks(CreateBox('debris', { size: 1 }, this.scene));
       base.material = solid(this.scene, 'debrisMat', '#ffffff');
       this.debrisBatch = batch = new ThinBatch(base, false, true);
     }
@@ -7822,7 +7870,7 @@ export class GameView {
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
-        node = createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint);
+        node = noMarks(createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint));
         this.mountNodes.set(m.index, node);
       }
       const now = performance.now();
@@ -8998,35 +9046,6 @@ export function glassShardMaterial(scene: Scene, tint: string): StandardMaterial
   m.backFaceCulling = false;
   cloudReady(m);
   return m;
-}
-
-/** Blended copies of opaque materials, for bodies drawn see-through (a cloaked Shade, the Phantom power-up). */
-const ghostMaterials = new WeakMap<Material, Material>();
-const ghostOf = new WeakMap<Material, Material>();
-
-/** Put a mesh in or out of its material's blended copy (only for an opaque one: `transparencyMode` 0). */
-function seeThrough(m: { material: Material | null }, on: boolean): void {
-  const mat = m.material;
-  if (!mat) return;
-  if (on) {
-    if (ghostOf.has(mat) || (mat as Material & { transparencyMode?: number | null }).transparencyMode !== 0) return;
-    let g = ghostMaterials.get(mat);
-    if (!g) {
-      // The copy and its own texture wrappers go with the material they were made from: a body that is thrown away frees
-      // only what it was built with (OwnedAssets), and left them in the scene.
-      const copies = new OwnedAssets(mat.getScene());
-      g = copies.track(() => mat.clone(`${mat.name}_ghost`)) ?? undefined;
-      if (!g) return;
-      mat.onDisposeObservable.addOnce(() => copies.dispose());
-      (g as Material & { transparencyMode?: number | null }).transparencyMode = 2;
-      ghostMaterials.set(mat, g);
-      ghostOf.set(g, mat);
-    }
-    m.material = g;
-  } else {
-    const own = ghostOf.get(mat);
-    if (own) m.material = own;
-  }
 }
 
 /** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */
