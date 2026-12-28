@@ -1,0 +1,1562 @@
+{
+ "$comment": "What furnished rooms still took from the old house pack (tools/content/kit/house.mjs; docs/coordination/2026-12-28-house-interiors.md). Each has the size, the front (+z) and the cover of the piece it can stand in for.",
+ "type": "house",
+ "props": [
+  {
+   "id": "kit.house.desk_lamp",
+   "displayName": "Desk Lamp",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a round foot, a bent neck and a bell shade that looks down and to the front, its glass inside. The glass glows at night (`panes`) and lights nothing round it: a room needs a light of its own. The size and the front of the old Desk Lamp (`prop.hm_desk_lamp`); nobody collides with it, as with that one."
+   },
+   "size": [
+    0.197,
+    0.45,
+    0.356
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "plastic",
+   "panes": "#ffd9a0",
+   "generator": {
+    "kind": "desklamp"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 9
+    },
+    {
+     "distance": 26
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "black",
+     "seed": 67281,
+     "look": {
+      "paint": "#2b2d30",
+      "metal": "#4a4d50",
+      "glass": "#f1e8cf"
+     }
+    },
+    {
+     "index": 1,
+     "name": "green",
+     "seed": 67282,
+     "look": {
+      "paint": "#2f5a45",
+      "metal": "#a88c4e",
+      "glass": "#f1e8cf"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 67283,
+     "look": {
+      "paint": "#dcdad3",
+      "metal": "#8d9195",
+      "glass": "#f1e8cf"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.floor_lamp",
+   "displayName": "Floor Lamp",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a thin pole on a round foot, a cloth shade open at both ends. Shade and glass glow at night (`panes`) and light nothing round them. The size of the old Floor Lamp (`prop.hm_floor_lamp`); nobody collides with it, as with that one."
+   },
+   "size": [
+    0.294,
+    1.6,
+    0.294
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "plastic",
+   "panes": "#ffd9a0",
+   "generator": {
+    "kind": "floorlamp"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "black",
+     "seed": 67111,
+     "look": {
+      "foot": "#8b8b88",
+      "pole": "#2b2d30",
+      "shade": "#d9cfb8",
+      "glass": "#f4ecd6"
+     }
+    },
+    {
+     "index": 1,
+     "name": "brass",
+     "seed": 67112,
+     "look": {
+      "foot": "#a08a52",
+      "pole": "#b09a5c",
+      "shade": "#6f8a72",
+      "glass": "#f4ecd6"
+     }
+    },
+    {
+     "index": 2,
+     "name": "red",
+     "seed": 67113,
+     "look": {
+      "foot": "#3a2a20",
+      "pole": "#4a3527",
+      "shade": "#a65a45",
+      "glass": "#f4ecd6"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.shelf_open_wide",
+   "displayName": "Open Shelf, Three Bays",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): boards between uprights: a narrow stack of shelves in the middle with a box, a row of books and a small pile, a tall open bay at each side, a drawer under one of them. The size of the old Large Shelf (`prop.hm_shelf_large`). It collides board by board: one sees and shoots through its open bays."
+   },
+   "size": [
+    1.524,
+    2,
+    0.341
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "openshelf",
+    "t": 0.034,
+    "ups": [
+     [
+      -0.745,
+      0,
+      1.966
+     ],
+     [
+      0.745,
+      0,
+      1.966
+     ],
+     [
+      -0.4,
+      0.1,
+      1.966
+     ],
+     [
+      0.1,
+      0.1,
+      1.966
+     ]
+    ],
+    "boards": [
+     [
+      -0.728,
+      0.728,
+      0.1
+     ],
+     [
+      -0.762,
+      0.762,
+      2.0
+     ],
+     [
+      -0.383,
+      0.083,
+      0.41
+     ],
+     [
+      -0.383,
+      0.083,
+      0.66
+     ],
+     [
+      -0.383,
+      0.083,
+      0.91
+     ],
+     [
+      -0.383,
+      0.083,
+      1.16
+     ],
+     [
+      -0.383,
+      0.083,
+      1.41
+     ],
+     [
+      -0.383,
+      0.083,
+      1.66
+     ],
+     [
+      -0.728,
+      -0.417,
+      0.4
+     ]
+    ],
+    "closed": [
+     [
+      -0.728,
+      -0.417,
+      0.1,
+      0.366
+     ]
+    ],
+    "things": [
+     [
+      -0.37,
+      0.41,
+      "box",
+      0.32,
+      0.17
+     ],
+     [
+      -0.375,
+      0.91,
+      "books",
+      0.24,
+      0.2
+     ],
+     [
+      -0.17,
+      1.41,
+      "lying",
+      0.21,
+      0.12
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 67121,
+     "look": {
+      "wood": "#d5d3cc",
+      "tone": "paint",
+      "metal": "#6b6e71",
+      "things": [
+       "#c9b48c",
+       "#8d8f92",
+       "#a8644a",
+       "#d8d4c8"
+      ]
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 67122,
+     "look": {
+      "wood": "#a67c4e",
+      "things": [
+       "#7a3b34",
+       "#39506b",
+       "#4d6146",
+       "#b59a5e",
+       "#5a4a63",
+       "#c9bfa6"
+      ],
+      "metal": "#3a3c3f"
+     }
+    },
+    {
+     "index": 2,
+     "name": "black",
+     "seed": 67123,
+     "look": {
+      "wood": "#33353a",
+      "tone": "paint",
+      "things": [
+       "#c9b48c",
+       "#8d8f92",
+       "#a8644a",
+       "#d8d4c8"
+      ],
+      "metal": "#9a9da0"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.shelf_open",
+   "displayName": "Open Bookshelf",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): eight boards between two sides, open at the back as well, a few books, files and a box on them. The size of the old Bookshelf (`prop.hm_bookshelf`). It collides board by board: one sees and shoots through it, bots too (the old one was one solid box to them)."
+   },
+   "size": [
+    1.045,
+    2,
+    0.341
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "openshelf",
+    "t": 0.032,
+    "ups": [
+     [
+      -0.5065,
+      0,
+      1.968
+     ],
+     [
+      0.5065,
+      0,
+      1.968
+     ]
+    ],
+    "boards": [
+     [
+      -0.4905,
+      0.4905,
+      0.08
+     ],
+     [
+      -0.4905,
+      0.4905,
+      0.36
+     ],
+     [
+      -0.4905,
+      0.4905,
+      0.63
+     ],
+     [
+      -0.4905,
+      0.4905,
+      0.9
+     ],
+     [
+      -0.4905,
+      0.4905,
+      1.17
+     ],
+     [
+      -0.4905,
+      0.4905,
+      1.44
+     ],
+     [
+      -0.4905,
+      0.4905,
+      1.71
+     ],
+     [
+      -0.5225,
+      0.5225,
+      2.0
+     ]
+    ],
+    "things": [
+     [
+      -0.48,
+      0.36,
+      "box",
+      0.38,
+      0.19
+     ],
+     [
+      -0.47,
+      0.9,
+      "books",
+      0.42,
+      0.21
+     ],
+     [
+      0.16,
+      1.17,
+      "files",
+      0.3,
+      0.22
+     ],
+     [
+      -0.44,
+      1.44,
+      "lying",
+      0.24,
+      0.13
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 67131,
+     "look": {
+      "wood": "#d5d3cc",
+      "tone": "paint",
+      "things": [
+       "#c9b48c",
+       "#8d8f92",
+       "#a8644a",
+       "#d8d4c8"
+      ]
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 67132,
+     "look": {
+      "wood": "#a67c4e",
+      "things": [
+       "#7a3b34",
+       "#39506b",
+       "#4d6146",
+       "#b59a5e",
+       "#5a4a63",
+       "#c9bfa6"
+      ]
+     }
+    },
+    {
+     "index": 2,
+     "name": "black",
+     "seed": 67133,
+     "look": {
+      "wood": "#33353a",
+      "tone": "paint",
+      "things": [
+       "#c9b48c",
+       "#8d8f92",
+       "#a8644a",
+       "#d8d4c8"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.plant_column",
+   "displayName": "Tall Slim Plant",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a plant that grows up and not out, in a tall pot: a column cactus, a snake plant, a young fig. The size of the old Tall Houseplant (`prop.hm_houseplant_tall`, a cactus); nobody collides with it, as with that one."
+   },
+   "size": [
+    0.568,
+    1.4,
+    0.56
+   ],
+   "collide": "none",
+   "surface": "fabric",
+   "detail": "plastic",
+   "generator": {
+    "kind": "columnplant",
+    "plant": "cactus"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "cactus",
+     "seed": 67141,
+     "look": {
+      "pot": "#3a3c3f",
+      "leaf": "#4c7048"
+     }
+    },
+    {
+     "index": 1,
+     "name": "snake_plant",
+     "seed": 67142,
+     "look": {
+      "pot": "#cfcabd",
+      "leaf": "#3f6343",
+      "under": "#4f7450",
+      "edge": "#c4bb6b"
+     },
+     "set": {
+      "plant": "snake"
+     }
+    },
+    {
+     "index": 2,
+     "name": "fig",
+     "seed": 67143,
+     "look": {
+      "pot": "#9a5a40",
+      "leaf": "#35603a",
+      "under": "#6f8f5a",
+      "stem": "#6a5238"
+     },
+     "set": {
+      "plant": "fig"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.counter",
+   "displayName": "Narrow Kitchen Counter",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a kitchen unit with three drawers under a worktop, to stand in a row: beside the slim oven, the larder and the kitchen sink of the washroom family, in the same three paints. The size, the front and the bullet class (concrete) of the old Long Kitchen Counter (`prop.hm_kitchen_counter_long`)."
+   },
+   "size": [
+    0.591,
+    0.95,
+    0.655
+   ],
+   "surface": "planks_as_concrete",
+   "detail": "glazed",
+   "generator": {
+    "kind": "kitchenunit",
+    "kick": 0.09,
+    "top": [
+     0.915,
+     0.035
+    ],
+    "fronts": [
+     [
+      -0.283,
+      0.105,
+      0.283,
+      0.4
+     ],
+     [
+      -0.283,
+      0.412,
+      0.283,
+      0.71
+     ],
+     [
+      -0.283,
+      0.722,
+      0.283,
+      0.9
+     ]
+    ],
+    "pulls": [
+     [
+      [
+       -0.09,
+       0.345
+      ],
+      [
+       0.09,
+       0.345
+      ]
+     ],
+     [
+      [
+       -0.09,
+       0.655
+      ],
+      [
+       0.09,
+       0.655
+      ]
+     ],
+     [
+      [
+       -0.09,
+       0.845
+      ],
+      [
+       0.09,
+       0.845
+      ]
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 38
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 67151,
+     "look": {
+      "door": "#e3e0d6",
+      "top": "#4a4d50",
+      "metal": "#b9bec3"
+     }
+    },
+    {
+     "index": 1,
+     "name": "green",
+     "seed": 67152,
+     "look": {
+      "door": "#7f9a83",
+      "top": "#d9d2c0",
+      "metal": "#b39a5c"
+     }
+    },
+    {
+     "index": 2,
+     "name": "dark_green",
+     "seed": 67153,
+     "look": {
+      "door": "#5b675f",
+      "top": "#81807f",
+      "metal": "#b9bec3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.club_chair",
+   "displayName": "Club Chair",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a deep armchair with a leaning back, arms that slope to the front and four slanting legs. The size, the front and the bullet class (wood) of the old Armchair (`prop.hm_armchair`), colliding as its box."
+   },
+   "size": [
+    1.571,
+    1.04,
+    1.2
+   ],
+   "surface": "wood",
+   "detail": "fabric",
+   "generator": {
+    "kind": "clubsofa",
+    "seats": 1
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 40
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "navy",
+     "seed": 67191,
+     "look": {
+      "cover": "#35455c",
+      "leg": "#2a211b"
+     }
+    },
+    {
+     "index": 1,
+     "name": "tan_leather",
+     "seed": 67192,
+     "look": {
+      "cover": "#8a5a3a",
+      "leg": "#3a2a1e"
+     }
+    },
+    {
+     "index": 2,
+     "name": "olive",
+     "seed": 67193,
+     "look": {
+      "cover": "#6a7050",
+      "cushion": "#757b59",
+      "leg": "#8a6a45"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.bar_stool",
+   "displayName": "Bar Stool",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): four slim legs, two hoops, a stuffed seat. The size and the bullet class (concrete) of the old Stool (`prop.hm_stool`), colliding as its box."
+   },
+   "size": [
+    0.32,
+    0.65,
+    0.336
+   ],
+   "surface": "planks_as_concrete",
+   "detail": "wood",
+   "generator": {
+    "kind": "barstool"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 9
+    },
+    {
+     "distance": 26
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "walnut",
+     "seed": 67221,
+     "look": {
+      "wood": "#5b3f2b",
+      "hoop": "#8a7446",
+      "seat": "#8b8376"
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 67222,
+     "look": {
+      "wood": "#a67c4e",
+      "hoop": "#4a4d50",
+      "seat": "#7a3b34"
+     }
+    },
+    {
+     "index": 2,
+     "name": "black",
+     "seed": 67223,
+     "look": {
+      "wood": "#33302d",
+      "hoop": "#9a9da0",
+      "seat": "#3f5a4a"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.bin_round",
+   "displayName": "Round Bin with a Lid",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a round metal bin with rolled bands and a domed lid. The size of the old Large Bin (`prop.hm_bin_large`), colliding as its box; it stops every round, as that one did."
+   },
+   "size": [
+    0.663,
+    1,
+    0.663
+   ],
+   "surface": "cast_iron",
+   "detail": "painted_metal",
+   "generator": {
+    "kind": "roundbin"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "black",
+     "seed": 67231,
+     "look": {
+      "paint": "#34373b",
+      "lid": "#3e4247",
+      "metal": "#8d9195"
+     }
+    },
+    {
+     "index": 1,
+     "name": "zinc",
+     "seed": 67232,
+     "look": {
+      "paint": "#9da2a5",
+      "lid": "#a9aeb1",
+      "metal": "#6f7376"
+     }
+    },
+    {
+     "index": 2,
+     "name": "green",
+     "seed": 67233,
+     "look": {
+      "paint": "#3f5f4c",
+      "lid": "#3f5f4c",
+      "metal": "#b9bec3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.fridge_slim",
+   "displayName": "Slim Fridge",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a freezer over a fridge, two rounded doors, a grille at the floor, its coil at the back. The size and the front of the old Fridge (`prop.hm_fridge`); it stops every round, as that one did."
+   },
+   "size": [
+    0.745,
+    1.9,
+    0.748
+   ],
+   "surface": "cast_iron",
+   "detail": "glazed",
+   "generator": {
+    "kind": "slimfridge",
+    "split": 1.33
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 40
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 67181,
+     "look": {
+      "door": "#e4e3dd",
+      "side": "#d3d2cc",
+      "metal": "#a9adb1"
+     }
+    },
+    {
+     "index": 1,
+     "name": "steel",
+     "seed": 67182,
+     "look": {
+      "door": "#a9adb0",
+      "side": "#6f7376",
+      "metal": "#d0d3d5"
+     }
+    },
+    {
+     "index": 2,
+     "name": "mint",
+     "seed": 67183,
+     "look": {
+      "door": "#a9c7b6",
+      "side": "#a9c7b6",
+      "metal": "#c9ccce"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.table_pedestal",
+   "displayName": "Round Side Table",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a round top on one turned foot. The size and the bullet class (wood) of the old Side Table (`prop.hm_side_table`), colliding as its foot, its column and its top."
+   },
+   "size": [
+    1.015,
+    0.6,
+    1.015
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "pedestaltable",
+    "feet": [
+     0
+    ],
+    "foot": [
+     0.31,
+     0.31,
+     0.17
+    ],
+    "top": 0.032,
+    "apron": [
+     0.13,
+     0.05
+    ],
+    "boxes": [
+     [
+      -0.31,
+      0,
+      -0.31,
+      0.31,
+      0.17,
+      0.31
+     ],
+     [
+      -0.15,
+      0.17,
+      -0.15,
+      0.15,
+      0.6,
+      0.15
+     ],
+     [
+      -0.5075,
+      0.5,
+      -0.5075,
+      0.5075,
+      0.6,
+      0.5075
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "walnut",
+     "seed": 67241,
+     "look": {
+      "wood": "#5b3f2b"
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 67242,
+     "look": {
+      "wood": "#a67c4e"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 67243,
+     "look": {
+      "wood": "#a67c4e",
+      "foot": "#d5d3cc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.plant_leafy",
+   "displayName": "Split-Leaf Plant",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): broad split leaves on long stalks in a low pot. The size of the old Houseplant (`prop.hm_houseplant`); nobody collides with it, as with that one."
+   },
+   "size": [
+    0.965,
+    0.9,
+    0.871
+   ],
+   "collide": "none",
+   "surface": "fabric",
+   "detail": "plastic",
+   "generator": {
+    "kind": "leafyplant",
+    "leaves": 10
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "black_pot",
+     "seed": 67261,
+     "look": {
+      "pot": "#34373b",
+      "leaf": "#4f7f3c",
+      "under": "#7d9c5a"
+     }
+    },
+    {
+     "index": 1,
+     "name": "white_pot",
+     "seed": 67262,
+     "look": {
+      "pot": "#d8d5cb",
+      "leaf": "#3d6d3a",
+      "under": "#6d8f52"
+     }
+    },
+    {
+     "index": 2,
+     "name": "clay_pot",
+     "seed": 67263,
+     "look": {
+      "pot": "#a65f3f",
+      "leaf": "#5a8a45",
+      "under": "#86a35f"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.sofa_rolled",
+   "displayName": "Sofa with Rolled Arms",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): three places between rolled arms, a skirt to the floor. The size, the front and the bullet class (concrete) of the old Large Sofa (`prop.hm_couch_large`), colliding as its box."
+   },
+   "size": [
+    2.703,
+    1.04,
+    0.984
+   ],
+   "surface": "planks_as_concrete",
+   "detail": "fabric",
+   "generator": {
+    "kind": "rolledsofa",
+    "seats": 3
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 16
+    },
+    {
+     "distance": 45
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "claret",
+     "seed": 67211,
+     "look": {
+      "cover": "#6b3034",
+      "trim": "#b59a5e"
+     }
+    },
+    {
+     "index": 1,
+     "name": "sage",
+     "seed": 67212,
+     "look": {
+      "cover": "#75866c",
+      "trim": "#d8d0b8"
+     }
+    },
+    {
+     "index": 2,
+     "name": "brown_leather",
+     "seed": 67213,
+     "look": {
+      "cover": "#5d4030",
+      "trim": "#2f2018"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.chandelier_glass",
+   "displayName": "Chandelier with Glass Shades",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): six arms from a turned stem, a glass shade open to the top on each. It hangs by its plate: its top is the ceiling. The shades glow at night (`panes`) and light nothing round them. The size of the old Chandelier (`prop.hm_chandelier`); nobody collides with it, as with that one."
+   },
+   "size": [
+    1.567,
+    1,
+    1.567
+   ],
+   "collide": "none",
+   "surface": "metal",
+   "detail": "plastic",
+   "panes": "#ffd9a0",
+   "generator": {
+    "kind": "glasschandelier",
+    "arms": 6
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 40
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "steel",
+     "seed": 67271,
+     "look": {
+      "metal": "#6f7376",
+      "glass": "#eee9dc"
+     }
+    },
+    {
+     "index": 1,
+     "name": "brass",
+     "seed": 67272,
+     "look": {
+      "metal": "#a88c4e",
+      "glass": "#f4ecd6"
+     }
+    },
+    {
+     "index": 2,
+     "name": "black",
+     "seed": 67273,
+     "look": {
+      "metal": "#33353a",
+      "glass": "#eee9dc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.club_sofa",
+   "displayName": "Club Sofa",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): the club chair three seats wide. The size, the front and the bullet class (concrete) of the old Sofa (`prop.hm_couch`), colliding as its box."
+   },
+   "size": [
+    2.553,
+    1.04,
+    1.2
+   ],
+   "surface": "planks_as_concrete",
+   "detail": "fabric",
+   "generator": {
+    "kind": "clubsofa",
+    "seats": 3
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 16
+    },
+    {
+     "distance": 45
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "navy",
+     "seed": 67201,
+     "look": {
+      "cover": "#35455c",
+      "leg": "#2a211b"
+     }
+    },
+    {
+     "index": 1,
+     "name": "tan_leather",
+     "seed": 67202,
+     "look": {
+      "cover": "#8a5a3a",
+      "leg": "#3a2a1e"
+     }
+    },
+    {
+     "index": 2,
+     "name": "olive",
+     "seed": 67203,
+     "look": {
+      "cover": "#6a7050",
+      "cushion": "#757b59",
+      "leg": "#8a6a45"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.table_oval",
+   "displayName": "Oval Table",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a long top with rounded ends on two turned feet, a stretcher between them. The size and the bullet class (wood) of the old Round Table (`prop.hm_table_round`, which was oval too), colliding as its feet, its columns and its top."
+   },
+   "size": [
+    2.583,
+    0.78,
+    1.35
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "pedestaltable",
+    "feet": [
+     -0.65,
+     0.65
+    ],
+    "foot": [
+     0.3,
+     0.425,
+     0.12
+    ],
+    "top": 0.04,
+    "apron": [
+     0.16,
+     0.07
+    ],
+    "oval": true,
+    "boxes": [
+     [
+      0.35,
+      0,
+      -0.425,
+      0.95,
+      0.12,
+      0.425
+     ],
+     [
+      -0.95,
+      0,
+      -0.425,
+      -0.35,
+      0.12,
+      0.425
+     ],
+     [
+      -0.6,
+      0.03,
+      -0.05,
+      0.6,
+      0.1,
+      0.05
+     ],
+     [
+      0.45,
+      0.12,
+      -0.2,
+      0.85,
+      0.78,
+      0.2
+     ],
+     [
+      -0.85,
+      0.12,
+      -0.2,
+      -0.45,
+      0.78,
+      0.2
+     ],
+     [
+      -1.1,
+      0.6,
+      -0.675,
+      1.1,
+      0.78,
+      0.675
+     ],
+     [
+      -1.2915,
+      0.6,
+      -0.5,
+      1.2915,
+      0.78,
+      0.5
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 35
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "walnut",
+     "seed": 67251,
+     "look": {
+      "wood": "#5b3f2b"
+     }
+    },
+    {
+     "index": 1,
+     "name": "oak",
+     "seed": 67252,
+     "look": {
+      "wood": "#a67c4e"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 67253,
+     "look": {
+      "wood": "#a67c4e",
+      "foot": "#d5d3cc"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.oven_slim",
+   "displayName": "Slim Oven",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a cooker as wide as the narrow counter: a drawer, a door with a dark window, five knobs, four plates. Cold; nothing glows. The size and the front of the old Oven (`prop.hm_oven`); it stops every round, as that one did."
+   },
+   "size": [
+    0.594,
+    0.95,
+    0.658
+   ],
+   "surface": "cast_iron",
+   "detail": "glazed",
+   "generator": {
+    "kind": "slimoven"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 38
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 67161,
+     "look": {
+      "door": "#e3e0d6",
+      "top": "#3b3e41",
+      "metal": "#b9bec3",
+      "glass": "#1b1e21"
+     }
+    },
+    {
+     "index": 1,
+     "name": "green",
+     "seed": 67162,
+     "look": {
+      "door": "#7f9a83",
+      "top": "#3b3e41",
+      "metal": "#b39a5c",
+      "glass": "#1b1e21"
+     }
+    },
+    {
+     "index": 2,
+     "name": "dark_green",
+     "seed": 67163,
+     "look": {
+      "door": "#5b675f",
+      "top": "#3b3e41",
+      "metal": "#b9bec3",
+      "glass": "#1b1e21"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.house.larder",
+   "displayName": "Kitchen Larder",
+   "category": "Home",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a tall, deep kitchen cupboard with two doors. The size, the front and the bullet class (thin metal) of the old Kitchen Cabinet (`prop.hm_kitchen_cabinet`), in the counter's paints."
+   },
+   "size": [
+    1.29,
+    2,
+    1.367
+   ],
+   "surface": "planks_as_sheet",
+   "detail": "glazed",
+   "generator": {
+    "kind": "kitchenunit",
+    "kick": 0.09,
+    "cornice": true,
+    "top": [
+     1.95,
+     0.03
+    ],
+    "fronts": [
+     [
+      -0.632,
+      0.105,
+      -0.005,
+      1.935
+     ],
+     [
+      0.005,
+      0.105,
+      0.632,
+      1.935
+     ]
+    ],
+    "pulls": [
+     [
+      [
+       -0.05,
+       0.95
+      ],
+      [
+       -0.05,
+       1.3
+      ]
+     ],
+     [
+      [
+       0.05,
+       0.95
+      ],
+      [
+       0.05,
+       1.3
+      ]
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 18
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "white",
+     "seed": 67171,
+     "look": {
+      "door": "#e3e0d6",
+      "top": "#4a4d50",
+      "metal": "#b9bec3"
+     }
+    },
+    {
+     "index": 1,
+     "name": "green",
+     "seed": 67172,
+     "look": {
+      "door": "#7f9a83",
+      "top": "#d9d2c0",
+      "metal": "#b39a5c"
+     }
+    },
+    {
+     "index": 2,
+     "name": "dark_green",
+     "seed": 67173,
+     "look": {
+      "door": "#5b675f",
+      "top": "#81807f",
+      "metal": "#b9bec3"
+     }
+    }
+   ]
+  }
+ ]
+}
