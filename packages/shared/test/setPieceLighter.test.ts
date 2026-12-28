@@ -128,8 +128,8 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
       // Every part from before stands at its number, and the new ones come after them.
       const def = library.pieces.get(piece)!;
       // (The bedroom for four, a look of the south room, is furnished with the same set: it isn't one of the lighter choices.)
-      // (Nor is what One piece a room, its open door with it brings: tested below.)
-      const lighter = def.parts.map((p) => (p.when?.south === 'cadets_four' || p.when?.furniture === 'set_door' ? false : p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
+      // (Nor is what One piece a room, its open door with it brings: tested below; nor the corner bay's other layout.)
+      const lighter = def.parts.map((p) => (p.when?.south === 'cadets_four' || p.when?.furniture === 'set_door' || p.when?.corner === 'washroom' ? false : p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
       const added = lighter.filter(Boolean).length;
       expect(added).toBeGreaterThan(0);
       // (What a later choice brings stands behind those.)
@@ -211,8 +211,8 @@ for (const [piece, pairs] of Object.entries(PAIRED)) {
     }
     // A map that hasn't asked keeps them one by one, at their old numbers; the pairs are the piece's last parts.
     expect(props(bay(piece, {})).some((p) => p.model === 'kit.room.sink_pair')).toBe(false);
-    // (Behind them only what One piece a room, its open door with it brings.)
-    const last = library.pieces.get(piece)!.parts.filter((p) => p.when?.furniture !== 'set_door').map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
+    // (Behind them only what One piece a room, its open door with it, and the corner bay's other layout bring.)
+    const last = library.pieces.get(piece)!.parts.filter((p) => p.when?.furniture !== 'set_door' && p.when?.corner !== 'washroom').map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
     expect(last.lastIndexOf(false)).toBe(last.length - pairs - 1);
   });
 }

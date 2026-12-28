@@ -47,7 +47,7 @@ All pictures are at noon. The picture studio draws working doors shut; the two o
   | High | 357 | 362 | 662 | 635 |
   | Low | 183 | 181 | 340 | 330 |
 
-  The largest rise on High is at the lawn start 26 m from the bay window: 23 to 61 more in all eight directions (most: 251 before, 312 now), also with the back to the hall, so the shadows' passes are the likely reason; not taken apart.
+The first count showed 23 to 61 more draws at the lawn start 26 m from the bay window. That was one uneven page load: counted twice more, by pass and mesh, before and after differ by 0 to 10 draws there, and the shadows are the same.
   On Low the same start has up to 24 fewer.
 
 ## Good to know
