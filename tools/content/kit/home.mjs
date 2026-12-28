@@ -1,12 +1,12 @@
 // Home interiors (kit-prop type `home`, docs/CONTENT_PIPELINE.md, "Kit props"; 2026-12-28): what a furnished room lacked
-// of our own: a coat rack, a small fireplace, a large palm in its pot. (The candles come from tomb.mjs.) Each has the
-// size, the boxes and about the outline of the piece it can stand in for (tools/content/compare-pieces.mts).
-// Nothing burns, nothing moves, nothing is written on them. The front of a piece is at +z.
-
+// of our own: a coat rack, a small fireplace, a large palm in its pot, a crate of bottles, a standing speaker, round rugs, a long
+// table in one piece, an open carton and a first aid case. (The candles come from tomb.mjs.) Each has the size, the boxes
+// and about the outline of the piece it can stand in for (tools/content/compare-pieces.mts). Nothing burns, nothing moves,
+// nothing is written on them. The front of a piece is at +z.
 import { cross, norm } from '../env/mesh.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { rng } from '../env/rng.mjs';
-import { Mesh, box, clamp01, cyl, groundShade, hex, lathe, mix3, ovalDisc, quadN, scale3, triN } from './geom.mjs';
+import { Mesh, bare, box, clamp01, cyl, groundShade, hex, lathe, mix3, ovalDisc, quadN, scale3, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
 import { along, fill, sheet, skin, tube } from './vessel.mjs';
 
@@ -398,5 +398,448 @@ export function palmMesh(seed, size, g, look, level) {
       }
     }
   }
+  return fill(m, size);
+}
+
+// ---------------------------------------------------------------- crate of bottles
+
+/**
+ * An open crate of boards with bottles standing in straw. Settings `g`: `wall` (how high its boards reach, m), `grid` [across, along]
+ * (places for bottles), `empty` (how many of them are taken), `boxes`. `look`: `wood`, `glass`, `cap`, `label`, `straw`.
+ */
+export function bottleCrateMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const [X, Z] = [w / 2, d / 2];
+  const m = new Mesh();
+  const r = rng(seed);
+  const wood = hex(look.wood);
+  const boardTone = (k = 1) => woodTone(scale3(wood, k), r, { jitter: 0.09, grime: 0.3, groundReach: 0.3 }, seed + 5);
+  const glass = hex(look.glass);
+  const cap = hex(look.cap);
+  const straw = hex(look.straw ?? '#b79a58');
+  const H = g.wall;
+  const bed = H - 0.16;
+  if (level === 2) {
+    box(m, [-X, 0, -Z], [X, H, Z], (p) => scale3(wood, groundShade(p[1], 0.3, 0.75)), ['ny', 'py']);
+    quadN(m, [-X, H, -Z], [X, H, -Z], [X, H, Z], [-X, H, Z], [0, 1, 0], mix3(straw, glass, 0.55));
+    for (const [x, z] of [[-0.2, -0.26], [0.2, -0.02], [-0.16, 0.24], [0.22, 0.3]]) box(m, [x - 0.05, H, z - 0.05], [x + 0.05, h, z + 0.05], (p) => (p[1] > H + 0.1 ? mix3(glass, cap, 0.5) : glass), ['ny']);
+    return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+  }
+  const near = level === 0;
+  const t = 0.022;
+  const e = 0.03;
+  // Boards round it, a finger's gap between them (behind each gap stands the straw), on battens at the corners.
+  const rows = near ? 4 : 1;
+  const gap = near ? 0.012 : 0;
+  const bh = (H - 0.02 - gap * (rows - 1)) / rows;
+  for (let i = 0; i < rows; i++) {
+    const [y0, y1] = [0.02 + i * (bh + gap), 0.02 + i * (bh + gap) + bh];
+    // The top board of the short sides has a hold for the hand.
+    along(m, [1, 0, 0], () => {
+      for (const s of [-1, 1]) {
+        const c = boardTone();
+        const [z0, z1] = s < 0 ? [-Z + 0.006, -Z + 0.006 + t] : [Z - 0.006 - t, Z - 0.006];
+        box(m, [-X + 0.004, y0, z0], [X - 0.004, y1, z1], (p) => c(p), []);
+        if (near && i === rows - 1) quadN(m, [-0.075, y0 + 0.035, s * (Z - 0.002)], [0.075, y0 + 0.035, s * (Z - 0.002)], [0.075, y0 + 0.075, s * (Z - 0.002)], [-0.075, y0 + 0.075, s * (Z - 0.002)], [0, 0, s], (p) => scale3(wood, 0.16));
+      }
+    });
+    along(m, [0, 0, 1], () => {
+      for (const s of [-1, 1]) {
+        const c = boardTone();
+        const [x0, x1] = s < 0 ? [-X + 0.006, -X + 0.006 + t] : [X - 0.006 - t, X - 0.006];
+        box(m, [x0, y0, -Z + 0.006 + t], [x1, y1, Z - 0.006 - t], (p) => c(p), ['nz', 'pz']);
+      }
+    });
+  }
+  along(m, [0, 1, 0], () => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const c = boardTone(0.94);
+      const x = sx * (X - 0.045);
+      const z = sz * (Z - 0.045);
+      box(m, [x - 0.045, 0, z - 0.045], [x + 0.045, H + e, z + 0.045], (p) => c(p), ['ny']);
+    }
+  });
+  // Straw, uneven, up to the shoulders of the bottles; behind the boards it is dark.
+  const nn = noise3(seed + 9);
+  const [sx, sz] = [X - 0.03, Z - 0.03];
+  const cells = near ? 5 : 1;
+  const top = Array.from({ length: cells + 1 }, (_, j) => Array.from({ length: cells + 1 }, (_, i) => { const [x, z] = [-sx + (2 * sx * i) / cells, -sz + (2 * sz * j) / cells]; return [x, bed + (near ? 0.05 * nn(x * 5, 0.3, z * 5) : 0.02), z]; }));
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) quadN(m, top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i], [0, 1, 0], (p) => scale3(straw, 0.78 + 0.5 * clamp01(nn(p[0] * 21, 1.7, p[2] * 21) + 0.4)));
+  if (near) box(m, [-sx + 0.004, 0.02, -sz + 0.004], [sx - 0.004, bed + 0.02, sz - 0.004], scale3(straw, 0.3), ['py', 'ny']);
+  quadN(m, [-sx, 0.024, -sz], [sx, 0.024, -sz], [sx, 0.024, sz], [-sx, 0.024, sz], [0, -1, 0], scale3(wood, 0.35));
+  // The bottles.
+  const [nx, nz] = g.grid;
+  const taken = new Set();
+  while (taken.size < g.empty) taken.add(r.int ? r.int(0, nx * nz - 1) : Math.floor(r.range(0, nx * nz - 0.001)));
+  const seg = near ? 8 : 5;
+  const R = Math.min((2 * sx) / nx, (2 * sz) / nz) * 0.41;
+  const L = h - bed;
+  const label = look.label ? hex(look.label) : null;
+  for (let k = 0; k < nx * nz; k++) {
+    if (taken.has(k)) continue;
+    const [i, j] = [k % nx, Math.floor(k / nx)];
+    const lean = [r.range(-0.03, 0.03), r.range(-0.03, 0.03)];
+    const at = [-sx + (2 * sx * (i + 0.5)) / nx, -sz + (2 * sz * (j + 0.5)) / nz];
+    const low = r.range(0, 0.035);
+    const phase = r.range(0, TAU);
+    // (Every bottle leans a little; the tallest stands as high as the crate's box.)
+    const ring = (rad, y) => Array.from({ length: seg }, (_, s) => { const a = phase + (s / seg) * TAU; return [at[0] + (lean[0] * y) / L + Math.cos(a) * rad, bed + y - low, at[1] + (lean[1] * y) / L + Math.sin(a) * rad]; });
+    const shape = near ? [[R, -0.02], [R, L * 0.42], [R * 0.86, L * 0.52], [R * 0.36, L * 0.68], [R * 0.31, L * 0.84], [R * 0.4, L * 0.845], [R * 0.4, L]] : [[R, -0.02], [R, L * 0.46], [R * 0.36, L * 0.7], [R * 0.36, L]];
+    const P = shape.map(([a, y]) => ring(a, y));
+    const own = scale3(glass, 1 + r.range(-0.14, 0.14));
+    const last = P.length - 2;
+    bare(m, () => {
+      skin(m, P, (p, n, b) => (b === last && near ? cap : label && near && b === 0 && p[1] > bed + L * 0.1 ? label : scale3(own, 0.75 + 0.9 * clamp01(n[1]) + 0.25 * clamp01(n[0] * 0.6 + n[2] * 0.5))), { wrap: true, hard: near ? [1, 5] : [] });
+      sheet(m, P[P.length - 1], [0, 1, 0], scale3(cap, 1.1));
+    });
+  }
+  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+}
+
+// ---------------------------------------------------------------- standing speaker
+
+/**
+ * A loudspeaker that stands on the floor: a cabinet, a front with two woofers, a tweeter and a port. `look`: `cabinet` (`wood`: grain on it),
+ * `front`, `cone`, `ring`, `dome`.
+ */
+export function speakerMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const [X, Z] = [w / 2, d / 2];
+  const m = new Mesh();
+  const r = rng(seed);
+  const cab = hex(look.cabinet);
+  const front = hex(look.front);
+  const side = look.wood ? woodTone(cab, r, { jitter: 0.04, grime: 0.15 }, seed + 3) : (p) => scale3(cab, groundShade(p[1], 0.3, 0.82));
+  const zf = Z - 0.012;
+  const foot = level === 2 ? 0 : 0.03;
+  // The cabinet's front edges are bevelled; it stands on a plinth set back under it.
+  const b = level === 0 ? 0.012 : 0;
+  along(m, [0, 1, 0], () => {
+    const ring = (y) => [[X, -Z], [X, zf - 0.006 - b], [X - b, zf - 0.006], [-X + b, zf - 0.006], [-X, zf - 0.006 - b], [-X, -Z]].map(([x, z]) => [x, y, z]);
+    if (level === 2) box(m, [-X, 0, -Z], [X, h, zf], side, ['ny', 'pz']);
+    else {
+      const [lo, hi] = [ring(foot), ring(h)];
+      for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; const [p, q] = [lo[i], lo[j]]; if (Math.hypot(q[0] - p[0], q[2] - p[2]) < 1e-6) continue; quadN(m, p, q, hi[j], hi[i], [q[2] - p[2], 0, p[0] - q[0]], side); }
+      sheet(m, hi.filter((_, i) => b || (i !== 2 && i !== 4)), [0, 1, 0], (p) => scale3(side(p), 1.05));
+      sheet(m, lo.filter((_, i) => b || (i !== 2 && i !== 4)), [0, -1, 0], (p) => scale3(side(p), 0.5));
+      box(m, [-X + 0.018, 0, -Z + 0.018], [X - 0.018, foot, zf - 0.03], scale3(front, 0.6), ['ny', 'py']);
+    }
+  });
+  bare(m, () => {
+    const e = 0.014;
+    const [y0, y1] = [foot + 0.02, h - 0.02];
+    if (level === 2) quadN(m, [-X, 0, zf], [X, 0, zf], [X, h, zf], [-X, h, zf], [0, 0, 1], (p) => scale3(mix3(cab, front, 0.8), groundShade(p[1], 0.3, 0.8)));
+    else box(m, [-X + e, y0, zf - 0.02], [X - e, y1, zf], (p, n) => scale3(front, n[2] > 0.5 ? 1 : 0.7), ['nz']);
+    const [cone, rim, dome] = [hex(look.cone), hex(look.ring), hex(look.dome ?? look.cone)];
+    const seg = [16, 10, 6][level];
+    // A driver: its ring stands before the front, its cone falls back in to the dome.
+    const driver = (y, R) => {
+      const ring = (k, z) => Array.from({ length: seg }, (_, s) => { const a = (s / seg) * TAU; return [Math.cos(a) * R * k, y + Math.sin(a) * R * k, z]; });
+      const face = (A, B, c, soft) => { for (let s = 0; s < seg; s++) { const t = (s + 1) % seg; quadN(m, A[s], A[t], B[t], B[s], [0, 0, 1], (p) => scale3(c, soft ? 0.8 + 0.5 * clamp01(0.5 - (p[1] - y) / R / 2) : 1)); } };
+      if (level === 2) { sheet(m, ring(0.9, Z), [0, 0, 1], cone); return; }
+      const lip = ring(1, zf + 0.001);
+      const crest = ring(0.94, Z);
+      const inner = ring(0.8, Z - 0.002);
+      const deep = ring(0.3, zf + 0.0022);
+      face(lip, crest, rim); face(crest, inner, scale3(rim, 0.75)); face(inner, deep, cone, true);
+      const tip = [0, y, zf + 0.0075];
+      for (let s = 0; s < seg; s++) triN(m, deep[s], deep[(s + 1) % seg], tip, [0, 0, 1], (p) => scale3(dome, 0.85 + 0.5 * clamp01((p[1] - y) / (R * 0.3))));
+    };
+    const woofer = (w - 0.05) / 2;
+    driver(h - 0.36, woofer);
+    driver(h - 0.36 - woofer * 2 - 0.022, woofer);
+    if (level < 2) {
+      driver(h - 0.115, 0.05);
+      // The port: a slot low in the front, and a small plate without a name.
+      quadN(m, [-0.06, foot + 0.09, zf + 0.0025], [0.06, foot + 0.09, zf + 0.0025], [0.06, foot + 0.125, zf + 0.0025], [-0.06, foot + 0.125, zf + 0.0025], [0, 0, 1], scale3(front, 0.25));
+      if (level === 0) quadN(m, [-0.016, foot + 0.05, zf + 0.0025], [0.016, foot + 0.05, zf + 0.0025], [0.016, foot + 0.057, zf + 0.0025], [-0.016, foot + 0.057, zf + 0.0025], [0, 0, 1], hex('#a9a7a0'));
+    }
+  });
+  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+}
+
+// ---------------------------------------------------------------- round rug
+
+/**
+ * A round rug, one surface from its middle to its hem: nothing lies on anything. Settings `g`: `bands` from the hem inwards, each [how wide it is as a
+ * share of the radius, a pattern, colour names]: 'plain' (one colour), 'plait' (stitches of two colours in turn), 'teeth' (points of the second colour on the
+ * first); `petals`: the middle is a flower of two colours. `look`: the colours by name, `wear`.
+ */
+export function roundRugMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const n = noise3(seed + 1);
+  const wear = Number(look.wear ?? 0.3);
+  const seg = g.seg[level];
+  const worn = (c, k = 1) => (p) => {
+    const a = clamp01(0.5 + 0.8 * n(p[0] * 0.9, 1.1, p[2] * 0.9)) * wear;
+    return scale3(mix3(c, [0.33, 0.29, 0.25], a * 0.6), k * (0.95 + 0.1 * n(p[0] * 13, 0.2, p[2] * 13)));
+  };
+  const at = (k, s, y = h) => { const a = ((s + 0.5) / seg) * TAU; return [(Math.cos(a) * w * k) / 2, y, (Math.sin(a) * d * k) / 2]; };
+  const up = [0, 1, 0];
+  const lip = 1 - (2 * h * 0.9) / Math.min(w, d);
+  const name = (c) => hex(look[c]);
+  const first = name(g.bands[0][2]);
+  // The hem: from the floor up to its thickness.
+  for (let s = 0; s < seg; s++) quadN(m, at(1, s, 0), at(1, s + 1, 0), at(lip, s + 1), at(lip, s), [Math.cos(((s + 1) / seg) * TAU), 1, Math.sin(((s + 1) / seg) * TAU)], worn(first, 0.8));
+  let k = lip;
+  // Farther off a band of two colours is one of their mean, and far off narrow bands beside each other are one.
+  const mean = (b) => (b[3] ? mix3(name(b[2]), name(b[3]), b[1] === 'teeth' ? 0.4 : 0.5) : name(b[2]));
+  let bands = g.bands.map((b) => ({ wide: b[0], pattern: b[1], c0: name(b[2]), c1: name(b[3] ?? b[2]), mean: mean(b) }));
+  if (level === 2) {
+    bands = bands.reduce((out, b) => {
+      const last = out[out.length - 1];
+      if (last && last.wide < 0.2 && b.wide < 0.2) { last.mean = mix3(last.mean, b.mean, b.wide / (last.wide + b.wide)); last.wide += b.wide; } else out.push({ ...b });
+      return out;
+    }, []);
+  }
+  for (const { wide, pattern, c0, c1, mean: both } of bands) {
+    const k1 = k - wide * lip;
+    for (let s = 0; s < seg; s++) {
+      const [o0, o1, i0, i1] = [at(k, s), at(k, s + 1), at(k1, s), at(k1, s + 1)];
+      if (level === 0 && pattern === 'teeth') {
+        // Two stitches a tooth: its point on every other corner.
+        if (s % 2 === 0) { triN(m, o0, o1, i1, up, worn(c1)); triN(m, o0, i1, i0, up, worn(c0)); } else { triN(m, o0, o1, i0, up, worn(c1)); triN(m, o1, i1, i0, up, worn(c0)); }
+      } else quadN(m, o0, o1, i1, i0, up, worn(level === 0 && pattern === 'plait' ? (s % 2 ? c0 : c1) : both));
+    }
+    k = k1;
+  }
+  // The middle.
+  const heart = g.heart ? name(g.heart) : level === 2 ? bands[bands.length - 1].mean : mean(g.bands[g.bands.length - 1]);
+  const petal = g.petals && level === 0 ? hex(look[g.petals]) : null;
+  const c = [0, h, 0];
+  for (let s = 0; s < seg; s++) {
+    if (!petal) { triN(m, c, at(k, s), at(k, s + 1), up, worn(heart)); continue; }
+    // Petals: four stitches each, broad in their middle, a ring of the ground colour round the heart.
+    const t = s % 4;
+    const [q0, q1] = [at(k * 0.55, s), at(k * 0.55, s + 1)];
+    const [z0, z1] = [at(k * 0.16, s), at(k * 0.16, s + 1)];
+    const inside = t === 1 || t === 2;
+    quadN(m, at(k, s), at(k, s + 1), q1, q0, up, worn(heart));
+    quadN(m, q0, q1, z1, z0, up, worn(inside ? petal : heart));
+    triN(m, c, z0, z1, up, worn(petal));
+  }
+  return fill(m, size);
+}
+
+// ---------------------------------------------------------------- long table
+
+/**
+ * A long table of planks on two trestles, a beam from one to the other with a wedge through each end. Settings `g`: `top` [the apron's lower edge, the planks' underside], `planks`, `trestle` (how far from
+ * the middle each stands, along z), `foot` [half width, height], `post` [half width, half length], `beam` [y0, y1, half width, half length], `boxes`. `look`: `wood`, `frame`
+ * (the trestles, or painted), `peg`.
+ */
+export function longTableMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const [X, Z] = [w / 2, d / 2];
+  const m = new Mesh();
+  const r = rng(seed);
+  const wood = hex(look.wood);
+  const frame = hex(look.frame ?? look.wood);
+  const tone = (c, k = 1, jitter = 0.06) => woodTone(scale3(c, k), r, { jitter, grime: 0.22, groundReach: 0.3 }, seed + 11);
+  const [y0, y1] = g.top;
+  const end = 0.16;
+  if (level === 2) {
+    box(m, [-X, y0, -Z], [X, h, Z], tone(wood), []);
+    for (const s of [-1, 1]) {
+      const z = s * g.trestle;
+      box(m, [-g.post[0], g.foot[1] * 0.6, z - g.post[1]], [g.post[0], y0, z + g.post[1]], tone(frame, 0.9), ['ny', 'py']);
+      box(m, [-g.foot[0], 0, z - g.post[1] * 0.8], [g.foot[0], g.foot[1] * 0.8, z + g.post[1] * 0.8], tone(frame, 0.85), ['ny']);
+    }
+    return Object.assign(fill(m, size), { boxes: g.boxes });
+  }
+  const near = level === 0;
+  // The top: planks with open joints between them, a cross board at each end.
+  const planks = near ? g.planks : 1;
+  const gap = near ? 0.005 : 0;
+  const pw = (w - 0.016 - gap * (planks - 1)) / planks;
+  along(m, [0, 0, 1], () => {
+    for (let i = 0; i < planks; i++) {
+      const c = tone(wood, 1, 0.11);
+      const x = -X + 0.008 + i * (pw + gap);
+      const y = h - (near ? r.range(0, 0.003) : 0) - 0.001;
+      box(m, [x, y1 - 0.004, -Z + end], [x + pw, y, Z - end], (p) => c(p), near ? ['nz', 'pz', 'ny'] : ['nz', 'pz', 'ny']);
+    }
+    // Under the planks: one dark face, and what is seen through the joints.
+    quadN(m, [-X + 0.008, y1 - 0.004, -Z + end], [X - 0.008, y1 - 0.004, -Z + end], [X - 0.008, y1 - 0.004, Z - end], [-X + 0.008, y1 - 0.004, Z - end], [0, -1, 0], (p) => scale3(wood, 0.45));
+    if (near) quadN(m, [-X + 0.02, y1 + 0.004, -Z + end], [X - 0.02, y1 + 0.004, -Z + end], [X - 0.02, y1 + 0.004, Z - end], [-X + 0.02, y1 + 0.004, Z - end], [0, 1, 0], scale3(wood, 0.14));
+  });
+  along(m, [1, 0, 0], () => {
+    for (const s of [-1, 1]) {
+      const c = tone(wood, 0.93);
+      box(m, [-X, y1 - 0.01, s < 0 ? -Z : Z - end], [X, h, s < 0 ? -Z + end : Z], (p) => c(p), []);
+      if (near) for (const x of [-X + 0.09, -X + 0.3, 0, X - 0.3, X - 0.09]) bare(m, () => ovalDisc(m, 0.012, 0.012, h + 0.0022, 6, hex(look.peg ?? '#3a2a1c'), { cx: x, cz: s * (Z - end / 2) }));
+    }
+  });
+  // An apron under the top, set back: what makes it stiff.
+  const [ax, az] = [X - 0.1, Z - 0.17];
+  const apron = tone(frame, 0.92);
+  for (const s of [-1, 1]) {
+    along(m, [0, 0, 1], () => box(m, [s < 0 ? -ax : ax - 0.03, y0, -az], [s < 0 ? -ax + 0.03 : ax, y1 - 0.002, az], (p) => apron(p), ['py']));
+    along(m, [1, 0, 0], () => box(m, [-ax + 0.03, y0, s < 0 ? -az : az - 0.03], [ax - 0.03, y1 - 0.002, s < 0 ? -az + 0.03 : az], (p) => apron(p), ['py', 'nx', 'px']));
+  }
+  // The trestles.
+  for (const s of [-1, 1]) {
+    const z = s * g.trestle;
+    const c = tone(frame, 0.97);
+    const [fx, fy] = g.foot;
+    const [px, pz] = g.post;
+    // Foot and head: a beam across, its ends cut slanting, two pads on the floor.
+    const beam = (ys, xs, hz) => {
+      const o = ys.map((y, i) => [xs[i], y]);
+      const shape = [...o.map(([x, y]) => [x, y]), ...[...o].reverse().map(([x, y]) => [-x, y])];
+      along(m, [1, 0, 0], () => {
+        for (const q of [-1, 1]) sheet(m, shape.map(([x, y]) => [x, y, z + q * hz]), [0, 0, q], (p) => c(p));
+        for (let i = 0; i < shape.length; i++) { const [a, b] = [shape[i], shape[(i + 1) % shape.length]]; if (a[1] === b[1] && a[1] <= 0) continue; quadN(m, [a[0], a[1], z - hz], [b[0], b[1], z - hz], [b[0], b[1], z + hz], [a[0], a[1], z + hz], [b[1] - a[1], a[0] - b[0], 0], (p) => scale3(c(p), a[1] === b[1] && a[1] < 0.5 && a[0] > b[0] ? 1.04 : 0.92)); }
+      });
+    };
+    beam(near ? [0, fy * 0.45, fy] : [0, fy], near ? [fx, fx, fx * 0.42] : [fx, fx * 0.45], pz * 0.8);
+    beam([y1 - 0.125, y1 - 0.06, y1 - 0.004], [fx * 0.55, fx * 1.1, fx * 1.1], pz * 0.62);
+    along(m, [0, 1, 0], () => box(m, [-px, fy * 0.7, z - pz], [px, y1 - 0.02, z + pz], (p) => c(p), ['ny', 'py']));
+  }
+  // The beam between them, its ends through the posts, a wedge in each.
+  const [b0, b1, bx, bz] = g.beam;
+  const c = tone(frame, 1.02);
+  along(m, [0, 0, 1], () => box(m, [-bx, b0, -bz], [bx, b1, bz], (p) => c(p), []));
+  if (near) for (const s of [-1, 1]) box(m, [-0.014, b0 - 0.045, s * (g.trestle + g.post[1] + 0.018) - 0.012], [0.014, b1 + 0.05, s * (g.trestle + g.post[1] + 0.018) + 0.012], hex(look.peg ?? '#3a2a1c'), []);
+  return Object.assign(fill(m, size), { boxes: g.boxes });
+}
+
+// ---------------------------------------------------------------- open carton
+
+/**
+ * A carton with its flaps open: two long ones standing out over its sides, two short ones hanging down outside. Settings `g`: `body` [half width, half depth, height],
+ * `inside` 'paper' (crumpled packing paper), 'books' or 'tins', `boxes`. `look`: `board`, `tape`, `paper`, `label`, and for books and tins `a`, `b`, `c`.
+ */
+export function openCartonMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const r = rng(seed);
+  const n = noise3(seed + 2);
+  const board = hex(look.board);
+  const [bx, bz, bh] = g.body;
+  const outer = (p, k = 1) => scale3(board, k * groundShade(p[1], 0.15, 0.82) * (0.95 + 0.08 * n(p[0] * 9, p[1] * 9, p[2] * 9)));
+  const inner = (p) => scale3(board, 0.42 + 0.42 * clamp01(p[1] / bh));
+  box(m, [-bx, 0, -bz], [bx, bh, bz], (p) => outer(p), ['py']);
+  const t = 0.005;
+  const deep = level === 2 ? bh - 0.004 : bh * 0.62;
+  if (level < 2) {
+    // Inside: its walls down to what lies in it, and the boards' cut edge.
+    const [ix, iz] = [bx - t, bz - t];
+    for (const s of [-1, 1]) {
+      quadN(m, [s * ix, deep - 0.06, -iz], [s * ix, deep - 0.06, iz], [s * ix, bh, iz], [s * ix, bh, -iz], [-s, 0, 0], inner);
+      quadN(m, [-ix, deep - 0.06, s * iz], [ix, deep - 0.06, s * iz], [ix, bh, s * iz], [-ix, bh, s * iz], [0, 0, -s], inner);
+      quadN(m, [s * ix, bh, -bz], [s * bx, bh, -bz], [s * bx, bh, bz], [s * ix, bh, bz], [0, 1, 0], scale3(board, 1.12));
+      quadN(m, [-ix, bh, s * iz], [ix, bh, s * iz], [ix, bh, s * bz], [-ix, bh, s * bz], [0, 1, 0], scale3(board, 1.12));
+    }
+    // The tape that held it shut, cut along the middle: down each short side.
+    if (level === 0) for (const s of [-1, 1]) quadN(m, [-0.024, bh * 0.68, s * (bz + 0.0022)], [0.024, bh * 0.68, s * (bz + 0.0022)], [0.024, bh * 0.93, s * (bz + 0.0022)], [-0.024, bh * 0.93, s * (bz + 0.0022)], [0, 0, s], hex(look.tape));
+    if (level === 0 && look.label) quadN(m, [bx + 0.0022, bh * 0.36, -0.06], [bx + 0.0022, bh * 0.36, 0.05], [bx + 0.0022, bh * 0.62, 0.05], [bx + 0.0022, bh * 0.62, -0.06], [1, 0, 0], hex(look.label));
+  }
+  // The flaps: sheets as thick as the board, seen from both sides.
+  const flap = (a, b, out, drop) => {
+    // (`a`, `b`: its fold's two ends; `out`: how far it reaches, [x, y, z]; its free edge sags by `drop`.)
+    const c = [a, b].map((p) => [p[0] + out[0], p[1] + out[1], p[2] + out[2]]);
+    c[1][1] -= drop;
+    const nn = norm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], out));
+    const up = nn[1] < 0 || (nn[1] === 0 && nn[0] + nn[2] < 0) ? nn.map((v) => -v) : nn;
+    const lift = (p) => p.map((v, i) => v + up[i] * t * 0.8);
+    quadN(m, a, b, c[1], c[0], nn.map((v) => (up === nn ? -v : v)), (p) => outer(p, 0.8));
+    quadN(m, lift(a), lift(b), lift(c[1]), lift(c[0]), up, (p) => scale3(board, 1.02));
+    if (level === 0) quadN(m, c[0], c[1], lift(c[1]), lift(c[0]), out, scale3(board, 1.15));
+  };
+  const reach = w / 2 - bx;
+  flap([bx, bh, -bz], [bx, bh, bz], [reach, h - bh - 0.004, 0], 0.014);
+  flap([-bx, bh, bz], [-bx, bh, -bz], [-reach, (h - bh) * 0.82, 0], -0.018);
+  const hang = d / 2 - bz;
+  for (const s of [-1, 1]) flap([-s * bx, bh, s * bz], [s * bx, bh, s * bz], [0, -bh * 0.42, s * (hang - 0.004)], s > 0 ? 0.008 : 0.0);
+  // What lies in it.
+  const [ix, iz] = level === 2 ? [bx, bz] : [bx - t - 0.002, bz - t - 0.002];
+  const tint = (k) => hex(look[k] ?? look.paper ?? '#d8cfb8');
+  if (g.inside === 'books' && level < 2) {
+    let x = -ix;
+    let k = 0;
+    while (x < ix - 0.012) {
+      const thick = Math.min(r.range(0.024, 0.05), ix - x);
+      const high = deep + r.range(-0.03, 0.07);
+      const c = scale3(tint(['a', 'b', 'c'][k++ % 3]), 1 + r.range(-0.12, 0.12));
+      box(m, [x, deep - 0.06, -iz + 0.012 * (k % 3)], [x + thick - 0.0015, high, iz - 0.02], (p, q) => (q[1] > 0.5 ? hex('#ddd3bb') : c), ['ny']);
+      x += thick;
+    }
+    quadN(m, [-ix, deep - 0.058, -iz], [ix, deep - 0.058, -iz], [ix, deep - 0.058, iz], [-ix, deep - 0.058, iz], [0, 1, 0], scale3(board, 0.4));
+  } else {
+    const cells = [6, 2, 1][level];
+    const G = Array.from({ length: cells + 1 }, (_, j) => Array.from({ length: cells + 1 }, (_, i) => [-ix + (2 * ix * i) / cells, deep + (level === 0 ? 0.08 * (n(i * 1.9, 3.1, j * 1.9) + 0.1) : 0), -iz + (2 * iz * j) / cells]));
+    const paper = level === 2 ? mix3(tint(g.inside === 'books' ? 'a' : 'paper'), scale3(board, 0.45), 0.45) : tint('paper');
+    for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+      const k = 1 + r.range(-0.1, 0.06);
+      triN(m, G[j][i], G[j][i + 1], G[j + 1][i + 1], [0, 1, 0], scale3(paper, k));
+      triN(m, G[j][i], G[j + 1][i + 1], G[j + 1][i], [0, 1, 0], scale3(paper, k * 0.93));
+    }
+    if (g.inside === 'tins' && level < 2) for (const [x, z, k, lean] of [[-0.09, -0.07, 'a', 0], [0.02, -0.08, 'b', 0.01], [0.1, 0.02, 'a', -0.012], [-0.03, 0.05, 'c', 0], [-0.115, 0.06, 'b', 0.008]]) {
+      const [rad, high] = [0.042, 0.11];
+      const y = deep - 0.02;
+      const seg = level === 0 ? 10 : 6;
+      const ring = (q, yy) => Array.from({ length: seg }, (_, s) => { const a = (s / seg) * TAU; return [x + Math.cos(a) * rad * q + lean * (yy / high), y + yy, z + Math.sin(a) * rad * q]; });
+      const tin = hex('#b9bab6');
+      if (level === 0) skin(m, [ring(1, 0), ring(1, 0.018), ring(1, high - 0.014), ring(1, high)], (p, q, b) => (b === 1 ? tint(k) : tin), { wrap: true, hard: [1, 2] });
+      else skin(m, [ring(1, 0), ring(1, high)], () => tint(k), { wrap: true });
+      sheet(m, ring(1, high), [0, 1, 0], scale3(tin, 0.92));
+    }
+  }
+  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+}
+
+// ---------------------------------------------------------------- first aid case
+
+/**
+ * A first aid case standing on its edge, its handle up: two shells with a dark seam between them, two latches, a plain cross on its front. The cross
+ * is never red on white (that emblem is protected). `look`: `shell`, `seam`, `mark` (the cross), `field` (a round field behind it, or none), `metal`, `grip`.
+ */
+export function firstAidMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const X = w / 2;
+  const shell = hex(look.shell);
+  const [seam, metal, grip, mark] = [hex(look.seam ?? '#1f2322'), hex(look.metal ?? '#a9aaa5'), hex(look.grip ?? '#2a2c2c'), hex(look.mark)];
+  const top = h - 0.045;
+  const c = level === 0 ? 4 : level === 1 ? 2 : 0;
+  /** The case's outline, its corners rounded, `i` in from its edge. */
+  const outline = (z, i) => {
+    const [x, y0, y1, q] = [X - i, i, top - i, 0.045 - Math.min(i, 0.03)];
+    if (!c) return [[x, y0, z], [x, y1, z], [-x, y1, z], [-x, y0, z]];
+    return [[x - q, y0 + q, -TAU / 4], [x - q, y1 - q, 0], [-x + q, y1 - q, TAU / 4], [-x + q, y0 + q, TAU / 2]].flatMap(([cx, cy, a0]) => Array.from({ length: c }, (_, k) => { const a = a0 + (k / (c - 1)) * (TAU / 4); return [cx + Math.cos(a) * q, cy + Math.sin(a) * q, z]; }));
+  };
+  const tone = (p, k = 1) => scale3(shell, k * groundShade(p[1], 0.1, 0.86));
+  const Z = d / 2 - (level === 2 ? 0 : 0.006);
+  const band = (A, B, col, hard) => { for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length; const mid = [(A[i][0] + A[j][0]) / 2, (A[i][1] + A[j][1]) / 2 - top / 2]; quadN(m, A[i], A[j], B[j], B[i], [mid[0] / X, mid[1] / (top / 2), hard ?? 0], col); } };
+  const s0 = 0.007;
+  const soft = level === 0 ? 0.012 : 0;
+  for (const s of [-1, 1]) {
+    const rim = outline(s * s0, 0);
+    const edge = outline(s * (Z - soft), 0);
+    band(rim, edge, (p) => tone(p));
+    const face = outline(s * Z, soft);
+    if (soft) band(edge, face, (p) => tone(p, 1.08), s);
+    sheet(m, face, [0, 0, s], (p) => tone(p, 1.02));
+  }
+  band(outline(-s0, 0), outline(s0, 0), seam);
+  // The cross, on a round field if there is one.
+  const cy = top * 0.5;
+  const z = Z + 0.0022;
+  if (look.field) sheet(m, Array.from({ length: [18, 10, 6][level] }, (_, k) => { const a = (k / [18, 10, 6][level]) * TAU; return [Math.cos(a) * 0.082, cy + Math.sin(a) * 0.082, z]; }), [0, 0, 1], hex(look.field));
+  const zc = look.field ? z + 0.0022 : z;
+  const [L, T] = [0.056, 0.019];
+  quadN(m, [-L, cy - T, zc], [L, cy - T, zc], [L, cy + T, zc], [-L, cy + T, zc], [0, 0, 1], mark);
+  for (const s of [-1, 1]) quadN(m, [-T, cy + s * T, zc], [T, cy + s * T, zc], [T, cy + s * L, zc], [-T, cy + s * L, zc], [0, 0, 1], mark);
+  // Handle and latches.
+  if (level < 2) {
+    for (const s of [-1, 1]) {
+      box(m, [s * 0.062 - 0.011, top - 0.004, -0.013], [s * 0.062 + 0.011, top + 0.014, 0.013], metal, ['ny']);
+      box(m, [s * 0.145 - 0.017, top - 0.03, d / 2 - 0.0095], [s * 0.145 + 0.017, top - 0.004, d / 2], metal, ['nz']);
+      if (level === 0) box(m, [s * 0.145 - 0.014, top - 0.002, -0.016], [s * 0.145 + 0.014, top + 0.007, 0.03], scale3(metal, 0.85), ['ny']);
+    }
+    tube(m, [[-0.062, top + 0.008, 0], [-0.052, h - 0.012, 0], [0.052, h - 0.012, 0], [0.062, top + 0.008, 0]], [[0.012, 0.0095]], level === 0 ? 7 : 4, grip === null ? metal : () => grip);
+  } else box(m, [-0.062, top, -0.01], [0.062, h, 0.01], grip, ['ny']);
   return fill(m, size);
 }

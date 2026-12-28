@@ -1,5 +1,5 @@
 {
- "$comment": "Home interiors (tools/content/kit/home.mjs): a coat stand, burning candles, a small fireplace and a large palm. Each has the size, the boxes and the cover of an old piece it can stand in for.",
+ "$comment": "Home interiors (tools/content/kit/home.mjs): a coat stand, burning candles, a small fireplace, a large palm, a crate of bottles, a standing speaker, two round rugs, a long table, an open carton and a first aid case. Each has the size, the boxes and the cover of an old piece it can stand in for.",
  "type": "home",
  "props": [
   {
@@ -334,6 +334,659 @@
      },
      "set": {
       "pot": "basket"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.bottle_crate",
+   "displayName": "Crate of Bottles",
+   "category": "Crates & Barrels",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): an open crate of boards with bottles standing in straw: wine, ale in a green crate, cordial. The size of the old Bottle Crate (`prop.crate_bottles`); a box as it was, and it breaks as that one does."
+   },
+   "size": [
+    0.816,
+    0.8,
+    0.991
+   ],
+   "surface": "thin_wood",
+   "detail": "wood",
+   "breakable": {
+    "health": 25,
+    "debris": "#8a5a32"
+   },
+   "generator": {
+    "kind": "bottlecrate",
+    "wall": 0.56,
+    "grid": [
+     3,
+     4
+    ],
+    "empty": 1
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 32
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "wine",
+     "seed": 66501,
+     "look": {
+      "wood": "#a8804e",
+      "glass": "#22402c",
+      "cap": "#7a2432",
+      "label": "#ddd3b8"
+     }
+    },
+    {
+     "index": 1,
+     "name": "ale",
+     "seed": 66502,
+     "look": {
+      "wood": "#5b6f58",
+      "glass": "#5e3518",
+      "cap": "#c2a24a",
+      "label": "#e3dcc6"
+     },
+     "set": {
+      "empty": 2
+     }
+    },
+    {
+     "index": 2,
+     "name": "cordial",
+     "seed": 66503,
+     "look": {
+      "wood": "#8d6a45",
+      "glass": "#7f9fa0",
+      "cap": "#c9c4b4",
+      "label": "#b5652e"
+     },
+     "set": {
+      "empty": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.speaker",
+   "displayName": "Standing Speaker",
+   "category": "Furniture",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a floor-standing loudspeaker with two woofers, a tweeter and a port: a walnut cabinet, a black one with yellow cones, a white one. No maker's name on it. The size of the old Speaker (`prop.speaker`); a box as it was, and it breaks and stops a round as that one does (class concrete)."
+   },
+   "size": [
+    0.256,
+    1.1,
+    0.256
+   ],
+   "surface": "concrete",
+   "detail": "wood",
+   "breakable": {
+    "health": 25,
+    "debris": "#303030"
+   },
+   "generator": {
+    "kind": "speaker"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 12
+    },
+    {
+     "distance": 32
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "walnut",
+     "seed": 66601,
+     "look": {
+      "cabinet": "#6b452b",
+      "wood": true,
+      "front": "#1d1e20",
+      "cone": "#33353a",
+      "ring": "#0f1012",
+      "dome": "#55585e"
+     }
+    },
+    {
+     "index": 1,
+     "name": "black",
+     "seed": 66602,
+     "look": {
+      "cabinet": "#26282b",
+      "front": "#17181a",
+      "cone": "#c9a24a",
+      "ring": "#2e3034",
+      "dome": "#3a3c40"
+     }
+    },
+    {
+     "index": 2,
+     "name": "white",
+     "seed": 66603,
+     "look": {
+      "cabinet": "#d9d7d0",
+      "front": "#e3e1da",
+      "cone": "#4b4e53",
+      "ring": "#8d8f92",
+      "dome": "#8f9297"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.rug_round",
+   "displayName": "Round Rug, Plaited",
+   "category": "Decor",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): plaited rings in rust, in blue and in plain jute, one surface from the middle to the hem. The size of the old Round Rug (`prop.rug_round`); nobody collides with it."
+   },
+   "size": [
+    1.84,
+    0.02,
+    1.84
+   ],
+   "collide": "none",
+   "surface": "fabric",
+   "detail": "fabric",
+   "generator": {
+    "kind": "roundrug",
+    "seg": [
+     40,
+     20,
+     12
+    ],
+    "bands": [
+     [
+      0.07,
+      "plait",
+      "a",
+      "b"
+     ],
+     [
+      0.09,
+      "plait",
+      "c",
+      "a"
+     ],
+     [
+      0.08,
+      "plain",
+      "b"
+     ],
+     [
+      0.09,
+      "plait",
+      "a",
+      "c"
+     ],
+     [
+      0.09,
+      "plait",
+      "b",
+      "a"
+     ],
+     [
+      0.08,
+      "plain",
+      "c"
+     ],
+     [
+      0.09,
+      "plait",
+      "a",
+      "b"
+     ],
+     [
+      0.09,
+      "plait",
+      "c",
+      "b"
+     ],
+     [
+      0.1,
+      "plain",
+      "a"
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 14
+    },
+    {
+     "distance": 36
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "plaited",
+     "seed": 66701,
+     "look": {
+      "a": "#7c4a35",
+      "b": "#c4b18c",
+      "c": "#4d5a5c"
+     }
+    },
+    {
+     "index": 1,
+     "name": "blue",
+     "seed": 66702,
+     "look": {
+      "a": "#33506b",
+      "b": "#d2c8ae",
+      "c": "#7d93a0"
+     }
+    },
+    {
+     "index": 2,
+     "name": "jute",
+     "seed": 66703,
+     "look": {
+      "a": "#a98d5d",
+      "b": "#bfa676",
+      "c": "#8c7247"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.rug_round_large",
+   "displayName": "Large Round Rug",
+   "category": "Decor",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a woven rug nearly five metres across with two rings of points and a flower in its middle, in red, green and grey; one surface from the middle to the hem. The size of the old Round Rug (`prop.hm_rug_round`); nobody collides with it."
+   },
+   "size": [
+    4.752,
+    0.03,
+    4.826
+   ],
+   "collide": "none",
+   "surface": "fabric",
+   "detail": "fabric",
+   "generator": {
+    "kind": "roundrug",
+    "seg": [
+     56,
+     28,
+     14
+    ],
+    "petals": "motif",
+    "heart": "field",
+    "bands": [
+     [
+      0.03,
+      "plain",
+      "motif"
+     ],
+     [
+      0.09,
+      "teeth",
+      "border",
+      "motif"
+     ],
+     [
+      0.02,
+      "plain",
+      "motif"
+     ],
+     [
+      0.24,
+      "plain",
+      "field"
+     ],
+     [
+      0.08,
+      "teeth",
+      "field",
+      "motif"
+     ],
+     [
+      0.05,
+      "plain",
+      "border"
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 20
+    },
+    {
+     "distance": 50
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "red",
+     "seed": 66801,
+     "look": {
+      "field": "#6f2a26",
+      "border": "#2a2733",
+      "motif": "#c2a56a"
+     }
+    },
+    {
+     "index": 1,
+     "name": "green",
+     "seed": 66802,
+     "look": {
+      "field": "#3d5446",
+      "border": "#27302c",
+      "motif": "#cdbf96"
+     }
+    },
+    {
+     "index": 2,
+     "name": "grey",
+     "seed": 66803,
+     "look": {
+      "field": "#8d8f8c",
+      "border": "#4a5058",
+      "motif": "#dcd6c8"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.table_long",
+   "displayName": "Long Table",
+   "category": "Furniture",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a table of six planks on two trestles, a beam between them with a wedge through each end; in oak, dark oak, and scrubbed pine on painted trestles. The size of the old Long Table (`prop.dg_table_long`); boxes for its top, trestles and beam as that one has; it stops a round as that one does (class wood)."
+   },
+   "size": [
+    1.577,
+    0.85,
+    3.288
+   ],
+   "surface": "wood",
+   "detail": "wood",
+   "generator": {
+    "kind": "longtable",
+    "top": [
+     0.728,
+     0.797
+    ],
+    "planks": 6,
+    "trestle": 1.36,
+    "foot": [
+     0.53,
+     0.17
+    ],
+    "post": [
+     0.11,
+     0.1
+    ],
+    "beam": [
+     0.26,
+     0.39,
+     0.045,
+     1.56
+    ],
+    "boxes": [
+     [
+      -0.53,
+      0,
+      -1.5,
+      0.53,
+      0.2,
+      -1.33
+     ],
+     [
+      -0.53,
+      0,
+      1.33,
+      0.53,
+      0.2,
+      1.5
+     ],
+     [
+      -0.12,
+      0.2,
+      -1.5,
+      0.12,
+      0.7,
+      -1.25
+     ],
+     [
+      -0.12,
+      0.2,
+      1.25,
+      0.12,
+      0.7,
+      1.5
+     ],
+     [
+      -0.1,
+      0.2,
+      -1.56,
+      0.1,
+      0.4,
+      1.56
+     ],
+     [
+      -0.789,
+      0.7,
+      -1.644,
+      0.789,
+      0.85,
+      1.644
+     ]
+    ]
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 16
+    },
+    {
+     "distance": 42
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "oak",
+     "seed": 66901,
+     "look": {
+      "wood": "#96703f"
+     }
+    },
+    {
+     "index": 1,
+     "name": "dark",
+     "seed": 66902,
+     "look": {
+      "wood": "#553522",
+      "peg": "#1f1610"
+     }
+    },
+    {
+     "index": 2,
+     "name": "painted",
+     "seed": 66903,
+     "look": {
+      "wood": "#b48c5a",
+      "frame": "#5c7075"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.carton_open",
+   "displayName": "Open Carton",
+   "category": "Crates & Barrels",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a carton with its four flaps open: packing paper, books or tins in it. The size of the old Open Cardboard Box (`prop.cardboard_open`); a box as it was, and it breaks as that one does."
+   },
+   "size": [
+    0.662,
+    0.5,
+    0.378
+   ],
+   "surface": "thin_wood",
+   "detail": "cardboard",
+   "breakable": {
+    "health": 10,
+    "debris": "#c8a070"
+   },
+   "generator": {
+    "kind": "opencarton",
+    "body": [
+     0.189,
+     0.172,
+     0.4
+    ],
+    "inside": "paper"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 10
+    },
+    {
+     "distance": 30
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "paper",
+     "seed": 67001,
+     "look": {
+      "board": "#b48e60",
+      "tape": "#d2b483",
+      "paper": "#e2dccb",
+      "label": "#e9e4d8"
+     }
+    },
+    {
+     "index": 1,
+     "name": "books",
+     "seed": 67002,
+     "look": {
+      "board": "#a07b50",
+      "tape": "#c9a873",
+      "a": "#7a2f2a",
+      "b": "#31465e",
+      "c": "#51604a"
+     },
+     "set": {
+      "inside": "books"
+     }
+    },
+    {
+     "index": 2,
+     "name": "tins",
+     "seed": 67003,
+     "look": {
+      "board": "#ad885a",
+      "tape": "#8c8a86",
+      "paper": "#6e5a3c",
+      "a": "#a8482e",
+      "b": "#5c7a44",
+      "c": "#c79a3a"
+     },
+     "set": {
+      "inside": "tins"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kit.home.first_aid",
+   "displayName": "First Aid Case",
+   "category": "Household",
+   "assetVersion": 1,
+   "notes": {
+    "1": "First version (28 December 2026): a case standing on its edge with its handle up: green with a white cross, white and orange with a white cross on a green field. Never a red cross: that emblem is protected. The size of the old First Aid Case (`prop.sv_medkit_case`); nobody collides with it."
+   },
+   "size": [
+    0.443,
+    0.3,
+    0.159
+   ],
+   "collide": "none",
+   "surface": "plastic",
+   "detail": "plastic",
+   "generator": {
+    "kind": "firstaid"
+   },
+   "lods": [
+    {
+     "distance": 0
+    },
+    {
+     "distance": 8
+    },
+    {
+     "distance": 24
+    }
+   ],
+   "variants": [
+    {
+     "index": 0,
+     "name": "green",
+     "seed": 67101,
+     "look": {
+      "shell": "#2f6b45",
+      "mark": "#e8e8e2"
+     }
+    },
+    {
+     "index": 1,
+     "name": "white",
+     "seed": 67102,
+     "look": {
+      "shell": "#dcdcd5",
+      "mark": "#e8e8e2",
+      "field": "#2f7a4c"
+     }
+    },
+    {
+     "index": 2,
+     "name": "orange",
+     "seed": 67103,
+     "look": {
+      "shell": "#c8692c",
+      "mark": "#e8e8e2",
+      "field": "#22513a"
      }
     }
    ]
