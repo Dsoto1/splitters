@@ -10,13 +10,13 @@ All pictures are at noon. The picture studio draws working doors shut; the two o
 ## What changed
 
 - **The entrance is in the last bay before the inside corner** (z 24 instead of 16), with the oak doors, the crest and the arched window over them. It faces the bend of the walk.
-  A paved way of limestone leads to it from the walk. The lawn lies 20 cm higher than the floor, so there is a low step down to the doors.
+  A paved way of limestone leads to it from the walk; it lies in the lawn, 3 to 5 cm proud, and both its corners meet the brick walk. The lawn is 20 cm higher than the floor, so there are two low steps down to the doors.
 - **Two cadets' rooms stand where the doors were**, furnished as the others, with the same paired windows.
 - **The square tower is gone**, with its door and its ladder.
 - **The shared stair is straight**, one flight over the other along the short wing's west wall, and goes on to the roof. It comes out in the corner behind the battlements. It passes the flat, not through it.
 - **The officer's flat** is on the lawn side of the short wing, where the stair was. Sitting room: sofa, desk with a chair in the bay window, armchair, rug, flag, and a kitchenette with fridge, stove and sink.
   Bedroom, behind its own door: double bed, wardrobe, washstand with a mirror, rug. The flat's own door is beside the foot of the stair.
-- **The bay window** is stone with red brick round its windows, like the fronts beside it, and has its own battlement.
+- **The bay window** is stone with red brick round its windows, like the fronts beside it, and has its own battlement. Its sides reach the piers beside it.
 - **The round arch of the short wing** moved round its corner to the north walk. From the stair's foot to the arch 3.5 m stay clear. Over it a second bay gives the upper landing room beside the stair.
 - **Upstairs** every room, the washroom and the railgun are as they were. The landing's sofas, rug and picture stand over the flat, with an arched window over the court.
 - **The court** in the corner of the L: low bushes along the way and under the bay, taller ones and flowers by the stair's blank wall, one maple that frames the doors. 32 plants, from the plants' own allowance.
@@ -40,7 +40,7 @@ All pictures are at noon. The picture studio draws working doors shut; the two o
 - **Ways:** a bot reaches 34 of 34 places in the hall, asked one by one: every room, the flat's sitting room, bay and bedroom, both washrooms, both lounges, the railgun and the roof.
   From the lawn it is 55 m to the upper landing and 74 m to the roof, up the stair, and back down.
 - **All 2,093 ways from the starts to flags, hills and pickups:** none lost; on average 8 cm longer. The railgun: 188.5 m before, 190.1 m now on average (single starts 21 m shorter to 14 m longer).
-- **Draws from the 41 starts,** eight ways round each, nobody else on the map, counted once per state:
+- **Draws from the 41 starts,** eight ways round each, nobody else on the map, counted once per state (before the last small mends to the paving and the bay's sides, which add no block):
 
   | | Before, mean | Now, mean | Before, most | Now, most |
   |---|---:|---:|---:|---:|

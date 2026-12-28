@@ -10,7 +10,7 @@ The rule that lowers the ground under floors (`terrainUnderFloors`) had nothing 
 
 **Repair:** in the tile itself, "Rounded Hall End (doorway)" (`core.hall_end_round_door`): one more floor box in the doorway, 2 m × 25 cm, the same plank floor. Steps, walls and the passage are as they were.
 The map's file doesn't change and has no more blocks. A test walks the doorway from the library into the annex in all four turns: it failed before, it passes now.
-(The first repair, a block in the library's set piece, is out again. The pictures show it; the floor lies in the same place.)
+(The first repair, a block in the library's set piece, is out again.)
 
 **Elsewhere on the campus:** no. `strips.mts` looked under every roof and lintel for ground between two floors up to 60 cm apart, on straight floors: this doorway was the only place.
 
