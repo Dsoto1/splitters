@@ -120,7 +120,7 @@ export function floorLampMesh(seed, size, g, look, level) {
     const a = ((k + 0.5) / seg) * TAU;
     lit(m, [A[k], A[j], B[j], B[k]], [Math.cos(a), 0.12, Math.sin(a)], scale3(shade, k % 2 && level === 0 ? 0.96 : 1), 0.42);
   }
-  if (level < 2) for (const [r, y, dy] of [[r0, y0, 0.012], [r1, y1, -0.012]]) spun(m, [0, 0, 0], [0, 1, 0], [[r + 0.0015, Math.min(y, y + dy)], [r + 0.0015, Math.max(y, y + dy)]], seg, () => scale3(shade, 0.72));
+  if (level < 2) for (const [r, y, dy] of [[r0, y0, 0.012], [r1, y1, -0.012]]) { const [a, b] = [ring(r + 0.003, y), ring(r + 0.003, y + dy)]; for (let k = 0; k < seg; k++) { const j = (k + 1) % seg; const t = ((k + 0.5) / seg) * TAU; quadN(m, a[k], a[j], b[j], b[k], [Math.cos(t), 0, Math.sin(t)], scale3(shade, 0.72)); } }
   for (const [r, y, n] of [[r1 - 0.01, y1 - 0.03, 1], [r0 - 0.012, y0 + 0.03, -1]].slice(0, level === 2 ? 1 : 2)) lit(m, ring(r, y).filter((_, k) => level > 0 || k % 2 === 0), [0, n, 0], glass, 0.9);
   if (level < 2) for (const [r, y, q] of [[r0, y0, 0.03], [r1, y1, -0.03]]) { const [a, b] = [ring(r - 0.003, y), ring(r - 0.012, y + q)]; for (let k = 0; k < seg; k++) { const j = (k + 1) % seg; const t = ((k + 0.5) / seg) * TAU; quadN(m, a[k], a[j], b[j], b[k], [-Math.cos(t), 0, -Math.sin(t)], mix3(shade, glass, 0.6)); } }
   if (level === 0) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.4; tube(m, [[0, 1.42, 0], [Math.cos(a) * 0.128, 1.44, Math.sin(a) * 0.128]], 0.003, 3, () => scale3(pole, 0.8)); }
@@ -198,13 +198,19 @@ export function openShelfMesh(seed, size, g, look, level) {
   };
   if (look.tone === 'paint') bare(m, draw); else draw();
   const C = look.things.map(hex);
-  const pick = () => scale3(C[r.int(0, C.length - 1)], 1 + r.jitter(0.1));
   bare(m, () => {
-    for (const [x, y, kind, wide, high] of g.things ?? []) {
+    for (const [i, [x, y, kind, wide, high]] of (g.things ?? []).entries()) {
+      // (Each has a chance of its own, so it keeps its colours at every level.)
+      const r = rng(seed + 300 + i);
+      const pick = () => scale3(C[r.int(0, C.length - 1)], 1 + r.jitter(0.1));
       boxes.push([x, y, -0.1, x + wide, y + high, Z - 0.02]);
       const c0 = pick();
-      // (From afar one block in the middle colour.)
-      if (level > 0) { if (level === 1) box(m, [x, y, -0.09], [x + wide, y + high * 0.94, Z - 0.03], c0, ['ny']); continue; }
+      // (From afar one block: a box in its colour, books in the colours' middle.)
+      if (level > 0) {
+        const c = kind === 'box' ? c0 : scale3(C.reduce((q, v) => q.map((u, j) => u + v[j] / C.length), [0, 0, 0]), 0.9);
+        if (level === 1) box(m, [x, y, -0.09], [x + wide, y + high * 0.94, Z - 0.03], c, ['ny']);
+        continue;
+      }
       if (kind === 'books' || kind === 'files') {
         const n = Math.max(2, Math.round(wide / (kind === 'files' ? 0.075 : 0.036)));
         const cuts = Array.from({ length: n + 1 }, (_, k) => (k === 0 ? 0 : k === n ? 1 : (k + r.range(-0.25, 0.25)) / n));
@@ -259,7 +265,7 @@ export function columnPlantMesh(seed, size, g, look, level) {
   const [leaf, under] = [hex(look.leaf), hex(look.under ?? look.leaf)];
   if (g.plant === 'cactus') {
     const ribs = [9, 5, 3][level];
-    const body = level === 0 ? [[0.13, soil - 0.02], [0.158, 0.62], [0.186, 0.82], [0.196, 1.0], [0.184, 1.17], [0.142, 1.3], [0.078, 1.375], [0.02, h - 0.004]] : level === 1 ? [[0.14, soil - 0.02], [0.19, 0.9], [0.17, 1.22], [0.09, 1.36], [0.015, h - 0.004]] : [[0.14, soil], [0.19, 0.95], [0.03, h]];
+    const body = level === 0 ? [[0.13, soil - 0.02], [0.158, 0.62], [0.186, 0.82], [0.196, 1.0], [0.184, 1.17], [0.142, 1.3], [0.078, 1.375], [0.02, h - 0.004]] : level === 1 ? [[0.14, soil - 0.02], [0.19, 0.9], [0.17, 1.22], [0.09, 1.36], [0.015, h - 0.004]] : [[0.14, soil], [0.19, 0.92], [0.15, 1.27], [0.03, h]];
     const col = ribs * 2;
     const P = body.map(([q, y]) => Array.from({ length: col }, (_, k) => { const a = (k / col) * TAU; const s = q * (k % 2 ? 0.86 : 1.02); return [Math.cos(a) * s, y, -Math.sin(a) * s]; }).reverse());
     skin(m, P, (p) => { const q = Math.hypot(p[0], p[2]); const y = p[1]; const i = body.findIndex((b) => b[1] >= y - 1e-6); const rim = body[Math.max(0, i)][0]; return scale3(leaf, (q > rim * 0.95 ? 1.12 : 0.74) * (0.86 + 0.18 * clamp01((y - 0.5) / 0.8))); }, { wrap: true });
