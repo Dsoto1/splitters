@@ -674,7 +674,7 @@
    "category": "Home",
    "assetVersion": 1,
    "notes": {
-    "1": "First version (28 December 2026): a deep armchair with a leaning back, arms that slope to the front and four slanting legs. The size, the front and the bullet class (wood) of the old Armchair (`prop.hm_armchair`), colliding as its box."
+    "1": "First version (28 December 2026): a deep armchair with a leaning back, arms nearly as high and four slanting legs. The size, the front and the bullet class (wood) of the old Armchair (`prop.hm_armchair`), colliding as its box."
    },
    "size": [
     1.571,
@@ -943,8 +943,8 @@
     ],
     "top": 0.032,
     "apron": [
-     0.13,
-     0.05
+     0.035,
+     0.035
     ],
     "boxes": [
      [
@@ -1287,8 +1287,8 @@
     ],
     "top": 0.04,
     "apron": [
-     0.16,
-     0.07
+     0.05,
+     0.05
     ],
     "oval": true,
     "boxes": [

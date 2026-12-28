@@ -342,6 +342,8 @@ export function leafyPlantMesh(seed, size, g, look, level) {
     const root = [dir[0] * 0.04, soil - 0.01, dir[2] * 0.04];
     const neck = [dir[0] * reach, y, dir[2] * reach];
     if (level < 2) tube(m, level === 0 ? [root, [dir[0] * reach * 0.45, soil + (y - soil) * 0.62, dir[2] * reach * 0.45], neck] : [root, neck], level === 0 ? [0.009, 0.008, 0.006] : 0.009, 3, () => scale3(stem, 1 + r.jitter(0.08)));
+    // (From afar a flat stem, seen from both sides.)
+    else for (const f of [1, -1]) triN(m, [root[0] - side[0] * 0.012, soil, root[2] - side[2] * 0.012], [root[0] + side[0] * 0.012, soil, root[2] + side[2] * 0.012], neck, [dir[0] * f, 0.2, dir[2] * f], stem);
     const long = 0.27 * (1 - 0.18 * t) * r.range(0.94, 1.06);
     const tip = 0.55 - 0.35 * t;
     const ax = norm([dir[0], -tip, dir[2]]);
@@ -464,7 +466,7 @@ export function slimFridgeMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- soft seats
 
 /**
- * A club chair, or a sofa of the same make: a shell with a leaning back and arms that slope to the front, on four slanting legs, a cushion a place. `g`: `seats`.
+ * A club chair, or a sofa of the same make: a shell with a leaning back and arms nearly as high, on four slanting legs, a cushion a place. `g`: `seats`.
  * `look`: `cover`, `cushion`, `leg`.
  */
 export function clubSofaMesh(seed, size, g, look, level) {
@@ -474,12 +476,12 @@ export function clubSofaMesh(seed, size, g, look, level) {
   const cover = hex(look.cover);
   const soft = hex(look.cushion ?? look.cover);
   const col = covered(seed, cover);
-  const [leg0, arm] = [0.2, 0.17];
+  const [leg0, arm, ARM] = [0.2, 0.17, 0.995];
   {
     // The seat's frame, the back, the arms: a back that leans, arms that lean out and fall towards the front.
     pillow(m, [-X + 0.1, leg0, -Z + 0.12], [X - 0.1, 0.42, Z - 0.05], 0.05, (p, n) => scale3(col(p, n), 0.92), level, { under: level < 2 });
     pillow(m, [-X + 0.09, leg0 + 0.03, -Z + 0.14], [X - 0.09, h, -Z + 0.34], 0.07, col, level, { bend: ([x, y, z]) => { const t = (y - leg0) / (h - leg0); return [x * (1 + 0.055 * t), y - 0.03 * (Math.abs(x) / X) ** 4 * t, z - 0.14 * t]; } });
-    for (const s of [-1, 1]) pillow(m, [s > 0 ? X - 0.1 - arm : -X + 0.1, leg0 + 0.03, -Z + 0.2], [s > 0 ? X - 0.1 : -X + 0.1 + arm, 0.86, Z], 0.065, col, level, { bend: ([x, y, z]) => { const t = (y - leg0) / 0.66; const f = clamp01((z + Z - 0.2) / (d - 0.2)); return [x + s * 0.1 * t, y - 0.1 * f * f * t, z - 0.02 * t * f]; } });
+    for (const s of [-1, 1]) pillow(m, [s > 0 ? X - 0.1 - arm : -X + 0.1, leg0 + 0.03, -Z + 0.12], [s > 0 ? X - 0.1 : -X + 0.1 + arm, ARM, Z], 0.065, col, level, { bend: ([x, y, z]) => { const t = (y - leg0) / (ARM - leg0); const f = clamp01((z + Z - 0.2) / (d - 0.2)); return [x + s * 0.1 * t, y - 0.045 * f * f * t, z - (0.08 * (1 - f) + 0.008 * f) * t]; } });
     const [a, b] = [-X + 0.1 + arm + 0.03, X - 0.1 - arm - 0.03];
     const c = covered(seed + 9, soft, 1.06);
     const n = level === 2 ? 1 : g.seats;
@@ -588,11 +590,10 @@ export function pedestalTableMesh(seed, size, g, look, level) {
     sheet(m, rows[rows.length - 1], [0, 1, 0], (p) => scale3(top(p), 1.05));
     sheet(m, rows[0], [0, -1, 0], (p) => scale3(top(p), 0.5));
   });
-  if (level === 0 && !g.oval) sheet(m, ring(h + 0.0015, X * 0.42), [0, 1, 0], (p) => scale3(top(p), 0.86));
   // The frame under the top.
   if (g.apron && level < 2) {
     const [inset, deep] = g.apron;
-    skin(m, [ring(t - deep, inset + 0.006), ring(t + 0.002, inset)], (p) => scale3(top(p), 0.86), { wrap: true });
+    skin(m, [ring(t - deep, inset + 0.006), ring(t + 0.012, inset)], (p) => scale3(top(p), 0.86), { wrap: true });
     sheet(m, ring(t - deep, inset + 0.006), [0, -1, 0], (p) => scale3(top(p), 0.45));
   }
   const [fx, fz, fh] = g.foot;
