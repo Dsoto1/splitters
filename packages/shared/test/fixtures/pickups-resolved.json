@@ -1930,11 +1930,11 @@
   {
    "item": {
     "id": "core.inverter_mines",
-    "displayName": "Gravity Inverters",
+    "displayName": "Gravity Inverter",
     "effect": {
      "kind": "throwable",
      "throwable": "inverter",
-     "count": 2
+     "count": 1
     },
     "respawnSeconds": 30,
     "botValue": 0.45
