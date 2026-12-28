@@ -25,6 +25,18 @@ export function attachQuietly(camera: Camera, pass: PostProcess, at: number | nu
   quietly(camera, () => camera.attachPostProcess(pass, at));
 }
 
+/**
+ * `pass` on `camera` after all the others, in the place it had before (`place`) if that is still free and last: Babylon leaves an empty
+ * place behind each pass taken off and adds a new one for each put on, so the list grew by one at every start of the haze.
+ * Gives back its place.
+ */
+export function attachLast(camera: Camera, pass: PostProcess, place: number): number {
+  const chain = (camera as unknown as { _postProcesses: (PostProcess | null)[] })._postProcesses;
+  const free = place >= 0 && place < chain.length && chain.every((p, i) => i < place || p === null);
+  attachQuietly(camera, pass, free ? place : null);
+  return chain.indexOf(pass);
+}
+
 export function detachQuietly(camera: Camera, pass: PostProcess): void {
   quietly(camera, () => camera.detachPostProcess(pass));
 }

@@ -234,10 +234,10 @@ file then says so).
 One part at a time is left out for 1.25 s: ambient occlusion's passes, bloom, fog and sun shafts, drawing the shadow maps, the combat
 effects, and all of them together. Each such turn stands between two ordinary ones and is held against the two, so what the fight does
 meanwhile cancels; six rounds, each in another order, say how far the answers scatter. Every picture is timed whole. The first 0.35 s of a turn isn't
-counted. With Reduce flashing on (the default) a turn lasts 2.5 s and there are three rounds: at most one change in two and a half seconds.
+counted. With Reduce flashing on (the default) a turn lasts 1.7 s and there are four rounds.
 
 `node tools/perf/compare.mjs <file>` prints for each part how much shorter a picture is without it, by the chip, by the game's own work and in its
-length, each with ± (the standard error), and says where that can't be told apart from nothing. Not in it: the final look (without
+length, each with ± (the standard error), and says where that can't be told apart from nothing (95 of 100, for as many turns as there were). Not in it: the final look (without
 it the picture jumps in brightness), 4× multisampling (changing it builds the passes anew), and heat haze (there only while something burns).
 Ambient occlusion's saving leaves out what it has the scene do besides (three pictures at once): that stays on.
 

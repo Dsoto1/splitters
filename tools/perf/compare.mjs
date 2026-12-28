@@ -179,14 +179,15 @@ export function gpuOf(rec, rows, col) {
 /** A comparison of High's passes (compareRun.ts) in words: what each part costs a picture, with how far off that may be. */
 export function passLines(r) {
   const n = (x) => (x === null || x === undefined ? '–' : x.toFixed(1));
-  // Told apart from nothing: at least twice as large as it may be off.
-  const told = ([m, e]) => `${n(m)} ± ${n(e)}${m !== null && e !== null && Math.abs(m) < 2 * e ? ' (not told apart from nothing)' : ''}`;
+  // Told apart from nothing at 95 of 100: few turns need a larger multiple of the standard error (Student's t).
+  const T = [0, 0, 12.7, 4.3, 3.2, 2.8, 2.6];
+  const told = ([m, e], turns) => `${n(m)} ± ${n(e)}${m !== null && e !== null && Math.abs(m) < (T[turns] ?? 2.4) * e ? ' (not told apart from nothing)' : ''}`;
   return [
     `High's passes compared on ${r.match?.map}, ${r.match?.mode}, weapon set ${r.match?.weaponSet ?? '?'}; ${r.app}; ${r.machine?.gpu}; drawn at ${r.view?.renderSize?.join('×') ?? '?'}`,
     `  ${r.rounds} rounds of ${(r.turnMs / 1000).toFixed(1)} s turns${r.whole ? '' : ', stopped early'}${r.stoodStill ? '' : `; the player moved ${n(r.movedM)} m: the views differ`}${r.chipTimed ? '' : '; this browser can\'t time the chip'}`,
     `  an ordinary picture: ${n(r.ordinary.dt)} ms long, the game's own work ${n(r.ordinary.work)}, the graphics chip ${n(r.ordinary.gpu)}`,
     '  a picture without the part is shorter by (ms):',
-    ...r.parts.map((p) => `    ${p.name.padEnd(26)} chip ${told(p.gpu)}; own work ${told(p.work)}; length ${told(p.dt)}; ${p.turns} turns`),
+    ...r.parts.map((p) => `    ${p.name.padEnd(26)} chip ${told(p.gpu, p.turns)}; own work ${told(p.work, p.turns)}; length ${told(p.dt, p.turns)}; ${p.turns} turns`),
   ];
 }
 

@@ -25,9 +25,10 @@ export interface Part {
 }
 
 export const TURN_MS = 1250;
-/** With Reduce flashing on, turns twice as long and half the rounds: the same time, half the changes. */
-export const CALM_TURN_MS = 2500;
+/** With Reduce flashing on, longer turns and fewer rounds in the same time: a change every 1.7 s. */
+export const CALM_TURN_MS = 1700;
 export const ROUNDS = 6;
+export const CALM_ROUNDS = 4;
 /** The start of a turn isn't counted: pictures still on their way from the turn before, and the change's own work. */
 export const SETTLE_MS = 350;
 
@@ -198,7 +199,7 @@ export class PassCompare {
 
   constructor(parts: readonly Part[], calm = false) {
     this.turnMs = calm ? CALM_TURN_MS : TURN_MS;
-    this.rounds = calm ? ROUNDS / 2 : ROUNDS;
+    this.rounds = calm ? CALM_ROUNDS : ROUNDS;
     // Ordinary, a part, ordinary, the next …, each round in another order so that no part always follows the same one.
     for (let r = 0; r < this.rounds; r++) for (let i = 0; i < parts.length; i++) this.plan.push(null, parts[(i * (r % 2 ? parts.length - 1 : 1) + r) % parts.length]!);
     this.plan.push(null);

@@ -50,7 +50,7 @@ describe('a screen pass that comes and goes', () => {
   });
 
   it('is how the heat haze starts and ends', () => {
-    const { scene, camera, pre, on } = world();
+    const { scene, camera, pre, pass, on } = world();
     const haze = new HeatHaze(scene, 'high', () => null, () => false);
     const inner = haze as unknown as { attach(c: FreeCamera | null): void; pass(): PostProcess };
     inner.pass().isReady = () => true;
@@ -58,7 +58,17 @@ describe('a screen pass that comes and goes', () => {
     expect(on()).toEqual(['heatHaze']);
     inner.attach(null);
     expect(on()).toEqual([null]);
-    expect(pre.asked).toBe(2);
+    // Again and again: always the same place, last of all.
+    for (let i = 0; i < 5; i++) {
+      inner.attach(camera);
+      expect(on()).toEqual(['heatHaze']);
+      inner.attach(null);
+    }
+    camera.attachPostProcess(pass('later'));
+    pre._isDirty = false;
+    inner.attach(camera);
+    expect(on()).toEqual([null, 'later', 'heatHaze']);
+    inner.attach(null);
     expect(pre._isDirty).toBe(false);
   });
 });

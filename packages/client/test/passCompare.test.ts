@@ -107,9 +107,9 @@ describe('the comparison', () => {
     expect(of.a!.gpu[1]).toBeLessThan(0.5);
   });
 
-  it('changes at most once a second, half as often with Reduce flashing, and lasts as long', () => {
+  it('changes at most once a second, less often with Reduce flashing, and lasts as long', () => {
     const f = fake();
-    expect(new PassCompare(f.parts).lasts).toBeLessThan(new PassCompare(f.parts, true).lasts * 1.1);
+    expect(Math.abs(1 - new PassCompare(f.parts).lasts / new PassCompare(f.parts, true).lasts)).toBeLessThan(0.15);
     expect(TURN_MS).toBeGreaterThanOrEqual(1000);
     expect(new PassCompare(f.parts, true).turnMs).toBe(CALM_TURN_MS);
     expect(new PassCompare(highParts(high().scene, () => [])).lasts).toBeLessThan(95_000);
@@ -147,11 +147,11 @@ describe('the comparison', () => {
 
 describe('compare.mjs prints it', () => {
   it('says what is told apart from nothing and what is not', () => {
-    const lines: string[] = passLines({ match: { map: 'M', mode: 'x', weaponSet: 'chaos' }, app: 'a', machine: { gpu: 'g' }, view: { renderSize: [2, 1] }, rounds: 6, turnMs: 1250, whole: false, stoodStill: false, movedM: 4, chipTimed: true, ordinary: { dt: 35, work: 31, gpu: 32 }, parts: [{ name: 'bloom', turns: 6, gpu: [3, 0.5], work: [0.1, 0.4], dt: [null, null] }] });
+    const lines: string[] = passLines({ match: { map: 'M', mode: 'x', weaponSet: 'chaos' }, app: 'a', machine: { gpu: 'g' }, view: { renderSize: [2, 1] }, rounds: 6, turnMs: 1250, whole: false, stoodStill: false, movedM: 4, chipTimed: true, ordinary: { dt: 35, work: 31, gpu: 32 }, parts: [{ name: 'bloom', turns: 6, gpu: [3, 0.5], work: [0.8, 0.4], dt: [null, null] }] });
     const text = lines.join('\n');
     expect(text).toMatch(/stopped early/);
     expect(text).toMatch(/moved 4\.0 m/);
-    expect(text).toMatch(/bloom +chip 3\.0 ± 0\.5; own work 0\.1 ± 0\.4 \(not told apart from nothing\); length – ± –/);
+    expect(text).toMatch(/bloom +chip 3\.0 ± 0\.5; own work 0\.8 ± 0\.4 \(not told apart from nothing\); length – ± –/);
   });
 });
 vi.setConfig({ testTimeout: 30_000 });
