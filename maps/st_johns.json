@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ppsi4ouuefb2sh3c",
-      "revision": 195,
-      "contentHash": "sha256:df7701e8cb2bdac8634d28e3adf09803c435c81b423fccfa690f8b5ce44ed3c7",
+      "versionId": "v_tmepgohvidopnxog",
+      "revision": 196,
+      "contentHash": "sha256:236c41f8d354d10633cbf1e99d7e202e40886f65939d7c89af54a621ee04f806",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T20:03:13.821Z"
+      "releasedAt": "2026-12-28T20:28:22.307Z"
     },
     "category": "modern"
   },
@@ -34920,18 +34920,18 @@
     },
     {
       "id": "block_zo1s0otdkb",
-      "kind": "block",
       "position": [
         39.8,
         -0.1,
         24
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         3.6,
         0.32,
         4.5
       ],
+      "yaw": 0,
       "material": "core.pbr_limestone",
       "tint": null,
       "behaviour": "solid",
@@ -34942,18 +34942,18 @@
     },
     {
       "id": "block_z4fcyhg13h",
-      "kind": "block",
       "position": [
         42.2,
         -0.3,
         24
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         1.2,
         0.41,
         4.5
       ],
+      "yaw": 0,
       "material": "core.pbr_limestone",
       "tint": null,
       "behaviour": "solid",
@@ -34964,18 +34964,18 @@
     },
     {
       "id": "block_6fdjapoahq",
-      "kind": "block",
       "position": [
         43.4,
         -0.3,
         24
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         1.2,
         0.3,
         6.4
       ],
+      "yaw": 0,
       "material": "core.pbr_limestone",
       "tint": null,
       "behaviour": "solid",
@@ -34986,18 +34986,18 @@
     },
     {
       "id": "block_fb8xt79snt",
-      "kind": "block",
       "position": [
         34.6,
         -0.1,
         24
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         6.8,
         0.31,
         2.4
       ],
+      "yaw": 0,
       "material": "core.pbr_limestone",
       "tint": null,
       "behaviour": "solid",
@@ -38582,7 +38582,7 @@
         ],
         "options": {
           "roomDoors": "slim",
-          "furniture": "set",
+          "furniture": "set_door",
           "washstands": "paired"
         }
       }
@@ -38599,7 +38599,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "washstands": "paired"
         }
       }
@@ -38621,7 +38621,7 @@
         ],
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "washstands": "paired"
         }
       }
@@ -38638,7 +38638,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "washstands": "paired"
         }
       }
@@ -38655,7 +38655,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "south": "cadets_four"
         }
       }
@@ -38678,7 +38678,7 @@
         ],
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "south": "officers",
           "washstands": "paired"
         }
@@ -38708,7 +38708,7 @@
         ],
         "options": {
           "roomDoors": "slim",
-          "furniture": "set",
+          "furniture": "set_door",
           "washstands": "paired"
         }
       }
@@ -38725,7 +38725,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "south": "common",
           "washstands": "paired"
         }

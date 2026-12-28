@@ -160,7 +160,9 @@ export function validate(content, root = ROOT) {
         else if (part.generator.kind === 'set') problems.push(`${where}: ${p.prop} is a set itself`);
         else if (!part.variants.some((x) => x.index === p.variant)) problems.push(`${where}: ${p.prop} has no variant ${p.variant}`);
         else if (part.surface !== f.surface || part.detail !== f.detail) problems.push(`${where}: ${p.prop} is ${part.surface} with the detail ${part.detail}, the set ${f.surface} with ${f.detail} (one material a model)`);
-        else if (part.wear || part.passage) problems.push(`${where}: ${p.prop} is weathered or a doorway: it stays a prop of its own`);
+        else if (part.wear) problems.push(`${where}: ${p.prop} is weathered: it stays a prop of its own`);
+        // (A doorway's link for the bots runs along its prop's own z: the set has to say the same one, or the way through is lost.)
+        else if (part.passage && !(f.passage && !p.turn && p.at[0] === 0 && p.at[1] === 0 && Math.abs(p.at[2] + part.passage.frame - f.passage.frame) < 0.005)) problems.push(`${where}: ${p.prop} is a doorway: it stays a prop of its own, or the set says its "passage" where it stands (frame ${(p.at[2] + part.passage.frame).toFixed(2)}, unturned, at x 0)`);
       }
     }
     // Its pieces come with it (`set.parts`), as their own generators make them, so a set is made like any other family
