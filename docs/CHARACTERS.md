@@ -683,8 +683,9 @@ mannequins have none and hang as before.
   (`climbReach`). The game holds a body up to 75 cm off the wall, further than most arms go, so the drawn body is up to
   12 cm nearer, the hips up to 17, and short arms bend the back a little as well. **The body the host tests shots on doesn't
   move.**
-- **The gun** lies on the back. Firing, throwing or aiming down a sight brings it up in a tenth of a second, held as on the
-  floor, and it goes back 0.9 s after the last use. Stepping off at the top brings it up too.
+- **The gun** lies on the back. Reloading, throwing or aiming down a sight brings it up in a tenth of a second, held as on the
+  floor; a shot brings it up in the frame it is fired, so its flash and its round leave it there. It goes back 0.9 s after the
+  last use. Stepping off at the top brings it up too.
 - **Who climbs** isn't in the snapshot: the view works it out by the game's own rule (`onLadder`, with shared `ladderAt`): in the air
   by a ladder one is on it; swimming, or from under its foot, only going up it with the face to it.
 - **Far off** (animation LOD's coarse detail) the clips play without the solver.

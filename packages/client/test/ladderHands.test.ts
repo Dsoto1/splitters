@@ -148,9 +148,18 @@ describe.each(['core.dapper', 'core.visitor', 'core.knight'])('%s on a ladder wi
       }
       return most;
     };
-    c.anim.trigger('shoot');
+    // A reload brings it up smoothly; a shot in the frame it is fired, which its flash and its round leave from.
+    c.anim.trigger('reload');
     expect(hold(20)).toBeLessThan(0.3 * c.scale);
     expect(c.anim.climb).toMatchObject({ hands: 0, gun: 1 });
+    now += 5000;
+    for (let i = 0; i < 90; i++) c.step(2, 0);
+    expect(c.anim.climb).toMatchObject({ hands: 1, gun: 0 });
+    c.anim.trigger('shoot');
+    c.step(2, 0);
+    expect(c.anim.climb).toMatchObject({ hands: 0, gun: 1 });
+    expect(c.at(c.gun).z).toBeGreaterThan(c.at(c.joint('spine_03')).z);
+    hold(20);
     // Up in the hands, and it and the head where they are on the floor, but for the body drawn nearer to the rungs.
     expect(Vector3.Distance(c.at(c.gun), floor.gun)).toBeLessThan(0.25 * c.scale);
     expect(Math.abs(c.at(c.gun).y - floor.gun.y)).toBeLessThan(0.1 * c.scale);
@@ -158,6 +167,21 @@ describe.each(['core.dapper', 'core.visitor', 'core.knight'])('%s on a ladder wi
     now += 5000;
     expect(hold(20)).toBeLessThan(0.3 * c.scale);
     expect(c.anim.climb).toMatchObject({ hands: 1, gun: 0 });
+    c.dispose();
+  }, 60_000);
+
+  it('rolled onto a ladder it is where it was once it is off again', async () => {
+    const c = await armed();
+    now += 5000;
+    for (let i = 0; i < 30; i++) c.step(0, 0, { airborne: false }, false);
+    const root = c.ch.root.position.clone();
+    for (let i = 0; i < 12; i++) c.step(0, 0, { airborne: false, dodge: 2, dodgePhase: i / 24, speed: 5 } as Partial<MotionState>, false);
+    expect(Vector3.Distance(c.ch.root.position, root)).toBeGreaterThan(0.01);
+    for (let i = 0; i < 40; i++) c.step(1 + i * 0.05, CLIMB_SPEED);
+    // Drawn nearer to the rungs meanwhile, or not at all: nothing of the roll left.
+    expect(Math.abs(c.ch.root.position.y - root.y)).toBeLessThan(1e-6);
+    for (let i = 0; i < 60; i++) c.step(0, 0, { airborne: false }, false);
+    expect(Vector3.Distance(c.ch.root.position, root)).toBeLessThan(1e-6);
     c.dispose();
   }, 60_000);
 

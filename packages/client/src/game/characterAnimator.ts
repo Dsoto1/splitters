@@ -1216,6 +1216,7 @@ export class CharacterAnimator {
   /** How far the gun is up in the hands on a ladder (0: on the back, both hands on the rungs), and when it was last used (ms). */
   private climbGun = 0;
   private gunAt = -1e9;
+  private fired = false;
   /**
    * Whether the gun is on its way up (the arms are the aim's then, the ladder clip has the rest), and the arms as they were drawn when that
    * changed: they go over from there (climbUpright). Both clips on the arms at once, half and half, threw a hand behind the back.
@@ -1277,6 +1278,8 @@ export class CharacterAnimator {
    */
   private driveClimb(dt: number, s: MotionState): boolean {
     const l = s.climb && !this.ch.locomotion && !this.fp && !this.external && !s.seated && !s.celebrate && !s.sliding && !s.dodge && !s.stance ? s.climb : null;
+    const fired = this.fired;
+    this.fired = false;
     if (!l && !this.climbState.clip && this.climbW <= 0) return false;
     if (l) {
       if (this.ch.climbClips && !this.ch.clips.has('clip_climb_loop')) this.ch.climbClips();
@@ -1296,8 +1299,8 @@ export class CharacterAnimator {
         return joint?.rotationQuaternion ? [[joint, joint.rotationQuaternion.clone()] as const] : [];
       });
     }
-    // (Come onto the ladder shooting, the gun is up at once.)
-    this.climbGun = this.climbW <= 0 && gun ? 1 : toward(this.climbGun, gun ? 1 : 0);
+    // (Come onto the ladder with it in use, or fired on it, the gun is up at once: the flash and the round leave it where it is drawn.)
+    this.climbGun = gun && (this.climbW <= 0 || fired) ? 1 : toward(this.climbGun, gun ? 1 : 0);
     this.climbHold = toward(this.climbHold, l ? 1 : 0);
     this.climbW = toward(this.climbW, next.clip ? 1 : 0);
     // The body to the ladder while the hands are on it; to its aim with the gun up, the hips to the ladder as far as they turn.
@@ -1328,16 +1331,16 @@ export class CharacterAnimator {
     return !!next.clip;
   }
 
-  /** The body drawn `by` metres nearer to the ladder than it is (climbReach). */
+  /** The body drawn `by` metres nearer to the ladder than it is (climbReach), in the frame of what holds it, which faces `facing`. */
   private climbDraw(l: ClimbPlace, facing: number, by: number): void {
-    const root = this.ch.root;
-    this.climbHome ??= root.position.clone();
-    const k = (root.parent as TransformNode | null)?.absoluteScaling.x || 1;
-    // In the frame of what holds the body, which faces `facing`.
+    const k = (this.ch.root.parent as TransformNode | null)?.absoluteScaling.x || 1;
     const turn = l.yaw + Math.PI - facing;
-    root.position.set(this.climbHome.x + (Math.sin(turn) * by) / k, this.climbHome.y, this.climbHome.z + (Math.cos(turn) * by) / k);
+    this.climbX = (Math.sin(turn) * by) / k;
+    this.climbZ = (Math.cos(turn) * by) / k;
   }
-  private climbHome: Vector3 | null = null;
+  /** That way, which applyProne puts on the root with everything else that moves it. */
+  private climbX = 0;
+  private climbZ = 0;
 
   /** Off the ladder for good, or down: nothing of the climb left. */
   private endClimb(): void {
@@ -1348,8 +1351,7 @@ export class CharacterAnimator {
     this.climbW = this.climbHold = this.climbGun = 0;
     this.climbUp = false;
     this.ch.root.rotation.y = this.climbTurn = this.climbAway = 0;
-    if (this.climbHome) this.ch.root.position.copyFrom(this.climbHome);
-    this.climbHome = null;
+    this.climbX = this.climbZ = 0;
   }
 
   /**
@@ -1946,6 +1948,7 @@ export class CharacterAnimator {
   /** Play an upper-body action once, over whatever the legs are doing. */
   trigger(action: OneShot): void {
     if (action !== 'hit' && action !== 'hit_head') this.gunAt = performance.now();
+    if (action === 'shoot') this.fired = true;
     if (this.dead || this.dormant) return;
     if (action === 'kick') {
       // A procedural kick on the legs (no clip); the hands come off the gun for it.
@@ -2371,15 +2374,19 @@ export class CharacterAnimator {
   /** Where the body sits before any prone offset (first-person arms are placed under the camera). */
   private rootBase: Vector3 | null = null;
   private applied = 0;
+  private appliedClimbX = 0;
+  private appliedClimbZ = 0;
 
   private applyProne(): void {
-    if (this.prone === this.applied && this.sit === this.appliedSit && this.slideTip === this.appliedSlide && this.tumble === this.appliedTumble && this.stepTip === this.appliedStep && this.hoverY === this.appliedHover) return;
+    if (this.prone === this.applied && this.sit === this.appliedSit && this.slideTip === this.appliedSlide && this.tumble === this.appliedTumble && this.stepTip === this.appliedStep && this.hoverY === this.appliedHover && this.climbX === this.appliedClimbX && this.climbZ === this.appliedClimbZ) return;
     this.applied = this.prone;
     this.appliedHover = this.hoverY;
     this.appliedSit = this.sit;
     this.appliedSlide = this.slideTip;
     this.appliedTumble = this.tumble;
     this.appliedStep = this.stepTip;
+    this.appliedClimbX = this.climbX;
+    this.appliedClimbZ = this.climbZ;
     const root = this.ch.root;
     this.rootBase ??= root.position.clone();
     root.rotation.x = this.prone + this.slideTip;
@@ -2389,7 +2396,7 @@ export class CharacterAnimator {
     const drop = ((this.hipHeight ?? HIP_HEIGHT) - SIT_CLEAR) * this.sit;
     // Sliding, the hips drop toward the ground as the body tips back over the feet.
     const slid = this.slideTip / SLIDE_TIP;
-    root.position.set(this.rootBase.x, this.rootBase.y + 0.12 * (this.prone / PRONE_TILT) - drop - 0.12 * slid + this.hoverY, this.rootBase.z - HIP_HEIGHT * Math.sin(this.prone + this.slideTip));
+    root.position.set(this.rootBase.x + this.climbX, this.rootBase.y + 0.12 * (this.prone / PRONE_TILT) - drop - 0.12 * slid + this.hoverY, this.rootBase.z + this.climbZ - HIP_HEIGHT * Math.sin(this.prone + this.slideTip));
     // A roll turns the body about its middle toward the way it goes (a step leans it into the step and lifts it a
     // little); the axis lies across that way: rolling ahead (+Z) turns about +X, which tips the top forward.
     const turn = this.tumble + this.stepTip * STEP_LEAN;
