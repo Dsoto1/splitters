@@ -80,12 +80,17 @@ export function pathLifts(paths: readonly MapPath[] | null | undefined, terrain:
   };
 }
 
-/** Whether a place lies within an outline. */
-const within = (ring: readonly { x: number; z: number }[], at: Vec3): boolean =>
-  ring.reduce((odd, b, i) => {
-    const a = ring.at(i - 1)!;
-    return a.z > at.z !== b.z > at.z && at.x < a.x + ((b.x - a.x) * (at.z - a.z)) / (b.z - a.z) ? !odd : odd;
-  }, false);
+/** Whether a place lies within an outline. (Asked for every mark on the ground, every mouth of every walk: a plain loop, which throws nothing away.) */
+function within(ring: readonly { x: number; z: number }[], at: Vec3): boolean {
+  let odd = false;
+  let a = ring[ring.length - 1]!;
+  for (let i = 0; i < ring.length; i++) {
+    const b = ring[i]!;
+    if (a.z > at.z !== b.z > at.z && at.x < a.x + ((b.x - a.x) * (at.z - a.z)) / (b.z - a.z)) odd = !odd;
+    a = b;
+  }
+  return odd;
+}
 
 /** Whether a place beside part `i` of a path's line (between its points i and i + 1) lies in that tunnel, between its mouths: no road is drawn there. */
 function inTunnel(t: PathTunnel, i: number, at: Vec3): boolean {

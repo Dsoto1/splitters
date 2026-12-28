@@ -1069,6 +1069,7 @@ export class GameSession {
       inverters: this.view.invertersLying(),
       gpuTimer: !!this.opts.engine.getCaps().timerQuery,
       ubo: this.opts.engine.supportsUniformBuffers,
+      overlay: this.showStats,
       pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
       roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
       teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,

@@ -112,4 +112,27 @@ describe('hands placed under a settled chest', () => {
     short.out.forEach((p, i) => p.forEach((v, k) => (worst = Math.max(worst, Math.abs(v - whole.out[i]![k]!)))));
     expect(worst).toBe(0);
   }, 120000);
+
+  it('a joint keeps its turn in one object of its own, never a clip\'s', async () => {
+    const ch = await lib.create({ look: 'core.dale' }, 'own');
+    const anim = new CharacterAnimator(scene, ch);
+    const gun = new TransformNode('gun', scene);
+    gun.rotationQuaternion = Quaternion.Identity();
+    anim.hold(gun, CORE_WEAPONS['core.rifle']!.view.hold);
+    const pose = () => {
+      anim.update(1 / 60, { speed: 3, moveAngle: 0, airborne: false, alive: true, pitch: 0.2, celebrate: false });
+      scene.render();
+      return ['upperarm_r', 'lowerarm_r', 'hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l'].map((n) => ch.joints.get(n)!.rotationQuaternion!);
+    };
+    for (let i = 0; i < 20; i++) pose();
+    const [one, two] = [pose(), pose()];
+    one.forEach((q, i) => expect(two[i]).toBe(q));
+    expect(gun.rotationQuaternion).toBe(((q) => (pose(), q))(gun.rotationQuaternion));
+    const clips = new Set(scene.animatables.flatMap((a) => a.getAnimations().map((r) => r.currentValue as unknown)));
+    expect(clips.size).toBeGreaterThan(50);
+    for (const q of pose()) expect(clips.has(q)).toBe(false);
+    anim.dispose();
+    ch.dispose();
+    gun.dispose();
+  }, 60000);
 });
