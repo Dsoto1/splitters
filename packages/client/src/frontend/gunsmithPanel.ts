@@ -1,6 +1,8 @@
 import type { WeaponDefinition } from '@tiletrigger/shared';
 import { ATTACHMENTS_PER_GUN, attachmentRoom, type AttachmentSlot } from '@tiletrigger/shared/attachments';
 import { myOptics, setMyOptic } from '../opticPrefs.ts';
+import { sign } from './design/signs.ts';
+import { lockedLine, picksInUse, pickLocks } from './gunItemLock.ts';
 import { gunsmithPick, gunsmithSlots, type GunsmithSlot } from './gunsmithData.ts';
 import './gunsmithPanel.css';
 
@@ -43,7 +45,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
  * between redraws); `redraw(focus)` is called after a pick or a slot change, with what to focus once redrawn.
  */
 export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['id'] | null }, redraw: (focus: { slot?: string; choice?: string }) => void, store: PickStore = MINE): GunsmithPicks {
-  const picks = store.picks();
+  const kept = store.picks();
+  const picks = picksInUse(kept);
+  const lockOf = pickLocks();
   const slots = gunsmithSlots(d);
   if (!state.slot || !slots.some((x) => x.id === state.slot && !x.later)) state.slot = slots.find((x) => !x.later)?.id ?? null;
   const cards = el('div', { class: 'gunsmith-slots', role: 'tablist' });
@@ -63,9 +67,33 @@ export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['
   const slot = slots.find((x) => x.id === state.slot);
   const list = el('div', { class: 'gunsmith-choices', role: 'listbox' });
   const note = el('small', { class: 'hint gunsmith-hint', textContent: store.whose ? `Kept for ${store.whose}'s loadout: everyone sees them on their ${d.displayName}.` : `Kept for your loadout: everyone sees them on your ${d.displayName}. At most ${ATTACHMENTS_PER_GUN} attachments on a gun.` });
+  // (What a press that fits nothing says is read out.)
+  note.setAttribute('role', 'status');
+  const refuse = (why: string) => {
+    note.textContent = why;
+    note.classList.add('warn');
+  };
   if (slot) {
     const pick = gunsmithPick(d, slot, picks);
     for (const c of slot.choices) {
+      const lock = lockOf(c.id);
+      if (lock) {
+        // Not earned yet: it stands in its place, in reach of the focus, and says what it asks. One picked before waits there (gunItemLock.ts).
+        const waits = !!slot.key && kept[slot.key] === c.id;
+        const b = el('button', { type: 'button', class: 'gunsmith-choice locked', title: `${c.name} ${lock.opens}` }, el('b', {}, sign('lock'), c.name), el('span', { textContent: c.effect }), el('span', { class: 'gunsmith-need', textContent: lockedLine(lock, waits) }));
+        if (lock.far !== undefined) {
+          const bar = el('i', { class: 'gunsmith-far' }, el('i'));
+          (bar.firstChild as HTMLElement).style.width = `${Math.floor(lock.far * 100)}%`;
+          b.append(bar);
+        }
+        b.dataset.choice = c.id;
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', 'false');
+        b.setAttribute('aria-disabled', 'true');
+        b.addEventListener('click', () => refuse(`${c.name} ${lock.opens}.${waits ? ' It is kept for you until then.' : ''}`));
+        list.append(b);
+        continue;
+      }
       const b = el('button', { type: 'button', class: `gunsmith-choice${c.id === pick ? ' on' : ''}`, title: `${c.name}: ${c.effect}` }, el('b', { textContent: c.name }), el('span', { textContent: c.effect }));
       b.dataset.choice = c.id;
       b.setAttribute('role', 'option');
@@ -75,11 +103,7 @@ export function gunsmithPicks(d: WeaponDefinition, state: { slot: GunsmithSlot['
         else {
           const at = slot.id as AttachmentSlot;
           // At most a few on a gun (content/attachments.json perGun): another is refused until one comes off.
-          if (!attachmentRoom(d.id, at, c.id, store.picks())) {
-            note.textContent = `At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`;
-            note.classList.add('warn');
-            return;
-          }
+          if (!attachmentRoom(d.id, at, c.id, picks)) return refuse(`At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`);
           store.set(slot.key!, c.id || null);
         }
         redraw({ choice: c.id });

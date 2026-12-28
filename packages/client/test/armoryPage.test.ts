@@ -71,6 +71,20 @@ vi.mock('../src/frontend/weaponModels.ts', () => ({
   },
 }));
 
+/**
+ * Two of today's sights and attachments locked, as gun items to be earned will be (shared net/gunItems.ts; they themselves are in no gun's list yet): what
+ * each asks, by its id; none unless a test says so.
+ */
+const locked = new Map<string, { need: string; count?: number; goal?: number }>();
+vi.mock('@tiletrigger/shared', async (orig) => {
+  const real = (await orig()) as typeof import('@tiletrigger/shared');
+  return {
+    ...real,
+    gunItemState: (...a: Parameters<typeof real.gunItemState>) => (locked.has(a[0]) ? { open: false, ...locked.get(a[0])! } : real.gunItemState(...a)),
+    openPicks: (picks: Record<string, string>, p: Parameters<typeof real.openPicks>[1]) => real.openPicks(Object.fromEntries(Object.entries(picks).filter(([, id]) => !locked.has(id))), p),
+  };
+});
+
 /** What the scene does before each picture it draws. */
 const frames = new Set<() => void>();
 const drawn = (pictures: number) => {
@@ -181,6 +195,7 @@ const choice = (id: string) => press(all('.gunsmith-choice').find((s) => s.datas
 beforeEach(() => {
   for (const f of [...Object.values(asked), ...Object.values(audio), scene.setShot, scene.cover, soon]) f.mockClear();
   kept.clear();
+  locked.clear();
   replaceMyOptics({}, true);
   open();
 });
@@ -574,6 +589,95 @@ describe('its sight and attachments', () => {
     press(one('#armory-more'));
     expect(all('#armory-optic')).toEqual([]);
     expect(says('.armory-sights')).toBe('SightNone');
+  });
+});
+
+describe('a sight or an attachment not earned yet', () => {
+  const HOLO = { need: '10 wins', count: 3, goal: 10 };
+  const row = (id: string) => all('.gunsmith-choice').find((c) => c.dataset.choice === id)!;
+  const option = (field: string, value: string) => (one(field).children as El[]).find((o) => (o as unknown as { value: string }).value === value) as unknown as { textContent: string; disabled: boolean; selected: boolean };
+  const enter = async (list: Record<string, string> = {}) => {
+    replaceMyOptics(list, true);
+    open({ shown: RIFLE });
+    await models[0]!.comes();
+    key('g');
+  };
+  beforeEach(() => {
+    locked.set('holo', HOLO);
+    locked.set('suppressor', { need: 'Level 8' });
+  });
+
+  it('stands in the Gunsmith with a padlock, what it asks and how far you are; pressed, it fits nothing and says so', async () => {
+    await enter();
+    const holo = row('holo');
+    expect(holo.querySelectorAll('svg')).toHaveLength(1);
+    expect(holo.querySelector('.gunsmith-need')!.textContent).toBe('Locked: 10 wins (3 of 10)');
+    expect((holo.querySelector('.gunsmith-far')!.children as El[])[0]!.style).toMatchObject({ width: '30%' });
+    expect([holo.getAttribute('aria-disabled'), holo.getAttribute('aria-selected')]).toEqual(['true', 'false']);
+    press(holo);
+    expect(picks()).toEqual({});
+    expect(models[0]!.dressed).toBe(0);
+    expect(says('#gunsmith-hint')).toBe('Holographic sight opens with 10 wins, 3 of 10 so far.');
+    expect(one('#gunsmith-hint').getAttribute('role')).toBe('status');
+    // One that only asks for a level has no bar; the others are as they were.
+    slot('muzzle');
+    expect(row('suppressor').querySelector('.gunsmith-need')!.textContent).toBe('Locked: Level 8');
+    expect(row('suppressor').querySelector('.gunsmith-far')).toBeNull();
+    expect(row('compensator').querySelector('svg')).toBeNull();
+    choice('compensator');
+    expect(picks()).toEqual({ [MUZZLE]: 'compensator' });
+  });
+
+  it('is in reach of the arrows and of a controller, and Enter there changes nothing', async () => {
+    await enter();
+    const ids = all('.gunsmith-choice').map((c) => c.dataset.choice);
+    for (let i = 0; i <= ids.indexOf('holo'); i++) ui!.pad(PAD.down);
+    expect(page.activeElement?.dataset.choice).toBe('holo');
+    press(row('holo'), 'key');
+    expect(page.activeElement?.dataset.choice).toBe('holo');
+    expect(picks()).toEqual({});
+  });
+
+  it("stands in the sheet's lists with the same words, and can not be picked there", async () => {
+    await enter();
+    key('Escape');
+    press(one('#armory-more'));
+    const told = (field: string, value: string) => [option(field, value).textContent, option(field, value).disabled];
+    expect(told('#armory-optic', 'holo')).toEqual(['Holographic sight · Locked: 10 wins (3 of 10)', true]);
+    expect(told('#armory-attach-muzzle', 'suppressor')).toEqual(['Suppressor · Locked: Level 8', true]);
+    expect(told('#armory-optic', 'reddot')).toEqual(['Red dot', false]);
+  });
+
+  it('picked before, it waits: the gun, its stats and its words are without it, your list keeps it, and it is on once earned', async () => {
+    const list = { [RIFLE]: 'holo', [MUZZLE]: 'suppressor' };
+    await enter(list);
+    expect(all('.gunsmith-choice.on').map((c) => c.dataset.choice)).toEqual(['irons']);
+    expect(row('holo').querySelector('.gunsmith-need')!.textContent).toBe('Locked: 10 wins (3 of 10) · kept for you');
+    expect(says('.a-plate')).toBe('0 of 3 attachments');
+    expect(says('#armory-info .c-bio')).toBe('Iron sights');
+    expect(one('#armory-stats').querySelectorAll('.stat-row').filter((r) => r.dataset.change !== '0')).toEqual([]);
+    press(row('holo'));
+    expect(says('#gunsmith-hint')).toBe('Holographic sight opens with 10 wins, 3 of 10 so far. It is kept for you until then.');
+    key('Escape');
+    press(one('#armory-more'));
+    expect([one('#armory-optic').value, one('#armory-attach-muzzle').value]).toEqual(['irons', '']);
+    expect(option('#armory-attach-muzzle', 'suppressor').textContent).toBe('Suppressor · Locked: Level 8 · kept for you');
+    expect(says('#armory-attach-hint')).toMatch(/^One for each place/);
+    expect(picks()).toEqual(list);
+    // Earned meanwhile.
+    locked.clear();
+    await enter(list);
+    expect(all('.gunsmith-choice.on').map((c) => c.dataset.choice)).toEqual(['holo']);
+    expect(says('.a-plate')).toBe('1 of 3 attachments');
+  });
+
+  it('takes no place of the three', async () => {
+    const [a, b, c] = attachmentChoices(RIFLE).filter((x) => x.slot !== 'muzzle').slice(0, 3);
+    await enter({ [MUZZLE]: 'suppressor', [attachmentKey(RIFLE, a!.slot)]: a!.kinds[0]!.id, [attachmentKey(RIFLE, b!.slot)]: b!.kinds[0]!.id });
+    slot(c!.slot);
+    choice(c!.kinds[0]!.id);
+    expect(picks()[attachmentKey(RIFLE, c!.slot)]).toBe(c!.kinds[0]!.id);
+    expect(says('.a-plate')).toBe('3 of 3 attachments');
   });
 });
 

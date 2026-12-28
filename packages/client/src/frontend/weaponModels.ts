@@ -7,9 +7,10 @@ import { attachmentsOn } from '@tiletrigger/shared/attachments';
 import { GLB, versioned } from '../assetUrl.ts';
 import type { FileFetcher } from '../content/fileFetcher.ts';
 import { MODEL_BASE, ModelLibrary } from '../content/models.ts';
-import { opticOf, picksFor } from '../game/optics.ts';
-import { myOpticFor } from '../opticPrefs.ts';
+import { opticOf } from '../game/optics.ts';
+import { myOptics } from '../opticPrefs.ts';
 import { armoryModel } from './armoryData.ts';
+import { picksInUse } from './gunItemLock.ts';
 import { facingOf } from './modelThumbs.ts';
 
 /** The longest side of a weapon on show (m): every weapon large, a pistol as big as a rifle. */
@@ -42,8 +43,9 @@ const urlOf = (path: string) => versioned(`${MODEL_BASE}${path}`);
 const waysTo = (d: WeaponDefinition): string[] => [...new Set([armoryModel(d), d.view.model])];
 /** The models of what your loadout has fitted on it: a scope of our own (content/optics.json `scopeModel`), attachments. */
 const partsOf = (d: WeaponDefinition): string[] => {
-  const scope = opticOf(d, myOpticFor(d.id))?.kind.scopeModel;
-  return [scope?.held?.high ?? scope?.model, ...Object.values(attachmentsOn(d.id, picksFor())).flatMap((k) => [k?.model, k?.deployed])].filter((p): p is string => !!p);
+  const picks = picksInUse(myOptics());
+  const scope = opticOf(d, picks[d.id])?.kind.scopeModel;
+  return [scope?.held?.high ?? scope?.model, ...Object.values(attachmentsOn(d.id, picks)).flatMap((k) => [k?.model, k?.deployed])].filter((p): p is string => !!p);
 };
 
 /**
@@ -100,7 +102,7 @@ export class WeaponModels {
     let gone = false;
     let on: { dispose(): void }[] = [];
     const dress = async (): Promise<boolean> => {
-      const [{ attachOptic }, { attachAttachments, attachmentsFor }] = await Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts')]);
+      const [{ attachOptic }, { attachAttachments }] = await Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts')]);
       if (gone) return true;
       for (const part of on.splice(0)) part.dispose();
       // A part's model comes in as the weapon did, a scope's its sharper copy.
@@ -115,7 +117,8 @@ export class WeaponModels {
         return came;
       };
       // (No light cone and no laser line: it is the weapon and its parts that are on show.)
-      on = [attachOptic(scene, model, d, false, opticOf(d, myOpticFor(d.id)), part, 'high'), attachAttachments(model, d, false, attachmentsFor(d), part, false)].filter((x) => !!x);
+      const picks = picksInUse(myOptics());
+      on = [attachOptic(scene, model, d, false, opticOf(d, picks[d.id]), part, 'high'), attachAttachments(model, d, false, attachmentsOn(d.id, picks), part, false)].filter((x) => !!x);
       const came = await Promise.all(coming);
       for (const m of model.getChildMeshes()) m.isPickable = false;
       return came.every(Boolean);

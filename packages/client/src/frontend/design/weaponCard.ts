@@ -1,9 +1,10 @@
 import type { WeaponDefinition } from '@tiletrigger/shared';
 import { ATTACHMENTS_PER_GUN, ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom, attachmentsOn, type AttachmentSlot } from '@tiletrigger/shared/attachments';
 import { opticChoices, opticOf } from '../../game/optics.ts';
-import { myOpticFor, myOptics, setMyOptic } from '../../opticPrefs.ts';
+import { myOptics, setMyOptic } from '../../opticPrefs.ts';
 import { armoryRole, armoryStats, armoryTags, armoryText } from '../armoryData.ts';
 import { attachmentEffect, hasGunsmith, type GunsmithStat } from '../gunsmithData.ts';
+import { lockedLine, picksInUse, pickLocks } from '../gunItemLock.ts';
 import { el } from '../setupControls.ts';
 import { aboutSheet } from './aboutSheet.ts';
 import type { Lock } from './characterCard.ts';
@@ -114,8 +115,9 @@ export function weaponCard(o: WeaponCardOptions): WeaponCard {
       ]);
     },
     build(d, stats) {
-      const on = Object.values(attachmentsOn(d.id, myOptics())).map((k) => k!.name);
-      const sight = opticOf(d, myOpticFor(d.id))?.kind.name;
+      const picks = picksInUse(myOptics());
+      const on = Object.values(attachmentsOn(d.id, picks)).map((k) => k!.name);
+      const sight = opticOf(d, picks[d.id])?.kind.name;
       // (Its sheet has the same picks: here they stand beside it.)
       more.hidden = true;
       built.hidden = false;
@@ -157,15 +159,22 @@ export function statRows(stats: readonly (GunsmithStat | ReturnType<typeof armor
 
 /** Its sight and its attachments, each kept for your loadout as it is picked. */
 function fittings(d: WeaponDefinition, o: WeaponCardOptions): HTMLElement[] {
-  const field = (id: string, label: string, choices: readonly { id: string; name: string }[], now: string, pick: (value: string, field: HTMLSelectElement) => void) => {
-    const f = el('select', { id, class: 'd-field', title: `${label} on the ${d.displayName}: kept for your loadout` }, ...choices.map((c) => el('option', { value: c.id, textContent: c.name, selected: c.id === now })));
+  const lockOf = pickLocks();
+  const inUse = () => picksInUse(myOptics());
+  /** `key`: where its pick is kept (one not earned yet can stand there, waiting). */
+  const field = (id: string, label: string, key: string, choices: readonly { id: string; name: string }[], now: string, pick: (value: string, field: HTMLSelectElement) => void) => {
+    const option = (c: { id: string; name: string }) => {
+      const lock = lockOf(c.id);
+      return el('option', { value: c.id, textContent: lock ? `${c.name} · ${lockedLine(lock, myOptics()[key] === c.id)}` : c.name, selected: c.id === now, disabled: !!lock });
+    };
+    const f = el('select', { id, class: 'd-field', title: `${label} on the ${d.displayName}: kept for your loadout` }, ...choices.map(option));
     f.addEventListener('change', () => pick(f.value, f));
     return el('label', { class: 'a-fit' }, el('span', { textContent: label }), f);
   };
   const sights = opticChoices(d);
-  const carried = opticOf(d, myOpticFor(d.id));
+  const carried = opticOf(d, inUse()[d.id]);
   const sight = sights.length
-    ? field('armory-optic', 'Sight', sights.map((c, i) => ({ id: c.id, name: i ? c.name : `${c.name} (its own)` })), carried?.id ?? sights[0]!.id, (v) => {
+    ? field('armory-optic', 'Sight', d.id, sights.map((c, i) => ({ id: c.id, name: i ? c.name : `${c.name} (its own)` })), carried?.id ?? sights[0]!.id, (v) => {
         setMyOptic(d.id, v, sights[0]!.id);
         o.dressed(d.id);
       })
@@ -178,10 +187,10 @@ function fittings(d: WeaponDefinition, o: WeaponCardOptions): HTMLElement[] {
   const rows = slots.map(({ slot, kinds }) => {
     const key = attachmentKey(d.id, slot);
     const none = `No ${ATTACHMENT_SLOT_NAMES[slot].toLowerCase()} attachment`;
-    return field(`armory-attach-${slot}`, ATTACHMENT_SLOT_NAMES[slot], [{ id: '', name: none }, ...kinds], myOpticFor(key) ?? '', (v, f) => {
+    return field(`armory-attach-${slot}`, ATTACHMENT_SLOT_NAMES[slot], key, [{ id: '', name: none }, ...kinds], inUse()[key] ?? '', (v, f) => {
       // (At most a few on a gun, content/attachments.json: another waits until one comes off.)
-      if (!attachmentRoom(d.id, slot as AttachmentSlot, v, myOptics())) {
-        f.value = myOpticFor(key) ?? '';
+      if (!attachmentRoom(d.id, slot as AttachmentSlot, v, inUse())) {
+        f.value = inUse()[key] ?? '';
         hint.textContent = `At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`;
         return;
       }
@@ -195,7 +204,7 @@ function fittings(d: WeaponDefinition, o: WeaponCardOptions): HTMLElement[] {
 
 /** What its attachments change, in a line, or that there is a choice. */
 export function attachmentHint(weapon: string): string {
-  const on = Object.values(attachmentsOn(weapon, myOptics()));
+  const on = Object.values(attachmentsOn(weapon, picksInUse(myOptics())));
   if (!on.length) return 'One for each place, kept for your loadout, seen by everyone on your gun.';
   return on.map((k) => `${k!.name}: ${attachmentEffect(k!.mods)}`).join(' · ');
 }

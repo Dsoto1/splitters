@@ -1,56 +1,15 @@
 import { glyphs } from '../../inputMode.ts';
 import { el, inert, stepper as todaysStepper, type ChoiceOption, type SetupKit, type StepperOptions } from '../setupControls.ts';
+import { sign, type Sign } from './signs.ts';
 import './menuDesign.css';
+
+export { sign, type Sign };
 
 /**
  * The shared parts of the menus' design (docs/design/MENU_REDESIGN.md): header, footer, headings, tabs, rows and their
  * controls, the box, the main button, a map's card. Here is what a part is made of and how it reads aloud; how it looks is
  * menuDesign.css; what it does comes from the screen it stands on.
  */
-
-/** The small line signs (our own drawings), each in its own box. */
-const SIGNS = {
-  back: ['0 0 17 16', 'M16 8H1.5M8 1.5 1.5 8 8 14.5'],
-  on: ['0 0 17 16', 'M1 8h14.5M9 1.5 15.5 8 9 14.5'],
-  go: ['0 0 22 19', 'M2 1.5 10 9.5 2 17.5M12 1.5 20 9.5 12 17.5'],
-  pin: ['0 0 13 16', 'M6.5 15C3 11 1.2 8.6 1.2 6.2a5.3 5.3 0 0 1 10.6 0C11.8 8.6 10 11 6.5 15zM8.3 6.2a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z'],
-  grid: ['0 0 15 15', 'M1 1h5v5H1zM9 1h5v5H9zM1 9h5v5H1zM9 9h5v5H9z'],
-  copy: ['0 0 23.4 23.4', 'M1.9 14.7H1V1h13.7v1.9M7.5 7.5h14.9v14.9H7.5z'],
-  lock: ['0 0 16 16', 'M3 7h10v8H3zM5 7V4.5a3 3 0 0 1 6 0V7M8 10v2'],
-  star: ['0 0 16 16', 'M8 1.6l2 4.2 4.6.6-3.4 3.2.9 4.5L8 11.9l-4.1 2.2.9-4.5L1.4 6.4 6 5.8z'],
-  search: ['0 0 16 16', 'M10.8 10.8 15 15M12.3 6.9a5.4 5.4 0 1 1-10.8 0 5.4 5.4 0 0 1 10.8 0z'],
-  filter: ['0 0 16 16', 'M1 2h14L9.8 8.4v6L6.2 12.6V8.4z'],
-  info: ['0 0 16 16', 'M8 7.2V13M8 3v.1'],
-  close: ['0 0 16 16', 'M3 3l10 10M13 3 3 13'],
-  dice: ['0 0 16 16', 'M1.5 1.5h13v13h-13zM5 5h.1M11 5h.1M8 8h.1M5 11h.1M11 11h.1'],
-  swap: ['0 0 18 16', 'M1.5 4.5H16M12.5 1 16 4.5 12.5 8M16.5 11.5H2M5.5 8 2 11.5 5.5 15'],
-  down: ['0 0 14 9', 'M1.5 1.5 7 7l5.5-5.5'],
-  check: ['0 0 18 14', 'M1.6 7.4 6.6 12.2 16.4 1.8'],
-  compass: ['0 0 30 30', 'M15 1.6 28.4 15 15 28.4 1.6 15zM20.4 9.6l-3.2 7.6-7.6 3.2 3.2-7.6z'],
-  log: ['0 0 18 17', 'M1 1h16v15H1zM5 1v15M8.6 5.6h4.8M8.6 9h4.8'],
-  layers: ['0 0 22 21', 'M11 1.2 20.6 6 11 10.8 1.4 6zM1.4 10.6l9.6 4.8 9.6-4.8M1.4 15l9.6 4.8 9.6-4.8'],
-  play: ['0 0 19 23', 'M0 0 19 11.5 0 23z'],
-  sun: ['0 0 34 34', 'M24.6 17a7.6 7.6 0 1 1-15.2 0 7.6 7.6 0 0 1 15.2 0zM17 1v3M17 30v3M1 17h3M30 17h3M5.7 5.7l2.1 2.1M26.2 26.2l2.1 2.1M28.3 5.7l-2.1 2.1M7.8 26.2l-2.1 2.1'],
-  moon: ['0 0 34 34', 'M28.4 21.6A12.8 12.8 0 0 1 12.4 5.6a12.8 12.8 0 1 0 16 16z'],
-  sliders: ['0 0 30 28', 'M1.5 4.5H8.6M8.6 4.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M15.4 4.5H28.5M1.5 14H17M17 14a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M23.8 14H28.5M1.5 23.5H6.4M6.4 23.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M13.2 23.5H28.5'],
-  halves: ['0 0 30 24', 'M1.2 1.2h27.6v21.6H1.2zM15 1.2v21.6M5 12h6M8 9v6M19.5 13h.1M24 10.5h.1'],
-  globe: ['0 0 30 30', 'M28.4 15A13.4 13.4 0 1 1 1.6 15a13.4 13.4 0 0 1 26.8 0zM1.6 15h26.8M15 1.6c3.8 3.6 5.8 8.2 5.8 13.4s-2 9.8-5.8 13.4c-3.8-3.6-5.8-8.2-5.8-13.4S11.2 5.2 15 1.6z'],
-  again: ['0 0 24 24', 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3 9M3 4v5h5M12 7.5V12l3.5 2'],
-  cog: ['0 0 24 24', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9Z'],
-} as const satisfies Record<string, readonly [box: string, path: string]>;
-export type Sign = keyof typeof SIGNS;
-
-const SVG = 'http://www.w3.org/2000/svg';
-export function sign(name: Sign): SVGSVGElement {
-  const [box, d] = SIGNS[name];
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', box);
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(SVG, 'path');
-  path.setAttribute('d', d);
-  svg.append(path);
-  return svg;
-}
 
 /** Fetch the design's lettering ahead (the main menu does, while idle), so no screen of it waits for its words. */
 export function loadDesignFonts(): Promise<unknown> {

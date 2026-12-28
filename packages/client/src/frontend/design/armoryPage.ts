@@ -4,6 +4,7 @@ import { browserTookEscape } from '../../fullscreen.ts';
 import { PAD } from '../../inputMode.ts';
 import { myOptics } from '../../opticPrefs.ts';
 import { armorySections } from '../armoryData.ts';
+import { picksInUse } from '../gunItemLock.ts';
 import { gunsmithStats, hasGunsmith, type GunsmithSlot } from '../gunsmithData.ts';
 import { gunsmithMove, gunsmithPicks } from '../gunsmithPanel.ts';
 import type { MenuScene } from '../menuScene.ts';
@@ -76,7 +77,7 @@ export function armoryPage(o: ArmoryOptions): ArmoryPage {
   if (picked && !getWeapon(picked).displayName.toLowerCase().includes(o.kept.query.trim().toLowerCase())) o.kept.query = '';
 
   const tell = (d: WeaponDefinition) => {
-    const play = smithing ? card.build(d, gunsmithStats(d, myOptics())) : card.show(d);
+    const play = smithing ? card.build(d, gunsmithStats(d, picksInUse(myOptics()))) : card.show(d);
     if (play) frame.bar.show(card.again(d, 'armory-try-again'), play);
     else frame.bar.none();
   };

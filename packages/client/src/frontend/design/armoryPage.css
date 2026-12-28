@@ -81,6 +81,11 @@
 #menu .armory.tt-design .gunsmith-choice span { font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.2 var(--d-body); color: var(--d-quiet); }
 #menu .armory.tt-design .gunsmith-choice.on { background: rgb(16 52 73); box-shadow: inset max(3px, calc(var(--u) * 4)) 0 0 var(--d-cyan), inset 0 0 0 1px var(--d-cyan); }
 #menu .armory.tt-design .gunsmith-choice.on b { color: var(--d-cyan); }
+/* (Not earned yet: darker, a padlock before its name, what it asks in full ink, a thin bar where it counts.) */
+#menu .armory.tt-design .gunsmith-choice.locked { background: rgb(9 20 32 / 0.95); box-shadow: inset 0 0 0 1px rgb(38 50 64); }
+#menu .armory.tt-design .gunsmith-choice.locked b { color: var(--d-quiet); }
+#menu .armory.tt-design .gunsmith-choice.locked svg { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.04em; }
+#menu .armory.tt-design .gunsmith-choice .gunsmith-need { color: var(--d-text); }
 #menu .armory.tt-design .gunsmith-hint { display: block; margin-top: calc(var(--u) * 16); font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.35 var(--d-body); color: var(--d-quiet); }
 #menu .armory.tt-design .gunsmith-hint.warn { color: var(--d-amber); }
 #menu .armory.tt-design .a-built .c-stats { gap: max(5px, calc(var(--u) * 10.5)); }

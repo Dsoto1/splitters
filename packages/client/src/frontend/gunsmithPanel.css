@@ -12,3 +12,10 @@
 :is(.armory, .pause-gunsmith) .gunsmith-choice:focus-visible, :is(.armory, .pause-gunsmith) .gunsmith-slot:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 :is(.armory, .pause-gunsmith) .gunsmith-hint { color: var(--muted); font-size: 11px; }
 :is(.armory, .pause-gunsmith) .gunsmith-hint.warn { color: #f0a43a; }
+/* One not earned yet: a padlock before its name, what it asks in words, a thin bar where it counts (it stands still: docs/LOOK.md, "Reduce flashing"). */
+:is(.armory, .pause-gunsmith) .gunsmith-choice.locked { border-style: dashed; cursor: default; }
+:is(.armory, .pause-gunsmith) .gunsmith-choice.locked b { color: var(--muted); }
+:is(.armory, .pause-gunsmith) .gunsmith-choice.locked svg { display: inline-block; width: 0.86em; height: 0.86em; margin-right: 0.4em; vertical-align: -0.06em; fill: none; stroke: currentColor; stroke-width: 2; }
+:is(.armory, .pause-gunsmith) .gunsmith-choice .gunsmith-need { color: var(--text); }
+:is(.armory, .pause-gunsmith) .gunsmith-far { display: block; height: 3px; margin-top: 2px; background: rgba(255, 255, 255, 0.18); }
+:is(.armory, .pause-gunsmith) .gunsmith-far i { display: block; height: 100%; background: currentColor; }
