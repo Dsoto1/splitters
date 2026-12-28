@@ -1,3 +1,4 @@
+import { LATE_MS, RETRY_DELAYS_MS, retrying } from '../../content/retryLoad.ts';
 import { keyFor } from '../../game/keyBindings.ts';
 import { lockBadge } from '../lockBadge.ts';
 import { el } from '../setupControls.ts';
@@ -53,7 +54,7 @@ export interface PickListOptions {
   /** The tile somebody stands under who has none of their own. */
   tileOf?(id: string): string;
   face(item: PickItem, locked: boolean): PickFace;
-  /** Its picture, into the tile. */
+  /** Its picture, into the tile; one that fails is asked for again while the list stands. */
   fill(id: string, face: PickFace): Promise<void>;
   /** Whose picture is made here, at last and one after the other. */
   late?(id: string, face: PickFace): boolean;
@@ -107,6 +108,8 @@ export function atRest<T>(then: (at: T) => void): { on(at: T): void; off(): void
 }
 /** The search, left empty, closes this long (ms) after: whoever pressed something else has pressed it by then, before anything moves under their finger. */
 const SHUT_MS = 200;
+/** A picture that failed is asked for again after each of these (ms): a line that was away comes back. */
+const AGAIN_MS = [...RETRY_DELAYS_MS, ...LATE_MS];
 /** The pictures out of view wait this long (ms) at most for what stands beside the list. */
 const FIRST_MS = 3000;
 /** A jump to a section takes this long (ms). */
@@ -485,7 +488,8 @@ export function pickList(o: PickListOptions): PickList {
    * reads the picture back from the graphics card).
    */
   const pictures = async () => {
-    const picture = (t: Tile) => o.fill(t.id, t.face).catch(() => undefined);
+    // (Done once it was tried: nothing waits for one that has to be asked for again.)
+    const picture = (t: Tile) => new Promise<void>((tried) => void retrying(() => o.fill(t.id, t.face).finally(tried), () => !gone, AGAIN_MS).catch(() => undefined));
     const all = listed().concat([...tiles.values()].filter((t) => t.box.hidden || t.box.closest('[hidden]')));
     const drawn = all.filter((t) => o.late?.(t.id, t.face));
     const near = (t: Tile) => t.box.offsetTop + t.box.offsetHeight > box.scrollTop && t.box.offsetTop < box.scrollTop + box.clientHeight;

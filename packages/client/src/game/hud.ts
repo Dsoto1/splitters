@@ -33,6 +33,7 @@ import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
 import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
 import { teamSymbolSvg, teamTag } from './teamSymbols.ts';
+import { hudTeams, plateInk, type HudTeam } from './teamInk.ts';
 import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
 import { ranksOn } from './ranksSetting.ts';
@@ -150,7 +151,7 @@ export class Hud {
     this.breakmarker.classList.remove('on');
   }
   /** The two sides in Team Deathmatch; null in other modes. */
-  private teams: readonly Faction[] | null = null;
+  private teams: readonly HudTeam[] | null = null;
   /** Objective modes: team scores (captures, hill seconds, rounds) in team order, replacing kill totals. */
   private modeScores: readonly number[] | null = null;
   /** Team Deathmatch's points per team from the host (snapshot `tw.ts`, team order); null from an older host. */
@@ -475,8 +476,9 @@ export class Hud {
     setHidden(el, !text);
   }
 
+  /** The match's teams; from here on their `color` is the shade the HUD writes in, `plate` their own (teamInk.ts). */
   setTeams(teams: readonly Faction[] | null): void {
-    this.teams = teams;
+    this.teams = teams && hudTeams(teams);
   }
 
   /** Switch team: whether you may (the host supports it, you play on a team), and the team your switch waits for (-1: none). */
@@ -507,7 +509,7 @@ export class Hud {
   }
 
   /** Team of a player slot in Team Deathmatch. */
-  team(slot: number): Faction | undefined {
+  team(slot: number): HudTeam | undefined {
     const id = this.roster.get(slot)?.team;
     return id ? this.teams?.find((t) => t.id === id) : undefined;
   }
@@ -734,10 +736,10 @@ export class Hud {
     let left = '';
     let right = '';
     // A team identity's tag stands in for its name on a phone (style.css: html.touch .sb-tag), where the bar is narrow.
-    const box = (value: number, label: string, color: string, team = -1, suffix = '') => {
+    const box = (value: number, label: string, color: string, team = -1, suffix = '', plate = color) => {
       const tag = teamTag(team);
       const name = tag ? `<span class="sb-long">${escapeHtml(label)}</span><span class="sb-tag">${tag}</span>` : escapeHtml(label);
-      return `<b style="background:${color}">${value}</b><small>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
+      return `<b style="background:${plate};color:${plateInk(plate)}">${value}</b><small${color === plate ? '' : ' class="lit"'}>${teamSymbolSvg(team, color)}${name}${escapeHtml(suffix)}</small>`;
     };
     if (this.teams) {
       // Your team on the left; on the right the strongest other team (with 3+ teams, the leader among them).
@@ -745,8 +747,8 @@ export class Hud {
       const mine = this.roster.get(localSlot)?.team;
       const own = this.teams.find((t) => t.id === mine) ?? this.teams[0]!;
       const rival = this.teams.filter((t) => t.id !== own.id).sort((x, y) => (totals.get(y.id) ?? 0) - (totals.get(x.id) ?? 0))[0]!;
-      left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own));
-      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '');
+      left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own), '', own.plate);
+      right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '', rival.plate);
     } else if (!coop) {
       const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
       const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);

@@ -114,6 +114,8 @@ function labelPlane(scene: Scene, label: string, name: string, color: string): M
   plane.billboardMode = MeshClass.BILLBOARDMODE_Y;
   plane.position.y = 2.8;
   plane.isPickable = false;
+  // (The letter's picture is this label's own: MapMaker makes the marker anew at every change of the site.)
+  plane.onDisposeObservable.addOnce(() => m.dispose(true, true));
   return plane;
 }
 

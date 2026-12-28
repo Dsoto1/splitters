@@ -11,6 +11,7 @@
  *   switches them off).
  */
 import {
+  ROLE_LABELS,
   SET_PIECE_MATERIAL_ROLES,
   coreMaterials,
   definitionEditRefusal,
@@ -25,7 +26,6 @@ import {
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { button, plural, row, small } from './editorDom.ts';
-import { ROLE_LABELS } from './editorParts.ts';
 import { replaceRows } from './replaceRows.ts';
 
 /** The rows, appended to `el`; nothing for a piece these edits don't apply to. */

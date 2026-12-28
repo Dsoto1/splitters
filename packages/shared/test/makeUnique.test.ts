@@ -163,16 +163,16 @@ describe('Make unique', () => {
     expect(Object.values(defOf(after, 'copyB').building!.paint ?? {})).toContainEqual(BRICK);
   });
 
-  it('a part left out goes into the structure too, but not where the lights and props behind it would get other numbers', () => {
+  it('a part left out goes into the structure too, but not where an unnamed door behind it would get another number', () => {
     const left = (b: BuildingData) => {
-      const doc = linked(hall(b), {}, { x: 3, overrides: { hide: [2] } });
+      const doc = linked(hall(b), {}, { x: 3, overrides: { hide: [1] } });
       const after = applyCommand(doc, unique(doc, 'copyB').command);
       return { hide: placed(after, 'copyB').overrides?.hide, own: defOf(after, 'copyB').building!.hide };
     };
-    expect(left(HALL)).toEqual({ hide: [2], own: undefined });
-    const { things: _t, ...bare } = HALL;
-    const noDoor: BuildingData = { ...bare, storeys: bare.storeys.map((s) => ({ ...s, edges: { '1,1:N': 'window' } })) };
-    expect(left(noDoor)).toEqual({ hide: undefined, own: [expect.any(String)] });
+    // The wall beside the door. (Its lamp and crate have numbers of their own since v80, as its named door has.)
+    expect(left(HALL)).toEqual({ hide: undefined, own: ['0:wall:h0,0'] });
+    const unnamed: BuildingData = { ...HALL, storeys: HALL.storeys.map((s, i) => (i ? s : { ...s, edges: { ...s.edges, '0,0:S': 'door' } })) };
+    expect(left(unnamed)).toEqual({ hide: [1], own: undefined });
   });
 
   it('a building saved by older rules isn’t made anew by it: it stands as it stood, and what the copy holds stays with the copy', () => {

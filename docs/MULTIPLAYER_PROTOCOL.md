@@ -363,6 +363,14 @@ paired version:
   `mf` is above this build's `MAP_FORMAT_VERSION` as "Needs a newer game
   version", with Join disabled (`needsNewerGame`), rather than hiding it. A
   listing without `mf` (an older host) is shown as before.
+- **A host with an older map format** (2026-12-27, with v80;
+  docs/ADMISSION_COMPATIBILITY.md section 7): the guest checks it, no message
+  changes. A welcome whose `map.formatVersion` is below the page's own
+  `MAP_FORMAT_VERSION` (`olderGame`) is left before the match is made: the two
+  formats may have a wall, a door or a part's number otherwise. Final, also
+  after a dropped link and at the host's next map; the menu says to ask the
+  host to reload their page, or to pick another game. The game browser shows a
+  listing with a lower `mf` as "Host on an older version", with Join disabled.
 - **The same `pk` (or `sub`) again** (2026-12-15, GPT audit N07): a `hello`
   whose key matches a connection already playing is that browser coming back
   (a drop the host hasn't noticed yet) or a second tab. The host finds that

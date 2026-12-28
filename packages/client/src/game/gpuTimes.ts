@@ -62,6 +62,10 @@ const empty = (): Sums => Object.fromEntries(GPU_GROUPS.map((g) => [g, { n: 0, m
 export class GpuTimes {
   /** Not timed while set (the recorder's second in five). */
   paused = false;
+  /** Every picture timed whole, no parts (the comparison of passes: compareRun.ts). */
+  wholeOnly = false;
+  /** Told of each picture timed whole, once both its readings are in (`pictures`' four figures). */
+  onPicture: ((at: number, dt: number, work: number, gpu: number) => void) | null = null;
   /** Readings dropped because the browser marked them as disturbed. */
   disjoint = 0;
   /** Pictures timed whole: [when (ms, the page's clock), until the next picture, the game's own work, the chip's time]. */
@@ -141,7 +145,7 @@ export class GpuTimes {
     if (this.paused || this.out.length >= MAX_OUT) return;
     this.watch();
     const turn = this.turn++;
-    this.picture = { group: turn % 2 ? PARTS[(turn >> 1) % PARTS.length]! : 'whole', out: 0, done: false, counted: false, ns: 0, at: 0, dt: 0, work: 0 };
+    this.picture = { group: turn % 2 && !this.wholeOnly ? PARTS[(turn >> 1) % PARTS.length]! : 'whole', out: 0, done: false, counted: false, ns: 0, at: 0, dt: 0, work: 0 };
     this.begin('whole');
   }
 
@@ -205,7 +209,9 @@ export class GpuTimes {
 
   /** A picture timed whole goes into the list once both its readings are in: the chip's and the page's, in either order. */
   private pair(p: Picture): void {
-    if (p.group === 'whole' && p.counted && p.dt > 0 && this.pictures.length < MAX_PICTURES) this.pictures.push([p.at, p.dt, p.work, p.ns / 1e6]);
+    if (p.group !== 'whole' || !p.counted || p.dt <= 0) return;
+    if (this.pictures.length < MAX_PICTURES) this.pictures.push([p.at, p.dt, p.work, p.ns / 1e6]);
+    this.onPicture?.(p.at, p.dt, p.work, p.ns / 1e6);
   }
 
   /** The page's figures for the picture before this one (perfProbe closes a picture as the next one starts). */
