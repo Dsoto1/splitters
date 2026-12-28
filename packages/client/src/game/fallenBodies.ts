@@ -21,6 +21,8 @@ export interface Fallen {
   /** Dying by its clip, without physics: its root is with it. */
   fall?: object | undefined;
   cullExt?: BodyExtents | undefined;
+  /** Where its pelvis was found, and the rest it was found in (layFallen; null: it may move on). */
+  laid?: { x: number; y: number; z: number; rest: object | null } | undefined;
 }
 
 /** Give each camera the choice to leave `a` out, a dead body whose skeleton has this `pelvis`; false: it is drawn as ever. */
@@ -30,9 +32,19 @@ export function layFallen(cull: BodyCull, a: Fallen, pelvis: TransformNode | und
   if (a.ragdoll?.tier === 'posed' && !a.ragdoll.frozen) return false;
   a.cullExt ??= measureBody(a.root.getChildMeshes(false) as AbstractMesh[], a.root) ?? undefined;
   if (!a.cullExt) return false;
-  freshWorld(pelvis);
+  // Come to rest, it stays where it is until physics takes it up again (with bones of its own then): looked for once.
+  const rest = a.ragdoll?.frozen ? a.ragdoll : null;
+  const laid = (a.laid ??= { x: 0, y: 0, z: 0, rest: null });
+  if (!rest || laid.rest !== rest) {
+    freshWorld(pelvis);
+    const { x, y, z } = pelvis.absolutePosition;
+    laid.x = x;
+    laid.y = y;
+    laid.z = z;
+    laid.rest = rest;
+  }
   // (A clip moves on once more while the picture is drawn: from where it stood to where it lies, all of it.)
-  cull.lay(a.root, pelvis.absolutePosition, a.cullExt, a.fall && !a.ragdoll ? a.root.position : undefined);
+  cull.lay(a.root, laid, a.cullExt, a.fall && !a.ragdoll ? a.root.position : undefined);
   return true;
 }
 

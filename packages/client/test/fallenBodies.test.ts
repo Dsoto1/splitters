@@ -92,6 +92,28 @@ describe('a fallen body', () => {
     expect(drawn([into, outOf, aside])).toEqual(['outOf']);
   });
 
+  it('come to rest, it is looked for once, until physics takes it up again', () => {
+    const { fallen, drawn } = world();
+    const ragdoll = { tier: 'full', frozen: false };
+    const b = fallen('b', [0, -4], [0, 0.3, 4], 1, ragdoll);
+    const worked = vi.fn();
+    b.pelvis.onAfterWorldMatrixUpdateObservable.add(worked);
+    const look = vi.spyOn(b.pelvis, 'absolutePosition', 'get');
+    expect(drawn([b])).toEqual(['b']);
+    // It rests where this very picture's physics step left it.
+    b.joint.position.z += 2;
+    ragdoll.frozen = true;
+    expect(drawn([b])).toEqual(['b']);
+    expect(look).toHaveBeenCalledTimes(2);
+    for (let i = 0; i < 5; i++) expect(drawn([b])).toEqual(['b']);
+    expect(look).toHaveBeenCalledTimes(2);
+    // Hit again: other bones, from where it lies.
+    b.body.ragdoll = { tier: 'cheap', frozen: false };
+    b.joint.position.z -= 12;
+    expect(drawn([b])).toEqual([]);
+    expect(look).toHaveBeenCalledTimes(3);
+  });
+
   it('is drawn while any of it can be in the picture, over each of its edges, at every size', () => {
     for (const s of [BODY_SIZES.small.scale, 1, BODY_SIZES.large.scale, 2]) {
       const { scene, camera, fallen, drawn } = world();
