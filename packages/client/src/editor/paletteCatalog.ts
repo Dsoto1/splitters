@@ -47,7 +47,7 @@ export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
  * left to show.
  */
 export const PROP_GROUPS = [
-  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls'] },
+  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls', 'Trains & Rail'] },
   { id: 'everyday', label: 'Home & Town', categories: ['Furniture', 'Home', 'Household', 'Decor', 'Shop', 'Garage & Garden', 'Gas Station', 'Hospital', 'Metro', 'Suburban Chaos'] },
   { id: 'scifi', label: 'Sci-Fi', categories: ['Orbital Station', 'Neon Megacity'] },
   { id: 'medieval', label: 'Medieval & Gothic', categories: ['Medieval Village', 'Medieval', 'Town & Market', 'Gothic', 'Gothic Estate'] },
