@@ -18,6 +18,7 @@ import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildMapGeometry, blockBoxes, propBoxes } from '../map/geometry.ts';
 import { mapGroundBores } from '../map/groundBore.ts';
 import { stampMapRelease } from '../map/identity.ts';
+import { setBreakWallsCommand } from './breakWallEdit.ts';
 import { withPathsLaid } from '../map/paths.ts';
 import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
 import { BOT_HINT_SPECS, mapBotHints } from '../map/botHints.ts';
@@ -324,6 +325,14 @@ export class MapActions {
     const p = this.placement(id);
     const roles = { ...(p.overrides?.roles ?? {}), [role]: value } as NonNullable<SetPiecePlacement['overrides']>['roles'];
     this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
+  }
+
+  /** The inspector's Breakable walls for these tiles and set pieces: every wall of them breakable, or (`null`) solid again. */
+  breakWalls(ids: readonly string[], value: { health?: number; shots?: boolean } | null): void {
+    const tiles = ids.filter((id) => this.doc.classicStructure.tiles.some((t) => t.id === id));
+    const pieces = ids.filter((id) => this.doc.setPieces?.some((p) => p.id === id));
+    if (tiles.length + pieces.length < ids.length) throw new Error('breakable walls are for tiles and set pieces');
+    this.run(value ? 'Make walls breakable' : 'Make walls solid', setBreakWallsCommand(this.doc, tiles, pieces, value));
   }
 
   // ---------------------------------------------------------------- Bot hints (Y)
@@ -975,6 +984,12 @@ export class MapActions {
         const id = target();
         for (const part of (s.parts ?? []) as number[]) this.showPart(id, part, s.op === 'show');
         return `${id}: parts ${s.op === 'hide' ? 'hidden' : 'shown'} ${JSON.stringify(s.parts)}`;
+      }
+      case 'breakwalls': {
+        const ids = targets();
+        if (!ids.length) throw new Error('breakwalls: no tile or set piece');
+        this.breakWalls(ids, s.off ? null : { ...(s.health !== undefined ? { health: Number(s.health) } : {}), ...(s.shots ? { shots: true } : {}) });
+        return `${ids.join(', ')}: walls ${s.off ? 'solid' : 'breakable'}`;
       }
       case 'role': {
         const id = target();
