@@ -230,6 +230,16 @@ export const FX_MAP = {
         "scale": 0.1
       }
     },
+    "cast_iron": {
+      "sparks": 10,
+      "dust": "#8e8a84",
+      "dustSize": 0.4,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
     "energy": {
       "sparks": 4,
       "accent": null

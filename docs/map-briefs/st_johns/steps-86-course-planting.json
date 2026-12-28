@@ -1,0 +1,1379 @@
+{
+ "$comment": "St. Jasper's step 86 (SEED=244): the planting round the obstacle course as one piece with it. The owner asked for it (27 December 2026, about 01:30 UTC).",
+ "steps": [
+  {
+   "op": "note",
+   "text": "The four trees of the road that stood over the course go, and the old orchard's stiff rows with them"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_street_061",
+    "prop_street_059",
+    "prop_street_057",
+    "prop_street_056",
+    "prop_iap4942v4v",
+    "prop_mc7a2ugxo1",
+    "prop_cqhsiwdu5b",
+    "prop_j4gden37mm",
+    "prop_6ru5s5bod7",
+    "prop_m6ci5mzmbl",
+    "prop_17xfjy0iq4",
+    "prop_fjv37zvu7f",
+    "prop_r6m37rcwb9",
+    "prop_wslbut1gk4",
+    "prop_0wb8hcx4y3",
+    "prop_7m45dmvep6",
+    "prop_vlcwasfvc0",
+    "prop_krsjr4jf05",
+    "prop_g69ei1v9kd",
+    "prop_776kbaprcf",
+    "prop_zl6auerd2w",
+    "prop_yf16rx579k",
+    "prop_1veewwk7mj",
+    "prop_3wdbzemu5q"
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the road's next oak a step east, so that its crown stays off the bed",
+   "id": "prop_street_054",
+   "to": [
+    -97.0,
+    null,
+    82.7
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the oak at the red tower's back corner, whose crown went through the tower's wall, into the group on the lawn",
+   "id": "prop_street_084",
+   "to": [
+    -164.4,
+    null,
+    54.4
+   ]
+  },
+  {
+   "op": "move",
+   "what": "the laurel that stood alone on the lawn to the tower's foot",
+   "id": "prop_3314",
+   "to": [
+    -181.7,
+    null,
+    66.4
+   ]
+  },
+  {
+   "op": "note",
+   "text": "Loose groups of oaks and maples, of different size and turn, with bushes under them; open lawn between them and a clear strip of it along the course's south side"
+  },
+  {
+   "op": "place",
+   "what": "group 1: between the tower and the footpath, round the maple and the two laurels that are there",
+   "pick": "prop:env.broadleaf.oak",
+   "x": -155.4,
+   "z": 57.8,
+   "facing": 35,
+   "fields": {
+    "Scale": 1.0
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -149.7,
+   "z": 53.6,
+   "facing": 205,
+   "fields": {
+    "Scale": 0.88
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -157.4,
+   "z": 50.6,
+   "facing": 110,
+   "fields": {
+    "Scale": 0.72
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -152.8,
+   "z": 55.6,
+   "facing": 40,
+   "fields": {
+    "Scale": 1.15
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -151.3,
+   "z": 57.2,
+   "facing": 130,
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -158.4,
+   "z": 56.2,
+   "facing": 200,
+   "fields": {
+    "Scale": 0.85
+   }
+  },
+  {
+   "op": "place",
+   "what": "group 2: just past the footpath",
+   "pick": "prop:env.broadleaf.oak",
+   "x": -125.4,
+   "z": 64.3,
+   "facing": 320,
+   "fields": {
+    "Scale": 1.06
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -119.2,
+   "z": 60.1,
+   "facing": 75,
+   "fields": {
+    "Scale": 0.95
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -127.9,
+   "z": 56.6,
+   "facing": 160,
+   "fields": {
+    "Scale": 0.76
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -117.4,
+   "z": 66.3,
+   "facing": 250,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -122.5,
+   "z": 62.0,
+   "facing": 15,
+   "fields": {
+    "Scale": 1.02
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -120.8,
+   "z": 63.8,
+   "facing": 100,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -124.9,
+   "z": 60.8,
+   "facing": 220,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -119.0,
+   "z": 63.0,
+   "facing": 300,
+   "fields": {
+    "Scale": 0.82
+   }
+  },
+  {
+   "op": "place",
+   "what": "group 3: in the middle of the lawn, a thicket under its trees that ends the long view from the chapel's door",
+   "pick": "prop:env.broadleaf.oak",
+   "x": -103.9,
+   "z": 57.6,
+   "facing": 190,
+   "fields": {
+    "Scale": 1.15
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -97.3,
+   "z": 52.3,
+   "facing": 20,
+   "fields": {
+    "Scale": 0.98
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.oak",
+   "x": -108.7,
+   "z": 51.3,
+   "facing": 95,
+   "fields": {
+    "Scale": 0.86
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -96.1,
+   "z": 61.8,
+   "facing": 300,
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -99.4,
+   "z": 56.7,
+   "facing": 0,
+   "fields": {
+    "Scale": 1.2
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -100.8,
+   "z": 53.9,
+   "facing": 70,
+   "fields": {
+    "Scale": 1.02
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -98.8,
+   "z": 59.4,
+   "facing": 140,
+   "fields": {
+    "Scale": 0.95
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -101.8,
+   "z": 60.6,
+   "facing": 215,
+   "fields": {
+    "Scale": 1.08
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -102.6,
+   "z": 55.6,
+   "facing": 290,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -97.2,
+   "z": 55.0,
+   "facing": 30,
+   "fields": {
+    "Scale": 1.12
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -96.6,
+   "z": 57.9,
+   "facing": 160,
+   "fields": {
+    "Scale": 0.92
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -99.0,
+   "z": 51.6,
+   "facing": 250,
+   "fields": {
+    "Scale": 0.85
+   }
+  },
+  {
+   "op": "place",
+   "what": "group 4: towards the avenue",
+   "pick": "prop:env.broadleaf.oak",
+   "x": -86.9,
+   "z": 69.5,
+   "facing": 60,
+   "fields": {
+    "Scale": 0.96
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -80.3,
+   "z": 65.5,
+   "facing": 145,
+   "fields": {
+    "Scale": 0.92
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.broadleaf.maple",
+   "x": -88.7,
+   "z": 62.7,
+   "facing": 10,
+   "fields": {
+    "Scale": 0.74
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -84.0,
+   "z": 67.1,
+   "facing": 80,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -85.7,
+   "z": 65.5,
+   "facing": 10,
+   "fields": {
+    "Scale": 0.86
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -82.5,
+   "z": 68.7,
+   "facing": 190,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "note",
+   "text": "Low bushes along the road in broken groups instead of trunks: open where the plank wall, the ramp and the posts with the logs stand"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -174.4,
+   "z": 85.7,
+   "facing": 20,
+   "fields": {
+    "Scale": 0.82
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -172.0,
+   "z": 84.9,
+   "facing": 100,
+   "fields": {
+    "Scale": 1.05
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -170.2,
+   "z": 85.7,
+   "facing": 230,
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -164.0,
+   "z": 84.6,
+   "facing": 310,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -161.6,
+   "z": 85.2,
+   "facing": 60,
+   "fields": {
+    "Scale": 0.85
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -159.3,
+   "z": 84.5,
+   "facing": 150,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -157.6,
+   "z": 85.4,
+   "facing": 270,
+   "fields": {
+    "Scale": 0.75
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -149.5,
+   "z": 84.3,
+   "facing": 45,
+   "fields": {
+    "Scale": 0.95
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -147.2,
+   "z": 85.0,
+   "facing": 190,
+   "fields": {
+    "Scale": 0.74
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -131.7,
+   "z": 84.3,
+   "facing": 120,
+   "fields": {
+    "Scale": 0.85
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -129.3,
+   "z": 84.3,
+   "facing": 330,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -119.8,
+   "z": 83.9,
+   "facing": 15,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -117.6,
+   "z": 84.3,
+   "facing": 80,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -115.1,
+   "z": 83.7,
+   "facing": 165,
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -113.1,
+   "z": 84.2,
+   "facing": 240,
+   "fields": {
+    "Scale": 0.9
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -106.3,
+   "z": 83.6,
+   "facing": 200,
+   "fields": {
+    "Scale": 1.0
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -103.8,
+   "z": 83.8,
+   "facing": 95,
+   "fields": {
+    "Scale": 0.72
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -101.9,
+   "z": 83.2,
+   "facing": 350,
+   "fields": {
+    "Scale": 0.82
+   }
+  },
+  {
+   "op": "note",
+   "text": "Bushes, grass and flowers at the ends of the two beds and at the tower's foot"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -144.3,
+   "z": 82.3,
+   "facing": 25,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -144.4,
+   "z": 75.3,
+   "facing": 140,
+   "fields": {
+    "Scale": 0.74
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -132.9,
+   "z": 75.2,
+   "facing": 210,
+   "fields": {
+    "Scale": 0.72
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -100.5,
+   "z": 75.7,
+   "facing": 70,
+   "fields": {
+    "Scale": 0.78
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -176.0,
+   "z": 82.0,
+   "facing": 300,
+   "fields": {
+    "Scale": 0.72
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -179.2,
+   "z": 66.8,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -177.5,
+   "z": 66.4,
+   "facing": 170,
+   "fields": {
+    "Scale": 0.82
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -184.7,
+   "z": 76.9,
+   "facing": 250,
+   "fields": {
+    "Scale": 0.8
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -178.4,
+   "z": 76.9,
+   "facing": 20,
+   "fields": {
+    "Scale": 0.85
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.broadleaf",
+   "x": -176.8,
+   "z": 77.0,
+   "facing": 130,
+   "fields": {
+    "Scale": 0.7
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.17,
+   "z": 80.77,
+   "facing": 150,
+   "fields": {
+    "Scale": 1.33
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.23,
+   "z": 80.24,
+   "facing": 345,
+   "fields": {
+    "Scale": 1.27
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.66,
+   "z": 80.4,
+   "facing": 45,
+   "fields": {
+    "Scale": 1.32
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -143.8,
+   "z": 80.54,
+   "facing": 195,
+   "fields": {
+    "Scale": 1.39
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.75,
+   "z": 81.04,
+   "facing": 90,
+   "fields": {
+    "Scale": 1.17
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.64,
+   "z": 81.39,
+   "facing": 180,
+   "fields": {
+    "Scale": 1.21
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.35,
+   "z": 76.71,
+   "facing": 135,
+   "fields": {
+    "Scale": 1.13
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.02,
+   "z": 76.48,
+   "facing": 165,
+   "fields": {
+    "Scale": 1.32
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.89,
+   "z": 76.79,
+   "facing": 90,
+   "fields": {
+    "Scale": 1.26
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -144.33,
+   "z": 76.35,
+   "facing": 150,
+   "fields": {
+    "Scale": 1.13
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.9,
+   "z": 76.41,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.03
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -144.67,
+   "z": 76.81,
+   "facing": 120,
+   "fields": {
+    "Scale": 1.11
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -132.38,
+   "z": 81.54,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.3
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -133.32,
+   "z": 80.88,
+   "facing": 195,
+   "fields": {
+    "Scale": 1.4
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -132.48,
+   "z": 81.08,
+   "facing": 75,
+   "fields": {
+    "Scale": 0.96
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -132.32,
+   "z": 81.26,
+   "facing": 105,
+   "fields": {
+    "Scale": 1.17
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -133.36,
+   "z": 80.84,
+   "facing": 255,
+   "fields": {
+    "Scale": 1.13
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -132.07,
+   "z": 81.22,
+   "facing": 105,
+   "fields": {
+    "Scale": 1.02
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -132.96,
+   "z": 76.56,
+   "facing": 75,
+   "fields": {
+    "Scale": 1.09
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -133.02,
+   "z": 76.91,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.27
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -132.7,
+   "z": 77.07,
+   "facing": 195,
+   "fields": {
+    "Scale": 1.23
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -132.94,
+   "z": 75.89,
+   "facing": 15,
+   "fields": {
+    "Scale": 1.3
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -132.93,
+   "z": 75.88,
+   "facing": 30,
+   "fields": {
+    "Scale": 1.1
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -133.09,
+   "z": 77.09,
+   "facing": 165,
+   "fields": {
+    "Scale": 0.99
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -100.71,
+   "z": 80.4,
+   "facing": 255,
+   "fields": {
+    "Scale": 1.21
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -101.2,
+   "z": 81.07,
+   "facing": 30,
+   "fields": {
+    "Scale": 1.14
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -100.73,
+   "z": 81.09,
+   "facing": 0,
+   "fields": {
+    "Scale": 1.39
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -100.53,
+   "z": 80.31,
+   "facing": 300,
+   "fields": {
+    "Scale": 1.13
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -101.44,
+   "z": 81.28,
+   "facing": 270,
+   "fields": {
+    "Scale": 0.99
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -101.18,
+   "z": 80.33,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.0
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -101.34,
+   "z": 77.03,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.08
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -100.67,
+   "z": 77.55,
+   "facing": 165,
+   "fields": {
+    "Scale": 1.29
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -100.15,
+   "z": 77.18,
+   "facing": 0,
+   "fields": {
+    "Scale": 1.2
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -100.4,
+   "z": 77.3,
+   "facing": 345,
+   "fields": {
+    "Scale": 1.4
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -100.83,
+   "z": 77.59,
+   "facing": 60,
+   "fields": {
+    "Scale": 0.96
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -100.62,
+   "z": 77.33,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.18
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -175.46,
+   "z": 80.97,
+   "facing": 330,
+   "fields": {
+    "Scale": 1.21
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -175.46,
+   "z": 80.75,
+   "facing": 285,
+   "fields": {
+    "Scale": 1.08
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -175.84,
+   "z": 81.58,
+   "facing": 105,
+   "fields": {
+    "Scale": 1.19
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -175.89,
+   "z": 81.0,
+   "facing": 45,
+   "fields": {
+    "Scale": 1.28
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -175.28,
+   "z": 80.33,
+   "facing": 270,
+   "fields": {
+    "Scale": 1.14
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -175.73,
+   "z": 80.55,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.11
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -181.74,
+   "z": 66.55,
+   "facing": 105,
+   "fields": {
+    "Scale": 1.06
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -181.63,
+   "z": 66.31,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.03
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -182.01,
+   "z": 66.78,
+   "facing": 30,
+   "fields": {
+    "Scale": 1.21
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -181.41,
+   "z": 66.86,
+   "facing": 225,
+   "fields": {
+    "Scale": 1.22
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -176.03,
+   "z": 67.09,
+   "facing": 240,
+   "fields": {
+    "Scale": 1.05
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -175.97,
+   "z": 66.47,
+   "facing": 255,
+   "fields": {
+    "Scale": 1.25
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -176.54,
+   "z": 66.93,
+   "facing": 135,
+   "fields": {
+    "Scale": 1.12
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -176.23,
+   "z": 67.02,
+   "facing": 60,
+   "fields": {
+    "Scale": 1.21
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -184.54,
+   "z": 67.34,
+   "facing": 300,
+   "fields": {
+    "Scale": 1.22
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -184.84,
+   "z": 67.18,
+   "facing": 255,
+   "fields": {
+    "Scale": 1.32
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -184.36,
+   "z": 66.87,
+   "facing": 75,
+   "fields": {
+    "Scale": 1.12
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -184.33,
+   "z": 67.37,
+   "facing": 180,
+   "fields": {
+    "Scale": 1.04
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -174.67,
+   "z": 75.97,
+   "facing": 315,
+   "fields": {
+    "Scale": 1.13
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -175.24,
+   "z": 76.78,
+   "facing": 330,
+   "fields": {
+    "Scale": 1.27
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -175.27,
+   "z": 76.88,
+   "facing": 225,
+   "fields": {
+    "Scale": 0.99
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -175.14,
+   "z": 76.78,
+   "facing": 225,
+   "fields": {
+    "Scale": 0.91
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -179.27,
+   "z": 76.51,
+   "facing": 30,
+   "fields": {
+    "Scale": 1.22
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -179.12,
+   "z": 76.39,
+   "facing": 45,
+   "fields": {
+    "Scale": 0.98
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.grass.clump",
+   "x": -179.94,
+   "z": 77.01,
+   "facing": 30,
+   "fields": {
+    "Scale": 1.39
+   }
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.flower.meadow",
+   "x": -179.52,
+   "z": 76.46,
+   "facing": 330,
+   "fields": {
+    "Scale": 1.11
+   }
+  },
+  {
+   "op": "note",
+   "text": "Trodden ways: from the footpath to each half, and from the first half to the tower's door"
+  },
+  {
+   "op": "path",
+   "what": "to the tower's half",
+   "style": "dirt",
+   "width": 1.4,
+   "lay": false,
+   "points": [
+    [
+     -138.3,
+     78.9
+    ],
+    [
+     -142.2,
+     78.68
+    ],
+    [
+     -145.48,
+     78.7
+    ]
+   ]
+  },
+  {
+   "op": "path",
+   "what": "to the other half",
+   "style": "dirt",
+   "width": 1.4,
+   "lay": false,
+   "points": [
+    [
+     -138.3,
+     78.4
+    ],
+    [
+     -134.6,
+     78.72
+    ],
+    [
+     -131.52,
+     78.7
+    ]
+   ]
+  },
+  {
+   "op": "path",
+   "what": "to the tower's door",
+   "style": "dirt",
+   "width": 1.4,
+   "lay": false,
+   "points": [
+    [
+     -174.52,
+     78.7
+    ],
+    [
+     -176.6,
+     78.7
+    ],
+    [
+     -180.0,
+     78.4
+    ],
+    [
+     -181.8,
+     77.0
+    ],
+    [
+     -182,
+     75.66
+    ]
+   ]
+  }
+ ]
+}

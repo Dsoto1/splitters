@@ -104,6 +104,41 @@ content/skies.json. Then review a city, an industrial, an interior and a snow ma
 above (the screenshots in the HANDOFF entry of 2026-11-04 were made that way) and regenerate the visual
 baselines (`pnpm e2e:baselines`).
 
+## What a colour shows as (St. Jasper's looks, 2026-12-27)
+
+A surface of the level is drawn as `min(1, light × tint + lift × tint) × its picture`, channel by channel, and the grade
+comes after. What a value ends up as on the screen (worked out from the shader and the grade, then checked against
+pictures: the same on Low, Medium and High):
+
+| Light × colour | .1 | .2 | .3 | .4 | .5 | .6 | .7 | .8 | .9 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| On the screen, of 255 | 7 | 23 | 45 | 74 | 106 | 136 | 162 | 183 | 199 | 211 |
+
+Four rules come of it, for whoever chooses a finish or its tint:
+
+- **Dark goes black.** Half the light on a picture of a middle tone lands near 45. A north wall in dark stone, a dark floor
+  under a roof or a dark board is nearly black however good its picture is. Look at the finish where it will stand.
+- **A tint only darkens.** A picture that is too dark needs a lighter one, or `gain` (content/textures.json, `adjust`).
+- **In strong light a mild tint does nothing.** Light × tint is cut off at 1 before the picture comes in, so where the light
+  is 1.5 (a floor in the sun or under lamps) a tint of .74 looks exactly like none. And the light isn't the same on every
+  setting: the chapel's floor gets 2.2 on Low, which draws no shadow of the roof, 1.5 on Medium and 1.6 on High, so a tint
+  dark enough for the first was dark brown on the others. Give such a surface a picture no brighter than it should look at full light, and
+  it is right on all of them (Worn Flagstones, `core.worn_flagstones`: Tiles143 with `gain` .74, .815, .9). Judge it in a
+  picture, never by its swatch.
+- **`shadeLift`** (content/materials.json, 0 to 0.5) adds that share of the tint to the light, so a finish still reads in
+  shade; in the sun it is cut off with the rest and changes little. Two finishes that belong together take the same lift, or
+  the one without it sinks into the other in shade: a wall and the stones round its openings (`dressing`,
+  docs/CONTENT_PIPELINE.md, "Materials and themes").
+
+### The lawn
+
+`core.mown_lawn` (Mown Lawn; ambientCG's Grass005) is a cut lawn at noon: in the sun it shows as 68, 91, 33, where
+`core.pbr_grass` (Grass004), a dark wild meadow, shows as 37, 57, 21. Its picture is taken with `gain` .96, .917, 1.18, which
+takes some yellow out. The Ground theme **Lawn** has it as its base and offers it first; Structure themes with gardens and
+campuses suit it.
+Plants stand on it as on any grass (behaviour kind `grass`), and the land past the border goes on in it when it is the
+ground most of the map's edge shows, also under a backdrop of the map's own (`groundPastBorder`, shared map/backdrop.ts).
+
 ## No flicker: coplanar faces (`visibleFaces`, packages/shared/src/map/faces.ts)
 
 Texture flicker on map geometry was z-fighting: two faces in the same plane (a floor slab's edge and the wall
@@ -400,6 +435,13 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   `underCover`; indoor ones stay on), eased over 6 s. The ambience bed turns to the night's crickets after 20:30 and back
   before 05:30 (`cricketsAt`, as map/ambience.ts reads a fixed time): the session makes the hour's bed, the old one
   fading out as the new fades in.
+- **Lamps' glass** (CAMPUS-LAMPS, 2026-12-27; `content/lampPanes.ts`). The glass of our own street lamps (`kit.lamp.post`,
+  `post_double`, `lantern_post`) shines from dusk to dawn by the same switch, eased over the same 6 s and steady between;
+  by day it is plain pale glass. Where the time stands still it is lit under a night, dusk or space sky, as the
+  backdrop's windows are, in MapMaker too. It is a glow of the material alone: it lights nothing round it (that is the
+  light entity a map maker stands in the lantern), it adds no lamp, and it stays on a phone on Low, where the map's lamps
+  are dropped. How a piece gets such glass: docs/CONTENT_PIPELINE.md, "Glass that shines at night". It comes on with the
+  outdoor lamps, so it is no new kind of bright moment (the flicker check's `dusk`). Unit test: client/test/lampPanes.test.ts.
 - **Night sight.** A character that sees in the dark (`seesInDark` in its manifest, the Character Manager's "Sees in the
   dark": By its type, Yes, No; by type robots, aliens and cats; Vex Scrapjaw is set Yes) sees the night lifted as it
   comes: the world grade's exposure up to x1.8 (x2.1 with Reduce flashing off) and a cool green-blue cast, following the
@@ -1119,7 +1161,17 @@ same shifts. It then repeats four times as far apart, for one read a pixel and t
 
 Owner, 2026-12-09: the last two Look pass 1 items (docs/TECH_ROADMAP.md, Foliage 1-3). All three are in the environment's
 own materials (the map's placed plants and the ground's grass share them), GLSL and WebGPU's WGSL, and on every
-machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `leaflight`, `grassfade`, `grassbend`.
+machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `plantlight`, `leaflight`, `grassfade`, `grassbend`.
+
+### The light on trees
+Trees, bushes and grass are physical materials (Babylon's PBR), and the engine divides the light on those by pi: the
+sun's, the sky's, every lamp's. Walls and ground are plain ones and take it whole, up to their own colour. So plants had
+about a third of the light of the lawn they stood on, and stood near black in the shade. `PLANT_LIGHT` (2) gives bark,
+leaves, grass and the far stand-ins twice as much (`directIntensity`) with their sheen as it was (`specularIntensity`
+halved). It is one number for every sky and setting because it is a share of the map's own light: at night a bush stays
+as dark as the ground beside it. At 2.4 crowns outshine the lawn. Not `environmentIntensity`: that is the sky's
+reflection alone, and Low has none. No draw, light or pass more. `?perfoff=plantlight` turns it off. Rocks keep their own
+gain (`ROCK_GAIN`); people are physical too and are not part of this.
 
 ### Light through leaves
 Leaves, grass and the far stand-ins of trees glow softly when the sun is behind them (`EnvBackLightPlugin`). The glow is

@@ -4,6 +4,9 @@ import { FakeElement } from './fakeDom.ts';
 /** Where an element lies: nowhere in particular, unless a test lays it out. */
 const SPOT = { left: 0, top: 0, width: 640, height: 360 };
 
+/** A list of selectors as each one's steps from the outside in. */
+const waysOf = (s: string): string[][] => s.split(',').map((w) => w.trim().split(/\s+/));
+
 /** fakeDom's element with what a page of the menu asks beyond it: ids, attributes, simple selectors, a place in the page, the focus, windows. */
 export class El extends FakeElement {
   id = '';
@@ -34,7 +37,7 @@ export class El extends FakeElement {
   }
   /** A list of selectors, each of tags, classes, ids, attributes (with a value or without) and `:disabled` (or `:not()` them), inside one another (`button, .c-acts button, dialog[open] .d-scroll`). */
   querySelectorAll(s: string): El[] {
-    const ways = s.split(',').map((w) => w.trim().split(/\s+/));
+    const ways = waysOf(s);
     // (Not the bare text among the children: that is no element.)
     return this.all().filter((e): e is El => e instanceof El && ways.some((w) => e.at(w)));
   }
@@ -57,7 +60,8 @@ export class El extends FakeElement {
     return kept !== undefined || (this as unknown as Record<string, unknown>)[name] === true;
   }
   closest(s: string): El | null {
-    for (let e: El | null = this; e; e = e.parentElement) if (e.at([s])) return e;
+    const ways = waysOf(s);
+    for (let e: El | null = this; e; e = e.parentElement) if (ways.some((w) => e!.at(w))) return e;
     return null;
   }
   get parentElement(): El | null {

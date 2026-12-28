@@ -95,7 +95,8 @@ describe("split screen on High: each seat keeps its still shadows", () => {
     const { scene, atmosphere, box, seat, settle } = split();
     box('wall', 42, true);
     await settle();
-    atmosphere.cache!.invalidate();
+    // (A piece of the still scenery goes, as when a batch of it is built anew.)
+    (atmosphere as unknown as { redrawStill(): void }).redrawStill();
     scene.render();
     for (const c of [atmosphere.cache!, seat()[0]!]) expect(drawing(c)).toEqual([0, 1, 2]);
     scene.render();
@@ -103,14 +104,34 @@ describe("split screen on High: each seat keeps its still shadows", () => {
   });
 
   it('a kept square holds all its still scenery, whichever way the seat looks', async () => {
-    const { own, box, settle } = split();
+    const { scene, atmosphere, own, box, settle } = split();
     const wall = box('wall', 42, true);
     await settle();
-    const drawnIn = [0, 1, 2].filter((layer) => {
+    const drawnIn = () => [0, 1, 2].filter((layer) => {
       (own as unknown as { _currentLayer: number })._currentLayer = layer;
       return own.customAllowRendering(wall.subMeshes[0]!);
     });
-    expect(drawnIn).toEqual([0, 1, 2]);
+    expect(drawnIn(), 'kept: not drawn again').toEqual([]);
+    (atmosphere as unknown as { redrawStill(): void }).redrawStill();
+    scene.render();
+    expect(drawnIn(), 'drawn into every square it stands in').toEqual([0, 1, 2]);
+  });
+
+  it('a door at rest beside the second player is kept there, drawn on top as it moves, and kept again', async () => {
+    const { scene, box, names, seat, settle } = split();
+    const door = box('door', 43, false);
+    door.metadata = null;
+    await settle();
+    for (let i = 0; i < 70; i++) scene.render();
+    expect([0, 1, 2].map(names), 'at rest').toEqual([[], [], []]);
+    door.position.x += 0.5;
+    scene.render();
+    expect(names(0), 'moving').toEqual(['door']);
+    expect(drawing(seat()[0]!), 'its old place is wiped out of the near square at once').toContain(0);
+    for (let i = 0; i < 5; i++) scene.render();
+    expect(drawing(seat()[0]!), 'and then nothing still is drawn for it').toEqual([]);
+    for (let i = 0; i < 70; i++) scene.render();
+    expect([0, 1, 2].map(names), 'at rest again').toEqual([[], [], []]);
   });
 
   it('is made again after a lost graphics context, and goes with its seat', async () => {

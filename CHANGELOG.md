@@ -8,10 +8,40 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Split screen on High graphics runs lighter: the shadows of things that stand still are kept for every player, not only the first, and the trees around a map now shade the ground the same in every view.
+- 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
+- On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
+- A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.
+- A chapel and an indoor pool sound like one: a shot rings on for three seconds under a stone vault, and slaps bright between a pool hall's tiles.
+- Fixed: a match played after a visit to MapMaker no longer keeps MapMaker's own page behind it, which made each change on the match's screen dearer.
+- Trees, bushes and grass take the sun and the sky as the ground they stand on does, on every graphics setting; before, they stood nearly black in the shade.
+- Bots aboard a Gunship, Armored Rover, Troop Truck, Hauler or Gun Jeep see the players round them and fire, and bots on the ground see who drives one: the vehicle's own hull used to hide each from the other.
+- A bot no longer crouches in wait for a player it is looking at.
+- Under water you see and hear your air: a meter only while you are down, the world muffled, bubbles and a throat that strains more as it runs low, a gasp when you come up late. Air comes back over a few seconds, not in one gulp.
 - A player or bot in a creature's skin (Cyclops, Oculus, Zombie and others) no longer leaves its gun standing in the air over the body when it dies.
 - A fast lift no longer kills whoever jumps in it on the way down or stands beside it as it goes by (Express Lobby's cabs, Iron Maw's platforms), and a jump in a moving lift or tram is a jump as on the ground.
 - Bots no longer walk on into the open shaft of a lift whose platform is away, and only those whose way takes the ride wait for one.
+- St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
+- MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day.
+- MapMaker: 23 new pieces of our own for camps, cellars and ruins, each in two to four looks: urns, a vase, a cask, a camp fire, tents and canvas shelters, a banner and an awning, a hand cart, a rowing boat, a chest, a coffin, candles, coins, a skull, logs and stumps, a lantern, a potted plant and a stone fountain.
+- St. Jasper's Military Academy: the stone of the halls and the chapel is a warm buff in the shade too, with pale stones round its doors and windows. Shaded sides were nearly black before.
+- St. Jasper's Military Academy: the lawns are mown and sunlit, on the campus and on the land around it.
+- St. Jasper's Military Academy: the chapel has a floor of worn flagstones, and its pews, roof boards and trusses are warm brown wood you can make out.
+- St. Jasper's Military Academy: the red rappelling tower is a faded barn red.
+- MapMaker: Mown Lawn is a new ground, the base of the new Ground theme Lawn, and the land past the border goes on in it.
+- MapMaker: Paint can change one finish for another wherever the map shows it (Apply to, Every surface with this finish), with one click and one undo.
+- St. Jasper's Military Academy: Harlan Pryce Hall has a second front door on the volleyball court's side, an arched double door of oak under a stone gable with lanterns, and a cobbled forecourt with steps down to the court and the street. The low annex that stood there is gone.
+- St. Jasper's Military Academy: trees and bushes stand round the obstacle course in loose groups, nothing hangs over it any more, and trodden ways lead to both halves and the red tower.
+- MapMaker: the three-floor Stair End Bay can have a double oak door under a round arch in its lobby, and the Stone Portal a gable on two piers with iron lanterns.
+- The menu is there sooner on a first visit: its loading screen waits for what Home shows, no longer for the 3D scene behind it or everyone's portraits.
+- The menu opens on a connection that goes quiet as it loads: files that only Characters and the Armory show no longer keep it away.
+- Fixed: MapMaker: Erase on a door or window in a wall inside a building puts the wall back; it took the wall out with it. A second Erase takes the wall.
+- MapMaker: Erase, a wall, no wall or another opening put on the right half of a wide window or arch changes it, as on its left half; before, nothing happened, and a gap could come out there later.
+- MapMaker's Problems list reads the front door of a house on a hill as well: one that lies under the earth, or too high to walk in at.
+- MapMaker: a house built on a hill gets its base and its steps with a Plinth; before, it went up with nothing under it and nobody could walk in.
+- MapMaker: a house built on a hill stays on it: Fit ground no longer digs the hill away under it, down to Ground, and Settle no longer lifts it into the air. The same goes for a house whose cellar was drawn before the house. While it is drawn, the card says that it stands on the ground there.
+- Juno, Rio, T-350 and Quartzanox have new paintings, each in a place of their own: a hangar, a neon street, a foundry and a crystal cave, in place of the same moon for all four.
 - A connection that is away for a moment no longer costs you the characters: after it nobody could show any more, in the menu or in a match, until the page was loaded anew, and the game said something had gone wrong.
+- Characters: your character comes as soon as a connection that was away is back; until now the stage could stay empty until you picked another one.
 - Fixed: with damage numbers on, a hit's number no longer goes missing when the game stutters at that moment.
 - A player who joins and leaves on the same screen no longer stays in memory until somebody in the match is hit.
 - A hit on somebody under spawn protection no longer sounds like flesh: everyone near hears a short crackle where it was stopped, and so do you when the protection is yours.
@@ -32,7 +62,6 @@ made only on a commit that passed CI on a check branch.
 - Under spawn protection an enemy can no longer shove, freeze, slow, burn or poison you.
 - A hit that Overdrive blocks shows the gold ring, as a shield's does.
 - A shot or bolt on somebody under spawn protection sparks as on a raised shield; nothing draws blood from them, a blade neither.
-- Bots at the wheel find their way round what stands before them (a post, a flower bed, a parked car, a house) instead of getting out there and walking or driving into it, brake for a bend they can't see round, and drive up to a building before they go in. Afloat they no longer turn away from banks and wrecks deep under them.
 - Your hits tell apart by ear as they do on the crosshair: a raised shield gives a hollow ping (before, it sounded like a body hit), as spawn protection does, and the shot that kills is heard as the kill, with no tick under it.
 - A bullet, a blade or a fist stopped by a raised shield sounds like metal (or hide) to everyone near; before, it sparked but sounded like flesh.
 - Gunfire far away sounds far away: you see the flash and hear the shot after it, duller, and it rings out differently in a street, among hills and over open ground.
@@ -66,6 +95,7 @@ made only on a commit that passed CI on a check branch.
 - Your match history keeps the "·" in a map's name.
 - MapMaker: publishing into an official map's place says what the tier really changes there: the vote for the next map and the heading it is listed under, not Quick Play.
 - The snow on distant mountains thins out along the ridge; before, a white cap could end in one straight cut across the mountain.
+- A door, gate or parked vehicle that comes to rest or moves off costs less: on High the shadow map is drawn again only for the part of the view it stands in, one part a frame, not all of it at once.
 - Online: after a minute and a half away from the keyboard, Spectate and Switch team work at the first press; before, they did nothing until you had moved.
 - Bots that end up on a narrow edge, a shelf under a low beam or in a ditch beside a wall get off or climb out again instead of standing there for the rest of the match.
 - Bots ride lifts whose landing stands a little off the platform: on Neon Spire they walked over it and stood waiting underneath.
@@ -105,6 +135,7 @@ made only on a commit that passed CI on a check branch.
 - Gunsmith on a phone: the gun stays at the top of the screen while you go through its places and what fits there.
 - A page of the menu that didn't load (Characters, the Armory, Story, Change Mode, the list of keys in Options) has a Try again button that brings it, and your place in the menu with it.
 - Parts of Match Setup that didn't load say so and can be asked for again: the Bots window, Story's sectors, the combat rules; so do a couch player's list of sights and the search on your network. Before, they stayed empty or loaded for ever.
+- Match Setup (Custom Match) has more things one press away: All, Favourites, Recent and the search stand over the maps, every mode the map plays is a button under the mode's name, Even teams is a box beside Your team, and Start Match says who plays, how good the bots are, the score and the time. On a controller LB / RB step All, Favourites and Recent.
 - The main menu has a new look: a painting of the character you play as (Balam's where they have none), one list to walk, Quick Match's choices in the list's own place, and at the right one press starts what you played last again, or the featured map; it says mode, map, size and how good the bots are before you press.
 - Characters and the Armory are one entry, Collection; the Armory is its second tab. P opens it from the main menu; your profile is the card at the upper right, or Y on a controller.
 - Story has a new look, the Rift Atlas: a sector's missions stand along a path over the open one's own map, and beside it what the mission is, when in the day it begins, whom a win unlocks and how good the bots are, which you pick there. LIST VIEW has every sector, the Recovery log what you have won; a mission still sealed no longer gives its name away.
@@ -426,6 +457,8 @@ made only on a commit that passed CI on a check branch.
 - Phones held upright: the main menu scrolls, so everything on it can be reached.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
 - Fixed: on a phone, a finger pulled to the right in the menus or the pause menu no longer leaves the game; the browser took it for its way back.
+- Fixed: in the app on an iPhone's or iPad's Home Screen, held upright, the menus stand between the clock and the home bar; before, their header lay under the one and their last line under the other. With the phone on its side the Bots window keeps clear of the notch.
+- Fixed: Esc in the Bots window closes that window alone; after a press on its empty ground, Clear list or starting from a set, it left Match Setup and the window stayed.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: with several players on one screen on Low and Medium, each view has its own softly darkened edge, the same for everyone; one edge lay over the whole screen, so every view was darker on its outer side.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
@@ -565,6 +598,10 @@ made only on a commit that passed CI on a check branch.
 - A match has a fifth to a quarter fewer shaders to build while it loads, and its first shot, grenade, parachute, burning fighter, burnt-out oil patch or dropped molotov can no longer make the picture catch.
 - Fixed: a grenade that lies in the shade is no longer lit as if it lay in the sun (Medium and High).
 - Fixed: in a creature's skin the gun floated in front of you without hands in first person.
+- With several players at one screen, everybody's scope now sways and can be steadied, as the first player's always could.
+- With several players at one screen, everybody now looks through the glass of a 2× optic or the Battle Rifle's scope when they aim; players two to four only had the plain sights.
+- With three or four players in a small window, a long message no longer covers the health and rounds of the lower views.
+- On a controller you hold your breath through a scope by holding L3, standing still too; before, it only worked while walking. The scope says L3 there instead of Shift.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

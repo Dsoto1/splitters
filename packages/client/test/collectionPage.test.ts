@@ -18,11 +18,13 @@ const QUARTZ = 'core.crystalalien';
 const RIO = 'core.flamingo';
 const ZIGGY = 'core.chimp';
 const NINJA = 'core.chimp_ninja';
-/** Nobody painted them. */
+/** Two without a painting, for these tests (nearly everybody has one: theirs are taken away here, so that it stays so whoever is painted next). */
 const ELDER = 'core.elder';
+const GLADIATOR = 'core.gladiator';
+for (const id of [ELDER, GLADIATOR]) delete (CHARACTER_ART as Record<string, unknown>)[id];
 /** Four sections, the last one with a place kept for somebody unknown. */
 const SECTIONS = [
-  { id: 'historical', label: 'Historical', looks: [BALAM, 'core.gladiator', ELDER], unknown: 0 },
+  { id: 'historical', label: 'Historical', looks: [BALAM, GLADIATOR, ELDER], unknown: 0 },
   { id: 'animals', label: 'Animals', looks: [RIO, ZIGGY], unknown: 0 },
   { id: 'space', label: 'Space', looks: [QUARTZ], unknown: 0 },
   { id: 'chrono', label: 'Chrono Crew', looks: [JUNO], unknown: 1 },
