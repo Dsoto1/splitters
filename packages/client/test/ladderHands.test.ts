@@ -12,7 +12,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BODY_SIZES, CLIMB_SPEED, bodySizeOf } from '@tiletrigger/shared';
+import { BODY_SIZES, CLIMB_SPEED, PICKABLE_LOOKS, bodySizeOf, getWeapon } from '@tiletrigger/shared';
 import { CharacterLibrary } from '../src/content/characters.ts';
 import { CharacterAnimator, loadLimbPass, palmOnGrip, palmWorld, useClimbPose, type Arm, type MotionState } from '../src/game/characterAnimator.ts';
 import { CLIMB_PARTS, rungPlace } from '../src/game/ladderPose.ts';
@@ -110,3 +110,106 @@ describe.each(['core.ottercaptain', 'core.visitor', 'core.knight', 'core.dapper'
     c.dispose();
   }, 60_000);
 });
+
+/** The burst rifle's hold (its place in the hands doesn't matter here: up, or on the back). */
+const HOLD = getWeapon('core.burst_rifle')!.view.hold!;
+const place = (n: TransformNode) => (n.computeWorldMatrix(true), n.getAbsolutePosition().clone());
+
+describe.each(['core.dapper', 'core.visitor', 'core.knight'])('%s on a ladder with a gun', (look) => {
+  beforeEach(() => void (OUT = 0.73));
+  const armed = async () => {
+    const c = await climber(look);
+    const gun = new TransformNode('gun', scene);
+    c.anim.hold(gun, HOLD);
+    const joint = (n: string) => joints(c.anim).ch.joints.get(n)!;
+    /** Over the feet, on the way to the wall. */
+    const at = (n: TransformNode) => place(n).subtract(c.holder.position);
+    return { ...c, gun, joint, at };
+  };
+
+  it('carries it on the back, brings it up to fire as on the floor, and puts it away again', async () => {
+    const c = await armed();
+    for (let i = 0; i < 60; i++) c.step(2, 0, { airborne: false }, false);
+    c.anim.trigger('shoot');
+    for (let i = 0; i < 20; i++) c.step(2, 0, { airborne: false }, false);
+    const floor = { head: c.at(c.joint('Head')), gun: c.at(c.gun) };
+    now += 5000;
+    for (let i = 0; i < 30; i++) c.step(2, 0);
+    expect(c.anim.climb).toMatchObject({ hands: 1, gun: 0 });
+    // Behind the chest (the wall is ahead, +z).
+    expect(c.at(c.gun).z).toBeLessThan(c.at(c.joint('spine_03')).z);
+    /** So many frames holding on, and the furthest a hand goes in one of them. */
+    const hold = (frames: number) => {
+      let most = 0;
+      for (let i = 0; i < frames; i++) {
+        const was = [c.at(c.joint('hand_r')), c.at(c.joint('hand_l'))];
+        c.step(2, 0);
+        most = Math.max(most, Vector3.Distance(c.at(c.joint('hand_r')), was[0]!), Vector3.Distance(c.at(c.joint('hand_l')), was[1]!));
+      }
+      return most;
+    };
+    c.anim.trigger('shoot');
+    expect(hold(20)).toBeLessThan(0.3 * c.scale);
+    expect(c.anim.climb).toMatchObject({ hands: 0, gun: 1 });
+    // Up in the hands, and it and the head where they are on the floor, but for the body drawn nearer to the rungs.
+    expect(Vector3.Distance(c.at(c.gun), floor.gun)).toBeLessThan(0.25 * c.scale);
+    expect(Math.abs(c.at(c.gun).y - floor.gun.y)).toBeLessThan(0.1 * c.scale);
+    expect(Vector3.Distance(c.at(c.joint('Head')), floor.head)).toBeLessThan(0.2 * c.scale);
+    now += 5000;
+    expect(hold(20)).toBeLessThan(0.3 * c.scale);
+    expect(c.anim.climb).toMatchObject({ hands: 1, gun: 0 });
+    c.dispose();
+  }, 60_000);
+
+  it('aiming down a sight keeps it up', async () => {
+    const c = await armed();
+    now += 5000;
+    for (let i = 0; i < 30; i++) c.step(2, 0, { climb: { ...LADDER, feet: { x: 0, y: 2, z: -OUT }, vy: 0, aiming: true } });
+    expect(c.anim.climb).toMatchObject({ hands: 0, gun: 1 });
+    c.dispose();
+  }, 60_000);
+
+  it('gets on at the foot and off at the top, down and up, without a jump of the hands, and stands afterwards as before', async () => {
+    const c = await armed();
+    now += 5000;
+    for (let i = 0; i < 60; i++) c.step(0, 0, { airborne: false }, false);
+    const root = c.ch.root.position.clone();
+    const stood = ['Head', 'hand_r', 'foot_l'].map((n) => c.at(c.joint(n)));
+    let last: Vector3[] | null = null;
+    let most = 0;
+    const seen = new Set<string>();
+    /** The hands' way in one frame past the body's own. */
+    const go = (h: number, vy: number, on: boolean) => {
+      c.step(h, vy, on ? {} : { airborne: false }, on);
+      if (c.anim.climb.clip) seen.add(c.anim.climb.clip);
+      const hands = [c.at(c.joint('hand_r')), c.at(c.joint('hand_l'))];
+      if (last) for (const [i, p] of hands.entries()) most = Math.max(most, Vector3.Distance(p, last[i]!));
+      last = hands;
+    };
+    const up = CLIMB_SPEED * FRAME;
+    for (let h = 0.02; h < TALL; h += up) go(h, CLIMB_SPEED, true);
+    for (let i = 0; i < 40; i++) go(TALL, 0, false);
+    expect(c.anim.climb).toMatchObject({ clip: null, hands: 0 });
+    for (let h = TALL - 0.02; h > 0; h -= up) go(h, -CLIMB_SPEED, true);
+    for (let i = 0; i < 60; i++) go(0, 0, false);
+    expect([...seen].sort()).toEqual(['clip_climb_finish', 'clip_climb_loop', 'clip_climb_slow', 'clip_climb_start']);
+    // (A hand goes four rungs, 1.2 m, in a third of a round: up to 25 cm a frame as it goes up at this speed.)
+    expect(most).toBeLessThan(0.3);
+    expect(c.anim.climb).toMatchObject({ clip: null, hands: 0, gun: 0 });
+    expect(Vector3.Distance(c.ch.root.position, root)).toBeLessThan(1e-6);
+    expect(c.ch.root.rotation.y).toBe(0);
+    for (const [i, n] of ['Head', 'hand_r', 'foot_l'].entries()) expect(Vector3.Distance(c.at(c.joint(n)), stood[i]!), n).toBeLessThan(0.05);
+    c.dispose();
+  }, 60_000);
+});
+
+it('a body that floats or rolls along has no climb', async () => {
+  const odd = PICKABLE_LOOKS.filter((l) => l.locomotion).slice(0, 3);
+  expect(odd.length).toBeGreaterThan(0);
+  for (const { id: look } of odd) {
+    const c = await climber(look);
+    for (let i = 0; i < 20; i++) c.step(2, CLIMB_SPEED);
+    expect(c.anim.climb, look).toMatchObject({ clip: null, hands: 0 });
+    c.dispose();
+  }
+}, 60_000);

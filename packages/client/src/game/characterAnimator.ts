@@ -193,6 +193,8 @@ const CLIMB_GUN_MS = 900;
 const CLIMB_STILL = 1e-3;
 /** How far the back is straightened on a ladder (0: the clips' own). */
 const CLIMB_UPRIGHT = 0.75;
+/** The arms' joints, which go from the rungs to the gun and back. */
+const CLIMB_ARMS = ['r', 'l'].flatMap((s) => ['clavicle', 'upperarm', 'lowerarm', 'hand'].map((n) => `${n}_${s}`));
 /** On a ladder the neck goes back this far at most (rad) to keep the head where the body stands. */
 const CLIMB_NECK = 0.5;
 /**
@@ -654,6 +656,11 @@ export class CharacterAnimator {
     }
     const aim = ch.clips.get('aim_idle');
     this.aimUpper = aim ? aim.clone(`${aim.name}_upper`) : null;
+    this.aimHips = (aim?.targetedAnimations ?? []).flatMap((t) => {
+      const joint = t.target as TransformNode;
+      const turn = t.animation.targetProperty === 'rotationQuaternion' && (joint === this.pelvis || this.spine.includes(joint)) && this.legs.retainsTarget(joint.name) ? (t.animation.getKeys()[0]?.value as Quaternion) : null;
+      return turn ? [[joint, turn.clone()] as const] : [];
+    });
     if (this.aimUpper) {
       this.aimUpper.mask = this.mask;
       this.aimUpper.start(true);
@@ -1178,7 +1185,7 @@ export class CharacterAnimator {
     }
 
     // Walking with an authored clip set, its shooting clips hold the upper body instead.
-    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper - (climbing ? onRungs : 0));
+    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper - (climbing && !this.climbUp ? this.climbHold : 0));
 
     if (this.overlay && performance.now() > this.overlay.until) {
       this.endOverlay();
@@ -1209,6 +1216,12 @@ export class CharacterAnimator {
   /** How far the gun is up in the hands on a ladder (0: on the back, both hands on the rungs), and when it was last used (ms). */
   private climbGun = 0;
   private gunAt = -1e9;
+  /**
+   * Whether the gun is on its way up (the arms are the aim's then, the ladder clip has the rest), and the arms as they were drawn when that
+   * changed: they go over from there (climbUpright). Both clips on the arms at once, half and half, threw a hand behind the back.
+   */
+  private climbUp = false;
+  private climbArmsWere: (readonly [TransformNode, Quaternion])[] = [];
   /** The body's turn from its aim to the ladder now (rad), and what is left of it for the hips. */
   private climbTurn = 0;
   private climbAway = 0;
@@ -1274,7 +1287,15 @@ export class CharacterAnimator {
     const next = stepClimb(this.climbState, l ? { height: l.feet.y - l.pos.y, tall: l.height, vy: l.vy, sprinting: !!s.sprinting } : null, dt, (c) => this.ch.clips.has(c), this.climbReach, scale);
     this.climbState = next;
     const toward = (v: number, to: number, rate = CLIMB_FADE_PER_SEC) => v + Math.sign(to - v) * Math.min(Math.abs(to - v), dt * rate);
-    const gun = this.armed && (!!l?.aiming || performance.now() - this.gunAt < CLIMB_GUN_MS || this.handsOff);
+    // (Off the ladder it comes up as well, while the legs step onto the floor.)
+    const gun = this.armed && (!l || !!l.aiming || performance.now() - this.gunAt < CLIMB_GUN_MS || this.handsOff);
+    if (gun !== this.climbUp) {
+      this.climbUp = gun;
+      this.climbArmsWere = CLIMB_ARMS.flatMap((n) => {
+        const joint = this.ch.joints.get(n);
+        return joint?.rotationQuaternion ? [[joint, joint.rotationQuaternion.clone()] as const] : [];
+      });
+    }
     // (Come onto the ladder shooting, the gun is up at once.)
     this.climbGun = this.climbW <= 0 && gun ? 1 : toward(this.climbGun, gun ? 1 : 0);
     this.climbHold = toward(this.climbHold, l ? 1 : 0);
@@ -1286,7 +1307,7 @@ export class CharacterAnimator {
     this.climbAway = (away - this.climbTurn) * this.climbHold;
     this.ch.root.rotation.y = this.climbTurn;
     this.climbDraw(at, facing, this.climbReach.nearer * this.climbHold);
-    const mask = this.climbGun > 0.5 ? this.legs : null;
+    const mask = this.climbUp ? this.legs : null;
     for (const c of CLIMB_CLIPS) {
       const g = this.ch.clips.get(c);
       if (!g) continue;
@@ -1325,6 +1346,7 @@ export class CharacterAnimator {
     this.climbState = { ...CLIMB_IDLE };
     this.climbMix.clear();
     this.climbW = this.climbHold = this.climbGun = 0;
+    this.climbUp = false;
     this.ch.root.rotation.y = this.climbTurn = this.climbAway = 0;
     if (this.climbHome) this.ch.root.position.copyFrom(this.climbHome);
     this.climbHome = null;
@@ -1346,9 +1368,19 @@ export class CharacterAnimator {
         pelvis.position.addInPlace(Vector3.TransformNormal(new Vector3(-Math.sin(l.yaw) * by, 0, -Math.cos(l.yaw) * by), Matrix.Invert(parent.getWorldMatrix())));
       }
     }
-    const share = this.climbW * this.climbHands() * CLIMB_UPRIGHT;
-    for (const [joint, rest] of this.backHome) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, rest, share, joint.rotationQuaternion);
+    const hands = this.climbHands();
+    const over = this.climbUp ? this.climbGun : 1 - this.climbGun;
+    if (over < 1) for (const [joint, was] of this.climbArmsWere) if (joint.rotationQuaternion) Quaternion.SlerpToRef(was, joint.rotationQuaternion, over, joint.rotationQuaternion);
+    for (const [joint, rest] of this.backHome) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, rest, this.climbW * CLIMB_UPRIGHT * hands, joint.rotationQuaternion);
+    // With the gun up the back is the aim's, and so is what is under it, which the clip has: on the clip's the aim bowed to the floor.
+    if (hands < 1) for (const [joint, turn] of this.aimHips) if (joint.rotationQuaternion) Quaternion.SlerpToRef(joint.rotationQuaternion, turn, this.climbW * (1 - hands), joint.rotationQuaternion);
   }
+  /** How far the back tips to the rungs now (rad): back over the hips as long as they are in, forward only while the hands reach. */
+  private climbTip(): number {
+    const { tip } = this.climbReach;
+    return tip < 0 ? tip * this.climbHold * this.climbW : tip * this.climbHands();
+  }
+
   /** The neck back by what the spine tips forward and by CLIMB_NECK of how much nearer the body is drawn, the head level again but for a look up. */
   private climbNeck(right: Vector3, tip: number): void {
     const by = Math.min(CLIMB_NECK, (this.climbReach.nearer + Math.max(0, tip) * 0.3) * 4) * this.climbW * this.climbHands();
@@ -1360,6 +1392,8 @@ export class CharacterAnimator {
       worldTurn(parent, right, turn).multiplyToRef(joint.rotationQuaternion, joint.rotationQuaternion);
     }
   }
+  /** The turns of the hips and of what of the back goes with the legs (the legs' mask), standing with a gun up (the aim clip's). */
+  private readonly aimHips: (readonly [TransformNode, Quaternion])[];
   /** The back's joints as they are in the bind pose, from the hips to the head. */
   private readonly backHome: (readonly [TransformNode, Quaternion])[];
 
@@ -2687,7 +2721,7 @@ export class CharacterAnimator {
     const chest = this.chestFix(rootRot, hipTurn);
     // The shoulders also turn toward a third-person aim point off to the side (aimYaw).
     const twist = hipTurn - this.blade - this.aimYaw - chest;
-    const tipIn = this.climbW > 0 ? this.climbReach.tip * this.climbHands() : 0;
+    const tipIn = this.climbW > 0 ? this.climbTip() : 0;
     for (const [i, bone] of this.spine.entries()) {
       const parent = bone.parent as TransformNode | null;
       if (!parent || !bone.rotationQuaternion) continue;
