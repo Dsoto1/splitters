@@ -109,6 +109,7 @@ const NO_COLLISION = new Set([
   'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
   // Supplies one walks through, as through the old ones.
   'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
+  'kit.hall.wall_torch', 'kit.hall.sword_rack',
 ]);
 
 describe('kit families', () => {
