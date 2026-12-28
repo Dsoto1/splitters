@@ -1,0 +1,15 @@
+import json,sys,collections
+d=json.load(open(sys.argv[1])); LIB=('Vector3','Matrix','Quaternion','Color','_','Array','get ','set ')
+for k,secs in(('old',d['secs']),('all',40)):
+    own=collections.Counter(); inc=collections.Counter(); path=collections.Counter(); tot=0
+    def walk(n,st):
+        global tot
+        f=n['callFrame']; nm=(f['functionName'] or '(anon)'); st2=st+[nm]; s=n['selfSize']; 
+        if s:
+            tot+=s; own[nm+'@%d'%(f['lineNumber']+1)]+=s
+            for x in set(st2): inc[x]+=s
+            i=max([j for j,x in enumerate(st2) if x in('drawFrame','onMessage','worker.onmessage','render')] or [0]); path['>'.join(st2[i:i+6])]+=s
+        for c in n['children']: walk(c,st2)
+    sys.setrecursionlimit(9000); walk(d[k]['head'],[])
+    mb=lambda v:'%.2f'%(v/1048576/secs)
+    print('\n==',k,'MB/s',mb(tot)); print(' self:',', '.join(n+' '+mb(v) for n,v in own.most_common(28))); print(' under:',', '.join(n+' '+mb(v) for n,v in inc.most_common(60))); print(' paths:'); [print('  ',mb(v),n) for n,v in path.most_common(26)]
