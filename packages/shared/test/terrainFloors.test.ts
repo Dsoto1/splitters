@@ -166,6 +166,22 @@ describe('terrain under floors', () => {
     }
   });
 
+  it('the lawn that comes up to a planted bed along a house stays under the house\'s floor half a metre on (Lantern Hall)', () => {
+    // A house whose floor (two slabs, a seam along a row of the ground's points) begins 1.5 m inside a square; a bed 16 cm proud before it; the lawn before the bed 20 cm up, under both the ground as made is level with the floor.
+    const doc = field(-30);
+    const t = { ...doc.terrain!, heights: doc.terrain!.heights.map((_, i) => (doc.terrain!.origin[0] + (i % doc.terrain!.cols) * doc.terrain!.spacing < 9 ? 20 : 0)) };
+    const house = [block('north', 18.5, -0.5, 4, [16, 0.5, 8]), block('south', 18.5, -0.5, -4, [16, 0.5, 8])];
+    const bed = block('bed', 9.6, -0.14, 0, [2, 0.3, 16]);
+    const over = (entities: MapEntity[]) => {
+      const g = terrainUnderFloors({ ...doc, terrain: t, entities: [...doc.entities.filter((e) => e.id !== 'slab'), ...entities] })!;
+      let most = -Infinity;
+      for (let x = 10.7; x <= 14; x += 0.1) for (let z = -6; z <= 6; z += 0.5) most = Math.max(most, terrainHeightAt(g, x, z)! * 100);
+      return most;
+    };
+    expect(over(house)).toBeLessThan(-1);
+    expect(over([...house, bed])).toBeLessThan(-1);
+  });
+
   it('a walk that runs up to a floor ends at its edge: it is never drawn over the floor, nor far under it', () => {
     // (Three centimetres under the top: walks are drawn pulled towards the camera, and nearer than that one shows through from a few metres off.)
     const walk = (id: string, z: number, over: Partial<MapPath> = {}): MapPath => ({ id, points: [[-60, 0, z], [-30, 0, z]], closed: false, uses: ['road'], width: 3, style: 'cobble', lay: false, ...over });
