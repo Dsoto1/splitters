@@ -2749,7 +2749,7 @@ the character's portrait (`packages/client/public/portraits/<look>.webp`, captur
 **Floaters hover.** A manifest's `"locomotion": "hover"` with `"hover"` (metres at a 1.8 m body; 0.3 left out, at
 most 0.8) floats the body clear of the ground as if flying: it glides as a rolling body does (no walk cycle, leaning
 into its motion), drawn `hover` × its size up with a calm bob (2.5 cm up and down over 3.2 s: a slow sine, no flicker),
-in the menu, idle, walking and running (`CharacterAnimator.hover`, `hoverScaleOf`). Seated or seen from its own eyes
+idle, walking and running (`CharacterAnimator.hover`, `hoverScaleOf`); in the menu those with feet stand (below). Seated or seen from its own eyes
 (full-body first person) it eases down; dead it drops to the ground. Its hit shapes are measured that far up
 (tools/content/hitboxes.mjs; `hover` on its entry) and are the standing ones in every stance, since a hovering body is
 drawn upright crouched or prone (it hunches): shots land on what is seen. Its movement, eye and collider are a
@@ -2773,6 +2773,15 @@ moved); now only a roller's and a `hoverPose: clips` body's are (prepare-meshy-c
 was rebuilt from her download so her legs can hang (grips refitted, portrait captured). Mujina's model already had
 its legs; Botboy (built before he hovered) has his, and takes `thrusters`. A body whose legs ride the pelvis
 (Wisp Linenwick: a sheet below the waist, `fixes.cloth`) shows no change.
+
+**In the menu everyone with feet stands** (owner, 2026-12-28: the feet dangled in Character Select; `frontend/plantedFeet.ts`).
+The standing clips are a rifleman's: one foot before the other, toes down. Of the 225 looks that stand in play 194 had their lower
+sole more than 1 cm over the ring and 15 sank in, by up to 4 cm; the five that hover hung 17 to 28 cm up. In the menu both feet now
+stay where the body was bound, a relaxed stance with flat soles; the clips move everything from the hips up, and the knees follow.
+The soles are looked at once, as a look comes in (3 to 13 ms), not every picture. Of all 230 looks with feet, 219 have their lowest
+point within 5 mm of the floor and all within 1.7 cm (a boot's cuff or a coat's hem that hangs on the shin), and none slides through
+the idle or a turn. Wisp Linenwick has no feet and still floats; the rolling bodies are as they were. The ring, its shadow and the
+figure share one floor in the page (`--c-floor` in `design/collection.css`). Matches don't use any of it.
 
 **Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
 nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the
