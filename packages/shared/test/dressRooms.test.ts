@@ -102,6 +102,18 @@ describe('dressing a building’s room', () => {
     expect(ok(dressBuiltRoomCommand(m.doc, room, 'office', {})).count).toBeGreaterThan(5);
   });
 
+  it('round a stairwell its floor is one floor: a rail beside part of a side moves that part alone', () => {
+    const upstairs = roomAt(house, 78, 78, 4);
+    const { rects, openings } = spaceOf(house, upstairs);
+    // Every piece of it touches the next, and nothing opens in the middle of the floor.
+    const touch = (a: DressRect, b: DressRect) => a.x0 < b.x1 + 0.01 && a.x1 > b.x0 - 0.01 && a.z0 < b.z1 + 0.01 && a.z1 > b.z0 - 0.01 && Math.min(Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0)) > -0.01;
+    const seen = new Set([rects[0]!]);
+    for (const r of seen) for (const q of rects) if (touch(r, q)) seen.add(q);
+    expect(seen.size).toBe(rects.length);
+    // (From 80 on is the line between the two rows of bays; west of the well, at 84, nothing stands on it.)
+    expect(openings.filter((o) => o.x < 83.5 && Math.abs(o.z - 80) < 0.5)).toEqual([]);
+  });
+
   it('of every room type nothing solid stands in a wall, a stair or a doorway', () => {
     for (const [doc, room] of [[house, first], [house, roomAt(house, 90, 82)], [house, roomAt(house, 78, 78, 4)]] as const) {
       const view = viewOf(doc);

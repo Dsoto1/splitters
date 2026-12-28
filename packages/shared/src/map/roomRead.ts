@@ -179,11 +179,22 @@ function stretches(at: readonly { of: Of }[], step: number): { of: Of; from: num
   return runs();
 }
 
+/** The same floor, its rectangles cut where a side of the next one ends on theirs: each side is then all inside the floor, or all its edge. */
+function cut(rects: readonly DressRect[]): DressRect[] {
+  let out = [...rects];
+  for (const r of rects)
+    for (const [k0, k1, m0, m1] of [['x0', 'x1', 'z0', 'z1'], ['z0', 'z1', 'x0', 'x1']] as const)
+      for (const at of [r[k0], r[k1]])
+        out = out.flatMap((q) => (at > q[k0] + 0.01 && at < q[k1] - 0.01 && r[m0] < q[m1] + 0.01 && r[m1] > q[m0] - 0.01 ? [{ ...q, [k1]: at }, { ...q, [k0]: at }] : [q]));
+  return out;
+}
+
 /**
  * The same rectangles with every side of the floor drawn out, or in, to the face of the wall there. A side is judged between
  * the sides next to it: the end of a wall round the corner is not its own. So they are judged again with those in place, until none moves.
  */
-function fitted(rects: readonly DressRect[], boxes: readonly WorldBox[], y: number): DressRect[] {
+function fitted(whole: readonly DressRect[], boxes: readonly WorldBox[], y: number): DressRect[] {
+  const rects = cut(whole);
   let out = fittedOnce(rects, boxes, y);
   for (let i = 0; i < 4; i++) {
     const next = fittedOnce(rects, boxes, y, out);

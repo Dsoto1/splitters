@@ -150,6 +150,28 @@ describe('a building’s room', () => {
     expect(opensOf({ ...m.doc, setPieces: [{ ...p, mirror: true }] })).toEqual(['S door, W door', 'E door, W window'].sort());
   });
 
+  it('a linked copy with a window of its own reads with that window, and is furnished alone', () => {
+    const m = house();
+    const first0 = m.doc.setPieces![0]!;
+    // (Two grid squares, 16 m, to the north.)
+    const copy = { ...first0, id: 'copy_two', y: first0.y + 2 };
+    const two = new MapActions({ ...m.doc, setPieces: [first0, copy] });
+    two.step({ op: 'opening', edge: [20, 24, 'W'], style: 'window', only: true } as never);
+    expect(two.doc.setPieces!.length).toBe(2);
+    const view = two.viewDoc();
+    const opens = (z: number) => {
+      const at = builtRoomAt(view, { x: 78, y: 0, z })!;
+      return says(readRoom(view, at.rects, at.y)).opens.map((o) => `${o.side} ${o.kind}`);
+    };
+    expect(opens(78)).toEqual(['E door', 'S door']);
+    expect(opens(94)).toEqual(['E door', 'S door', 'W window']);
+    const before = JSON.stringify([two.doc.setPieces, two.doc.setPieceDefs]);
+    two.step({ op: 'dressroom', at: [78, 94], as: 'office' });
+    expect(two.doc.entities.length).toBeGreaterThan(3);
+    for (const e of two.doc.entities) expect(e.position[2], e.id).toBeGreaterThan(92);
+    expect(JSON.stringify([two.doc.setPieces, two.doc.setPieceDefs])).toBe(before);
+  });
+
   it('is furnished by Dress room’s own arrangements, clear of its doors and walls', () => {
     const view = house().viewDoc();
     const at = builtRoomAt(view, { ...first, y: 0 })!;
