@@ -1,0 +1,26 @@
+import json,sys,collections
+for f in sys.argv[1:]:
+    ev=json.load(open(f)); ev=ev['traceEvents'] if isinstance(ev,dict) else ev
+    T=collections.Counter((e['pid'],e['tid']) for e in ev if e.get('name')=='FireAnimationFrame').most_common(1)[0][0]
+    m=sorted([e for e in ev if (e.get('pid'),e.get('tid'))==T],key=lambda e:e['ts']); print('\n##',f,collections.Counter(e['name'] for e in m).most_common(22))
+    U=[e for e in m if e['name']=='UpdateLayoutTree']; ec=lambda e:e['args'].get('elementCount') or 0
+    inv=[e for e in m if e['name'] in('ScheduleStyleInvalidationTracking','StyleRecalcInvalidationTracking','StyleInvalidatorInvalidationTracking','ScheduleStyleRecalculation')]
+    def st(d):
+        s=d.get('stackTrace') or []; return ' < '.join(x.get('functionName','?') for x in s[:4])
+    big=collections.Counter(); why=collections.Counter(); last=0
+    for u in U:
+        a=[e for e in inv if last<=e['ts']<=u['ts']+u.get('dur',0)]; last=u['ts']+u.get('dur',0)
+        if ec(u)>=60:
+            keys=set()
+            for e in a:
+                d=e['args'].get('data',{})
+                keys.add((e['name'][:18],d.get('reason') or d.get('changedAttribute') or d.get('changedClass') or d.get('invalidationSet',''),d.get('nodeName','')[:60],str(d.get('extraData') or d.get('changedPseudo') or '')[:60],st(d)))
+            for k in keys: why[k]+=1
+            big[ec(u)//50*50]+=1
+    print('restyles',len(U),'of 60+ elements',sum(ec(u)>=60 for u in U),big)
+    for k,v in why.most_common(45): print(v,k)
+    ss=collections.Counter(); sn=collections.Counter()
+    for e in m:
+        if 'SelectorStats' in e['name']:
+            for t in (e['args'].get('selector_stats') or {}).get('selector_timings',[]): ss[t['selector']]+=t.get('elapsed (us)',0); sn[t['selector']]+=t.get('match_attempts',0)
+    print('selectors us',[(s[:90],round(v),sn[s]) for s,v in ss.most_common(15)])
