@@ -474,6 +474,12 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 - **The page says where it stands.** `.c-stand` is the room of a standard body, feet to head; the scene bends its lens so that the figure stands in it, at any size of the stage.
 - **Body sizes are the game's own** (owner, 26 Dec 2026): the largest (1.18) as tall as drawn, a standard one about 85 % of that, the smallest 78 % of a standard one, all with their
   feet on the ring. One place to change it: `stage.ts`, `stand()`.
+- **The painting goes on behind the list** (owner, 27 Dec 2026, on the page as drawn: a sharp transition beside the list, very little scenery, the painting enlarged; newer
+  than the picture, whose painting ends at the list). In every window but a phone's it is drawn 1600 units wide, as on Home, 82 % of its own pixels at 1366 and at
+  1920 px (before: 77 to 132 %), and fades out slowly into the dark behind the list, on the right behind the figure, and at the foot. One rule for everyone, from where the face lies in the painting (`STAGE`
+  in `tools/content/character-art.mjs`): the face between the list and the figure, never under the list, never behind the figure, the head clear of the header. Where the face lies far right
+  the painting ends behind the figure; Starfarer's alone is larger (98 %), or its helmet would meet the figure. A soft shade lies under the search and the count, a halo round the sections' counts
+  and SET FAVOURITE, to be read over a bright sky. Phones, upright and on their side, keep the crops in the manifest.
 - **The painting is there first**, or after 0.6 s the figure stands on the navy. The list's portraits out of view are fetched after it, or it would wait behind 180 of them.
   Two paintings come at least 0.4 s apart, so that going through many fast is no flicker.
 - **Behind the other 190 looks** stands a dim close-up of the same model, drawn once by the portrait renderer when one has stayed with a look for 0.35 s, and never kept: one at a time.
@@ -484,9 +490,9 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
 
 | Size | What changes |
 |---|---|
-| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting is 44 % of the window wide, so that every painted face is clear of the list: they begin at 14 to 27 % of their picture, Pilot Ziggy's goggles first. Who is shown stands under the list in two columns, the words and what there is to do. |
-| 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, its painting 55 %; who is shown stands under the stage, a long name on two lines. |
-| 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height, its painting 58 % of the window. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
+| 1800 px wide or more, 16 : 9 or wider, 700 px high or more (1920 × 1080, 2560 × 1080, …) | **Ten across** (the owner's own wish of 30 Nov 2026). The list grows over the stage's left side to 62 % of the window. The painting's unit is a 985th of 44 % of the window there, so that every painted face is clear of the list and of the figure, which keeps its size. Who is shown stands under the list in two columns, the words and what there is to do. |
+| 680 to 1023 px wide and at least 760 high (an upright tablet, a narrow window), or wider and higher than wide (the largest tablet upright, a monitor on its side) | Three across beside a stage two thirds of the window wide, the painting's unit a 985th of 55 % of the window; who is shown stands under the stage, a long name on two lines. |
+| 680 px wide or more and under 560 high (a phone on its side), or under 1024 × 760 | No title and no footer; the list at the left scrolls by itself, the stage has the whole height. On a phone on its side the painting is 58 % of the window wide and ends at the list. The words lie in the stage's lower left, variants for a finger in one row that slides (faded at an end where more follow), the plate without its first word. The turn signs stand under the ring, or right of the words where those reach that far; under 920 px without their label. |
 | Under 680 px wide | The phone's page, down to 320. Under 350 px the tabs and the two signs stand closer; where the count still has no room, its word goes ("195"). Under 320 px (tried at 300 and 277) the turn signs keep inside the window instead of under the ring's middle, and the weapon's picture is smaller. |
 | A window taller than 16 : 9 | The list gets the height; the stage stays at the top and its dusk goes on down to the footer. |
 | Another size while the page is up (F11, a turned phone) | Other rows, the same place in the list: the one shown stays where they were in it if they were in view, else the first portrait that was. |
@@ -798,7 +804,7 @@ On Match Setup as it stands (desktop):
 - **A map's name that doesn't fit its tile** takes a second line above it ("St. Jasper's Military Academy"), and ends in dots only after that.
 - **On the large picture** the name and the size share one line: the size takes what it needs ("48 PLAYERS"), a name too long for the rest ends in dots before it.
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
-- **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
+- **The character card** has the short name they have in Characters (`design/shortNames.ts`: "Balam", "Cyber Lion"), in one line; the whole name is its tooltip and is read out. The card grows with the name, up to the title; past that the name ends in dots.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).
 - **Heights are rounded by the browser.** A line of text, a picture and a sign start on a whole pixel, so the same place can round one way at
   one window size and the other way at the next. The offsets in `menuDesign.css` (most of them in `--d-low`) were fitted so that at
@@ -826,6 +832,7 @@ On Characters, by choice:
 - **Names, sections and words are the game's own:** SPEAR for the picture's OBSIDIAN SPEAR, ANIMALIA for ANIMALS, and the header's way back says where one came from, HOME or MATCH SETUP.
 - **Every character is listed** (195 SHOWN for the picture's 12), in the game's own order, each section's name over its portraits from the second one on; the picture shows twelve chosen ones.
   Two signs more stand before the count, search and Favourites only, and the count is lighter than drawn, to be read over every painting.
+- **The painting is drawn smaller than in the picture and goes on behind the list** (the owner, 27 Dec 2026; above, "How the live figure stands on a still painting").
 - **An "i" after the name** opens what the old page showed beside it: stats, loadout, how they play as a bot. **Variants** stand under the text, over EQUIP.
 - **A star on a touch screen shows only once it is set**, as in the picture; with a mouse the portrait under the pointer has an empty one.
 - **Small lettering on phones** is 12 px here too: tabs, portraits' names, the count, the foot line, the plate, the card's words. SIGNATURE WEAPON is 17 px wider for it.
@@ -892,6 +899,7 @@ work of the page's main thread, the middle of five times.
 | Story | 763.1 → 766.0 kB, with the repairs it landed with | script 6.7 kB, sheet 4.6 kB | the chosen mission's alone, 26 to 102 kB |
 | Home | 766.0 → 769.5 kB: it is the page the menu opens with | in the first download | the painting of the one you play as, 143 to 150 kB |
 | Match Setup's four changes, and the room for the clock and the home bar on every page | 770.5 → 771.8 kB | in the first download | none of its own |
+| All 226 characters painted, then the paintings' table split (docs/LOADING.md, "The paintings' table") | 784.7 → 779.4 kB by the split | the larger table, with Characters | as for Characters |
 
 ## Tried on the real page
 
@@ -954,8 +962,8 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | What | Where | What came out |
 |---|---|---|
 | Who is shown, for every look and variant, with everyone unlocked and with every lock shut | 28 sizes from 320 × 568 to 3440 × 1440, a phone on its side, tablets both ways | No name, plate, text, variant or button leaves its place or touches another, the turn signs or the header. Every name stands on one line of its portrait. |
-| The painted faces beside ten portraits a row | 1920 × 1080, 1920 × 950; all five | The list ends 10 px (Rio's beak) to 82 px left of them. |
-| Lettering and signs over the pictures: the five paintings, a white one, a close-up drawn here | 22 sizes | At least 4.5 : 1, two pixels round every letter as it is drawn. |
+| The painted faces beside the list, with the painting behind it (27 Dec) | 11 sizes, 800 × 450 to 3440 × 1440; five looks, among them those whose face comes nearest | The list ends 3 px or more left of each at 1920 × 1080, 84 px or more at 1600 × 900. (All 226: `charSelectGrid.test.ts`.) |
+| Lettering and signs over the pictures: the five paintings, a white one, a close-up drawn here | 25 sizes, on 27 Dec again with the painting behind the list | At least 4.5 : 1 (the least 4.99), two pixels round every letter as it is drawn. The search, the counts and SET FAVOURITE lie on a soft shade for it. |
 | Going through many fast: 30 by the arrow keys in 9 s, 20 by mouse, 22 changes of variant | 1600 × 900, every frame looked at | Never anybody else equipped, never a painting behind somebody without one; in the end the right figure and the right picture, the focus where it was. |
 | Nine looks without a painting, Home, the same nine again | 1600 × 900 | On the page 390 MB on the graphics card both times, at Home 304 both times; every close-up drawn again the same. |
 | A phone turned four times, a match begun on its side, back, upright | 390 × 844, 844 × 390, 768 × 1024 | No context lost; the figure in its place each time, the list where it was. |
