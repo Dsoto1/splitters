@@ -56,6 +56,24 @@ describe('one life', () => {
     expect(b.backOff(v, b.readFight(v, enemy, false), enemy, null)).toBe(false);
   });
 
+  it('looks for a way out at most once a second, four lines of sight at a time', () => {
+    const b = brain(cautious);
+    let rays = 0;
+    const open = { physics: { lineOfSight: () => (rays++, true) } };
+    for (let tick = 100; tick < 160; tick += 6) {
+      const v = view(b, 80, true, { ...open, tick });
+      b.backOff(v, b.readFight(v, enemy, false), enemy, null);
+    }
+    expect(rays).toBe(4);
+    // A second on it looks at the next few places, and round again after them.
+    for (let tick = 160; tick < 460; tick += 6) {
+      const v = view(b, 80, true, { ...open, tick });
+      b.backOff(v, b.readFight(v, enemy, false), enemy, null);
+    }
+    expect(rays).toBeLessThanOrEqual(24);
+    expect(rays).toBeGreaterThan(12);
+  });
+
   it('hurt with no health about, it runs out of sight, not to the far spawn point through the enemy', () => {
     const b = brain(plain);
     expect(b.refuge(view(b, 30, false), enemy.pos).x).toBe(60);

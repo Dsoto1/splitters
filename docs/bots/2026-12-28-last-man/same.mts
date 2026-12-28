@@ -7,7 +7,9 @@ const { Match, initNavigation }: any = await import(`${root}packages/shared/src/
 const { readPropMesh }: any = await import(`${root}packages/server/src/propMeshes.ts`);
 await Promise.all([initPhysics(), initNavigation()]);
 const secs = Number(process.argv[2] ?? 60);
-for (const id of ['crossroads', 'market_town', 'st_johns', 'sky_islands', 'citadel', 'sunken_kingdom', 'riot_junction']) {
+// (Those after them for Breakthrough, Co-op and Discs, which the first ones don't offer: `node ... same.mts 60 rest`.)
+const REST = ['iron_coast', 'test_breakthrough', 'blackout', 'dead_reel', 'm4_outpost', 'mercy_ward', 'primeval_park', 'erosion', 'grid_rings', 'sushi_belt_sumo'];
+for (const id of process.argv[3] === 'rest' ? REST : ['crossroads', 'market_town', 'st_johns', 'sky_islands', 'citadel', 'sunken_kingdom', 'riot_junction']) {
   const map = loadMap(readFileSync(`${root}maps/${id}.json`, 'utf8')).map;
   for (const mode of GAME_MODES) {
     if (mode === 'core.lastman' || !(mode === 'core.horde' || playableModes(map).includes(mode))) continue;

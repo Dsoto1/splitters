@@ -1030,8 +1030,10 @@ const LAST_LIFE_HURT = 1.5;
 const LAST_LIFE_HURT_MOST = 70;
 const LAST_LIFE_BERSERK = 25;
 /** The ways out it looks at (BotBrain.wayOut): how far off (m), and how far round from straight away. */
-const WAY_OUT_AT = [9, 16, 24] as const;
-const WAY_OUT_TURNS = [0, 0.7, -0.7, 1.4, -1.4] as const;
+const WAY_OUT_AT = [10, 18] as const;
+const WAY_OUT_TURNS = [0, 0.8, -0.8, 1.4, -1.4] as const;
+const WAY_OUT_RAYS = 4;
+const WAY_OUT_ASK_TICKS = 60;
 const FIGHT_PEEL_CHANCE = 0.5;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
@@ -1399,6 +1401,9 @@ export class BotBrain {
   private lastKnownSlot = -1;
   /** One life: the enemy it last saw was nearly down. */
   private lostWounded = false;
+  /** One life: where the next look for a way out begins (WAY_OUT_AT by WAY_OUT_TURNS), and the tick from which it may ask again. */
+  private wayOutNext = 0;
+  private wayOutAsk = 0;
   private noteLost(view: BotWorldView, t: CombatantView): void {
     this.lostWounded = !!view.lastLife && t.health + t.armor <= PRESS_WEAK;
   }
@@ -2451,7 +2456,10 @@ export class BotBrain {
       best = a.pos;
       bestD = d;
     }
-    if (!best && view.lastLife) best = this.wayOut(view, target.pos);
+    if (!best && view.lastLife && view.tick >= this.wayOutAsk) {
+      this.wayOutAsk = view.tick + WAY_OUT_ASK_TICKS;
+      best = this.wayOut(view, target.pos);
+    }
     if (!best) return false;
     this.retreatGoal = { pos: { ...best }, until: tick + Math.round(TICK_RATE * (FIGHT_BACK_SECONDS + 1.5)) };
     this.backOffUntil = tick + Math.round(TICK_RATE * FIGHT_BACK_SECONDS);
@@ -2460,21 +2468,29 @@ export class BotBrain {
   }
 
   /**
-   * One life, and nobody to go to: the nearest place (WAY_OUT_AT m off) that is out of the enemy's sight and no nearer to
-   * them than it stands, those away from them first. Null: none, on open ground. Asked for only as a retreat begins.
+   * One life, and nobody to go to: a place (WAY_OUT_AT m off) that is out of the enemy's sight and no nearer to them than
+   * it stands, those near and away from them first. Null: none seen; the next ask looks at the next few. WAY_OUT_RAYS
+   * lines of sight at most, and asked for only as a retreat begins (or once a second, while there is none).
    */
   private wayOut(view: BotWorldView, threat: Vec3): Vec3 | null {
     const me = view.self.pos;
     const away = Math.atan2(me.x - threat.x, me.z - threat.z);
     const eye = { x: threat.x, y: threat.y + PLAYER.eyeHeight, z: threat.z };
     const near = horizontalDistance(me, threat);
-    for (const d of WAY_OUT_AT) {
-      for (const turn of WAY_OUT_TURNS) {
-        const yaw = away + turn;
-        const p = view.nav.closestPoint({ x: me.x + Math.sin(yaw) * d, y: me.y, z: me.z + Math.cos(yaw) * d }, { x: 2, y: 3, z: 2 });
-        if (!p || horizontalDistance(p, me) < d / 2 || horizontalDistance(p, threat) < near) continue;
-        if (!view.physics.lineOfSight(eye, { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z })) return p;
-      }
+    const first = this.wayOutNext;
+    const all = WAY_OUT_AT.length * WAY_OUT_TURNS.length;
+    let rays = 0;
+    for (let i = 0; i < all && rays < WAY_OUT_RAYS; i++) {
+      const n = (first + i) % all;
+      this.wayOutNext = (n + 1) % all;
+      const d = WAY_OUT_AT[Math.floor(n / WAY_OUT_TURNS.length)]!;
+      const yaw = away + WAY_OUT_TURNS[n % WAY_OUT_TURNS.length]!;
+      const p = view.nav.closestPoint({ x: me.x + Math.sin(yaw) * d, y: me.y, z: me.z + Math.cos(yaw) * d }, { x: 2, y: 3, z: 2 });
+      if (!p || horizontalDistance(p, me) < d / 2 || horizontalDistance(p, threat) < near) continue;
+      rays++;
+      if (view.physics.lineOfSight(eye, { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z })) continue;
+      this.wayOutNext = 0;
+      return p;
     }
     return null;
   }
