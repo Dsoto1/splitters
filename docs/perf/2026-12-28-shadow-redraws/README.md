@@ -40,5 +40,19 @@ Same place, setting and length (150 seconds, 5,311 pictures). Two fights are nev
 So the dear ones, a far square in one picture, come about once in ten seconds instead of once in three, and cost less. How many milliseconds
 that is on a graphics card isn't known; the draws are what carries over.
 
+## Is the picture the same?
+
+Compared inside one Chaos fight of 64 on High, with the clock held: four directions from one place with the squares as kept, then every square
+drawn anew on the same ground, and the four directions again (2400 × 1197 points; a point counts as changed from 4 of 255 on).
+
+| | Places | Taken in | Places with a changed point | Most in one direction |
+|---|---:|---:|---:|---:|
+| Nothing had been taken in | 9 | 0 | 5 | 174 points, 188 of 255 |
+| Things had come to rest and were taken in | 7 | 29 | 2 | 74 points, 68 of 255 |
+
+So a kept square differs from a fresh one by a few dozen points of 2.9 million with or without this step. What those points are wasn't found
+(small things that cast only near the player are a guess: the square was drawn from where they stood then); a third run meant to name them ran out
+of time.
+
 **Not built:** letting a thing that moves off often (a door people keep using) wait longer before it is taken in again. Worked out on this
 fight's own list, it would have saved 2 of the 14.
