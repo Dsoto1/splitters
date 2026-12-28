@@ -151,7 +151,7 @@ function crossOn(m, P, h, w, d, colour) {
  * shaft and its pointed tip. Settings `g`: `steps` ([[half its width, its top], …]), `block` ([half its width, its top]),
  * `cap` ([half its width, its top]), `shaft` ([half its width at the foot, under the tip, how high the tip begins]).
  * `look`: `tone`, `lean` (degrees to the side, everything over the steps), `lichen`, `patches`. Collides as one box a step,
- * the block, its cap and two boxes up the shaft.
+ * the block, its cap, two boxes up the shaft and its tip.
  */
 export function obeliskMesh(seed, size, g, look, level) {
   const m = new Mesh();
@@ -161,8 +161,8 @@ export function obeliskMesh(seed, size, g, look, level) {
   if (level === 0) {
     const box = (w, a, b) => [-w, a, -w, w, b, w];
     const mid = ct + (st - ct) * 0.5;
-    // (Each as wide as the stone at its foot, and a little more for its lean.)
-    m.boxes = [...g.steps.map(([w, top], k) => box(w, k ? g.steps[k - 1][1] : 0, top)), box(bw + 0.03, foot, bt), box(cw + 0.03, bt, ct), box(half(ct) + 0.05, ct, mid), box(half(mid) + 0.07, mid, st), box(half(st) + 0.08, st, size[1])];
+    // (Each as wide as the stone at its foot, and a little more the higher it stands: the most any look leans.)
+    m.boxes = [...g.steps.map(([w, top], k) => box(w, k ? g.steps[k - 1][1] : 0, top)), box(bw + 0.015, foot, bt), box(cw + 0.018, bt, ct), box(half(ct) + 0.022, ct, mid), box(half(mid) + 0.032, mid, st), box(half(st) + 0.045, st, size[1])];
   }
   const colour = weathering(seed, look, level)(hex(look.tone), rng(seed).range(0, 40));
   const lean = ((look.lean ?? 0) * Math.PI) / 180;
