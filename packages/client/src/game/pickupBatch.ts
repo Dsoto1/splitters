@@ -7,10 +7,12 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
+import type { Plane } from '@babylonjs/core/Maths/math.plane';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { perfOn } from './perfSwitches.ts';
 import { pickPropLevel, reachDistance, viewZoom } from './propLod.ts';
 import { smallCasts } from './shadowCasters.ts';
+import { copiesChanged, placedBox, tellCopies } from './sideCopies.ts';
 
 /**
  * The game's pickups as thin instances (docs/PERF_96.md, "Performance round 3", next; done 2026-11-18): every pickup's
@@ -32,7 +34,10 @@ import { smallCasts } from './shadowCasters.ts';
  * model's full detail, every copy on the map in it, wherever it lay: 138k triangles of medkits, ammo boxes and guns in St. Jasper's
  * mean picture. Now a far copy draws its model's lighter level (`?perfoff=pickuplod`), through a second mesh, chosen as the guns in
  * others' hands choose theirs (propLod.ts: the model's own distance, 12 m, a band of 15 % so that nothing flickers at the line,
- * farther through a scope).
+ * farther through a scope). And a copy the camera can't see isn't in the buffer at all (`?perfoff=pickupview`), nor in the passes beside
+ * the picture, the sun's shafts and the water's depth map, unless it stands before the sun or in water (sideCopies.ts): they went by
+ * the batch's bounds, which reach over the whole map. Until its shader is in, and once more after that, a batch is drawn whole
+ * whichever way one looks: the match warms it before the start, not at the first look at a medkit.
  */
 /** Within this of a camera a pickup's place is copied every frame (m, at no zoom). */
 export const FULL_RATE_M = 40;
@@ -40,6 +45,8 @@ export const FULL_RATE_M = 40;
 export const SLOW_RATE_M = 120;
 /** Frames between measurements of a batch's bounds while its copies only spin and bob. */
 const BOUNDS_EVERY = 30;
+/** A copy this near (m) outside a camera's view is drawn all the same: a step of its bob, and the camera's own shake. */
+const VIEW_MARGIN = 0.3;
 const LOW = new Vector3();
 const HIGH = new Vector3();
 const CORNER = new Vector3();
@@ -82,7 +89,7 @@ export class PickupBatch {
   private readonly stop: () => void;
 
   constructor(private readonly scene: Scene) {
-    const drawn = scene.onBeforeCameraRenderObservable.add((cam) => this.drawFor(cam));
+    const drawn = scene.onBeforeCameraRenderObservable.add((cam) => this.drawFor(cam, scene.frustumPlanes));
     this.stop = () => void scene.onBeforeCameraRenderObservable.remove(drawn);
   }
 
@@ -134,17 +141,19 @@ export class PickupBatch {
       mesh.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
       mesh.thinInstanceCount = 0;
       const caster = this.casterOf(source, mesh);
-      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true, caster, picks: this.picksOf(source, mesh) };
+      b = { mesh, slots: [], matrices: new Float32Array(16), on: new Uint8Array(4), dirty: true, caster, picks: this.picksOf(source, mesh, !!caster) };
       this.batches.set(source, b);
     }
     return b;
   }
 
   /** What each view picks out of a batch (null: every view draws every copy at full detail, straight from its places). */
-  private picksOf(source: Mesh, mesh: Mesh): Picks | null {
+  private picksOf(source: Mesh, mesh: Mesh, castsApart: boolean): Picks | null {
     // (Babylon keeps a mesh's levels farthest first. Picture cards, plants', are never pickups'.)
     const levels = perfOn('pickuplod') ? [...source.getLODLevels()].reverse().filter((l) => l.mesh && !l.mesh.billboardMode) : [];
-    if (!levels.length) return null;
+    // (A batch that casts its own shadow must hold the copies behind you too.)
+    const byView = perfOn('pickupview') && (castsApart || !!(mesh.metadata as { castsNoShadow?: boolean } | null)?.castsNoShadow);
+    if (!levels.length && !byView) return null;
     const draws = [mesh, ...levels.map((l, i) => {
       const far = l.mesh!.clone(`${mesh.name}_lod${i + 1}`, null, true, false)!;
       far.parent = null;
@@ -164,7 +173,20 @@ export class PickupBatch {
       return far;
     })].map((m) => ({ mesh: m, matrices: new Float32Array(16), count: 0, shown: 0, dirty: true, changed: false }));
     const s = source.getRawBoundingInfo().boundingSphere;
-    return { draws, edges: [0, ...levels.map((l) => l.distanceOrScreenCoverage)], middle: s.center.clone(), corners: source.getRawBoundingInfo().boundingBox.vectors.map((v) => v.clone()), was: new WeakMap(), asked: false };
+    const box = source.getRawBoundingInfo().boundingBox;
+    const p: Picks = { draws, edges: [0, ...levels.map((l) => l.distanceOrScreenCoverage)], byView, middle: s.center.clone(), radius: s.radius, corners: box.vectors.map((v) => v.clone()), was: new WeakMap(), asked: false, warm: 2 };
+    // Where each copy it draws stands, for the passes beside the picture.
+    if (byView) {
+      const [lo, hi] = [box.minimum.asArray(), box.maximum.asArray()];
+      for (const d of draws) {
+        tellCopies(d.mesh, () => {
+          const boxes = new Float32Array(d.count * 6);
+          for (let i = 0; i < d.count; i++) placedBox(d.matrices, 16 * i, lo, hi, 0, boxes, 6 * i);
+          return boxes;
+        });
+      }
+    }
+    return p;
   }
 
   /** A batch's shadow-only mesh (null: it casts nothing, or whole). Its own geometry: a mesh's copies are kept with it. */
@@ -198,18 +220,20 @@ export class PickupBatch {
   /** The frame a camera last asked for its copies (drawFor), so `update` knows whether one will. */
   private askedIn = -2;
 
-  /** What `cam` draws, just before it does (every camera asks for itself: scene.onBeforeCameraRenderObservable): each copy at the level it is far enough off for. */
-  drawFor(cam: Camera): void {
+  /** What `cam` draws, just before it does (every camera asks for itself: scene.onBeforeCameraRenderObservable): each copy it can see, at the level it is far enough off for. `planes`: its frustum. */
+  drawFor(cam: Camera, planes: readonly Plane[]): void {
     this.askedIn = this.frame;
     const zoom = viewZoom(cam);
-    for (const b of this.batches.values()) if (b.picks && !b.mesh.isDisposed()) this.pick(b, b.picks, cam, zoom);
+    for (const b of this.batches.values()) if (b.picks && !b.mesh.isDisposed()) this.pick(b, b.picks, cam, zoom, planes);
   }
 
-  private pick(b: Batch, p: Picks, cam: Camera, zoom: number): void {
+  private pick(b: Batch, p: Picks, cam: Camera, zoom: number, planes: readonly Plane[]): void {
     const eye = cam.globalPosition;
     const n = b.slots.length;
     let measure = !p.asked;
     p.asked = true;
+    if (p.warm > 0 && b.mesh.isReady(true)) p.warm--;
+    const seen = p.byView && !p.warm ? planes : null;
     let was = p.was.get(cam);
     // (The copies moved up in the list: the plain choice, once.)
     if (!was || was.length !== n) p.was.set(cam, (was = new Int8Array(n).fill(-1)));
@@ -227,12 +251,19 @@ export class PickupBatch {
         continue;
       }
       const o = i * 16;
-      // The middle of the copy.
+      // The middle of the copy, and how far it reaches from there.
       const { x: cx, y: cy, z: cz } = p.middle;
       const x = m[o]! * cx + m[o + 4]! * cy + m[o + 8]! * cz + m[o + 12]!;
       const y = m[o + 1]! * cx + m[o + 5]! * cy + m[o + 9]! * cz + m[o + 13]!;
       const z = m[o + 2]! * cx + m[o + 6]! * cy + m[o + 10]! * cz + m[o + 14]!;
-      const level = pickPropLevel(reachDistance(Math.hypot(x - eye.x, y - eye.y, z - eye.z), zoom), p.edges, was[i]!);
+      if (seen) {
+        const size = Math.max(Math.hypot(m[o]!, m[o + 1]!, m[o + 2]!), Math.hypot(m[o + 4]!, m[o + 5]!, m[o + 6]!), Math.hypot(m[o + 8]!, m[o + 9]!, m[o + 10]!));
+        const reach = -(p.radius * size + VIEW_MARGIN);
+        let out = false;
+        for (const q of seen) if (q.normal.x * x + q.normal.y * y + q.normal.z * z + q.d < reach) out = true;
+        if (out) continue;
+      }
+      const level = p.draws.length > 1 ? pickPropLevel(reachDistance(Math.hypot(x - eye.x, y - eye.y, z - eye.z), zoom), p.edges, was[i]!) : 0;
       was[i] = level;
       const d = p.draws[level]!;
       const to = d.count++ * 16;
@@ -242,7 +273,11 @@ export class PickupBatch {
     for (const d of p.draws) {
       // (Kept at its last count while hidden: an empty thin-instanced mesh would check its shaders as a plain one.)
       d.mesh.setEnabled(d.count > 0);
-      if (!d.count) continue;
+      if (d.changed || d.count !== d.shown || d.dirty) copiesChanged(d.mesh);
+      if (!d.count) {
+        d.shown = 0;
+        continue;
+      }
       if (d.dirty) {
         d.mesh.thinInstanceSetBuffer('matrix', d.matrices, 16, false);
         measure = true;
@@ -438,9 +473,14 @@ interface Picks {
   draws: { mesh: Mesh; matrices: Float32Array; count: number; shown: number; dirty: boolean; changed: boolean }[];
   /** From how far (m) each level is drawn. */
   edges: number[];
-  /** The model's middle and its box's corners (m, at its own size). */
+  /** Whether copies out of a camera's view are left out. */
+  byView: boolean;
+  /** The model's middle, how far it reaches from there and its box's corners (m, at its own size). */
   middle: Vector3;
+  radius: number;
   corners: Vector3[];
+  /** Views it is still to be drawn whole in, once its shader is in. */
+  warm: number;
   /** Whether its meshes hold what the cameras picked (else every copy, straight from its place). */
   asked: boolean;
   /** Each copy's level as each camera last drew it (no flicker at the line). */
@@ -449,7 +489,7 @@ interface Picks {
 
 interface Batch {
   mesh: Mesh;
-  /** Its lighter levels; null: one mesh, every copy, straight from `matrices`. */
+  /** Its lighter levels and what a view sees of it; null: one mesh, every copy, straight from `matrices`. */
   picks: Picks | null;
   /** The nodes standing where each copy draws. */
   slots: TransformNode[];

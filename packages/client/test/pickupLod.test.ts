@@ -1,6 +1,6 @@
 /**
  * What a view draws of the pickups (pickupBatch.ts drawFor): a far one its model's lighter level, by the rule the guns in others' hands
- * go by. St. Jasper's drew 138k triangles of medkits, ammo boxes and guns in its mean picture, every one
+ * go by, and none the camera can't see. St. Jasper's drew 138k triangles of medkits, ammo boxes and guns in its mean picture, every one
  * on the map at full detail.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/instancedMesh';
 import { PickupBatch } from '../src/game/pickupBatch.ts';
 import { setPropLodReach, setPropLodZoom } from '../src/game/propLod.ts';
+import { copiesOf } from '../src/game/sideCopies.ts';
 
 const off = new Set<string>();
 vi.mock('../src/game/perfSwitches.ts', async (orig) => ({ ...(await orig<object>()), perfOn: (n: string) => !off.has(n) }));
@@ -121,19 +122,60 @@ describe('the pickups a view draws', () => {
     expect(drawn()[0]).toHaveLength(0);
   });
 
+  it('none behind the camera or beside its view; there again as it turns', async () => {
+    const { camera, pickup, settle, frame, drawn } = setup();
+    pickup('ahead', 0, 5);
+    pickup('behind', 0, -5);
+    pickup('beside', 40, 1);
+    await settle();
+    expect(drawn()).toEqual([[[0, 5]], []]);
+    camera.setTarget(new Vector3(0, 1, -10));
+    frame();
+    expect(drawn()).toEqual([[[0, -5]], []]);
+    camera.setTarget(new Vector3(10, 1, 1));
+    frame();
+    expect(drawn()).toEqual([[], [[40, 1]]]);
+  });
+
+  it('and the passes beside the picture hear where those stand, not that the batch reaches over the whole map', async () => {
+    const { pickup, settle, frame, meshes } = setup();
+    const near = pickup('ahead', 0, 5);
+    pickup('far', 0, 60);
+    pickup('behind', 0, -5);
+    await settle();
+    const boxes = () => meshes().map((m) => [...copiesOf(m)!.now].map((v) => +v.toFixed(2)));
+    // (Half a metre wide, at eye height.)
+    expect(boxes()).toEqual([[-0.25, 0.75, 4.75, 0.25, 1.25, 5.25], [-0.25, 0.75, 59.75, 0.25, 1.25, 60.25]]);
+    near.position.x = 1;
+    frame();
+    expect(boxes()[0]).toEqual([0.75, 0.75, 4.75, 1.25, 1.25, 5.25]);
+    near.setEnabled(false);
+    frame();
+    expect(boxes()[0]).toEqual([]);
+  });
+
   it('each camera its own', async () => {
     const { scene, camera, pickup, settle, batch, drawn } = setup();
     pickup('a', 0, 5);
-    pickup('b', 0, 60);
+    pickup('b', 0, -30);
     await settle();
-    const other = new FreeCamera('other', new Vector3(0, 1, 58), scene);
+    const other = new FreeCamera('other', new Vector3(0, 1, 0), scene);
     other.fov = 1.35;
+    other.setTarget(new Vector3(0, 1, -10));
     const seen: unknown[] = [];
     scene.onAfterCameraRenderObservable.add(() => seen.push(drawn()));
     scene.activeCameras = [camera, other];
     batch.update([camera.globalPosition, other.globalPosition], 1);
     scene.render();
-    expect(seen).toEqual([[[[0, 5]], [[0, 60]]], [[[0, 60]], [[0, 5]]]]);
+    expect(seen).toEqual([[[[0, 5]], []], [[], [[0, -30]]]]);
+  });
+
+  it('whole until its shader is in, whichever way one looks: the match warms it before the start', () => {
+    const { pickup, frame, drawn, meshes } = setup();
+    pickup('behind', 0, -5);
+    frame();
+    expect(meshes()[0]!.isEnabled()).toBe(true);
+    expect(drawn()[0]).toEqual([[0, -5]]);
   });
 
   it('a taken one is gone in the same frame, and its bounds stay every copy’s (the lamps go by them)', async () => {
@@ -150,14 +192,21 @@ describe('the pickups a view draws', () => {
     expect(drawn()).toEqual([[], [[0, 60]]]);
   });
 
-  it('as before with the switch off', async () => {
+  it('as before with each switch off', async () => {
     off.add('pickuplod');
-    const { pickup, settle, drawn, meshes } = setup();
-    pickup('a', 0, 5);
-    pickup('b', 0, 30);
-    await settle();
-    expect(drawn()).toEqual([[[0, 5], [0, 30]], []]);
-    expect(meshes()).toHaveLength(1);
+    const one = setup();
+    one.pickup('a', 0, 30);
+    one.pickup('behind', 0, -5);
+    await one.settle();
+    expect(one.drawn()).toEqual([[[0, 30]], []]);
+    expect(one.meshes()).toHaveLength(1);
+    off.delete('pickuplod');
+    off.add('pickupview');
+    const two = setup();
+    two.pickup('a', 0, 30);
+    two.pickup('behind', 0, -5);
+    await two.settle();
+    expect(two.drawn()).toEqual([[[0, -5]], [[0, 30]]]);
   });
 
   it('nothing of it left when the batch goes', async () => {
