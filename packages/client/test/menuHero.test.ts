@@ -37,7 +37,7 @@ describe("the menu's character when something of it doesn't come", () => {
     create = async (look) => body(look);
     scene = Object.create(MenuScene.prototype) as MenuScene;
     Object.assign(scene, {
-      scene: { isDisposed: false }, look: '', token: 0, coming: 0, loading: null, hero: Promise.resolve(),
+      scene: { isDisposed: false }, look: '', token: 0, coming: 0, loading: null, leaving: [], hero: Promise.resolve(),
       characters: { filesFor: () => [], create: ({ look }: { look: string }) => (made.push(look), create(look)) },
     });
   });

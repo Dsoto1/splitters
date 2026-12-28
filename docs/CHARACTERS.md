@@ -2158,7 +2158,11 @@ inside the hand's skin (points on the gun's faces, by ray parity, how deep). Mea
 (`graft` above) sat their palms in the pistol's grip in third person, its panel showing through the palm (owner,
 2026-11-17): each look's `gripPistol` (about 5 cm out along the palm, `[0.05, 0, 0]`; Alien Biker 0.065), `supportPistol`
 moved left off the grip, and `gripLong` / `supportLong` for the rifle and shotgun put the palms on the grips' surfaces
-(HANDOFF.md for the numbers). First person reads none of a look's grip settings. `__grips.tune(look, { grip, hands })`
+(HANDOFF.md for the numbers). First person reads only one of a look's grip settings, `forearmL`: on a long gun, how much of the support hand's turn its
+forearm takes (0.4 unless set). The hand cups the handguard palm up, nearly a half turn; Dale, Teddy, Larry and Pharaoh,
+whose bare forearms follow the hand far up their length, opened lengthwise at 0.4 as they walked, the gun showing through
+(2026-12-27; forearmWhole.test.ts draws it), so they have 0.9. It isn't everyone's value: at 0.8 eleven looks gained and
+twelve lost. `__grips.tune(look, { grip, hands })`
 tries a look's GripTune and measured hands live before a manifest is written.
 
 **Hand size against a gun.** A hand much bigger than a grip swallows it, worst in first person (Frost Viking's and the

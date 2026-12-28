@@ -38,7 +38,7 @@ export interface BarTool {
 const ALL: readonly Ws[] = ['build', 'props', 'entities', 'logic', 'environment'];
 /** The tabs that edit what's placed (the selection's Rotate and Delete). */
 const EDITING: readonly Ws[] = ['build', 'props', 'entities', 'logic', 'environment'];
-const PLACING_KINDS: readonly Tool['kind'][] = ['tile', 'setpiece', 'spawn', 'pickup', 'scenario', 'prop', 'mount', 'npc'];
+const PLACING_KINDS: readonly Tool['kind'][] = ['tile', 'setpiece', 'spawn', 'pickup', 'scenario', 'prop', 'propgroup', 'mount', 'npc'];
 
 export const BAR_TOOLS: readonly BarTool[] = [
   { id: 'ed-tb-select', label: 'Select', icon: 'select', key: 'V', title: 'Select, move and edit things', tabs: ALL, group: 'Tools', lights: ['select'], run: (a) => a.setTool({ kind: 'select' }) },

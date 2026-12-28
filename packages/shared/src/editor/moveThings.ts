@@ -288,6 +288,14 @@ export function stoodOf(doc: MapDocument, sel: Selection, things: readonly MapEn
   return Object.keys(out).length ? out : undefined;
 }
 
+/** What is built on a map that something can be put down on, by place: once per map (a group's ghost asks at every move of the pointer). */
+function floorsOf(view: MapDocument): BoxesByPlace {
+  let known = floorsKept.get(view);
+  if (!known) floorsKept.set(view, (known = new BoxesByPlace(supportBoxes(view).filter((b) => b.kind !== 'prop' && b.kind !== 'trim'))));
+  return known;
+}
+const floorsKept = new WeakMap<MapDocument, BoxesByPlace>();
+
 /**
  * Things copied with that note at their new places (`now`; `was`: as copied, by the same ids), at the heights they stand
  * at there: what stood on the ground on this map's, or on the floor it lands on (at its height, or on the level being
@@ -297,7 +305,7 @@ export function stoodOf(doc: MapDocument, sel: Selection, things: readonly MapEn
 export function putPastedDown(view: MapDocument, was: readonly MapEntity[], now: readonly MapEntity[], stood: Stood, floor: number, risen: ReadonlyMap<string, number>, catalog: TileCatalog): MapEntity[] {
   if (!view.terrain) return [...now];
   const beds = bedsOn(view, catalog);
-  const boxes = new BoxesByPlace(supportBoxes(view).filter((b) => b.kind !== 'prop' && b.kind !== 'trim'));
+  const boxes = floorsOf(view);
   const index = new Map(was.map((e, i) => [e.id, i]));
   const rises = new Map<string, number>();
   const riseOf = (i: number): number => {

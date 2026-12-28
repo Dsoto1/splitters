@@ -282,6 +282,26 @@ export class ModelLibrary {
     );
   }
 
+  /**
+   * Every model let go, with what it holds on the GPU (MapMaker left for the menu: EditorView.dropLoaded). Its copies must
+   * be disposed first. One still coming in goes when it is there; asked for again, a model loads again.
+   */
+  clear(): void {
+    const none = () => undefined;
+    const sources = (list: readonly Mesh[] | null) => {
+      for (const m of list ?? []) {
+        if (m.isDisposed()) continue;
+        for (const l of [...m.getLODLevels()]) l.mesh?.dispose(false, false);
+        m.dispose(false, false);
+      }
+    };
+    for (const p of this.whole.values()) void p.then((m) => (m?.material instanceof MultiMaterial && m.material.dispose(), m && sources([m])), none);
+    for (const p of this.merged.values()) void p.then(sources, none);
+    for (const p of this.containers.values()) void p.then((c) => c.dispose(), none);
+    for (const s of this.standing.values()) void s.coming?.then((c) => c.dispose(), none);
+    for (const kept of [this.whole, this.merged, this.containers, this.standing, this.swaps, this.lods, this.lodSources, this.atlasKinds]) kept.clear();
+  }
+
   private readonly merged = new Map<string, Promise<Mesh[] | null>>();
   /** Lower levels of detail a model carries (tools/content/nature.mjs), taken out of its container by `load`. */
   private readonly lods = new Map<string, LodLevel[]>();
