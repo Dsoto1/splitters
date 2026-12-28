@@ -56,7 +56,7 @@ async function run(): Promise<void> {
       const dealer = new ProfileDealer(seed);
       for (let i = 0; i < (rules.teamSizes ?? []).reduce((a, b) => a + b, 0); i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
       const mode = m.mode;
-      if (opt('parts', '') !== '' && 'parts' in mode.botPlan) mode.botPlan.parts = opt('parts', '') === '1';
+      if (opt('parts', '1') === '0') mode.botPlan.parts = null;
       const flags = mode.flags as Any[];
       const r = {
         map: id, seed, size: rules.teamSizes, trip: Math.round(dist(flags[0].base, flags[1].base)), minutes: Number(opt('minutes', '15')),

@@ -7,6 +7,7 @@ import type { Combatant } from '../match.ts';
 import type { FlagRt } from './ctf.ts';
 import type { BotGoal } from './types.ts';
 import { BOT_SWITCHES } from '../../bots/brain.ts';
+import { CtfParts, type CtfPart } from './ctfParts.ts';
 
 /**
  * Capture the Flag goals for Player Bots (docs/BOTS.md, "Capture the Flag").
@@ -144,6 +145,8 @@ export class CtfBotPlan {
   readonly escorts = new Set<number>();
   /** Per team: the nearest enemy within THREAT_RANGE of its flag while the flag is at home. */
   readonly threat = new Map<string, Vec3>();
+  /** Who does what while the side has the enemy flag out (ctfParts.ts); null: the old rule (Fort Wars, small sides). */
+  parts: CtfParts | null = null;
   private lineup = '';
   private rolesAt = -Infinity;
   /**
@@ -202,7 +205,9 @@ export class CtfBotPlan {
       }
     }
     // Escorts and flags in trouble: a few times a second.
+    this.parts?.update(tick, everyone, flags, (c) => this.roles.get(c.slot) !== 'defend');
     this.escorts.clear();
+    for (const seats of this.parts?.teams.values() ?? []) for (const [slot, s] of seats) if (s.part === 'guard') this.escorts.add(slot);
     this.threat.clear();
     for (const f of flags) {
       if (f.state === FLAG_CARRIED && f.carrier !== null) {
@@ -210,7 +215,7 @@ export class CtfBotPlan {
         if (!carrier) continue;
         const mates = everyone.filter((c) => c.alive && c.bot && c.faction === carrier.faction && c !== carrier && this.roles.get(c.slot) !== 'defend');
         mates.sort((a, b) => horizontalDistance(a.move.pos, carrier.move.pos) - horizontalDistance(b.move.pos, carrier.move.pos));
-        for (const c of mates.slice(0, ESCORTS)) this.escorts.add(c.slot);
+        if (!this.parts?.has(carrier.faction)) for (const c of mates.slice(0, ESCORTS)) this.escorts.add(c.slot);
       } else if (f.state === FLAG_HOME) {
         let best = THREAT_RANGE;
         let at: Vec3 | null = null;
@@ -377,6 +382,15 @@ export class CtfBotPlan {
     return this.squadRoleOf.get(id) ?? null;
   }
 
+  /** A bot's part in the escort or the recovery now, if its side has shared them out (ctfParts.ts). */
+  partOf(slot: number): CtfPart | null {
+    for (const seats of this.parts?.teams.values() ?? []) {
+      const s = seats.get(slot);
+      if (s) return s.part;
+    }
+    return null;
+  }
+
   /** A bot's role now (escort while it escorts a carrier, run while on a run group). */
   role(c: Combatant): CtfRole {
     return this.escorts.has(c.slot) ? 'escort' : this.onRun(c) ? 'run' : (this.roles.get(c.slot) ?? 'attack');
@@ -390,6 +404,9 @@ export function ctfBotTookFlag(c: Combatant): void {
 
 export function ctfBotAwareness(c: Combatant, flags: readonly FlagRt[], plan?: CtfBotPlan): number {
   if (flags.some((f) => f.carrier === c.slot)) return CARRIER_AWARENESS;
+  const own = flags.find((f) => f.team === c.faction);
+  const enemy = flags.find((f) => f !== own);
+  if (own && enemy && plan?.parts?.dashes(c, own, enemy)) return RUN.aware;
   // On a run: only what is in its way (or at the flag when it gets there).
   return plan?.onRun(c) ? (plan.long ? RUN.pushAware : RUN.aware) : Infinity;
 }
@@ -407,18 +424,22 @@ export function ctfBotGoal(c: Combatant, flags: readonly FlagRt[], plan: CtfBotP
     // Else home, nothing on the way worth stopping for.
     return { pos: own.base, radius: 0.6, push: true, detour: 0, run: true };
   }
+  // The side has its bots shared out (ctfParts.ts): the defenders stay by the base and answer only close by, each of the others has its own work.
+  const shared = plan.parts?.has(c.faction) ?? false;
   // Our flag dropped: whoever is close (and the defenders) goes and touches it.
-  if (own.state === FLAG_DROPPED && (role === 'defend' || near(own.pos))) return { pos: own.pos, radius: 0.5, push: true };
+  if (own.state === FLAG_DROPPED && ((role === 'defend' && !shared) || near(own.pos))) return { pos: own.pos, radius: 0.5, push: true };
   if (own.state === FLAG_CARRIED) {
     // Our flag carried off: chase the carrier. Once our own carrier is home waiting on it, the capture waits on
     // getting it back: every attacker but the escorts goes too.
-    const waiting = enemy.state === FLAG_CARRIED && horizontalDistance(enemy.pos, own.base) < 12;
-    if (role === 'defend' || near(own.pos) || (waiting && !plan.escorts.has(c.slot))) return { pos: own.pos, radius: 1.5, push: true };
+    const waiting = !shared && enemy.state === FLAG_CARRIED && horizontalDistance(enemy.pos, own.base) < 12;
+    if (shared ? role === 'defend' && near(own.pos) : role === 'defend' || near(own.pos) || (waiting && !plan.escorts.has(c.slot))) return { pos: own.pos, radius: 1.5, push: true };
   }
   // Enemies at our flag: the defenders close in (everyone else answers only when the flag is taken or dropped).
   const threat = own.state === FLAG_HOME ? plan.threat.get(own.team) : undefined;
   if (threat && role === 'defend') return { pos: threat, radius: 2, push: true };
   if (role === 'defend') return { pos: own.base, radius: DEFEND_RADIUS, watch: enemy.base };
+  const part = shared ? plan.parts!.goal(c, own, enemy) : null;
+  if (part) return part;
   // A teammate has their flag: escort the carrier home, a few close by and the rest further back, watching behind for chasers.
   if (enemy.state === FLAG_CARRIED) return { pos: enemy.pos, radius: plan.escorts.has(c.slot) ? 4 : 10, push: true, watch: enemy.base };
   // On a run (mode review fix 3): for the flag, nothing on the way worth stopping for, shooting what's in its way.

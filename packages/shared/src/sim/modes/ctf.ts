@@ -4,6 +4,7 @@ import { CTF_SPAWN_CLEAR, FLAG_TOUCH_RADIUS, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { REWIND_TICKS } from '../rewind.ts';
 import { CtfBotPlan, ctfBotAwareness, ctfBotGoal, ctfBotTookFlag, type SquadOf, type SquadRole } from './ctfBots.ts';
+import { CtfParts } from './ctfParts.ts';
 import { playbookFor } from '../../bots/playbooks.ts';
 import type { SideBrief } from '../../bots/teamBrain.ts';
 import type { SpawnSpot } from '../spawns.ts';
@@ -103,6 +104,8 @@ export class CtfMode implements ModeLogic {
       const base = { x: at[0], y: at[1], z: at[2] };
       return { team: t.id, base, pos: { ...base }, state: FLAG_HOME, carrier: null, returnAt: 0, savedJet: null, since: 0, barred: new Set() };
     });
+    // (Fort Wars has a whole Capture the Flag inside: its bots keep the old rule.)
+    if (host.rules.mode === 'core.ctf') this.botPlan.parts = new CtfParts((a, b) => host.path(a, b), (p, reach) => host.floorNear(p, reach));
     this.reset();
   }
 
@@ -344,7 +347,7 @@ export class CtfMode implements ModeLogic {
     const own = this.flagOf(team);
     const enemy = this.flags.find((f) => f.team !== team);
     if (!own || !enemy) return null;
-    const attack = enemy.state === FLAG_CARRIED ? null : { pos: { ...enemy.pos }, stage: enemy.state === FLAG_HOME };
+    const attack = this.botPlan.parts?.raids(team, own, enemy) ? { pos: { ...enemy.base }, stage: true } : enemy.state === FLAG_CARRIED ? null : { pos: { ...enemy.pos }, stage: enemy.state === FLAG_HOME };
     const carrier = own.state === FLAG_CARRIED && own.carrier !== null ? own.carrier : null;
     return { attack, intercept: carrier !== null ? { pos: { ...own.pos }, to: { ...enemy.base }, slot: carrier } : null, playbook: playbookFor('core.ctf').team };
   }

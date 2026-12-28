@@ -28,6 +28,15 @@ export interface CtfRoles {
    * way there instead (on the move, noticing enemies within `pushAware`), by the straight way, without waiting.
    */
   run: { size: number; bigSize: number; bigFrom: number; aware: number; resend: number; gap: number; rush: number; pushFrom: number; pushAware: number };
+  /**
+   * Escort and recovery (sim/modes/ctfParts.ts): while a side has the enemy flag out and at least `from` attackers besides
+   * the carrier, they share the work: `guards` beside the carrier (`bigGuards` from `bigFrom` attackers on); with our own
+   * flag away too a share of them, `recover`, after it (`recoverWaiting` once our carrier is within `home` (m) of its base, a tenth more every
+   * ten seconds it waits, up to `recoverMost`);
+   * of the rest `van` ahead and `flank` to the sides, the others behind. A dropped enemy flag is picked up by the guards
+   * and whoever is within `pickUp` (m). The rear guard fights as it likes until it is `rearFree` (m) from its place.
+   */
+  parts: { from: number; guards: number; bigGuards: number; bigFrom: number; recover: number; recoverWaiting: number; recoverMost: number; home: number; van: number; flank: number; pickUp: number; rearFree: number };
 }
 
 /**
@@ -70,6 +79,7 @@ const CTF_ROLES: CtfRoles = {
   carrierAwareness: 15,
   carrierWait: 8,
   run: { size: 3, bigSize: 4, bigFrom: 12, aware: 20, resend: 60, gap: 12, rush: 25, pushFrom: 180, pushAware: 35 },
+  parts: { from: 5, guards: 2, bigGuards: 3, bigFrom: 10, recover: 0.33, recoverWaiting: 0.5, recoverMost: 0.85, home: 12, van: 0.35, flank: 0.35, pickUp: 10, rearFree: 25 },
 };
 
 /**
