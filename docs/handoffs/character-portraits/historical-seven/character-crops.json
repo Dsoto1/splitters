@@ -1,0 +1,173 @@
+{
+  "$comment": "Tile Trigger • Historical • NEW-CHARACTERS. Full-frame WebP source copies by Astra for the owner using OpenAI image generation. Each sha256 covers the supplied WebP. Collection crops are CSS percentages [x, y, width]. The from value gives the left edge of the face as a percentage of canvas width.",
+  "looks": {
+    "core.annieoakley": {
+      "file": "core.annieoakley.webp",
+      "sha256": "3f9e75724018253bfeca2197f30745df31fc617d556d1ead4bae7492c9a0f120",
+      "bytes": 580656,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 56.5,
+      "grid": [
+        63.53,
+        0,
+        395.3
+      ],
+      "backdrop": [
+        100,
+        0,
+        143.65
+      ],
+      "phone": [
+        100,
+        0,
+        155.43
+      ]
+    },
+    "core.ameliaearhart": {
+      "file": "core.ameliaearhart.webp",
+      "sha256": "f0d294a4d482516cf5cebd43f899feda0e3232c0b9414e6eeff58a68e23cc933",
+      "bytes": 618592,
+      "width": 1672,
+      "height": 940,
+      "change": "new",
+      "from": 56.4,
+      "grid": [
+        63.97,
+        0,
+        420.51
+      ],
+      "backdrop": [
+        100,
+        0,
+        145.62
+      ],
+      "phone": [
+        100,
+        0,
+        157.57
+      ]
+    },
+    "core.cleopatra": {
+      "file": "core.cleopatra.webp",
+      "sha256": "ace70a62ef46ce8042e2941c586c91ba2f95ae3676696f805a8ccb8e888648e3",
+      "bytes": 646886,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 56.9,
+      "grid": [
+        64.3,
+        0,
+        433.17
+      ],
+      "backdrop": [
+        100,
+        0,
+        146.93
+      ],
+      "phone": [
+        100,
+        0,
+        158.98
+      ]
+    },
+    "core.davinci": {
+      "file": "core.davinci.webp",
+      "sha256": "18930b4f2d062699949e9c520dd92bd7ded97a63a9118da7f124bab80dd9fc83",
+      "bytes": 693268,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 60.7,
+      "grid": [
+        69.63,
+        4.17,
+        394.33
+      ],
+      "backdrop": [
+        100,
+        0,
+        162.1
+      ],
+      "phone": [
+        100,
+        0,
+        175.39
+      ]
+    },
+    "core.houdini": {
+      "file": "core.houdini.webp",
+      "sha256": "1b71ec11698663f484a0bd873bea83a0087c6e51f038286d8d5b2eaf177f4617",
+      "bytes": 392800,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 55.6,
+      "grid": [
+        63.38,
+        1.8,
+        408.85
+      ],
+      "backdrop": [
+        100,
+        0,
+        151.18
+      ],
+      "phone": [
+        100,
+        0,
+        151.18
+      ]
+    },
+    "core.joanofarc": {
+      "file": "core.joanofarc.webp",
+      "sha256": "dc5d3fe266a050d76dbe0abcc852bd35f8edac50ef2a474c834f9de131f926cd",
+      "bytes": 519010,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 60.2,
+      "grid": [
+        69.47,
+        1.57,
+        403.83
+      ],
+      "backdrop": [
+        100,
+        0,
+        162.1
+      ],
+      "phone": [
+        100,
+        0,
+        175.39
+      ]
+    },
+    "core.rasputin": {
+      "file": "core.rasputin.webp",
+      "sha256": "dd071ba84e94775bfa71870ed39d6d109b072cd836895530e53858e2c489bdf4",
+      "bytes": 675468,
+      "width": 1672,
+      "height": 941,
+      "change": "new",
+      "from": 57.8,
+      "grid": [
+        65.3,
+        0,
+        413.9
+      ],
+      "backdrop": [
+        100,
+        0,
+        149.22
+      ],
+      "phone": [
+        100,
+        0,
+        161.46
+      ]
+    }
+  }
+}
