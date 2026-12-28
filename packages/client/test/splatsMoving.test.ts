@@ -16,6 +16,7 @@ import { NO_SPLAT, keepSplatsOff, receives, underNoSplat, type ReceiverInfo } fr
 import { Splats } from '../src/game/splatDecals.ts';
 import { GameView } from '../src/game/view.ts';
 import { AmmoBoxState } from '../src/game/ammoBoxState.ts';
+import { SpentShots } from '../src/game/spentShots.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -94,7 +95,7 @@ describe('splats stay off what moves or is carried', () => {
   it('nor do a round of any kind, a chunk thrown about, a plain blast\'s ball, or a singularity', () => {
     const s = scene();
     const view = GameView.prototype as unknown as { plainBlast(): unknown; debrisChunk(c: string, size: number): unknown; updateProjectiles(at: Map<number, unknown>): void };
-    const self = Object.assign(Object.create(GameView.prototype) as object, { scene: s, plainBall: null, debrisBatch: null, projectiles: new Map() });
+    const self = Object.assign(Object.create(GameView.prototype) as object, { scene: s, plainBall: null, debrisBatch: null, projectiles: new Map(), spentShots: new SpentShots() });
     const ball = (view.plainBlast.call(self) as import('@babylonjs/core/Meshes/mesh').Mesh).clone('boom');
     view.debrisChunk.call(self, '#ff0000', 0.2);
     expect(underNoSplat(ball)).toBe(true);
