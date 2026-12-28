@@ -9,6 +9,30 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
 - Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
+- MapMaker: 18 hall and churchyard pieces of our own, each in three looks: a burning torch in a wall bracket and an iron fire bowl, a bench with a back, a short column, an eight-sided pillar and a pedestal, a bale of hay, a cross, a round and a broken headstone, a tall cask, a bare tree, a long banner, a trestle table, a carved chair, a rack of swords, an open coffin and a desk computer.
+- MapMaker: 16 supplies of our own, each in three looks: a potted dracaena, a petrol can, a wheeled bin, a table under a parasol, a gas bottle, a rucksack, a burning torch and a burning camp fire, a sheet of corrugated iron, a fallen trunk, a radio, a powder keg that blows up, a heap of planks, a ring of boulders, a shovel and a cooking pot.
+- The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
+
+## 0.13.0 (2026-12-28)
+**In short:**
+- **A new menu.** Home is one list over a painting of your character, with Quick Match on top. Custom Match shows the chosen map large and the setup beside it, thirteen modes on a page of their own. Favourites, recent maps and the search stand right over the maps. Collection, Armory and Story are new pages in the same look, and nearly every character (226 of 231) has a painting of their own.
+- **The first campaign trilogy** is in the game: Cradle of Idols, Vinefall Sanctum and Step Temple, one after the other from the Story page.
+- **St. Jasper's Military Academy** is rebuilt from the chapel to the barracks: furnished rooms, open dorm hallways, an assault course, a red rappelling tower, a tower clock that chimes, and a chapel and pool hall that ring like real ones.
+- **Split screen** has a compact HUD for two, three and four players, shields for all, sides you choose, and a scope that sways and steadies for everybody.
+- **New weapons** to place on your own maps in MapMaker (ours carry none of them yet): the Barrier Foam Cannon, whose foam swells into a wall; the EMP Pulse Disruptor, which stops vehicles, turrets and mines for a few seconds; and the Rewind Mine, which puts whoever steps on it back where they were three seconds ago. The Gravity Inverter has a new look, lets your own team walk over it, and lifts everybody within one map tile.
+- **You hear and see more of a fight:** far gunfire, near misses, a sound of its own for body, head, armour and shield, and new hit markers. Third person shows each gun's recoil, and the camera changes shoulders.
+- **Under water** you see and hear your air run low, on every map with water deep enough to dive.
+- **Bots** no longer get trapped behind jumps, go round mines, drive where they mean to, ride lifts without falling, see out of open vehicles, and in Capture the Flag clear the way for their flag carrier instead of crowding round.
+- **Lighter and quicker:** at High a big map takes far less work to draw, at St. Jasper's a third fewer things one by one, and what used to pile up in single pictures of a big fight is spread out; on a slow line Home is there in about half the time on a first visit, and after an update only what changed is loaded again.
+- **MapMaker** repeats windows and props along a wall, lets one copy of a linked building be different and stay linked, puts groups of props down against the wall with one click, warns of doors and ladders nobody can use, and has a great chapel, round corners and roads that join. The lawn meets every building's floor.
+- **Pieces of our own in MapMaker:** trains with their wagons and track, streets and a depot, an elevated railway, a space station and a ship's hull, bedrooms, kitchens and living rooms, 123 pieces in all; and Dress room furnishes any room, fuller than before.
+- **Shots strike what you see:** on open doors, lamps, headstones, domes and other round pieces they no longer fly through a part that looks solid.
+- **Trees, bushes and grass** take the sun and the sky as the ground they stand on does, on every graphics setting; before, they stood nearly black in the shade.
+- **The sea** outside a map looks like the map's own water on Medium and High, without a seam, and the forest ends at the shore.
+
+**All changes:**
+- St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
+- Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.
@@ -69,9 +93,6 @@ made only on a commit that passed CI on a check branch.
 - Bots no longer walk on into the open shaft of a lift whose platform is away, and only those whose way takes the ride wait for one.
 - St. Jasper's Military Academy: the 20 pale and bright green street lamps are black cast-iron ones now, each on its old spot, and their glass shines from dusk to dawn.
 - MapMaker: three new street lamps of our own in black and in green, a cast-iron lamp post, a double one and a slim street lantern. Their glass shines from dusk to dawn, coming on softly with the other lights, and is plain glass by day.
-- MapMaker: 18 hall and churchyard pieces of our own, each in three looks: a burning torch in a wall bracket and an iron fire bowl, a bench with a back, a short column, an eight-sided pillar and a pedestal, a bale of hay, a cross, a round and a broken headstone, a tall cask, a bare tree, a long banner, a trestle table, a carved chair, a rack of swords, an open coffin and a desk computer.
-- MapMaker: 16 supplies of our own, each in three looks: a potted dracaena, a petrol can, a wheeled bin, a table under a parasol, a gas bottle, a rucksack, a burning torch and a burning camp fire, a sheet of corrugated iron, a fallen trunk, a radio, a powder keg that blows up, a heap of planks, a ring of boulders, a shovel and a cooking pot.
-- The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - MapMaker: 18 house pieces of our own, each in three looks: a desk lamp and a floor lamp whose glass glows, two open shelves one sees and shoots through, a club chair, a club sofa and a sofa with rolled arms, a bar stool, a round and an oval table on turned feet, a glass chandelier, a cactus and other tall slim plants, a split-leaf plant, a narrow kitchen counter with a cooker, a slim fridge and a larder to match, and a round bin with a lid.
 - MapMaker: seven bedroom pieces of our own, each in three looks: a single and a king bed, a bunk bed with a leaning ladder, a nightstand, a dresser, a long chest of drawers and a crew bunk for ships and stations.
 - MapMaker: eleven home pieces of our own, each in three looks: a coat stand, burning candles, a small fireplace, a large palm, a crate of bottles, a standing speaker, two round rugs, a long table, an open carton and a first aid case.
