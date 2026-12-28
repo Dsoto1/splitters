@@ -180,3 +180,28 @@ so it ships a release before the first new pieces.
 
 Landings 1 to 3 are fixes for lane A's daily batch, or each can land alone. Landing 4 is the urgent one for ordering
 (before v79, waterfalls), as soon as the owner agrees to the optional `mf` field and policy A.
+
+## 7. The other direction: a host whose page is older (lane A, 27 Dec 2026, with map format v80)
+
+**Asked for** with the approval of v80 (GPT's list, 27 Dec 13:01 UTC): a clear refusal for incompatible versions in both
+directions before play. Until then a page newer than its host's opened the host's map, brought it to its own format and
+played: a wall, a door or the number of a part may not be the same in both formats, so what the guest saw and what the host
+reckoned with could differ, and nobody was told.
+
+**Where.** The guest's own page, at the welcome (`session.ts`; `welcomeRefusal` in `rejoinPolicy.ts`): the welcome's
+`map.formatVersion` is the host's `MAP_FORMAT_VERSION` (section 3), and one below this page's own ends the visit before
+anything of the match is made here. Old hosts can't check this (they let a newer guest in and always will), so no host
+changes and no message does. The guest holds its place for the moment between hello and leaving.
+
+**Final,** as a map this page can't open is (section 4): on the first join, after a dropped link or a reload (a page reloaded to a
+newer version while its match runs on an older one), and at the host's next map. The menu says "This game's host runs an
+older version. Ask them to reload their page, or pick another game."; of a dedicated server or a Host Service, which has no
+page, "This server runs an older version of the game. Try again later, or pick another game."
+
+**In the games list** a listing whose `mf` is below this page's own is marked "Host on an older version" (or "Server on…") and can't be
+joined, as one above it is ("Needs a newer game version"). A listing without `mf` is shown as before: the welcome tells.
+
+**What it means at a release with a new map format:** games that were open before it take no page loaded after it, until the
+host's page is loaded anew; a Host Service, until its owner updates it. A release without one splits nobody.
+
+Tests: `client/test/rejoinPolicy.test.ts` ("a host whose page is older than this one").

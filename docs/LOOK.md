@@ -1528,6 +1528,17 @@ for tritanopia, the DaltonLens sRGB matrices; CIEDE2000), in `packages/client/te
 About 2 is just noticeable; past 20 two colours read apart at a glance. With four teams the closest pair is still past
 20 under the setting's own simulation; with eight, past 12, and the symbols carry the rest.
 
+**Team colours on the HUD** (SCORE-INK, 2026-12-27; `game/teamInk.ts`): a host may type any team colour, and a dark one
+left the score's digits near-black on it and the team's mark dark on dark. Two rules, by WCAG contrast. On a team's
+colour (the score's plate, a minimap square) the ink is the HUD's dark one where it stands at 4.5 : 1, else white, else
+(the few middling colours neither reaches) black. In a team's colour (names, symbols, the flag, hill and round lines,
+markers, the strip for three and four, the scoreboard, the kill cam, the result) the HUD writes in that colour where it
+stands at 3 : 1 on the HUD's dark ground, else in a lighter shade of it, mixed with white to 4.5 : 1 (some marks stand over the world with no panel behind; the one under the score's plate then has its name's shadow too). `Hud.setTeams`
+and `ModeHud` make the shades once, so a new line takes `team.color` and is right; `team.plate` is the colour picked, for
+plates and for what stands in the world (flags, outlines, bodies). A colour that could be read already is not touched:
+of the palette only Crimson's digits change (dark ink stood at 4.1 on it, white at 4.6). Held over every colour Match
+Setup offers, the shipped maps' teams and a grid through all others by `packages/client/test/teamInk.test.ts`.
+
 **Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the 22 team
 identities (shared `content/teamIdentities.ts`: the owner's 20, then Grove `#00a569` GRV and Coral `#ffa5b4` CRL, added
 2026-12-21 for colour vision; Match setup's Random, or the name typed in full) wears that identity's

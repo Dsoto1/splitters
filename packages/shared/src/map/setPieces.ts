@@ -19,11 +19,12 @@
  * turned, a block's roll negated, and an untilted block turned a quarter keeps its yaw with its width and depth
  * swapped (it stays axis-aligned). Props are placed mirrored in position and facing, not in shape.
  */
-import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
+import { edgesLeftToNeighbours } from '../editor/buildingJoins.ts';
+import { isAddress, pieceWith } from '../editor/ownChanges.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
 import { doorwaysReversed } from './blockDoorways.ts';
-import { deriveStored } from '../editor/building.ts';
+import { deriveStored, thingParts } from '../editor/building.ts';
 import { boardEnds } from '../editor/buildingShapes.ts';
 import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
 import {
@@ -115,11 +116,14 @@ export const SET_PIECE_PLAYED_MAX = { tiles: 4096, entities: RESOURCE_BUDGETS.en
 export const setPiecePartId = (placementId: string, index: number): string => `sp_${placementId}_${index}`;
 /** (v66) The id in play of a building's door set on the wall's card (its `ref`): logic names it, whatever the part's index. */
 export const setPieceDoorId = (placementId: string, ref: number): string => `sp_${placementId}_d${ref}`;
-/** A set-piece part's id taken apart: its placement and its part index, or (v66) a door's ref. Null: not a part's id. */
-export function setPiecePartOf(id: string): { placement: string; index: number | null; ref: number | null } | null {
-  const m = /^sp_(.+)_(d?)(\d+)$/.exec(id);
+/** (v80) The id in play of one of a building's own props and lights, by its number (editor/building.ts thingNumbers): the same whatever walls the copy has. */
+export const setPieceThingId = (placementId: string, n: number): string => `sp_${placementId}_t${n}`;
+/** A set-piece part's id taken apart: its placement and its part index, or (v66) a door's ref, or (v80) a building's own prop's or light's number. Null: not a part's id. */
+export function setPiecePartOf(id: string): { placement: string; index: number | null; ref: number | null; thing: number | null } | null {
+  const m = /^sp_(.+)_([dt]?)(\d+)$/.exec(id);
   if (!m) return null;
-  return m[2] ? { placement: m[1]!, index: null, ref: Number(m[3]) } : { placement: m[1]!, index: Number(m[3]), ref: null };
+  const n = Number(m[3]);
+  return { placement: m[1]!, index: m[2] ? null : n, ref: m[2] === 'd' ? n : null, thing: m[2] === 't' ? n : null };
 }
 
 /**
@@ -448,9 +452,10 @@ export function copyLook(p: SetPiecePlacement, def: SetPieceDefinition, v: { rol
   return storeyPack(v.storey)?.roles[v.role] ?? pack?.roles[v.role];
 }
 
-/** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>`. */
+/** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>` (a building's own props and lights, v80, and its named doors by numbers of their own). */
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
   const { pack, material } = placementLooks(p, def, theme, library);
+  // (By number. What a copy leaves out by address, v80, `def` is made without already: editor/ownChanges.ts.)
   const hidden = new Set(p.overrides?.hide ?? []);
   // The look's door, for a door part that leaves its kind to it. In a building such a door stands in the square doorway
   // (an arched doorway's door says so itself: editor/building.ts DOOR_LEAF), so a look whose door is the Arched door
@@ -466,9 +471,11 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
   const tiles: TilePlacement[] = [];
   const entities: MapEntity[] = [];
   const options = placementOptions(p, def);
+  const things = thingParts(def);
   def.parts.forEach((part, i) => {
     if (hidden.has(i) || !partInPlay(part, options)) return;
-    const id = setPiecePartId(p.id, i);
+    const thing = things.get(i);
+    const id = thing === undefined ? setPiecePartId(p.id, i) : setPieceThingId(p.id, thing);
     // Paint on this one part (format v41) wins over its role and the look: a tile part's surfaces, a block's material.
     const paint = p.overrides?.paint?.[String(i)];
     // Through the map schema: each part as a map file would hold it (its fields in the schema's order).
@@ -785,7 +792,7 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   const trim: WorldBox[] = [];
   for (const p of placements) {
     const piece = pieces.get(p.piece);
-    const def = piece && withEdgesLeft(piece, left.get(p.id));
+    const def = piece && pieceWith(piece, p, left.get(p.id));
     if (!def) {
       issues.push({ severity: 'error', code: 'setpiece.unknown', message: `set piece ${p.id} names an unknown piece "${p.piece}"`, targetId: p.id });
       continue;
@@ -800,10 +807,13 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       continue;
     }
     if (p.pack && !library.packs.has(p.pack)) issues.push({ severity: 'warning', code: 'setpiece.pack', message: `set piece ${p.id} names an unknown role pack "${p.pack}": it takes the map's theme`, targetId: p.id });
-    const bad = (p.overrides?.hide ?? []).filter((i) => i >= def.parts.length);
+    // (v80) Addresses and walls of its own are for a copy of a building; one that names nothing there now stays, and does nothing.
+    const bad = (p.overrides?.hide ?? []).filter((i) => (typeof i === 'number' ? i >= def.parts.length : !def.building));
+    if (p.overrides?.edges && !def.building) issues.push({ severity: 'warning', code: 'setpiece.edges', message: `set piece ${p.id} has walls of its own, but ${def.displayName} is not a building of parts: they do nothing`, targetId: p.id });
     if (bad.length) issues.push({ severity: 'warning', code: 'setpiece.hide', message: `set piece ${p.id} hides part ${bad.join(', ')}, which ${def.displayName} doesn't have (it has ${def.parts.length})`, targetId: p.id });
     // Paint on a part (v41) must name a part that takes it: surfaces on a tile part, a material on a block part.
     const misfit = Object.entries(p.overrides?.paint ?? {}).filter(([k, v]) => {
+      if (isAddress(k)) return !def.building || !('material' in v);
       const part = def.parts[Number(k)];
       return !part || (part.kind === 'tile' ? 'material' in v : part.kind !== 'block' || !('material' in v));
     });

@@ -19,7 +19,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapPath, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, drawnLine, pathDrawLevels, pathJoins, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, drawnLine, pathDrawLevels, pathJoins, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedEntityY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -201,10 +201,10 @@ export class EditorView {
   }
   /** The laid ground `shownTerrain` was kept under the floors from. */
   private shownLaid: MapDocument['terrain'] = null;
-  /** What the props are re-bedded from (the document's own ground) and against (the map's geometry as made), with each prop's re-bedded base (settle.ts rebeddedY). */
+  /** What the props are re-bedded from (the document's own ground) and against (the map's geometry as made), with each prop's (start point's, pickup's, mount's) re-bedded base (settle.ts rebeddedEntityY). */
   private groundMade: MapDocument['terrain'] = null;
   private groundBoxes: readonly WorldBox[] = [];
-  private rebedCache = new WeakMap<PropEntity, number | null>();
+  private rebedCache = new WeakMap<MapEntity, number | null>();
   /** The document last drawn (setMap), what the next edit's region is worked out against. */
   private drawnDoc: MapDocument | null = null;
   /** Where the last setMap's edit changed the boxes, for setEntities (null: everywhere; undefined: none worked out). */
@@ -604,7 +604,7 @@ export class EditorView {
     if (!under) this.rebedCache = new WeakMap();
     else if (under.length) {
       const inside = regionTest(under);
-      for (const e of doc.entities) if (e.kind === 'prop' && inside(e.position[0], e.position[2])) this.rebedCache.delete(e);
+      for (const e of doc.entities) if ('position' in e && inside(e.position[0], e.position[2])) this.rebedCache.delete(e);
     }
     this.groundMade = doc.terrain;
     this.groundBoxes = all;
@@ -1275,7 +1275,7 @@ export class EditorView {
         small.add(e.id);
       }
       if (e.kind === 'spawn') {
-        m.node.position.set(e.position[0], e.position[1] + PLAYER.height / 2, e.position[2]);
+        m.node.position.set(e.position[0], (this.playedY(e, doc) ?? e.position[1]) + PLAYER.height / 2, e.position[2]);
         m.node.rotation.y = e.yaw;
         // Breakthrough spawn groups: the attackers' orange, the defenders' blue (the inspector says which sector).
         (m.node as Mesh).material = selected.has(e.id) ? this.mat.spawnSel : e.side ? this.teamMaterial(e.side === 'attack' ? '#ff8a3a' : '#5ab0ff') : e.faction ? this.teamMaterial(teams.find((t) => t.id === e.faction)?.color ?? '#888888') : this.mat.spawn;
@@ -1358,6 +1358,17 @@ export class EditorView {
     this.retiredCount = 0;
   }
 
+  /** The map is gone (EditorApp.leave): the previews of what was to be placed go too, and with them every model loaded here and the surfaces' pictures. */
+  dropLoaded(): void {
+    this.disposePieceGhost();
+    for (const n of this.entityGhost?.nodes ?? []) disposePropNode(n);
+    this.entityGhost = null;
+    if (this.propGhost) disposePropNode(this.propGhost.node);
+    this.propGhost = null;
+    this.models.clear();
+    this.styler.dropUnused();
+  }
+
   /**
    * The lamp of a kept marker or a preview, if it has one, leaves the lights, and comes back as it was when that is shown again.
    * Switching its node off is not enough: the clustered container (scenarioVisuals.ts) never asks whether a light is
@@ -1420,12 +1431,12 @@ export class EditorView {
 
   /** Put an entity's visual (not a spawn's) where the entity is, facing its way. */
   private placeEntityNode(node: TransformNode, e: MapEntity, doc: MapDocument): void {
-    node.position.set(e.position[0], e.position[1] + (e.kind === 'pickup' ? PICKUP_HOVER : 0), e.position[2]);
+    // Shown on the ground as played (paths laid in, kept under floors), as the game re-beds it (settle.ts rebedProps).
+    const y = this.playedY(e, doc);
+    node.position.set(e.position[0], (y ?? e.position[1]) + (e.kind === 'pickup' ? PICKUP_HOVER : 0), e.position[2]);
     if (e.kind === 'prop') {
-      // Shown on the ground as played (paths laid in, kept under floors), as the game re-beds it (settle.ts
-      // rebedProps), and leaning with that ground.
+      // A prop leans with that ground.
       const ground = doc.terrain && doc.terrain === this.groundMade ? this.shownTerrain : doc.terrain;
-      const y = this.playedPropY(e, doc);
       const played = y === null ? e : { ...e, position: [e.position[0], y, e.position[2]] as [number, number, number] };
       node.position.y = played.position[1];
       orientProp(node, played, ground);
@@ -1437,13 +1448,13 @@ export class EditorView {
     else if (e.kind !== 'pickup') placeScenarioNode(node, e);
   }
 
-  /** Where the game puts a prop bedded on the document's ground: re-bedded on the ground as played (null: it stays). */
-  private playedPropY(e: PropEntity, doc: MapDocument): number | null {
+  /** Where the game puts what stands on the document's ground (props, start points, pickups, mounts): re-bedded on the ground as played (null: it stays). */
+  private playedY(e: MapEntity, doc: MapDocument): number | null {
     const made = doc.terrain;
     const ground = this.shownTerrain;
     if (!made || !ground || made !== this.groundMade || ground === made) return null;
     let y = this.rebedCache.get(e);
-    if (y === undefined) this.rebedCache.set(e, (y = rebeddedY(made, ground, this.groundBoxes, e)));
+    if (y === undefined) this.rebedCache.set(e, (y = rebeddedEntityY(made, ground, this.groundBoxes, e)));
     return y;
   }
 
@@ -1749,10 +1760,10 @@ export class EditorView {
     const node = this.propGhost.node;
     node.setEnabled(true);
     const lift = kind === 'spawn' ? PLAYER.height / 2 : kind === 'pickup' ? PICKUP_HOVER : 0;
-    // A prop bedded on the document's ground lands where it will be drawn: re-bedded on the ground as shown.
+    // What stands on the document's ground lands where it will be drawn: re-bedded on the ground as shown.
     const made = this.groundMade;
     const ground = this.shownTerrain;
-    const y = kind === 'prop' && made && ground && ground !== made ? rebeddedY(made, ground, this.groundBoxes, { id: 'ghost', model, position: at, yaw, scale: look.scale }) : null;
+    const y = made && ground && ground !== made ? rebeddedEntityY(made, ground, this.groundBoxes, { id: 'ghost', kind, model, position: at, yaw, scale: look.scale } as MapEntity) : null;
     node.position.set(at[0], (y ?? at[1]) + lift, at[2]);
     node.rotation.y = yaw;
     if (kind === 'prop') node.scaling.setAll(look.scale);
@@ -2457,7 +2468,7 @@ function makerOf(sourceId: string): Maker {
     makers.clear();
     makersById.clear();
   }
-  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_d?\d+$/, '') : sourceId;
+  const id = sourceId.startsWith('sp_') ? sourceId.replace(/_[dt]?\d+$/, '') : sourceId;
   m = makersById.get(id);
   if (!m) {
     let n = 2166136261;

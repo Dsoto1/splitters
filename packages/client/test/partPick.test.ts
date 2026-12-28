@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { applyCommand, builtInSetPieces, buildingsOn, floorsInBox, mapBayCentre, mapBayEdgeAt, newMapDocument, roomCommand, stairCommand, type EditCommand, type MapDocument } from '@tiletrigger/shared';
 import { boxDeleteCommand, cyclePick, deleteBoxParts, deletePickedPart, partAgainLine, partFromHit, partKey, partsFromHits, partTitle, stepPartCycle, PART_AGAIN_PX, type PartPick } from '../src/editor/partPick.ts';
 import type { EditorApp } from '../src/editor/editorApp.ts';
+import { withCopyScope } from './withCopyScope.ts';
 
 const lib = builtInSetPieces();
 const run = (doc: MapDocument, r: { command: EditCommand } | { error: string }): MapDocument => {
@@ -77,7 +78,7 @@ describe('Delete with a part picked', () => {
     const doc = threeLevels();
     const id = buildingsOn(doc, lib)[0]!.placement.id;
     const { app, log } = fakeApp(doc, { placement: id, target: { kind: 'floor', bay: [1, 1] }, level: 1, style: null });
-    deletePickedPart(app as unknown as EditorApp);
+    deletePickedPart(withCopyScope(app, lib) as unknown as EditorApp);
     expect(log).toEqual(['run: Delete floor', 'ok: Deleted the floor · Ctrl+Z brings it back', 'select none']);
     expect(app.partPick).toBeNull();
     expect(buildingsOn(app.doc, lib)).toHaveLength(1);
@@ -88,7 +89,7 @@ describe('Delete with a part picked', () => {
     const doc = threeLevels();
     const id = buildingsOn(doc, lib)[0]!.placement.id;
     const { app, log } = fakeApp(doc, { placement: id, target: { kind: 'floor', bay: [0, 0] }, level: 0, style: null });
-    deletePickedPart(app as unknown as EditorApp);
+    deletePickedPart(withCopyScope(app, lib) as unknown as EditorApp);
     expect(log).toEqual(["bad: Can't delete the floor: A stair stands here: Erase the stair first"]);
     expect(app.doc).toBe(doc);
     expect(app.partPick).not.toBeNull();
@@ -222,7 +223,7 @@ describe('Delete with the floors a selection box picked (Ctrl/Cmd+drag)', () => 
       },
       setSelection: () => log.push('select none'),
     };
-    deleteBoxParts(app as unknown as EditorApp);
+    deleteBoxParts(withCopyScope(app, lib) as unknown as EditorApp);
     expect(log.filter((l) => l.startsWith('run:'))).toEqual(['run: Delete 4 floors']);
     expect(log).toContain('select none');
     expect(buildingsOn(app.doc, lib)).toHaveLength(1);

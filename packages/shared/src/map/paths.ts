@@ -612,6 +612,33 @@ export function pathDrawLevels(paths: readonly MapPath[] | null | undefined): Ma
   return levels;
 }
 
+/**
+ * How high the drawn paths lie over the ground at (x, z) and up to `margin` beside them (pathDrawLevels: the highest where
+ * they overlap), 0 where there is none. At a floor's edge the ground keeps that much lower (settle.ts meetFloors): a walk
+ * that runs up to a door ends at the floor and isn't drawn over it. `most`: the highest of any path.
+ */
+export function pathLiftNear(paths: readonly MapPath[] | null | undefined, margin: number): PathLift {
+  if (!paths?.length) return NO_LIFT;
+  let known = liftsNear.get(paths);
+  if (!known) liftsNear.set(paths, (known = new Map()));
+  let near = known.get(margin);
+  if (!near) {
+    const levels = pathDrawLevels(paths);
+    const lifts = [...new Set([...levels.values()].map((l) => l.lift))].sort((a, b) => b - a);
+    const on = lifts.map((lift) => onDrawnPath(paths.filter((p) => levels.get(p.id)?.lift === lift), margin)!);
+    near = Object.assign((x: number, z: number) => lifts[on.findIndex((at) => at(x, z))] ?? 0, { most: lifts[0] ?? 0 });
+    known.set(margin, near);
+  }
+  return near;
+}
+/**
+ * What pathLiftNear found for a map's paths (a list that is never changed, only replaced): MapMaker works the ground out after
+ * every edit, the paths seldom move, and finding how they lie over each other was over half of that (St. Jasper's: 30 of 55 ms).
+ */
+const liftsNear = new WeakMap<readonly MapPath[], Map<number, PathLift>>();
+type PathLift = ((x: number, z: number) => number) & { readonly most: number };
+const NO_LIFT: PathLift = Object.assign(() => 0, { most: 0 });
+
 /** Each drawn path's draw rank, by id (pathDrawLevels). */
 export function pathDrawRanks(paths: readonly MapPath[] | null | undefined): Map<string, number> {
   return new Map([...pathDrawLevels(paths)].map(([id, l]) => [id, l.rank]));
