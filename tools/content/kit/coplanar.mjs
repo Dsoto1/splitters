@@ -226,16 +226,28 @@ export function apart(m, need) {
   return m;
 }
 
+/** What covers less than a pixel from `d` metres away doesn't count (m²). */
+export const tinyAt = (d) => (d * 1.2e-3) ** 2;
+
 /**
- * A generator whose middle and far level have their layers apart (`apart`), kept inside the family's size: a thin piece spreads its layers over the thickness
- * it has, so they hold as far as that allows (a rug of 3 cm: to about 150 m).
+ * A finished middle or far level with its layers as far apart as the depth buffer needs where the game draws it (`lods`: the family's written distances),
+ * inside the family's size: a thin piece spreads its layers over the thickness it has. A level that needs nothing stays as it is. The build does this
+ * for every family (kitprops.mjs), after a level's own look was chosen (farLook.mjs).
  */
-export const layered = (make) => (seed, size, g, look, level) => {
-  const m = make(seed, size, g, look, level);
-  // (Twice: what the first squeeze took away comes back.)
-  if (level) for (let k = 0; k < 2; k++) if (!squeezed(apart(m, layerStep(size, level)), size)) break;
+export function layersApart(m, lods, level, size) {
+  const reach = levelReach(lods, level, size);
+  const step = depthStep(reach);
+  const closest = () => Math.min(...closeLayers(m, step * 1.1, tinyAt(reach)).map((x) => x.gap)); // (None: Infinity.)
+  const was = closest();
+  if (was === Infinity) return m;
+  const asDrawn = [...m.P];
+  // (Twice at most: what pressing it back into its size took away comes back.)
+  for (let k = 0; k < 2; k++) if (!squeezed(apart(m, step * 1.25), size)) break;
+  // (A piece with no room at all, a closet's front of 12 mm, may come out closer than it was drawn.)
+  if (closest() < was) m.P = asDrawn;
   return m;
-};
+}
+
 /** Presses a mesh back into `size` where it sticks out; says whether it did. */
 function squeezed(m, size) {
   const [lo, hi] = m.bounds();

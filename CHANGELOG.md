@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved.
 - MapMaker: 17 machines and stores of our own for stations and laboratories, each in three looks: Station Terminal, Desk, Corner, Standing and Wide Console, Computer Bank, Big Display, Globe Table, Map Table, Power Unit, Station Chair, Supply Chest, Cargo Crate, Supply and Tall Canister, Station Barrel and Ore Skip. Their screens glow in the dark; they are in the Orbital Station Style Pack too.
 - MapMaker: 30 pieces of our own for space stations and laboratories, each in three looks: airlocks (open, shut, with a window, with a gate of light), full-height walls and a wall of windows, a tall doorway, columns, open frames, floor plates, a floor window, lights, vents and a ventilator, cables, a round platform, low walls, a round viewport, an item stand and a globe drawn in light.
 - MapMaker: our palisade splinters and knocks like wood when shot; it rang like stone.

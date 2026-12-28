@@ -14,7 +14,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
-import { apart, closeLayers, coplanarLayers, depthStep, levelReach, levelStarts } from '../kit/coplanar.mjs';
+import { apart, closeLayers, coplanarLayers, depthStep, levelReach, levelStarts, tinyAt } from '../kit/coplanar.mjs';
 import { PROP_LOD_HYSTERESIS, propLodEdges } from '../../../packages/client/src/game/propLod.ts';
 import { detailCoords } from '../kit/glb.mjs';
 import { Mesh, quadN } from '../kit/geom.mjs';
@@ -343,22 +343,23 @@ describe('kit-prop generator', () => {
 
   // 28 December 2026: seen from 126 m, the elevated train's windows stood black at night between lit doors. Its panes were 6 mm
   // in front of their frames, and there the depth buffer has steps of 9 mm.
-  const APART = ['train', 'street', 'depot', 'skytrain', 'station', 'hull', 'bedroom', 'home', 'window'];
-  it('at the middle and the far level no two layers are closer than the depth buffer tells apart as far as the level is drawn', () => {
+  // Too thin for more: their layers are spread over the thickness they have, and hold to so many metres (one step of the depth buffer).
+  const THIN = { 'kit.cabinet.closet_front': 114, 'kit.cabinet.closet_front_pair': 114, 'kit.school.pictures': 130, 'kit.sign.crest_floor': 70, 'kit.sign.crest_wall': 193, 'kit.sign.gateway': 145, 'kit.sign.honours': 128, 'kit.sport.court_lines': 109 };
+  it('at the middle and the far level no two layers of any piece are closer than the depth buffer tells apart as far as the level is drawn', async () => {
+    first ??= await build(content, families);
     const close = [];
-    for (const f of families.filter((x) => APART.includes(x.type))) {
+    for (const f of families) {
       for (const v of f.variants) {
-        f.lods.forEach((_, level) => {
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
           if (!level) return;
-          const reach = levelReach(f.lods.map((l) => l.distance), level, f.size);
-          // (What covers less than a pixel there doesn't count.)
-          const found = closeLayers(KINDS[f.generator.kind](v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, level), depthStep(reach) * 1.1, (reach * 1.2e-3) ** 2);
-          if (found.length) close.push(`${f.id} ${v.name} level ${level}: ${found.length}, the closest ${Math.min(...found.map((x) => x.gap)) * 1000} mm`);
+          const reach = Math.min(levelReach(f.lods.map((l) => l.distance), level, f.size), THIN[f.id] ?? Infinity);
+          const found = closeLayers(mesh, depthStep(reach), tinyAt(reach)).filter((x) => x.gap > 1e-5); // (Two faces in one plane: the test above.)
+          if (found.length) { const gap = Math.min(...found.map((x) => x.gap)); close.push(`${f.id} ${v.name} level ${level}: ${found.length}, the closest ${(gap * 1000).toFixed(1)} mm, right to ${Math.sqrt(gap / 6e-7).toFixed(0)} of ${reach.toFixed(0)} m`); }
         });
       }
     }
     expect(close).toEqual([]);
-  }, 60000);
+  }, 120000);
 
   it('the layers are measured as far as the game draws each level (propLod.ts)', () => {
     for (const f of families) {

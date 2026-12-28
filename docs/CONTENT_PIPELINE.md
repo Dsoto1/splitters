@@ -1517,9 +1517,10 @@ a mover's props never collide; change a piece's shape and those blocks want anot
 
 **Layers stand further apart from far away.** The depth buffer tells two faces apart only when they are d² × 6e-7 m apart (5 mm at 95 m,
 22 mm at 190 m; docs/LOOK.md, "Depth buffer"). A pane 6 mm in front of its frame is right up close and goes black and light again from there.
-`apart(mesh, layerStep(size, level))` (`kit/coplanar.mjs`) moves the layers of the middle and the far level out, each off the one under it, by what the
-level's whole range needs (the game's own range, by size: a large piece's middle level is drawn to 173 m); the generators of the railway, streets, yards,
-elevated line, station, hull, bedroom and home call it last, before `fill`. `kitprops.test.mjs` measures it for these. A new kit does the same. Older families that still want it: docs/coordination/2026-12-28-layers-apart.md.
+The build therefore moves the layers of every piece's middle and far level out, each off the one under it, by what the level's whole range needs
+(`layersApart` in `kit/coplanar.mjs`, on the finished level; the game's own range, by size: a large piece's middle level is drawn to 173 m), and keeps
+the piece inside its size. A generator need not do anything; `kitprops.test.mjs` measures every look. What is too thin for it, and what is left:
+docs/coordination/2026-12-28-layers-apart.md.
 
 #### Streets and yards (28 December 2026, in place of the old pack's)
 
