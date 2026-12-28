@@ -2,7 +2,7 @@
 // only the MapMaker imported it before it loaded on demand.
 import { BuildTurns } from './buildTurns.ts';
 import { isSwing } from './eventClip.ts';
-import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
+import { currentCap, heldQuality, installDeviceBudget, thisDevice } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
 import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
@@ -42,6 +42,7 @@ import type { ClientMount } from './mountState.ts';
 import { showCharges } from './foamPucks.ts';
 import { EmpFx, mineOffSeconds, mountOffSeconds } from './empFx.ts';
 import { REWIND_ARM_MS, RewindDial, RewindFx, plainDisc, retakeRing } from './rewindMine.ts';
+import { putAt } from './atRest.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
@@ -247,16 +248,17 @@ import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, ktx2
 import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } from './charWarmup.ts';
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
-import { lateImages, spreadImageUploads } from './lateUploads.ts';
+import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
 import { handMarksAhead } from './handProbe.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { CLIMB_PARTS } from './ladderPose.ts';
 import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
-import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
+import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal, bodyToDrop } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
+import { isTouchDevice } from '../touchDevice.ts';
 import { installViewsProbe, measuredViews, viewFov, viewRects, viewZoom } from './viewsProbe.ts';
 import { DEFAULT_MASK, cameraMask, hideMask, nearestEye, nearestFlat2, ownMask, projectInView, seatCountFor, seatShadowCuts, withinSeatCut } from './viewSeats.ts';
 import { type ViewBudget, squareWithin, viewBudget } from './viewBudget.ts';
@@ -295,7 +297,7 @@ import { waitsForBody, type RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
-import { keepSplatsOff } from './splatPlace.ts';
+import { keepSplatsOff, noMarks } from './splatPlace.ts';
 import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
@@ -1667,6 +1669,7 @@ export class GameView {
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
       if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) {
         this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
+        if (perfOn('picbeside')) decodeBeside(uploadSpread);
         // KTX2 maps that aren't a character's (none ship yet) wait in the same queue (content/ktx2Uploads.ts).
         spreadOtherKtx2(lateImages);
       }
@@ -2491,7 +2494,7 @@ export class GameView {
       const n = copies.get(modelKey(e)) ?? 0;
       // A model with fewer copies goes to the batches only to be merged (they hand it back to GPU instances otherwise).
       const batch = batches && joinsPropBatch(n, breakable, !!getProp(e.model)?.breakable, breakBatched, merge, breakMerged) ? batches : null;
-      const node = createPropNode(this.scene, this.models, e, `prop_${e.id}`, !carried.has(e.id), true, doc.terrain, batch, !carried.has(e.id) && indoor(e), breakable, n);
+      const node = createPropNode(this.scene, this.models, e, `prop_${e.id}`, !carried.has(e.id), true, doc.terrain, batch, !carried.has(e.id) && indoor(e), breakable, n, this.propFlames.enabled);
       // A chandelier (and other hung props) is drawn with its top against the ceiling over it.
       if (!carried.has(e.id)) node.position.y += hungPropLift(boxes, e);
       const lift = flush.get(e.id);
@@ -5630,17 +5633,19 @@ export class GameView {
         // Dead without a ragdoll: the body falls from where it died instead of playing its death in mid-air.
         if (p.alive) a.fall = undefined;
         else a.fall ??= this.startFall(p.x, p.y, p.z);
-        a.root.position.set(p.x, a.fall ? a.fall.y : p.y, p.z);
+        let y = a.fall ? a.fall.y : p.y;
         if (a.emergeAt !== undefined) {
           const t = (now - a.emergeAt) / EMERGE_MS;
           if (t >= 1) a.emergeAt = undefined;
-          else a.root.position.y -= EMERGE_DEPTH * (1 - t) * (1 - t);
+          else y -= EMERGE_DEPTH * (1 - t) * (1 - t);
         }
+        // (Set only where it differs, here and below: whoever stands still between two poses isn't worked out anew, joint by joint.)
+        putAt(a.root.position, p.x, y, p.z);
         // A rider in a real seat is drawn turned no further from the seat's way than the waist turns, so the hips and
         // legs stay on the seat: one looking over its shoulder (a bench rider aiming out over the side, a pilot looking
         // back) had its legs swung off the cushion, back into the backrest, and read as standing (seatDrawnYaw).
         const sitAt = sitting.get(p.slot);
-        a.root.rotation.y = sitAt ? seatDrawnYaw(p.yaw, sitAt.yaw) : p.yaw;
+        putAt(a.root.rotation, a.root.rotation.x, sitAt ? seatDrawnYaw(p.yaw, sitAt.yaw) : p.yaw, a.root.rotation.z);
       }
       // Show hitboxes (dev and test setting): the shapes the host tests shots against, over the body.
       if (this.showHitboxes && p.alive && !a.ragdoll) {
@@ -6689,6 +6694,7 @@ export class GameView {
     mesh.parent = root;
     mesh.position.y = PLAYER.height + 0.68;
     mesh.isPickable = false;
+    mesh.metadata = { marker: true };
     return mesh;
   }
 
@@ -6717,6 +6723,13 @@ export class GameView {
    * apart at a glance. A soldier's is their rank badge instead (insigniaMesh.ts), on both sides, in the same colour.
    */
   private tagDisc(name: string, color: string, turned = true, ins: InsigniaId | null = null): Mesh {
+    const mesh = this.tagShape(name, color, turned, ins);
+    // (The water's depth map leaves it out: waterVisuals.ts depthNearWater.)
+    mesh.metadata = { ...(mesh.metadata as object | null), marker: true };
+    return mesh;
+  }
+
+  private tagShape(name: string, color: string, turned: boolean, ins: InsigniaId | null): Mesh {
     if (ins) return createInsigniaMesh(name, ins, color, this.scene);
     const enemy = isEnemyTag(color);
     const mesh = CreateDisc(name, { radius: enemy ? 0.13 : 0.11, tessellation: enemy ? 3 : 4 }, this.scene);
@@ -6742,7 +6755,7 @@ export class GameView {
       mesh.freezeWorldMatrix();
       // A handful of small discs: drawn without a bounds test (they move every frame), and they cast no shadow.
       mesh.alwaysSelectAsActiveMesh = true;
-      mesh.metadata = { castsNoShadow: true };
+      mesh.metadata = { ...(mesh.metadata as object | null), castsNoShadow: true };
       const matrices = new Float32Array(16 * 16);
       mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
       mesh.setEnabled(false);
@@ -6863,6 +6876,14 @@ export class GameView {
   /** Every kept body with its spec key, longest-kept first (bodyPoolTotal). */
   private readonly pooled = new Map<CharacterAnimator, string>();
 
+  /**
+   * Whether this match may keep the bigger pool (bodyPool.ts): not on a phone, a tablet or a computer short of memory,
+   * nor in Roulette (`auraOf`), where every life is dealt another look and a kept body is rarely taken back.
+   */
+  private roomyPool(): boolean {
+    return perfOn('bodyspare') && !this.auraOf && thisDevice().kind === 'desktop' && !isTouchDevice();
+  }
+
   /** Keep a going avatar's character for reuse (taken off the avatar, hidden, its clips paused); false: pool full. */
   private keepBody(key: string, anim: CharacterAnimator): boolean {
     if (this.scene.isDisposed || anim.firstPerson || anim.ch.root.isDisposed()) return false;
@@ -6880,11 +6901,12 @@ export class GameView {
     list.push(anim);
     this.pooled.set(anim, key);
     bodyPoolStats.kept++;
-    const total = (bodyPoolStats.size = bodyPoolTotal(this.mostPoses));
-    // Over the total: the longest-kept body goes (a Map keeps the order they were put in).
+    const total = (bodyPoolStats.size = bodyPoolTotal(this.mostPoses, undefined, this.roomyPool()));
+    // Over the total: one goes, a look's second before anybody's only one (bodyToDrop; a Map keeps the order they were put in).
     while (this.pooled.size > total) {
       bodyPoolStats.evicted++;
-      const [oldest, itsKey] = this.pooled.entries().next().value!;
+      const oldest = bodyToDrop(this.pooled)!;
+      const itsKey = this.pooled.get(oldest)!;
       this.pooled.delete(oldest);
       const its = this.bodyPool.get(itsKey);
       const i = its ? its.indexOf(oldest) : -1;
@@ -7026,7 +7048,7 @@ export class GameView {
       // Falling to its spot (DROP_GRAVITY), or lying on it.
       const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
-      d.root.position.set(x, d.y + DROP_LIE_HEIGHT, z);
+      putAt(d.root.position, x, d.y + DROP_LIE_HEIGHT, z);
       // In the air it wears Loot VFX's floating glow (`loot.air`), fading out just after it lands (decoration: the
       // nearest few; lootGlow.ts airGlowLevel). Reduce flashing: held still and dimmer, as the floor glows.
       if (falling) d.landed = undefined;
@@ -7119,7 +7141,7 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        p = { node: noMarks(this.createProjectile(id, visual)), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // Its shadow, near you alone, as a gun's (its model comes later, under the node).
         if (perfOn('shotshadows')) castAsShot(p.node, visual);
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
@@ -7549,7 +7571,7 @@ export class GameView {
 
   private plainBlast(): Mesh {
     if (this.plainBall && !this.plainBall.isDisposed()) return this.plainBall;
-    const ball = CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene);
+    const ball = noMarks(CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene));
     ball.material = glow(this.scene, 'boomMat', '#ffb347', 1);
     ball.isPickable = false;
     ball.setEnabled(false);
@@ -7718,7 +7740,7 @@ export class GameView {
   private debrisChunk(color: string, size: number): BatchPiece {
     let batch = this.debrisBatch;
     if (!batch || batch.mesh.isDisposed()) {
-      const base = CreateBox('debris', { size: 1 }, this.scene);
+      const base = noMarks(CreateBox('debris', { size: 1 }, this.scene));
       base.material = solid(this.scene, 'debrisMat', '#ffffff');
       this.debrisBatch = batch = new ThinBatch(base, false, true);
     }
@@ -7899,7 +7921,7 @@ export class GameView {
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
-        node = createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint);
+        node = noMarks(createMountNode(this.scene, this.models, m.model, `mount_${m.index}`, m.tint));
         this.mountNodes.set(m.index, node);
       }
       const now = performance.now();
@@ -7914,20 +7936,25 @@ export class GameView {
       // of them, is put on as their own view is drawn and taken off after it: beforeSeatDrawn.)
       const own = split && gunner ? (gunner.ownTurret = { node, gun: null, rel: 0, x: 0, z: 0, hide: ducked, world: 0, shown }) : null;
       node.setEnabled(shown && !(ducked && !own));
-      node.position.set(m.shown.pos.x, m.shown.pos.y, m.shown.pos.z);
+      // (Gathered first, set once: a parked vehicle told the same place again would be worked out anew, wheels and all.)
+      const pose = this.mountPose;
+      pose.y = m.shown.pos.y;
+      pose.nose = node.rotation.x;
+      pose.lean = node.rotation.z;
       this.charMount(m.index, node, !m.alive && shown, m.alive ? 1 : m.wreck ? 1 : Math.max(0, 1 - fade));
       this.mountDamageFx(m, now);
       if (m.off && shown) this.mountOff(m, now);
       if (m.alive && m.def.vehicle && this.liquids.length) this.wake(m, now);
-      node.rotation.y = m.shown.yaw;
-      if (m.def.kind === 'vehicle' && m.alive && !m.def.airplane) this.suspend(m, node);
-      if (this.heatHaze && m.def.kind === 'vehicle' && m.alive && shown) this.vehicleExhaust(m, node);
-      else if (!m.alive && shown) {
+      if (m.def.kind === 'vehicle' && m.alive && !m.def.airplane) this.suspend(m, node, pose);
+      if (!m.alive && shown) {
         // The hulk sits low and askew, and sinks away as it fades.
-        node.rotation.x = 0.05;
-        node.rotation.z = 0.07;
-        node.position.y -= 0.15 + (m.wreck ? 0 : Math.min(1, fade) * 0.9);
+        pose.nose = 0.05;
+        pose.lean = 0.07;
+        pose.y -= 0.15 + (m.wreck ? 0 : Math.min(1, fade) * 0.9);
       }
+      putAt(node.position, m.shown.pos.x, pose.y, m.shown.pos.z);
+      putAt(node.rotation, pose.nose, m.shown.yaw, pose.lean);
+      if (this.heatHaze && m.def.kind === 'vehicle' && m.alive && shown) this.vehicleExhaust(m, node);
       // (Split screen: every seat's ridden vehicle, each seat's interior in its own view: below.)
       this.cullCockpit(m.index, node, (split ? this.seats.some((s) => s.cockpit === m.index) : m.index === this.cockpit) && m.alive);
       if (m.index === this.cockpit && m.alive && shown && m.index !== manned) cockpit = { m, node };
@@ -7951,11 +7978,11 @@ export class GameView {
           const z = oz - (-ox * Math.sin(rel) + oz * Math.cos(rel));
           if (own) {
             Object.assign(own, { gun, rel, x, z, world });
-            gun.rotation.y = world;
-            gun.position.set(0, 0, 0);
+            putAt(gun.rotation, gun.rotation.x, world, gun.rotation.z);
+            putAt(gun.position, 0, 0, 0);
           } else {
-            gun.rotation.y = rel;
-            gun.position.set(x, 0, z);
+            putAt(gun.rotation, gun.rotation.x, rel, gun.rotation.z);
+            putAt(gun.position, x, 0, z);
           }
         }
       } else if (m.def.turret && m.alive) this.turnTurret(m, node);
@@ -8009,7 +8036,9 @@ export class GameView {
   }
 
   /** Each turning-gun vehicle's drawn turret yaw and barrel pitch (radians, in the vehicle's frame), by mount index. */
-  private readonly turretAims = new Map<number, { yaw: number; pitch: number }>();
+  private readonly turretAims = new Map<number, { yaw: number; pitch: number; set?: TransformNode }>();
+  /** The vehicle being placed (updateMounts): its height, nose and lean, gathered from its springs before they are set. */
+  private readonly mountPose = { y: 0, nose: 0, lean: 0 };
 
   /**
    * A vehicle that turns its own gun (MountDef.turret, the Tank): the turret follows its seat's aim about the upright,
@@ -8035,10 +8064,14 @@ export class GameView {
     const dt = Math.min(0.1, (now - (this.turretAt.get(m.index) ?? now)) / 1000);
     this.turretAt.set(m.index, now);
     const step = TURRET_TURN * dt;
+    const { yaw: yawWas, pitch: pitchWas } = aim;
     // The short way round (a turret that turns the full circle crosses straight behind).
     const turn = Math.atan2(Math.sin(want.yaw - aim.yaw), Math.cos(want.yaw - aim.yaw));
     aim.yaw += Math.max(-step, Math.min(step, turn));
     aim.pitch += Math.max(-step, Math.min(step, want.pitch - aim.pitch));
+    // (Standing as it did: nothing to set. The first time there is no turn on it of ours yet.)
+    if (parts.turret.rotationQuaternion && aim.yaw === yawWas && aim.pitch === pitchWas && aim.set === parts.turret) return;
+    aim.set = parts.turret;
     // The parts sit inside the glTF import's mirrored root (x flipped): a turn about the upright reads the other way
     // round there, a pitch about x the same way; + pitch (up) is a turn of the barrel's nose up, -x in Babylon's frame.
     parts.turret.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), -aim.yaw);
@@ -8345,9 +8378,9 @@ export class GameView {
    * turns, and bounces on its springs when it lands. Drawing only; the
    * simulation's collision box stays level.
    */
-  private suspend(m: ClientMount, node: TransformNode): void {
+  private suspend(m: ClientMount, node: TransformNode, pose: GameView['mountPose']): void {
     if (m.susp) {
-      this.suspendSprung(m, node);
+      this.suspendSprung(m, node, pose);
       return;
     }
     this.sprung.delete(m.index);
@@ -8401,9 +8434,9 @@ export class GameView {
     const k = Math.min(1, dt * 10);
     st.pitch += (pitch - st.pitch) * k;
     st.roll += (roll - st.roll) * k;
-    node.rotation.x = st.pitch;
-    node.rotation.z = st.roll;
-    node.position.y += Math.max(-0.25, Math.min(0.15, st.bounce)) + (hover ? Math.sin(now / 260 + m.index) * 0.04 : 0);
+    pose.nose = st.pitch;
+    pose.lean = st.roll;
+    pose.y += Math.max(-0.25, Math.min(0.15, st.bounce)) + (hover ? Math.sin(now / 260 + m.index) * 0.04 : 0);
     st.pos = { ...p };
     st.yaw = m.shown.yaw;
     st.speed = speed;
@@ -8419,7 +8452,7 @@ export class GameView {
    * The body as the simulation's raycast suspension holds it (snapshot `ms`: height, pitch, roll, steering and each
    * wheel's spring), eased toward the latest values like the pose is (nothing here reads frame-to-frame movement).
    */
-  private suspendSprung(m: ClientMount, node: TransformNode): void {
+  private suspendSprung(m: ClientMount, node: TransformNode, pose: GameView['mountPose']): void {
     const now = performance.now();
     const want = m.susp!;
     let st = this.sprung.get(m.index);
@@ -8434,9 +8467,9 @@ export class GameView {
     st.steer += (want.steer - st.steer) * k;
     want.wheel.forEach((w, i) => (st.wheel[i] = (st.wheel[i] ?? w) + (w - (st.wheel[i] ?? w)) * k));
     // Babylon: rotation.x + is nose down, rotation.z + lifts the right side.
-    node.rotation.x = -st.p;
-    node.rotation.z = -st.r;
-    node.position.y += st.h;
+    pose.nose = -st.p;
+    pose.lean = -st.r;
+    pose.y += st.h;
     this.turnWheels(m, node, dt, st);
   }
 
@@ -8459,9 +8492,8 @@ export class GameView {
     this.wheelRoll.set(m.index, roll);
     const lock = setup?.steer ?? 0;
     for (const w of wheels) {
-      w.pivot.rotation.x = roll;
-      w.pivot.rotation.y = w.front && st ? st.steer * lock : 0;
-      w.pivot.position.y = w.rest + (st && w.slot >= 0 ? (st.wheel[w.slot] ?? 0) : 0);
+      putAt(w.pivot.rotation, roll, w.front && st ? st.steer * lock : 0, w.pivot.rotation.z);
+      putAt(w.pivot.position, w.pivot.position.x, w.rest + (st && w.slot >= 0 ? (st.wheel[w.slot] ?? 0) : 0), w.pivot.position.z);
     }
     // Each wheel presses the grass under it (environment/grassBend.ts): a track that springs back behind the vehicle.
     const bend = grassBendIn(this.scene);

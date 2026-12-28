@@ -165,6 +165,22 @@ export function hasPaint(doc: MapDocument, ids: readonly string[], library: SetP
   });
 }
 
+/** Whether two copies hold the same look for the frames of their openings ("Keep current look" writes it on each). */
+const sameFrames = (p: SetPiecePlacement, on: SetPiecePlacement): boolean => {
+  const [a, b] = [p.overrides?.roles?.frames, on.overrides?.roles?.frames];
+  return !!a && !!b && a.material === b.material && (a.tint ?? null) === (b.tint ?? null);
+};
+
+/** A copy without a look of its own for its frames; without the lists that leaves empty. */
+function withoutFrames(p: SetPiecePlacement): SetPiecePlacement {
+  const { frames: _f, ...roles } = p.overrides!.roles!;
+  const { roles: _r, ...o } = p.overrides!;
+  const { overrides: _o, ...bare } = p;
+  void [_f, _r, _o];
+  const overrides = { ...o, ...(Object.keys(roles).length ? { roles } : {}) };
+  return Object.keys(overrides).length ? { ...bare, overrides } : bare;
+}
+
 /**
  * Clear its paint too: the paint and Materials on these copies go (a building's from the building, so every copy;
  * a copy's own from it, and what looks the same from its linked copies), so they show their style alone. Parts left out
@@ -181,7 +197,7 @@ export function clearPaintCommand(doc: MapDocument, ids: readonly string[], libr
   // What the copies hold of their own first (kit pieces; a building's copies: Only this copy, "Keep current look"). A linked
   // building's other copies lose what looks the same as the one cleared; paint one of them has otherwise stays its own.
   const pieces = piecesFor(doc, library);
-  const painted = (doc.setPieces ?? []).filter((p) => (p.overrides?.paint && (set.has(p.id) || shared.has(p.piece))) || (p.overrides?.roles && set.has(p.id)));
+  const painted = (doc.setPieces ?? []).filter((p) => ((p.overrides?.paint || p.overrides?.roles?.frames) && (set.has(p.id) || shared.has(p.piece))) || (p.overrides?.roles && set.has(p.id)));
   const places = { edges: new Map(), at: new Set(painted.flatMap((p) => Object.keys(heldByAddress(doc, pieces, p).overrides?.paint ?? {}))) };
   const [before, after]: [SetPiecePlacement[], SetPiecePlacement[]] = [[], []];
   for (const p of painted) {
@@ -193,7 +209,13 @@ export function clearPaintCommand(doc: MapDocument, ids: readonly string[], libr
       const { overrides: _o, ...bare } = q;
       void _o;
       q = Object.keys(o).length ? { ...bare, overrides: o } : bare;
-    } else for (const on of painted) if (set.has(on.id) && on.piece === p.piece) q = withoutOwnAt(q, heldByAddress(doc, pieces, on), places);
+    } else {
+      for (const on of painted) {
+        if (!set.has(on.id) || on.piece !== p.piece) continue;
+        q = withoutOwnAt(q, heldByAddress(doc, pieces, on), places);
+        if (sameFrames(q, on)) q = withoutFrames(q);
+      }
+    }
     if (q === p) continue;
     before.push(p);
     after.push(q);

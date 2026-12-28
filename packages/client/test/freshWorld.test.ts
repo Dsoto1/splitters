@@ -5,7 +5,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { freshChainHeld, freshWorld, setGripFit } from '../src/game/freshWorld.ts';
+import { freshChainHeld, freshDown, freshWorld, setGripFit } from '../src/game/freshWorld.ts';
 import { slideSupport } from '../src/game/characterAnimator.ts';
 import type { WeaponHold } from '@tiletrigger/shared';
 
@@ -47,6 +47,67 @@ function poke(nodes: TransformNode[], r: () => number): void {
   else if (k < 0.9) n.position.copyFrom(new Vector3(r(), r(), r()));
   else n.scaling.setAll(0.5 + r());
 }
+
+describe('freshDown', () => {
+  /** A body under its holder: joints with side branches, a gun's mesh in the hand with a grip point on it, one frozen node. */
+  function body(scene: Scene) {
+    const holder = new TransformNode('holder', scene);
+    const nodes = chain(scene, holder, 16);
+    const arms = [5, 9].flatMap((k) => chain(scene, nodes[k]!, 6));
+    const gun = new Mesh('gun', scene);
+    gun.parent = arms[5]!;
+    gun.position.set(0.1, 0, 0.2);
+    const grip = chain(scene, gun, 2);
+    const frozen = new TransformNode('frozen', scene);
+    frozen.parent = nodes[3]!;
+    frozen.freezeWorldMatrix();
+    return { holder, joints: [...nodes, ...arms], all: [...nodes, ...arms, ...grip, frozen] };
+  }
+
+  it('gives everything under a node the forced compute matrix, number for number', () => {
+    const scene = new Scene(new NullEngine());
+    const [a, b] = [body(scene), body(scene)];
+    const [ra, rb] = [rng(5), rng(5)];
+    const places = rng(9);
+    for (let step = 0; step < 400; step++) {
+      const at = [places(), places(), places()] as const;
+      const turn = places() * 6;
+      for (const x of [a, b]) {
+        x.holder.position.set(...at);
+        x.holder.rotation.y = turn;
+      }
+      for (let k = 0; k < 5; k++) {
+        poke(a.joints, ra);
+        poke(b.joints, rb);
+      }
+      setGripFit(true);
+      freshDown(a.holder);
+      setGripFit(false);
+      freshDown(b.holder);
+      setGripFit(null);
+      a.all.forEach((n, i) => expect([...n.getWorldMatrix().asArray()], `${n.name} step ${step}`).toEqual([...b.all[i]!.getWorldMatrix().asArray()]));
+    }
+  });
+
+  it('works each joint out once, not its chain again for each', () => {
+    const scene = new Scene(new NullEngine());
+    const { holder } = body(scene);
+    const count = (on: boolean) => {
+      setGripFit(on);
+      holder.position.x += 1;
+      let n = 0;
+      const seen = scene.transformNodes.map((t) => t.onAfterWorldMatrixUpdateObservable.add(() => n++));
+      freshDown(holder);
+      scene.transformNodes.forEach((t, i) => t.onAfterWorldMatrixUpdateObservable.remove(seen[i]!));
+      setGripFit(null);
+      return n;
+    };
+    const [once, forced] = [count(true), count(false)];
+    // (The grip on the gun's mesh and the frozen node take the forced way.)
+    expect(once).toBeLessThan(80);
+    expect(forced).toBeGreaterThan(5 * once);
+  });
+});
 
 describe('freshWorld', () => {
   it('gives the forced compute matrix, number for number, through any order of turns and reads', () => {

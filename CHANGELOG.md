@@ -7,8 +7,6 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
-- Less to draw in big fights: a fallen body you can't see is no longer drawn. The picture is the same.
 - MapMaker: room doors, 2 m wide and 2.6 m high like a house's, that open, lock and answer to buttons as every door does. Put a Room doorway in a wall (it is among the openings now) and choose its door on the wall's card, in oak or with the new Painted door.
 - MapMaker: a group can lie in another group. The Outliner lists them one under the other, Ungroup opens one level at a time, and a map holds 1,024 groups instead of 256.
 - MapMaker: Dress room keeps a room's furniture together as a group and remembers what it was dressed as, also after you save and open the map again. Alt-click still picks a single piece.
@@ -18,7 +16,18 @@ made only on a commit that passed CI on a check branch.
 - MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
 - MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
 
+- **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
+- A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
+- High graphics: the sun's rays through trees and past buildings, and the soft shading in corners, ask far less of the graphics card. It looks the same.
+- Clearer window glass: the room behind a pane, and whoever stands in it, is easier to make out from both sides.
+- Smoother big fights: players behind a wall, fallen bodies and sheep grenades you can't see are no longer drawn, flags and flying shots take fewer pieces, and doors, parked vehicles, fallen bodies and trodden grass are only worked out while they move. The picture is the same.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
+- A gun new in your hands no longer holds up the picture as its paint comes in.
+- Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
+- Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
+- Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
+- A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 
 ## 0.13.0 (2026-12-28)
 **In short:**
@@ -40,7 +49,6 @@ made only on a commit that passed CI on a check branch.
 **All changes:**
 - St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
 - Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
-- Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.
@@ -57,7 +65,6 @@ made only on a commit that passed CI on a check branch.
 - MapMaker has street and yard pieces of our own, each in three looks: Street Light and Double Street Light, two Traffic Lights, Street Name Sign, Overhead Sign Gantry, Power Line, Floodlight Mast, Yard Lamp, two Guard Frames, Pallet, Fuel Tank, Storage Tank, Steel Water Tower, Supply Truck and Flatbed Truck. The lamps' glass shines at night.
 - MapMaker: an elevated train line of our own in three looks: Skytrain Cab, Car and Tail astride the Skytrain Beam, its Pylon and the Elevated Pier. The windows shine at night.
 - MapMaker's Steam Train is one of our own now, a locomotive and flat wagons: ride a wagon, the footplate or the cab's roof. With it come 15 more railway pieces, most in three looks: five other wagons and a passenger car, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and an old tram, track in two widths and bare rails.
-- Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
 - MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
 - An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
 - The Gravity Inverter waits for an enemy: you and your team can walk over it. When an enemy steps on it, everybody within one map tile (8 x 8 m) goes up, you and your team too, on that level and the ones above and below, through walls and floors.

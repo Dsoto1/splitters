@@ -1,5 +1,5 @@
 /**
- * Whether one wall of the level hides a whole player from a camera (docs/perf/2026-12-28-stj-frames, "Players behind walls";
+ * Whether one wall of the level hides a whole player from a camera (docs/perf/2026-12-28-bodies-behind-walls;
  * `?perfoff=bodywalls`): that player's body needs neither its pose for this picture nor its draw.
  *
  * Nobody may come late round a corner, so nothing here goes by points or by what showed a moment ago. It is worked out: the

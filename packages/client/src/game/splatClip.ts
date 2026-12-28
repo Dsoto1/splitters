@@ -78,26 +78,8 @@ function clip(a: Float64Array, n: number, axis: number, side: number, half: numb
   return o;
 }
 
-export interface Cut {
-  /** In the mark's own space, as its mesh is turned (`rotation`) and placed. */
-  positions: Float32Array;
-  normals: Float32Array;
-  uvs: Float32Array;
-  /** Corners. */
-  count: number;
-  rotation: Vector3;
-}
-
-/**
- * The part of `soup` inside the block `size` (across, up, through) at `at`, facing `normal` and turned by `angle`: CreateDecal
- * with `cullBackFaces`. Null when nothing of it is.
- */
-export function cutMark(soup: Soup, at: { x: number; y: number; z: number }, normal: { x: number; y: number; z: number }, size: { x: number; y: number; z: number }, angle: number): Cut | null {
-  const yaw = -Math.atan2(normal.z, normal.x) - Math.PI / 2;
-  const pitch = Math.atan2(normal.y, Math.sqrt(normal.x * normal.x + normal.z * normal.z));
-  const m = Matrix.Invert(Matrix.RotationYawPitchRoll(yaw, pitch, angle).multiply(Matrix.Translation(at.x, at.y, at.z))).m;
-  const [hx, hy, hz] = [0.5 * Math.abs(size.x), 0.5 * Math.abs(size.y), 0.5 * Math.abs(size.z)];
-  let count = 0;
+/** The corners of `soup`'s triangles inside the block, after the `count` kept already: how many there are now. `m`: into the mark's own space. */
+function cutInto(soup: Soup, m: ArrayLike<number>, hx: number, hy: number, hz: number, count: number): number {
   for (let t = 0; t < soup.count * 9; t += 9) {
     for (let k = 0; k < 3; k++) {
       const o = k * CORNER, i = t + k * 3;
@@ -130,6 +112,38 @@ export function cutMark(soup: Soup, at: { x: number; y: number; z: number }, nor
     for (let k = 0; k < n; k++) kept[end + k] = from[k]!;
     count += n / CORNER;
   }
+  return count;
+}
+
+export interface Cut {
+  /** In the mark's own space, as its mesh is turned (`rotation`) and placed. */
+  positions: Float32Array;
+  normals: Float32Array;
+  uvs: Float32Array;
+  /** Corners. */
+  count: number;
+  /** Which of the soups any of it came from, a bit each. */
+  from: number;
+  rotation: Vector3;
+}
+
+/**
+ * The part of `soup` (or of several, one after the other) inside the block `size` (across, up, through) at `at`, facing
+ * `normal` and turned by `angle`: CreateDecal with `cullBackFaces`. Null when nothing of it is.
+ */
+export function cutMark(soup: Soup | readonly Soup[], at: { x: number; y: number; z: number }, normal: { x: number; y: number; z: number }, size: { x: number; y: number; z: number }, angle: number): Cut | null {
+  const yaw = -Math.atan2(normal.z, normal.x) - Math.PI / 2;
+  const pitch = Math.atan2(normal.y, Math.sqrt(normal.x * normal.x + normal.z * normal.z));
+  const m = Matrix.Invert(Matrix.RotationYawPitchRoll(yaw, pitch, angle).multiply(Matrix.Translation(at.x, at.y, at.z))).m;
+  const [hx, hy, hz] = [0.5 * Math.abs(size.x), 0.5 * Math.abs(size.y), 0.5 * Math.abs(size.z)];
+  const many = Array.isArray(soup) ? (soup as readonly Soup[]) : null;
+  let count = 0;
+  let used = 0;
+  for (let i = 0; i < (many ? many.length : 1); i++) {
+    const had = count;
+    count = cutInto(many ? many[i]! : (soup as Soup), m, hx, hy, hz, count);
+    if (count > had) used |= 1 << i;
+  }
   if (!count) return null;
   const positions = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
@@ -143,5 +157,5 @@ export function cutMark(soup: Soup, at: { x: number; y: number; z: number }, nor
     uvs[v * 2] = 0.5 + kept[i]! / size.x;
     uvs[v * 2 + 1] = 0.5 + kept[i + 1]! / size.y;
   }
-  return { positions, normals, uvs, count, rotation: new Vector3(pitch, yaw, angle) };
+  return { positions, normals, uvs, count, from: used, rotation: new Vector3(pitch, yaw, angle) };
 }

@@ -217,26 +217,31 @@ export function emberHeat(shape: SplatShape, size: number, seed: number): { a: F
       const x = col / size;
       const y = row / size;
       const body = smooth(0.2, 0.75, t);
+      const i = row * size + col;
+      const n = n3(x, y);
+      noise[i] = n;
+      // (Nothing glows outside the shape or at its thin edge.)
+      if (body === 0) continue;
       // Glowing cracks in a dark crust: the noise's ridges (where it crosses its middle) glow, the rest barely.
       // (Two scales mixed, each looked up turned by its own angle and warped by a third, so the cracks wander: value
       // noise's ridges unturned run along its cells' edges, straight lines and crosses square to the texture.)
-      const wx = x + (n3(x, y) - 0.5) * 0.22;
+      const wx = x + (n - 0.5) * 0.22;
       const wy = y + (n3(y + 0.37, x + 0.61) - 0.5) * 0.22;
-      const r1 = 1 - Math.abs((at(n1, wx, wy, 0.62) * 0.6 + at(n4, wx, wy, -0.94) * 0.4) * 2 - 1);
-      const r2 = 1 - Math.abs((at(n2, wx, wy, -0.41) * 0.6 + at(n4, wx, wy, 1.27) * 0.4) * 2 - 1);
-      const i = row * size + col;
+      const r1 = 1 - Math.abs((at(n1, wx, wy, TURNS[0]) * 0.6 + at(n4, wx, wy, TURNS[1]) * 0.4) * 2 - 1);
+      const r2 = 1 - Math.abs((at(n2, wx, wy, TURNS[2]) * 0.6 + at(n4, wx, wy, TURNS[3]) * 0.4) * 2 - 1);
       a[i] = body * (0.06 + 0.94 * r1 ** 5);
       b[i] = body * (0.06 + 0.94 * r2 ** 5);
-      noise[i] = n3(x, y);
     }
   }
   return { a, b, noise };
 }
 
-/** Noise `n` looked up at (x, y) turned by `angle` about the texture's middle. */
-const at = (n: (x: number, y: number) => number, x: number, y: number, angle: number): number => {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
+/** The four turns the glow's noises are looked up by: each angle's cosine and sine. */
+const TURNS = ([0.62, -0.94, -0.41, 1.27] as const).map((a) => [Math.cos(a), Math.sin(a)] as const) as unknown as readonly [Turn, Turn, Turn, Turn];
+type Turn = readonly [number, number];
+
+/** Noise `n` looked up at (x, y) turned about the texture's middle. */
+const at = (n: (x: number, y: number) => number, x: number, y: number, [c, s]: Turn): number => {
   const dx = x - 0.5;
   const dy = y - 0.5;
   return n(0.5 + dx * c - dy * s, 0.5 + dx * s + dy * c);

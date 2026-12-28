@@ -19,15 +19,21 @@ import {
   doorLeaves,
   doorway,
   doorwayOf,
+  duplicateCommand,
+  explodeSetPieceCommand,
   fitDoor,
+  flipCommand,
   initPhysics,
   loadMap,
+  moveCommand,
   newMapDocument,
   openingCommand,
   resolveEdge,
   roomCommand,
+  rotateCommand,
   routesKnowDoor,
   serializeMap,
+  setPieceFromSelection,
   sizedToWall,
   styleFits,
   wallAt,
@@ -105,6 +111,35 @@ describe('a door of room size', () => {
     };
     expect(side('room')).toEqual([['door_room', -1], ['door_room', 1.25]]);
     expect(side()).toEqual([['door', 1.25]]);
+  });
+});
+
+describe('a room door copied, turned, mirrored, taken into a set piece and out of it', () => {
+  const doc = rooms('door_room', [door({ size: 'room', style: 'painted', locked: true })]);
+  const sel = { tiles: ['room_a'], entities: ['door_1'] };
+  const done = (r: EditCommand | { command: EditCommand } | { error: string }): MapDocument => {
+    if ('error' in r) throw new Error(r.error);
+    return applyCommand(doc, 'command' in r ? r.command : r);
+  };
+  const is = { size: 'room', style: 'painted', locked: true };
+
+  it('stays a room door with what is set on it', () => {
+    expect(doorsOf(done(duplicateCommand(doc, sel))).map((d) => [d.size, d.style, d.locked])).toEqual([['room', 'painted', true], ['room', 'painted', true]]);
+    expect(doorsOf(done(rotateCommand(doc, sel)))[0]).toMatchObject(is);
+    const flipped = done(flipCommand(doc, sel));
+    expect(doorsOf(flipped)[0]).toMatchObject(is);
+    expect(doorsOf(reopened(done(moveCommand(doc, { tiles: [], entities: ['door_1'] }, 0, 0, 0.25))))[0]).toMatchObject(is);
+  });
+
+  it('is one in a set piece saved from it, and again when that is exploded', () => {
+    const r = setPieceFromSelection(doc, sel, [0, 0, 0], { displayName: 'Study' });
+    if ('error' in r) throw new Error(r.error);
+    expect(r.definition.parts.find((p) => p.kind === 'door')).toMatchObject(is);
+    const placed: MapDocument = { ...doc, entities: doc.entities.filter((e) => e.kind !== 'door'), setPieceDefs: [r.definition], setPieces: [{ id: 'study_1', piece: r.definition.id, x: 0, y: 5, z: 0, rotation: 1, mirror: true }] as never };
+    expect(doorsOf(reopened(placed))).toEqual([expect.objectContaining(is)]);
+    const out = explodeSetPieceCommand(placed, 'study_1');
+    if ('error' in out) throw new Error(out.error);
+    expect(doorsOf(applyCommand(placed, out.command))).toEqual([expect.objectContaining(is)]);
   });
 });
 

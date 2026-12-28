@@ -1,6 +1,7 @@
 # The next map format step: four small things at once (NEXT-FORMAT)
 
-Lane A, helper 3, 28 December 2026. A plan; nothing is built and no number is taken. Today's format is 80. Read at main 9345604f3, counted over our 90 maps.
+Lane A, helper 3, 28 December 2026. **Built the same day, as map format 81.** The plan below stands as it was accepted; what came out
+differently is in "As built" at the end. Read at main 9345604f3 (format 80), counted over our 90 maps.
 
 Common to all four: every field is optional and absent on every map we have, so no map file, no stamp and no picture changes until somebody uses one. One migration step that changes nothing. An older page refuses such a map as it does for 80 ("This game runs a newer map format…"), in a match, in MapMaker and on a published slot; without that it would drop the new fields on saving.
 
@@ -43,6 +44,32 @@ Common to all four: every field is optional and absent on every map we have, so 
 4. Over all 90 maps: drawn boxes, colliding boxes, bots' ground, doors, groups and stamps equal to main. No slower where unused.
 
 Only the number is a wait: after 0.13.0 and lane B's check of an old page at a newer host. The rest can be built before it on its own branch.
+
+## As built
+
+| Part | Where it is written up | Its tests |
+|---|---|---|
+| Single walls | docs/design/2026-12-28-break-fronts.md for what breaks; this page, 1 | breakWallPick |
+| KEEP-FRAMES | docs/MAPMAKER_PAINTING_PLAN.md, "Keep current look" | paintLayers, themeChangeWords |
+| Groups, dressed rooms | docs/MAPMAKER_BLOCKS.md 3.4 | nestedGroups, groupsLimit, groupCard |
+| Room doors | docs/BUILDING_KIT.md, "Room doors"; pictures: docs/verify/2026-12-28-room-doors | roomDoor |
+| The number | map/migrate.ts, the step from 80 | mapFormat81, coverageMap |
+
+**Different from the plan:**
+- *Single walls:* no All / Chosen switch. **Choose walls…** beside the tick; a click or tap on a wall marks it or takes the mark off.
+- *Groups:* a wrong link isn't mended in the file. Where groups are read it is left out, always the same way; a Save writes it as it was.
+  A dressed room is one group, so a click picks all of it and Alt-click one piece.
+- *Room doors:* every look takes both sizes, not oak and painted alone; the Arched door has one. The Room doorway joined the openings
+  MapMaker offers: until now only step lists could put one in a drawn building.
+- *The number came last,* not first: each part before it was built and tried at 80.
+
+**Answers** (the lead, 28 Dec, 14:47 UTC): groups warn; two fixed door sizes; `trim` stays out.
+
+**Measured:** an edit on St. Jasper's before and after the groups: no difference beyond the runs' spread (MAPMAKER_BLOCKS 3.4). The 89 maps
+that were not edited: drawn and colliding boxes, breakable walls, fronts and warnings equal before and after, and before the number
+came their doors and saved files too.
+
+**Not tried:** Medium, a phone, a graphics card, a real tablet (its touch was tried as touch events in Chromium).
 
 ## Questions
 
