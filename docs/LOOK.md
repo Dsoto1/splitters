@@ -1181,7 +1181,17 @@ same shifts. It then repeats four times as far apart, for one read a pixel and t
 
 Owner, 2026-12-09: the last two Look pass 1 items (docs/TECH_ROADMAP.md, Foliage 1-3). All three are in the environment's
 own materials (the map's placed plants and the ground's grass share them), GLSL and WebGPU's WGSL, and on every
-machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `leaflight`, `grassfade`, `grassbend`.
+machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `plantlight`, `leaflight`, `grassfade`, `grassbend`.
+
+### The light on trees
+Trees, bushes and grass are physical materials (Babylon's PBR), and the engine divides the light on those by pi: the
+sun's, the sky's, every lamp's. Walls and ground are plain ones and take it whole, up to their own colour. So plants had
+about a third of the light of the lawn they stood on, and stood near black in the shade. `PLANT_LIGHT` (2) gives bark,
+leaves, grass and the far stand-ins twice as much (`directIntensity`) with their sheen as it was (`specularIntensity`
+halved). It is one number for every sky and setting because it is a share of the map's own light: at night a bush stays
+as dark as the ground beside it. At 2.4 crowns outshine the lawn. Not `environmentIntensity`: that is the sky's
+reflection alone, and Low has none. No draw, light or pass more. `?perfoff=plantlight` turns it off. Rocks keep their own
+gain (`ROCK_GAIN`); people are physical too and are not part of this.
 
 ### Light through leaves
 Leaves, grass and the far stand-ins of trees glow softly when the sun is behind them (`EnvBackLightPlugin`). The glow is
