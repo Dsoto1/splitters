@@ -213,7 +213,6 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
-import { OwnedAssets } from '../content/ownedAssets.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
@@ -277,6 +276,7 @@ import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from '.
 import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
 import { attachPieces, piecesFor } from './gunPieces.ts';
+import { ghostOf, seeThrough, solidOf } from './seeThrough.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
 import { lightLimit } from '../lightSquares.ts';
@@ -3496,8 +3496,8 @@ export class GameView {
     const person = a.anim instanceof CharacterAnimator;
     for (const { material } of a.anim.ch.meshes) {
       if (!material || !('emissiveColor' in material)) continue;
-      const own = ghostOf.get(material) ?? material;
-      for (const m of [own, ghostMaterials.get(own)]) {
+      const own = solidOf(material);
+      for (const m of [own, ghostOf(own)]) {
         if (!m) continue;
         if (person) setGlow(m as unknown as { emissiveColor: Color3 }, glow);
         else setCreatureGlow(m, glow);
@@ -4638,7 +4638,7 @@ export class GameView {
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, v.optic, this.opticModels, this.atmosphere.quality);
         attachAttachments(node, def, true, attachmentsFor(def, this.pickSlot), this.opticModels);
-      void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
+        void attachPieces(node, def.id, true, piecesFor(def, this.pickSlot), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -8996,35 +8996,6 @@ export function glassShardMaterial(scene: Scene, tint: string): StandardMaterial
   m.backFaceCulling = false;
   cloudReady(m);
   return m;
-}
-
-/** Blended copies of opaque materials, for bodies drawn see-through (a cloaked Shade, the Phantom power-up). */
-const ghostMaterials = new WeakMap<Material, Material>();
-const ghostOf = new WeakMap<Material, Material>();
-
-/** Put a mesh in or out of its material's blended copy (only for an opaque one: `transparencyMode` 0). */
-function seeThrough(m: { material: Material | null }, on: boolean): void {
-  const mat = m.material;
-  if (!mat) return;
-  if (on) {
-    if (ghostOf.has(mat) || (mat as Material & { transparencyMode?: number | null }).transparencyMode !== 0) return;
-    let g = ghostMaterials.get(mat);
-    if (!g) {
-      // The copy and its own texture wrappers go with the material they were made from: a body that is thrown away frees
-      // only what it was built with (OwnedAssets), and left them in the scene.
-      const copies = new OwnedAssets(mat.getScene());
-      g = copies.track(() => mat.clone(`${mat.name}_ghost`)) ?? undefined;
-      if (!g) return;
-      mat.onDisposeObservable.addOnce(() => copies.dispose());
-      (g as Material & { transparencyMode?: number | null }).transparencyMode = 2;
-      ghostMaterials.set(mat, g);
-      ghostOf.set(g, mat);
-    }
-    m.material = g;
-  } else {
-    const own = ghostOf.get(mat);
-    if (own) m.material = own;
-  }
 }
 
 /** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */

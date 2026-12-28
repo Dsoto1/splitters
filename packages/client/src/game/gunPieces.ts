@@ -10,7 +10,9 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
+import { RegisterClass } from '@babylonjs/core/Misc/typeStore';
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage';
+import type { Material } from '@babylonjs/core/Materials/material';
 import type { MaterialDefines } from '@babylonjs/core/Materials/materialDefines';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
@@ -23,6 +25,7 @@ import { gunPiecesOn, takesPieces } from '@tiletrigger/shared/gunPieces';
 import { CHARM_SEATS, FINISH_GUNS, GUN_GLASS, STOCK_SEATS, type GunGlass } from '@tiletrigger/shared/gunPieceSeats';
 import { gunItemsOn } from '../opticPrefs.ts';
 import { opticChoices, opticFor, picksFor } from './optics.ts';
+import { sharePictures, solidOf, wear } from './seeThrough.ts';
 import { lodWithHysteresis } from './propLod.ts';
 
 /**
@@ -106,20 +109,23 @@ export function pieceSeats(weapon: string, p: GunPieces): { piece: string; at: r
  * Put the pieces `p` on `gun` (`weapon`'s model, in its own space). `own`: your first-person gun, in the gun's rendering
  * group; on another player's gun that has its far level (ModelLibrary.attachHeldLod) the cut is made there too and the
  * pieces change with the gun, in the same frame. Done once their models are in: until then (or when a file doesn't
- * come) the gun is its own, stock and all.
+ * come) the gun is its own, stock and all. Resolves once all of it is on.
  */
 export async function attachPieces(gun: TransformNode, weapon: string, own: boolean, p: GunPieces, load: (path: string) => Promise<TransformNode>): Promise<void> {
   const scene = gun.getScene();
   // (The gun's own, taken now: attachments whose files come in meanwhile are not the gun's to cut.)
   const meshes = gun.getChildMeshes().filter((m) => !/^(optic|attachment|gun_pieces|beam_)/.test(m.name));
   const body = meshes.find((m): m is Mesh => m instanceof Mesh && m.getLODLevels().length > 0) ?? null;
-  if (p.finish && FINISHES[p.finish] && FINISH_GUNS[weapon]) finishGun(scene, gun, meshes, weapon, p.finish);
+  const painted = p.finish && FINISHES[p.finish] && FINISH_GUNS[weapon] ? finishGun(scene, gun, meshes, weapon, p.finish) : undefined;
   const seats = pieceSeats(weapon, p);
-  if (!seats.length) return;
+  if (!seats.length) return painted;
   const came = await Promise.allSettled(seats.map((s) => load(modelOf(s.piece))));
   const nodes = came.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   // (The gun went while they loaded, or one of them didn't come.)
-  if (gun.isDisposed() || nodes.length < seats.length) return nodes.forEach((n) => n.dispose());
+  if (gun.isDisposed() || nodes.length < seats.length) {
+    nodes.forEach((n) => n.dispose());
+    return painted;
+  }
   const stock = p.stock ? STOCK_SEATS[weapon] : undefined;
   if (stock?.cut !== undefined) cutBehind(gun, meshes, stock.cut, stock.lean ?? 0, stock.at[1]!);
   const near: VertexData[] = [];
@@ -165,6 +171,7 @@ export async function attachPieces(gun: TransformNode, weapon: string, own: bool
     }
   }
   for (const n of nodes) n.dispose();
+  return painted;
 }
 
 /** Where the guns' own lighter models take over (content/guns.json `lod`), and the pieces' (tools/content/attachments-own.mjs). */
@@ -309,6 +316,12 @@ class FinishPlugin extends MaterialPluginBase {
   override getClassName(): string {
     return 'GunFinishPlugin';
   }
+  /** A copy of the painted material is painted too (the pattern is shared). */
+  override copyTo(other: MaterialPluginBase): void {
+    super.copyTo(other);
+    const { a, b, amount, scale, middle, tex, glass } = this;
+    Object.assign(other, { a, b, amount, scale, middle, tex, glass });
+  }
   override prepareDefines(defines: MaterialDefines): void {
     defines['GUNFINISH'] = true;
     defines['GUNFINISH_PATTERN'] = this.amount > 0;
@@ -358,6 +371,9 @@ class FinishPlugin extends MaterialPluginBase {
       : { CUSTOM_FRAGMENT_DEFINITIONS: 'varying vec3 vCamoP;\nvarying vec3 vCamoN;\nuniform sampler2D camoPattern;\n' + glassCode(false), CUSTOM_FRAGMENT_UPDATE_ALPHA: camoCode(false), CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: paintCode(false) };
   }
 }
+
+// A material's copy (a player gone see-through: seeThrough.ts) brings its plugins along by their class's name.
+RegisterClass('BABYLON.GunFinishPlugin', FinishPlugin);
 
 /** Paint is not metal: a gun whose own surface is bare metal would swallow the colour (the same code in both languages). */
 function paintCode(wgsl: boolean): string {
@@ -411,42 +427,26 @@ function camoCode(wgsl: boolean): string {
 `;
 }
 
-interface Finished {
-  mat: PBRMaterial;
-  ready: boolean;
-}
-const finished = new WeakMap<Scene, Map<string, Finished>>();
+const finished = new WeakMap<Scene, Map<string, PBRMaterial>>();
+/** What a finished copy was made from: a gun painted again starts from its own look. */
+const plain = new WeakMap<Material, Material>();
 
-const PICTURES = ['albedoTexture', 'bumpTexture', 'metallicTexture', 'emissiveTexture', 'ambientTexture', 'opacityTexture', 'reflectionTexture'] as const;
-/**
- * `copy` uses the pictures and the reflection of the material it was cloned from. The clone brings copies of its own, which
- * nobody would let go again (they kept the gun's pictures in memory), and a copy of the drawn reflection never gets ready.
- */
-function sharePictures(copy: PBRMaterial, of: PBRMaterial): void {
-  const own = new Set<BaseTexture>();
-  for (const k of PICTURES) {
-    const t = copy[k];
-    if (t === of[k]) continue;
-    if (t) own.add(t);
-    (copy as Record<(typeof PICTURES)[number], BaseTexture | null>)[k] = of[k];
-  }
-  for (const t of own) t.dispose();
-}
-
-/** The gun's own materials changed for their finished copies: one for every gun of a kind in a finish, so ten rifles alike are one, as they are plain. */
-function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMesh[], weapon: string, finish: string): void {
+/** The gun's own materials changed for their finished copies: one for every gun of a kind in a finish, so ten rifles alike are one, as they are plain. Resolves once it is on. */
+async function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMesh[], weapon: string, finish: string): Promise<void> {
   const t = FINISHES[finish]!;
+  const on: Promise<void>[] = [];
   for (const m of meshes) {
-    if (!(m.material instanceof PBRMaterial)) continue;
-    const was = m.material;
+    const now = m.material && solidOf(m.material);
+    const was = now && (plain.get(now) ?? now);
+    if (!(was instanceof PBRMaterial)) continue;
     m.computeWorldMatrix(true);
     const size = modelScale(m, gun);
     const key = `${was.uniqueId}/${finish}/${size.toFixed(4)}`;
     let made = finished.get(scene);
     if (!made) finished.set(scene, (made = new Map()));
-    let f = made.get(key);
-    if (!f) {
-      const mat = was.clone(`${was.name}_${finish}`, true);
+    let mat = made.get(key);
+    if (!mat) {
+      const copy = (mat = was.clone(`${was.name}_${finish}`, true));
       sharePictures(mat, was);
       const p = new FinishPlugin(mat);
       p.a = Color3.FromHexString(t.a).toLinearSpace();
@@ -457,28 +457,25 @@ function finishGun(scene: Scene, gun: TransformNode, meshes: readonly AbstractMe
       p.middle = FINISH_GUNS[weapon]!;
       p.glass = glassOn(m, gun, GUN_GLASS[weapon] ?? []);
       p.tex = patternOf(scene);
-      made.set(key, (f = { mat, ready: false }));
+      made.set(key, mat);
+      plain.set(mat, was);
       // It goes with the gun's own material (a model let go, its pictures with it).
       was.onDisposeObservable.addOnce(() => {
         made.delete(key);
-        mat.dispose(false, false);
+        copy.dispose(false, false);
       });
     }
-    const { mat } = f;
-    if (f.ready) {
-      m.material = mat;
-      continue;
-    }
-    // Its shader first: until that is made, the gun keeps its own look (a mesh whose material isn't ready isn't drawn).
-    const done = f;
-    void mat.forceCompilationAsync(m).then(
+    // Its shader for this very mesh first (yours and one in the world are two): until that is made, the gun keeps its own
+    // look (a mesh whose material isn't ready isn't drawn). One made already is there before the gun is first drawn.
+    const paint = mat;
+    on.push(paint.forceCompilationAsync(m).then(
       () => {
-        done.ready = true;
-        if (!m.isDisposed() && m.material === was) m.material = mat;
+        if (!m.isDisposed() && m.material && solidOf(m.material) === now) wear(m, paint);
       },
       () => undefined,
-    );
+    ));
   }
+  await Promise.all(on);
 }
 
 /** How big `m` is drawn in the gun's own model space (not how big the gun is in a hand). */
