@@ -284,3 +284,38 @@ describe('where a mark looks for triangles', () => {
     expect(close).toBeLessThan(wide / 2);
   });
 });
+
+describe('a burning mark', () => {
+  it('sends its texture coordinates while it spreads in, then rests, though its glow changes every picture', () => {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(Math, 'random').mockReturnValue(0.4);
+    const run = (rests: boolean) => {
+      const { scene, splats } = slabs(10);
+      splats.rests = rests;
+      const id = splats.land('oil', { x: 0, y: 0, z: 0 }, UP, 3, { pinned: true });
+      const mesh = scene.meshes.find((m) => m.metadata?.splat) as Mesh;
+      const sent = vi.spyOn(mesh, 'updateVerticesData');
+      const by: number[] = [];
+      for (let i = 0; i < 60; i++) {
+        now += 16;
+        splats.burn(id, { mask: null, glow: Math.sin(i), char: i / 60 });
+        const was = sent.mock.calls.length;
+        splats.update();
+        by.push(sent.mock.calls.length - was);
+      }
+      const uv = Array.from(mesh.getVerticesData('uv')!);
+      // Out: it goes on as a scorch, the same shape.
+      splats.toScorch(id);
+      splats.update();
+      return { by, uv, after: Array.from(mesh.getVerticesData('uv')!) };
+    };
+    const [now1, before] = [run(true), run(false)];
+    const spreading = Math.ceil((0.25 * 1000) / 16);
+    expect(now1.by.slice(0, spreading - 1).every((n) => n === 1)).toBe(true);
+    expect(now1.by.slice(spreading + 1).reduce((a, b) => a + b, 0)).toBe(0);
+    expect(before.by.reduce((a, b) => a + b, 0)).toBe(60);
+    expect(now1.uv).toEqual(before.uv);
+    expect(now1.after).toEqual(before.after);
+  });
+});
