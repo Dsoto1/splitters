@@ -241,7 +241,8 @@
      "look": {
       "body": "#ddd7ca",
       "slip": "#33383a",
-      "slab": "#4a4e50"
+      "slab": "#4a4e50",
+      "paint": true
      }
     },
     {

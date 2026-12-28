@@ -20,8 +20,15 @@ const TAU = Math.PI * 2;
  * hooks' ends), `hat`, `band`, `scarf`, `stripe`.
  */
 export function coatRackMesh(seed, size, g, look, level) {
-  const [w, h] = size;
   const m = new Mesh();
+  // Iron is painted: none of the wood's grain on it.
+  if (look.metal) bare(m, () => coatStand(m, seed, size, g, look, level));
+  else coatStand(m, seed, size, g, look, level);
+  return fill(m, size);
+}
+
+function coatStand(m, seed, size, g, look, level) {
+  const [w, h] = size;
   const r = rng(seed);
   const base = hex(look.metal ?? look.wood);
   const tone = (k) => (look.metal ? (p) => scale3(base, k * (0.86 + 0.16 * clamp01(p[1] / h))) : woodTone(scale3(base, k), r, { jitter: 0.05, grime: 0.22, groundReach: 0.3 }, seed + 5));
@@ -38,7 +45,7 @@ export function coatRackMesh(seed, size, g, look, level) {
       tube(m, [out(a, 0.02, 1.4), out(a, R - 0.02, h - 0.03)], 0.015, 3, flat);
     }
     if (g.wear?.includes('hat')) ovalDisc(m, 0.145, 0.13, h - 0.07, 6, hex(look.hat));
-    return fill(m, size);
+    return;
   }
   const near = level === 0;
   const pole = tone(1);
@@ -47,7 +54,12 @@ export function coatRackMesh(seed, size, g, look, level) {
   const turned = near
     ? [[0.02, 0.135], [0.034, 0.16], [0.036, 0.262], [0.028, 0.292], [0.0255, 0.35], [0.022, 1.27], [0.032, 1.3], [0.034, 1.335], [0.034, 1.475], [0.027, 1.505], [0.019, 1.55], [0.017, 1.69], ...(worn ? [[0.016, h - 0.05]] : [[0.026, 1.735], [0.024, 1.775], [0.002, h]])]
     : [[0.03, 0.14], [0.034, 0.27], [0.024, 0.34], [0.022, 1.29], [0.033, 1.33], [0.033, 1.48], [0.019, 1.54], ...(worn ? [[0.018, h - 0.05]] : [[0.023, 1.76], [0.002, h]])];
-  along(m, [0, 1, 0], () => lathe(m, turned, near ? 8 : 5, (p) => pole(p)));
+  // (Turned wood: the grain runs up it, and round it by the way along its girth.)
+  const round = near ? 8 : 5;
+  const from = m.vertexCount;
+  lathe(m, turned, round, (p) => pole(p));
+  m.laid ??= new Map();
+  for (let v = from; v < m.vertexCount; v++) m.laid.set(v, [m.P[v * 3 + 1], (((v - from) % (round + 1)) / round) * TAU * 0.025]);
   const [sides, few] = near ? [6, 1] : [4, 2];
   const thin = (path) => (few === 1 ? path : path.filter((_, i) => i % 2 === 0 || i === path.length - 1));
   for (let k = 0; k < 4; k++) {
@@ -63,9 +75,10 @@ export function coatRackMesh(seed, size, g, look, level) {
     tube(m, near ? low : [low[0], low[2], low[4]], 0.012, near ? 5 : 3, (p) => arm(p, 0.97), {});
     if (near) ball(m, out(b, 0.163, 1.456), 0.0165, tip);
   }
-  if (g.wear?.includes('hat')) hat(m, h, look, seed, near);
-  if (g.wear?.includes('scarf')) scarf(m, look, seed, near);
-  return fill(m, size);
+  bare(m, () => {
+    if (worn) hat(m, h, look, seed, near);
+    if (g.wear?.includes('scarf')) scarf(m, look, seed, near);
+  });
 }
 
 /** A round end, six-sided. */
@@ -87,7 +100,8 @@ function hat(m, h, look, seed, near) {
     const [c, z] = [Math.cos(a), Math.sin(a)];
     return [c * rad * 0.9, y + curl * c * c - dent * (1 - Math.min(1, Math.abs(c) * 1.4)), z * rad * 1.08];
   });
-  const brim = [ring(0.088, y0 + 0.004), ring(0.128, y0 + 0.002, 0.012), ring(0.148, y0 + 0.004, 0.03)];
+  // (The brim runs on under the crown.)
+  const brim = [ring(0.062, y0 + 0.008), ring(0.128, y0 + 0.002, 0.012), ring(0.148, y0 + 0.004, 0.03)];
   // Its brim from above and, from below, its shaded side.
   skin(m, [brim[2], brim[1], brim[0]], (p) => tone(p), { wrap: true, back: () => 0.003, lining: (p) => tone(p, 0.7) });
   const crown = [ring(0.088, y0 + 0.004), ring(0.0865, y0 + 0.028), ring(0.08, y0 + 0.078), ring(0.062, h - 0.012, 0, 0.012), ring(0.02, h - 0.016, 0.014, 0.012)];
@@ -174,13 +188,15 @@ export function homeFireMesh(seed, size, g, look, level) {
     }
   }
   rear(X - (brick ? 0.014 : 0.018), X - (brick ? 0.03 : 0.04));
+  // Painted wood is smooth: none of the stone's grain on it.
+  const paint = (draw) => (look.paint ? bare(m, draw) : draw());
   // The hearth slab, over the plinth.
   const top = y0;
   const under = y0 - 0.045;
   const stone = dull(slab);
   box(m, [-X, under, back], [X, top, zs], (p, q) => stone(p).map((v) => v * (q[1] > 0.5 ? 1.06 : 1)), ['nz']);
   if (brick) brickwork(m, { X, back, zp, zj, ow, y0, y1, under, shelf: shelf[0] }, hex(look.body), hex(look.mortar), seed, near);
-  else surround(m, { X, back, zp, zj, ow, y0, y1, under, shelf: shelf[0], lip }, dull(body), dull(body, 0.93), dull(slip), near);
+  else paint(() => surround(m, { X, back, zp, zj, ow, y0, y1, under, shelf: shelf[0], lip }, dull(body), dull(body, 0.93), dull(slip), near));
   // The shelf: an oak beam, or a board on a moulding.
   if (brick) {
     const oak = woodTone(hex(look.shelf), r, { jitter: 0.05, grime: 0.2, groundReach: 0.1 }, seed + 9);
@@ -194,18 +210,20 @@ export function homeFireMesh(seed, size, g, look, level) {
       for (const s of [0, 1]) sheet(m, near ? ends[s] : ends[s].filter((_, i) => i !== 0 && i !== 3), [s ? 1 : -1, 0, 0], (p) => scale3(oak(p), 0.82));
     });
   } else {
-    const board = dull(body, 1.04);
-    if (near) {
-      box(m, [-X, shelf[0] + 0.012, back], [X, h, d / 2], (p) => board(p), ['nz']);
-      // Under it the moulding: a cove from the frieze out to the shelf's edge, round its three sides.
-      const steps = [[shelf[0] - 0.075, 0.0], [shelf[0] - 0.062, 0.014], [shelf[0] - 0.05, 0.02], [shelf[0] - 0.012, 0.075], [shelf[0] + 0.012, 0.1]];
-      const cove = dull(body, 0.98);
-      const at = ([y, o]) => [[-X + 0.108 - o, y, back], [-X + 0.108 - o, y, zj + 0.036 + o], [X - 0.108 + o, y, zj + 0.036 + o], [X - 0.108 + o, y, back]];
-      skin(m, steps.map(at).map((q) => q.reverse()), (p) => cove(p), { seam: () => true });
-    } else {
-      box(m, [-X, shelf[0], back], [X, h, d / 2], (p) => board(p), ['nz']);
-      box(m, [-X + 0.05, shelf[0] - 0.06, back], [X - 0.05, shelf[0], zj + 0.09], dull(body, 0.95), ['nz', 'py']);
-    }
+    paint(() => {
+      const board = dull(body, 1.04);
+      if (near) {
+        box(m, [-X, shelf[0] + 0.012, back], [X, h, d / 2], (p) => board(p), ['nz']);
+        // Under it the moulding: a cove from the frieze out to the shelf's edge, round its three sides.
+        const steps = [[shelf[0] - 0.075, 0.0], [shelf[0] - 0.062, 0.014], [shelf[0] - 0.05, 0.02], [shelf[0] - 0.012, 0.075], [shelf[0] + 0.012, 0.1]];
+        const cove = dull(body, 0.98);
+        const at = ([y, o]) => [[-X + 0.108 - o, y, back], [-X + 0.108 - o, y, zj + 0.036 + o], [X - 0.108 + o, y, zj + 0.036 + o], [X - 0.108 + o, y, back]];
+        skin(m, steps.map(at).map((q) => q.reverse()), (p) => cove(p), { seam: () => true });
+      } else {
+        box(m, [-X, shelf[0], back], [X, h, d / 2], (p) => board(p), ['nz']);
+        box(m, [-X + 0.05, shelf[0] - 0.06, back], [X - 0.05, shelf[0], zj + 0.09], dull(body, 0.95), ['nz', 'py']);
+      }
+    });
   }
   return Object.assign(fill(m, size), { boxes: g.boxes });
 }
@@ -222,7 +240,7 @@ function surround(m, f, tone, shade, slip, near) {
   const inner = ow + 0.075;
   for (const s of [-1, 1]) {
     const [a, b] = s < 0 ? [-X + 0.04, -inner] : [inner, X - 0.04];
-    box(m, [a, y0, back], [b, shelf - 0.075, zj + 0.018], tone, ['ny', 'nz']);
+    box(m, [a, y0, back], [b, near ? shelf - 0.075 : shelf - 0.05, zj + 0.018], tone, ['ny', 'nz']);
     if (near) {
       box(m, [a - 0.016, y0, back], [b + 0.016, y0 + 0.075, zj + 0.04], tone, ['ny', 'nz']);
       box(m, [a - 0.02, y1 + 0.03, back], [b + 0.02, y1 + 0.068, zj + 0.044], tone, ['nz']);
@@ -320,12 +338,12 @@ export function palmMesh(seed, size, g, look, level) {
   const [ph, pr] = [0.6, 0.35];
   const shade = (p) => groundShade(p[1], 0.3, 0.74);
   if (g.pot === 'basket' && level < 2) {
-    // Woven: rings of rope, each with its own light, two bands of another colour.
+    // Woven: rings of rope, two of them of another colour. (Smooth in their grooves: a crease would let the sun through.)
     const weave = hex(look.weave ?? '#6d5130');
-    const k = level === 0 ? 7 : level === 1 ? 3 : 1;
+    const k = 7;
     const rows = Array.from({ length: k + 1 }, (_, i) => { const t = i / k; return [0.27 + 0.09 * Math.sin(Math.PI * (0.12 + 0.7 * t)), (ph - 0.03) * t]; });
     const ropes = level === 0 ? rows.flatMap(([a, y], i) => (i < k ? [[a, y], [a + 0.013, y + (ph - 0.03) / k / 2]] : [[a, y]])) : rows;
-    lathe(m, ropes, seg, (p, q, b) => scale3(level === 0 && (b >> 1 === 1 || b >> 1 === 5) ? weave : pot, shade(p) * (level === 0 && b % 2 ? 1.06 : 0.9)), { hard: ropes.map((_, i) => i).filter((i) => i % 2 === 0) });
+    lathe(m, ropes, seg, (p, q, b) => scale3([1, 5].includes(level === 0 ? b >> 1 : b) ? weave : pot, shade(p) * (level > 0 ? 0.97 : (b % 2 === 0) === p[1] > ropes[b][1] + 0.01 ? 1.08 : 0.72)));
     const [a, y] = rows[k];
     lathe(m, [[a, y], [a + 0.012, ph - 0.012], [a - 0.004, ph], [a - 0.03, ph - 0.008], [a - 0.035, ph - 0.07]], seg, () => scale3(pot, 1.05), { hard: [2] });
   } else {
@@ -395,7 +413,7 @@ export function palmMesh(seed, size, g, look, level) {
           const [e1, e2] = [far.map((x, j) => x - p[j]), m1.map((x, j) => x - m0[j])];
           const nn = norm(cross(e1, e2));
           const f1 = nn[1] * want[1] < 0 ? -1 : 1;
-          sheet(m, [p, m0, far, m1], nn.map((x) => x * f1), (q) => scale3(c, bright * (q === p ? 0.8 : 1)));
+          sheet(m, [p, m0, far, m1], norm(nn.map((x, j) => x * f1 + (j === 1 ? want[1] * 0.7 : 0))), (q) => scale3(c, bright * (q === p ? 0.8 : 1)));
         }
       }
     }
@@ -516,7 +534,8 @@ export function speakerMesh(seed, size, g, look, level) {
   const foot = level === 2 ? 0 : 0.03;
   // The cabinet's front edges are bevelled; it stands on a plinth set back under it.
   const b = level === 0 ? 0.012 : 0;
-  along(m, [0, 1, 0], () => {
+  const cabinet = (draw) => (look.wood ? along(m, [0, 1, 0], draw) : bare(m, draw));
+  cabinet(() => {
     const ring = (y) => [[X, -Z], [X, zf - 0.006 - b], [X - b, zf - 0.006], [-X + b, zf - 0.006], [-X, zf - 0.006 - b], [-X, -Z]].map(([x, z]) => [x, y, z]);
     if (level === 2) box(m, [-X, 0, -Z], [X, h, zf], side, ['ny', 'pz']);
     else {
@@ -653,7 +672,7 @@ export function longTableMesh(seed, size, g, look, level) {
   const near = level === 0;
   // The top: planks with open joints between them, a cross board at each end.
   const planks = near ? g.planks : 1;
-  const gap = near ? 0.005 : 0;
+  const gap = near ? 0.007 : 0;
   const pw = (w - 0.016 - gap * (planks - 1)) / planks;
   along(m, [0, 0, 1], () => {
     for (let i = 0; i < planks; i++) {
@@ -664,7 +683,7 @@ export function longTableMesh(seed, size, g, look, level) {
     }
     // Under the planks: one dark face, and what is seen through the joints.
     quadN(m, [-X + 0.008, y1 - 0.004, -Z + end], [X - 0.008, y1 - 0.004, -Z + end], [X - 0.008, y1 - 0.004, Z - end], [-X + 0.008, y1 - 0.004, Z - end], [0, -1, 0], (p) => scale3(wood, 0.45));
-    if (near) quadN(m, [-X + 0.02, y1 + 0.004, -Z + end], [X - 0.02, y1 + 0.004, -Z + end], [X - 0.02, y1 + 0.004, Z - end], [-X + 0.02, y1 + 0.004, Z - end], [0, 1, 0], scale3(wood, 0.14));
+    if (near) quadN(m, [-X + 0.02, y1 + 0.004, -Z + end], [X - 0.02, y1 + 0.004, -Z + end], [X - 0.02, y1 + 0.004, Z - end], [-X + 0.02, y1 + 0.004, Z - end], [0, 1, 0], scale3(wood, 0.3));
   });
   along(m, [1, 0, 0], () => {
     for (const s of [-1, 1]) {
