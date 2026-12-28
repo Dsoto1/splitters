@@ -61,7 +61,7 @@ export const CHARACTER_ART: Readonly<Record<string, CharacterArt>> = {
   'core.chimp': { tile: 'core.chimp.tile.webp?v=37b7061b57', backdrop: 'core.chimp.webp?v=fb1ede2250', at: [1600, 16, 0], side: '89.51% 27.59% / 210%', phone: '92.39% 0.27% / 215%' },
   'core.chimp_aztec': { tile: 'core.chimp_aztec.tile.webp?v=f58a5e9e41', backdrop: 'core.chimp_aztec.webp?v=d13e64262d', at: [1600, 76, 60], side: '100% 100% / 163%', phone: '100% 49.22% / 175%' },
   'core.chimp_cowboy': { tile: 'core.chimp_cowboy.tile.webp?v=47a2276cc3', backdrop: 'core.chimp_cowboy.webp?v=747ec688b5', at: [1600, 15, 60], side: '99.51% 70.66% / 179%', phone: '100% 27.22% / 189%' },
-  'core.chimp_cyber': { tile: 'core.chimp_cyber.tile.webp?v=501ad8e034', backdrop: 'core.chimp_cyber.webp?v=d9e443a0a1', at: [1600, 52, 16], side: '100% 42.47% / 186%', phone: '100% 4.64% / 192%' },
+  'core.chimp_cyber': { tile: 'core.chimp_cyber.tile.webp?v=8195d90b99', backdrop: 'core.chimp_cyber.webp?v=7f9945ecbb', at: [1600, 52, 16], side: '100% 42.47% / 186%', phone: '100% 4.64% / 192%' },
   'core.chimp_disco': { tile: 'core.chimp_disco.tile.webp?v=f0d9659de4', backdrop: 'core.chimp_disco.webp?v=b0e4a1aeb2', at: [1600, 60, 13], side: '100% 44.87% / 181%', phone: '100% 7.35% / 196%' },
   'core.chimp_egyptian': { tile: 'core.chimp_egyptian.tile.webp?v=29ccc1edc6', backdrop: 'core.chimp_egyptian.webp?v=41e414f829', at: [1600, 37, 0], side: '98.4% 24.52% / 189%', phone: '100% 0% / 193%' },
   'core.chimp_ninja': { tile: 'core.chimp_ninja.tile.webp?v=a4ebc79029', backdrop: 'core.chimp_ninja.webp?v=17e5b174a4', at: [1600, -70, 60], side: '76.15% 63.38% / 186%', phone: '79.17% 33.7% / 194%' },
