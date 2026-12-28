@@ -32,7 +32,7 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import '@babylonjs/core/Lights/Clustered/clusteredLightingSceneComponent';
-import { dropLamps, makeLightContainer, maskRows } from './clusteredLights.ts';
+import { dropLamps, hangStill, makeLightContainer, maskRows } from './clusteredLights.ts';
 import { FIRE_LIGHTS_MAX } from './patchFire.ts';
 import { ROOM_LIGHTS_EVENT, roomLightsOn } from './roomLights.ts';
 import {
@@ -1428,6 +1428,7 @@ export class ScenarioVisuals {
       return { root, update };
     }
     container.addLight(light);
+    if (!this.opts.editor) hangStill(light);
     const lit = light;
 
     root.onDisposeObservable.addOnce(() => {
