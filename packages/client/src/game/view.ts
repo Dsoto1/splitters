@@ -7915,20 +7915,25 @@ export class GameView {
       // of them, is put on as their own view is drawn and taken off after it: beforeSeatDrawn.)
       const own = split && gunner ? (gunner.ownTurret = { node, gun: null, rel: 0, x: 0, z: 0, hide: ducked, world: 0, shown }) : null;
       node.setEnabled(shown && !(ducked && !own));
-      node.position.set(m.shown.pos.x, m.shown.pos.y, m.shown.pos.z);
+      // (Gathered first, set once: a parked vehicle told the same place again would be worked out anew, wheels and all.)
+      const pose = this.mountPose;
+      pose.y = m.shown.pos.y;
+      pose.nose = node.rotation.x;
+      pose.lean = node.rotation.z;
       this.charMount(m.index, node, !m.alive && shown, m.alive ? 1 : m.wreck ? 1 : Math.max(0, 1 - fade));
       this.mountDamageFx(m, now);
       if (m.off && shown) this.mountOff(m, now);
       if (m.alive && m.def.vehicle && this.liquids.length) this.wake(m, now);
-      node.rotation.y = m.shown.yaw;
-      if (m.def.kind === 'vehicle' && m.alive && !m.def.airplane) this.suspend(m, node);
-      if (this.heatHaze && m.def.kind === 'vehicle' && m.alive && shown) this.vehicleExhaust(m, node);
-      else if (!m.alive && shown) {
+      if (m.def.kind === 'vehicle' && m.alive && !m.def.airplane) this.suspend(m, node, pose);
+      if (!m.alive && shown) {
         // The hulk sits low and askew, and sinks away as it fades.
-        node.rotation.x = 0.05;
-        node.rotation.z = 0.07;
-        node.position.y -= 0.15 + (m.wreck ? 0 : Math.min(1, fade) * 0.9);
+        pose.nose = 0.05;
+        pose.lean = 0.07;
+        pose.y -= 0.15 + (m.wreck ? 0 : Math.min(1, fade) * 0.9);
       }
+      putAt(node.position, m.shown.pos.x, pose.y, m.shown.pos.z);
+      putAt(node.rotation, pose.nose, m.shown.yaw, pose.lean);
+      if (this.heatHaze && m.def.kind === 'vehicle' && m.alive && shown) this.vehicleExhaust(m, node);
       // (Split screen: every seat's ridden vehicle, each seat's interior in its own view: below.)
       this.cullCockpit(m.index, node, (split ? this.seats.some((s) => s.cockpit === m.index) : m.index === this.cockpit) && m.alive);
       if (m.index === this.cockpit && m.alive && shown && m.index !== manned) cockpit = { m, node };
@@ -7952,11 +7957,11 @@ export class GameView {
           const z = oz - (-ox * Math.sin(rel) + oz * Math.cos(rel));
           if (own) {
             Object.assign(own, { gun, rel, x, z, world });
-            gun.rotation.y = world;
-            gun.position.set(0, 0, 0);
+            putAt(gun.rotation, gun.rotation.x, world, gun.rotation.z);
+            putAt(gun.position, 0, 0, 0);
           } else {
-            gun.rotation.y = rel;
-            gun.position.set(x, 0, z);
+            putAt(gun.rotation, gun.rotation.x, rel, gun.rotation.z);
+            putAt(gun.position, x, 0, z);
           }
         }
       } else if (m.def.turret && m.alive) this.turnTurret(m, node);
@@ -8010,7 +8015,9 @@ export class GameView {
   }
 
   /** Each turning-gun vehicle's drawn turret yaw and barrel pitch (radians, in the vehicle's frame), by mount index. */
-  private readonly turretAims = new Map<number, { yaw: number; pitch: number }>();
+  private readonly turretAims = new Map<number, { yaw: number; pitch: number; set?: TransformNode }>();
+  /** The vehicle being placed (updateMounts): its height, nose and lean, gathered from its springs before they are set. */
+  private readonly mountPose = { y: 0, nose: 0, lean: 0 };
 
   /**
    * A vehicle that turns its own gun (MountDef.turret, the Tank): the turret follows its seat's aim about the upright,
@@ -8036,10 +8043,14 @@ export class GameView {
     const dt = Math.min(0.1, (now - (this.turretAt.get(m.index) ?? now)) / 1000);
     this.turretAt.set(m.index, now);
     const step = TURRET_TURN * dt;
+    const { yaw: yawWas, pitch: pitchWas } = aim;
     // The short way round (a turret that turns the full circle crosses straight behind).
     const turn = Math.atan2(Math.sin(want.yaw - aim.yaw), Math.cos(want.yaw - aim.yaw));
     aim.yaw += Math.max(-step, Math.min(step, turn));
     aim.pitch += Math.max(-step, Math.min(step, want.pitch - aim.pitch));
+    // (Standing as it did: nothing to set. The first time there is no turn on it of ours yet.)
+    if (parts.turret.rotationQuaternion && aim.yaw === yawWas && aim.pitch === pitchWas && aim.set === parts.turret) return;
+    aim.set = parts.turret;
     // The parts sit inside the glTF import's mirrored root (x flipped): a turn about the upright reads the other way
     // round there, a pitch about x the same way; + pitch (up) is a turn of the barrel's nose up, -x in Babylon's frame.
     parts.turret.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), -aim.yaw);
@@ -8346,9 +8357,9 @@ export class GameView {
    * turns, and bounces on its springs when it lands. Drawing only; the
    * simulation's collision box stays level.
    */
-  private suspend(m: ClientMount, node: TransformNode): void {
+  private suspend(m: ClientMount, node: TransformNode, pose: GameView['mountPose']): void {
     if (m.susp) {
-      this.suspendSprung(m, node);
+      this.suspendSprung(m, node, pose);
       return;
     }
     this.sprung.delete(m.index);
@@ -8402,9 +8413,9 @@ export class GameView {
     const k = Math.min(1, dt * 10);
     st.pitch += (pitch - st.pitch) * k;
     st.roll += (roll - st.roll) * k;
-    node.rotation.x = st.pitch;
-    node.rotation.z = st.roll;
-    node.position.y += Math.max(-0.25, Math.min(0.15, st.bounce)) + (hover ? Math.sin(now / 260 + m.index) * 0.04 : 0);
+    pose.nose = st.pitch;
+    pose.lean = st.roll;
+    pose.y += Math.max(-0.25, Math.min(0.15, st.bounce)) + (hover ? Math.sin(now / 260 + m.index) * 0.04 : 0);
     st.pos = { ...p };
     st.yaw = m.shown.yaw;
     st.speed = speed;
@@ -8420,7 +8431,7 @@ export class GameView {
    * The body as the simulation's raycast suspension holds it (snapshot `ms`: height, pitch, roll, steering and each
    * wheel's spring), eased toward the latest values like the pose is (nothing here reads frame-to-frame movement).
    */
-  private suspendSprung(m: ClientMount, node: TransformNode): void {
+  private suspendSprung(m: ClientMount, node: TransformNode, pose: GameView['mountPose']): void {
     const now = performance.now();
     const want = m.susp!;
     let st = this.sprung.get(m.index);
@@ -8435,9 +8446,9 @@ export class GameView {
     st.steer += (want.steer - st.steer) * k;
     want.wheel.forEach((w, i) => (st.wheel[i] = (st.wheel[i] ?? w) + (w - (st.wheel[i] ?? w)) * k));
     // Babylon: rotation.x + is nose down, rotation.z + lifts the right side.
-    node.rotation.x = -st.p;
-    node.rotation.z = -st.r;
-    node.position.y += st.h;
+    pose.nose = -st.p;
+    pose.lean = -st.r;
+    pose.y += st.h;
     this.turnWheels(m, node, dt, st);
   }
 
@@ -8460,9 +8471,8 @@ export class GameView {
     this.wheelRoll.set(m.index, roll);
     const lock = setup?.steer ?? 0;
     for (const w of wheels) {
-      w.pivot.rotation.x = roll;
-      w.pivot.rotation.y = w.front && st ? st.steer * lock : 0;
-      w.pivot.position.y = w.rest + (st && w.slot >= 0 ? (st.wheel[w.slot] ?? 0) : 0);
+      putAt(w.pivot.rotation, roll, w.front && st ? st.steer * lock : 0, w.pivot.rotation.z);
+      putAt(w.pivot.position, w.pivot.position.x, w.rest + (st && w.slot >= 0 ? (st.wheel[w.slot] ?? 0) : 0), w.pivot.position.z);
     }
     // Each wheel presses the grass under it (environment/grassBend.ts): a track that springs back behind the vehicle.
     const bend = grassBendIn(this.scene);
