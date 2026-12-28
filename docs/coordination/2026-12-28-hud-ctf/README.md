@@ -27,7 +27,7 @@ Milliseconds a picture, both off → both on, turns of 5 s in one page load, run
 | dropped | 0.53 → 0.39 | 16 % → 7 % | 0.44 → 0.19 |
 | taken, F3 up | 0.61 → 0.43 | 20 % → 8 % | 0.58 → 0.32 |
 
-(Home with F3 up: 0.24 with the cure; no figure without it, one of its turns recorded no pictures and the others were jammed.)
+(Home with F3 up: 0.37 → 0.24, but only one clean turn without the cure: two were jammed, one recorded no pictures.)
 
 **What stays:** a new line in the kill feed, and a power-up's or jammer's seconds, still put nodes in; those are the 5 to
 8 %. **Not shown:** the owner's steady 1.6 to 2.0. Here it is every fourth or fifth picture that is slow, not nearly
