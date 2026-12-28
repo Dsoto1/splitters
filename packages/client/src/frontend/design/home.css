@@ -25,7 +25,7 @@
   background:
     linear-gradient(180deg, rgb(3 13 24 / var(--h-top, 0.55)) calc(var(--u) * var(--h-to, 40)), rgb(3 13 24 / 0.1) calc(var(--u) * 125), transparent calc(var(--u) * 200)),
     linear-gradient(0deg, rgb(3 13 24 / 0.85) 0, rgb(3 13 24 / 0.8) calc(var(--u) * 42), rgb(3 13 24 / 0.47) calc(var(--u) * 126), rgb(3 13 24 / 0.2) calc(var(--u) * 206), transparent calc(var(--u) * 330)),
-    linear-gradient(90deg, rgb(3 17 30 / 0.97) calc(var(--x) + var(--u) * 50), rgb(3 17 30 / 0.95) calc(var(--x) + var(--u) * 150), rgb(3 17 30 / 0.9) calc(var(--x) + var(--u) * 250), rgb(3 17 30 / 0.8) calc(var(--x) + var(--u) * 350), rgb(3 17 30 / 0.66) calc(var(--x) + var(--u) * 450), rgb(3 17 30 / 0.42) calc(var(--x) + var(--u) * 550), rgb(3 17 30 / 0.2) calc(var(--x) + var(--u) * 650), rgb(3 17 30 / 0.05) calc(var(--x) + var(--u) * 750), transparent calc(var(--x) + var(--u) * 850));
+    linear-gradient(90deg, rgb(3 17 30 / 0.97) calc(var(--x) + var(--u) * 50), rgb(3 17 30 / 0.95) calc(var(--x) + var(--u) * 150), rgb(3 17 30 / 0.9) calc(var(--x) + var(--u) * 250), rgb(3 17 30 / 0.82) calc(var(--x) + var(--u) * 350), rgb(3 17 30 / 0.69) calc(var(--x) + var(--u) * 450), rgb(3 17 30 / 0.43) calc(var(--x) + var(--u) * 550), rgb(3 17 30 / 0.2) calc(var(--x) + var(--u) * 650), rgb(3 17 30 / 0.05) calc(var(--x) + var(--u) * 750), transparent calc(var(--x) + var(--u) * 850));
 }
 #menu .tt-design .h-head { background: none; border-bottom-color: transparent; }
 #menu .tt-design .h-corner { margin-left: auto; display: flex; align-items: center; gap: calc(var(--u) * 24); min-width: 0; }
