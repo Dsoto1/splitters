@@ -530,7 +530,7 @@ describe('kit-prop generator', () => {
       return { corners: at.length, tones: Math.max(...tone) - Math.min(...tone), reads };
     };
     for (const level of [0, 1]) {
-      expect(middle(bronze[level]).reads, 'the first variant is as it was').toBeNull();
+      expect(Math.min(...middle(bronze[level]).reads), "the first variant's picture is as it was").toBeGreaterThan(0.5);
       expect(middle(bronze[level]).tones, 'a figure as dark as its ground').toBeLessThan(0.05);
       for (const [k, officer] of painted.entries()) {
         const at = `${f.variants[k + 1].name}, level ${level}`;
@@ -544,6 +544,33 @@ describe('kit-prop generator', () => {
     expect(hung.length).toBeGreaterThan(0);
     expect(hung).not.toContain(0);
     expect(new Set(hung).size).toBe(hung.length);
+  });
+
+  // (The owner, 2026-12-28: polished metals. The case's wood ran its grain over the cups, and they were one flat colour each.)
+  it('the cups and plaques of a Trophy Case shine: light and dark on each, and no wood grain', () => {
+    const f = families.find((x) => x.id === 'kit.cabinet.trophy');
+    const tone = (m, i) => 0.2126 * m.C[i * 3] + 0.7152 * m.C[i * 3 + 1] + 0.0722 * m.C[i * 3 + 2];
+    for (const v of f.variants) {
+      for (const level of [0, 1]) {
+        const m = KINDS.trophycase(v.seed, f.size, { ...f.generator, ...(v.set ?? {}) }, v.look, level);
+        // What stands on the shelves, by thirds of a metre along the case: its corners between the lining and the front, but the shelves' own.
+        const things = new Map();
+        for (let i = 0; i < m.P.length / 3; i++) {
+          const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
+          if (Math.abs(x) > 0.9 || y < 0.85 || y > 1.9 || z < -0.13 || z > 0.15 || Math.abs(m.N[i * 3 + 1]) > 0.99) continue;
+          const key = `${Math.floor(y / 0.42)} ${Math.floor(x / 0.33)}`;
+          things.set(key, [...(things.get(key) ?? []), i]);
+        }
+        const at = `${v.name}, level ${level}`;
+        expect(things.size, at).toBeGreaterThan(2);
+        for (const [key, list] of things) {
+          if (list.length < 12) continue;
+          const t = list.map((i) => tone(m, i));
+          expect(Math.max(...t) / Math.min(...t), `${at}, ${key}: light and dark`).toBeGreaterThan(3);
+          for (const a of [0, 1]) expect(Math.max(...list.map((i) => m.detail[i * 2 + a])) - Math.min(...list.map((i) => m.detail[i * 2 + a])), `${at}, ${key}: grain`).toBeLessThan(0.05);
+        }
+      }
+    }
   });
 
   // (Harlan Pryce's hall doors, 2026-12-25: the oak's grain ran over their milky glass.)
