@@ -6,6 +6,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
@@ -21,6 +22,7 @@ import surfaces from '../../../content/surfaces.json';
 import { applyPropSurfaces } from '../src/content/propSurfaces.ts';
 import { PropBatches } from '../src/game/propBatches.ts';
 import { GRAIN_LAYERS, GRAIN_SIZE, KIT_ONE_SLOTS, KitGrainPlugin, kitOneFinish, kitOneKind, kitOneOn } from '../src/game/kitOne.ts';
+import { enableCloudShadows, watchCloudShadows } from '../src/game/cloudShadows.ts';
 import { withPropFade } from '../src/game/propFade.ts';
 
 /**
@@ -296,6 +298,25 @@ describe('our own furniture in one material on Medium and High, its grain with i
     expect(merged((await room('grain', grained)).s).length).toBe(1);
     expect(merged((await room(true, grained)).s).length).toBeGreaterThan(1);
     expect(merged((await room(false, grained)).s).length).toBe(9);
+  });
+
+  it("the clouds' shade, which every lit material of a match has beside its own pictures, keeps none apart", async () => {
+    // As a match has it: the materials take the plugin as they are made, and the clouds' picture once the sky is up.
+    const clouded = (s: Scene): PBRMaterial[] => {
+      const list = grained(s);
+      watchCloudShadows(s);
+      enableCloudShadows(s, RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, s), new DirectionalLight('sun', new Vector3(0, -1, 0), s));
+      expect(list.every((m) => m.pluginManager!.getPlugin('CloudShadow'))).toBe(true);
+      return list;
+    };
+    const { s } = await room('grain', clouded);
+    expect(merged(s).length).toBe(1);
+    // The shared material is shaded by them as well, by one plugin.
+    const one = merged(s)[0]!.material as PBRMaterial;
+    expect(one.serialize().plugins).toHaveProperty('CloudShadowPlugin');
+    // A material made after the others hasn't the plugin yet: the same kind all the same.
+    const late = grained(s);
+    expect([...new Set(late.map((m) => kitOneFinish(m, true)!.material))]).toEqual([one]);
   });
 
   it("every vertex reads its own surface's numbers and grain, as large as its own material had it", async () => {

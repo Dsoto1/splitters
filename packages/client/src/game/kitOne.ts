@@ -9,6 +9,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import '@babylonjs/core/Engines/Extensions/engine.readTexture';
 import { grainOf, white } from '../content/propSurfaces.ts';
+import { cloudShade } from './cloudShadows.ts';
 import type { GraphicsQuality } from './graphicsSettings.ts';
 import { perfOn } from './perfSwitches.ts';
 
@@ -69,6 +70,12 @@ interface SurfaceNotes {
 const NOT_ITS_LOOK = new Set(['id', 'uniqueId', 'name', 'metadata', 'roughness', 'metallic', '_imageProcessingConfiguration', 'checkReadyOnlyOnce', 'checkReadyOnEveryCall', 'state', 'plugins']);
 
 /**
+ * Plugins that keep no two apart: the dither of a prop changing its level of detail is off on every mesh but its own
+ * (game/propFade.ts), and the clouds' shade is given to every lit material, a new one a frame later (game/cloudShadows.ts).
+ */
+const SCENE_WIDE = new Set(['PropFadePlugin', 'CloudShadowPlugin']);
+
+/**
  * What a material of our furniture may not differ in to be drawn as one with others: everything its look is made of (its
  * colour, transparency, glow, back faces, and whatever is set on it one day) but its roughness and its metalness. Null:
  * not one of ours, or with a picture of its own (without `grain` the grain is one, once it is on): drawn in its own
@@ -79,13 +86,14 @@ export function kitOneKind(mat: Material | null, grain = false): string | null {
   const extras = (mat.metadata as { gltf?: { extras?: SurfaceNotes } } | null)?.gltf?.extras;
   // (An atlas pack's surfaces already share the pack's material: content/models.ts, atlasMaterial.)
   if (!extras?.surface || extras.atlas) return null;
-  const known: unknown[] = grain ? [grainOf(mat)?.picture, mat.albedoTexture === white(mat.getScene()) ? mat.albedoTexture : null] : [];
+  // (The clouds' shade is the scene's, on every lit material alike: cloudShadows.ts. Counted as one of its own it kept all apart.)
+  const known: unknown[] = [cloudShade(mat.getScene())];
+  if (grain) known.push(grainOf(mat)?.picture, mat.albedoTexture === white(mat.getScene()) ? mat.albedoTexture : null);
   if ((grain && extras.wear) || mat.getActiveTextures().some((t) => !known.includes(t))) return null;
   const { surface: _s, tile: _t, uv: _u, detail: _d, wear: _w, ...rest } = extras;
   const record = mat.serialize() as Record<string, unknown>;
   const look = Object.entries(record).filter(([k]) => !NOT_ITS_LOOK.has(k) && !(grain && k === 'albedoTexture'));
-  // (The dither of a prop changing its level of detail is off on every mesh but its own: game/propFade.ts.)
-  const parts = Object.entries((record.plugins ?? {}) as Record<string, unknown>).filter(([k]) => k !== 'PropFadePlugin' && !(grain && k === 'DetailMapConfiguration'));
+  const parts = Object.entries((record.plugins ?? {}) as Record<string, unknown>).filter(([k]) => !SCENE_WIDE.has(k) && !(grain && k === 'DetailMapConfiguration'));
   return JSON.stringify([look, parts, rest, mat.imageProcessingConfiguration === mat.getScene().imageProcessingConfiguration]);
 }
 
