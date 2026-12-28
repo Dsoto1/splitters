@@ -242,6 +242,8 @@ import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawn
 import { uploadSpread } from './charWarmup.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
+import type { GodotVfx } from './godotVfx.ts';
+import { CompareRun } from './compareRun.ts';
 import { GpuTimes } from './gpuTimes.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
 import { NetTransport } from './netTransport.ts';
@@ -340,7 +342,7 @@ import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, picksFor, seatPicks, setRosterOptics } from './optics.ts';
 import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
 import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
-import { currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
+import { loadGraphicsQuality, currentFrameCap, loadFirstPersonMode, setRenderRatioCap } from './graphicsSettings.ts';
 import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
@@ -1083,6 +1085,24 @@ export class GameSession {
       }))(this.warmTimes),
     };
   }
+  /** The comparison of High's passes while it runs (compareRun.ts). */
+  private comparing: CompareRun | null = null;
+  /** Start it (standing still, once the menu is closed), or say why it can't. */
+  private startComparing(): string {
+    if (this.recorder) return 'Stop the recording first: both time the graphics chip.';
+    if (this.view.seatCount > 1) return 'One player only: the comparison looks at one view.';
+    if (loadGraphicsQuality() !== 'high') return 'This compares the passes of High: set Graphics to High first.';
+    const effects = (this.view as unknown as { vfx: Pick<GodotVfx, 'drawnWith'> }).vfx;
+    const run = new CompareRun(this.view.scene, () => effects.drawnWith(), () => this.recorderContext(), reduceFlashing(), (file, whole) => {
+      this.comparing = null;
+      if (file) downloadJson(`tiletrigger-passes-${fileStamp(this.map?.metadata.name ?? 'match')}.json`, file);
+      const said = file ? `${whole ? 'Comparison done' : 'Comparison stopped early'}: saved to your downloads.` : 'Comparison stopped.';
+      $('perf-record-note').textContent = said;
+      if (!this.closed) this.hud.showMessage(said, 5);
+    });
+    this.comparing = run;
+    return `Close this menu and stand still for ${run.seconds} seconds: parts of the picture go off and on in turns, then a file is saved. Opening the menu stops it.`;
+  }
   /** Stop the recording and download it. */
   private stopRecording(): void {
     const r = this.recorder;
@@ -1600,9 +1620,18 @@ export class GameSession {
           recordNote.textContent = 'Saved to your downloads: send that file.';
           return;
         }
+        if (this.comparing) return void (recordNote.textContent = 'The comparison of passes runs first: close the menu, or start it again to stop it.');
         this.recorder = new PerfRecorder(() => this.recorderContext(), GpuTimes.make(this.view.scene));
         recordBtn.textContent = 'Stop and save';
         recordNote.textContent = 'Recording: play on. Stop here (or leave the match) to save the file.';
+      },
+      { signal },
+    );
+    $('perf-compare').addEventListener(
+      'click',
+      () => {
+        if (this.comparing) this.comparing.stop();
+        else recordNote.textContent = this.startComparing();
       },
       { signal },
     );
@@ -3101,6 +3130,8 @@ export class GameSession {
     this.detachShots = null;
     // A recording running when the match ends is saved, not lost.
     this.stopRecording();
+    // (And the passes a comparison left out are back before anything of the scene goes.)
+    this.comparing?.stop();
     perfProbe.use('overlay', false);
     this.reportCommunityPlays();
     window.removeEventListener('pagehide', this.pageHideReport);
@@ -5867,6 +5898,7 @@ export class GameSession {
       // The pause menu is HUD.
       perfProbe.add(SYS.hud, t0);
     }
+    this.comparing?.frame(t0, !$('pause').hidden);
     // Snapshots that came in a burst and wait merged: this frame draws the newest, not the one before it.
     this.opts.transport.flush?.();
     // Then the local player, reconciled once with the newest of them.
@@ -6458,6 +6490,7 @@ export class GameSession {
     const engine = this.view.scene.getEngine();
     this.perf.noteDrawn({ width: engine.getRenderWidth(), height: engine.getRenderHeight(), scaling: engine.getHardwareScalingLevel() });
     this.recorder?.noteFrame(counts);
+    this.comparing?.noteFrame();
   }
 }
 

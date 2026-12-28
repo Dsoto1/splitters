@@ -176,6 +176,20 @@ export function gpuOf(rec, rows, col) {
   return { all: of(rec.gpu.pictures), late: of(rec.gpu.pictures.filter((p) => p[1] > 40)), disjoint: rec.gpu.disjoint, parts: GPU_PARTS.map(([k, label]) => [label, part(k)]), frameTimed: rested(0), frameRested: rested(1) };
 }
 
+/** A comparison of High's passes (compareRun.ts) in words: what each part costs a picture, with how far off that may be. */
+export function passLines(r) {
+  const n = (x) => (x === null || x === undefined ? '–' : x.toFixed(1));
+  // Told apart from nothing: at least twice as large as it may be off.
+  const told = ([m, e]) => `${n(m)} ± ${n(e)}${m !== null && e !== null && Math.abs(m) < 2 * e ? ' (not told apart from nothing)' : ''}`;
+  return [
+    `High's passes compared on ${r.match?.map}, ${r.match?.mode}, weapon set ${r.match?.weaponSet ?? '?'}; ${r.app}; ${r.machine?.gpu}; drawn at ${r.view?.renderSize?.join('×') ?? '?'}`,
+    `  ${r.rounds} rounds of ${(r.turnMs / 1000).toFixed(1)} s turns${r.whole ? '' : ', stopped early'}${r.stoodStill ? '' : `; the player moved ${n(r.movedM)} m: the views differ`}${r.chipTimed ? '' : '; this browser can\'t time the chip'}`,
+    `  an ordinary picture: ${n(r.ordinary.dt)} ms long, the game's own work ${n(r.ordinary.work)}, the graphics chip ${n(r.ordinary.gpu)}`,
+    '  a picture without the part is shorter by (ms):',
+    ...r.parts.map((p) => `    ${p.name.padEnd(26)} chip ${told(p.gpu)}; own work ${told(p.work)}; length ${told(p.dt)}; ${p.turns} turns`),
+  ];
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 
 function main() {
@@ -195,7 +209,12 @@ const args = process.argv.slice(2);
     return ` (${p >= 0 ? '+' : ''}${p.toFixed(0)} %)`;
   };
 
-  const sums = files.map((p) => summarise(JSON.parse(readFileSync(p, 'utf8')), worstN));
+  const read = files.map((p) => JSON.parse(readFileSync(p, 'utf8')));
+  if (read.every((r) => r.format === 'tiletrigger-pass-compare')) {
+    for (const r of read) console.log(asJson ? JSON.stringify(r, null, 2) : passLines(r).join('\n'));
+    return;
+  }
+  const sums = read.map((r) => summarise(r, worstN));
   if (asJson) {
     console.log(JSON.stringify(sums.length === 1 ? sums[0] : { before: sums[0], after: sums[1] }, null, 2));
     return;
@@ -228,6 +247,8 @@ const args = process.argv.slice(2);
       const row = (g) => `${g.n} pictures of ${fmt(g.dt, 1)} ms: the game's own work ${fmt(g.work, 1)}, the graphics chip ${fmt(g.gpu, 1)}`;
       console.log(`  the graphics chip: ${row(s.gpu.all)}; the late ones (over 40 ms) ${row(s.gpu.late)}; ${s.gpu.disjoint} readings disturbed`);
       console.log(`    its parts, ms: ${s.gpu.parts.filter(([, v]) => v !== null).map(([l, v]) => `${l} ${v.toFixed(1)}`).join(', ')}`);
+      const together = s.gpu.parts.reduce((t, [, v]) => t + (v ?? 0), 0);
+      if (s.gpu.all.gpu && together > 1.15 * s.gpu.all.gpu) console.log(`    together ${together.toFixed(0)} ms, more than the whole picture: on this chip the parts overlap, so they are no shares and no order of cost. Compare graphics passes (docs/PERF_TOOLS.md) says what each costs.`);
       console.log(`    a picture ${fmt(s.gpu.frameTimed, 1)} ms long in the seconds it was timed, ${fmt(s.gpu.frameRested, 1)} in those it wasn't`);
     }
   }
