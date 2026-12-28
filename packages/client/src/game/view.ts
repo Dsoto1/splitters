@@ -45,6 +45,7 @@ import { REWIND_ARM_MS, RewindDial, RewindFx, plainDisc, retakeRing } from './re
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura, warmAuras } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
+import { SpentShots } from './spentShots.ts';
 import { streamPoint, streamStart, type StreamStart } from './streamBlend.ts';
 import type { ProjectileSample } from './interpolation.ts';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -1507,6 +1508,7 @@ export class GameView {
   private dropsAt = 0;
   private dropsSeen = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
+  private readonly spentShots = new SpentShots();
   private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
@@ -7063,7 +7065,7 @@ export class GameView {
       let p = this.projectiles.get(id);
       if (!p) {
         const visual = PROJECTILE_VISUALS[pos[3]] ?? 'grenade';
-        p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
+        p = { node: this.spentShots.take(visual, id) ?? this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
         const own = shooter === localSlot ? 0 : this.seats.length > 1 ? this.seatOfSlot(shooter) : -1;
@@ -7132,7 +7134,7 @@ export class GameView {
         // (Where it ended: oil catching fire now caught there.)
         this.zoneVisuals.hint(p.node.position);
         if (p.dial) this.rewinds.gone({ x: p.at.x, y: p.at.y, z: p.at.z });
-        p.node.dispose();
+        if (!this.spentShots.keep(PROJECTILE_VISUALS[p.look] ?? 'grenade', p.node)) p.node.dispose();
         this.projectiles.delete(id);
         this.empFx.times.drop(`p${id}`);
       }
