@@ -8,7 +8,7 @@ import { MountState } from '../src/game/mountState.ts';
 import { EMP_SOUNDS, SessionAudio, pickupSoundOf, weaponSoundIds } from '../src/game/sessionAudio.ts';
 import { CAPTION_RULES, captionRule } from '../src/game/soundCaptions.ts';
 
-const physics = { createBox: () => ({}), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as unknown as PhysicsWorld;
+const physics = { createBox: () => ({ translation: () => ({ x: NaN, y: NaN, z: NaN }) }), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as unknown as PhysicsWorld;
 const car = Object.values(MOUNT_DEFS).find((d) => d.kind === 'vehicle' && !d.airplane)!;
 const map = { entities: [{ id: 'm', kind: 'mount', model: car.id, position: [0, 0, 0], yaw: 0, faction: null }] } as unknown as MapDocument;
 const word = (flags: number): MountSnapshot[] => [[0, 1, 0, 2, 0, 0, 0, 100, flags, ...car.seats.map(() => -1)] as unknown as MountSnapshot];

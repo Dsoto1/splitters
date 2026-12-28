@@ -59,8 +59,12 @@ describe('retired props', () => {
     for (const p of STYLE_PACKS) named[`Style Pack ${p.id}`] = [...p.props];
     named['scenery belt'] = beltModels();
 
-    const hits = Object.entries(named).flatMap(([where, models]) => models.filter((m) => retired.has(m)).map((m) => `${where}: ${m} (now ${aliases[m]!.model})`));
-    expect(hits).toEqual([]);
+    // One does, for now: the refectory bay's old banner plays as the red Wall Banner on every map (2026-12-28). Whether St. Jasper's hangs the
+    // academy's purple there is the owner's to say; the set piece names one of ours when that is settled, and leaves this list.
+    const settled = new Set(['content/setpieces/academy.json setpiece.refectory_bay: prop.dg_banner', 'built set piece setpiece.refectory_bay: prop.dg_banner']);
+    const hits = Object.entries(named).flatMap(([where, models]) => models.filter((m) => retired.has(m)).map((m) => `${where}: ${m}`));
+    expect(hits.filter((h) => !settled.has(h)).map((h) => `${h} (now ${aliases[h.split(': ')[1]!]!.model})`)).toEqual([]);
+    expect(hits.length, 'the refectory bay names its old banner still').toBe(settled.size);
 
     const all = Object.values(named).flat();
     expect(all.length).toBeGreaterThan(1000);

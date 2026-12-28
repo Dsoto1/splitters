@@ -9,6 +9,49 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - The city's whole buildings (Brownstone, Midrise, Office Block) and its streets are our own now. They look much as before; from far off they are simpler, so a city map has less to draw.
 - The brick, plaster and shop fronts of city buildings are our own now: bricks you can tell apart, dark window panes with bars, a stone line along the top of brick walls, and no more light dots or dark seams between two panels. A map's fronts take about half the triangles they did.
+- Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
+- Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
+- MapMaker: 18 hall and churchyard pieces of our own, each in three looks: a burning torch in a wall bracket and an iron fire bowl, a bench with a back, a short column, an eight-sided pillar and a pedestal, a bale of hay, a cross, a round and a broken headstone, a tall cask, a bare tree, a long banner, a trestle table, a carved chair, a rack of swords, an open coffin and a desk computer.
+- MapMaker: 16 supplies of our own, each in three looks: a potted dracaena, a petrol can, a wheeled bin, a table under a parasol, a gas bottle, a rucksack, a burning torch and a burning camp fire, a sheet of corrugated iron, a fallen trunk, a radio, a powder keg that blows up, a heap of planks, a ring of boulders, a shovel and a cooking pot.
+- The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
+- Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
+- Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
+
+- Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
+- **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
+- A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
+- High graphics: the sun's rays through trees and past buildings, and the soft shading in corners, ask far less of the graphics card. It looks the same.
+- Clearer window glass: the room behind a pane, and whoever stands in it, is easier to make out from both sides.
+- Smoother big fights: players behind a wall, fallen bodies and sheep grenades you can't see are no longer drawn, flags and flying shots take fewer pieces, and doors, parked vehicles, fallen bodies and trodden grass are only worked out while they move. The picture is the same.
+- Fights throw less away as they go: fired nails, darts, rockets and the walking sheep use the bodies of the last ones again, so the browser has less to clean up.
+- Big matches on maps with parked vehicles take less work, and the performance display (F3) no longer slows the pictures it counts: its numbers change four times a second.
+- Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
+- A gun new in your hands no longer holds up the picture as its paint comes in.
+- Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
+- Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
+- Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
+- A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
+
+## 0.13.0 (2026-12-28)
+**In short:**
+- **A new menu.** Home is one list over a painting of your character, with Quick Match on top. Custom Match shows the chosen map large and the setup beside it, thirteen modes on a page of their own. Favourites, recent maps and the search stand right over the maps. Collection, Armory and Story are new pages in the same look, and nearly every character (226 of 231) has a painting of their own.
+- **The first campaign trilogy** is in the game: Cradle of Idols, Vinefall Sanctum and Step Temple, one after the other from the Story page.
+- **St. Jasper's Military Academy** is rebuilt from the chapel to the barracks: furnished rooms, open dorm hallways, an assault course, a red rappelling tower, a tower clock that chimes, and a chapel and pool hall that ring like real ones.
+- **Split screen** has a compact HUD for two, three and four players, shields for all, sides you choose, and a scope that sways and steadies for everybody.
+- **New weapons** to place on your own maps in MapMaker (ours carry none of them yet): the Barrier Foam Cannon, whose foam swells into a wall; the EMP Pulse Disruptor, which stops vehicles, turrets and mines for a few seconds; and the Rewind Mine, which puts whoever steps on it back where they were three seconds ago. The Gravity Inverter has a new look, lets your own team walk over it, and lifts everybody within one map tile.
+- **You hear and see more of a fight:** far gunfire, near misses, a sound of its own for body, head, armour and shield, and new hit markers. Third person shows each gun's recoil, and the camera changes shoulders.
+- **Under water** you see and hear your air run low, on every map with water deep enough to dive.
+- **Bots** no longer get trapped behind jumps, go round mines, drive where they mean to, ride lifts without falling, see out of open vehicles, and in Capture the Flag clear the way for their flag carrier instead of crowding round.
+- **Lighter and quicker:** at High a big map takes far less work to draw, at St. Jasper's a third fewer things one by one, and what used to pile up in single pictures of a big fight is spread out; on a slow line Home is there in about half the time on a first visit, and after an update only what changed is loaded again.
+- **MapMaker** repeats windows and props along a wall, lets one copy of a linked building be different and stay linked, puts groups of props down against the wall with one click, warns of doors and ladders nobody can use, and has a great chapel, round corners and roads that join. The lawn meets every building's floor.
+- **Pieces of our own in MapMaker:** trains with their wagons and track, streets and a depot, an elevated railway, a space station and a ship's hull, bedrooms, kitchens and living rooms, 123 pieces in all; and Dress room furnishes any room, fuller than before.
+- **Shots strike what you see:** on open doors, lamps, headstones, domes and other round pieces they no longer fly through a part that looks solid.
+- **Trees, bushes and grass** take the sun and the sky as the ground they stand on does, on every graphics setting; before, they stood nearly black in the shade.
+- **The sea** outside a map looks like the map's own water on Medium and High, without a seam, and the forest ends at the shore.
+
+**All changes:**
+- St. Jasper's and other maps with a tower clock: one picture at the very start of a match failed. It doesn't any more.
 - Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. They take your 64 newest now, and this browser keeps them all.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.

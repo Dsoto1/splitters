@@ -151,3 +151,54 @@ describe("a skinned body part's bounds kept from its first clone (big battles st
     }
   });
 });
+
+describe("a still model's copies take the original's bounds (withSourceBounds)", () => {
+  it('the same bounds as measured, without reading a point; what moves or comes in parts is measured as before', async () => {
+    const { withSourceBounds } = await import('../src/content/pointCache.ts');
+    const { SubMesh } = await import('@babylonjs/core/Meshes/subMesh');
+    const { Mesh } = await import('@babylonjs/core/Meshes/mesh');
+    const { Matrix } = await import('@babylonjs/core/Maths/math.vector');
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    const src = CreateBox('gun', { width: 1, height: 3, depth: 2 }, scene);
+    src.bakeTransformIntoVertices(Matrix.Translation(0.5, 1, -2));
+    src.position.set(4, 5, 6);
+    src.scaling.setAll(2);
+    let read = 0;
+    const proto = Mesh.prototype as unknown as { _getData(...x: unknown[]): unknown };
+    const data = proto._getData;
+    proto._getData = function (...x: unknown[]) {
+      read++;
+      return data.apply(this, x);
+    };
+    const box = (m: { getBoundingInfo(): { boundingBox: { minimum: Vector3; maximum: Vector3; minimumWorld: Vector3; maximumWorld: Vector3 }; boundingSphere: { radiusWorld: number } } }) => {
+      const { boundingBox: b, boundingSphere } = m.getBoundingInfo();
+      return [b.minimum, b.maximum, b.minimumWorld, b.maximumWorld].flatMap((v) => v.asArray()).concat(boundingSphere.radiusWorld);
+    };
+    try {
+      const plain = src.clone('plain');
+      expect(read).toBe(1);
+      const quick = withSourceBounds(() => src.clone('quick'));
+      expect(read).toBe(1);
+      expect(box(quick)).toEqual(box(plain));
+      // Its own copy of them: one moved on leaves the original's alone.
+      const was = box(src);
+      quick.position.x += 10;
+      quick.computeWorldMatrix(true);
+      quick.getBoundingInfo().boundingBox.minimum.x = -99;
+      expect(box(src)).toEqual(was);
+      // In two parts, each with bounds of its own: measured.
+      src.subMeshes = [];
+      new SubMesh(0, 0, 24, 0, 18, src);
+      new SubMesh(0, 0, 24, 18, 18, src);
+      withSourceBounds(() => src.clone('parts'));
+      expect(read).toBe(2);
+      // Outside it, as ever.
+      src.clone('after');
+      expect(read).toBe(3);
+    } finally {
+      proto._getData = data;
+    }
+  });
+});

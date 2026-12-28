@@ -201,7 +201,7 @@ import { CRASH_REACH, blastReach, blastShake, crashShake, rollScale } from './ca
 import { blastRumble, fireRumble, hitRumble, rumble, vibrationSupported } from './rumble.ts';
 import { ROOM_LIGHTS_EVENT, roomLightsOn, saveRoomLights } from './roomLights.ts';
 import { BULLET_SPEED } from './impactVisuals.ts';
-import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
+import { bindFullscreenButton, browserTookEscape, dropLateMouse, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
@@ -1069,6 +1069,7 @@ export class GameSession {
       inverters: this.view.invertersLying(),
       gpuTimer: !!this.opts.engine.getCaps().timerQuery,
       ubo: this.opts.engine.supportsUniformBuffers,
+      overlay: this.showStats,
       pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
       roster: this.serverStats ? { humans: this.serverStats.humans, bots: this.serverStats.bots } : null,
       teamSizes: this.rules?.teamSizes ? [...this.rules.teamSizes] : null,
@@ -1758,7 +1759,7 @@ export class GameSession {
     // First person: full body or arms only (Options → Display), applied at once.
     window.addEventListener('tiletrigger:first-person', () => this.view.setFirstPersonMode(loadFirstPersonMode()), { signal });
     bindFullscreenButton($('pause-fullscreen') as HTMLButtonElement, signal);
-    document.addEventListener('pointerlockchange', () => this.updatePause(), { signal });
+    document.addEventListener('pointerlockchange', () => this.mouseChanged(), { signal });
     // Esc: in the game, the browser's own Esc releases the mouse and the menu opens (in fullscreen with
     // Keyboard Lock the page holds Esc, so the press releases the mouse here). In the menu, each press goes
     // back one level (dialog, then tab, then resume). A press the browser used (leaving fullscreen in Safari,
@@ -1766,16 +1767,13 @@ export class GameSession {
     window.addEventListener(
       'keydown',
       (e) => {
-        // While loading or counting down the menu waits (updatePause); Esc there acts as it would with the menu up
-        // (in MapMaker's Test, back to MapMaker), and the menu stays up from then on.
+        // While loading or counting down the menu waits (updatePause); Esc there brings it (in MapMaker's Test it goes
+        // back to MapMaker, as with the menu up), and the menu stays up from then on (menuWhileWaiting).
         // Before the first time in play ("Click to fight"): a key press takes the mouse (a real gesture), and Esc asks
         // for the menu as it does while loading.
         if (this.fightHint && !this.fightHint.hidden && !this.input.locked && e.code !== 'Escape' && !e.repeat && !/^(F\d+|Shift|Control|Alt|Meta|Tab)/.test(e.code)) this.takeMouse?.();
         if (e.code === 'Escape' && !this.input.locked && $('pause').hidden && !this.pauseAsked && (this.loadingUp || this.phase === 'countdown' || !this.engaged)) {
-          this.pauseAsked = true;
-          this.updatePause();
-          // At "Click to fight" (in play, the mouse not yet taken) this Esc only opens the menu, as it would in play.
-          if (!this.loadingUp && this.phase !== 'countdown') {
+          if (this.menuWhileWaiting()) {
             e.preventDefault();
             e.stopPropagation();
             return;
@@ -1806,6 +1804,7 @@ export class GameSession {
         if (!paused && (this.voteHud?.open || this.cardUp) && !this.votePause) {
           // Over the vote or the post-match card: Esc opens the pause menu (Resume goes back to it).
           this.votePause = true;
+          releasePointer();
           return this.updatePause();
         }
         if (!paused && !dialog) return;
@@ -2042,6 +2041,23 @@ export class GameSession {
 
   /** This session's `__rangePicker` (tests), so leaving removes it only while it is still this session's. */
   private rangePickerHook: (() => Promise<void>) | null = null;
+
+  /** The mouse was taken or let go. One that comes late, after an Esc brought the menu, is let go and the menu stays. */
+  private mouseChanged(): void {
+    if (!dropLateMouse()) this.updatePause();
+  }
+
+  /**
+   * Esc before the player has the mouse (loading, the countdown, "Click to fight"): the pause menu comes, and an ask
+   * for the mouse still open is dropped with it. True when that is all this Esc does: always at "Click to fight", and
+   * while loading or counting down where Back would be Resume (which would ask for the mouse and shut the menu again).
+   */
+  private menuWhileWaiting(): boolean {
+    this.pauseAsked = true;
+    releasePointer();
+    this.updatePause();
+    return (!this.loadingUp && this.phase !== 'countdown') || this.pauseMenu.backResumes;
+  }
 
   private updatePause(): void {
     const was = $('pause').hidden;

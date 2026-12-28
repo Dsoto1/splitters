@@ -161,8 +161,9 @@ export class MapSounds {
     const n = Math.floor(tick / (CLOCK.every * TICK_RATE));
     const was = this.chimed;
     this.chimed = n;
-    // (Not on joining, nor when the clock jumps: only as it comes round.)
-    if (was === null || n !== was + 1) return;
+    // (Not on joining, nor when the clock jumps: only as it comes round. Nor at a match's first tick: what is drawn lies a
+    // little before it, so the clock passes nought there, which is no quarter.)
+    if (was === null || n !== was + 1 || n < 1) return;
     this.counts.chimes++;
     const change = QUARTERS[(n - 1) % QUARTERS.length]!;
     for (const at of this.clocks) {
