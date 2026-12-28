@@ -8,6 +8,10 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
+- On High, trees some way off at the sides of the picture no longer show dark stripes.
+- No more thin dark strokes in the sky above trees far away.
+- Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
 - MapMaker: prop groups. A few props saved together are put down again with one click, their back to the wall and into the corner, as ordinary props you can move one by one. Seven of ours are in Dress, Props; single props can stand against walls too.
 - An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
 - The Gravity Inverter waits for an enemy: you and your team can walk over it. When an enemy steps on it, everybody within one map tile (8 x 8 m) goes up, you and your team too, on that level and the ones above and below, through walls and floors.
@@ -15,6 +19,7 @@ made only on a commit that passed CI on a check branch.
 - Chaos deals the Gravity Inverter half as often: one grenade in eight, at spawn and from pickups.
 - Coming down from a Gravity Inverter costs up to 5 health by how far you drop (nothing on water, a pad, a ladder or under a parachute), and a second one can't lift you again straight away.
 - Dark team colours can be read on the HUD: the score's digits turn light on a dark plate, and team marks, names and the flag and hill lines take a lighter shade of the same colour. Bright team colours look as before.
+- Your arms match your character wherever only the arms are drawn (split screen, or First person: Arms only): Cai's are no longer rust-red, and nobody's are too dark.
 - MapMaker: a click picks the things in a room under a roof. The roof, cut away on the level you edit, still took the click, and the whole building was picked.
 - MapMaker: a map holds 256 groups, and MapMaker says so when it is full. One more could be made before, and the saved map didn't open again.
 - The lawn meets the floors of buildings on every map: no ditch along a wall any more, no grass over a floor's edge. On Diamond Park you walk into the sunken paths without a jump.
@@ -22,6 +27,10 @@ made only on a commit that passed CI on a check branch.
 - Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's. Games opened before the update need their host to reload once.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
+- Big fights stutter less: several blasts at once, a match's first fire and the first pistol each character holds no longer pile up in one picture.
+- Fixed: a large scorch or pool on busy ground could lack pieces.
+- Fixed: a short hitch in big fights each time hot air began or stopped shimmering over a fire, a blast or an exhaust.
+- Settings, Advanced: performance: Compare graphics passes measures, while you stand still on High, what each part of the picture costs your graphics card.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - Your left forearm no longer opens into a slit while you walk or sprint with a rifle in full-body first person (Cai, Teddy, Scary Larry and the Pharaoh Mummy Warrior).
 - Leaving MapMaker for the menu frees the memory of the map you had open; it used to stay behind every match you played afterwards.

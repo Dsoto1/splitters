@@ -22,7 +22,7 @@ vi.mock('../src/environment/envModels.ts', async (real) => ({
   // Rocks' levels are heavy, the rest of everything light.
   loadEnvModel: async (_s: Scene, file: string): Promise<EnvModel> => ({
     levels: [0, 30, 70, 140].map((distance, i) => ({ distance, crossed: i === 3, parts: [{ material: 'env.bark', data: CreateBoxVertexData({ size: 1 }), wind: null, sideOrientation: 0, texture: null }] })),
-    triangles: /rock/.test(file) ? [9000, 9000, 9000, 4] : [12, 12, 12, 4],
+    triangles: /rock/.test(file) ? [20000, 20000, 20000, 4] : [12, 12, 12, 4],
     dispose: () => {},
   }) as unknown as EnvModel,
 }));

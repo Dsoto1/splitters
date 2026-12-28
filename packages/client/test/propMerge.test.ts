@@ -71,6 +71,12 @@ describe('merging still props (game/propMerge.ts)', () => {
     expect(Array.from(shownIndices(m.indices, m.ranges, (i) => i === 1))).toEqual([3, 4, 5]);
     expect(Array.from(shownIndices(m.indices, m.ranges, () => true))).toEqual([0, 1, 2, 3, 4, 5]);
     expect(shownIndices(m.indices, m.ranges, () => false).length).toBe(0);
+    // Written into the room it is given while that is big enough, a new one with some to spare when it isn't.
+    const room = new Uint32Array(6);
+    const one = shownIndices(m.indices, m.ranges, (i) => i === 1, room);
+    expect(one.buffer).toBe(room.buffer);
+    expect(Array.from(one)).toEqual([3, 4, 5]);
+    expect(shownIndices(m.indices, m.ranges, () => true, new Uint32Array(3)).buffer.byteLength).toBe(24);
   });
 
   it('merges models only while their copies stay light', () => {
