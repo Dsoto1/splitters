@@ -1,0 +1,22 @@
+{"steps":[
+{"op": "note", "text": "The gate's walls and the parking (owner, 28 Dec): from each lamp pier a low capped fieldstone wall 12 m long runs along the back of four bays 2.9 m wide, a wheel stop in each; after a gap of 2.2 m to walk through, 4 m more turn in toward the halls. The three parked cars move into the two rows. The drive between the piers, the cairn and the hill stay as they are"},
+{"op": "delete", "id": "prop_2qlnxd34ea", "what": "the three 4 m walls: the parking rows carry the wall now"},
+{"op": "delete", "id": "prop_fsa97gvh6l"},
+{"op": "delete", "id": "prop_xydkdiq81y"},
+{"op": "move", "id": "prop_street_101", "to": [71.0, -0.28, -29.6], "what": "the oak out of the new bays, to the south end of the row beside Aldergrove"},
+{"op": "plateau", "from": [67.5, -4.7], "to": [73, 7.4], "y": -0.24, "blend": 2, "snap": false, "what": "the north row lies level"},
+{"op": "plateau", "from": [67.5, -24.9], "to": [73, -12.8], "y": -0.28, "blend": 2, "snap": false, "what": "the south row lies level"},
+{"op": "groundpaint", "ground": "core.pbr_asphalt", "points": [[68.75, -3.75], [68.75, -1.25], [68.75, 1.25], [68.75, 3.75], [68.75, 6.25], [71.25, -3.75], [71.25, -1.25], [71.25, 1.25], [71.25, 3.75], [71.25, 6.25]], "radius": 0.6, "what": "asphalt under the bays, up to the road"},
+{"op": "groundpaint", "ground": "core.pbr_asphalt", "points": [[68.75, -23.75], [68.75, -21.25], [68.75, -18.75], [68.75, -16.25], [68.75, -13.75], [71.25, -23.75], [71.25, -21.25], [71.25, -18.75], [71.25, -16.25], [71.25, -13.75]], "radius": 0.6},
+{"op": "place", "pick": "prop:kit.wall.parking_row", "x": 69.125, "z": 1.25, "pos": [69.125, -0.24, 1.25], "facing": 90, "what": "DeVarne's side: the wall from the pier, four bays with their wheel stops"},
+{"op": "place", "pick": "prop:kit.wall.parking_row", "x": 69.125, "z": -18.75, "pos": [69.125, -0.28, -18.75], "facing": 90, "what": "Aldergrove's side"},
+{"op": "place", "pick": "prop:kit.wall.fieldstone", "x": 64.75, "z": 11.25, "pos": [64.75, -0.24, 11.25], "facing": 60, "what": "the wall's north end, turned in; 2.2 m between the two to walk through"},
+{"op": "place", "pick": "prop:kit.wall.fieldstone", "x": 64.75, "z": -28.75, "pos": [64.75, -0.24, -28.75], "facing": 120, "what": "its south end"},
+{"op": "move", "id": "prop_kofaxo6jke", "to": [70.35, -0.24, -0.2], "facing": 270, "what": "the Beetle, nose to the wall"},
+{"op": "move", "id": "prop_r1u98lxufv", "to": [70.2, -0.24, 5.6], "facing": 270, "what": "the pickup"},
+{"op": "move", "id": "prop_r1u98lxufv", "to": [70.2, -0.24, 5.6], "what": "its wheels back on the ground: turning it bedded it by its body"},
+{"op": "move", "id": "prop_vb221gp69d", "to": [70.3, -0.28, -20.2], "facing": 270, "what": "the offroader"},
+{"op": "delete", "id": "prop_qafubgr7py", "what": "the one plain gate pier, far off at the end of the west wall, gives its kind to the parking row; two blocks of the same stone stand for it"},
+{"op": "place", "pick": "scenario:block:solid", "x": -118, "z": -56, "pos": [-118, 0.6, -56], "facing": 0, "fields": {"Width": 0.9, "Thickness": 1.62, "Depth": 0.9}, "selects": {"Material": "core.pbr_collegiate_rubble"}, "what": "its shaft"},
+{"op": "place", "pick": "scenario:block:solid", "x": -118, "z": -56, "pos": [-118, 1.5, -56], "facing": 0, "fields": {"Width": 1, "Thickness": 0.18, "Depth": 1}, "selects": {"Material": "core.collegiate_trim"}, "what": "its cap"}
+]}
