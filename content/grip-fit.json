@@ -333,6 +333,47 @@
     }
    }
   },
+  "meshy_ameliaearhart": {
+   "hash": "c785094d4d1dbcf2",
+   "arms": {
+    "skin": "#3a2115",
+    "cloth": "#704729",
+    "trim": "#b31d23"
+   },
+   "grip": {
+    "gripLong": [
+     -0.003,
+     0.009,
+     -0.024
+    ],
+    "supportLong": [
+     -0.015,
+     0.005,
+     0
+    ]
+   },
+   "keep": [],
+   "audit": {
+    "long": {
+     "pick": "auto",
+     "eR": 0.45,
+     "eL": 1.2,
+     "flags": [],
+     "outlier": false,
+     "auto": 1.17,
+     "none": 3.64
+    },
+    "pistol": {
+     "pick": "none",
+     "eR": 6.057,
+     "eL": 8.073,
+     "flags": [],
+     "outlier": true,
+     "auto": 10.901,
+     "none": 10.901
+    }
+   }
+  },
   "meshy_ankhmummy": {
    "hash": "9ae2bf16e5893320",
    "arms": {
@@ -6247,6 +6288,47 @@
      "outlier": true,
      "auto": 6.41,
      "none": 12.47
+    }
+   }
+  },
+  "meshy_joanofarc": {
+   "hash": "98ac24643ede104c",
+   "arms": {
+    "skin": "#271f1e",
+    "cloth": "#7f7054",
+    "trim": "#342820"
+   },
+   "grip": {
+    "gripLong": [
+     0,
+     0.024,
+     -0.008
+    ],
+    "supportLong": [
+     -0.021,
+     0.001,
+     0
+    ]
+   },
+   "keep": [],
+   "audit": {
+    "long": {
+     "pick": "auto",
+     "eR": 0.15,
+     "eL": 0,
+     "flags": [],
+     "outlier": false,
+     "auto": 0.15,
+     "none": 4.231
+    },
+    "pistol": {
+     "pick": "none",
+     "eR": 5.449,
+     "eL": 5.746,
+     "flags": [],
+     "outlier": true,
+     "auto": 8.897,
+     "none": 8.897
     }
    }
   },
