@@ -349,7 +349,8 @@ import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
-import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
+import { friendMarked } from './ffaParty.ts';
+import { CardStay, KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, watchHint, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 
 /** Small splashes drawn as their own impacts (`?perfoff=streamfx`: every splash a blast, as before). */
 const STREAM_FX = perfOn('streamfx');
@@ -5179,7 +5180,7 @@ export class GameSession {
       limit: rules.scoreLimit,
       md: this.modeHud?.state ?? (this.lastWaves ? { ts: [], zb: this.lastWaves } : undefined),
       teams: this.allied ? null : hud.stripTeams(scores),
-      seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!)),
+      seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!, rules.mode === 'core.lastman' && rules.scoreLimit !== 1)),
       leader: best && { name: hud.rosterName(best.s), kills: best.k },
       allied: this.allied,
       up: hud.stripUp(),
@@ -5354,8 +5355,8 @@ export class GameSession {
     }
     this.hud.setKillCam(null);
     const list = followable(poses, this.slot, rule, (s) => this.hud.team(s)?.id, NPC_ID_BASE);
-    const hint = (free: boolean) =>
-      [free ? `${moveKeys()} fly · ${hintKey('freeUp')}/${hintKey('freeDown')} up and down · ${hintKey('freeFast')} faster` : list.length > 1 ? `Click or ${hintKey('specPrev')}/${hintKey('specNext')}: next player` : '', rule.freeCam ? `${hintKey('specCamera')}: ${free ? 'follow players' : 'free camera'}` : '', this.spectator ? `${hintKey('joinGame')}: join the game` : ''].filter(Boolean).join(' · ');
+    const touch = isTouchDevice() && hintMode() !== 'pad';
+    const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, key: hintKey, move: moveKeys() });
     if (picks.toggle && rule.freeCam) {
       const from = this.view.cameraPosition();
       if (!this.specCam.free) {
@@ -5600,11 +5601,14 @@ export class GameSession {
 
   /** The death recap shown (deathRecap.ts, its own chunk), and a count so a late load doesn't show an old one. */
   private recapShown = 0;
+  /** Last Man Standing: it goes after a few seconds of watching (you are out for the rest of the round). */
+  private readonly cardStay = new CardStay();
   private recapModule: typeof import('./deathRecap.ts') | null = null;
 
   /** Your death recap (the `recap` event): who downed you, with what, and the damage you took by source. */
   private showRecap(ev: Extract<GameEvent, { e: 'recap' }>): void {
     const n = ++this.recapShown;
+    this.cardStay.shown();
     const color = (slot: number) => (slot >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(slot)?.color ?? slotColor(slot)));
     const killer = ev.k >= 0 ? { name: this.hud.name(ev.k), color: color(ev.k), weapon: ev.w, weaponName: weaponLabel(ev.w), hp: ev.hp ?? null } : null;
     const view = {
@@ -5626,6 +5630,12 @@ export class GameSession {
   private hideRecap(): void {
     this.recapShown++;
     this.recapModule?.showDeathRecap($('hud'), null);
+  }
+
+  /** Who sits at this screen, whether they play, and whom they watch while out (-1: nobody). */
+  private screenSeats(): { slot: number; plays: boolean; watches: number }[] {
+    const others = this.others.map((o) => ({ slot: o.slot, ...o.spec() }));
+    return [{ slot: this.slot, ...this.specState() }, ...others].map((s) => ({ slot: s.slot, plays: !s.out, watches: s.out && !s.free ? s.following : -1 }));
   }
 
   /** Open the chat box (`team`: on your team's channel), when the host relays chat and someone else is here. */
@@ -5987,6 +5997,7 @@ export class GameSession {
         this.hideRecap();
         this.hud.setSpectating(null);
       }
+      if (out && this.rules?.mode === 'core.lastman' && this.cardStay.over(dt, !this.specCam.killCam())) this.hideRecap();
       this.outOfPlay = out;
       this.input.spectating = out;
       this.input.spectatingFree = out && this.specCam.free;
@@ -6413,7 +6424,7 @@ export class GameSession {
         if (mine && theirs && mine.id === theirs.id) return this.markers.ally === 'team' ? mine.color : this.markers.ally;
         if (mine && theirs) return this.markers.enemy;
         // Free-for-all: your party's people get the ally marker (ffaParty.ts).
-        if (!mine && id < NPC_ID_BASE && this.hud.partyMate(id)) return this.hud.partyColor;
+        if (!mine && id < NPC_ID_BASE && this.hud.partyMate(id) && friendMarked(id, this.screenSeats())) return this.hud.partyColor;
         return null;
       },
       this.mounts?.riders(),

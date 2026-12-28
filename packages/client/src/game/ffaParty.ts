@@ -21,3 +21,11 @@ export function ffaPartyMate(roster: ReadonlyMap<number, RosterEntry>, self: num
   const them = roster.get(slot);
   return !!me?.py && isPerson(me) && !me.team && !!them && isPerson(them) && !them.team && them.py === me.py;
 }
+
+/**
+ * Whether a party friend wears the marker on this screen now: not where someone here watches them (it would fill the
+ * view), unless another player of this screen still plays and may need it (every view draws the same marker).
+ */
+export function friendMarked(slot: number, seats: readonly { slot: number; plays: boolean; watches: number }[]): boolean {
+  return !seats.some((s) => s.watches === slot) || seats.some((s) => s.plays && s.slot !== slot);
+}

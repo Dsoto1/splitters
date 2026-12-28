@@ -714,8 +714,10 @@ export class Hud {
   }
 
   /** Several players on this screen: this screen's player in `slot`, for the strip of a mode without teams. */
-  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
-    return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
+  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string, rounds = false): StripSeat {
+    const s = scores.find((e) => e.s === slot);
+    // (`rounds`: the rounds won instead, as the boxes beside the timer with one player.)
+    return { name: this.rosterName(slot), color, kills: (rounds ? s?.o : s?.k) ?? 0, alive: !!this.alive.get(slot) };
   }
 
   setPortrait(src: string): void {
@@ -1422,7 +1424,7 @@ export class Hud {
     const color = (slot: number | null) => (slot === null ? '#ccc' : this.nameColor(slot, localSlot));
     // With Ranks & badges on, the rank badge and title before the name (feedName; a rank-up redraws it: feedRankUp).
     const name = (slot: number | null) => `<span style="color:${color(slot)}"${slot === null ? '' : ` data-rs="${slot}"`}>${this.feedName(slot)}</span>`;
-    line.innerHTML = killer === null ? `${name(victim)} ${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
+    line.innerHTML = killer === null ? `${name(victim)}\u00a0${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
     // Weapon icon between the names (reference board), rendered from the weapon's model.
     const icon = killer !== null ? weaponIcon(weapon) : null;
     const label = line.querySelector('small');

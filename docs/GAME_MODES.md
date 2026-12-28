@@ -460,6 +460,7 @@ docs/plans/last-man-standing.md). Not in the menus yet (`HIDDEN_MODES`).
   (`BotWorldView.lastLife`): hurt counts sooner, they break off without a teammate to go to, and an aggressive one goes
   on after whom it wounded.
 - On the HUD: how many are left, the round and its clock; on the list, rounds won, then kills. The announcer calls no lead.
+  The death card goes after 6 s of watching; with several players on a screen the strip counts rounds won too.
 - A page older than the mode is told so when it joins (`modeRefusal`).
 
 ## Bomb and Hostage Rescue
