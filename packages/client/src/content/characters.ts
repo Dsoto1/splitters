@@ -154,6 +154,8 @@ export interface CharacterInstance {
   hoverPose?: 'dangle' | 'thrusters' | 'clips';
   /** The look's authored clip set (`clips`), loaded: each clip's natural speed, length and left-foot touchdown (gait.ts ClipLoop). */
   clipLoops?: Partial<Record<Clip, ClipLoop>>;
+  /** Its clip set's ladder clips put among its `clips`, the first time it climbs (few bodies ever do; docs/CHARACTERS.md, "Ladder clips"). */
+  climbClips?: () => void;
   dispose(): void;
 }
 
@@ -377,6 +379,7 @@ export class CharacterLibrary {
     let hover: CharacterInstance['hover'];
     let hoverPose: CharacterInstance['hoverPose'];
     let clipLoops: CharacterInstance['clipLoops'];
+    let climbClips: (() => void) | undefined;
     const dispose = () => {
       for (const g of new Set(clips.values())) g.dispose();
       for (const o of owned) o.dispose();
@@ -517,8 +520,15 @@ export class CharacterLibrary {
           return gone();
         }
         if (set) {
-          for (const [c, g] of this.retarget(rig, joints, `${name}_${setId}`, look.body, set)) clips.set(c, g);
+          const of = (climb: boolean) => {
+            for (const [c, g] of this.retarget(rig, joints, `${name}_${setId}`, look.body, set, (clip) => clip.startsWith('clip_climb_') === climb)) clips.set(c, g);
+          };
+          of(false);
           clipLoops = clipLoopsOf(set);
+          climbClips = () => {
+            climbClips = undefined;
+            of(true);
+          };
         }
       }
     }
@@ -574,6 +584,7 @@ export class CharacterLibrary {
       ...(hover ? { hover } : {}),
       ...(hoverPose ? { hoverPose } : {}),
       ...(clipLoops ? { clipLoops } : {}),
+      climbClips: () => climbClips?.(),
       dispose,
     };
   }
@@ -623,7 +634,7 @@ export class CharacterLibrary {
   }
 
   /** Clone the rig's clips (or a clip set's, `from`: clips on the rig's joints) onto another skeleton's joints, correcting the hip height for that body. */
-  private retarget(rig: AssetContainer, joints: Map<string, TransformNode>, name: string, body: BodyType, from: AssetContainer = rig): Map<Clip, AnimationGroup> {
+  private retarget(rig: AssetContainer, joints: Map<string, TransformNode>, name: string, body: BodyType, from: AssetContainer = rig, only: (clip: string) => boolean = () => true): Map<Clip, AnimationGroup> {
     const rigPelvis = rig.transformNodes.find((n) => n.name === 'pelvis');
     const pelvis = joints.get('pelvis');
     const offset = rigPelvis && pelvis ? pelvis.position.subtract(rigPelvis.position) : Vector3.Zero();
@@ -634,6 +645,7 @@ export class CharacterLibrary {
     if (scale !== 1) offset.copyFrom(pelvis!.position.subtract(rigPelvis!.position.scale(scale)));
     const out = new Map<Clip, AnimationGroup>();
     for (const src of from.animationGroups) {
+      if (!only(src.name)) continue;
       const g = new AnimationGroup(`${name}_${src.name}`, this.scene);
       for (const ta of src.targetedAnimations) {
         const target = joints.get((ta.target as TransformNode).name);

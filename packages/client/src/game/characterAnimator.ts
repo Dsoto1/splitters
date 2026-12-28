@@ -61,6 +61,10 @@ export interface MotionState {
   /** A dodge-step (1) or combat roll (2) under way (shared sim/moves.ts DODGE, ROLL), and how far into it (0..1). */
   dodge?: 1 | 2;
   dodgePhase?: number;
+  /** On a ladder's rungs: that ladder (the clip set's ladder clips, the hands and feet on its rungs: ladderClips.ts). */
+  climb?: ClimbPlace;
+  /** The way the body faces in the world (rad; with `climb`, which turns it to the ladder). */
+  yaw?: number;
 }
 
 /** A full lean in steps (shared sim/moves.ts LEAN.steps). */
@@ -121,6 +125,8 @@ const RATIO_EPSILON = 0.004;
  */
 import { HIP_TURN_MAX } from './riderPlacement.ts';
 import type { Leg } from './standLegs.ts';
+import { CLIMB_CLIPS, CLIMB_IDLE, climbReach, stepClimb, type ClimbClip, type ClimbPlace, type ClimbReach, type ClimbState } from './ladderClips.ts';
+import type { ClimbParts } from './ladderPose.ts';
 /**
  * The standing legs and the support wrist's twist (standLegs.ts), loaded after the first animator is built rather than
  * with the menu (the first visit's JS budget, docs/LOADING.md): until it is in, the clips' pose is drawn as it is.
@@ -179,6 +185,12 @@ const SIT_KNEE_MIN = 0.3;
 const SIT_KNEE_MAX = 1.5;
 const SIT_SHIN = 0.45;
 const FADE_PER_SEC = 8;
+/** On and off a ladder, and the gun from the hands to the back and up again: so much a second. */
+const CLIMB_FADE_PER_SEC = 9;
+/** On a ladder the hands stay on the gun so long (ms) after the last shot, reload or throw. */
+const CLIMB_GUN_MS = 900;
+/** A climb's clip hardly runs by itself: driveClimb puts it where the height has it (at none at all Babylon can't jump it). */
+const CLIMB_STILL = 1e-3;
 /**
  * A loop faded out of the blend stays started at weight 0 this long (ms) before it stops (docs/PERF_96.md, "Performance
  * round 4"): a strafing, backpedalling crowd crossfaded its walk, run and backward clips in and out every second or so,
@@ -627,6 +639,8 @@ export class CharacterAnimator {
     };
     const [ll, lr] = [leg('l'), leg('r')];
     this.standing = ll && lr ? { l: ll, r: lr } : null;
+    if (this.pelvis) this.hipsHome.copyFrom(this.pelvis.position);
+    this.standAt = this.standing && this.arms ? { shoulder: this.overFeet(this.arms.r.upper), hip: this.overFeet(this.standing.r.thigh), ankle: this.overFeet(this.standing.r.foot) } : null;
     void loadLimbPass();
     for (const c of LOOPS) this.weights.set(c, 0);
     for (const c of ['walk', 'run', 'sprint', 'jump_air'] as const) {
@@ -1053,9 +1067,12 @@ export class CharacterAnimator {
     }
     if (this.dead) this.revive();
     this.maskLegs(this.armed);
-    this.pitch = this.armed ? s.pitch : 0;
+    // On a ladder: its clips and how far the hands are on the rungs; no aim while they are.
+    const climbing = this.driveClimb(dt, s);
+    const onRungs = this.climbHands();
+    this.pitch = this.armed ? s.pitch * (1 - onRungs) : 0;
     // Quick (it follows the crosshair), but not a jump when the crosshair crosses from a near wall to the far distance.
-    this.aimYaw += ((this.armed && !this.fp ? (s.aimYaw ?? 0) : 0) - this.aimYaw) * Math.min(1, dt * AIM_YAW_EASE);
+    this.aimYaw += ((this.armed && !this.fp ? (s.aimYaw ?? 0) * (1 - onRungs) : 0) - this.aimYaw) * Math.min(1, dt * AIM_YAW_EASE);
 
     // Backpedal by playing the gait in reverse; strafe by turning the hips (and so the legs) toward
     // the motion while the spine turns back, so the shoulders and the gun stay on the aim. Moving
@@ -1066,7 +1083,9 @@ export class CharacterAnimator {
     const legs = back ? s.moveAngle - Math.PI * Math.sign(s.moveAngle) : s.moveAngle;
     // Seated, the hips and legs stay toward the seat's facing as far as the waist turns; the shoulders follow the aim.
     const seatTurn = s.seated ? (s.seatFacing ?? 0) : null;
-    const side = seatTurn !== null ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, seatTurn)) : moving ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, legs)) : 0;
+    // (On a ladder with the gun up they stay toward the rungs the same way.)
+    const toward = seatTurn ?? (climbing ? this.climbAway : null);
+    const side = toward !== null ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, toward)) : moving ? Math.max(-HIP_TURN_MAX, Math.min(HIP_TURN_MAX, legs)) : 0;
     // Eased: bots dodging left and right while they shoot would otherwise swing their hips back and forth.
     this.twist += (side - this.twist) * Math.min(1, dt * 6);
 
@@ -1121,7 +1140,7 @@ export class CharacterAnimator {
       if (want !== 'run') this.play(want, this.weights.get(want) ?? 0);
     }
     for (const c of LOOPS) {
-      const target = c === this.current ? 1 : 0;
+      const target = c === this.current && !climbing ? 1 : 0;
       let w = this.weights.get(c)!;
       w += Math.sign(target - w) * Math.min(Math.abs(target - w), dt * FADE_PER_SEC);
       this.weights.set(c, w);
@@ -1154,7 +1173,7 @@ export class CharacterAnimator {
     }
 
     // Walking with an authored clip set, its shooting clips hold the upper body instead.
-    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper);
+    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper - (climbing ? onRungs : 0));
 
     if (this.overlay && performance.now() > this.overlay.until) {
       this.endOverlay();
@@ -1163,7 +1182,7 @@ export class CharacterAnimator {
     // Hands on the weapon unless an action needs them; long guns turn the shoulders into the stock.
     // (A melee weapon is held in its guard by the hand once the melee holds are loaded (shieldArm3p: a match, and
     // Character Select with a melee hero). A swing lets it go.)
-    const ikTarget = this.handsOff || (this.grip?.style === 'melee' && !this.external && !shieldArm3p) ? 0 : 1;
+    const ikTarget = this.handsOff || (climbing && this.climbGun < 1) || (this.grip?.style === 'melee' && !this.external && !shieldArm3p) ? 0 : 1;
     this.ik += Math.sign(ikTarget - this.ik) * Math.min(Math.abs(ikTarget - this.ik), dt * 6);
     // (A pair, a gun in each hand, is held square to the aim: no stock to turn into.)
     const bladeTarget = this.grip?.style === 'long' && !this.weapon2 && !s.celebrate ? longGunBlade(this.grip) * this.ik : 0;
@@ -1173,6 +1192,146 @@ export class CharacterAnimator {
       for (const g of this.groups()) this.sleep(g);
       this.park();
     }
+  }
+
+  /** The climb this body is in (ladderClips.ts), and the ladder it is on (the last one it was, stepping off). */
+  private climbState: ClimbState = { ...CLIMB_IDLE };
+  private climbPlace: ClimbPlace | null = null;
+  /** The ladder clips' share of the body, each one's share of that, and how far the hands and feet hold the rungs (all eased). */
+  private climbW = 0;
+  private readonly climbMix = new Map<ClimbClip, number>();
+  private climbHold = 0;
+  /** How far the gun is up in the hands on a ladder (0: on the back, both hands on the rungs), and when it was last used (ms). */
+  private climbGun = 0;
+  private gunAt = -1e9;
+  /** The body's turn from its aim to the ladder now (rad), and what is left of it for the hips. */
+  private climbTurn = 0;
+  private climbAway = 0;
+  /** The hips' own place in the skeleton (the bind pose). */
+  private readonly hipsHome = new Vector3();
+
+  /** The shoulders', hips' and ankles' heights over the feet in the bind pose (of the root's own size), and what the body reaches from them. */
+  private readonly standAt: { shoulder: number; hip: number; ankle: number } | null;
+  private reach: { scale: number; of: ClimbReach } | null = null;
+
+  private overFeet(n: TransformNode): number {
+    freshWorld(this.ch.root);
+    freshWorld(n);
+    return Vector3.TransformCoordinates(n.getAbsolutePosition(), Matrix.Invert(this.ch.root.getWorldMatrix())).y;
+  }
+
+  /** What this body reaches on a ladder, as big as it is now (worked out on its first one). */
+  get climbReach(): ClimbReach {
+    const k = this.ch.root.absoluteScaling.y || 1;
+    if (this.reach?.scale !== k) {
+      const [a, l, at] = [this.arms?.r, this.standing?.r, this.standAt];
+      // (The bones' lengths in the root's size: joints may sit under a scaled holder.)
+      const long = (...chain: TransformNode[]) => {
+        let sum = 0;
+        for (let i = 1; i < chain.length; i++) {
+          freshWorld(chain[i - 1]!);
+          freshWorld(chain[i]!);
+          sum += Vector3.Distance(chain[i - 1]!.getAbsolutePosition(), chain[i]!.getAbsolutePosition());
+        }
+        return sum;
+      };
+      const of = a && l && at ? climbReach({ shoulder: at.shoulder * k, hip: at.hip * k, ankle: at.ankle * k, arm: long(a.upper, a.lower, a.hand) + Vector3.Distance(palmWorld(a), a.hand.getAbsolutePosition()), leg: long(l.thigh, l.calf, l.foot) }) : climbReach({ shoulder: 1.42 * k, arm: 0.58 * k, hip: 0.93 * k, leg: 0.82 * k, ankle: 0.09 * k });
+      this.reach = { scale: k, of };
+    }
+    return this.reach!.of;
+  }
+
+  /** How far the hands are on a ladder's rungs (0..1). */
+  private climbHands(): number {
+    return this.climbHold * (1 - this.climbGun);
+  }
+
+  /** The climb this body is in (tests, the pictures). */
+  get climb(): Readonly<ClimbState> & { hands: number; gun: number } {
+    return { ...this.climbState, hands: this.climbHands(), gun: this.climbGun };
+  }
+
+  /**
+   * On a ladder (or stepping off one at its top): the ladder clip where the height climbed has it, crossfaded into the next; true while
+   * it holds the body. Everything else a body does goes before it, and one that floats or rolls has none.
+   */
+  private driveClimb(dt: number, s: MotionState): boolean {
+    const l = s.climb && !this.ch.locomotion && !this.fp && !this.external && !s.seated && !s.celebrate && !s.sliding && !s.dodge && !s.stance ? s.climb : null;
+    if (!l && !this.climbState.clip && this.climbW <= 0) return false;
+    if (l) {
+      if (this.ch.climbClips && !this.ch.clips.has('clip_climb_loop')) this.ch.climbClips();
+      this.climbPlace = l;
+    }
+    const at = this.climbPlace!;
+    const scale = this.ch.root.absoluteScaling.y || 1;
+    const next = stepClimb(this.climbState, l ? { height: l.feet.y - l.pos.y, tall: l.height, vy: l.vy, sprinting: !!s.sprinting } : null, dt, (c) => this.ch.clips.has(c), this.climbReach, scale);
+    this.climbState = next;
+    const toward = (v: number, to: number, rate = CLIMB_FADE_PER_SEC) => v + Math.sign(to - v) * Math.min(Math.abs(to - v), dt * rate);
+    const gun = this.armed && (!!l?.aiming || performance.now() - this.gunAt < CLIMB_GUN_MS || this.handsOff);
+    // (Come onto the ladder shooting, the gun is up at once.)
+    this.climbGun = this.climbW <= 0 && gun ? 1 : toward(this.climbGun, gun ? 1 : 0);
+    this.climbHold = toward(this.climbHold, l ? 1 : 0);
+    this.climbW = toward(this.climbW, next.clip ? 1 : 0);
+    // The body to the ladder while the hands are on it; to its aim with the gun up, the hips to the ladder as far as they turn.
+    const facing = s.yaw ?? at.yaw + Math.PI;
+    const away = Math.atan2(Math.sin(at.yaw + Math.PI - facing), Math.cos(at.yaw + Math.PI - facing));
+    this.climbTurn = away * this.climbHands();
+    this.climbAway = (away - this.climbTurn) * this.climbHold;
+    this.ch.root.rotation.y = this.climbTurn;
+    const mask = this.climbGun > 0.5 ? this.legs : null;
+    for (const c of CLIMB_CLIPS) {
+      const g = this.ch.clips.get(c);
+      if (!g) continue;
+      const mix = toward(this.climbMix.get(c) ?? 0, c === next.clip ? 1 : 0);
+      this.climbMix.set(c, mix);
+      const w = this.climbW * mix;
+      if (w <= 0.001 && c !== next.clip) {
+        this.fadeOut(g);
+        continue;
+      }
+      if (!this.live(g) && !this.unfade(g)) g.start(true, CLIMB_STILL);
+      if (g.mask !== mask) g.mask = mask;
+      g.weight = w;
+      // (Where the height has it, not where time would: held still between.)
+      if (c === next.clip) g.goToFrame(g.from + next.at * (g.to - g.from));
+    }
+    if (!next.clip && this.climbW <= 0) this.endClimb();
+    return !!next.clip;
+  }
+
+  /** Off the ladder for good, or down: nothing of the climb left. */
+  private endClimb(): void {
+    if (!this.climbPlace) return;
+    this.climbPlace = null;
+    this.climbState = { ...CLIMB_IDLE };
+    this.climbMix.clear();
+    this.climbW = this.climbHold = this.climbGun = 0;
+    this.ch.root.rotation.y = this.climbTurn = this.climbAway = 0;
+  }
+
+  /** The hips at the height they stand at: the ladder clips crouch and bob by up to 40 cm, and the host has the body where it is. */
+  private climbHips(): void {
+    if (this.climbW > 0 && this.pelvis) Vector3.LerpToRef(this.pelvis.position, this.hipsHome, this.climbW * 0.9, this.pelvis.position);
+  }
+
+  /** The hands and feet on the rungs, the gun on the back (after the clips and the aim). */
+  private climbLimbs(root: TransformNode): void {
+    const l = this.climbPlace;
+    if (!l || !climbParts || this.climbHold <= 0.001 || !this.skelRoot || this.detail === 'coarse') return;
+    const space = new SkeletonSpace(this.skelRoot);
+    const hands = this.climbHands() * this.climbW;
+    climbParts.pose({ space, ladder: l, arms: this.arms, legs: this.standing, scale: root.absoluteScaling.y, reach: this.climbReach, hands, steps: this.climbHold * this.climbW, ankle: this.standAt?.ankle ?? 0.09 });
+    if (this.arms && hands > 0.5) for (const arm of [this.arms.r, this.arms.l]) this.curl(space, arm, 1);
+  }
+
+  /** The gun on the back, `share` of the way there from where the hands have it. */
+  private climbSling(root: TransformNode, rootRot: Quaternion, weapon: TransformNode | null, share: number, side: 1 | -1): void {
+    if (!weapon || !climbParts || share <= 0 || !this.ch.joints.has('spine_03')) return;
+    const k = root.absoluteScaling.x;
+    const to = climbParts.sling(this.ch, this.grip?.grip ?? [0, 0, 0], k * heldScaleOf(weapon), k, side);
+    const t = share * share * (3 - 2 * share);
+    Vector3.LerpToRef(weapon.position, Vector3.TransformCoordinates(to.pos, Matrix.Invert(root.getWorldMatrix())), t, weapon.position);
+    weapon.rotationQuaternion = Quaternion.Slerp(weapon.rotationQuaternion ?? Quaternion.Identity(), Quaternion.Inverse(rootRot).multiply(to.rot), t);
   }
 
   /** 0..1: how far the gait has faded from the run into the sprint. */
@@ -1703,6 +1862,7 @@ export class CharacterAnimator {
 
   /** Play an upper-body action once, over whatever the legs are doing. */
   trigger(action: OneShot): void {
+    if (action !== 'hit' && action !== 'hit_head') this.gunAt = performance.now();
     if (this.dead || this.dormant) return;
     if (action === 'kick') {
       // A procedural kick on the legs (no clip); the hands come off the gun for it.
@@ -2213,6 +2373,7 @@ export class CharacterAnimator {
     // The ragdoll takes over from wherever the body is (a hovering one drops to the ground).
     this.prone = 0;
     this.hoverY = this.hoverBase = 0;
+    this.endClimb();
     this.applyProne();
     for (const g of this.ch.clips.values()) if (g.isPlaying) g.stop();
     this.aimUpper?.stop();
@@ -2461,6 +2622,7 @@ export class CharacterAnimator {
     // much (less the long gun's blade), so the shoulders stay square to the aim. Turns are about world axes (worldTurn).
     // Far off (animation LOD's coarse detail) the stride isn't warped: a few pixels of leg.
     if (this.detail !== 'coarse') this.warpStride();
+    this.climbHips();
     const hipTurn = this.twist;
     const hips = this.pelvis;
     const hipsParent = hips?.parent as TransformNode | null | undefined;
@@ -2514,7 +2676,13 @@ export class CharacterAnimator {
     }
     // (The perf overlay's `hands`: the rest of the pose is the aim's spine and the reactions.)
     const t0 = perfProbe.on ? performance.now() : 0;
+    if (this.climbW > 0) this.climbLimbs(root);
     this.placeHands(root, rootRot);
+    if (this.climbW > 0) {
+      const slung = this.climbHands();
+      this.climbSling(root, rootRot, this.weapon, slung, 1);
+      this.climbSling(root, rootRot, this.weapon2, slung, -1);
+    }
     if (t0) perfProbe.add(SYS.hands, t0);
   }
 
@@ -4433,6 +4601,11 @@ export interface ShieldArm3p {
 /** Which melee guard (ShieldArm3p.guard). */
 export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearKept' | 'spearShield';
 let shieldArm3p: ShieldArm3p | null = null;
+/** The hands and feet on a ladder's rungs (ladderPose.ts), installed by the match's view: out of the menu's first load. */
+let climbParts: ClimbParts | null = null;
+export function useClimbPose(parts: ClimbParts): void {
+  climbParts = parts;
+}
 export function useShieldArm3p(parts: ShieldArm3p): void {
   shieldArm3p = parts;
 }
