@@ -401,7 +401,7 @@ const altar = (): DressPiece => {
   // (Its table is a metre high and stands out before the reredos, which is as wide as the whole.)
   return piece([part('kit.table.altar'), ...[-0.75, 0.75].map((x) => part('kit.home.candles', x, d / 2 - 0.4, { y: 1, yaw: x, solid: false }))]);
 };
-/** The coat stand by the door. */
+/** The coat stand by the door. (Before the shelves on the wall: it is as high as they hang, and they keep clear of what stands there.) */
 const coats = (): DressItem => wall(slight(['kit.home.coat_rack']), 0.7, 1, { place: 'near' });
 /** A stone coffin with its lid on, a little askew. */
 const coffin = (): DressPiece => piece([part('sd_coffin'), part('sd_coffin_lid', 0, 0, { y: size('sd_coffin')[1], yaw: 0.06, solid: false })]);
@@ -462,8 +462,8 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     wall([seatInFront('kit.table.desk', 'kit.seat.chair', { top: 'hh_desk_lamp' }), seatInFront('hh_desk', 'hh_chair', { top: 'hh_desk_lamp' })], 0.3, 1),
     centre(ones(['hh_rug', 'dc_rug', 'hh_rug_small']), 0.5, 1, { face: 'axis', gap: 0.2 }),
     corner(slight(['hh_floor_lamp', 'hh_plant']), 1.2, 3),
-    decor([one('kit.shelf.wall')], 0.6, 2, 1.5),
     coats(),
+    decor([one('kit.shelf.wall')], 0.6, 2, 1.5),
   ],
   bathroom: [
     wall([one('hh_bath'), one('hh_shower')], 0.9, 1, { min: 1, place: 'far' }),
@@ -479,16 +479,16 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     wall([seatInFront('kit.table.desk', 'kit.seat.office')], 0.5, 2),
     wall([one('kit.cabinet.closet'), one('kit.shelf.gondola')], 0.3, 1),
     corner([...slight(['hh_plant', 'hh_floor_lamp']), one('kit.bin.waste')], 2, 4),
-    decor([one('kit.shelf.wall')], 0.5, 2, 1.6),
     coats(),
+    decor([one('kit.shelf.wall')], 0.5, 2, 1.6),
   ],
   classroom: [
     wall([seatInFront('kit.table.desk', 'kit.seat.office', { top: 'hh_desk_lamp' })], 1, 1, { min: 1, place: 'front' }),
     centre([seatBehind('kit.table.desk', 'kit.seat.chair', { seats: 2 })], 3, 12, { min: 2, face: 'front', gap: 0.5 }),
     wall(ones(['kit.bookcase.tall', 'kit.bookcase.wide']), 1, 3),
     corner([...slight(['hh_plant']), one('kit.bin.waste')], 1, 2),
-    decor([one('kit.shelf.wall')], 0.6, 3, 1.6),
     coats(),
+    decor([one('kit.shelf.wall')], 0.6, 3, 1.6),
   ],
   library: [
     wall(ones(['kit.bookcase.wide', 'kit.bookcase.tall', 'hh_bookcase_wide']), 3, 10, { min: 2 }),
@@ -576,7 +576,7 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
     wall([onTop('kit.cabinet.media', 'hh_tv')], 1, 1, { place: 'front' }),
     wall(ones(['kit.bookcase.wide', 'kit.bookcase.tall']), 0.6, 2),
     corner(slight(['hh_plant', 'hh_floor_lamp']), 1.5, 4),
-    wall([one('kit.home.speaker')], 0.5, 2, { place: 'front' }),
+    corner([one('kit.home.speaker')], 0.7, 2),
   ],
   parlour: [
     centre([lounge('hh_sofa', 'hh_coffee_table', 'ge_wingback_chair', 'dc_rug'), nook()], 0.8, 1, { min: 1, face: 'axis', gap: 0.5 }),

@@ -86,8 +86,7 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[0.45,0,0.3],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[3.18,0,2.6],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bin.waste\",\"position\":[-3.23,0,-3.23],\"yaw\":0.8255,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[2.9,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[2.42,0,-3.14],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[2.62,0,-3.14],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "library": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[3.21,0,2.76],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -220,7 +219,7 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_tv\",\"position\":[0.04,0.6,3.22],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.2759,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.2647,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[1.28,0,3.33],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[3.27,0,-3.27],\"yaw\":-0.9253,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "parlour": [
    "{\"kind\":\"prop\",\"model\":\"prop.dc_rug\",\"position\":[0,0,1.41],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
@@ -293,7 +292,7 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bedside\",\"position\":[-3.2,0,-2.8],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hs_wardrobe\",\"position\":[3.25,0,-2.75],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_rug_small\",\"position\":[0,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.5,2.9],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.5,2.3],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bathroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_toilet\",\"position\":[-3.12,0,-2.79],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -306,7 +305,9 @@
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[-2.29,0,-1.94],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[-1.46,0,-1.94],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_monitor\",\"position\":[-2.29,0.8,-2.32],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[-3.18,0,-2.6],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[-3.18,0,-2.6],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[3.14,0,-2.13],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,2.3],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "classroom": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[0,0,-1.31],\"yaw\":3.1416,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -316,7 +317,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-1.55,0,-0.78],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-2.32,0,-0.78],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bin.waste\",\"position\":[-3.23,0,-3.23],\"yaw\":0.8387,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,2.9],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[3.14,0,-2.33],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,2.3],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "library": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[-3.21,0,-2.44],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -410,7 +412,8 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[0.52,0,-0.92],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[0.52,0,0.92],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[-1.41,0,0],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[1.41,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.seat.office\",\"position\":[1.41,0,0],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[3.27,0,-3.27],\"yaw\":-0.7805,\"scale\":1,\"solid\":true,\"tint\":null}"
   ],
   "parlour": [
    "{\"kind\":\"prop\",\"model\":\"kit.home.rug_round\",\"position\":[0,0,-1.32],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
@@ -475,8 +478,8 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bedside\",\"position\":[3.2,0,1.25],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_chest_drawers\",\"position\":[-3.16,0,2.47],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_rug\",\"position\":[0,0,0],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.5,-0.25],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[3.02,0,3.14],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,-2.13],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.5,-1.85],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bathroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bath\",\"position\":[3.07,0,0.26],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -492,7 +495,6 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_monitor\",\"position\":[-0.38,0.8,-0.38],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.wide\",\"position\":[3.14,0,1.36],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[-3.18,0,2.55],\"yaw\":1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,-1.05],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,-2.13],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "classroom": [
@@ -504,7 +506,7 @@
    "{\"kind\":\"prop\",\"model\":\"kit.seat.chair\",\"position\":[-0.38,0,-1.66],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.tall\",\"position\":[3.18,0,2.6],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.4137,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[3.4,1.6,0.15],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,2.02],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "library": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[3.21,0,0.16],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -598,8 +600,7 @@
    "{\"kind\":\"prop\",\"model\":\"kit.cabinet.media\",\"position\":[3.22,0,1.64],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_tv\",\"position\":[3.22,0.6,1.64],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,3.07],\"yaw\":2.3774,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.3556,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[3.33,0,0.08],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[3.07,0,3.07],\"yaw\":-2.3556,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "parlour": [
    "{\"kind\":\"prop\",\"model\":\"kit.home.fireplace\",\"position\":[3.14,0,0.24],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -709,9 +710,9 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,19.07],\"yaw\":-2.2832,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,19.07],\"yaw\":2.4003,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.7052,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[8.75,1.5,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.5,12.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,5.27],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[19.14,0,15.07],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[19.4,1.5,12.75],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[10.35,1.5,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "bathroom": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bath\",\"position\":[19.07,0,9.86],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -756,9 +757,9 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,19.07],\"yaw\":-2.4365,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[19.07,0,-3.07],\"yaw\":-0.6543,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,19.07],\"yaw\":2.4823,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[13.15,1.6,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,7.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[19.14,0,2.27],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[-3.14,0,16.07],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[9.75,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[7.15,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "classroom": [
    "{\"kind\":\"prop\",\"model\":\"kit.table.desk\",\"position\":[8.11,0,-3.05],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -805,10 +806,10 @@
    "{\"kind\":\"prop\",\"model\":\"kit.bookcase.wide\",\"position\":[19.14,0,13.36],\"yaw\":-1.5708,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bin.waste\",\"position\":[-3.23,0,-3.23],\"yaw\":0.8484,\"scale\":1,\"solid\":true,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"kit.bin.waste\",\"position\":[-3.23,0,19.24],\"yaw\":2.1921,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[0.55,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[19.4,1.6,9.15],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-3.4,1.6,9.15],\"yaw\":1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[19.14,0,0.87],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"kit.home.coat_rack\",\"position\":[2.27,0,19.14],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[-0.85,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[17.95,1.6,19.4],\"yaw\":3.1416,\"scale\":1,\"solid\":false,\"tint\":null}",
+   "{\"kind\":\"prop\",\"model\":\"kit.shelf.wall\",\"position\":[4.35,1.6,-3.4],\"yaw\":0,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "library": [
    "{\"kind\":\"prop\",\"model\":\"prop.hh_bookcase_wide\",\"position\":[8.56,0,-3.21],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
@@ -1119,9 +1120,7 @@
    "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,-2.93],\"yaw\":-0.7057,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[18.93,0,18.93],\"yaw\":-2.4189,\"scale\":1,\"solid\":false,\"tint\":null}",
    "{\"kind\":\"prop\",\"model\":\"prop.hh_floor_lamp\",\"position\":[-2.94,0,18.94],\"yaw\":2.2343,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.71,\"scale\":1,\"solid\":false,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[9.08,0,-3.33],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}",
-   "{\"kind\":\"prop\",\"model\":\"kit.home.speaker\",\"position\":[9.48,0,-3.33],\"yaw\":0,\"scale\":1,\"solid\":true,\"tint\":null}"
+   "{\"kind\":\"prop\",\"model\":\"prop.hh_plant\",\"position\":[-3.07,0,-3.07],\"yaw\":0.71,\"scale\":1,\"solid\":false,\"tint\":null}"
   ],
   "parlour": [
    "{\"kind\":\"prop\",\"model\":\"prop.dc_rug\",\"position\":[0.73,0,7.62],\"yaw\":-1.5708,\"scale\":1,\"solid\":false,\"tint\":null}",
