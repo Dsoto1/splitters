@@ -1524,7 +1524,11 @@ size, so *Replace all* swaps them in place. Shared parts: `stack` turns a pole's
 is a sign with a border and marks that read as lettering from a distance without being any, `prism` pushes an outline along an axis.
 **Lamps that shine:** `lit` gives a lamp's glass the share of the glow each corner has, and the family names the colour (`panes`); it
 shines at night and dusk, steadily, and lights nothing round it (`packages/client/src/content/lampPanes.ts`). **A tank's hoops are rings
-of their own round a wall that runs on behind them:** hoops as steps in the wall's outline let the sun through at each step. Numbers and
+of their own round a wall that runs on behind them:** hoops as steps in the wall's outline let the sun through at each step.
+**The elevated line** (`skytrain.json`, `skytrain.mjs`): a train that rides astride its beam, so its skirts hang to y = 0 and its floor lies
+0.62 m up: on a beam (1.04 m high) it stands 42 cm above the beam's foot. Cars couple 5 m apart, beams run into each other every 8 m and lie
+on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to front, and its collision boxes are cut from the same rings, a new
+set for every 20 cm of the raked nose. Numbers and
 pictures: docs/verify/2026-12-28-streets-and-yards/.
 
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)

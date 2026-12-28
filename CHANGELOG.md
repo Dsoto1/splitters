@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- MapMaker has street and yard pieces of our own again: street lights with one arm or two, traffic lights, a street name sign, an overhead sign, a power line, a floodlight mast and a yard lamp whose glass shines at night, square guard frames, a pallet, a fuel and a storage tank, a steel water tower, a supply and a flatbed truck, each in three looks.
+- MapMaker has street and yard pieces of our own again: street lights with one arm or two, traffic lights, a street name sign, an overhead sign, a power line, a floodlight mast and a yard lamp whose glass shines at night, square guard frames, a pallet, a fuel and a storage tank, a steel water tower, a supply and a flatbed truck, each in three looks; and an elevated train line: cab, car and tail astride a concrete beam, its pylon and a pier, with windows that shine at night.
 - MapMaker's Steam Train is back, with a locomotive and flat wagons of our own in three paints each: ride a wagon, the footplate or the cab's roof. Both are in the props list too, to stand on a siding.
 - MapMaker has more railway of our own: a passenger car, a hopper, an ore, a timber, a container and a tank wagon, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and a tram in three looks each, track in two widths, and bare rails for a mine.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.

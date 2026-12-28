@@ -131,9 +131,10 @@ says when it can come back (`RETIRED_CARDS`, packages/client/test/retiredProps.t
 
 ### 2. City streets and signs (Neon Megacity first, then Urban & Civilian)
 
-**Done but for the elevated line, 28 December 2026** ([verify/2026-12-28-streets-and-yards](../verify/2026-12-28-streets-and-yards/README.md)):
+**Done, 28 December 2026** ([verify/2026-12-28-streets-and-yards](../verify/2026-12-28-streets-and-yards/README.md)):
 `kit.street.light`, `light_double`, `traffic_light`, `traffic_light_hanging`, `name_sign`, `sign_gantry` and `power_line`, and for the
-square barriers `kit.depot.guard_frame` and `guard_frame_high`, in the old ones' sizes. Still wanted: the elevated line and its train.
+square barriers `kit.depot.guard_frame` and `guard_frame_high`, in the old ones' sizes; the elevated line is
+`kit.skytrain.cab`, `car`, `tail`, `beam`, `pylon` and `pier`.
 
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|

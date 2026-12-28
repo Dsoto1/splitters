@@ -300,7 +300,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '07',
     displayName: 'Neon Megacity',
     style: 'Futuristic city',
-    blurb: 'Wet asphalt streets and alleys between glass towers, neon trim, holographic billboards and signs. Elevators up the towers, sky trams between the roofs and rooftop traversal.',
+    blurb: 'Wet asphalt streets and alleys between glass towers, neon trim, holographic billboards and signs. Elevators up the towers, sky trams between the roofs, a train on its beam over the street and rooftop traversal.',
     themes: ['core.neon_megacity'],
     // (Its towers, shop and streets were the old packs': maps keep theirs, and it lists towers again once they are ours.)
     tiles: [
@@ -311,6 +311,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
       // Streets of our own: lights, signs over the road and at the corner, the line overhead (28 December 2026).
       'kit.street.light', 'kit.street.light_double', 'kit.street.traffic_light', 'kit.street.traffic_light_hanging', 'kit.street.name_sign', 'kit.street.sign_gantry', 'kit.street.power_line',
       'kit.depot.guard_frame_high',
+      // The elevated line: the train that stands astride its beam, pylon and pier.
+      'kit.skytrain.cab', 'kit.skytrain.car', 'kit.skytrain.tail', 'kit.skytrain.beam', 'kit.skytrain.pylon', 'kit.skytrain.pier',
       // Already in the game: a street lamp, a sign, a barrier, a dumpster and a crate.
       'hs_lamppost', 'kit.street.bus_stop', 'kit.barrier.water', 'gs_dumpster', 'cargo_scifi_crate',
     ),
