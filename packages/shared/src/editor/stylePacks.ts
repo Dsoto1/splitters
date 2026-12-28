@@ -89,7 +89,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '02',
     displayName: 'Frontier Dust',
     style: 'Wild West',
-    blurb: 'A saloon, bank, jail, general store, chapel, livery, rail station, water tower, a mine and the railroad; mine carts, dynamite and breakable wood.',
+    blurb: 'A saloon, bank, jail, general store, chapel, livery, rail station, water tower, a mine and the railroad; a moving train, mine carts, dynamite and breakable wood.',
     themes: ['core.frontier', 'core.adobe', 'core.saloon', 'core.desert'],
     tiles: [
       'frontier.saloon', 'frontier.bank', 'frontier.jail', 'frontier.store', 'frontier.church', 'frontier.livery', 'frontier.station',
@@ -100,6 +100,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'mine_cart', 'ore_cart', 'dynamite_crate', 'dynamite_bundle', 'mine_frame', 'rail_buffer',
       'hitching_post', 'water_trough', 'wagon_wheel', 'wanted_board', 'outhouse', 'tumbleweed', 'covered_wagon', 'wind_pump', 'rustic_market_stall',
       'kit.drum.steel', 'kit.drum.steel_open', 'kit.crate.wood', 'kit.crate.wood_long', 'straw_bale', 'timber_stack', 'ge_headstone_tall', 'kit.table.dining', 'kit.seat.chair',
+      // Our own railway: the train and its wagons, the small wagons of the mine, the track for both.
+      'kit.train.locomotive', 'kit.train.flatcar', 'kit.train.passenger_car', 'kit.train.hopper_wagon', 'kit.train.ore_wagon', 'kit.train.timber_wagon',
+      'kit.train.coal_tub', 'kit.train.log_wagon', 'kit.train.flat_trolley', 'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
       // From the Low Poly Wild West set (LowPolyAssets, CC0): the track, a barrel and a bucket, the hand cart, the saloon's chair, the bank's gold.
       'ww_rail', 'ww_barrel_a', 'ww_bucket', 'ww_cart_a', 'ww_chair', 'ww_gold_bar',
       // loafbrr's Mines and Caves set (CC0).
@@ -109,7 +112,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     ),
     materials: ['core.pbr_weathered_planks', 'core.pbr_weathered_siding', 'core.pbr_adobe', 'core.pbr_dusty_road'],
     facades: ['false_front', 'adobe'],
-    gameplay: ['door:saloon', 'door:vault', 'mover:minecart', 'block:planks', 'boards', 'crate', 'barrel', 'button', 'ladder', 'light:bulb', 'light:wall'],
+    gameplay: ['door:saloon', 'door:vault', 'mover:train', 'mover:minecart', 'block:planks', 'boards', 'crate', 'barrel', 'button', 'ladder', 'light:bulb', 'light:wall'],
     mounts: ['turret_mg'],
     pickups: ['core.dynamite', 'core.weapon_hand_cannon', 'core.weapon_sawed_off', 'core.weapon_marksman', 'core.weapon_shotgun', 'core.weapon_rifle', 'core.health_small', 'core.health_large', 'core.armor_small'],
     demo: 'dustwater',
@@ -506,6 +509,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.bin', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.drum.steel', 'kit.drum.steel_open', 'street_barrel', 'street_rusty_barrel', 'fuel_drum',
       'mv_sacks', 'mv_tarp_crates', 'timber_stack', 'ww_lantern', 'kit.seat.bench',
       'rock_pile', 'env.rock.boulder_round', 'env.rock.boulder_angular', 'env.rock.outcrop', 'env.cliff.face',
+      'kit.train.diesel_shunter', 'kit.train.container_wagon', 'kit.train.track',
     ),
     materials: ['core.pier_decking', 'core.quay_granite', 'core.harbour_setts', 'core.shingle', 'core.sea_bed', 'core.rusty_corrugated', 'core.blue_corrugated', 'core.tarred_boards', 'core.harbour_render', 'core.lighthouse_bands', 'core.harbour_paint', 'core.lamp_glow'],
     facades: ['harbour_render', 'tarred_timber'],
@@ -582,6 +586,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.machine.heavy', 'kit.machine.window', 'kit.hopper.round', 'kit.hopper.tall', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.lever', 'kit.machine.cog', 'kit.pipe.riser', 'kit.table.workbench', 'mp_control_cabinet', 'so_pipe_run',
       'cargo_ibc_tank', 'cargo_gantry_crane', 'kit.crate.cargo_stack', 'so_generator', 'so_chainlink_fence',
       'kit.sign.cone', 'fuel_drum', 'hs_lamppost', 'street_dumpster', 'street_rusty_barrel', 'street_fuel_can', 'sb_propane_tank',
+      'kit.train.diesel_shunter', 'kit.train.container_wagon', 'kit.train.tank_wagon', 'kit.train.coal_tub', 'kit.train.track', 'kit.train.track_narrow',
     ),
     materials: ['core.steel_grating', 'core.pbr_tread_plate', 'core.pbr_rusted_plate', 'core.hazard', 'core.pbr_grey_corrugated', 'core.rusty_corrugated', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_steel'],
     facades: ['corrugated', 'concrete', 'brick'],
@@ -638,7 +643,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       // Parked cars.
       'sb_sedan', 'car_beetle', 'car_pickup', 'car_offroader', 'car_racer',
       // Metro and transit.
-      'mt_ticket_gate', 'mt_ticket_machine', 'mt_bin', 'mt_light', 'mt_subway_car',
+      'mt_ticket_gate', 'mt_ticket_machine', 'mt_bin', 'mt_light', 'mt_subway_car', 'kit.train.metro_car', 'kit.train.tram', 'kit.train.track',
       // The gas station and the shop.
       'gs_fuel_pump', 'gs_fuel_pump_slim', 'sb_gas_pump', 'gs_shop_counter', 'gs_shop_shelving', 'gs_ice_chest', 'gs_drinks_fridge', 'gs_coffee_machine', 'gs_slush_machine',
       'kit.shelf.gondola', 'kit.shop.checkout', 'kit.shop.cart', 'kit.box.carton',

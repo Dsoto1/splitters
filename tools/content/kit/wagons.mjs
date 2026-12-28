@@ -131,7 +131,7 @@ export function passengerMesh(seed, size, g, look, level) {
  * What a wagon is heaped with, up to `h`: a net of points over the opening `hx` by `hz` (half its size), higher in the
  * middle, every face with a tone of its own; near, a few lumps on it.
  */
-export function heap(m, r, seed, { hx, hz, rim, h, net: [nx, nz], stuff, near, lumps }) {
+export function heap(m, r, seed, { hx, hz, rim, h, net: [nx, nz], stuff, near, lumps, lid = 0 }) {
   const n1 = noise3(seed + 7);
   const peak = h - rim;
   const P = Array.from({ length: nz + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => {
@@ -147,6 +147,8 @@ export function heap(m, r, seed, { hx, hz, rim, h, net: [nx, nz], stuff, near, l
     const [a, b, e, f] = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]];
     for (const t of (i + j) % 2 ? [[a, b, e], [a, e, f]] : [[a, b, f], [b, e, f]]) triN(m, ...t, [0, 1, 0], scale3(stuff, near ? r.range(0.62, 1.3) : 0.94));
   }
+  // A plain lid under the lumps: the sun's shadow map pulls their faces apart, and light would come through (leaks.mjs).
+  if (near) { const [lx, lz, y] = [hx + lid, hz + lid, rim - 0.075]; quadN(m, [-lx, y, -lz], [lx, y, -lz], [lx, y, lz], [-lx, y, lz], [0, 1, 0], scale3(stuff, 0.5)); }
   if (near) for (let i = 0; i < lumps; i++) {
     const [j, k] = [r.int(1, nz - 1), r.int(1, nx - 1)];
     const [x, y, z] = P[j][k];

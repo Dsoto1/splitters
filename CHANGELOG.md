@@ -8,7 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker's Steam Train is back, with a locomotive and flat wagons of our own in three paints each: ride a wagon, the footplate or the cab's roof. Both are in the props list too, to stand on a siding.
-- MapMaker has more railway of our own: a passenger car, a hopper, an ore and a timber wagon in three looks each, track in two widths, and bare rails for a mine.
+- MapMaker has more railway of our own: a passenger car, a hopper, an ore, a timber, a container and a tank wagon, a coal tub, a log wagon and a trolley for narrow track, a diesel shunter, a metro car and a tram in three looks each, track in two widths, and bare rails for a mine.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.

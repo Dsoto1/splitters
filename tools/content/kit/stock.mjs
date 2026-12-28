@@ -80,6 +80,8 @@ export function containercarMesh(seed, size, g, look, level) {
   sheeted((t, y, k) => [t, y, -(L - 0.03 - 0.045 * k)], [0, 0, -1], folds(2 * (B - P), near ? 9 : 4), 1);
   // The roof, its folds across.
   { const line = folds(2 * (L - 0.1), near ? 14 : 5); for (let i = 0; i + 1 < line.length; i++) { const [p, q] = [line[i], line[i + 1]]; const y = (k) => y1 - 0.022 - 0.03 * k; quadN(m, [-B + 0.1, y(p[1]), p[0]], [B - 0.1, y(p[1]), p[0]], [B - 0.1, y(q[1]), q[0]], [-B + 0.1, y(q[1]), q[0]], [0, 1, 0], c.paint(p[1] === q[1] ? 1 : 0.88)); } }
+  // A plain box behind the folds: the sun's shadow map pulls their faces apart, and light would come through (leaks.mjs).
+  if (near) box(m, [-B + 0.13, a - 0.02, -L + 0.13], [B - 0.13, y1 - 0.09, L - 0.13], c.paint(0.5), ['ny']);
   // The doors.
   const zd = L - 0.05;
   for (const s of [-1, 1]) {
@@ -245,7 +247,7 @@ export function lightwagonMesh(seed, size, g, look, level) {
       box(m, ...lohi([s * W, g.rim - 0.05, -hz - 0.04], [s * (hx - 0.07), g.rim + 0.03, hz + 0.04]), c.iron(1.1), level === 2 ? ['ny'] : []);
       box(m, ...lohi([-hx + 0.07, g.rim - 0.05, s * (hz + 0.04)], [hx - 0.07, g.rim + 0.03, s * (hz - 0.07)]), c.iron(1.1), level === 2 ? ['ny', 'px', 'nx'] : ['px', 'nx']);
     }
-    heap(m, r, seed, { hx: hx - 0.075, hz: hz - 0.075, rim: g.rim, h, net: [[5, 9], [3, 5], [2, 3]][level], stuff: hex(look.load ?? '#1d1c1e'), near, lumps: 0 });
+    heap(m, r, seed, { hx: hx - 0.075, hz: hz - 0.075, rim: g.rim, h, net: [[5, 9], [3, 5], [2, 3]][level], stuff: hex(look.load ?? '#1d1c1e'), near, lumps: 0, lid: 0.07 });
   } else {
     planks(X + (g.load === 'logs' ? 0.02 : 0.03), 1);
     const posts = g.load === 'logs' ? [-1.75, 1.75] : [-E + 0.3, E - 0.3];

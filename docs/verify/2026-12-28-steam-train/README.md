@@ -2,8 +2,8 @@
 
 MapMaker's **Steam Train** card had been off the palette since 23 December: its locomotive and wagons came from an old
 asset pack that no new work may use (docs/coordination/2026-12-23-old-packs-out-of-building.md, "Wanted", 1). Now there
-are two pieces of our own in their sizes, and the card is back; with them came the rest of the big railway: a passenger
-car, three more wagons, two widths of track and bare rails for a mine.
+are two pieces of our own in their sizes, and the card is back; with them came the rest of the old railway: a passenger
+car, three more wagons, two widths of track, bare rails for a mine, and the working stock of yards, docks and stations.
 
 ## The pieces
 
@@ -11,23 +11,31 @@ car, three more wagons, two widths of track and bare rails for a mine.
 |---|---|---|---|---|
 | `kit.train.locomotive` | 3.41 × 4.30 × 6.74 m | 5,048 / 1,059 / 372 | 0 / 36 / 95 m | red, green, black |
 | `kit.train.flatcar` | 2.86 × 3.01 × 7.01 m | 2,520 / 588 / 122 | 0 / 32 / 90 m | red, weathered, green |
-
 | `kit.train.passenger_car` | 3.11 × 4.30 × 6.78 m | 3,663 / 720 / 164 | 0 / 36 / 92 m | red, green, yellow |
 | `kit.train.hopper_wagon` | 3.12 × 3.37 × 7.01 m | 2,330 / 618 / 132 | 0 / 32 / 90 m | red, weathered, green |
 | `kit.train.ore_wagon` | 3.12 × 4.28 × 7.02 m | 2,556 / 664 / 134 | 0 / 32 / 90 m | ore, coal, stone |
 | `kit.train.timber_wagon` | 3.12 × 4.10 × 7.03 m | 2,898 / 786 / 174 | 0 / 32 / 90 m | red, weathered, green |
+| `kit.train.container_wagon` | 2.80 × 3.80 × 7.50 m | 3,164 / 906 / 100 | 0 / 36 / 92 m | blue, red, green |
+| `kit.train.tank_wagon` | 3.00 × 3.80 × 5.86 m | 3,577 / 798 / 192 | 0 / 36 / 92 m | black, white, ochre |
+| `kit.train.coal_tub` | 1.90 × 2.60 × 4.27 m | 976 / 384 / 118 | 0 / 28 / 75 m | coal, ore, stone |
+| `kit.train.log_wagon` | 2.47 × 2.60 × 6.05 m | 2,306 / 690 / 258 | 0 / 28 / 75 m | red, weathered, green |
+| `kit.train.flat_trolley` | 1.33 × 1.40 × 3.26 m | 926 / 322 / 98 | 0 / 24 / 65 m | red, weathered, green |
+| `kit.train.diesel_shunter` | 3.00 × 4.00 × 6.00 m | 3,924 / 854 / 140 | 0 / 36 / 95 m | yellow, blue, grey |
+| `kit.train.metro_car` | 3.26 × 3.80 × 6.29 m | 3,096 / 728 / 92 | 0 / 36 / 92 m | blue, orange, green |
+| `kit.train.tram` | 1.89 × 3.80 × 3.94 m | 1,702 / 564 / 198 | 0 / 30 / 80 m | red, green, blue |
 | `kit.train.track` | 2.60 × 0.26 × 10.40 m | 1,204 / 172 / 60 | 0 / 30 / 80 m | worn, tarred |
 | `kit.train.track_narrow` | 1.67 × 0.25 × 1.67 m | 294 / 42 / 24 | 0 / 24 / 60 m | worn, tarred |
 | `kit.train.rails` | 1.05 × 0.15 × 6.00 m | 84 / 12 / 8 | 0 / 24 / 60 m | worn |
 
+- Tub, log wagon, trolley and tram run on the narrow track (1 m between the rails), everything else on the wide one.
 - Drawn by `tools/content/kit/train.mjs` (kinds `locomotive` and `flatwagon`) and `tools/content/kit/wagons.mjs` (`passenger`,
-  `hopperwagon`, `railtrack`; frame, trucks, couplers and brake wheel are the flat wagon's), families in
-  `content/kitprops/train.json`.
+  `hopperwagon`, `railtrack`; frame, trucks, couplers and brake wheel are the flat wagon's) and `tools/content/kit/stock.mjs`
+  (`containercar`, `tankcar`, `lightwagon`, `diesel`, `metrocar`, `tram`), families in `content/kitprops/train.json`.
   They look the way the old ones did (front towards −z, wheels on y = 0), so *Replace all* and a later alias need no turn.
 - **Files:** locomotive 315 kB, passenger car 253, ore and timber wagon 183 to 185, flat wagon 164, hopper 153, track 104,
-  narrow track 28, rails 10. The big kinds have a size limit of their own (`maxBytesByKind`; a shipping container has 320). A map loads only the paints that stand on it.
+  narrow track 28, rails 10; diesel 254, container 230, tank 217, metro car 205, log wagon 162. The big kinds have a size limit of their own (`maxBytesByKind`; a shipping container has 320). A map loads only the paints that stand on it.
 - **Collision** follows the shape: 18 boxes for the locomotive, 11 for the flat wagon, 12 for the passenger car, 14 for the
-  hopper (one can stand in it), 8 and 9 for the loaded ones; one can stand on the footplate, the cab's roof and the wagon's
+  hopper (one can stand in it), 8 and 9 for the loaded ones, 6 to 23 for the working stock; one can stand on the footplate, the cab's roof and the wagon's
   deck. Track and rails are walked through, as the old ones are, and join their like end to end. No two faces lie in one plane at any level (`coplanarLayers`).
 - With few sides a wheel no longer reached the rail, and the middle and far levels sank by 2 to 4 cm; every wheel now has a
   corner at the bottom.
@@ -44,9 +52,30 @@ from 24 sides at every level, nothing of them shows from the side or from above,
 test map, which carries one of everything: the new train beside the old one
 (docs/map-briefs/coverage/steps-train.json). The headless map tool puts down mover cards now, turned to their facing.
 
+## The working stock beside the old pieces
+
+By the game's own rules (`tools/content/compare-pieces.mts`), for whoever swaps them on a map later. No map uses ours yet,
+so nothing changes now. Sizes and places agree to within 5 cm but for the locomotive (20 cm narrower, 16 longer).
+
+| Old piece, places | Ours | Shots that struck the old and pass ours | A rifle's round stopped on | Bots' ground, less / more |
+|---|---|---|---|---|
+| coal car, 3 | `coal_tub` | 16.9 % (31.3 from its worst side) | 6.91 → 6.42 m² | 0 / 0.44 m² |
+| lumber car, 1 | `log_wagon` | 14.6 % (44.3) | 9.84 → 5.93 m² | 0 / 1.04 m² |
+| flatbed car, 2 | `flat_trolley` | 39.5 % (60.5) | 1.34 → 0.39 m² | 0 / 1.20 m² |
+| container cars, 5 | `container_wagon` | 8.3 % (13.4) | 21.67 → 20.38 m² | 0 / 1.80 m² |
+| tank car, 3 | `tank_wagon` | 25.8 % (49.5) | 14.96 → 11.87 m² | 3.72 / 1.04 m² |
+| locomotive, 2 | `locomotive` | 18.8 % (27.4) | 19.77 → 17.97 m² | 1.76 / 2.64 m² |
+| diesel, 2 | `diesel_shunter` | 26.3 % (81.8) | 16.70 → 13.06 m² | 1.16 / 0.68 m² |
+| subway car, 4 | `metro_car` | 8.7 % (18.8) | 17.35 → 17.66 m² | 5.80 / 0 m² |
+| tram, 2 | `tram` | 17.7 % (37.6) | 8.84 → 8.09 m² | 0 / 1.76 m² |
+
+Most of what passes goes under the frames: ours stand on wheels and trucks one sees between, the old ones were nearly solid
+down to the rail. The rest: logs and planks are wood, which a rifle goes through; the tank's ends have air over the deck;
+the diesel has a walk with railings where the old one was a full block. **So the tank wagon, the log wagon, the trolley and
+the diesel give less cover than what they'd replace,** and the bots' ways beside the metro cars want a look.
+
 ## Not in this step
 
 - The old trains on Dustwater, Undergate Transit and the stockyard, by *Replace all* or an alias, one release after these
   pieces have shipped.
-- A broken piece of track (the old one stands on no map), and the small railway: coal car, lumber car, small flat car,
-  container cars, tank car, small locomotive, diesel, subway car and tram (docs/coordination/2026-12-23-old-packs-out-of-building.md).
+- A broken piece of track (the old one stands on no map).
