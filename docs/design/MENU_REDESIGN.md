@@ -481,6 +481,8 @@ yours over that line, and whoever is tapped comes whole over it. The two taps of
   the painting ends behind the figure; Starfarer's alone is larger (98 %), or its helmet would meet the figure. A soft shade lies under the search and the count, a halo round the sections' counts
   and SET FAVOURITE, to be read over a bright sky. Phones, upright and on their side, keep the crops in the manifest.
 - **The painting is there first**, or after 0.6 s the figure stands on the navy. The list's portraits out of view are fetched after it, or it would wait behind 180 of them.
+- **A figure whose files don't come is said** over the ring, once the loader has given up on them (about 20 s without a line; its bar goes then): "The 3D figure did not load. Check your connection." and TRY AGAIN. Nobody else stands
+  there meanwhile, and the menu asks again by itself after 10, 30 and 60 s. A tile whose picture failed asks again by itself too, after 1.5, 5, 10, 30 and 60 s (the Armory's as well).
   Two paintings come at least 0.4 s apart, so that going through many fast is no flicker.
 - **Behind the other 190 looks** stands a dim close-up of the same model, drawn once by the portrait renderer when one has stayed with a look for 0.35 s, and never kept: one at a time.
   Navy until it is there, and for good where there is little memory (an iPhone, 2 GB or less).
@@ -660,7 +662,7 @@ The pictures: `home.jpg`, `home-mobile.jpg`. The code: `design/home.ts` (the pag
 ↑ ↓ walk the list and go round at its ends; Q / E and LB / RB go from the ways to play to the rest and back; the d-pad goes to the sides too. Enter and A press what is in focus; an Enter still held
 from the page before does nothing. O and the controller's Menu open Options.
 
-Where the painting doesn't come, the ground is navy and nobody is named; it is asked for again the next time Home opens.
+Where the painting doesn't come, Home stands on Balam's, with their name, and asks for the other again each time it opens; where that doesn't come either, the ground is navy and nobody is named.
 
 ### Home, desktop (units of 1600 × 900: left–right, top–bottom)
 
