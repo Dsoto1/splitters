@@ -349,7 +349,6 @@ import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
-import { friendMarked } from './ffaParty.ts';
 import { CardStay, KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, watchHint, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 
 /** Small splashes drawn as their own impacts (`?perfoff=streamfx`: every splash a blast, as before). */
@@ -3474,6 +3473,7 @@ export class GameSession {
         this.voteHud = new MapVoteHud((i) => this.opts.transport.sendVote?.(i), (id) => this.opts.mapPicture?.(id) ?? null);
         this.showInvite();
         // The pose check's reports (poseCheck.ts) name the player, the match and whether the spectator camera follows them.
+        this.view.fightersSeen = () => this.fightersSeen();
         this.view.poseCheckName = (slot) => this.hud.name(slot);
         this.view.poseCheckWatched = () => (this.outOfPlay && !this.specCam.free ? this.specCam.following : -1);
         this.view.poseCheckCamera = () => (!this.outOfPlay ? (this.thirdPerson ? 'third person' : 'first person') : this.specCam.free ? 'free camera' : this.specCam.killCam() ? 'kill cam' : 'following');
@@ -5632,10 +5632,11 @@ export class GameSession {
     this.recapModule?.showDeathRecap($('hud'), null);
   }
 
-  /** Who sits at this screen, whether they play, and whom they watch while out (-1: nobody). */
-  private screenSeats(): { slot: number; plays: boolean; watches: number }[] {
-    const others = this.others.map((o) => ({ slot: o.slot, ...o.spec() }));
-    return [{ slot: this.slot, ...this.specState() }, ...others].map((s) => ({ slot: s.slot, plays: !s.out, watches: s.out && !s.free ? s.following : -1 }));
+  /** Whose fighter each view of this screen plays, or watches while its player is out (-1: the free camera, or a kill cam). */
+  private fightersSeen(): number[] {
+    const of = (slot: number, s: { out: boolean; free: boolean; killCam: number | null; following: number }) => (!s.out ? slot : s.free || s.killCam !== null ? -1 : s.following);
+    const mine = { out: this.outOfPlay, free: this.specCam.free, killCam: this.specCam.killCam()?.killer ?? null, following: this.specCam.following };
+    return [of(this.slot, mine), ...this.others.map((o) => of(o.slot, o.spec()))];
   }
 
   /** Open the chat box (`team`: on your team's channel), when the host relays chat and someone else is here. */
@@ -6424,7 +6425,7 @@ export class GameSession {
         if (mine && theirs && mine.id === theirs.id) return this.markers.ally === 'team' ? mine.color : this.markers.ally;
         if (mine && theirs) return this.markers.enemy;
         // Free-for-all: your party's people get the ally marker (ffaParty.ts).
-        if (!mine && id < NPC_ID_BASE && this.hud.partyMate(id) && friendMarked(id, this.screenSeats())) return this.hud.partyColor;
+        if (!mine && id < NPC_ID_BASE && this.hud.partyMate(id)) return this.hud.partyColor;
         return null;
       },
       this.mounts?.riders(),

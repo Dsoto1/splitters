@@ -1,8 +1,7 @@
-/** The lead's look at Last Man Standing's pictures: the strip counts rounds, the death card goes while you watch, the feed's words stand apart, a phone's hint names its buttons, and whoever you watch wears no friend's marker. */
+/** The lead's look at Last Man Standing's pictures: the strip counts rounds, the death card goes while you watch, the feed's words stand apart, a phone's hint names its buttons. */
 import { describe, expect, it, vi } from 'vitest';
 import type { ScoreEntry } from '@tiletrigger/shared';
 import { Hud } from '../src/game/hud.ts';
-import { friendMarked } from '../src/game/ffaParty.ts';
 import { CARD_WATCH_SECONDS, CardStay, watchHint } from '../src/game/spectatorCam.ts';
 
 describe('the strip where the views meet', () => {
@@ -58,18 +57,5 @@ describe('the line under whom you watch', () => {
     expect(watchHint({ ...s, touch: true, free: true })).toBe('Camera: follow players');
     expect(watchHint({ ...s, touch: true, joins: true, more: false })).toBe('Camera: free camera · Join: join the game');
     expect(watchHint({ ...s, freeCam: false, more: false })).toBe('');
-  });
-});
-
-describe("a friend's marker in a free-for-all", () => {
-  it('is left out over whoever this screen watches, unless another of its players still plays', () => {
-    const seat = (slot: number, plays: boolean, watches = -1) => ({ slot, plays, watches });
-    expect(friendMarked(1, [seat(0, true)])).toBe(true);
-    expect(friendMarked(1, [seat(0, false, 1)])).toBe(false);
-    expect(friendMarked(1, [seat(0, false, 5)])).toBe(true);
-    // Two and three views: the friend's own view never shows it, and the third may still need it.
-    expect(friendMarked(1, [seat(0, false, 1), seat(1, true)])).toBe(false);
-    expect(friendMarked(1, [seat(0, false, 1), seat(1, true), seat(2, true)])).toBe(true);
-    expect(friendMarked(1, [seat(0, false, 1), seat(1, true), seat(2, false, 4)])).toBe(false);
   });
 });

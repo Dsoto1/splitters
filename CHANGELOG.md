@@ -11,7 +11,7 @@ made only on a commit that passed CI on a check branch.
 - New mode: Last Man Standing. Everyone for themselves with one life a round; the last one alive wins it. Works with bots, every weapon set, split screen and online.
 - Fixed: the kill feed says "Goblina fell" again; it had run the name and the word together.
 - On a phone, the line under whom you watch names the buttons on the screen, not keys.
-- Watching a friend from your party in a free-for-all, their marker no longer fills your view.
+- In third person and while you watch someone, the marker over that fighter's head no longer stands in the middle of your view. Everyone else still sees it.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
 - Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
 - A gun new in your hands no longer holds up the picture as its paint comes in.
