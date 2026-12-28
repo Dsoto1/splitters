@@ -304,12 +304,11 @@ export function stoneWallMesh(seed, size, g, look, level) {
   // How high the wall stands at u: whole, or falling away towards +u when broken.
   const heightAt = (u) => (broken > 0 ? h * (1 - broken * clamp01((u + L * 0.12) / (L * 0.5))) : h);
   if (broken > 0) {
-    // Collision: the wall as it stands, in four steps down to its low end.
+    // Collision: the wall as it stands, in six steps down to its low end, each as high as its stones reach (one may lie half its length past the slope).
     m.boxes = f.solids;
-    for (let i = 0; i < 4; i++) {
-      const u0 = -L / 2 + (L * i) / 4;
-      const u1 = u0 + L / 4;
-      f.solid(u0, 0, -T / 2, u1, Math.max((h - g.cap) / g.courses, Math.round(heightAt((u0 + u1) / 2) * 100) / 100), T / 2);
+    for (let i = 0; i < 6; i++) {
+      const u0 = -L / 2 + (L * i) / 6;
+      f.solid(u0, 0, -T / 2, u0 + L / 6, Math.max((h - g.cap) / g.courses, Math.round(heightAt(u0 - g.stone[0] / 2) * 100) / 100), T / 2);
     }
   }
   if (level >= 2) {
