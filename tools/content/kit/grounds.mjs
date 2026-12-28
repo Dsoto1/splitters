@@ -12,7 +12,6 @@
 // part only). Nothing glows or blinks: the globe and the lantern are paint (a light entity beside them lights them).
 
 import { rng } from '../env/rng.mjs';
-import { behind } from './boxes.mjs';
 import { Mesh, bar, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -620,7 +619,7 @@ export function stoneBenchMesh(seed, size, g, look, level) {
  * width and length, the wall's height). Settings `g`: `kerb` ([width, height]), `wall` ([width, height]: the wall's
  * height is the size's), `clumps` (how many flower clumps), `clear` (the radius left bare round the middle for the
  * cairn's plinth). `look`: `kerb`, `stones`, `mortar`, `mulch`, `flowers` (hex list), `leaf`, `jitter`. Collides as
- * the oval, the wall's height (boxes.mjs).
+ * three boxes stepped round the oval, the wall's height.
  */
 export function islandBedMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -631,13 +630,7 @@ export function islandBedMesh(seed, size, g, look, level) {
   const seg = level === 0 ? 40 : level === 1 ? 20 : 12;
   const [kw, kh] = g.kerb;
   const [ww, wh] = g.wall;
-  if (level === 0) {
-    // The middle in three boxes, and one behind each side of the kerb's outline (every other of its corners, so a finger's breadth out of the wider sides).
-    const sides = seg / 2;
-    const out = 1 / Math.cos(Math.PI / sides);
-    const rim = Array.from({ length: sides }, (_, k) => ((k + 0.5) * 2 * Math.PI) / sides).map((a) => [Math.cos(a) * rx * out, Math.sin(a) * rz * out]);
-    m.boxes = [...[[0.9, 0.4], [0.7, 0.7], [0.4, 0.9]].map(([kx, kz]) => [-rx * kx, 0, -rz * kz, rx * kx, wh, rz * kz]), ...behind(rim, 0, wh, 0.6)];
-  }
+  if (level === 0) m.boxes = [[0.92, 0.42], [0.72, 0.72], [0.42, 0.92]].map(([kx, kz]) => [-rx * kx, 0, -rz * kz, rx * kx, wh, rz * kz]);
   const kerbC = hex(look.kerb ?? '#a7a49c');
   // The kerb: its outer face, its top, and its inner face down to the wall's foot.
   ovalShell(m, [[1, 0], [1, kh]], seg, kerbC, { rx, rz });

@@ -13,24 +13,6 @@ export function around(r, y0, y1, sides, { phase = 0, cx = 0, cz = 0 } = {}) {
 }
 
 /**
- * The outline `points` ([x, z] in order round a convex body) from `y0` to `y1`: a box behind each of its sides, `deep` thick, turned with it. The middle stays
- * open: give it a box of its own.
- */
-export function behind(points, y0, y1, deep) {
-  const [mx, mz] = [0, 1].map((i) => points.reduce((s, p) => s + p[i], 0) / points.length);
-  return points.map((a, k) => {
-    const b = points[(k + 1) % points.length];
-    const [ux, uz] = [b[0] - a[0], b[1] - a[1]];
-    const long = Math.hypot(ux, uz);
-    let [nx, nz] = [-uz / long, ux / long];
-    const [sx, sz] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if ((mx - sx) * nx + (mz - sz) * nz < 0) [nx, nz] = [-nx, -nz];
-    const [cx, cz] = [sx + (nx * deep) / 2, sz + (nz * deep) / 2];
-    return [cx - long / 2, y0, cz - deep / 2, cx + long / 2, y1, cz + deep / 2, -Math.atan2(uz, ux)];
-  });
-}
-
-/**
  * Boxes that hold a solid, roughly round piece as it is drawn on the mesh `m`: in every band of height between two of `ys`, the many-sided body (`sides` flats,
  * the first facing `phase`) that just takes in all that is drawn there. `from`: only what `m` got from that vertex on.
  */

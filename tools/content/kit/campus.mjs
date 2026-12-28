@@ -117,8 +117,7 @@ export function pewMesh(seed, size, g, look, level) {
     // (The kneeler reaches 0.28 m behind the last pew: the size's depth allows for it.)
     const zf = zc + pd / 2;
     const zb = zc - pd / 2;
-    // (The back leans a finger's breadth past the pew's depth. The last row's kneeler stays drawn only: one steps over it.)
-    boxes.push([-X, 0, zb - 0.012, X, h, zf]);
+    boxes.push([-X, 0, zb, X, h, zf]);
     const tone = woodTone(wood, r, look, seed + i);
     if (level >= 2) {
       box(m, [-X, 0, zb], [X, h, zb + 0.12], tone, ['ny']);
@@ -3095,8 +3094,7 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     const hairs = look.hairs ?? ['#3a2a1e', '#6b5a44', '#b9b2a4'];
     ROW.forEach(([cx, w, h], i) => {
       const [x0, x1] = [cx - w / 2, cx + w / 2];
-      // (As deep as the paint stands on it: a shot counts only on what is drawn inside a box.)
-      solids.push([x0, 0, z0, x1, h, z0 + 0.07]);
+      solids.push([x0, 0, z0, x1, h, z0 + 0.05]);
       box(m, [x0, 0, z0], [x1, h, z0 + 0.05], hex('#cbbf9f'), ['nz', 'pz']);
       if (level < 2) for (const [p, q] of [[[x0, 0], [x1, 0.012]], [[x0, h - 0.012], [x1, h]], [[x0, 0.012], [x0 + 0.012, h - 0.012]], [[x1 - 0.012, 0.012], [x1, h - 0.012]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.068], gilt, ['nz']);
       // The canvas is painted at the single portrait's size and brought to this one's.

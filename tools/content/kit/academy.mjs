@@ -125,11 +125,11 @@ function rightHandDoorMesh(seed, size, g, look, level) {
     const xs = pts.map((p) => p[0]);
     const zs = pts.map((p) => p[2]);
     const leaf = [Math.min(...xs), 0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs)];
-    // The ledges stand 3 cm off its far side. And the frame, so that a shot at it strikes it: its head, over everybody's own, and the post
-    // the leaf hangs on, behind the leaf as one walks in. The other post stays drawn only: its 7 cm would come off the doorway's width.
-    // (The same for every look of an oak door: a family has one collision. The painted doors have no ledges.)
-    if ((g.handle ?? 'ring') === 'ring') leaf[3] += 0.028;
-    m.boxes = [leaf, [-X, h - FRAME, -FRAME_Z - back, X, h, FRAME_Z - back], [X - FRAME, 0, -FRAME_Z - back, X, h - FRAME, FRAME_Z - back]];
+    // Its ledges stand 3 cm off its far side. And the frame, so that a shot at it strikes it: its head, over everybody's own, and the post the leaf
+    // hangs on, behind the leaf as one walks in. The other post stays drawn only, and a double door's whole frame: they would take from the doorway.
+    leaf[3] += 0.028;
+    m.boxes = [leaf];
+    if (!g.pair) m.boxes.push([-X, h - FRAME, -FRAME_Z - back, X, h, FRAME_Z - back], [X - FRAME, 0, -FRAME_Z - back, X, h - FRAME, FRAME_Z - back]);
   }
   const iron = (p, n) => scale3(ironC, n[1] > 0.5 ? 1.5 : 1);
   if (level >= 2) {

@@ -62,8 +62,7 @@ function ridgeBoxes(X, Z, kx, ky, yTop, s0, oh) {
   const boxes = [];
   // (The eave's overhang, outside the walls, is drawn only: the steps stop at the walls' outer face.)
   X = X - oh - 0.01;
-  // (Out to the gable's face, or a shot at it would strike nothing. A millimetre inside: a set piece's quarter turn is rounded, and what collides stays in its footprint.)
-  Z = Z - 0.001;
+  Z = Z - 0.01;
   const slope = (a) => ky + (yTop - ky) * (1 - a / kx);
   for (const [ai, ao, y0, y1] of slopeSteps(kx, slope)) for (const sg of [-1, 1]) boxes.push(sg > 0 ? [ai, y0, -Z, ao, y1, Z] : [-ao, y0, -Z, -ai, y1, Z]);
   for (const sg of [-1, 1]) boxes.push(sg > 0 ? [kx, Math.max(0, s0 - 0.1), -Z, X, ky, Z] : [-X, Math.max(0, s0 - 0.1), -Z, -kx, ky, Z]);
