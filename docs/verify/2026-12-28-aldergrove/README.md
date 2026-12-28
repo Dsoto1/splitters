@@ -47,7 +47,8 @@ All pictures are at noon. The picture studio draws working doors shut; the two o
   | High | 357 | 362 | 662 | 635 |
   | Low | 183 | 181 | 340 | 330 |
 
-  The largest rise is at the lawn start 26 m from the bay window, looking past the hall: 251 before, 312 now.
+  The largest rise on High is at the lawn start 26 m from the bay window: 23 to 61 more in all eight directions (most: 251 before, 312 now), also with the back to the hall, so the shadows' passes are the likely reason; not taken apart.
+  On Low the same start has up to 24 fewer.
 
 ## Good to know
 
