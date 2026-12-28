@@ -18566,7 +18566,7 @@ async function weaponsetsFlow(browser) {
   const lives = [await myKit(page2)];
   for (let i = 0; i < 5; i++) lives.push(await respawn(page2));
   const mains = await sim(page2, (m, _me, _a, mod) => mod.setMainGuns(m.weaponSet).map((w) => w.id));
-  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster', 'inverter'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)), `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (every kind in four lives: the Gravity Inverters joined Chaos, 2026-12-18) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
+  check(lives[0].set === 'chaos' && lives.every((l) => l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' && l.weapons.length === 3 && mains.includes(l.held) && l.held === l.rolled && ['sheep', 'holy', 'cluster', 'inverter'].includes(l.grenade)) && ['sheep', 'holy', 'cluster'].every((k) => lives.slice(0, 4).some((l) => l.grenade === k)) && lives.filter((l) => l.grenade === 'inverter').length <= 1, `a Chaos match spawns you with a knife, a pistol and the life's oddball, and the life's grenade (a sheep, a holy bomb and a cluster within four lives, the Gravity Inverter once in eight: owner, 2026-12-27) (${lives.map((l) => `life ${l.life}: ${l.held}${mains.includes(l.held) ? '' : ' (not a main gun)'}${l.held === l.rolled ? '' : ` (rolled ${l.rolled})`}${l.weapons.length === 3 && l.weapons[0] === 'core.knife' && l.weapons[1] === 'core.pistol' ? '' : ` [${l.weapons.join(' ')}]`}; ${l.grenade}`).join(', ')}${lives[0].set === 'chaos' ? '' : `; set ${lives[0].set}`})`);
   check(new Set(lives.map((l) => l.held)).size >= 3, `the spawn gun changes from life to life (${lives.map((l) => l.held?.replace('core.', '')).join(', ')})`);
   if (shots) {
     // Your own oddball in the picture, with the pause menu (headless pages open it) out of the way: the page draws the
@@ -19427,11 +19427,11 @@ async function arsenalFlow(browser) {
     });
   }
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
-  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model with its ring.
-  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 2 }));
+  // A Gravity Inverter thrown (throwable 14): it flies, lands and is drawn as its own model, its clods over it once armed.
+  await sim(page, (m, me) => (me.throwable = { kind: 'inverter', count: 1 }));
   await page.evaluate(() => ((window.__cs.input.pitch = -0.4), (window.__autoInput = { buttons: 0, once: 64 })));
-  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_ring$/.test(m.name)), null, { timeout: T(8000) }).then(() => true, () => false);
-  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, with its ring');
+  const inverter = await page.waitForFunction(() => window.__cs.view.scene.meshes.some((m) => /^inverter_\d+_chunks$/.test(m.name) && m.isEnabled()), null, { timeout: T(8000) }).then(() => true, () => false);
+  check(inverter, 'a Gravity Inverter thrown is drawn where it lands, its clods up once armed');
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
   // Broken as a round breaks it (popMine): left armed until its time ran out, it lifted the bot the pistol check below
   // stands 4 m out, right on it, on a slow page (the shot went over its head: "health lost 0", 2026-12-17).
@@ -19479,19 +19479,38 @@ async function arsenalFlow(browser) {
   });
   // (In hand on the page too before the trigger: pressed sooner, the gun before it fires there, and nothing charges.)
   await page.waitForFunction(() => window.__cs.local.weapon?.id === 'core.emp', null, { timeout: T(12000) }).catch(() => {});
+  // (From where you stand, else from the start farthest from anybody you can hurt that has it: some of the canyon's own have
+  // rock over them all round, and who came up there never saw the orb: 2 of 3 runs, 2026-12-28.)
   const sky = await sim(page, (m, me) => {
-    for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
-      const yaw = me.yaw + (i * Math.PI) / 8;
-      const flat = Math.cos(pitch);
-      if (!m.physics.raycastHit(m.eyeOf(me), { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+    const at = me.move.pos;
+    const eye = m.eyeOf(me);
+    const open = (p) => {
+      const from = { x: p.x + eye.x - at.x, y: p.y + eye.y - at.y, z: p.z + eye.z - at.z };
+      for (const pitch of [1.3, 1.1, 0.9, 0.7, 0.5]) for (let i = 0; i < 16; i++) {
+        const yaw = me.yaw + (i * Math.PI) / 8;
+        const flat = Math.cos(pitch);
+        if (!m.physics.raycastHit(from, { x: Math.sin(yaw) * flat, y: Math.sin(pitch), z: Math.cos(yaw) * flat }, 76)) return { yaw, pitch };
+      }
+      return null;
+    };
+    const here = open(at);
+    if (here) return here;
+    const foes = m.combatants().filter((c) => c.alive && m.canHurt(me, c)).map((c) => c.move.pos);
+    const alone = (p) => Math.min(Infinity, ...foes.map((f) => Math.hypot(f.x - p.x, f.z - p.z)));
+    for (const s of [...m.spawnPoints].sort((a, b) => alone(b.pos) - alone(a.pos))) {
+      const look = open(s.pos);
+      if (!look) continue;
+      me.move = { ...me.move, pos: { ...s.pos }, vx: 0, vz: 0, velY: 0, grounded: true };
+      return { ...look, moved: true };
     }
     return null;
   });
+  check(sky, 'the EMP: somewhere on the map with open sky to fire into, where you stand or at one of its starts');
   const emp0 = await page.evaluate((sky) => {
-    Object.assign(window.__cs.input, sky);
+    Object.assign(window.__cs.input, { yaw: sky.yaw, pitch: sky.pitch });
     window.__autoInput = { buttons: 2 };
     return window.__cs.view.empFx.counts.bursts;
-  }, sky ?? {});
+  }, sky ?? { yaw: 0, pitch: 1 });
   const empFull = await page.waitForFunction(() => (window.__cs.local.windNow ?? 0) >= 1, null, { timeout: T(12000) }).then(() => true, () => false);
   const empRoom = await simWait(page, (m, me) => !m.combatants().some((c) => c.alive && m.canHurt(me, c) && Math.hypot(c.move.pos.x - me.move.pos.x, c.move.pos.z - me.move.pos.z) < 4), null, T(20000));
   await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
@@ -22007,10 +22026,11 @@ async function environmentFlow(browser) {
     const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(180000) }).then(() => true, () => false);
     const drawn = playing
       ? await page.waitForFunction((env) => {
-          const v = window.__cs.view;
-          const s = v.environment?.stats();
-          const nodes = v.scene.transformNodes.filter((n) => /^prop_/.test(n.name)).length;
-          return env ? (s && s.copies > 2000 && s.drawnBatches > 0 ? { copies: s.copies, batches: s.drawnBatches, nodes } : null) : !v.environment && nodes > 2000 ? { nodes } : null;
+          // The map's own species: the forest round it is in the same renderer, with ?env=0 too (one wood: docs/perf/2026-12-28-stj-frames).
+          const s = window.__cs.view.environment?.stats('map') ?? { copies: 0, drawnBatches: 0 };
+          const nodes = window.__cs.view.scene.transformNodes.filter((n) => /^prop_/.test(n.name)).length;
+          const drawn = { copies: s.copies, batches: s.drawnBatches, nodes };
+          return (env ? s.copies > 2000 && s.drawnBatches > 0 && nodes === 0 : s.copies === 0 && nodes > 2000) ? drawn : null;
         }, env, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null)
       : null;
     check(!!drawn, `the showcase map plays ${env ? 'with the environment renderer (by default)' : 'with its species as props (?env=0)'} (${JSON.stringify(drawn)})`);
@@ -24042,10 +24062,11 @@ const FLASHING_DAY = {
       },
       {
         // The Gravity Inverter (new kinds, group 1, 2026-12-15: docs/weapons/2026-12-14-group1-plan.md, section 4): a
-        // bot 3 m ahead standing on one as it arms, by day: its amber ring easing in, then the lift (a soft ring over
-        // the ground, a faint amber column round the bot floating up 4 m and down). Steady and dim: nothing flashes.
+        // bot 3 m ahead standing on one as it arms, by day: its burst (a soft amber ring over the ground to 4 m, you inside
+        // it, small stones up and down) and the lift (a faint amber column round the bot rolling up 4 m and down). Steady
+        // and dim: nothing flashes.
         name: 'inverter',
-        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its ring easing in, the lift: a soft ring, a faint amber column round the bot floating up and down)',
+        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its burst: a soft square out to 8 x 8 m and small stones; the lift: a faint amber column round the bot floating up and down)',
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: 0.15 },
@@ -24055,6 +24076,9 @@ const FLASHING_DAY = {
             page,
             (m, me, spec) => {
               const bot = m.combatants().find((c) => c.bot);
+              // (The recording before lifted it too: it may be lifted again at once.)
+              bot.lifted = bot.liftFrom = undefined;
+              bot.shieldUntil = 0;
               // Planted under the bot, arming a quarter second in (Match.stepProjectiles lifts it then).
               m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: bot.move.pos.x, y: bot.move.pos.y + 0.06, z: bot.move.pos.z }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 15 });
             },

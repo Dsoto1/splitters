@@ -4,6 +4,7 @@ import type { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cas
 import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { perfOn } from './perfSwitches.ts';
 import { STILL_FRAMES, StillCasters, stillCopies, thinVersion, type CasterBall } from './stillCasters.ts';
 
 export { STILL_FRAMES };
@@ -355,13 +356,16 @@ export class ShadowCache {
   private readonly redraw: boolean[];
   /** Per layer: the static casters were drawn and copied this frame. */
   private readonly copied: boolean[];
+  /** Per layer: things came to rest there and nothing else changed: this frame its kept depth takes them in, them alone (`shadowadd`). */
+  private readonly adds: boolean[];
+  private readonly adding = perfOn('shadowadd');
   private readonly states: (CascadeState | null)[];
   private frame = 0;
   private dirtyAll = true;
   /** No depth copy (this device can't, or it couldn't be made again after a lost context): every layer draws its static casters each frame. */
   private off = false;
-  /** Static draws this run (the perf probe): how many layer redraws, of how many layer renders; of them only because the light turned, or because a caster came to rest or left it. */
-  readonly stats = { redraws: 0, renders: 0, turns: 0, movers: 0, missed: 0 };
+  /** Static draws this run (the perf probe): how many layer redraws, of how many layer renders; of them only because the light turned, or because a caster came to rest or left it. `adds`: times a kept depth took in what came to rest without a redraw. */
+  readonly stats = { redraws: 0, renders: 0, turns: 0, movers: 0, missed: 0, adds: 0 };
   /** A static caster wasn't ready while the static casters were drawn this layer (they are drawn again next frame). */
   private staticMissed = false;
   private readonly lists = { s: [emptyList(), emptyList(), emptyList(), emptyList()], d: [emptyList(), emptyList(), emptyList(), emptyList()] };
@@ -381,6 +385,7 @@ export class ShadowCache {
   ) {
     this.redraw = new Array<boolean>(layers).fill(true);
     this.copied = new Array<boolean>(layers).fill(false);
+    this.adds = new Array<boolean>(layers).fill(false);
     this.states = new Array<CascadeState | null>(layers).fill(null);
     this.still = new StillCasters(layers, (layer, ball) => this.reaches(layer, ball), neverStill);
     this.install();
@@ -433,6 +438,16 @@ export class ShadowCache {
     return false;
   }
 
+  /**
+   * Does layer `layer`'s kept depth take `m` in this frame, drawn on top of what it has? It stays there while the view
+   * turns, so it is drawn whether or not this picture sees its shadow (atmosphere.ts `castsIn`).
+   */
+  takesIn(m: AbstractMesh, layer: number): boolean {
+    if (!this.adds[layer]) return false;
+    const src = m.isAnInstance ? (m as AbstractMesh & { sourceMesh?: AbstractMesh }).sourceMesh : m;
+    return !!src && this.still.comes(src, layer);
+  }
+
   /** Whether layer `layer` draws its static casters this frame (else they come from the cache). */
   drawsStatic(layer: number): boolean {
     return this.redraw[layer] ?? true;
@@ -470,6 +485,13 @@ export class ShadowCache {
     this.copied[layer] = true;
   }
 
+  /** What came to rest in the layer's square is drawn on top of its kept depth: the whole of it into the cache. */
+  private took(layer: number): void {
+    this.keep(layer);
+    this.still.taken(layer);
+    this.stats.adds++;
+  }
+
   private install(): void {
     const gen = this.gen as unknown as GeneratorInternals;
     const map = this.gen.getShadowMap()!;
@@ -499,9 +521,9 @@ export class ShadowCache {
     const render = gen._renderForShadowMap.bind(gen);
     gen._renderForShadowMap = (opaque, alphaTest, transparent, depthOnly) => {
       const L = this.layer;
-      if (!this.redraw[L] || this.copied[L]) return render(opaque, alphaTest, transparent, depthOnly);
+      if (!(this.redraw[L] || this.adds[L]) || this.copied[L]) return render(opaque, alphaTest, transparent, depthOnly);
       const { s, d } = this.lists;
-      const isStatic = (m: AbstractMesh) => this.isStatic(m, L);
+      const isStatic = this.redraw[L] ? (m: AbstractMesh) => this.isStatic(m, L) : (m: AbstractMesh) => this.takesIn(m, L);
       split(opaque, s[0]!, d[0]!, isStatic);
       split(alphaTest, s[1]!, d[1]!, isStatic);
       split(transparent, s[2]!, d[2]!, isStatic);
@@ -512,12 +534,14 @@ export class ShadowCache {
       } finally {
         drawingStatic = false;
       }
-      if (this.staticMissed) {
-        this.staticMissed = false;
-        this.dirtyAll = true;
-        this.stats.missed++;
-      }
-      this.keep(L);
+      const missed = this.staticMissed;
+      this.staticMissed = false;
+      if (missed) this.stats.missed++;
+      if (this.redraw[L]) {
+        this.dirtyAll ||= missed;
+        this.keep(L);
+      } else if (missed) this.copied[L] = true; // (Not kept: they come again next frame.)
+      else this.took(L);
       render(d[0]!, d[1]!, d[2]!, d[3]!);
       for (const l of [...s, ...d]) {
         l.data.length = 0;
@@ -527,7 +551,9 @@ export class ShadowCache {
     // A redrawn layer that had nothing to draw at all: its (empty) depth is still the cache's.
     const after = map.onAfterRenderObservable.add(() => {
       const L = this.layer;
-      if (this.redraw[L] && !this.copied[L]) this.keep(L);
+      if (this.copied[L]) return;
+      if (this.redraw[L]) this.keep(L);
+      else if (this.adds[L]) this.still.taken(L); // (Too small for a texel there, or out of the lights' reach: nothing to keep.)
     });
     this.disposers.push(() => {
       map.onBeforeBindObservable.remove(bind);
@@ -573,8 +599,9 @@ export class ShadowCache {
     this.still.watch();
     const st = this.states[0];
     const must = this.off || this.dirtyAll || !st || refreshDue(this.frame, 0, st.drawn);
-    const due = must || this.still.leaving[0]! > 0 || this.still.coming[0]!;
+    const due = must || this.still.leaving[0]! > 0 || (!this.adding && this.still.coming[0]!);
     this.redraw[0] = due;
+    this.adds[0] = !due && this.still.coming[0]!;
     if (due) {
       if (!must) this.stats.movers++;
       this.dirtyAll = false;
@@ -607,10 +634,11 @@ export class ShadowCache {
       // The light turned (the day cycle's shadow step): spread over frames (spreadRedraws).
       turned[i] = st && Vector3.DistanceSquared(st.light, csm._lightDirection) >= 1e-10 ? turnDegrees(st.light, csm._lightDirection) : 0;
     }
-    const redraw = spreadRedraws(need, turned, this.still.leaving, this.still.coming);
+    const redraw = spreadRedraws(need, turned, this.still.leaving, this.adding ? [] : this.still.coming);
     for (let i = 0; i < this.layers; i++) {
       const st = this.states[i];
       this.redraw[i] = redraw[i]!;
+      this.adds[i] = !redraw[i] && !!st && !this.still.leaving[i] && this.still.coming[i]!;
       if (redraw[i] && !need[i]) this.stats[turned[i]! > 1e-6 ? 'turns' : 'movers']++;
       if (!redraw[i] && st) this.restore(i, st);
       else {

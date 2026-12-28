@@ -14,6 +14,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/instancedMesh';
+import { selectLiveCandidates } from '../src/game/meshSelection.ts';
 import { PickupBatch } from '../src/game/pickupBatch.ts';
 import { setPropLodReach, setPropLodZoom } from '../src/game/propLod.ts';
 import { copiesOf } from '../src/game/sideCopies.ts';
@@ -72,7 +73,7 @@ function setup() {
   const meshes = () => (scene.meshes as Mesh[]).filter((m) => m.name.startsWith('pickupBatch_') && !m.name.endsWith('_shadow'));
   const places = (m: Mesh) => {
     const d = (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData;
-    return m.isEnabled() ? Array.from({ length: m.thinInstanceCount }, (_, i) => [Math.round(d[i * 16 + 12]!), Math.round(d[i * 16 + 14]!)]) : [];
+    return m.isEnabled() && m.isVisible ? Array.from({ length: m.thinInstanceCount }, (_, i) => [Math.round(d[i * 16 + 12]!), Math.round(d[i * 16 + 14]!)]) : [];
   };
   /** [the full model's copies, the lighter one's], as [x, z]. */
   const drawn = () => {
@@ -211,6 +212,32 @@ describe('the pickups a view draws', () => {
     batch.update([camera.globalPosition, other.globalPosition], 1);
     scene.render();
     expect(seen).toEqual([[[[0, 5]], []], [[], [[0, -30]]]]);
+  });
+
+  it('each camera its own in a match too, where the live meshes are looked up once a picture (meshSelection.ts)', async () => {
+    const { scene, camera, pickup, settle, frame } = setup();
+    const other = new FreeCamera('second', new Vector3(0, 1, 0), scene);
+    other.fov = 1.35;
+    pickup('ahead', 0, 5);
+    pickup('behind', 0, -5);
+    pickup('far ahead', 0, 40);
+    pickup('far behind', 0, -40);
+    const drop = selectLiveCandidates(scene, true);
+    const seen: Record<string, string[]> = {};
+    scene.onAfterActiveMeshesEvaluationObservable.add(() => {
+      const list = scene.getActiveMeshes();
+      seen[scene.activeCamera!.name] = list.data.slice(0, list.length).map((m) => (m.name.includes('_lod') ? 'light' : 'full')).sort();
+    });
+    scene.activeCameras = [camera, other];
+    await settle();
+    // One looks at a near one alone, the other at a near and a far one; then the other way about.
+    for (const [first, second] of [[2, -10], [-10, 2]] as const) {
+      camera.setTarget(new Vector3(0, first === 2 ? -9 : 1, 10));
+      other.setTarget(new Vector3(0, second === 2 ? -9 : 1, -10));
+      frame();
+      expect(seen).toEqual({ eye: first === 2 ? ['full'] : ['full', 'light'], second: second === 2 ? ['full'] : ['full', 'light'] });
+    }
+    drop();
   });
 
   it('whole until its shader is in, whichever way one looks: the match warms it before the start', () => {

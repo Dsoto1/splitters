@@ -484,6 +484,10 @@ export interface Combatant {
   /** Highest point of the current fall, and whether a jump pad threw you (fall damage). */
   fallPeak?: number;
   padFlight?: boolean;
+  /** Lifted by a Gravity Inverter and not down yet: whose it was, their side then (Match.trackFall: the landing), and until which tick it counts. */
+  lifted?: { by: Combatant; side: string | null; until: number };
+  /** No Gravity Inverter lifts them before this tick (LIFT_REST after they landed from one). */
+  liftFrom?: number;
   /** Tick it last took damage (squad spawns avoid teammates in a fight). */
   hurtAt?: number;
   /** Tick an enemy last hit it this life (the respawn key waits: respawnKeyIn). */
@@ -958,14 +962,27 @@ const chest = (p: Vec3): Vec3 => ({ x: p.x, y: p.y + CHEST, z: p.z });
 /** A planted shootable mine's hit sphere (Match.shootMines): its radius, and its middle above where it sits. */
 const MINE_HIT_RADIUS = 0.25;
 const MINE_HIT_LIFT = 0.1;
-/** Feet `feet` on a floor mine at `at` (a Gravity Inverter): within `r` across, its top a little under them to their knees. */
+/** Feet `feet` on a floor mine at `at` (a Gravity Inverter, a Rewind Mine): within `r` across, its top a little under them to their knees. */
 const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
-/** Mines that go off for anyone who steps on them, whoever laid them: the Gravity Inverter and the Rewind Mine. */
-const forAnyone = (spec: Projectile['spec']): boolean => !!(spec.float || spec.rewind);
+/** Mines that hurt nobody and go off under a foot: the Gravity Inverter (an enemy's) and the Rewind Mine (anyone's). */
+const underfoot = (spec: Projectile['spec']): boolean => !!(spec.float || spec.rewind);
+/**
+ * A Gravity Inverter's levels: whom it lifts has their feet less than this above or below it (m), one and a half of
+ * MapMaker's 4 m storeys: its own level, the one above and the one below (docs/GUNPLAY_SPEC.md: how far apart our maps' floors are).
+ */
+const LIFT_LEVELS = 6;
+/**
+ * A landing from one (Match.trackFall): nothing up to `safe` m, all of `most` health from `full` m, in between by the drop
+ * (a lift in the open drops you about 3.6 m, under a ceiling less).
+ */
+const LIFT_LANDING = { most: 5, safe: 1, full: 3.5 } as const;
+/** Down again, nobody lifts them for this long (ticks); and a lift whose landing never came is forgotten this long after it. */
+const LIFT_REST = Math.round(1.5 * TICK_RATE);
+const LIFT_LOST = 5 * TICK_RATE;
 /** Whether someone with their feet at `feet` is within a lying mine's trigger: a Gravity Inverter's or a Rewind Mine's to step on, a Proximity Mine's round the chest. */
 const standsOn = (p: Pick<Projectile, 'pos' | 'spec'>, feet: Vec3): boolean => {
   const r = p.spec.mine?.triggerRadius ?? 0;
-  return forAnyone(p.spec) ? onMine(feet, p.pos, r) : distance(chest(feet), p.pos) <= r;
+  return underfoot(p.spec) ? onMine(feet, p.pos, r) : distance(chest(feet), p.pos) <= r;
 };
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
@@ -1739,7 +1756,7 @@ export class Match {
               w.reserve = Math.max(w.reserve, w.def.reserveMax);
             }
             const kind = c.throwable?.kind ?? 'frag';
-            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, this.rules.startingGrenades) };
+            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, Math.min(this.rules.startingGrenades, THROWABLE_DEFS[kind].max)) };
           }
           this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
         },
@@ -2046,6 +2063,8 @@ export class Match {
       glider: undefined,
       fallPeak: undefined,
       padFlight: undefined,
+      lifted: undefined,
+      liftFrom: undefined,
       spawns: undefined,
       discPower: undefined,
       knockedBy: undefined,
@@ -3539,9 +3558,10 @@ export class Match {
         smoke: this.smokeClouds().length ? this.smokeClouds() : undefined,
         nav: this.nav,
         spawnPoints: orderGoal === undefined ? spawnPoints : npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints,
-        pickups: npc ? npcPickups : this.withSupplyStops(pickups, c),
+        pickups: npc ? npcPickups : this.withSupplyStops(this.withoutFull(pickups, c), c),
         inventory: this.inventoryOf(c),
-        throwables: c.throwable?.count ?? 0,
+        // (An Inverter it couldn't set now is nothing to throw: setLimit.)
+        throwables: c.throwable && !this.setLimit(c, THROWABLE_DEFS[c.throwable.kind].projectile) ? c.throwable.count : 0,
         throwable: c.throwable?.kind ?? null,
         struck: c.throwable?.kind === 'rewind' ? (slot: number) => this.assistHits.last(c.slot, slot) : undefined,
         held: c.current,
@@ -4918,9 +4938,15 @@ export class Match {
       } else if (input.buttons & BUTTON_THROW && c.throwCooldown === 0 && c.throwable && c.throwable.count > 0 && !frozen && !unarmed && !gun) {
         const def = THROWABLE_DEFS[c.throwable.kind];
         c.throwCooldown = def.throwIntervalTicks;
-        if (--c.throwable.count === 0) c.throwable = null;
-        this.toss(c, def.projectile, throwableWeaponId(def.kind));
-        this.pendingEvents.push({ e: 'throw', s: c.slot });
+        const full = this.setLimit(c, def.projectile);
+        if (full) {
+          // No room for one more: it stays in the hand, and they're told why.
+          if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: full, secs: 3, s: c.slot });
+        } else {
+          if (--c.throwable.count === 0) c.throwable = null;
+          this.toss(c, def.projectile, throwableWeaponId(def.kind));
+          this.pendingEvents.push({ e: 'throw', s: c.slot });
+        }
       }
 
       if (c.mount) {
@@ -5121,6 +5147,27 @@ export class Match {
       ...(shooter.mount ? { fromMount: shooter.mount.index } : {}),
       ...(o.muzzle && this.gunSeatOf(shooter) === null ? { muzzle: true } : {}),
     });
+  }
+
+  /**
+   * Why `c` can't set one more Gravity Inverter now (ProjectileSpec `float`: `each`, `side`, `match`), in the words they
+   * read; null when they can, and for anything else. Those still in the air count, and a side's stay its own when who
+   * laid them goes over or leaves.
+   */
+  private setLimit(c: Combatant, spec: ProjectileSpec): string | null {
+    const f = spec.float;
+    if (!f) return null;
+    let [own, side, all] = [0, 0, 0];
+    for (const p of this.projectiles) {
+      if (!p.spec.float || p.popped) continue;
+      all++;
+      if (p.owner === c.slot && this.shooterHere(p)) own++;
+      if (this.teams && c.faction !== null && p.side === c.faction) side++;
+    }
+    if (own >= f.each) return 'Your Gravity Inverter is still set: one at a time (shoot it to set another)';
+    if (side >= f.side) return `Your team has ${side} Gravity Inverters set: no more until one goes`;
+    if (all >= f.match) return `${all} Gravity Inverters are set in this match: no more until one goes`;
+    return null;
   }
 
   /** Throw what is held in the off hand, from the eye along the view, lifted a little so it arcs. */
@@ -5947,7 +5994,7 @@ export class Match {
       c.moveOwed = false;
       c.fallPeak = undefined;
       c.padFlight = false;
-      c.float = undefined;
+      c.float = c.lifted = c.liftFrom = undefined;
       c.outsideTicks = 0;
       if (c.reel) {
         this.pendingEvents.push({ e: 'reel', s: c.reel.by, t: c.slot, on: 0, x: 1 });
@@ -6085,10 +6132,9 @@ export class Match {
         // An armed mine waits for an enemy (or its fuse).
         const armed = this.tick >= (p.armAt ?? 0);
         if (spec.float) {
-          // A Gravity Inverter: anyone stepping on it once armed, the one who laid it too.
-          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && standsOn(p, c.move.pos)) : [];
-          if (on.length) {
-            this.lift(p, on);
+          // A Gravity Inverter: an enemy it can lift stepping on it once armed. (Its side walks over it.)
+          if (armed && this.actors().some((c) => standsOn(p, c.move.pos) && this.hostile(by, c) && this.liftable(c))) {
+            this.lift(p, by);
             continue;
           }
           if (--p.ticksLeft > 0) keep.push(p);
@@ -6680,14 +6726,31 @@ export class Match {
   }
 
   /**
-   * A Gravity Inverter goes off under `on` (stepProjectiles): each floats up for its `float.seconds` to about its
-   * `float.height` (MoveEnv `float`; jump and sprint masked in applyInputs), then drops; a float already running starts over.
+   * Whether a Gravity Inverter can lift `c`: on foot (no vehicle, ice or zipline), not under spawn protection, and not in
+   * the air from another or only just down from one.
    */
-  private lift(p: Projectile, on: readonly Combatant[]): void {
+  private liftable(c: Combatant): boolean {
+    return c.alive && !c.mount && c.ice === undefined && c.move.zip === undefined && this.tick >= (c.liftFrom ?? 0) && !this.shielded(c);
+  }
+
+  /**
+   * A Gravity Inverter of `by`'s goes off (stepProjectiles): everybody in the square of `float.across` m round it, square to
+   * the map, on its level, the one above and the one below (LIFT_LEVELS), whoever laid it and their side too; walls and
+   * floors don't shield them (owner, 2026-12-27). Each floats up for `float.seconds` to about `float.height`
+   * (MoveEnv `float`; jump and sprint masked in applyInputs), then drops.
+   */
+  private lift(p: Projectile, by: Combatant): void {
     const f = p.spec.float!;
     const total = Math.round(f.seconds * TICK_RATE);
+    const half = f.across / 2;
+    const on = this.actors().filter((c) => {
+      const at = c.move.pos;
+      return this.liftable(c) && Math.abs(at.x - p.pos.x) <= half && Math.abs(at.z - p.pos.z) <= half && Math.abs(at.y - p.pos.y) < LIFT_LEVELS;
+    });
     for (const c of on) {
       c.float = { t: 0, total, height: f.height };
+      c.lifted = { by, side: p.side, until: this.tick + total + LIFT_LOST };
+      c.liftFrom = c.lifted.until;
       // Off the ground now: no step-down snapping them back onto it.
       c.move = { ...c.move, grounded: false };
     }
@@ -6721,7 +6784,7 @@ export class Match {
     const out: ArmedMine[] = [];
     for (const p of this.projectiles) {
       const r = p.spec.mine?.triggerRadius;
-      if (!p.stuck || r === undefined || p.popped || forAnyone(p.spec) || this.tick < (p.armAt ?? 0)) continue;
+      if (!p.stuck || r === undefined || p.popped || underfoot(p.spec) || this.tick < (p.armAt ?? 0)) continue;
       out.push({ id: p.id, pos: p.pos, reach: r, blast: p.spec.splashRadius, by: this.firedBy(p), min: { x: p.pos.x - r, y: p.pos.y - 1, z: p.pos.z - r }, max: { x: p.pos.x + r, y: p.pos.y + 2, z: p.pos.z + r } });
     }
     return out;
@@ -6734,17 +6797,17 @@ export class Match {
 
   /**
    * Which places are on an armed mine for `c` (SpawnChoice.mined), by the rule that sets it off (stepProjectiles): a
-   * Gravity Inverter or a Rewind Mine for anyone, a Proximity Mine for whoever its side fights. Undefined with none about.
+   * Rewind Mine for anyone, a Gravity Inverter or a Proximity Mine for whoever its side fights. Undefined with none about.
    */
   private minedFor(c: Combatant): ((feet: Vec3) => boolean) | undefined {
-    const live = this.projectiles.filter((p) => p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && this.tick >= (p.armAt ?? 0) && (forAnyone(p.spec) || (this.firedBy(p) !== c && this.hostile(this.firedBy(p), c))));
+    const live = this.projectiles.filter((p) => p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && this.tick >= (p.armAt ?? 0) && (p.spec.rewind || (this.firedBy(p) !== c && this.hostile(this.firedBy(p), c))));
     return live.length ? (feet) => live.some((p) => standsOn(p, feet)) : undefined;
   }
 
   /** Gravity Inverters and Rewind Mines planted and not yet gone off or popped (armed or still arming), for the bots' views (minesFor). */
   private plantedMines(): Projectile[] {
     const out: Projectile[] = [];
-    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && forAnyone(p.spec)) out.push(p);
+    for (const p of this.projectiles) if (p.stuck && !p.popped && p.stuckTo === undefined && p.spec.mine && underfoot(p.spec)) out.push(p);
     return out;
   }
 
@@ -6757,12 +6820,14 @@ export class Match {
     return planted.map((p) => {
       // The side it was laid for, whoever has its layer's slot now (BT04-P).
       const by = this.firedBy(p);
+      const ours = by === c || !this.hostile(by, c);
       return {
         id: p.id,
         pos: p.pos,
-        reach: p.spec.mine!.triggerRadius,
+        // (Its own side's Inverter never goes off for it: no reach at all, not even its own body's width, so it walks over.)
+        reach: ours && p.spec.float ? -PLAYER.radius : p.spec.mine!.triggerRadius,
         armed: this.tick >= (p.armAt ?? 0),
-        ours: by === c || !this.hostile(by, c),
+        ours,
         shootable: !!p.spec.shootable,
         lifts: !!p.spec.float,
         ...(p.spec.rewind ? { rewinds: true, own: by === c } : {}),
@@ -7576,6 +7641,13 @@ export class Match {
   /** Standing boxes with stock, for the bots (and the tank refill): where, how many uses, and how hurt. */
   ammoBoxes(): { id: number; pos: Vec3; uses: number; health: number; placed: boolean }[] {
     return this.boxes.filter((b) => b.body && b.uses > 0).map((b) => ({ id: b.id, pos: b.pos, uses: b.uses, health: b.health / b.max, placed: b.kind === 'placed' }));
+  }
+
+  /** `pickups` without more of the one-at-a-time throwable `c` carries (the Gravity Inverter): the match gives them none (apply). */
+  private withoutFull(pickups: PickupView[], c: Combatant): PickupView[] {
+    const t = c.throwable;
+    if (!t || THROWABLE_DEFS[t.kind].max > 1 || !THROWABLE_DEFS[t.kind].projectile.float) return pickups;
+    return pickups.filter((p) => p.item.effect.kind !== 'throwable' || p.item.effect.throwable !== t.kind);
   }
 
   /**
@@ -8889,6 +8961,13 @@ export class Match {
    */
   private trackFall(c: Combatant, before: MoveState, padded: boolean): void {
     const m = c.move;
+    // Down from a Gravity Inverter's lift (its float over), or held by something softer than the ground: that landing counts once.
+    let lifted = c.lifted;
+    if (lifted && !c.float && (m.grounded || padded || m.climb || m.swim || m.zip !== undefined)) {
+      c.lifted = undefined;
+      c.liftFrom = this.tick + LIFT_REST;
+    }
+    if (lifted && this.tick >= lifted.until) lifted = undefined;
     if (m.chute) {
       // Under a canopy the fall starts over every tick: you land at its gentle sink rate.
       c.fallPeak = m.pos.y;
@@ -8909,10 +8988,19 @@ export class Match {
     c.fallPeak = undefined;
     c.padFlight = false;
     // Moon Boots: no fall damage.
-    if (!this.phys.fallDamage || peak === undefined || free || before.grounded || c.power.moon > 0) return;
+    if ((!this.phys.fallDamage && !lifted) || peak === undefined || free || before.grounded || c.power.moon > 0) return;
     // A landing in a low-gravity zone is as soft as the gravity there.
     const drop = (peak - m.pos.y) * this.phys.gravity * gravityAt(this.gravityZones, m.pos);
-    if (drop > 5) this.damage(c, (drop - 5) * 9, null, 'core.fall');
+    const fell = this.phys.fallDamage && drop > 5 ? (drop - 5) * 9 : 0;
+    // The Gravity Inverter's landing and the fall's never add up: the larger of the two.
+    const landed = lifted ? LIFT_LANDING.most * clamp((drop - LIFT_LANDING.safe) / (LIFT_LANDING.full - LIFT_LANDING.safe), 0, 1) : 0;
+    if (lifted && landed > fell) {
+      // (Whoever laid it gets the credit for an enemy; how hard they hit otherwise makes no landing harder. Their own side
+      // and they themselves land as hard, on nobody's account, as in any fall: friendly fire has no part in it.)
+      const by = this.firedBy(lifted);
+      const foe = this.hostile(by, c);
+      this.damage(c, foe ? landed / (by.stats.damage * (by.damageTicks > 0 ? DAMAGE_BOOST : 1)) : landed, foe ? by : null, throwableWeaponId('inverter'));
+    } else if (fell > 0) this.damage(c, fell, null, 'core.fall');
   }
 
   /** A weapon's body-zone multiple in this match: the head's under the headshot rule (sim/combatRules.ts). */
@@ -9371,9 +9459,10 @@ export class Match {
       p.item = rollPickup(this.seed, p.id, p.rolls++, pool, p.item);
       return;
     }
-    let item = dealPickup(this.seed, p.id, p.rolls++, pool);
+    const rare = this.weaponSet?.rare;
+    let item = dealPickup(this.seed, p.id, p.rolls++, pool, rare);
     // (A deck never deals the same twice running; only the first deal can meet what was placed there.)
-    if (item === p.item && pool.length > 1) item = dealPickup(this.seed, p.id, p.rolls++, pool);
+    if (item === p.item && pool.length > 1) item = dealPickup(this.seed, p.id, p.rolls++, pool, rare);
     p.item = item;
   }
 
@@ -9564,7 +9653,7 @@ export class Match {
     c.alive = true;
     c.burnTicks = c.poisonTicks = c.slowTicks = c.frozenTicks = 0;
     c.ice = undefined;
-    c.float = undefined;
+    c.float = c.lifted = c.liftFrom = undefined;
     c.past?.clear();
     c.emp = undefined;
     c.frost = c.reel = undefined;

@@ -221,17 +221,18 @@ describe('a hand-off', () => {
   });
 
   it('a painting too full of detail for its bytes the usual way is packed tightly, as well as fits; one that fits in neither gets a few bytes more, or is said', async () => {
-    const backdrop = async (maxBytes, atMost) => (await handOff(40, { backdrop: { width: 640, maxBytes, atMost }, tile })).files[2];
+    // (Small, packing tightly is slow: at 640 wide this took 11 s by itself, and ran past its 20 s beside others.)
+    const backdrop = async (maxBytes, atMost) => (await handOff(40, { backdrop: { width: 320, maxBytes, atMost }, tile })).files[2];
     const usual = await backdrop(1000000);
     expect(usual.quality).toBe(QUALITY.most);
-    const tight = await backdrop(88000);
-    expect(tight.bytes).toBeLessThanOrEqual(88000);
+    const tight = await backdrop(12500);
+    expect(tight.bytes).toBeLessThanOrEqual(12500);
     expect(tight.quality).toBeLessThan(QUALITY.least);
     expect(tight.quality).toBeGreaterThan(QUALITY.tight);
-    const over = await backdrop(5000, 88000);
+    const over = await backdrop(3000, 12500);
     expect(over.quality).toBe(QUALITY.tight);
-    expect(over.bytes).toBeGreaterThan(5000);
+    expect(over.bytes).toBeGreaterThan(3000);
     expect(over.bytes).toBeLessThan(tight.bytes);
-    await expect(backdrop(5000)).rejects.toThrow(/its backdrop doesn't fit 5000 bytes at quality 20/);
+    await expect(backdrop(3000)).rejects.toThrow(/its backdrop doesn't fit 3000 bytes at quality 20/);
   });
 });

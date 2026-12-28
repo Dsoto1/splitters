@@ -53,6 +53,39 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 
 const hex = (c: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255) as [number, number, number];
 
+/**
+ * The parts of the shared pictures that the shared first-person arms (ranger_arms_m/f) show, measured over the arms' own
+ * surface: the sleeves' and the gloves' middle lightness in ranger.jpg (the whole outfit's cloth is half as light again)
+ * and the hands' mean colour in skin_m/f.jpg (linear). tools/content/test/arm-pictures.test.mjs measures them again.
+ */
+export const ARM_PICTURES = {
+  cloth: 0.1,
+  trim: 0.28,
+  hands: { male: [0.388, 0.159, 0.076], female: [0.387, 0.163, 0.077] },
+} as const;
+
+/** The tint (linear, may pass 1) that brings the hands' picture, skin-coloured already, to `skin` on average. */
+export function handTint(skin: string, body: 'male' | 'female'): [number, number, number] {
+  return hex(skin).map((v, i) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) / ARM_PICTURES.hands[body][i]!) as [number, number, number];
+}
+
+/** A place of lightness `l` in the colour `dye` (0-255): the colour itself where `l` is the `mean`, else lighter or darker, never another hue. */
+export function shaded(dye: string, l: number, mean: number): [number, number, number] {
+  const c = hex(dye);
+  const k = Math.min((l / mean) ** 0.85, 1 / Math.max(...c, 1e-3));
+  return c.map((v) => v * k * 255) as [number, number, number];
+}
+
+type Dyes = { skin?: string | null; cloth?: string | null; trim?: string | null };
+/**
+ * A whole-body character's colours on the shared first-person arms: its manifest's own, else those read off its model
+ * (tools/content/arm-colours.mjs). The gloves take the hand's colour (the upper arm, off the screen, may be a red cuff).
+ */
+export function armDyes(own: Dyes, read: Dyes | undefined): { skin: string | null; cloth: string | null; trim: string | null } {
+  const skin = own.skin ?? read?.skin ?? null;
+  return { skin, cloth: own.cloth ?? read?.cloth ?? null, trim: own.trim ?? skin };
+}
+
 const loaded = new Map<string, Promise<HTMLImageElement>>();
 /** The picture at `url`, kept for its other dyes. One that fails is asked for again (retryLoad.ts), then forgotten: the next dye asks anew. */
 function image(url: string): Promise<HTMLImageElement> {
@@ -73,8 +106,11 @@ function image(url: string): Promise<HTMLImageElement> {
   return p;
 }
 
-/** The texture at `url` (of outfit `family`) dyed, as a data URL; null if the family has no dye regions. */
-export async function dyeTexture(url: string, family: string, cloth: string | null, trim: string | null): Promise<string | null> {
+/**
+ * The texture at `url` (of outfit `family`) dyed, as a data URL; null if the family has no dye regions. `arms`: for the shared
+ * first-person arms, shaded against what they show of the picture (ARM_PICTURES).
+ */
+export async function dyeTexture(url: string, family: string, cloth: string | null, trim: string | null, arms = false): Promise<string | null> {
   const regions = REGIONS[family];
   if (!regions || (!cloth && !trim)) return null;
   const img = await image(url);
@@ -121,6 +157,11 @@ export async function dyeTexture(url: string, family: string, cloth: string | nu
     if (!t || w <= 0) continue;
     const l = hsl[i * 3 + 2]!;
     // Keep the shading: lightness relative to the region's average, around the dye's own lightness.
+    if (arms) {
+      const c = shaded(wc[i] ? cloth! : trim!, l, wc[i] ? ARM_PICTURES.cloth : ARM_PICTURES.trim);
+      for (let k = 0; k < 3; k++) px[i * 4 + k] = px[i * 4 + k]! * (1 - w) + c[k]! * w;
+      continue;
+    }
     const nl = Math.max(0, Math.min(0.97, t.l * Math.pow(l / t.mean, 0.85)));
     const [r, g, b] = hslToRgb(t.h, t.s, nl);
     px[i * 4] = px[i * 4]! * (1 - w) + r * 255 * w;

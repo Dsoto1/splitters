@@ -18,6 +18,7 @@ import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { PropBatches } from './game/propBatches.ts';
 import { cloudReady } from './game/cloudShadows.ts';
+import { tellTriangles } from './game/sideCopies.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import { EnvScatter, type EnvCopy, type SharedWood } from './environment/envScatter.ts';
@@ -565,6 +566,7 @@ export class BackdropVisuals {
     } else this.paintLand(doc, ground, mesh, uvs);
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
+    tellTriangles(mesh);
     this.meshes.push(mesh);
   }
 
@@ -1040,7 +1042,7 @@ export class BackdropVisuals {
       const b = (i + 1) * n + r;
       indices.push(a, b, a + 1, a + 1, b, b + 1);
     }
-    this.addMesh('backdrop_ridge', positions, indices, colors);
+    tellTriangles(this.addMesh('backdrop_ridge', positions, indices, colors));
   }
 
   /**

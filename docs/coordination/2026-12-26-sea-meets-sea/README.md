@@ -97,3 +97,32 @@ Branch `proto/sea-meets-sea` 36d0d48ac (on main 7ae144523), switch `?perfoff=sea
 Where a map's surroundings are water, the land outside is one flat sheet at sea level (`backdrop.ts` `buildGround`), while the forest side plants its trees at the height of the map's edge. Smallest case: a flat map 6 m up with a forest to the north. Grass outside: 0 of 433 trees more than 1 m in the air. Water outside: 433 of 433. Iron Coast 785 of 785, 20 m; Shingle Point 475 of 475, 23 m (medians). The cure's size, not built: a sheet of land under such a side in `borderVisuals.ts`, some 40 lines, one mesh.
 
 **Norman Shores is a second cause (read in the code, 27 December, not tried):** its land outside is grass, and its trees in the water are the far "forest" scenery: `backdrop.ts` `trees` plants 1,800 of them in a ring all round the map, all at one height (half a metre under the floor), whatever lies there, so over the south side's sea too. The likely cure, not built: leave out those whose ground lies under a shore's sea, as `forest` in `borderVisuals.ts` does already (`wet`); a few lines, fewer trees drawn, nothing changes on maps without a sea side. The hills behind stay, so whether the sheet before them then looks right needs a picture.
+
+## Both on one branch: `wip/shore-round` 1aae05a87 (28 December)
+
+The sea ca13b1d67, the forest 41180c634 and main c9fde31ca with TREE-LIGHT. One conflict, in `perfSwitches.ts`: both sides had added a line and a name; both are kept. The 52 test files that name what the round touches: 616 of 616 pass; types clean; flow `flashing` on its page 16 of 16. No new pictures: the owner's sheet was made before TREE-LIGHT was in, so trees and grass on Low are lighter now than on it.
+
+With main d9d3b17a5 merged in (419c17531): 657 of 657 tests in 58 files, types clean. `flashing` was not played again on it.
+
+### Medium: form A, scaled back
+
+![Today, A and B, from places a player can reach](medium-inside.jpg)
+
+Left: Iron Coast, x -100, z -157, looking east along the map's line. Right: x 180, z -157, looking out from the shore's corner. The map ends at z -160, at an invisible wall. (An earlier sheet and table here were from z -190, 30 m outside the map where no player gets: withdrawn.)
+
+- **A** (1aae05a87, on the branch): on Medium the outer sea lies where main has it and only takes the matching colour. In some directions a line shows where the waves stop.
+- **B** (419c17531, the form first approved): the outer sea is sunk beneath the map's water, waves to its edge.
+
+Main hides part of the map's own water by mistake: its sea lies 2 cm below, and a rounding error over triangles kilometres long puts it on top in some directions. With the same sea cut into 10 m tiles main draws the waves to the edge too. On a graphics card without that error A looks like B and costs what main costs there, plus the reflection.
+
+Median ms a picture, software drawing at 800 x 450, one view. **All three forms in one page, switched in turn, 9 rounds:** two loads of the same page differ by up to 10 % here, so loads can't be compared for this. In brackets the median of the rounds' differences from main.
+
+| Iron Coast | main | A | B |
+|---|---|---|---|
+| at the line, looking out aslant | 157 | 158 (+0.4 %) | 167 (+7.3 %) |
+| straight out | 145 | 150 (+2.9 %) | 156 (+6.8 %) |
+| towards the south-west | 178 | 179 (+0.9 %) | 183 (+3.2 %) |
+| the shore's corner | 109 | 113 (+3.6 %) | 126 (+14.2 %) |
+| along the line | 278 | 278 (-0.8 %) | 289 (+3.1 %) |
+
+Norman Shores, the same five views at its line: A -0.4 to +1.1 %, B -0.7 to +2.2 %. Draws equal within 1 on both maps.

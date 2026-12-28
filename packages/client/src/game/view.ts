@@ -245,9 +245,10 @@ import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } f
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
+import { handMarksAhead } from './handProbe.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -260,6 +261,8 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
+import { OneWall } from './oneWall.ts';
+import { sameFields } from './sameFields.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
@@ -324,12 +327,11 @@ const OWN_FLASH_AHEAD = 0.05;
 const ROUND_40MM_MODEL = 'guns/round_40mm.glb';
 const MICRO_ROCKET_MODEL = 'guns/micro_rocket.glb';
 const PG7_ROCKET_MODEL = 'guns/pg7_rocket.glb';
-/** The Gravity Inverter's amber (its model's lights, its ring and the floaters' column: view.floatLift). */
+/** The Gravity Inverter's amber (its model's own lights, its burst and the floaters' column: view.floatLift). */
 const FLOAT_AMBER = '#ffa62b';
-/** An armed Gravity Inverter's lifted clods: how many, their colour, and how strong its Binbun lift is. */
+/** An armed Gravity Inverter's lifted clods (all that shows it is armed: owner, 2026-12-27): how many, and their colour. */
 const INVERTER_CHUNKS = 22;
 const INVERTER_CHUNK = '#5b4733';
-const INVERTER_LIFT_LEVEL = 0.4;
 const CHUNK_M = new Matrix();
 const CHUNK_Q = new Quaternion();
 const CHUNK_S = new Vector3();
@@ -366,6 +368,40 @@ function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void 
     CHUNK_M.copyToArray(buf, 16 * i);
   }
   mesh.thinInstanceBufferUpdated('matrix');
+}
+/** Its burst's stones, off the ground all over its reach: how many, how high the highest goes (m), and the burst's time (ms). */
+const BURST_CHUNKS = 36;
+const BURST_UP = 1.1;
+const BURST_MS = 650;
+/** A burst's stones, `f` (0..1) through it: each up and down once, from its own place in the square of `across` m, small by the end. */
+function burstChunks(mesh: Mesh, seed: number, across: number, f: number): void {
+  const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < BURST_CHUNKS; i++) {
+    const [x, z] = [((i % 6) + rnd()) / 6 - 0.5, (Math.floor(i / 6) + rnd()) / 6 - 0.5];
+    const top = BURST_UP * (0.4 + rnd() * 0.6);
+    const size = (0.02 + rnd() ** 2 * 0.07) * Math.min(1, (1 - f) * 4);
+    const turn = rnd() * Math.PI * 2 + f * 5;
+    CHUNK_P.set(x * across, 4 * top * f * (1 - f), z * across);
+    CHUNK_S.set(size, size * 0.7, size);
+    Quaternion.RotationYawPitchRollToRef(turn, turn * 0.6, 0, CHUNK_Q);
+    Matrix.ComposeToRef(CHUNK_S, CHUNK_Q, CHUNK_P, CHUNK_M);
+    CHUNK_M.copyToArray(buf, 16 * i);
+  }
+  mesh.thinInstanceBufferUpdated('matrix');
+}
+/** How far a lifted body rolls either way (rad, about 8 degrees), and once round in how long (ms). */
+const FLOAT_ROLL = 0.14;
+const FLOAT_ROLL_MS = 1900;
+/**
+ * How a lifted body lies in the air, `t` ms into a lift of `ttl`: [forward, sideways] (rad), a slow roll eased in and out.
+ * The model alone: the camera, the aim and the shapes shots are tested against stay upright.
+ */
+export function floatRoll(t: number, ttl: number, slot: number): readonly [number, number] {
+  if (t <= 0 || t >= ttl) return [0, 0];
+  const k = FLOAT_ROLL * Math.min(1, t / 500, (ttl - t) / 400);
+  const a = (t / FLOAT_ROLL_MS) * Math.PI * 2 + slot * 2.4;
+  return [Math.sin(a) * k, Math.cos(a) * k];
 }
 /** How strong a floater's column is drawn (a faint wrap, never bright). */
 const FLOAT_COLUMN_ALPHA = 0.06;
@@ -496,6 +532,8 @@ interface Avatar {
    */
   retired?: boolean;
   specKey: string;
+  /** What `specKey` was written from (compared first: the key is a new text each time). */
+  spec: AvatarSpec;
   /**
    * Team-colour marker over a teammate's head (Team Deathmatch): its own disc, or in crowds a plain node where the
    * disc goes, drawn through its colour's thin instances (GameView.drawTags).
@@ -570,6 +608,8 @@ interface Avatar {
   heldAction?: OneShot;
   /** Its bind pose's size, for the box a camera leaves it out by (meshSelection.ts BodyCull), measured once loaded. */
   cullExt?: BodyExtents;
+  /** A wall of the level hid it from every view the picture before (BodyCull.behind): posed less often. */
+  behind?: boolean;
   /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
   shadowSelf?: boolean;
   /** Its hit shapes drawn over it (the Show hitboxes dev setting). */
@@ -1444,6 +1484,8 @@ export class GameView {
   private crowd = false;
   /** The bodies each camera may leave out this frame (meshSelection.ts BodyCull; `?perfoff=bodycull`: none). */
   private bodyCull: BodyCull | undefined;
+  /** The level's walls, any of which may hide a body from a camera (oneWall.ts; `?perfoff=bodywalls`). */
+  private walls: OneWall | null = null;
   /** The most remote players and NPCs seen at once this match (the body pool's size: bodyPool.ts). */
   private mostPoses = 0;
   /** updateAvatars calls so far: the animation LOD's frame count (animLod.ts). */
@@ -1464,9 +1506,10 @@ export class GameView {
   /** When pickups were last updated (ms; their glows ease by the time since). */
   private pickupsAt = 0;
   /** Weapons the fallen dropped (snapshot `dw`), by drop ID: drawn lying where they fell. */
-  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number }>();
+  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number; /** The last look at the drops that had it (`dropsSeen`). */ seen: number }>();
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
+  private dropsSeen = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
   private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
@@ -1577,7 +1620,7 @@ export class GameView {
     if (perfOn('meshsel')) {
       // (And each camera leaves out the bodies outside its own view: BodyCull.)
       if (perfOn('bodycull')) this.bodyCull = new BodyCull();
-      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull);
+      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull, () => this.walls);
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
@@ -1665,7 +1708,7 @@ export class GameView {
         const st = impactStyle(s);
         return { chip: st.chip, dust: st.dust, glass: st.surface === 'glass' };
       },
-      scorch: (at, normal, size, from, optional) => this.splats.land('scorch', at, normal, size, { from, wall: false, optional }),
+      scorch: (at, normal, size, from, when) => this.splats.land('scorch', at, normal, size, { from, wall: false, optional: when === 'optional', later: when === 'later' && perfOn('scorchlater') }),
       burn: (key, splat, middle, radius, from, seconds) => this.fires.start(key, { splat, middle, radius, from, left: seconds, timed: true }),
       drift: (key, o) => this.fires.drift(key, o),
       debris: (at, color, size, count, speed) => this.debris(at, color, size, count, speed),
@@ -2306,6 +2349,7 @@ export class GameView {
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
     styler.build(doc, boxes, 'map', breakableApart(walls));
+    this.walls = this.bodyCull && perfOn('bodywalls') ? new OneWall(styler.wallFaces()) : null;
     this.breakWalls?.dispose();
     this.breakWalls = null;
     if (walls.length) {
@@ -2820,6 +2864,8 @@ export class GameView {
     // a first visit still downloading finishes this after the start; parked, they were never drawn and the first gun
     // in your hands built its own mid-match).
     for (const m of [...stage.getChildMeshes(), ...held.flatMap((g) => g?.getChildMeshes() ?? [])]) m.alwaysSelectAsActiveMesh = true;
+    // The level, the props and the trees came in one after another, each burst with shadow squares of its own: one set.
+    this.atmosphere.joinStatic();
     // Three frames: the atmosphere sorts new meshes into the shadow map a frame later (their shaders differ). Capped
     // at 2 s even once the game shows: drawing the whole stage (and the effects above) out of sight for as long as a
     // slow machine's frames took made its first seconds of play stall (CI's hosted match dropped a friend's page).
@@ -3058,25 +3104,46 @@ export class GameView {
 
   /** Gravity Inverters drawn going off (the flicker check's `inverter` moment counts them). */
   floatLifts = 0;
+  /** Who a Gravity Inverter has in the air, by slot: since when and for how long (ms), for their roll (floatRoll). */
+  private readonly floating = new Map<number, { born: number; ttl: number }>();
+
+  /** Rolls a lifted body about its middle, a metre up, so the feet swing and it stays where it is. */
+  private rollFloating(a: Avatar, slot: number, yaw: number, now: number): void {
+    const f = this.floating.get(slot);
+    if (!f) return;
+    if (!a.alive) return void this.floating.delete(slot);
+    const [x, z] = floatRoll(now - f.born, f.ttl, slot);
+    a.root.rotation.x = x;
+    a.root.rotation.z = z;
+    if (now - f.born >= f.ttl) return void this.floating.delete(slot);
+    // Where the roll takes the point a metre up its spine, taken back out of its place.
+    const side = -Math.sin(z);
+    const fore = Math.cos(z) * Math.sin(x);
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    a.root.position.addInPlaceFromFloats(-(side * c + fore * s), 1 - Math.cos(z) * Math.cos(x), -(fore * c - side * s));
+  }
 
   /**
-   * A Gravity Inverter went off at `at` (its `float` event): a soft amber ring spreads over the ground from it, and each
-   * lifted player in `slots` is wrapped in a faint amber column that follows them up and down for `ms` (eased in, faded
-   * out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
+   * A Gravity Inverter went off at `at` (its `float` event): a soft amber square spreads over the ground from it to the
+   * edge of what it lifts (a square of `float.across`), stones jump off the ground inside, and each lifted player in `slots` rolls a little
+   * (floatRoll) in a faint amber column that follows them up and down for `ms` (eased in, faded out over its last 0.4 s). Shot (`pop`): a small ring and sparks, no column. Steady and dim either way: no flash,
    * nothing that flickers (Reduce flashing changes nothing here; the sparks are fewer with it).
    */
   floatLift(at: Vec3, slots: readonly number[], ms: number, pop = false): void {
     if (!pop) this.floatLifts++;
     const now = performance.now();
-    const ring = CreateTorus('floatRing', { diameter: 1, thickness: 0.05, tessellation: 40 }, this.scene);
+    // (1 m across outside at a scale of 1. Going off it is the square it lifts in, true to the map's axes: a torus of four sides, turned.)
+    const ring = CreateTorus('floatRing', pop ? { diameter: 0.95, thickness: 0.05, tessellation: 40 } : { diameter: Math.SQRT2 - 0.07, thickness: 0.07, tessellation: 4 }, this.scene);
+    if (!pop) ring.rotation.y = Math.PI / 4;
     ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
     ring.isPickable = false;
     ring.position.set(at.x, at.y + 0.04, at.z);
-    const reach = pop ? 1.2 : 3;
+    const across = THROWABLE_DEFS.inverter.projectile.float!.across;
+    const reach = pop ? 1.2 : across - 0.3;
     this.effects.push({
       mesh: ring,
       born: now,
-      ttl: pop ? 350 : 650,
+      ttl: pop ? 350 : BURST_MS,
       // (Its material is the one kept for the scene: projMat; a fresh one without stream effects, freed with it.)
       shared: STREAM_FX,
       update: (f) => {
@@ -3089,7 +3156,19 @@ export class GameView {
       this.impacts.sparkBurst(at, reduceFlashing() ? 4 : 10, 3);
       return;
     }
+    const stones = CreateIcoSphere('floatStones', { radius: 1, subdivisions: 1, flat: true }, this.scene);
+    stones.material = this.projMat('inverterChunkMat', INVERTER_CHUNK);
+    stones.isPickable = false;
+    stones.alwaysSelectAsActiveMesh = true;
+    const matrices = new Float32Array(16 * BURST_CHUNKS);
+    stones.metadata = { castsNoShadow: true, matrices };
+    stones.thinInstanceSetBuffer('matrix', matrices, 16, false);
+    stones.position.set(at.x, at.y - 0.06, at.z);
+    const seed = Math.round(Math.abs(at.x * 73 + at.z * 179) * 100) >>> 0;
+    burstChunks(stones, seed, across, 0);
+    this.effects.push({ mesh: stones, born: now, ttl: BURST_MS, shared: STREAM_FX, update: (f) => burstChunks(stones, seed, across, f) });
     for (const slot of slots) {
+      this.floating.set(slot, { born: now, ttl: ms });
       const column = CreateCylinder('floatColumn', { diameter: 1.1, height: 2.3, tessellation: 20, cap: 0 }, this.scene);
       column.material = this.projMat('floatColumnMat', FLOAT_AMBER, 0.7);
       column.isPickable = false;
@@ -5411,7 +5490,7 @@ export class GameView {
       else if ((this.lyingDead.has(p.slot) || waitsForBody(p)) && !this.avatars.has(p.slot)) continue;
       let a = this.avatars.get(p.slot);
       const want = spec(p.slot);
-      const key = JSON.stringify(want);
+      const key = a && sameFields(a.spec, want) ? a.specKey : JSON.stringify(want);
       if (a && a.specKey !== key) {
         this.retireAvatar(a);
         a = undefined;
@@ -5587,7 +5666,11 @@ export class GameView {
           const share = governedShare(seatViews ? seatsShare(seatViews, p.x, p.z) : screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
-          const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
+          const open = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;
+          // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once.
+          const behind = !!this.bodyCull?.behind.has(a.root);
+          const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
+          a.behind = behind;
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           stepped = step.frames > 1;
           if (run && perfProbe.on) perfProbe.n[COUNT.animated]!++;
@@ -5689,6 +5772,7 @@ export class GameView {
         const glide = chute === CHUTE_GLIDER;
         a.root.rotation.x = glide ? 1.1 : 0;
         if (glide) a.root.position.set(a.root.position.x - Math.sin(p.yaw) * 0.9, a.root.position.y + 0.8, a.root.position.z - Math.cos(p.yaw) * 0.9);
+        else if (this.floating.size) this.rollFloating(a, p.slot, p.yaw, now);
       }
       // Roulette: a team-colour outline (its Teams variant) and a jackpot's steady gold glow.
       if (this.auraOf) this.applyAura(a, p.alive ? this.auraOf(p.slot) : null);
@@ -6390,7 +6474,7 @@ export class GameView {
     const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
-    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
+    const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, spec, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
     // (A file that didn't come: the body is made again a while later, as long as it is wanted. retryLoad.ts madeLater.)
     const wanted = () => !a.retired && !root.isDisposed();
     const { creature } = spec;
@@ -6441,6 +6525,7 @@ export class GameView {
       fitCharacter(ch);
       if (spec.size && spec.size !== 1) ch.root.scaling.scaleInPlace(spec.size);
       const anim = new CharacterAnimator(this.scene, ch);
+      handMarksAhead(ch.meshes, (n) => ch.joints.get(n));
       // Bodies of one look share the first one's torso measurement.
       anim.torsoLook = specKey;
       a.bodyAt = performance.now();
@@ -6861,19 +6946,21 @@ export class GameView {
     if (!drops.length && !this.drops.size) return;
     const dt = Math.min(0.1, Math.max(0, (now - this.dropsAt) / 1000));
     this.dropsAt = now;
-    const live = new Set<number>();
     const calm = reduceFlashing();
-    for (const [id, item, x, y, z, yaw, from] of drops) {
-      live.add(id);
+    // (Which of them still lie there is stamped on each: a set of their numbers was made anew in every picture.)
+    const seen = ++this.dropsSeen;
+    for (const drop of drops) {
+      const id = drop[0], item = drop[1], x = drop[2], y = drop[3], z = drop[4], from = drop[6];
       let d = this.drops.get(id);
       if (!d || d.item !== item) {
         // Never the materials: they're shared (see updatePickups).
         d?.root.dispose(false, false);
         const root = createPickupVisual(this.scene, this.models, item, `drop_${id}`, true, true);
-        root.rotation.y = yaw;
-        d = { root, item, y: from !== undefined && from > y ? from : y, vy: 0 };
+        root.rotation.y = drop[5];
+        d = { root, item, y: from !== undefined && from > y ? from : y, vy: 0, seen };
         this.drops.set(id, d);
       }
+      d.seen = seen;
       // Falling to its spot (DROP_GRAVITY), or lying on it.
       const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
@@ -6887,11 +6974,11 @@ export class GameView {
       const cam = this.nearEye({ x, y: d.y, z });
       if (level > 0 && !this.holdLootGlows && (x - cam.x) ** 2 + (d.y - cam.y) ** 2 + (z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) this.lasting.want(`drop:${id}`, 'loot.air', { x, y: d.y + DROP_LIE_HEIGHT, z }, { level, steady: calm });
     }
-    for (const [id, d] of this.drops) {
-      if (live.has(id)) continue;
+    this.drops.forEach((d, id) => {
+      if (d.seen === seen) return;
       d.root.dispose(false, false);
       this.drops.delete(id);
-    }
+    });
   }
 
   /** Dropped weapons' heights drawn now, above the ground they lie on (tests): [drop ID, y]. */
@@ -6908,10 +6995,11 @@ export class GameView {
 
   /** Breakable props follow the replicated state (already broken when you join). */
   applyPropStates(states: ReadonlyMap<number, readonly [number, number]>): void {
-    for (const [i, node] of this.props) {
+    // (`for (const [i, node] of …)` made an array for each of a map's 1,500 props in every picture.)
+    this.props.forEach((node, i) => {
       const s = states.get(i);
       if (s) this.setPropShown(node, s[0] > 0);
-    }
+    });
     this.breakWalls?.apply(states, this.physics);
   }
 
@@ -7010,17 +7098,10 @@ export class GameView {
           p.node.setEnabled(true);
         } else if (!md.aimed) p.node.setEnabled(false);
       } else if (look === 'inverter') {
-        // Armed (the host's armSeconds after it stopped): its ring eases in and stays, steady.
+        // Armed (the host's armSeconds after it stopped): clods rise over its reach. No ring and no light of its own.
         const still = now - (p.movedAt ?? p.born);
         const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
-        const shown = Math.max(0, Math.min(1, (still - arm) / 400));
-        for (const m of p.node.getChildMeshes()) {
-          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.5 * shown;
-          else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
-        }
-        // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
-        // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
-        if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
+        for (const m of p.node.getChildMeshes()) if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
       } else if (p.dial) {
         // A Rewind Mine: flat as it flies, turning; lying, its dial says how far it is (rewindMine.ts).
         const flying = moved.lengthSquared() > 1e-6;
@@ -7164,19 +7245,6 @@ export class GameView {
     if (look === 'rewind') plainDisc(this.scene, `rewindDisc_${id}`, node);
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
     if (look === 'inverter') {
-      // Its reach on the ground once armed: an amber ring, eased in, steady (updateProjectiles). A dark band just
-      // under it lets it read on pale road as well as on grass (lead, 2026-12-17: "faint against road and grass").
-      const d = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2;
-      const shade = CreateTorus(`inverter_${id}_ringShade`, { diameter: d, thickness: 0.09, tessellation: 48 }, this.scene);
-      shade.material = this.projMat('floatRingShadeMat', '#1a1206');
-      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: d, thickness: 0.05, tessellation: 48 }, this.scene);
-      ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
-      for (const [m, y] of [[shade, -0.055], [ring, -0.04]] as const) {
-        m.isPickable = false;
-        m.position.y = y;
-        m.visibility = 0;
-        m.parent = node;
-      }
       // Clods of dirt and grit lifted off the ground inside its reach (owner, 2026-12-17: "chunks of dirt or debris
       // the rise up"): thin instances of one rough stone, one draw a mine (updateProjectiles moves them).
       const chunks = CreateIcoSphere(`inverter_${id}_chunks`, { radius: 1, subdivisions: 1, flat: true }, this.scene);
@@ -8681,6 +8749,8 @@ export class GameView {
 
   render(): void {
     const now = performance.now();
+    // The level's walls, gathered over the first pictures after a load (about 2 ms each).
+    if (this.walls && !this.walls.ready) this.walls.gather(2);
     const split = this.seats.length > 1;
     // Split screen: each seat's own things in its own view only, and its character in the others' (viewSeats.ts).
     if (split) this.maskSeats();

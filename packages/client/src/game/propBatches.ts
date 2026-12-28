@@ -215,6 +215,9 @@ interface MergedMesh {
    * it, 61–92 % of the lists set in play).
    */
   drawn?: Uint8Array;
+  /** The flags asked for next, and the room its index lists are written in, over and over (a list is up to half a megabyte, and one was made anew each time a copy changed its level). */
+  next?: Uint8Array;
+  room?: Uint32Array;
 }
 
 /** Broken: its root is switched off until the next round. */
@@ -883,12 +886,14 @@ export class PropBatches {
     cell.levels = false;
     for (const m of cell.meshes) {
       // (A fading copy is drawn by its model's fade meshes meanwhile.)
-      const drawn = new Uint8Array(m.items.length);
+      const drawn = (m.next ??= new Uint8Array(m.items.length));
       for (let i = 0; i < drawn.length; i++) drawn[i] = draws(m.items[i]!.copy, m.items[i]!.level) ? 1 : 0;
       // The same items as the list there: nothing to set (the list follows from them, in their order).
       if (m.drawn && sameFlags(m.drawn, drawn)) continue;
+      m.next = m.drawn;
       m.drawn = drawn;
-      const sub = shownIndices(m.indices, m.ranges, (i) => drawn[i] === 1);
+      const sub = shownIndices(m.indices, m.ranges, (i) => drawn[i] === 1, m.room);
+      if (sub.buffer !== m.room?.buffer) m.room = new Uint32Array(sub.buffer);
       m.mesh.setEnabled(sub.length > 0);
       if (sub.length) setShown(m.mesh, sub);
       copiesChanged(m.mesh);

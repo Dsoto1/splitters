@@ -126,16 +126,28 @@
  * `wholepaths`: a kind of path there is little of is cut by squares like the others (pathMeshes.ts).
  * `onewood`: the forest round the map and the trees past it are drawn apart from the map's own, by squares
  * (environment/environmentVisuals.ts).
+ * `bodywalls`: a camera draws the players one wall of the level hides whole, too (game/oneWall.ts).
+ * `frontshadows`: the fronts of a map's buildings (window frames, cornices) cast into the shadow map anew in every picture, instead
+ * of with the level (cityVisuals.ts).
  * What lies about, and windows (docs/perf/2026-12-28-lying-about) add `pickuplod`: a pickup far off drawn at its model's full detail, as
  * one beside you, instead of as its lighter model (pickupBatch.ts); `pickupview`: every pickup on the map drawn in every view, whichever way it
  * looks, and in its side passes; and `barshadows`: a map's sash bars drawn into every shadow map in
  * every picture, instead of kept with the still casters, by squares (glassVisuals.ts).
  * Plants as light as the ground they stand on (docs/LOOK.md, "The light on trees") adds `plantlight`: off, trees and grass take
  * a third of the light a wall does, as the engine gives it to physical materials (environment/envMaterials.ts PLANT_LIGHT).
+ * The kept shadows' redraws (docs/perf/2026-12-28-shadow-redraws) add `proxyjoin`: the merged shadow squares by winding and one set
+ * for every burst of meshes that came in while the map loaded, so a square was drawn several times over.
+ * `shadowadd`: a thing that came to rest (a door, a dropped gun) had each square it lies in drawn anew with everything that
+ * stands there; the kept depth takes it in alone now, as it is drawn on top.
+ * High's corner shading (docs/perf/2026-12-28-ao-half) adds `aohalf`: denoised at the picture's full size, instead of at half size and
+ * laid over by depth (halfShading.ts).
+ * The sun's shafts (docs/perf/2026-12-28-shafts) add `shaftreach`: 64 reads for every pixel of every picture, also where none can find
+ * light, instead of only where the sun's disc is within reach (shaftReach.ts).
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
+ * The heat haze's pass put on and taken off without every material asked again adds `quietpass` (quietPass.ts).
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'pickupview' | 'barshadows' | 'pickuplod' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight';
+export type PerfSwitch = 'bodywalls' | 'shaftreach' | 'aohalf' | 'shadowadd' | 'proxyjoin' | 'pickupview' | 'barshadows' | 'pickuplod' | 'frontshadows' | 'onewood' | 'wholepaths' | 'kitgrain' | 'beltshadows' | 'lightsquares' | 'sidecopies' | 'outsidemix' | 'landhaze' | 'middlesquares' | 'veildraws' | 'kitone' | 'askdrawn' | 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'editorpace' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth' | 'breakmerge' | 'forestshadows' | 'plantlight' | 'quietpass' | 'markbox' | 'gridsahead' | 'handsahead' | 'scorchlater' | 'firelights' | 'markcut';
 
 let off: Set<string> | null = null;
 
