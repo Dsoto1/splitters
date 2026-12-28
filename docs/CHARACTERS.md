@@ -2913,8 +2913,7 @@ the Drive has the same name, so each was saved by its manifest's id (`meshy_<wor
   a fast stride her back foot swings through it. Leonardo da Vinci's folded wings count as body, as other looks' back
   packs do, and so does the start of Amelia Earhart's scarf.
 - **Swimming and ladders** have no motion of their own in the animator: the body keeps its walk or its pose in the air.
-- Pictures (`docs/pictures/`): `historical-seven-grips.jpg` (rifle, pistol, Spin Gun, shotgun, Spear),
-  `historical-seven-moves-1.jpg` and `-2.jpg` (standing, walking, running, crouching, prone, in the air, sliding),
-  `historical-seven-close.jpg` (Annie Oakley's hands, Leonardo da Vinci's wings, Harry Houdini's chain, Cleopatra
-  crouching), `historical-seven-first-person.jpg`, `historical-seven-far.jpg` (17 m, the full model, over 19 m, the far
-  one), `historical-seven-match.jpg` (a match on Low over High).
+- Pictures (`docs/verify/2026-12-28-historical-seven/`): `grips.jpg` (rifle, pistol, Spin Gun, shotgun, Spear),
+  `moves-1.jpg` and `moves-2.jpg` (standing, walking, running, crouching, prone, in the air, sliding), `close.jpg` (Annie
+  Oakley's hands, Leonardo da Vinci's wings, Harry Houdini's chain, Cleopatra crouching), `first-person.jpg`, `far.jpg`
+  (17 m, the full model, over 19 m, the far one), `match.jpg` (a match on Low over High).
