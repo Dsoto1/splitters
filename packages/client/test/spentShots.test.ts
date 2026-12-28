@@ -107,6 +107,30 @@ describe('the bodies of ended shots (spentShots.ts)', () => {
     expect(clip.isPlaying).toBe(true);
   });
 
+  it('a sheep that stopped walks on in the same playback, from the step it stood in', () => {
+    const scene = newScene();
+    const sheep = createArsenalProjectile(scene, 1, 'sheep');
+    const model = new TransformNode('thrown_1', scene);
+    model.parent = sheep;
+    const walk = new Animation('walk', 'position.y', 30, Animation.ANIMATIONTYPE_FLOAT);
+    walk.setKeys([{ frame: 0, value: 0 }, { frame: 30, value: 1 }]);
+    const clip = new AnimationGroup('walk', scene);
+    clip.addTargetedAnimation(walk, model);
+    model.metadata = { clips: [clip] };
+    const go = (x: number) => animateArsenalProjectile(sheep, 'sheep', 0, new Vector3(x, 0, 0), 0);
+    go(1);
+    const playback = clip.animatables[0];
+    expect(playback).toBeDefined();
+    for (let i = 0; i < 5; i++) {
+      go(0);
+      expect(clip.isPlaying).toBe(false);
+      go(1);
+      expect(clip.isPlaying).toBe(true);
+      expect(clip.animatables[0]).toBe(playback);
+    }
+    expect(scene.animatables.length).toBe(1);
+  });
+
   it("are where the view gets its shots, and where it puts the ended ones", () => {
     const view = readFileSync(new URL('../src/game/view.ts', import.meta.url), 'utf8');
     expect(view).toContain('this.spentShots.take(visual, id) ?? this.createProjectile(id, visual)');
