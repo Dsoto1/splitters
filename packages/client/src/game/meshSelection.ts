@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { isParked } from '../content/parked.ts';
+import type { HiddenMeshes } from './hiddenMeshes.ts';
 
 /**
  * Active-mesh candidates (docs/PERF_96.md, "Performance round 2"). Babylon walks every mesh in the scene twice a
@@ -12,7 +13,8 @@ import { isParked } from '../content/parked.ts';
  * straight off the node), less the frozen ones no camera draws (layer mask 0: the shadow proxies). Both walks then
  * skip the rest; what they do with each candidate is unchanged. With `skipParked` (`?perfoff=parkedsel` turns it off), the
  * parked instance sources too (content/parked.ts): a static model's merged meshes and levels, only ever drawn through
- * their instances, which activate them themselves.
+ * their instances, which activate them themselves. `hidden` (hiddenMeshes.ts; `?perfoff=behindwalls`): and each camera leaves
+ * out what can't show in its picture, behind the level's walls or beside the view, bodies too.
  */
 
 /** Babylon 9 keeps a node's own and its parents' enabled state here (Node.isEnabled reads the same two). */
@@ -20,18 +22,18 @@ interface NodeFlags {
   _nodeDataStorage?: { _isEnabled: boolean; _isParentEnabled: boolean };
 }
 
-export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull): () => void {
+export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: BodyCull, hidden: () => { meshes: HiddenMeshes; width: number } | null = () => null): () => void {
   const list: AbstractMesh[] = [];
   const view = { data: list, length: 0 };
-  // Per camera (bodies): the frame's candidates less the skinned meshes of bodies out of that camera's view.
+  // Per camera: the frame's candidates less the skinned meshes of bodies out of that camera's view, and what can't show in it.
   const owners: (BodyEntry | undefined)[] = [];
   const kept: AbstractMesh[] = [];
   const keptView = { data: kept, length: 0 };
   let picking = false;
   let frame = -1;
   const original = scene.getActiveMeshCandidates;
-  const before = bodies ? scene.onBeforeActiveMeshesEvaluationObservable.add(() => (picking = true)) : null;
-  const after = bodies ? scene.onAfterActiveMeshesEvaluationObservable.add(() => (picking = false)) : null;
+  const before = scene.onBeforeActiveMeshesEvaluationObservable.add(() => (picking = true));
+  const after = scene.onAfterActiveMeshesEvaluationObservable.add(() => (picking = false));
   scene.getActiveMeshCandidates = () => {
     const f = scene.getFrameId();
     if (f !== frame) {
@@ -58,17 +60,27 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
         }
       }
     }
-    if (!bodies || !picking || !bodies.bodies.size) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     const planes = scene.frustumPlanes;
-    bodies.left = 0;
-    if (!planes?.length || !bodies.test(planes)) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    if (!picking || !planes?.length) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
+    const walls = hidden();
+    const camera = scene.activeCamera;
+    const meshes = walls?.meshes.ready && camera ? walls.meshes : null;
+    if (meshes) meshes.look(camera!, scene.getTransformMatrix().m, walls!.width);
+    let out = 0;
+    if (bodies) {
+      bodies.left = 0;
+      if (bodies.bodies.size) out = bodies.test(planes, meshes ?? undefined);
+    }
+    if (!out && !meshes) return view as unknown as ReturnType<Scene['getActiveMeshCandidates']>;
     let k = 0;
     for (let i = 0; i < view.length; i++) {
       if (owners[i]?.out) {
-        bodies.left++;
+        bodies!.left++;
         continue;
       }
-      kept[k++] = list[i]!;
+      const m = list[i]!;
+      if (meshes?.leaves(m)) continue;
+      kept[k++] = m;
     }
     kept.length = k;
     keptView.length = k;
@@ -76,8 +88,8 @@ export function selectLiveCandidates(scene: Scene, skipParked = false, bodies?: 
   };
   return () => {
     scene.getActiveMeshCandidates = original;
-    if (before) scene.onBeforeActiveMeshesEvaluationObservable.remove(before);
-    if (after) scene.onAfterActiveMeshesEvaluationObservable.remove(after);
+    scene.onBeforeActiveMeshesEvaluationObservable.remove(before);
+    scene.onAfterActiveMeshesEvaluationObservable.remove(after);
   };
 }
 
@@ -262,11 +274,11 @@ export class BodyCull {
     entry.out = false;
     this.bodies.set(root, entry);
   }
-  /** Marks each body in or out of a camera's frustum; how many are out. */
-  test(planes: readonly PlaneLike[]): number {
+  /** Marks each body in or out of a camera's frustum, out too if the level hides it (`hidden`); how many are out. */
+  test(planes: readonly PlaneLike[], hidden?: HiddenMeshes): number {
     let out = 0;
-    for (const b of this.bodies.values()) {
-      b.out = !boxInFrustum(planes, b.x - b.half, b.y - b.down, b.z - b.half, b.x + b.half, b.y + b.up, b.z + b.half);
+    for (const [root, b] of this.bodies) {
+      b.out = !boxInFrustum(planes, b.x - b.half, b.y - b.down, b.z - b.half, b.x + b.half, b.y + b.up, b.z + b.half) || !!hidden?.leavesBody(root, b);
       if (b.out) out++;
     }
     return out;

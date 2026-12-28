@@ -260,6 +260,8 @@ import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
 import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
+import { HIDING_WIDTH } from './behindWalls.ts';
+import { HiddenMeshes } from './hiddenMeshes.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
@@ -1444,6 +1446,8 @@ export class GameView {
   private crowd = false;
   /** The bodies each camera may leave out this frame (meshSelection.ts BodyCull; `?perfoff=bodycull`: none). */
   private bodyCull: BodyCull | undefined;
+  /** What the level's walls hide from each camera (hiddenMeshes.ts; `?perfoff=behindwalls`). */
+  private hidden: HiddenMeshes | null = null;
   /** The most remote players and NPCs seen at once this match (the body pool's size: bodyPool.ts). */
   private mostPoses = 0;
   /** updateAvatars calls so far: the animation LOD's frame count (animLod.ts). */
@@ -1577,7 +1581,8 @@ export class GameView {
     if (perfOn('meshsel')) {
       // (And each camera leaves out the bodies outside its own view: BodyCull.)
       if (perfOn('bodycull')) this.bodyCull = new BodyCull();
-      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull);
+      // (And what the level hides from it: a smaller depth picture on Low, and with each view beside another.)
+      selectLiveCandidates(this.scene, perfOn('parkedsel'), this.bodyCull, () => this.hidden && { meshes: this.hidden, width: this.seats.length > 2 || loadGraphicsQuality() === 'low' ? 160 : this.seats.length > 1 ? 192 : HIDING_WIDTH });
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, neverChangesMaterial);
     }
@@ -2306,6 +2311,7 @@ export class GameView {
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
     styler.build(doc, boxes, 'map', breakableApart(walls));
+    this.hidden = perfOn('behindwalls') ? new HiddenMeshes(styler.wallFaces()) : null;
     this.breakWalls?.dispose();
     this.breakWalls = null;
     if (walls.length) {
@@ -8667,6 +8673,8 @@ export class GameView {
 
   render(): void {
     const now = performance.now();
+    // The level's walls, gathered over the first pictures after a load (about 2 ms each).
+    if (this.hidden && !this.hidden.ready) this.hidden.gather(2);
     const split = this.seats.length > 1;
     // Split screen: each seat's own things in its own view only, and its character in the others' (viewSeats.ts).
     if (split) this.maskSeats();
