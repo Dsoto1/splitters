@@ -12247,7 +12247,7 @@ async function offlineFlow(browser) {
   // at 10 to a row the drag-to-turn zone covered the 9th and 10th tiles; now it is the whole stage, and lies under the list).
   const charHits = async (size) => {
     await page.waitForFunction((s) => innerWidth === s.width && innerHeight === s.height, size, { timeout: T(5000) }).catch(() => {});
-    return page.evaluate(() => {
+    return page.evaluate((faces) => {
       const list = document.querySelector('.char-grid');
       // (From its top on: whole rows. A section's last one may hold fewer.)
       list.scrollTop = 0;
@@ -12258,16 +12258,23 @@ async function offlineFlow(browser) {
         const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
         if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
       }
-      // (The paintings' faces begin at 14 to 27% of the picture from its left, Pilot Ziggy's goggles first.)
-      const art = document.querySelector('.c-art').getBoundingClientRect();
-      const over = Math.round(((g.right - 4 - art.left) / art.width) * 100);
-      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over };
-    });
+      // How far the list reaches past where the painted face begins (px): the painting as the browser draws it, wherever the sheet puts it (everybody's: charSelectGrid.test.ts).
+      const paint = document.querySelector('.c-paint');
+      const box = paint.getBoundingClientRect();
+      const css = getComputedStyle(paint);
+      const px = (sum, whole) => [...sum.replace(/([+-]) /g, '$1').matchAll(/([+-]?[\d.]+)(%|px)/g)].reduce((all, [, n, unit]) => all + (unit === '%' ? (whole * n) / 100 : Number(n)), 0);
+      const width = px(css.backgroundSize.split(' ')[0], box.width);
+      const look = document.querySelector('.char-tile.previewing')?.dataset.look;
+      const over = Math.round(g.right - 4 - (box.left + px(css.backgroundPositionX, box.width - width) + (width * faces[look]) / 100));
+      return { tiles: tiles.length, perRow: tiles.filter(([, r]) => Math.abs(r.top - tiles[0][1].top) < 1).length, missed, over, look };
+    }, faces);
   };
+  // (Where each painted face begins, in % across the painting.)
+  const faces = Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../content/character-art.json', import.meta.url), 'utf8')).looks).map(([look, art]) => [look, art.from]));
   const charsSize = page.viewportSize();
   const hitBad = [];
   const overFace = [];
-  const clear = (size, h) => h.over > 14 && overFace.push(`${size.width}x${size.height}: the first ${h.over}% of it`);
+  const clear = (size, h) => !(h.over < 0) && overFace.push(`${size.width}x${size.height}: ${h.over} px of ${h.look}'s`);
   // Halfway down it, the first portrait in view: in a window of another size (F11, a turned phone) other rows, and that one in view still.
   const halfway = () => page.evaluate(() => new Promise((done) => {
     const g = document.querySelector('.char-grid');

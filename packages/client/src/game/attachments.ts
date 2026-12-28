@@ -65,9 +65,10 @@ export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number,
 /**
  * Put `def`'s attachments on its model `gun` (a node in the model's own space): each kind's model, its rear end at the
  * muzzle point or its top at the underbarrel anchor, at the gun's scale. `own`: your first-person gun (drawn in the
- * gun's rendering group). Returns their root (disposed with the gun), or null when it carries none.
+ * gun's rendering group). `beams`: whether a light and a laser cast theirs (a match; a gun only to be looked at has the
+ * parts alone). Returns their root (disposed with the gun), or null when it carries none.
  */
-export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own: boolean, carried: ReturnType<typeof attachmentsFor>, load: AttachmentModelLoader): TransformNode | null {
+export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own: boolean, carried: ReturnType<typeof attachmentsFor>, load: AttachmentModelLoader, beams = true): TransformNode | null {
   const slots = WEAPON_ATTACHMENTS[def.id];
   if (!slots || !Object.values(carried).some(Boolean)) return null;
   const scene = gun.getScene();
@@ -133,7 +134,7 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
       legs.setEnabled(false);
       put(legs, k.deployed);
     }
-    if (k.beam) beamOn(holder, k, own, scene);
+    if (k.beam && beams) beamOn(holder, k, own, scene);
   }
   return root;
 }

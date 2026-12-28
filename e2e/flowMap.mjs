@@ -135,13 +135,14 @@ const CONTENT_LEDGERS = /^content\/(provenance|meshy\.lock)\.json$/;
 /** Whether a path is a character's own file (CHARACTER_MANIFEST, CHARACTER_BUILT). */
 export const isCharacterPath = (p) => CHARACTER_MANIFEST.test(p) || CHARACTER_BUILT.test(p);
 /**
- * The painted characters (tools/content/character-art.mjs): their crops, the pictures made from them and the table of
- * those. Only the Characters page shows them, so a new painting runs the flows that go through its portraits; the
+ * The painted characters (tools/content/character-art.mjs): their crops, the pictures made from them, the two tables
+ * of those, the tool itself and the licences the paintings came with (assets-src/astra-…). The Characters page and
+ * Home show them, so a new painting runs the flows that go through its portraits and the menu's baseline; the
  * provenance list, which such a change always writes to as well, counts as part of it (as with a character above).
  */
-const CHARACTER_ART = /^content\/character-art(\.lock)?\.json$|^packages\/client\/(public\/art\/characters\/|src\/frontend\/design\/characterArt\.generated\.ts$)/;
-/** The flows that go through the Characters page (`characters` stands one figure on it, for their legs alone). */
-const CHARACTERS_PAGE_FLOWS = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson'];
+const CHARACTER_ART = /^content\/character-art(\.lock)?\.json$|^packages\/client\/(public\/art\/characters\/|src\/frontend\/design\/(home|character)Art\.generated\.ts$)|^tools\/content\/character-art\.mjs$|^assets-src\/astra-[^/]+\//;
+/** The flows that go through the Characters page (`characters` stands one figure on it, for their legs alone), and the menu's baseline: its main page stands on a painting. */
+const CHARACTER_ART_FLOWS = ['offline', 'mobile', 'mobilemenus', 'unlocks', 'firstperson', 'visual'];
 
 const FULL = Symbol('full');
 const NONE = Symbol('none');
@@ -164,6 +165,7 @@ const RULES = [
   [/^packages\/shared\/test\//, NONE, ['shared']],
   // CI's own tests and the perf tool (the perf job reads PERF changes itself).
   [/^tools\/ci\/test\//, NONE, ['tools']],
+  [/^tools\/content\/test\/character-art\.test\.mjs$/, NONE, ['content']],
   // The landing tools (trains, their merges, the lock): run by hand, nothing builds or plays with them.
   [/^tools\/ci\/(train|docMerge|e2eMerge|landingLock)\.mjs$/, NONE, ['tools']],
   [/^tools\/perf\//, NONE, []],
@@ -184,6 +186,8 @@ const RULES = [
   [/^tools\/content\/(apply-weapon-edits|weapon-edits-format|json-keep-format)\.(mjs|d\.mts)$/, ['weaponmanager'], ['content', 'client']],
   // The Character Manager's change set and its repo tool (unit-tested; the flow checks a copied set with it).
   [/^tools\/content\/(apply-character-edits|character-edits-format|portrait-framing)\.(mjs|d\.mts)$/, ['charactermanager'], ['content', 'client']],
+  // The paintings of the characters, their tool too (`pnpm content:check`, always run, holds the pictures to their lock).
+  [CHARACTER_ART, CHARACTER_ART_FLOWS, ['client', 'content']],
   [/^tools\/(ci|content)\//, FULL, UNIT_ALL],
   // The story campaign's data (docs/CAMPAIGN.md): the Story screen and its flow; the shared test checks its references.
   [/^content\/campaign\.json$/, ['story', 'offline'], ['client', 'shared']],
@@ -215,8 +219,6 @@ const RULES = [
   [/^content\/owner-audio(\.lock)?\.json$/, ['offline'], ['client', 'content']],
   // The Sonniss recordings (tools/content/sonniss-audio.mjs cuts and encodes them; their licence note): the offline flow loads every sound.
   [/^content\/(sonniss\.lock\.json|licenses\/sonniss-gdc\.txt)$/, ['offline'], ['client', 'content']],
-  // The paintings of the Characters page (`pnpm content:check`, always run, holds the pictures to their lock).
-  [CHARACTER_ART, CHARACTERS_PAGE_FLOWS, ['client', 'content']],
   [/^(content|assets-src)\//, FULL, UNIT_ALL],
   // A character's built files: its models (body, first-person arms) and its portrait.
   [CHARACTER_BUILT, CHARACTER_BUILT_FLOWS, CHARACTER_UNITS],
