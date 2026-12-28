@@ -327,6 +327,7 @@ describe('surface types: planks that stop a round as another class does', () => 
     ['kit.camp.cart', 'planks_as_sheet', 'sheet_metal'], ['kit.camp.rowboat', 'planks_as_concrete', 'concrete'], ['kit.vessel.barrel', 'planks_as_sheet', 'sheet_metal'],
     ['kit.tomb.coffin', 'planks_as_concrete', 'concrete'], ['kit.tomb.chest', 'planks_as_concrete', 'concrete'], ['kit.bedroom.nightstand', 'planks_as_concrete', 'concrete'],
     ['kit.bedroom.dresser', 'planks_as_concrete', 'concrete'], ['kit.bedroom.chest_drawers', 'planks_as_concrete', 'concrete'],
+    ['kit.fence.palisade', 'planks_as_concrete', 'concrete'],
   ] as const)('%s of %s: every shot does what it does to %s, not what it does to plain wood', (model, planks, same) => {
     expect(propSurface(model)).toBe(planks);
     let wood = 0;
