@@ -1053,6 +1053,10 @@ a new client on an older host leans and slides only in its own prediction until 
 (`core.rifle-mz: suppressor`; sim/attachments.ts, docs/GUNPLAY_SPEC.md §15 "Attachments"): no new field or message; the host
 keeps the valid ones with the optic picks (`cleanOpticChoices`), and an older host or client drops them as unknown guns.
 
+**Gun items (2026-12-28):** so do the stocks, charms and finishes (`core.rifle-st`, `-ch`, `-fi`; sim/gunPieces.ts), looks only, and
+the compact scope as a sight (`core.rifle: compact`), which the match reads as the 2x optic. The client sends them only with
+`?gunitems=1` until their pages are in, and only the ones the player has earned (net/gunItems.ts); a host doesn't check that.
+
 docs/GUNPLAY_SPEC.md section 15, "Optic choice". **Optional fields and one new message; `PROTOCOL_VERSION` stays 5 and
 `SNAPSHOT_BINARY_VERSION` stays 3.** A player's choice is a small map, weapon ID → optic kind (`content/optics.json`
 kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on their default; an empty or absent map is
@@ -1060,7 +1064,8 @@ kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on t
 
 | Field | Where | |
 |---|---|---|
-| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults). A player may have more picks than that (78 are possible with the attachments): the client sends its 64 newest, here and to the account, and keeps the rest in the browser (`opticPrefs.ts` `picksToSend`) |
+| `op: { [weapon]: kind }` | `hello` | The joining player's choices. Shape only at the door (`net/clientMessages.ts`: a plain object of at most 64 short IDs; anything else leaves `op` out, so the player joins on the defaults). A player may have more picks than that (78 are possible with the attachments): the client sends its 64 newest here and to the account (`opticPrefs.ts` `picksToSend`) |
+| `op2: { [weapon]: kind }` | `hello`, `optics` | What had no room in `op`: the same form, at most 64 more. The shared reader joins it to `op`, so everything after the door knows one list. An older host ignores it and has the 64 of `op` |
 | `{ t: 'optics', op }` | `ClientMessage` | The choices changed mid-match (pause menu → Settings → Optic): the whole map again (`{}`: all defaults). An older host ignores it |
 | `op: { [weapon]: kind }` | `RosterEntry` | A person's choices as the host keeps them, for every client to draw. Absent for bots, for people on all defaults, and from older hosts |
 

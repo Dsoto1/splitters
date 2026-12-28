@@ -10,6 +10,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
 import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods, type GunAttachmentSlot } from '@tiletrigger/shared/attachments';
 import { picksFor } from './optics.ts';
+import { pieceSig, pickedPieceModels } from './gunPieces.ts';
 
 /**
  * Weapon attachments on the gun as drawn (QUEUE Features "Weapon attachments"; content/attachments.json; shared
@@ -33,13 +34,13 @@ export const attachmentModsFor = (def: Pick<WeaponDefinition, 'id'>, slot?: numb
 export function pickedAttachmentModels(): string[] {
   const out = new Set<string>();
   for (const [key, kind] of Object.entries(picksFor())) if (attachmentKeyOf(key) && ATTACHMENT_KINDS[kind]?.model) out.add(ATTACHMENT_KINDS[kind]!.model!);
-  return [...out];
+  return [...out, ...pickedPieceModels()];
 }
 
 /** A key naming what `def` carries (the view rebuilds a gun when it changes). */
 export function attachmentSig(def: Pick<WeaponDefinition, 'id'>, slot?: number): string {
   const a = attachmentsFor(def, slot);
-  return `${a.muzzle?.id ?? ''}/${a.underbarrel?.id ?? ''}/${a.side?.id ?? ''}/${a.magazine?.id ?? ''}`;
+  return `${a.muzzle?.id ?? ''}/${a.underbarrel?.id ?? ''}/${a.side?.id ?? ''}/${a.magazine?.id ?? ''}${pieceSig(def, slot)}`;
 }
 
 /** How far (model m) a muzzle attachment moves the muzzle forward: its length at the gun's scale. */
