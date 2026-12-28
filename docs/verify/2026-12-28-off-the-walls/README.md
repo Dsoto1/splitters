@@ -24,8 +24,8 @@ meets any wall piece. The studio draws every door shut, so that is calculated fr
 
 - **A third of a picture row is hidden** (`prop_qplegkuyuw`, the house at 59.7, 126.8): it hangs behind the thickened wall by the front door. The row is 4.2 m, the free wall 2.9 m,
   and no wall of that house has 4.2 m free. It would fit at 65 % of its size, centred at z 127.6.
-- **Four toilets 28 cm in the wall** (Harlan Pryce's washroom, two on each upper floor): only the bowls show. Old pack pieces, in the set piece `dorm_bay_end`; to be put right when the washroom pieces are decided.
-- **An honours board 5 cm in its wall** (Wexcombe's lobby, `barracks_centre`), and **two trophy cases 3 cm over a window sill** (Brennock's offices, `admin_bay` and `admin_entry_bay`): in the set pieces.
+- **Four toilets 28 cm in the wall** (Wexcombe's washrooms over the refectory, two on each upper floor): only the bowls show. Old pack pieces, in the set piece `dorm_bay_end`; to be put right when the washroom pieces are decided.
+- **An honours board 5 cm in its wall** (Harlan Pryce's middle lobby, `barracks_centre`), and **two trophy cases 3 cm over a window sill** (Brennock's offices, `admin_bay` and `admin_entry_bay`): in the set pieces.
 
 **Meant that way:** hearths let into the floor (7), picture rows hung over their painted frames (6), the refectory's flags beside the capitals (4) and its old banners (4, waiting for the owner),
 flags on a standing pole whose box is wider than the pole (3).
