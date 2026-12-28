@@ -664,9 +664,10 @@
       "id": "kit.wall.banner",
       "displayName": "Wall Banner",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's step 21): a cloth banner 1.26 m wide and 2.4 m long for a wall, in folds over a wooden pole on two brackets, a broad stripe down its middle, a band and a tassel at its pointed foot. The size and the origin of the old dungeon banner (1.55 × 2.5 × 0.144 m, its back on −z), so it can take that one's place. Plain colours, no crest and no letters: the academy's purple and white, a deep red, undyed linen. Collides as nothing."
+        "1": "First version (St. Jasper's step 21): a cloth banner 1.26 m wide and 2.4 m long for a wall, in folds over a wooden pole on two brackets, a broad stripe down its middle, a band and a tassel at its pointed foot. The size and the origin of the old dungeon banner (1.55 × 2.5 × 0.144 m, its back on −z), so it can take that one's place. Plain colours, no crest and no letters: the academy's purple and white, a deep red, undyed linen. Collides as nothing.",
+        "2": "All of the cloth hangs in the back half of the depth, 4 to 5 cm nearer its wall, its folds a little flatter: where a map sets the banner's middle in a wall's face, the whole of it is seen and not a stripe for each fold. A seven-sided pole from 16 m on (2026-12-28)."
       },
       "size": [
         1.55,

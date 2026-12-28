@@ -2284,13 +2284,15 @@ export function fittingsMesh(seed, size, g, look, level) {
     // A plain cloth banner on a wall: a turned pole on two brackets, the cloth hung over it in folds that deepen
     // toward the foot, a broad stripe down its middle (`look.middle`), a band along the pointed foot and a tassel (`look.metal`).
     // No crest, no letters. Both faces are drawn; normals follow the folds, so it reads as cloth from near and far.
+    // All of the cloth is in the back half of the depth, close to its wall: some maps set the middle of the old banner
+    // exactly in a wall's face, its front to the stone, and there the wall cut ours into stripes, a fold each (2026-12-28).
     const cloth = hex(look.cloth ?? '#4b2a84');
     const middle = hex(look.middle ?? look.cloth ?? '#4b2a84');
     const trim = hex(look.metal ?? '#c9a23a');
     const wood = hex(look.wood ?? '#5a3a24');
     const W = 0.63;
     const top = h - 0.075;
-    const zp = -Z + 0.078;
+    const zp = -Z + 0.034;
     const cols = level === 0 ? 30 : level === 1 ? 18 : 6;
     const rows = level === 0 ? 7 : level === 1 ? 3 : 1;
     const FOLDS = 5;
@@ -2302,13 +2304,13 @@ export function fittingsMesh(seed, size, g, look, level) {
       return Math.PI * 2 * k + lean[i] + (lean[i + 1] - lean[i]) * (k - i);
     };
     const foot = (u) => 0.17 + 0.32 * Math.abs(u);
-    const depth = (t) => deep * (0.008 + 0.026 * t);
+    const depth = (t) => deep * (0.007 + 0.021 * t);
     const BAND = 0.075;
     // A point of the cloth: `u` −1..1 across, `t` 0 (pole) to 1 (the band's upper edge), `down` metres below that.
     const at = (u, t, down = 0) => {
       const f = Math.sin(phase(u));
       const y0 = foot(u) + BAND;
-      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.012 * t + depth(t) * f, f];
+      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.023 * t + depth(t) * f, f];
     };
     const normalAt = (u, t) => {
       const e = 0.004;
@@ -2343,7 +2345,7 @@ export function fittingsMesh(seed, size, g, look, level) {
     sheet(U(0, cols), [[1, 0], [1, BAND]], trim);
     if (level < 2) for (const s of [-1, 1]) sheet([s / 3 - 0.02, s / 3 + 0.02], T, trim, { out: 0.003, faces: [1] });
     // The cloth's sleeve over the pole, the pole with a knob at either end, its brackets, the tassel at the tip.
-    const round = level === 0 ? 12 : level === 1 ? 8 : 4;
+    const round = level === 0 ? 12 : level === 1 ? 7 : 4;
     for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
     cyl(m, 0, top, zp, -X + 0.05, X - 0.05, 0.02, round, wood, { caps: '01' });
     if (level === 2) return m;
