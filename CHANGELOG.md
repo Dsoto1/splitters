@@ -7,9 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: with more than 64 sights and attachments picked, a hosted match and your account took none of them. A match takes them all now, your account the 64 newest, and this browser keeps every one.
-- Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
 
+- A match takes every sight and attachment you picked, also more than 64; your account keeps the 64 newest.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
 
 ## 0.13.0 (2026-12-28)
