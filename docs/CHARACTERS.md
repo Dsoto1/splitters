@@ -683,6 +683,9 @@ mannequins have none and hang as before.
   (`climbReach`). The game holds a body up to 75 cm off the wall, further than most arms go, so the drawn body is up to
   12 cm nearer, the hips up to 17, and short arms bend the back a little as well. **The body the host tests shots on doesn't
   move.**
+- **Hits come before hands:** the middle of the drawn head stays within 12 cm of the look's hit sphere (`sim/lookHitbox.ts`), also
+  while a climber looks or fires to the side (`climbHeadIn`): the back tips away and the body goes back, and a short-armed
+  body's hands fall short of the rung instead.
 - **The gun** lies on the back. Reloading, throwing or aiming down a sight brings it up in a tenth of a second, held as on the
   floor; a shot brings it up in the frame it is fired, so its flash and its round leave it there. It goes back 0.9 s after the
   last use. Stepping off at the top brings it up too.

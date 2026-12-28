@@ -12,10 +12,10 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BODY_SIZES, CLIMB_SPEED, PICKABLE_LOOKS, bodySizeOf, getWeapon } from '@tiletrigger/shared';
+import { BODY_SIZES, CLIMB_SPEED, HITBOX_MARGIN, PICKABLE_LOOKS, bodySizeOf, getWeapon, lookHitbox } from '@tiletrigger/shared';
 import { CharacterLibrary } from '../src/content/characters.ts';
 import { CharacterAnimator, loadLimbPass, palmOnGrip, palmWorld, useClimbPose, type Arm, type MotionState } from '../src/game/characterAnimator.ts';
-import { CLIMB_PARTS, rungPlace } from '../src/game/ladderPose.ts';
+import { CLIMB_PARTS, headShape, rungPlace } from '../src/game/ladderPose.ts';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
@@ -105,8 +105,8 @@ describe.each(['core.ottercaptain', 'core.visitor', 'core.knight', 'core.dapper'
     expect(off.at(-1)!).toBeLessThan(OUT > 0.5 && c.scale < 1 ? 0.08 : 0.05);
     expect(off[Math.floor(off.length / 2)]!).toBeLessThan(0.02);
     expect(feet.at(-1)!).toBeLessThan(0.05);
-    // The head is drawn about where the host tests a shot at it (HITBOX_MARGIN goes 12 cm round a head, 18 round a body).
-    expect(away).toBeLessThan(OUT > 0.5 ? (c.scale < 1 ? 0.22 : 0.15) : 0.1);
+    // The head's joint stays about where it is standing.
+    expect(away).toBeLessThan(OUT > 0.5 ? 0.18 : 0.1);
     c.dispose();
   }, 60_000);
 });
@@ -223,6 +223,46 @@ describe.each(['core.dapper', 'core.visitor', 'core.knight'])('%s on a ladder wi
     expect(Vector3.Distance(c.ch.root.position, root)).toBeLessThan(1e-6);
     expect(c.ch.root.rotation.y).toBe(0);
     for (const [i, n] of ['Head', 'hand_r', 'foot_l'].entries()) expect(Vector3.Distance(c.at(c.joint(n)), stood[i]!), n).toBeLessThan(0.05);
+    c.dispose();
+  }, 60_000);
+});
+
+/** The shortest arms there are, the longest snout, and two ordinary bodies. */
+describe.each(['core.zencapybara', 'core.penguinking', 'core.tasmaniandevil', 'core.trex', 'core.visitor', 'core.dapper'])('%s’s head on a ladder', (look) => {
+  it('is drawn within 12 cm of where the host tests a shot at it: hits come before hands', async () => {
+    OUT = 0.73;
+    const c = await climber(look);
+    c.anim.hold(new TransformNode('gun', scene), HOLD);
+    now += 5000;
+    const shape = lookHitbox(look).box.stand.head!;
+    const inJoint = headShape(c.ch, c.ch.clips.get('aim_idle'), c.ch.root.position)!.inJoint;
+    /** How far the drawn head's middle is from the host's sphere, which turns with the aim (rayBody). */
+    const away = (h: number, yaw: number) => {
+      const head = joints(c.anim).ch.joints.get('Head')!;
+      head.computeWorldMatrix(true);
+      const at = new Vector3(shape.x * Math.cos(yaw) + shape.z * Math.sin(yaw), shape.y, shape.z * Math.cos(yaw) - shape.x * Math.sin(yaw)).scale(c.scale).add(new Vector3(0, h, -OUT));
+      return Vector3.Distance(Vector3.TransformCoordinates(inJoint, head.getWorldMatrix()), at);
+    };
+    // Standing on the floor it is there but for the sway and the long gun's stance.
+    for (let i = 0; i < 40; i++) c.step(0, 0, { airborne: false }, false);
+    expect(away(0, 0)).toBeLessThan(HITBOX_MARGIN.head);
+    let most = 0;
+    const go = (h: number, vy: number, yaw = 0, on = true) => {
+      c.holder.rotation.y = yaw;
+      c.step(h, vy, { yaw }, on);
+      most = Math.max(most, away(h, yaw));
+    };
+    const up = CLIMB_SPEED * FRAME;
+    for (let h = 0.02; h < TALL; h += up) go(h, CLIMB_SPEED);
+    for (let h = TALL - 0.02; h > 3; h -= up) go(h, -CLIMB_SPEED);
+    // Holding on and looking about, then firing to either side.
+    for (let i = 0; i <= 60; i++) go(3, 0, Math.sin(i / 8) * 1.4);
+    for (let i = 0; i <= 60; i++) {
+      if (i % 6 === 0) c.anim.trigger('shoot');
+      go(3, 0, Math.sin(i / 8) * 1.4);
+    }
+    // (A shot's kick comes on top: up to a centimetre.)
+    expect(most).toBeLessThan(0.13);
     c.dispose();
   }, 60_000);
 });

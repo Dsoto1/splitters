@@ -24,11 +24,15 @@ Bots left to themselves on Flatpack Depot for a minute and a half: one climbed; 
 
 | | median | 9 in 10 under | most |
 |---|---|---|---|
-| a hand from its rung | 0 | 2 cm | 12 cm |
+| a hand from its rung | 0 | 3 cm | 20 cm |
 | a foot from its rung | 0 | 0 | 22 cm |
-| the head from where it stands | 10 cm | 19 cm | 25 cm |
+| the middle of the drawn head from the middle of the host's hit sphere for it | 9 cm | 12 cm | 12 cm |
 
-Hands are over 5 cm off on ten looks, all with short arms (zencapybara 12, easterbunny, tasmaniandevil, boxduck, croakley, ragdoll, koala 6 to 8), feet on two (penguinking 22, koala 14). The host's shapes go 12 cm round a head and 18 round a body, and they don't move: on 49 looks the drawn head goes further than 12 cm from its place, on 21 further than 18.
+(Standing on the floor that last one is 2 cm in the median and 11 at most: the sway, and the stance with a long gun.)
+
+**Hits come before hands** (the lead, 28 December): the head is kept within 12 cm of its sphere, whatever the arms reach. Before, 42 looks were over that, 16 over 18 cm, the most 23; looking or firing sideways up to 50 (the T-Rex). What a body stands too near for, its hands now miss: 15 looks by more than 5 cm (10 before), one by more than 15 (zencapybara 20; then tasmaniandevil 14, croakley 12, boxduck 11). Feet are over 5 cm off on two as before (penguinking 22, koala 14: short legs).
+
+![The six bodies whose heads were furthest off, going up: above before, below with the cap](head-cap.jpg)
 
 **Cost.** The clip file is 150 kB (105 before; 255 with the five clips whole). A scene step without a graphics card on this machine, alone: 1 climber 0.35 ms (0.34 in the jump pose main draws there), 16 climbers 4.9 ms (5.6), 16 firing 6.9 ms, 16 far off 2.6 ms (2.3). Getting on takes about 1.5 ms once for each body.
 

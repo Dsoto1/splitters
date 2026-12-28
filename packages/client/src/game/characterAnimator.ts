@@ -193,6 +193,10 @@ const CLIMB_GUN_MS = 900;
 const CLIMB_STILL = 1e-3;
 /** How far the back is straightened on a ladder (0: the clips' own). */
 const CLIMB_UPRIGHT = 0.75;
+/** On a ladder the drawn head's middle is this near (m) to the middle of the host's hit sphere for it, whatever the hands reach. */
+const CLIMB_HEAD = 0.12;
+/** ...the back tipping away at most this far for it (the sine), the whole body going the rest. */
+const CLIMB_HEAD_TIP = 0.3;
 /** The arms' joints, which go from the rungs to the gun and back. */
 const CLIMB_ARMS = ['r', 'l'].flatMap((s) => ['clavicle', 'upperarm', 'lowerarm', 'hand'].map((n) => `${n}_${s}`));
 /** On a ladder the neck goes back this far at most (rad) to keep the head where the body stands. */
@@ -1394,6 +1398,42 @@ export class CharacterAnimator {
       worldTurn(parent, right, turn).multiplyToRef(joint.rotationQuaternion, joint.rotationQuaternion);
     }
   }
+  /**
+   * Hits come before hands: however short the arms, the drawn head stays within CLIMB_HEAD of where the host tests a shot at it (its hit
+   * sphere, which stands with the body and turns with the aim). What is over that the back takes, tipping away, and the body
+   * going back; the hands fall short then.
+   */
+  private climbHeadIn(up: Vector3): void {
+    const head = this.ch.joints.get('Head');
+    const neck = this.ch.joints.get('neck_01');
+    const low = this.spine[0];
+    const holder = this.ch.root.parent as TransformNode | null;
+    const shape = climbParts?.head(this.ch, this.ch.clips.get('aim_idle'), this.rootBase ?? this.ch.root.position);
+    if (!shape || !head || !neck?.rotationQuaternion || !low?.rotationQuaternion || !holder) return;
+    freshWorld(holder);
+    const place = Vector3.TransformCoordinates(shape.place, holder.getWorldMatrix());
+    const off = () => {
+      freshWorld(head);
+      return Vector3.TransformCoordinates(shape.inJoint, head.getWorldMatrix()).subtractInPlace(place);
+    };
+    const first = off();
+    const far = Math.hypot(first.x, first.z);
+    if (first.length() <= CLIMB_HEAD || far < 1e-3) return;
+    const level = Math.sqrt(Math.max(0, CLIMB_HEAD * CLIMB_HEAD - first.y * first.y));
+    const tall = neck.getAbsolutePosition().y - low.getAbsolutePosition().y;
+    const by = Math.asin(Math.min(CLIMB_HEAD_TIP, Math.max(0, far - level) / Math.max(0.1, tall)));
+    const axis = Vector3.Cross(up, new Vector3(-first.x / far, 0, -first.z / far));
+    // The face stays as it was.
+    for (const [joint, turn] of [[low, by], [neck, -by]] as const) worldTurn(joint.parent as TransformNode, axis, turn).multiplyToRef(joint.rotationQuaternion!, joint.rotationQuaternion!);
+    // What is left (a hunched body's head goes down as its back tips) the whole body goes.
+    const left = off();
+    const over = 1 - CLIMB_HEAD / Math.max(1e-6, left.length());
+    const parent = this.pelvis?.parent as TransformNode | null | undefined;
+    if (over <= 0 || !this.pelvis || !parent) return;
+    freshWorld(parent);
+    this.pelvis.position.subtractInPlace(Vector3.TransformNormal(left.scaleInPlace(over), Matrix.Invert(parent.getWorldMatrix())));
+  }
+
   /** The turns of the hips and of what of the back goes with the legs (the legs' mask), standing with a gun up (the aim clip's). */
   private readonly aimHips: (readonly [TransformNode, Quaternion])[];
   /** The back's joints as they are in the bind pose, from the hips to the head. */
@@ -2749,7 +2789,10 @@ export class CharacterAnimator {
       q.multiplyToRef(bone.rotationQuaternion, bone.rotationQuaternion);
     }
     // (On a ladder the neck takes a tipped back back, and more: the face looks up along the rungs, the head stays over the feet.)
-    if (this.climbW > 0) this.climbNeck(right, tipIn);
+    if (this.climbW > 0) {
+      this.climbNeck(right, tipIn);
+      this.climbHeadIn(up);
+    }
     this.applySit(right, up);
     this.hoverFeet(right, up, forward);
     this.applyReactions(right, up, rootRot);

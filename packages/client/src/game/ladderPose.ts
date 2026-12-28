@@ -4,6 +4,8 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { palmOnGrip, palmWorld, refreshArm, solveArm, turnHand, type Arm, type SkeletonSpace } from './characterAnimator.ts';
 import { FOOT_BACK, RUNG_OUT, RUNG_THICK, SHOULDER_ALONG, limbAt, type ClimbPlace, type ClimbReach, type Limb } from './ladderClips.ts';
 import type { Leg } from './standLegs.ts';
+import { lookHitbox } from '@tiletrigger/shared';
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import type { CharacterInstance } from '../content/characters.ts';
 import { freshWorld } from './freshWorld.ts';
 
@@ -204,6 +206,58 @@ export function backSling(ch: CharacterInstance, grip: readonly [number, number,
   return { rot, pos: at.subtract(new Vector3(grip[0], grip[1], grip[2]).scale(gun).applyRotationQuaternion(rot)) };
 }
 
+/** Where the host tests a shot at a look's head (sim/lookHitbox.ts), in the body's own frame (m at a 1.8 m body), and that point in its head joint. */
+export interface HeadShape {
+  place: Vector3;
+  inJoint: Vector3;
+}
+/** Kept by look. */
+const heads = new Map<string, HeadShape | null>();
+/** From the hips to the head: what a head's place in the aim clip hangs on. */
+const TO_HEAD = ['Head', 'neck_01', 'spine_03', 'spine_02', 'spine_01', 'pelvis', 'root'];
+
+/**
+ * A look's head as the host has it. Its shapes were measured in the aim clip's first frame (tools/content/hitboxes.mjs), so the body is put
+ * into that for a moment, here and once for each look. `base`: where its root stands. Null: no such look, or no head shape.
+ */
+export function headShape(ch: CharacterInstance, aim: AnimationGroup | undefined, base: Vector3): HeadShape | null {
+  if (!ch.look || !aim) return null;
+  const kept = heads.get(ch.look);
+  if (kept !== undefined) return kept;
+  const at = lookHitbox(ch.look).box.stand.head;
+  const holder = ch.root.parent as TransformNode | null;
+  const joints = TO_HEAD.flatMap((n) => ch.joints.get(n) ?? []);
+  const head = ch.joints.get('Head');
+  if (!at || !holder || !head) {
+    heads.set(ch.look, null);
+    return null;
+  }
+  const were = joints.map((j) => ({ j, pos: j.position.clone(), rot: j.rotationQuaternion?.clone() ?? null }));
+  const root = { pos: ch.root.position.clone(), y: ch.root.rotation.y };
+  for (const t of aim.targetedAnimations) {
+    if (!joints.includes(t.target as TransformNode)) continue;
+    const key = t.animation.getKeys()[0]?.value as Vector3 | Quaternion | undefined;
+    if (t.animation.targetProperty === 'rotationQuaternion' && key) (t.target as TransformNode).rotationQuaternion?.copyFrom(key as Quaternion);
+    else if (t.animation.targetProperty === 'position' && key) (t.target as TransformNode).position.copyFrom(key as Vector3);
+  }
+  ch.root.position.copyFrom(base);
+  ch.root.rotation.y = 0;
+  freshWorld(holder);
+  freshWorld(ch.root);
+  freshWorld(head);
+  const place = new Vector3(at.x, at.y, at.z);
+  const inJoint = Vector3.TransformCoordinates(Vector3.TransformCoordinates(place, holder.getWorldMatrix()), Matrix.Invert(head.getWorldMatrix()));
+  for (const { j, pos, rot } of were) {
+    j.position.copyFrom(pos);
+    if (rot) j.rotationQuaternion?.copyFrom(rot);
+  }
+  ch.root.position.copyFrom(root.pos);
+  ch.root.rotation.y = root.y;
+  const found = { place, inJoint };
+  heads.set(ch.look, found);
+  return found;
+}
+
 /** What the match's view gives the animator (useClimbPose). */
-export const CLIMB_PARTS = { pose: climbPose, sling: backSling };
+export const CLIMB_PARTS = { pose: climbPose, sling: backSling, head: headShape };
 export type ClimbParts = typeof CLIMB_PARTS;
