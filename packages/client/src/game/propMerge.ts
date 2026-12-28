@@ -12,8 +12,11 @@ export interface MergeItem {
   tangents?: ArrayLike<number> | null;
   uvs?: ArrayLike<number> | null;
   uvs2?: ArrayLike<number> | null;
-  /** One second texture coordinate for all its vertices, instead of `uvs2` (kitOne.ts: its surface's place in the table). */
+  /** One texture coordinate for all its vertices, instead of `uvs` or of `uvs2` (kitOne.ts: its surface's place in the table). */
+  uv1?: readonly [number, number] | null;
   uv2?: readonly [number, number] | null;
+  /** `uvs2` times this (kitOne.ts: how often its grain repeats). */
+  uv2Scale?: number;
   /** RGBA per vertex (Babylon's VertexData colours). */
   colors?: ArrayLike<number> | null;
   indices: ArrayLike<number>;
@@ -50,7 +53,7 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
     indexCount += it.indices.length;
     if (it.normals) has.normals = true;
     if (it.tangents) has.tangents = true;
-    if (it.uvs) has.uvs = true;
+    if (it.uvs || it.uv1) has.uvs = true;
     if (it.uvs2 || it.uv2) has.uvs2 = true;
     if (it.colors || (it.tint && it.tint.some((v) => v !== 1))) has.colors = true;
   }
@@ -109,7 +112,10 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
           tangents[t + 3] = 1;
         }
       }
-      if (uvs && it.uvs) {
+      if (uvs && it.uv1) {
+        uvs[(v0 + v) * 2] = it.uv1[0];
+        uvs[(v0 + v) * 2 + 1] = it.uv1[1];
+      } else if (uvs && it.uvs) {
         uvs[(v0 + v) * 2] = it.uvs[v * 2]!;
         uvs[(v0 + v) * 2 + 1] = it.uvs[v * 2 + 1]!;
       }
@@ -117,8 +123,8 @@ export function mergeItems(items: readonly MergeItem[]): Merged {
         uvs2[(v0 + v) * 2] = it.uv2[0];
         uvs2[(v0 + v) * 2 + 1] = it.uv2[1];
       } else if (uvs2 && it.uvs2) {
-        uvs2[(v0 + v) * 2] = it.uvs2[v * 2]!;
-        uvs2[(v0 + v) * 2 + 1] = it.uvs2[v * 2 + 1]!;
+        uvs2[(v0 + v) * 2] = it.uvs2[v * 2]! * (it.uv2Scale ?? 1);
+        uvs2[(v0 + v) * 2 + 1] = it.uvs2[v * 2 + 1]! * (it.uv2Scale ?? 1);
       }
       if (colors) {
         const c = (v0 + v) * 4;

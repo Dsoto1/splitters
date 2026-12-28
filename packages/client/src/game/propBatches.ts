@@ -433,9 +433,10 @@ export class PropBatches {
      * the model as written, content/models.ts), not by each copy's own size: the backdrop's look as it was.
      * `mergeBreakable` false: copies that can break aren't merged (`?perfoff=breakmerge`).
      * `lightLimit`: a material with no more triangles than this over the map's merged copies isn't cut by squares.
-     * `kitOne`: a square's merged furniture of our own kit shares one material (kitOne.ts, `kitOneOn`: a match on Low).
+     * `kitOne`: a square's merged furniture of our own kit shares one material (kitOne.ts, `kitOneOn`): `true` without its
+     * surfaces' grain (Low), 'grain' with it (Medium and High).
      */
-    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean; kitOne?: boolean; lightLimit?: number } = {},
+    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean; kitOne?: boolean | 'grain'; lightLimit?: number } = {},
   ) {
     this.names = opts.names ?? 'static';
     this.shadows = opts.shadows ?? true;
@@ -476,7 +477,7 @@ export class PropBatches {
 
   private readonly instanceLod: boolean;
   private readonly mergeBreakable: boolean;
-  private readonly kitOne: boolean;
+  private readonly kitOne: boolean | 'grain';
   /** The most triangles all copies' parts of one material may have to be drawn whole (0: none is). */
   private readonly lightLimit: number;
   /** What `kitOneFinish` said of each material, while the squares of one update are made (`buildCell`). */
@@ -756,10 +757,10 @@ export class PropBatches {
     k.cell = cell;
   }
 
-  /** Our own furniture on Low: its surfaces share a material (kitOne.ts), each asked once for all squares made now. */
+  /** Our own furniture: its surfaces share a material (kitOne.ts), each asked once for all squares made now. */
   private finishOf(m: Material | null): KitFinish | null {
     let f = this.finishes.get(m);
-    if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m) : null));
+    if (f === undefined) this.finishes.set(m, (f = this.kitOne ? kitOneFinish(m, this.kitOne === 'grain') : null));
     return f;
   }
 
@@ -827,8 +828,9 @@ export class PropBatches {
       const merged = mergeItems(
         items.map(({ copy: k, part: p, finish: f }) => {
           const d = p.data;
-          // (The shared material reads its table with the second coordinates and nothing with the first.)
-          return { positions: d.positions!, normals: d.normals, tangents: d.tangents, uvs: f ? null : d.uvs, uvs2: f ? null : d.uvs2, uv2: f?.uv2, colors: d.colors, indices: d.indices!, matrix: k.matrix, tint: k.color[0] === 1 && k.color[1] === 1 && k.color[2] === 1 ? null : k.color };
+          // (The shared material reads its table with one pair of coordinates: on Low the second, which nothing else reads
+          // there; with the grain on, the first, and the second are the grain's own, as large as its surface asks.)
+          return { positions: d.positions!, normals: d.normals, tangents: d.tangents, uvs: f ? null : d.uvs, uv1: f?.uv1, uvs2: f?.uv2 ? null : d.uvs2, uv2: f?.uv2, uv2Scale: f?.uv2Scale, colors: d.colors, indices: d.indices!, matrix: k.matrix, tint: k.color[0] === 1 && k.color[1] === 1 && k.color[2] === 1 ? null : k.color };
         }),
       );
       const data = new VertexData();
