@@ -28,7 +28,9 @@ Every check run in it that wasn't cancelled (the list: `window-runs.tsv`, every 
 The suite has 154 flows. 16 machines are now planned at about **31 min each** (24 to 27 before the trial: docs/ci/2026-12-21-shard-trial.md), the limit is 42. Lane A
 measured in December how much longer a shard takes than planned: one in ten 1.32 times, the worst 1.70 times. 31 min at 1.32 is
 41 min, with nothing left for a retry. So a run cut off by the clock, not by a fault, becomes likely in many full runs. The first
-full run on 16 is `check/guns-round-20261228`, run 52400087205, since 22:34 UTC on 28 Dec; its result is added here.
+full run on 16 was `check/guns-round-20261228`, run 52400087205 (22:34 to 23:23 UTC on 28 Dec): green, but **the slowest
+machine ended with 63 s left** of its 42 minutes, with no retry in it; five more ended with 320 to 444 s left, too little for a
+long flow's second attempt.
 
 ## Recommendation, for the owner
 

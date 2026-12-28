@@ -789,7 +789,9 @@ export class CharacterAnimator {
     }
     // Fresh in a stepped band (come into view, or from near), it waits for its own frame of the band (a crowd coming
     // into view together is spread over frames); GameView keeps one never posed hidden until then (`posed`).
-    const run = this.clock.due(now, frame, step, phase, true);
+    // A gun new in the hands is hidden until they take it (hold): they do on the next frame, not at the band's next turn
+    // (4 to 12 frames for one of many in view: empty hands after every change of weapon).
+    const run = this.clock.due(now, frame, this.unplaced || this.unplaced2 ? EVERY_FRAME : step, phase, true);
     // (Posed, and an evaluation counted for the smoothing, only once the scene has played the clips: afterAnimations.)
     this.gate.skip = !run;
     b.on = step.smooth && !this.fp && !this.external;

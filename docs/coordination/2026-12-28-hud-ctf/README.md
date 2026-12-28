@@ -46,7 +46,7 @@ a Mac (setting the font, or finding ⌂ in another font); a trace with style eve
 **The owner's steady 1.7 ms: most likely this same cause (the lead's arithmetic, counted 23:10 UTC).** The dear pictures go by how often a
 distance changes, not by the picture. The page held at 34 pictures a second, both savings off, distances counted as for somebody who runs
 straight at 7 m/s: a new distance in 40 % of the pictures (15 a second), 45 % dear, HUD 1.19 ms. With the cure: a new distance in 51 %, 6 %
-dear, 0.47 ms. In all eleven turns without the cure that had two markers, the dear share was the share with a new distance or up to 10 points more.
+dear, 0.47 ms. In all fourteen turns without the cure that had two markers, the dear share lay from 1 point under to 9 points over the share with a new distance.
 The owner's block (196 of 326 pictures, 60 %, some 20 a second at 34) needs about 20 changes a second. The most I saw was 19.5, two markers
 together. So it fits, but it is not shown on their Mac: the next recording, with the cure in, should have few dear pictures left. If
 not, look further. (The running was put into the distance's own sum; the player on the page kept meeting walls.)
