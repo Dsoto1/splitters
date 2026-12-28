@@ -250,7 +250,7 @@ function heldInVersion(p: SetPiecePlacement, now: readonly (number | undefined)[
   if (!p.overrides) return p;
   const { overrides, ...rest } = p;
   const { hide: _hide, paint: _paint, options: _options, ...kept } = overrides;
-  const hide = (overrides.hide ?? []).flatMap((i) => now[i] ?? []).sort((a, b) => a - b);
+  const hide = (overrides.hide ?? []).flatMap((i) => (typeof i === 'number' ? (now[i] ?? []) : [])).sort((a, b) => a - b);
   const paint = Object.entries(overrides.paint ?? {}).flatMap(([i, style]) => (now[Number(i)] === undefined ? [] : [[String(now[Number(i)]), style] as const]));
   const options = Object.entries(overrides.options ?? {}).filter(([name, value]) => def.options?.some((o) => o.name === name && o.choices.some((c) => c.value === value)));
   const next = { ...kept, ...(hide.length ? { hide } : {}), ...(paint.length ? { paint: Object.fromEntries(paint) } : {}), ...(options.length ? { options: Object.fromEntries(options) } : {}) };

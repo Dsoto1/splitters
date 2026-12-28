@@ -1,7 +1,7 @@
 import { type GameMode, type MapDocument, type MatchDefaults } from '@tiletrigger/shared';
 import index from 'virtual:map-index';
 import { loadMapContent } from './mapContentLoader.ts';
-import { publishedMapJson } from './publishedMaps.ts';
+import { fileToPlay, publishedMapJson } from './publishedMaps.ts';
 
 /**
  * The built-in maps (maps/*.json). The menu draws from MAP_INDEX, worked out at
@@ -44,10 +44,10 @@ export const shippedMapJson = async (key: string): Promise<unknown> => FILES[pat
 
 /**
  * The file of one of our maps: the version the owner published, if there is one
- * (publishedMaps.ts), else the one built into the site (undefined if neither).
+ * (publishedMaps.ts) and this page can read it, else the one built into the site (undefined if neither).
  */
 export async function builtInMapJson(key: string): Promise<unknown> {
-  return (await publishedMapJson(key)) ?? shippedMapJson(key);
+  return fileToPlay(await publishedMapJson(key), () => shippedMapJson(key));
 }
 
 /** A built-in map, loaded and checked (null when there is none or it doesn't load). */

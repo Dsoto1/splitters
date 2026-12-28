@@ -66,6 +66,7 @@ export function changeStructureTheme(app: EditorApp, to: string, done: () => voi
       return g ? { kind: 'batch', commands: [cmd, g] } : cmd;
     };
     if (choice === 'change') app.run(withGround ? 'Change theme and Ground theme' : 'Change theme', both(setThemeCommand(app.doc, to), false));
+    else if (choice === 'keep' && keep.refused) app.toast(`Can't keep the look: ${keep.refused}`, true);
     else if (choice === 'keep') {
       app.run('Change theme, keep the look', both(keep.command, true));
       app.toast(`Structure theme: ${name(to)}${withGround ? ` and Ground theme: ${groundThemeDef(match).displayName}` : ''} · what is built keeps its look${impact.framesFollow ? ', but for the frames of doors and windows' : ''}`);

@@ -1,4 +1,4 @@
-import { choosePublished, type BuiltInRecord, type PublishedRelease } from '@tiletrigger/shared';
+import { choosePublished, needsNewerGame, type BuiltInRecord, type PublishedRelease } from '@tiletrigger/shared';
 import { hubAddress } from './game/hub.ts';
 import { testMode } from './testMode.ts';
 
@@ -98,6 +98,17 @@ export function hubPublishedMaps(): Promise<Map<string, PublishedEntry>> {
     }
   })();
   return listing;
+}
+
+/**
+ * The file a map is played from: the published one, else the one built into the site. A published one of a newer map format
+ * than this page reads (the site taken back to the build before, or a page from before an update) gives way to the built-in
+ * one, where there is one: until 2026-12-27 such a map couldn't be played at all.
+ */
+export async function fileToPlay(published: unknown, builtIn: () => Promise<unknown>): Promise<unknown> {
+  const mf = (published as { formatVersion?: unknown } | null | undefined)?.formatVersion;
+  if (typeof mf === 'number' && needsNewerGame(mf)) return (await builtIn()) ?? published;
+  return published ?? builtIn();
 }
 
 /** A published map's file, or undefined when it isn't published (or can't be fetched: the built-in one is used). */
