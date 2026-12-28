@@ -21,7 +21,7 @@
 import type { PickupEntity } from '../map/schema.ts';
 import type { WeaponSetDef } from './weaponSetDefs.ts';
 import { CORE_ITEMS, getItem, type ItemDefinition } from './items.ts';
-import { categoryItems, dealFrom, itemCategory, pickupPool, rollable } from './pickupRoll.ts';
+import { categoryItems, dealFrom, dealRare, itemCategory, pickupPool, rollable } from './pickupRoll.ts';
 import type { MatchRules } from './rules.ts';
 import { CORE_WEAPONS, THROWABLES, THROWABLE_DEFS, WEAPON_CATEGORIES, getWeapon, isWeaponHidden, type ThrowableKind, type WeaponCategory, type WeaponDefinition } from './weapons.ts';
 
@@ -203,12 +203,12 @@ export function randomGunFor(set: WeaponSetDef, seed: number, slot: number, life
 /**
  * A set's grenade for a life (1, 2, 3…): dealt like the random guns from a deck of the set's grenades shuffled from the
  * match seed and the slot (Chaos: a sheep, a holy bomb and a cluster in some order every three lives, never the same
- * twice running); frags in a set without grenades of its own.
+ * twice running, with its `rare` one, the Gravity Inverter, once in eight lives among them); frags in a set without grenades of its own.
  */
 export function throwableFor(set: WeaponSetDef, seed: number, slot: number, life: number): ThrowableKind {
   const kinds = setThrowables(set);
   if (!kinds?.length) return 'frag';
-  return kinds[dealFrom(kinds.length, `spawn_grenade_${slot}`, seed, Math.max(0, life - 1))]!;
+  return kinds[dealRare(kinds.length, `spawn_grenade_${slot}`, seed, Math.max(0, life - 1), set.rare ? kinds.indexOf(set.rare.kind) : -1, set.rare?.every ?? 1)]!;
 }
 
 /**

@@ -7,6 +7,12 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- An armed Gravity Inverter shows by its floating grit alone: no ring and no glow on the ground any more.
+- The Gravity Inverter waits for an enemy: you and your team can walk over it. When an enemy steps on it, everybody within one map tile (8 x 8 m) goes up, you and your team too, on that level and the ones above and below, through walls and floors.
+- Gravity Inverters come one at a time: one carried, one set per player, two per team and four in a match. If yours can't be set, you keep it and read why.
+- Chaos deals the Gravity Inverter half as often: one grenade in eight, at spawn and from pickups.
+- Coming down from a Gravity Inverter costs up to 5 health by how far you drop (nothing on water, a pad, a ladder or under a parachute), and a second one can't lift you again straight away.
+- Dark team colours can be read on the HUD: the score's digits turn light on a dark plate, and team marks, names and the flag and hill lines take a lighter shade of the same colour. Bright team colours look as before.
 - MapMaker: a click picks the things in a room under a roof. The roof, cut away on the level you edit, still took the click, and the whole building was picked.
 - MapMaker: a map holds 256 groups, and MapMaker says so when it is full. One more could be made before, and the saved map didn't open again.
 - The lawn meets the floors of buildings on every map: no ditch along a wall any more, no grass over a floor's edge. On Diamond Park you walk into the sunken paths without a jump.
@@ -15,6 +21,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
 - A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
+- Capture the Flag: on larger teams the bots no longer follow the flag carrier in one heap. A few stay beside it, others clear the way ahead, cover the sides and hold off whoever follows, and with both flags away some go after yours at once.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - The privacy policy is written anew in plain words: accounts and saved progress, team chat, community maps, crash reports you choose to send, and how long each is kept. News on the main page says so too.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.

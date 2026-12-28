@@ -1057,7 +1057,8 @@ server's `set` rule (`MatchRules.weaponSet`).
   weapon's), else of the nearest categories the set has (`nearCategories`: ties together; a sniper pickup in Sci-fi
   is the railgun, a battle axe in Military a shotgun, everything in Medieval a spear or a battle axe), rolled again
   each time it comes back. One marked **Keep fixed** stays as placed when its weapon is of the set. A grenade pickup
-  holds one of the set's grenades the same way. Health, armor, ammo, tools, powerups and the rest stay as placed;
+  holds one of the set's grenades the same way; Chaos deals its Gravity Inverter once in every eight, to pickups and at
+  spawn, the others evenly between (the set's `rare`, `dealRare`; owner, 27 December 2026: half as often as before). Health, armor, ammo, tools, powerups and the rest stay as placed;
   Standard keeps the old rules ("Random from category", "Mix up weapon pickups"), which the other sets make moot.
 - **Drops:** only the set's weapons, never what everyone spawns with (a Chaos or Mixed bag life's random gun does
   drop: it's that player's own).

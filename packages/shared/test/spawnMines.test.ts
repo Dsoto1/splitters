@@ -84,8 +84,8 @@ describe('in a match: which mines count', () => {
   }
 
   for (const who of ['person', 'bot'] as const) {
-    it(`${who}: an enemy's Proximity Mine and anybody's Gravity Inverter or Rewind Mine, armed and within reach`, () => {
-      for (const l of [{ kind: 'mine', by: 'foe' }, { kind: 'inverter', by: 'foe' }, { kind: 'inverter', by: 'mate' }, { kind: 'inverter', by: 'self' }, { kind: 'rewind', by: 'foe' }, { kind: 'rewind', by: 'mate' }, { kind: 'rewind', by: 'self' }] as const) expect(starts([l], who), JSON.stringify(l)).toBe(0);
+    it(`${who}: an enemy's Proximity Mine or Gravity Inverter and anybody's Rewind Mine, armed and within reach`, () => {
+      for (const l of [{ kind: 'mine', by: 'foe' }, { kind: 'inverter', by: 'foe' }, { kind: 'rewind', by: 'foe' }, { kind: 'rewind', by: 'mate' }, { kind: 'rewind', by: 'self' }] as const) expect(starts([l], who), JSON.stringify(l)).toBe(0);
     });
 
     it(`${who}: not one that wouldn't go off for them`, () => {
@@ -94,7 +94,7 @@ describe('in a match: which mines count', () => {
       expect(free).toBeLessThan(20);
       const reach = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius;
       const harmless: Lay[] = [
-        { kind: 'mine', by: 'self' }, { kind: 'mine', by: 'mate' },
+        { kind: 'mine', by: 'self' }, { kind: 'mine', by: 'mate' }, { kind: 'inverter', by: 'self' }, { kind: 'inverter', by: 'mate' },
         { kind: 'mine', by: 'foe', armed: false }, { kind: 'inverter', by: 'foe', armed: false },
         { kind: 'rewind', by: 'foe', armed: false }, { kind: 'rewind', by: 'mate', popped: true }, { kind: 'rewind', by: 'foe', y: 4 },
         { kind: 'rewind', by: 'foe', dx: THROWABLE_DEFS.rewind.projectile.mine!.triggerRadius + 0.3 },

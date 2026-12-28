@@ -12823,7 +12823,7 @@
    "def": {
     "kind": "inverter",
     "displayName": "Gravity Inverter",
-    "max": 2,
+    "max": 1,
     "throwIntervalTicks": 45,
     "projectile": {
      "speed": 10,
@@ -12836,11 +12836,15 @@
      "visual": "inverter",
      "mine": {
       "armSeconds": 1.2,
-      "triggerRadius": 1.4
+      "triggerRadius": 0.7
      },
      "float": {
       "seconds": 2,
-      "height": 4
+      "height": 4,
+      "across": 8,
+      "each": 1,
+      "side": 2,
+      "match": 4
      },
      "shootable": true
     },
