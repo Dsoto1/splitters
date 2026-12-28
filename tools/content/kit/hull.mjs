@@ -124,7 +124,7 @@ function ring(m, O, I, z0, z1, colour, { inside = colour, faces = [1, 1] } = {})
 /**
  * An airlock's frame across a corridor: a painted portal with cut shoulders over a dark lining, thicker at its feet and its shoulders, a line of light down
  * the inside of each post, a small panel by the way in. `g`: `open` [half the doorway's width, its height], `fill`: nothing (one walks through), `shut` (two
- * leaves that meet in a stepped seam), `window` (the same with a window at eye height; its light and shots pass), `gate` (six thin lines of light from
+ * leaves that meet in a stepped seam), `window` (the same with a window at eye height; its light and shots pass), `gate` (six bars of light from
  * post to post: they stop nobody). `look`: `paint`, `trim`, `iron`, `steel`, `ink` (the light). Collides as its posts, its head in steps, and its leaves.
  */
 export function airlockMesh(seed, size, g, look, level) {
@@ -180,7 +180,7 @@ export function airlockMesh(seed, size, g, look, level) {
     // An eye at each post, a line of light between.
     const y = 0.5 + k * 0.52;
     for (const s of [-1, 1]) if (level < 2) part(m, level, s < 0 ? [-ox - 0.01, y - 0.07, -0.11] : [ox - 0.07, y - 0.07, -0.11], s < 0 ? [-ox + 0.07, y + 0.07, 0.11] : [ox + 0.01, y + 0.07, 0.11], c.iron(0.8), { b: 0.02, solid: false });
-    const e = 0.011;
+    const e = 0.026;
     for (const n of [[0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) glow(m, n[1] ? [[-ox + 0.06, y + n[1] * e, -e], [ox - 0.06, y + n[1] * e, -e], [ox - 0.06, y + n[1] * e, e], [-ox + 0.06, y + n[1] * e, e]] : [[-ox + 0.06, y - e, n[2] * e], [ox - 0.06, y - e, n[2] * e], [ox - 0.06, y + e, n[2] * e], [-ox + 0.06, y + e, n[2] * e]], n, ink);
   }
   return done(m, size);
@@ -248,7 +248,7 @@ export function hullSectionMesh(seed, size, g, look, level) {
   part(m, level, [-0.56, 0, -0.1], [0.56, 0.42, Z], c.iron(1.05), { b: 0.06, skip: ['ny'] });
   for (const x of [-0.27, 0.27]) {
     const seg = [12, 7, 4][level];
-    turned(m, 'y', [x, 0, 0.08], [[0.17, 0.4], [0.17, h - 0.02]], seg, c.steel(1.05));
+    turned(m, 'y', [x, 0, 0.08], [[0.17, 0.4], [0.17, h - 0.02], [0, h - 0.02]], seg, c.steel(1.05));
     round(m, 0.175, 0.4, h - 0.02, 8, [x, 0.08]);
     if (level < 2) for (const y of [0.42, 1.18, 3.42]) turned(m, 'y', [x, 0, 0.08], [[0.17, y], [0.225, y + 0.03], [0.225, y + 0.17], [0.17, y + 0.2]], seg, c.trim(1));
   }
@@ -286,6 +286,8 @@ export function hullColumnMesh(seed, size, g, look, level) {
     }
   }
   const last = rows[rows.length - 1];
+  // (Unseen: a plain core within the shaft. The sun's shadow draws every face a little pulled in, and light went through the inside corners at the collars.)
+  if (level === 0) { const q = Math.min(...rows.map((r) => r[0])) - 0.03; const [lo, hi] = [rows[0][1], last[1] - 0.03]; for (let k = 0; k < 8; k++) { const [a, b] = [k, k + 1].map((i) => { const t = Math.PI / 8 + (i * Math.PI) / 4; return [Math.cos(t) * q, Math.sin(t) * q]; }); quadN(m, [a[0], lo, a[1]], [b[0], lo, b[1]], [b[0], hi, b[1]], [a[0], hi, a[1]], [a[0] + b[0], 0, a[1] + b[1]], c.iron(0.6)); } }
   sheet(m, Array.from({ length: sides }, (_, k) => at(last[0], last[1], k)), [0, 1, 0], c.iron(1));
   // Upright joints on the shaft of a round one.
   if (level === 0 && g.joints) for (const [y0, y1, r] of g.joints) for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + Math.PI / 4; const [cx, sz] = [Math.cos(a), Math.sin(a)]; const q = r * Math.cos(Math.PI / sides) + 0.003; quadN(m, [cx * q + sz * 0.012, y0, sz * q - cx * 0.012], [cx * q - sz * 0.012, y0, sz * q + cx * 0.012], [cx * q - sz * 0.012, y1, sz * q + cx * 0.012], [cx * q + sz * 0.012, y1, sz * q - cx * 0.012], [cx, 0, sz], c.iron(0.6)); }
@@ -306,7 +308,7 @@ export function pipeColumnMesh(seed, size, g, look, level) {
   if (level === 2) { box(m, [-X, 0, -Z], [X, h, Z], c.iron(0.9), ['ny']); return done(m, size); }
   const seg = [10, 6][level];
   const P = [[-0.16, -0.14, 0.19, 'steel'], [0.2, -0.17, 0.15, 'trim'], [0.06, 0.18, 0.17, 'paint'], [-0.24, 0.22, 0.09, 'iron']];
-  for (const [x, z, r, tone] of P) turned(m, 'y', [x, 0, z], [[r, 0.02], [r, h - 0.02]], seg, c[tone](1));
+  for (const [x, z, r, tone] of P) turned(m, 'y', [x, 0, z], [[r, 0.02], [r, h - 0.02], [0, h - 0.02]], seg, c[tone](1));
   for (const [x, z, r] of P) if (level === 0) for (const y of [0.9, 2.45, 4.0]) turned(m, 'y', [x, 0, z], [[r, y], [r + 0.025, y + 0.02], [r + 0.025, y + 0.1], [r, y + 0.12]], seg, c.iron(1.2));
   for (const x of [-1, 1]) for (const z of [-1, 1]) box(m, [x < 0 ? -X : X - t, 0, z < 0 ? -Z : Z - t], [x < 0 ? -X + t : X, h, z < 0 ? -Z + t : Z], c.iron(1.1), ['ny']);
   const n = 5;
@@ -347,6 +349,11 @@ function rowsWall(m, level, c, rows, x0, x1, { ends = true, top = true, solid = 
     if (!solid) continue;
     const n = Math.max(1, Math.min(6, Math.ceil(Math.max(Math.abs(f1 - f0), Math.abs(r1 - r0)) / 0.09)));
     for (let k = 0; k < n; k++) { const at = (a, b, t) => a + (b - a) * t; const [t, u] = [k / n, (k + 1) / n]; m.boxes.push([x0, at(y0, y1, t), Math.min(at(r0, r1, t), at(r0, r1, u)), x1, at(y0, y1, u), Math.max(at(f0, f1, t), at(f0, f1, u))]); }
+  }
+  // (Unseen: a sheet down the wall's middle, so that no sun comes through at the inside corners of its front and back: see the column's core.)
+  if (level === 0) for (let i = 0; i + 1 < rows.length; i++) {
+    const [[y0, a], [y1, b]] = [rows[i], rows[i + 1]].map(([y, f, r]) => [y, (f + r) / 2]);
+    if (y1 - y0 > 1e-6) for (const s of [-1, 1]) quadN(m, [x0 + 0.01, y0, a], [x1 - 0.01, y0, a], [x1 - 0.01, y1, b], [x0 + 0.01, y1, b], [0, (a - b) * s, (y1 - y0) * s], c.iron(0.6));
   }
   const [y, f, r] = rows[rows.length - 1];
   if (top) quadN(m, [x0, y, r], [x1, y, r], [x1, y, f], [x0, y, f], [0, 1, 0], c.iron(1));
@@ -453,9 +460,11 @@ export function frameworkMesh(seed, size, g, look, level) {
   for (const [y0, y1, t, tone] of g.beams) {
     const [ix, iz] = [X - e - g.inset - 0.008 - t, Z - e - g.inset - 0.008 - t];
     const [lx, lz] = [X - e - g.post, Z - e - g.post];
+    // (How far a beam runs into its posts: near by, further than the shadow draws the two apart.)
+    const into = level === 0 ? 0.035 : 0.01;
     for (const s of [-1, 1]) {
-      part(m, level, [-lx - 0.01, y0, s < 0 ? -iz - t : iz], [lx + 0.01, y1, s < 0 ? -iz : iz + t], c[tone](1), { b: 0.025, skip: ['nx', 'px'] });
-      part(m, level, [s < 0 ? -ix - t : ix, y0, -lz - 0.01], [s < 0 ? -ix : ix + t, y1, lz + 0.01], c[tone](1), { b: 0.025, skip: ['nz', 'pz'] });
+      part(m, level, [-lx - into, y0, s < 0 ? -iz - t : iz], [lx + into, y1, s < 0 ? -iz : iz + t], c[tone](1), { b: 0.025, skip: ['nx', 'px'] });
+      part(m, level, [s < 0 ? -ix - t : ix, y0, -lz - into], [s < 0 ? -ix : ix + t, y1, lz + into], c[tone](1), { b: 0.025, skip: ['nz', 'pz'] });
       if (level > 0) continue;
       // Holes punched along the beams' outsides, a joint plate with four bolts at each end.
       const n = Math.max(2, Math.round((2 * lx) / 0.55));
@@ -504,14 +513,14 @@ export function floorFanMesh(seed, size, g, look, level) {
   const R = w / 2;
   const seg = [20, 12, 6][level];
   const put = (rows, colour) => turned(m, 'y', [0, 0, 0], rows, seg, colour);
-  put([[R, 0], [R, 0.05], [R - 0.07, 0.07]], c.iron(1.05));
+  put([[R, 0], [R, 0.05], [R - 0.07, 0.07], ...(level === 0 ? [[R - 0.13, 0.07]] : [])], c.iron(1.05));
   put([[R - 0.07, 0.07], [0.67, h - 0.06], [0.65, h], [0.56, h]], c.paint(1));
   round(m, R / Math.cos(Math.PI / 8), 0, 0.1);
   round(m, 0.78 / Math.cos(Math.PI / 8), 0.1, h / 2);
   round(m, 0.71 / Math.cos(Math.PI / 8), h / 2, h);
   if (level === 2) { put([[0.56, h], [0, h]], c.iron(0.6)); return done(m, size); }
   put([[0.56, h], [0.56, 0.1]], c.iron(0.7));
-  put([[0.56, 0.1], [0, 0.1]], scale3(hex(look.dark ?? '#1d2126'), 0.6));
+  put([[level === 0 ? 0.6 : 0.56, 0.1], [0, 0.1]], scale3(hex(look.dark ?? '#1d2126'), 0.6));
   put([[0.13, 0.1], [0.13, 0.27], [0.06, 0.3], [0, 0.3]], c.steel(0.9));
   for (let k = 0; k < 5; k++) {
     const a = (k / 5) * Math.PI * 2 + 0.3;
@@ -568,7 +577,7 @@ export function floorVentMesh(seed, size, g, look, level) {
     prism(m, 0, [[s * Z, 0], [s * Z, 0.02], [s * (Z - 0.05), h], [s * (Z - bz), h], [s * (Z - bz), 0]], -X + 0.03, X - 0.03, c.paint(1), { skip: [4] });
     prism(m, 2, [[s * X, 0], [s * X, 0.02], [s * (X - 0.05), h], [s * (X - bx), h], [s * (X - bx), 0]], -Z + bz, Z - bz, c.paint(1.03), { ends: false, skip: [4] });
   }
-  quadN(m, [-X + bx, 0.01, -Z + bz], [X - bx, 0.01, -Z + bz], [X - bx, 0.01, Z - bz], [-X + bx, 0.01, Z - bz], [0, 1, 0], scale3(dark, 0.6));
+  { const [u, v] = [X - bx + 0.04, Z - bz + 0.04]; quadN(m, [-u, 0.01, -v], [u, 0.01, -v], [u, 0.01, v], [-u, 0.01, v], [0, 1, 0], scale3(dark, 0.6)); }
   if (level === 2) return done(m, size);
   const n = level === 0 ? g.slats : Math.round(g.slats / 2);
   for (let k = 0; k < n; k++) { const x = -X + bx + ((k + 0.5) * (w - 2 * bx)) / n; const t = ((w - 2 * bx) / n) * 0.28; for (const s of [-1, 1]) quadN(m, [x - t, 0.022, -Z + bz], [x + t, h - 0.012, -Z + bz], [x + t, h - 0.012, Z - bz], [x - t, 0.022, Z - bz], [-s * 0.4, s, 0], c.iron(s > 0 ? 1.25 : 0.5)); }
@@ -621,14 +630,13 @@ export function platformMesh(seed, size, g, look, level) {
   const put = (rows, colour) => turned(m, 'y', [0, 0, 0], rows, seg, colour);
   put([[R, 0], [R, 0.05]], c.iron(1));
   { const n = seg; for (let k = 0; k < n; k++) { const at = (i, r, y) => { const a = (i / n) * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r]; }; const a = ((k + 0.5) / n) * Math.PI * 2; glow(m, [at(k, R, 0.05), at(k + 1, R, 0.05), at(k + 1, R, 0.075), at(k, R, 0.075)], [Math.sin(a), 0, Math.cos(a)], ink); } }
-  put([[R, 0.075], [R - 0.03, 0.11], [2.62, 0.115]], c.iron(1.1));
+  put([[R, 0.075], [R - 0.03, 0.11], [2.62, 0.115], ...(level === 0 ? [[2.5, 0.115]] : [])], c.iron(1.1));
   put([[2.62, 0.115], [2.6, 0.13], [2.45, 0.13]], c.trim(1));
   put([[2.45, 0.13], [0.9, h - 0.004], [0.88, h]], c.paint(1));
   put([[0.88, h], [0.7, h]], c.trim(0.9));
   put([[0.7, h], [0, h - 0.01]], c.iron(1.1));
-  // (Its round in turned boxes, for shots at the rim; over them straight ones a hair higher, since the bots' map finds no floor on turned ones.)
-  round(m, R / Math.cos(Math.PI / 16), 0, 0.114, 16);
-  for (const [r, y0, y1] of [[R, 0.05, 0.12], [2.62, 0.12, h]]) for (const a of [14, 30, 45, 60, 76]) { const [x, z] = [Math.cos((a * Math.PI) / 180) * r, Math.sin((a * Math.PI) / 180) * r]; m.boxes.push([-x, y0, -z, x, y1, z]); }
+  // (Straight boxes laid across one another make its round, at most 18 cm past the drawn rim, twelve high: the bots' map finds no floor on turned ones.)
+  for (const [r, y0, y1, n] of [[R * 1.06, 0, 0.12, 12], [2.68, 0.12, h, 6]]) for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n) * (Math.PI / 2); const [x, z] = [Math.cos(a), Math.sin(a)].map((v) => Math.min(R, v * r)); m.boxes.push([-x, y0, -z, x, y1, z]); }
   if (level === 0) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + 0.2; const [s, z] = [Math.sin(a), Math.cos(a)]; const at = (r, t) => [s * r + z * t, 0.13 + (h - 0.134) * (1 - (r - 0.9) / 1.55) + 0.003, z * r - s * t]; quadN(m, at(0.95, -0.012), at(0.95, 0.012), at(2.42, 0.012), at(2.42, -0.012), [0, 1, 0], c.iron(0.6)); }
   return done(m, size);
 }

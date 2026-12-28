@@ -256,7 +256,7 @@
    "category": "Orbital Station",
    "assetVersion": 1,
    "notes": {
-    "1": "First version (28 December 2026): a narrower frame with six thin lines of light from post to post. They glow steadily, stop nobody and hurt nobody: for that a map sets a zone. The size of the old Laser Gate Frame (`prop.os_laser_gate`)."
+    "1": "First version (28 December 2026): a narrower frame with six bars of light from post to post. They glow steadily, stop nobody and hurt nobody: for that a map sets a zone. The size of the old Laser Gate Frame (`prop.os_laser_gate`)."
    },
    "size": [
     3.612,
@@ -265,7 +265,7 @@
    ],
    "surface": "concrete",
    "detail": "painted_metal",
-   "panes": "#ff8a6a",
+   "panes": "#ff6e52",
    "generator": {
     "kind": "airlock",
     "open": [
@@ -298,7 +298,7 @@
       "rust": 0.05,
       "dark": "#1d2126",
       "glass": "#0d2029",
-      "ink": "#ff9a7c"
+      "ink": "#ff6a4c"
      }
     },
     {
@@ -313,7 +313,7 @@
       "rust": 0.05,
       "dark": "#1d2126",
       "glass": "#0d2029",
-      "ink": "#ff9a7c"
+      "ink": "#ff6a4c"
      }
     },
     {
@@ -328,7 +328,7 @@
       "rust": 0.05,
       "dark": "#1d2126",
       "glass": "#0d2029",
-      "ink": "#ff9a7c"
+      "ink": "#ff6a4c"
      }
     }
    ]
