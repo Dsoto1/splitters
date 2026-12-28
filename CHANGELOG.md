@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Clearer window glass: the room behind a pane, and whoever stands in it, is easier to make out from both sides.
 - Smoother big fights: players behind a wall, fallen bodies and sheep grenades you can't see are no longer drawn, flags and flying shots take fewer pieces, and doors, parked vehicles, fallen bodies and trodden grass are only worked out while they move. The picture is the same.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Stone arches: from below, no more light tabs and dotted lines between their stones.
 - Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
 - A gun new in your hands no longer holds up the picture as its paint comes in.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
