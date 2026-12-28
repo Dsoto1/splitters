@@ -1033,7 +1033,7 @@
    "detail": "painted_metal",
    "generator": {
     "kind": "framework",
-    "post": 0.4,
+    "post": 0.36,
     "foot": [
      0.4,
      0
@@ -1339,14 +1339,14 @@
      ],
      [
       2.95,
-      0.13,
+      0.192,
       -0.03,
       "paint",
       "iron"
      ],
      [
       3.45,
-      0.13,
+      0.192,
       -0.03,
       "paint",
       "paint"

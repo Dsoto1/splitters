@@ -206,10 +206,17 @@ describe('kit aliases', () => {
       // boxes (owner, 2026-11-10: kit pieces collide as their own posts and rails; the gaps differ a little from the
       // Kenney ones'), inside the same bounds; a piece that was one box stays one box.
       expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
-      for (const b of now.boxes ?? []) for (let k = 0; k < 3; k++) {
-        const half = k === 1 ? now.size[1] : now.size[k]! / 2;
-        expect(b[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
-        expect(b[k + 3]!, a.model).toBeLessThanOrEqual(half + 0.001);
+      for (const b of now.boxes ?? []) {
+        // (A seventh number turns the box about its own middle: how far its corners reach then.)
+        const [cos, sin] = [Math.abs(Math.cos(b[6] ?? 0)), Math.abs(Math.sin(b[6] ?? 0))];
+        const [w, d] = [(b[3]! - b[0]!) / 2, (b[5]! - b[2]!) / 2];
+        const reach = [w * cos + d * sin, 0, w * sin + d * cos];
+        for (let k = 0; k < 3; k++) {
+          const half = k === 1 ? now.size[1] : now.size[k]! / 2;
+          const mid = (b[k]! + b[k + 3]!) / 2;
+          expect(k === 1 ? b[1]! : mid - reach[k]!, a.model).toBeGreaterThanOrEqual(k === 1 ? 0 : -half - 0.001);
+          expect(k === 1 ? b[4]! : mid + reach[k]!, a.model).toBeLessThanOrEqual(half + 0.001);
+        }
       }
       expect(now.breakable?.health, a.from).toBe(was.breakable?.health);
       expect(now.breakable?.blast, a.from).toEqual(was.breakable?.blast);

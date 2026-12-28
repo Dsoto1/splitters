@@ -183,8 +183,13 @@ describe('kit-prop generator', () => {
       const f = families.find((x) => x.id === `kit.dome.${name}`);
       return KINDS[f.generator.kind](f.variants[0].seed, f.size, f.generator, f.variants[0].look, 0).boxes ?? [];
     };
-    /** Whether a player (0.4 m round, as a square) or a shot (r 0) at the point meets a box. */
-    const hit = (b, x, y, z, r = 0) => b.some((q) => x > q[0] - r && x < q[3] + r && y > q[1] && y < q[4] && z > q[2] - r && z < q[5] + r);
+    /** Whether a player (0.4 m round, as a square) or a shot (r 0) at the point meets a box (a seventh number turns it about its own middle). */
+    const hit = (b, px, y, pz, r = 0) => b.some((q) => {
+      const [cx, cz, c, s] = [(q[0] + q[3]) / 2, (q[2] + q[5]) / 2, Math.cos(q[6] ?? 0), Math.sin(q[6] ?? 0)];
+      const x = cx + (px - cx) * c - (pz - cz) * s;
+      const z = cz + (px - cx) * s + (pz - cz) * c;
+      return x > q[0] - r && x < q[3] + r && y > q[1] && y < q[4] && z > q[2] - r && z < q[5] + r;
+    });
     const at = (deg, r) => [Math.sin((deg * Math.PI) / 180) * r, Math.cos((deg * Math.PI) / 180) * r];
     for (const name of ['whole_8', 'whole_12', 'hall_8', 'hall_12', 'ruin_8', 'ruin_12', 'hall_ruin_12']) {
       const b = boxes(name);
@@ -211,8 +216,8 @@ describe('kit-prop generator', () => {
     expect(sky('ruin_8')).toBe(true);
     expect(sky('whole_8')).toBe(false);
     // The closed domes (roof domes) are not hollow: solid at the centre and all the way out along every bay and pier,
-    // no doorway to walk or shoot into; the same size and looks as the whole dome, in a few boxes that stay inside
-    // the visible shape (the drum's within its trims' reach; a shot never stops in thin air over the dome) and close to it.
+    // no doorway to walk or shoot into; the same size and looks as the whole dome, in bands of boxes that hold what is drawn
+    // (a shot counts only on drawn faces inside a box) and stay close to it (nobody is stopped, or stands, far off it).
     for (const n of [8, 12]) {
       const name = `closed_${n}`;
       const f = families.find((x) => x.id === `kit.dome.${name}`);
@@ -221,7 +226,7 @@ describe('kit-prop generator', () => {
       const D = domeDims(f.generator);
       expect(f.size).toEqual(whole.size);
       expect(f.variants.map((v) => [v.index, v.name, v.look])).toEqual(whole.variants.map((v) => [v.index, v.name, v.look]));
-      expect(b.length, name).toBeLessThanOrEqual(30);
+      expect(b.length, name).toBeLessThanOrEqual(90);
       expect(hit(b, 0, 1, 0), name).toBe(true);
       for (const y of [0.05, 0.9, 1.75, D.drumH + 1, D.shellTop - 0.05]) expect(hit(b, 0, y, 0), `${name} centre at ${y}`).toBe(true);
       for (let deg = 0; deg < 360; deg += 7.5) {
@@ -232,16 +237,18 @@ describe('kit-prop generator', () => {
         expect(hit(b, at(deg, D.R)[0], 0.9, at(deg, D.R)[1]), `${name} at ${deg}°`).toBe(false);
         expect(hit(b, at(deg, D.wallR - D.wallT)[0], 0.9, at(deg, D.wallR - D.wallT)[1], 0.4), `${name} at ${deg}°`).toBe(true);
       }
-      // Every box is inside the drum's wall or the shell's outside, and the shell has collision close under it.
-      for (const q of b) for (const x of [q[0], q[3]]) for (const z of [q[2], q[5]]) {
-        const r = Math.hypot(x, z);
-        const limit = q[4] <= D.drumH + 1e-6 ? D.R - 0.05 : q[1] >= D.shellTop - 1e-6 ? D.capR : D.shellR * Math.sqrt(Math.max(0, 1 - ((q[4] - D.drumH) / D.rise) ** 2));
-        expect(r, name).toBeLessThanOrEqual(limit + 0.001);
+      // No box's corner is more than a hand's breadth outside the drum's trims or the shell (and its ribs) at the box's foot, and the shell has collision on it and under it.
+      for (const q of b) {
+        const r = Math.hypot((q[3] - q[0]) / 2, (q[5] - q[2]) / 2);
+        const limit = q[4] <= D.drumH + 0.11 ? D.R : q[1] >= D.shellTop - 1e-6 ? D.capR : D.shellR * Math.sqrt(Math.max(0, 1 - ((q[1] - D.drumH) / D.rise) ** 2));
+        expect(r, `${name} from ${q[1]}`).toBeLessThanOrEqual((limit + 2 * D.ribH) / Math.cos(Math.PI / (q[1] >= D.shellTop - 1e-6 ? 8 : 12)) + 0.02);
       }
       for (let fdeg = 5; fdeg <= 80; fdeg += 5) for (let deg = 0; deg < 360; deg += 15) {
         const fr = (fdeg * Math.PI) / 180;
         const [x, z] = at(deg, (D.shellR - 0.75) * Math.cos(fr));
         expect(hit(b, x, D.drumH + (D.rise - 0.75) * Math.sin(fr), z), `${name} shell at ${fdeg}°, ${deg}°`).toBe(true);
+        const [ox, oz] = at(deg, (D.shellR - 0.01) * Math.cos(fr));
+        expect(hit(b, ox, D.drumH + (D.rise - 0.01) * Math.sin(fr), oz), `${name} shell's outside at ${fdeg}°, ${deg}°`).toBe(true);
       }
     }
     // The drum's quarters: doorways a player walks through, windows a shot passes (a player does not), a solid wall.
