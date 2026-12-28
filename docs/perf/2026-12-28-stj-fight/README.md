@@ -109,3 +109,66 @@ With the last two High is at 870 kB a picture.
 Marks come in bursts: the busiest quarter of the moments has 70 to 96 draws of them, the most 217. Nearly all touch another mark there, so marks can't share a mesh without changing which lies on top. But some 60 of 100 are cut into two to five meshes, one for each depth offset under them. One mesh a mark: 96 to 41 and 74 to 38 draws in the busiest quarter (worked out from the counts).
 
 **It changes the look** (mark-once.png: today, one mesh, where they differ; everything drawn in one go with time stopped, today's version twice differs by 0 pixels). Today the parts of a mark come through each other: a dark block with a straight edge where grass meets a path (rows 1 and 4), nearly black on a road from some way off (row 2), a white line under a scorch black (row 3). Now a pixel is darkened once, by the stencil: the mark is even, and a white line shows through as grey.
+
+### Proof of the stencil (12:56 UTC 28 Dec, software; e841c9268, main e7aac62e4 merged after it: bebf8dc07)
+1. **Fresh in every picture and view.** At each of 6 pictures with the clock running, the same instant was drawn again with numbers never used before: 0 pixels differ, for the plain view and a scope's narrow one. Low, Medium and High with one view, High with two, three and four, Low with four, and four of these again with burning oil. The control, a stencil left uncleared on purpose, shows 39 to 1,605 wrong pixels. (sten2.mjs)
+2. **Which targets have a stencil: every one the marks are drawn into, 8 bits.** Low and Medium straight to the page (4 samples); Medium with heat haze; High with 4 samples; High with ambient occlusion and haze (three colour attachments); split views on High and Low. Not tried: views at 75 % scale. One without: a second camera's target made for the test (nothing in the game has one with the world in it); there the hidden part of a mark would darken twice.
+3. **Numbers coming round:** a mark or glow only gets a number no other lying one has (e841c9268); the test lays 700 past one that rests.
+4. **The strongest offset for the whole mark** (thin.mjs: a bright bar 5 and 20 cm high lying on the mark, 30 and 60 m, with and without a scope, three spots; marks-thin.png). The mark creeps up the bar's foot by at most about one row of pixels more than today, whatever the distance. A thing only a pixel or so high can go under it: a 2 cm strip at 15 m without a scope was covered wholly, today by half.
+
+**Marks on marks** (marks-overlap.png, 12 views: blood on scorch, two scorches, oil on fire): as today, without the hard blocks. **Cost of laying one:** 0.7 ms in the middle both ways, 1.1 against 1.3 at the 95th of 100: no gain claimed. **Thrown away for a mark:** 55 to 61 kB against 110 to 121 (mem1.mjs, six rounds). **Flows** on the final code before the merge: physicsfx, flashing, splitfour; blastview and warmvariants on the commit before it.
+
+## Plain materials asked whether they are ready: looked at, not built (13:08 UTC 28 Dec, bebf8dc07, software)
+St. Jasper's, 63 bots, Chaos, one 60 s fight each (ready.mjs; the profile is taken before anything is hooked in).
+
+| | High | Medium |
+|---|---|---|
+| Page's script a picture | 17.0 ms | 14.7 ms |
+| of it all readiness checks (`isReadyForSubMesh` and what it calls) | 0.45 ms (2.6 %) | 0.42 ms (2.8 %) |
+| Asked a picture: frozen, answered at once | 90 | 106 |
+| Asked and gone through in full | 107 | 131 |
+| Shader settings written out as text again | 0.3 | 0.4 |
+
+The text written again each time was the marks' and is gone with `markrest` (on main). What goes through in full now are things that move or change: mounts, held guns, bodies, marks, puffs. The still ones that could be frozen as well (kit parts, glass, city bricks) are 13 of the 107 on High, some 0.05 ms a picture if each costs the same. Not worth the risk of a frozen material missing a change.
+
+## The owner's recording of 13:03 (build 8a0574038), and what it led to (15:45 UTC 28 Dec)
+The recording itself stays private; these are its numbers. 34.3 pictures a second (28.1 the night before), 9.1 over 50 ms a minute (73.9).
+- **The page's work sets the pace.** Of 1,992 single pictures: length = 1.03 x page work - 0.02 x chip + 3.3 ms; correlation 0.95 with the page, -0.01 with the chip. In the lightest (page 14 ms) the length stops at 17 to 18 with the chip at 19: the next wall.
+- **The recorder doesn't slow it:** the seconds in which its chip timer rests take as long (0.0 +- 0.5 ms, corrected for what was drawn).
+- **The 22 long pictures:** 8 lie at one of six big memory clean-ups; 6 have some 33 ms extra inside the drawing; 4 have 20 to 29 ms in effects; 4 are mixed.
+
+### A gun new in your hands: 33 ms (`wip/stj-beside` e2c99a605, `?perfoff=picbeside`)
+In 4 of those 6 texture memory rises by 20 to 55 MB in the same second, the only such rises in the recording: the 2048 JPEG of a held gun, which Chrome decodes on the page as it is uploaded. Now decoded beside the page. Seven Chaos guns handed over in a fight, twice each way (beside.mjs, software): the 2048 map holds the page 10 to 16 ms instead of 64 to 88, a 1024 map 2 to 4 instead of 12 to 33. 0 pixels differ.
+
+### The long moments in effects: marks (`wip/stj-marks2` af933ec5e)
+spikes.mjs names what ran in each effects span over 8 ms, gatherlog.mjs what each mark was gathered from. St. Jasper's, 63 bots, Chaos, High, 90 s, software; both runs of a seed differ in what happens in them.
+
+| | Seed 3 before | now | Seed 5 before | now |
+|---|---|---|---|---|
+| Marks laid | 270 | 238 | 192 | 253 |
+| Collecting their surfaces, ms together | 630 | 226 | 422 | 234 |
+| Middle one, ms | 1.4 | 0.8 | 1.3 | 0.8 |
+| Over 3 ms | 65 | 5 | 37 | 2 |
+| Over 8 ms | 7 | 0 | 5 | 0 |
+
+- `markmovers`: vehicles (20,000 to 55,000 triangles), ammo boxes, rockets in flight and their flames, chunks and the plain blast ball no longer take marks. **It changes the picture** (vehicle-scorch.jpg): a blast beside a vehicle left no scorch on the ground, as the vehicle's triangles took up all a mark may be made of, and shreds hung in the air once it drove off.
+- `markindex`: the list of what a mark may lie on is made again over 30 pictures (0.04 ms a picture) instead of whole within a mark (up to 30 ms).
+- The embers' heat: sums that come to nothing left out; the same to the last bit.
+- Flows blastview, physicsfx, flashing green on the commit before the ammo boxes.
+- The same three flows green on af933ec5e itself.
+
+### Effects in the walk over the scene's meshes: looked at, not built (16:07 UTC 28 Dec)
+walked.mjs: of 3,817 meshes in the scene 676 are handed to the walk in the mean picture of a fight, 38 of them off (nearly all pickup batches), 310 drawn. Pooled effects not in use are not among them: `meshSelection.ts` leaves out what is switched off. About 90 are effects in use: marks 27, blood drops 22, chips 18, smoke and dust 24.
+
+walkcost.mjs: each family left out of the walk in turns of 40 pictures, one page load, two fights of 150 s, software. The walk takes 2.5 to 3.3 ms.
+
+| Left out | How many | Saves, fight 1 | fight 2 |
+|---|---|---|---|
+| nothing (control) | 0 | 0.17 ms | 0.00 |
+| blood drops and chips | 12 | -0.05 | -0.09 |
+| smoke and dust | 9 to 16 | 0.01 | 0.36 |
+| marks | 13 to 20 | 0.15 | -0.24 |
+| far bodies (`_lod`) | 44 to 46 | 0.01 | -0.18 |
+| pickup batches | 43 to 48 | 0.29 | 0.19 |
+
+The control shows what a difference is worth here: some 0.2 ms either way. None of the effects stands clear of it in both fights. Only the pickup batches lean the same way twice, by little more than the control.

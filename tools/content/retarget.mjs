@@ -191,6 +191,40 @@ export function stripRootMotion(positions) {
 }
 
 /**
+ * A climbing clip on the spot: positions (one [x, y, z] per frame, y up) with the straight-line travel from the first
+ * frame to the last taken off in all three directions (the rise too), and the first frame's hips put over `rest`'s
+ * ground point, so the clip plays where the body stands and loops; the bob and sway within it are kept.
+ */
+export function climbInPlace(positions, rest) {
+  const n = positions.length;
+  if (!n) return [];
+  const [a, b] = [positions[0], positions[n - 1]];
+  // Across the ground the hips stay over the rest point: Meshy's getting-on clip walks the body a metre round to the
+  // ladder, which on the spot would swing it about; on a ladder the body only goes up and down.
+  return positions.map((p, i) => {
+    const t = n > 1 ? i / (n - 1) : 0;
+    return [rest[0], p[1] - (b[1] - a[1]) * t, rest[2]];
+  });
+}
+
+/**
+ * A climbing clip's hips turned back to face ahead (+z) at every key (the turn about the up axis only; the lean and the
+ * twist below the hips stay): Meshy's getting-on clip turns the body round half a turn to the ladder, and in the game
+ * the body already faces it. `r`: the Hips joint's rotation track [times, values] (its parent unturned).
+ */
+export function faceAhead(r) {
+  const [times, values] = r;
+  const out = [];
+  for (let i = 0; i < times.length; i++) {
+    const q = values.slice(i * 4, i * 4 + 4);
+    const f = qrot(q, [0, 0, 1]);
+    const yaw = Math.atan2(f[0], f[2]);
+    out.push(...qmul([0, Math.sin(-yaw / 2), 0, Math.cos(-yaw / 2)], q));
+  }
+  return [times, out];
+}
+
+/**
  * A clip's ground speed (m/s) and which way the body goes (unit [x, z]), from its feet in the body's own frame (in
  * place): the foot on the ground slides back under the body at the speed the body walks. Each frame the lower foot
  * (within `contact` m of the lowest any foot gets) gives its sideways speed; the median over frames is the speed.
@@ -261,7 +295,7 @@ export function legLength(at, thigh, calf, foot) {
  * skeleton (names, parent, rest local). Returns per frame each rig joint's local rotation, the pelvis's local
  * translation (in its parent's frame), and the clip's ground speed and direction at the rig's size.
  */
-export function retargetClip(src, tracks, times, rig) {
+export function retargetClip(src, tracks, times, rig, { climb = false } = {}) {
   const srcRestW = world(src, src.rest);
   const rigRestW = world(rig, rig.rest);
   const srcIndex = new Map(src.names.map((n, i) => [n, i]));
@@ -297,14 +331,16 @@ export function retargetClip(src, tracks, times, rig) {
     feet[0].push(w[srcIndex.get('LeftFoot')].t);
     feet[1].push(w[srcIndex.get('RightFoot')].t);
   }
-  // In place: the body's travel off the hips (and the feet, measured in the body's frame).
-  const still = stripRootMotion(hips);
+  // In place: the body's travel off the hips (and the feet, measured in the body's frame). A climb (a ladder clip) goes
+  // up as well as along: its rise comes off too and the hips start over the feet (Meshy's ladder clips stand the body
+  // up to a metre off its origin), so it plays on the spot and the game lifts the body (climbInPlace).
+  const restHips = srcRestW[srcIndex.get('Hips')].t;
+  const still = climb ? climbInPlace(hips, restHips) : stripRootMotion(hips);
   const drift = hips.map((p, i) => sub(p, still[i]));
   const feetInPlace = feet.map((f) => f.map((p, i) => sub(p, drift[i])));
   const dt = times.length > 1 ? (times[times.length - 1] - times[0]) / (times.length - 1) : 1 / 30;
   const { speed, dir } = plantedSpeed(feetInPlace, dt);
   // The pelvis in its rig parent's frame: the rig's rest place plus the source's hip motion, scaled.
-  const restHips = srcRestW[srcIndex.get('Hips')].t;
   const pelvisRest = rigByName.get('pelvis');
   const pelvisParent = rig.parent[rig.names.indexOf('pelvis')];
   const parentW = pelvisParent >= 0 ? rigRestW[pelvisParent] : { t: [0, 0, 0], q: [0, 0, 0, 1], s: 1 };
@@ -312,5 +348,7 @@ export function retargetClip(src, tracks, times, rig) {
     const worldAt = add(pelvisRest.t, scale(sub(p, restHips), k));
     return scale(qrot(qinv(parentW.q), sub(worldAt, parentW.t)), 1 / (parentW.s || 1));
   });
-  return { frames, pelvis, speed: speed * k, dir, footDown: footDown(feetInPlace[0], dir), legScale: k, turns };
+  const seconds = times.length > 1 ? times[times.length - 1] - times[0] : 0;
+  const rise = climb && seconds > 0 ? ((hips[hips.length - 1][1] - hips[0][1]) / seconds) * k : 0;
+  return { frames, pelvis, speed: climb ? 0 : speed * k, dir: climb ? [0, 1] : dir, footDown: climb ? 0 : footDown(feetInPlace[0], dir), legScale: k, turns, ...(climb ? { rise } : {}) };
 }

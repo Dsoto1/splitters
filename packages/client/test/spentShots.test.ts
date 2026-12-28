@@ -9,6 +9,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Scene } from '@babylonjs/core/scene';
 import { STREAM_VISUALS } from '@tiletrigger/shared';
 import { ARSENAL_LOOKS, animateArsenalProjectile, createArsenalProjectile } from '../src/game/arsenalVisuals.ts';
+import { NO_SPLAT, noMarks } from '../src/game/splatPlace.ts';
 import { SPENT_KEPT, SpentShots } from '../src/game/spentShots.ts';
 
 const engines: NullEngine[] = [];
@@ -41,6 +42,15 @@ const fly = (node: Shot, look: (typeof looks)[number], way: Vector3, born: numbe
 };
 
 describe('the bodies of ended shots (spentShots.ts)', () => {
+  it('take no mark when they go out again (splatPlace.ts noMarks)', () => {
+    const spent = new SpentShots();
+    const node = noMarks(createArsenalProjectile(newScene(), 1, looks[0]!));
+    spent.keep(looks[0]!, node);
+    const again = spent.take(looks[0]!, 2)!;
+    expect(again).toBe(node);
+    expect((again.metadata as Record<string, unknown>)[NO_SPLAT]).toBe(true);
+  });
+
   it('go out again as the next shot, drawn picture for picture as one just built', () => {
     for (const look of looks) {
       const [one, two] = [newScene(), newScene()];
