@@ -11,6 +11,9 @@
   "nameTheme": "townsfolk",
   "bio": "Has walked out of chains, safes and a locked water tank. Your crossfire is next.",
   "body": "male",
+  "firstPerson": {
+    "cloth": "#d9d6d0"
+  },
   "notes": "New 2026-12-28 (owner, 2026-12-28: one of seven real people for Historical, by their real names; before Winston Churchill, by birth). From the owner's Drive; every file there has the same name (\"Meshy_AI_Meshy_Merged_Animations.glb\"), so this one is matched by its manifest id: save it as meshy_houdini.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its two clips are not used. Bio is ours. Licence: Meshy, owned: the owner made it in Meshy (owner, 2026-12-28).",
   "source": {
     "license": "owned",
@@ -28,6 +31,7 @@
     "handsShare": 0.1,
     "normalSize": 1024,
     "lod": 0.25,
-    "feet": true
+    "feet": true,
+    "surface": "rebake"
   }
 }

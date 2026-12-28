@@ -334,11 +334,11 @@
    }
   },
   "meshy_ameliaearhart": {
-   "hash": "c785094d4d1dbcf2",
+   "hash": "cbb68b0e981df789",
    "arms": {
     "skin": "#3a2115",
     "cloth": "#704729",
-    "trim": "#b31d23"
+    "trim": "#452c19"
    },
    "grip": {
     "gripLong": [
@@ -6158,21 +6158,21 @@
    }
   },
   "meshy_houdini": {
-   "hash": "2187bf7a36e59e24",
+   "hash": "5914627d57096732",
    "arms": {
-    "skin": "#c28c75",
-    "cloth": "#63625f",
-    "trim": "#eae9e9"
+    "skin": "#c48c75",
+    "cloth": "#62615e",
+    "trim": "#e9e9e9"
    },
    "grip": {
     "gripLong": [
-     0.013,
-     0.023,
+     0.011,
+     0.028,
      -0.004
     ],
     "supportLong": [
-     -0.016,
-     -0.013,
+     -0.017,
+     -0.015,
      0
     ]
    },
@@ -6185,16 +6185,16 @@
      "flags": [],
      "outlier": false,
      "auto": 0.05,
-     "none": 4.314
+     "none": 4.631
     },
     "pistol": {
      "pick": "none",
-     "eR": 3.352,
-     "eL": 5.683,
+     "eR": 3.774,
+     "eL": 5.711,
      "flags": [],
      "outlier": true,
-     "auto": 6.762,
-     "none": 6.762
+     "auto": 7.201,
+     "none": 7.201
     }
    }
   },
@@ -8483,21 +8483,21 @@
    }
   },
   "meshy_rasputin": {
-   "hash": "7481ccefd96e4eec",
+   "hash": "eeab9fa0cb408dcd",
    "arms": {
-    "skin": "#9d8378",
-    "cloth": "#b7a89a",
-    "trim": "#d1c4b6"
+    "skin": "#9d8479",
+    "cloth": "#b7a598",
+    "trim": "#d1c2b5"
    },
    "grip": {
     "gripLong": [
-     -0.005,
-     0.027,
-     -0.015
+     -0.003,
+     0.019,
+     -0.019
     ],
     "supportLong": [
-     -0.025,
-     0.003,
+     -0.02,
+     0.004,
      0
     ]
    },
@@ -8505,21 +8505,21 @@
    "audit": {
     "long": {
      "pick": "auto",
-     "eR": 0.25,
+     "eR": 0.05,
      "eL": 0,
      "flags": [],
      "outlier": false,
-     "auto": 0.25,
-     "none": 4.894
+     "auto": 0.05,
+     "none": 4.218
     },
     "pistol": {
      "pick": "none",
-     "eR": 4.055,
-     "eL": 5.583,
+     "eR": 4.003,
+     "eL": 5.623,
      "flags": [],
      "outlier": true,
-     "auto": 7.405,
-     "none": 7.405
+     "auto": 7.377,
+     "none": 7.377
     }
    }
   },

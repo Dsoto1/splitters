@@ -238,12 +238,12 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.crystalalien', 'Quartzanox', 'male', 'meshy_crystalalien', { size: 'large', group: 'space', nameTheme: 'alien' }),
   w('core.hoopsafro', 'Swisha Sweets', 'male', 'meshy_hoopsafro', { size: 'large', group: 'folk', nameTheme: 'townsfolk' }),
   w('core.coachtortoise_future', 'Coach Hank 3000', 'male', 'meshy_coachtortoise_future', { group: 'animals', variant: 'Future', variantOf: 'core.coachtortoise', nameTheme: 'critter' }),
-  w('core.joanofarc', 'Joan of Arc', 'female', 'meshy_joanofarc', { group: 'historical', nameTheme: 'knight' }),
+  w('core.joanofarc', 'Joan of Arc', 'female', 'meshy_joanofarc', { whole: { arms: 'ranger_arms_f', cloth: '#8b8d92' }, group: 'historical', nameTheme: 'knight' }),
   w('core.ameliaearhart', 'Amelia Earhart', 'female', 'meshy_ameliaearhart', { group: 'historical', nameTheme: 'townsfolk' }),
   w('core.annieoakley', 'Annie Oakley', 'female', 'meshy_annieoakley', { group: 'historical', nameTheme: 'cowboy' }),
   w('core.cleopatra', 'Cleopatra', 'female', 'meshy_cleopatra', { group: 'historical', nameTheme: 'myth' }),
   w('core.davinci', 'Leonardo da Vinci', 'male', 'meshy_davinci', { group: 'historical', nameTheme: 'townsfolk' }),
-  w('core.houdini', 'Harry Houdini', 'male', 'meshy_houdini', { group: 'historical', nameTheme: 'townsfolk' }),
+  w('core.houdini', 'Harry Houdini', 'male', 'meshy_houdini', { whole: { arms: 'ranger_arms_m', cloth: '#d9d6d0' }, group: 'historical', nameTheme: 'townsfolk' }),
   w('core.rasputin', 'Rasputin', 'male', 'meshy_rasputin', { size: 'large', group: 'historical', nameTheme: 'spooky' }),
 ];
 
