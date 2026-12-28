@@ -1069,7 +1069,8 @@ barrels and boxes first; fences and walls, then containers, come next.
   opening of 12 cm that wasn't there, 15 % of the area that stops a rifle, another material). A limit is a flag, not a
   verdict: the reason goes beside the swap, and the ways round the piece, its material and its cover are looked at on
   the maps it stands on all the same. The 77 pieces replaced so far, with their flags:
-  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md).
+  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md). The 23 camp and
+  vessel pieces and the old wall banner came after them: [coordination/2026-12-28-kit-takes-over.md](coordination/2026-12-28-kit-takes-over.md).
   **The next vehicle that goes** follows the same rule: its old data (`content/vehicles/<id>.json`, its model) stays
   in the build for one release after the swap, and as long as this build has it, `mapAsSent` leaves that vehicle on a
   match's map as the host sent it. Only a vehicle this build has none of any more becomes its replacement there, as the
@@ -1322,7 +1323,7 @@ petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a grea
 `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 gold chevron, an open book on silver; Q12), `kit.sign.honours` (a faceless portrait between two bronze plaques),
 `kit.roof.vault_bay` (an 8 m bay of a barrel vault 24 m across on a steel bowstring truss, a sheet roof over its
-boards, four pendant lamp shades; variant end closes its gable), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
+boards, four pendant lamp shades; variant end closes its gable, the arched ends hold a half-round window whose bars stand in front of its glass on both faces), `kit.sport.court_lines`, `kit.sport.hoop_wall`,
 `kit.sport.pool_lanes`. Tiles (`content/tiles/core.json`): `core.stair_spiral` (Spiral Stair: 16 treads in one full
 turn round a newel in a round stone shaft against the cell's south wall, doors north on both floors; the kit's new
 `spiral` builder in `map/catalog.ts`; no tread over another, which kept the navmesh whole), `core.hall_tall` (Tall
@@ -1517,9 +1518,10 @@ a mover's props never collide; change a piece's shape and those blocks want anot
 
 **Layers stand further apart from far away.** The depth buffer tells two faces apart only when they are d² × 6e-7 m apart (5 mm at 95 m,
 22 mm at 190 m; docs/LOOK.md, "Depth buffer"). A pane 6 mm in front of its frame is right up close and goes black and light again from there.
-`apart(mesh, layerStep(size, level))` (`kit/coplanar.mjs`) moves the layers of the middle and the far level out, each off the one under it, by what the
-level's whole range needs (the game's own range, by size: a large piece's middle level is drawn to 173 m); the generators of the railway, streets, yards,
-elevated line, station, hull, bedroom and home call it last, before `fill`. `kitprops.test.mjs` measures it for these. A new kit does the same. Older families that still want it: docs/coordination/2026-12-28-layers-apart.md.
+The build therefore moves the layers of every piece's middle and far level out, each off the one under it, by what the level's whole range needs
+(`layersApart` in `kit/coplanar.mjs`, on the finished level; the game's own range, by size: a large piece's middle level is drawn to 173 m), and keeps
+the piece inside its size. A generator need not do anything; `kitprops.test.mjs` measures every look. What is too thin for it, and what is left:
+docs/coordination/2026-12-28-layers-apart.md.
 
 #### Streets and yards (28 December 2026, in place of the old pack's)
 

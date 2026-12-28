@@ -7,7 +7,7 @@ import { EngineSounds } from '../src/game/loopAudio.ts';
 import { Interpolator, type RemotePose } from '../src/game/interpolation.ts';
 import type { AudioSystem } from '../src/audio/audio.ts';
 
-const physics = { createBox: () => ({}), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
+const physics = { createBox: () => ({ translation: () => ({ x: NaN, y: NaN, z: NaN }) }), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
 const map = { entities: [{ id: 'spdr', kind: 'mount', model: 'speeder', position: [0, 0, 0], yaw: 0 }] } as unknown as MapDocument;
 const pose = (slot: number, x: number, y: number, z: number): RemotePose => ({ slot, x, y, z, yaw: 0, pitch: 0, alive: true, grounded: true, weapon: 0, powerups: 0, status: 0 });
 

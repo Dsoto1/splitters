@@ -136,7 +136,7 @@ export function coolantPipeMesh(seed, size, g, look, level) {
   }
   // The coolant line along each side, out to the bounds, in three clamps.
   for (const s of [-1, 1]) {
-    cyl(m, 2, s * (X - rl), yc, -Z, Z, rl, 8, line, { caps: '01' });
+    cyl(m, 2, s * (X - rl), yc, -Z + 0.004, Z - 0.004, rl, 8, line, { caps: '01' }); // (Its ends lie behind the flanges' faces.)
     for (const t of [-0.62, 0, 0.62]) {
       const z = t * Z + (nh % 2 && t === 0 ? 0.14 : 0);
       box(m, [s > 0 ? rp - 0.02 : -X + 0.012, yc - 0.075, z - 0.035], [s > 0 ? X - 0.012 : -rp + 0.02, yc + 0.075, z + 0.035], tone(scale3(flangeC, 0.8), grime), [s > 0 ? 'nx' : 'px']);
@@ -208,14 +208,15 @@ export function pipeJunctionMesh(seed, size, g, look, level) {
   const collar = round(scale3(collarC, 1 + r.jitter(0.03)), grime, 0.97);
   const block = tone(blockC, grime);
   const bore = boreShade(mix3(paintC, hex(DARK), 0.8), Z);
+  const zf = zc - 0.004; // (The collar's faces lie a hair behind the branch blocks', which are as deep as the boxes.)
   // The pipe each side of the collar, its bore right through, its end faces; the collar and its two faces.
   cyl(m, 2, 0, yc, -Z, Z, rb, S, bore, { inside: true });
   for (const s of [-1, 1]) {
-    cyl(m, 2, 0, yc, s > 0 ? zc : -Z, s > 0 ? Z : -zc, rp, S, body);
+    cyl(m, 2, 0, yc, s > 0 ? zf : -Z, s > 0 ? Z : -zf, rp, S, body);
     annulus(m, 2, 0, yc, s * Z, rb, rp, S, s, body);
-    annulus(m, 2, 0, yc, s * zc, rp, R, S, s, collar);
+    annulus(m, 2, 0, yc, s * zf, rp, R, S, s, collar);
   }
-  cyl(m, 2, 0, yc, -zc, zc, R, S, collar);
+  cyl(m, 2, 0, yc, -zf, zf, R, S, collar);
   // The branch blocks: from inside the collar out to the bounds, as deep as the collar.
   const hb = 0.35;
   const xi = 0.76;
@@ -229,7 +230,7 @@ export function pipeJunctionMesh(seed, size, g, look, level) {
     // None where a branch block covers the collar's face.
     if (Math.abs(Math.sin(a)) * 0.75 < hb + 0.06 && Math.abs(Math.cos(a)) * 0.75 > xi - 0.1) continue;
     const [bx, by] = [Math.cos(a) * 0.75, yc + Math.sin(a) * 0.75];
-    for (const s of [-1, 1]) quadN(m, [bx - 0.035, by - 0.035, s * (zc + 0.002)], [bx + 0.035, by - 0.035, s * (zc + 0.002)], [bx + 0.035, by + 0.035, s * (zc + 0.002)], [bx - 0.035, by + 0.035, s * (zc + 0.002)], [0, 0, s], steel);
+    for (const s of [-1, 1]) quadN(m, [bx - 0.035, by - 0.035, s * (zc - 0.001)], [bx + 0.035, by - 0.035, s * (zc - 0.001)], [bx + 0.035, by + 0.035, s * (zc - 0.001)], [bx - 0.035, by + 0.035, s * (zc - 0.001)], [0, 0, s], steel);
   }
   // A lip round each end of the pipe.
   if ((g.lips ?? 1) > 0) {
@@ -267,7 +268,8 @@ export function pipeJunctionMesh(seed, size, g, look, level) {
   }
   // The service panel on the collar's top (the collar's crown is the bounds' top: the panel is paint on its faces).
   if ((g.panel ?? 0) > 0) {
-    for (const s of [-1, 1]) quadN(m, [-0.16, h - 0.2, s * (zc + 0.002)], [0.16, h - 0.2, s * (zc + 0.002)], [0.16, h - 0.07, s * (zc + 0.002)], [-0.16, h - 0.07, s * (zc + 0.002)], [0, 0, s], scale3(hex(look.panel ?? DARK), 1.25));
+    const z = zc + 0.002; // (Over the bolts.)
+    for (const s of [-1, 1]) quadN(m, [-0.16, h - 0.2, s * z], [0.16, h - 0.2, s * z], [0.16, h - 0.07, s * z], [-0.16, h - 0.07, s * z], [0, 0, s], scale3(hex(look.panel ?? DARK), 1.25));
   }
   return m;
 }

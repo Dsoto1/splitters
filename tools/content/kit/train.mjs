@@ -125,7 +125,7 @@ export function locomotiveMesh(seed, size, g, look, level) {
   const sb = br + 0.05;
   turned(m, 'z', O, near ? [[br, zs], [sb, zs], [sb, front], [sb - 0.06, front + 0.02], [0.6, front + 0.02], [0.57, front + 0.07], [0.3, front + 0.12], [0, front + 0.14]] : level === 1 ? [[br, zs], [sb, zs], [sb, front], [0, front + 0.1]] : [[br, z0], [sb, front], [0, front + 0.1]], seg, (p, n, i) => (level === 2 && i === 0 ? c.boiler(0.95) : c.iron(i < 2 ? 0.8 : i < 4 ? 0.72 : 0.92))(p));
   if (near) { // The door's hinges and its handle.
-    for (const y of [-0.22, 0.22]) box(m, [-0.62, cy + y - 0.03, front + 0.05], [0.1, cy + y + 0.03, front + 0.125], c.steel(0.7), ['nz']);
+    for (const y of [-0.22, 0.22]) box(m, [-0.62, cy + y - 0.03, front + 0.05], [0.1, cy + y + 0.03, front + 0.145], c.steel(0.7), ['nz']);
     turned(m, 'z', [0, cy, front + 0.1], [[0.05, 0], [0.05, 0.1], [0, 0.1]], 8, c.brass(1));
     bar(m, [0, cy, front + 0.17], [0.13, cy - 0.17, front + 0.17], 0.03, c.brass(1), { ends: true });
   }
