@@ -21,7 +21,8 @@ export interface CasterBall {
  *
  * - Only the layers whose square it stands in take part. For the others nothing changed: they have nothing of it.
  * - One that came to rest (STILL_FRAMES) can wait: a layer that hasn't taken it in yet draws it on top, as it did while it
- *   moved, and nothing shows. The cache lets one layer a frame take what is `coming`.
+ *   moved, and nothing shows. The cache takes what is `coming` in as it is drawn on top, that alone (`comes`, `taken`;
+ *   `?perfoff=shadowadd`: the layer draws every static caster again for it, one layer a frame).
  * - One that moves off, hides or goes must leave the layers that have it: until such a layer is drawn again it shows the
  *   shadow of the old place as well. The cache draws the nearest one at once and the others in the next two frames
  *   (`leaving`), so what is late is a shadow far off, by one or two frames, of a door that has turned a few degrees.
@@ -62,6 +63,11 @@ export class StillCasters {
     return layer === undefined ? r.kept === this.every : (r.kept & (1 << layer)) !== 0;
   }
 
+  /** Does `m` rest in the square of layer `layer` and isn't in its kept depth yet (as of this frame's `watch`)? */
+  comes(m: AbstractMesh, layer: number): boolean {
+    return ((this.watched.get(m)?.comes ?? 0) & (1 << layer)) !== 0;
+  }
+
   /** Watch `m` from now on, as one that moved just now. */
   add(m: AbstractMesh): void {
     const copies = stillCopies(m) ?? [m];
@@ -77,6 +83,7 @@ export class StillCasters {
       busy: copies.map((_, i) => i),
       version: thinVersion(m),
       kept: 0,
+      comes: 0,
     };
     for (let i = 0; i < n; i++) this.note(r, i);
     this.watched.set(m, r);
@@ -99,6 +106,7 @@ export class StillCasters {
     const version = thinVersion(m);
     const changed = version !== r.version;
     r.version = version;
+    r.comes = 0;
     for (let i = 0; i < r.copies.length; i++) if (changed || this.moved(r, i)) this.change(r, i);
     if (r.busy.length) {
       let n = 0;
@@ -114,9 +122,22 @@ export class StillCasters {
     this.leaving[layer] = 0;
     this.coming[layer] = false;
     for (const r of this.watched.values()) {
+      r.comes &= ~bit;
       const keep = !this.busyIn(r, layer);
       r.kept = keep ? r.kept | bit : r.kept & ~bit;
       for (let i = 0; i < r.copies.length; i++) r.depths[i] = keep && this.inside(r, i, layer) ? r.depths[i]! | bit : r.depths[i]! & ~bit;
+    }
+  }
+
+  /** Layer `layer`'s kept depth has taken in what `comes` there, and nothing else about it changed. */
+  taken(layer: number): void {
+    const bit = 1 << layer;
+    this.coming[layer] = false;
+    for (const r of this.watched.values()) {
+      if (!(r.comes & bit)) continue;
+      r.comes &= ~bit;
+      r.kept |= bit;
+      for (let i = 0; i < r.copies.length; i++) if (this.inside(r, i, layer)) r.depths[i] = r.depths[i]! | bit;
     }
   }
 
@@ -169,7 +190,10 @@ export class StillCasters {
       if (r.kept & bit || this.busyIn(r, layer)) continue;
       if (!this.standsIn(r, layer)) r.kept |= bit;
       else if (this.staysOut(m)) return false;
-      else this.coming[layer] = true;
+      else {
+        this.coming[layer] = true;
+        r.comes |= bit;
+      }
     }
     return true;
   }
@@ -215,6 +239,8 @@ interface Watched {
   version: number | null;
   /** The layers (a bit each) whose kept depth is right about it as it stands. */
   kept: number;
+  /** The layers (a bit each) in whose square it rests and whose depth hasn't got it yet. */
+  comes: number;
 }
 
 const shows = (c: AbstractMesh): boolean => !c.isDisposed() && c.isEnabled() && c.isVisible;

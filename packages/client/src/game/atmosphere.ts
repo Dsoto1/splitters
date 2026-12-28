@@ -318,7 +318,7 @@ export class Atmosphere {
           // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
           // `seatdepth`: a further seat's map keeps nothing from frame to frame, so its still casters are asked too, with
           // the reach of their own height over the lowest ground.
-          const still = csm && layer > 0 && this.casterDepthTest ? (cache ? cache.isStatic(m, first ? layer : undefined) : isStaticCaster(m)) : false;
+          const still = csm && layer > 0 && this.casterDepthTest ? (cache ? cache.isStatic(m, first ? layer : undefined) || (first && cache.takesIn(m, layer)) : isStaticCaster(m)) : false;
           if (csm && layer > 0 && this.casterDepthTest && (!still || (!first && seatDepth))) {
             if (view.frame !== frame) {
               view.frame = frame;
