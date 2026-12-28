@@ -13,7 +13,8 @@ import type { BotGoal } from './types.ts';
  * - guards: two or three beside the carrier, off its line; they touch the flag again when it is dropped;
  * - vanguard: ahead on its way home; flankers: to either side of it; rear guard: behind it, free to stop and fight;
  * - recovery: with our own flag away too, a third of them go after its carrier at once, some straight at it, some to its
- *   way home ahead of it; half of them once our carrier is home and only waits for the flag. Never all of them.
+ *   way home ahead of it; half of them once our carrier is home and
+ *   only waits for the flag, and more the longer it waits.
  * Each has a place of its own along the way, counted from the carrier. Worked out with the rest of the plan, a few times
  * a second: one route search every couple of seconds per flag that is away, none per bot. A bot changes its part one at a
  * time. Smaller sides keep the old rule (escorts close by, the rest a little further back).
@@ -50,7 +51,8 @@ interface Way {
  * that each kept half at home stood off for seven minutes).
  */
 export function ctfPartCounts(n: number, away: boolean, waited: number | null): Record<CtfPart, number> {
-  const guard = Math.min(n, n >= P.bigFrom ? P.bigGuards : P.guards);
+  // (Home, the base's defenders stand round it: one guard is enough.)
+  const guard = Math.min(n, waited !== null ? 1 : n >= P.bigFrom ? P.bigGuards : P.guards);
   const share = waited === null ? P.recover : Math.min(P.recoverMost, P.recoverWaiting + (waited / 10) * 0.1);
   const recover = away ? Math.min(n - guard, Math.max(1, Math.round(n * share))) : 0;
   const rest = n - guard - recover;
@@ -141,15 +143,6 @@ export class CtfParts {
     return !!team && this.teams.has(team);
   }
 
-  /**
-   * The thief is home with our flag and this side's recovery goes for it there: the team brain sends them as it sends
-   * attackers for a flag at its base, over the map's ways and gathering before they go in (CtfMode.botBrief). One by one
-   * as they came back from their spawn, thirteen at a time never got near it.
-   */
-  raids(team: string, own: FlagRt, enemy: FlagRt): boolean {
-    return this.has(team) && own.state === FLAG_CARRIED && horizontalDistance(own.pos, enemy.base) <= P.home;
-  }
-
   /** A few times a second, with the plan. `attacks`: a bot that isn't one of the defenders. */
   update(tick: number, everyone: readonly Combatant[], flags: readonly FlagRt[], attacks: (c: Combatant) => boolean): void {
     this.turn++;
@@ -194,6 +187,11 @@ export class CtfParts {
     const toHome = (c: Combatant) => horizontalDistance(c.move.pos, own.base);
     const nearest = (list: readonly Combatant[], p: Vec3) => list.reduce<Combatant | null>((b, c) => (!b || horizontalDistance(c.move.pos, p) < horizontalDistance(b.move.pos, p) ? c : b), null);
     const free = () => side.filter((c) => !seats.has(c.slot));
+    // Too many guards (the carrier is home among the defenders): one at a time to the ways in.
+    if (!first && have.guard > want.guard) {
+      const last = side.filter((c) => seats.get(c.slot)?.part === 'guard').sort((a, b) => seats.get(b.slot)!.k - seats.get(a.slot)!.k)[0];
+      if (last) give(last, 'van');
+    }
     // Guards: whoever is nearest the flag. All at once when it is taken, one at a time as they fall.
     const cover = side.filter((c) => !['guard', 'recover'].includes(seats.get(c.slot)?.part ?? ''));
     for (let i = first ? want.guard : 1; i > 0 && have.guard < want.guard; i--) {
@@ -281,7 +279,7 @@ export class CtfParts {
    */
   dashes(c: Combatant, own: FlagRt, enemy: FlagRt): boolean {
     const s = this.seat(c);
-    return s?.part === 'recover' && s.k % 3 === 0 && this.raids(own.team, own, enemy);
+    return s?.part === 'recover' && s.k % 3 === 0 && own.state === FLAG_CARRIED && horizontalDistance(own.pos, enemy.base) <= P.home;
   }
 
   /** A bot's goal by its part, or null: none. */

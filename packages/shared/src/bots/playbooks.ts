@@ -79,7 +79,7 @@ const CTF_ROLES: CtfRoles = {
   carrierAwareness: 15,
   carrierWait: 8,
   run: { size: 3, bigSize: 4, bigFrom: 12, aware: 20, resend: 60, gap: 12, rush: 25, pushFrom: 180, pushAware: 35 },
-  parts: { from: 5, guards: 2, bigGuards: 3, bigFrom: 10, recover: 0.33, recoverWaiting: 0.5, recoverMost: 0.85, home: 12, van: 0.35, flank: 0.35, pickUp: 10, rearFree: 25 },
+  parts: { from: 5, guards: 2, bigGuards: 3, bigFrom: 10, recover: 0.33, recoverWaiting: 0.5, recoverMost: 0.95, home: 12, van: 0.35, flank: 0.35, pickUp: 10, rearFree: 25 },
 };
 
 /**

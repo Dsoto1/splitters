@@ -347,7 +347,7 @@ export class CtfMode implements ModeLogic {
     const own = this.flagOf(team);
     const enemy = this.flags.find((f) => f.team !== team);
     if (!own || !enemy) return null;
-    const attack = this.botPlan.parts?.raids(team, own, enemy) ? { pos: { ...enemy.base }, stage: true } : enemy.state === FLAG_CARRIED ? null : { pos: { ...enemy.pos }, stage: enemy.state === FLAG_HOME };
+    const attack = enemy.state === FLAG_CARRIED ? null : { pos: { ...enemy.pos }, stage: enemy.state === FLAG_HOME };
     const carrier = own.state === FLAG_CARRIED && own.carrier !== null ? own.carrier : null;
     return { attack, intercept: carrier !== null ? { pos: { ...own.pos }, to: { ...enemy.base }, slot: carrier } : null, playbook: playbookFor('core.ctf').team };
   }
