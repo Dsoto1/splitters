@@ -1,7 +1,7 @@
 // Garden and ruins (kit-prop type `garden`, docs/CONTENT_PIPELINE.md, "Kit props"; docs/coordination/2026-12-28-garden-ruins.md): what parks, courts and
-// ruins still took from the old packs: a rearing stag and a sitting fox carved in stone on a panelled plinth, a broken wall of large blocks, a tall round
-// column, a wall pier with a corbel, a rock spire, a timber support and a signpost with two blank arrows. Each has the size, the front and about the
-// outline of the piece it can stand in for. Nothing is written on any of them.
+// ruins still took from the old packs: a rearing stag and a sitting fox carved in stone on a panelled plinth, five walls of large blocks (broken, whole,
+// half as high, with a hole, with an arch), a round arch on two piers, a tall round column, a wall pier with a corbel, a rock spire, a timber support and a
+// signpost with two blank arrows. Each has the size, the front and about the outline of the piece it can stand in for. Nothing is written on any of them.
 import { cross, norm, sub } from '../env/mesh.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { rng } from '../env/rng.mjs';
@@ -55,12 +55,22 @@ const rect = (x, z, y, cx = 0, cz = 0) => [[cx + x, y, cz + z], [cx - x, y, cz +
 /** A plan's corners ([x, z], counter-clockwise from above as `rect` runs) at height y. */
 const at = (plan, y, k = 1, cx = 0, cz = 0) => plan.map(([x, z]) => [cx + x * k, y, cz + z * k]);
 
+/**
+ * A plain body inside a piece, 3 cm and more behind its faces, on the near level only: nobody sees it. The game's sun draws every face pulled in a little,
+ * so two faces that meet in an inside corner (a moulding, a joint) let light through, a thin bright line in the piece's own shadow
+ * (docs/coordination/2026-12-27-camp-kit/leaks.mjs); this stops it.
+ */
+function core(m, rings, colour, level) {
+  if (level === 0) skin(m, rings, (p, n) => scale3(colour(p, n), 0.4), { wrap: true, seam: () => true });
+}
+
 // ---------------------------------------------------------------- plinth
 
 /** A moulded plinth with a sunk panel on each face, its top a slab `h` up; `R`: [half its width, half its depth] at the slab and the foot; round (cx, cz). */
 function plinth(m, [X, Z], h, cx, cz, c, level) {
   const r = (kx, y) => rect(X * kx, Z * kx, y, cx, cz);
   if (level === 2) return stacked(m, [r(0.97, 0), r(0.86, h * 0.14), r(0.84, h * 0.86), r(1, h * 0.93), r(1, h)], c, { hollow: [1] });
+  core(m, [r(0.68, 0), r(0.68, h * 0.97)], c, level);
   const [d0, d1] = [h * 0.16, h * 0.55];
   stacked(m, level === 0 ? [r(0.97, 0), r(0.97, h * 0.07), r(0.9, h * 0.09), r(0.9, h * 0.12), r(0.82, d0)] : [r(0.97, 0), r(0.95, h * 0.1), r(0.82, d0)], c);
   // The die: a frame round a panel 1.5 cm deep on each face.
@@ -217,9 +227,10 @@ function masonry(m, seed, stones, Z, colour, level, uneven = 0.022) {
       }
     }
     // A dark core behind the joints: neighbours stand in or out by a little, and nobody looks through between them.
+    const K = Z - Math.min(0.1, 0.6 * Z);
     if (level < 2) for (const s of [1, -1]) {
       const n = [0, 0, s];
-      const ids = F.map(([x, y]) => m.vertex([x, y, s * (Z - 0.1)], n, [0, 0], c([x, y, 0], n, 0.4)));
+      const ids = F.map(([x, y]) => m.vertex([x, y, s * K], n, [0, 0], c([x, y, 0], n, 0.4)));
       for (let i = 1; i + 1 < N; i++) if (w * s > 0) m.tri(ids[0], ids[i], ids[i + 1]); else m.tri(ids[0], ids[i + 1], ids[i]);
     }
     for (let i = 0; i < N; i++) {
@@ -227,6 +238,8 @@ function masonry(m, seed, stones, Z, colour, level, uneven = 0.022) {
       const q = (i + 1) % N;
       const n = [side[i][0], side[i][1], 0];
       const [z0, z1] = [Z - back + dz, back - Z + dz];
+      // (And the core's own end, 3 cm behind the open side: no sun between two stones there.)
+      if (level === 0) { const [o, w2] = [0.03, K + 0.02]; const B = [F[i], F[q]].map(([x, y]) => [x - side[i][0] * o, y - side[i][1] * o]); quadN(m, [...B[0], w2], [...B[1], w2], [...B[1], -w2], [...B[0], -w2], n, (p) => c(p, n, 0.4)); }
       quadN(m, [...F[i], z0], [...F[q], z0], [...F[q], z1], [...F[i], z1], n, (p) => c(p, n, side[i][1] < -0.5 ? 0.62 : 0.94));
     }
   });
@@ -264,6 +277,7 @@ export const roundArchMesh = piece((m, seed, size, g, look, level) => {
       ? [P(0, x0 - 0.02, x1 + 0.02, z + 0.02), P(0.34, x0 - 0.02, x1 + 0.02, z + 0.02), P(0.39, x0, x1, z), P(top - 0.72, x0, x1, z), P(top - 0.6, x0 - 0.08, x1, z), P(top - 0.52, x0 - 0.08, x1, z), P(top - 0.38, xs + 0.02, x1, z), P(top - 0.32, xs + 0.02, x1, z), P(top - 0.24, xs, x1 + 0.05, z + 0.05, 0.03), P(top - 0.14, xs, w / 2, Z, 0.012), P(top - 0.012, xs, w / 2, Z, 0.012), P(top, xs + 0.012, w / 2 - 0.012, Z - 0.012, 0.012)]
       : level === 1 ? [P(0, x0, x1, z), P(top - 0.7, x0, x1, z), P(top - 0.36, xs, x1, z), P(top - 0.14, xs, w / 2, Z, 0.02), P(top, xs, w / 2, Z, 0.02)] : [P(0, x0, x1, z), P(top - 0.6, x0, x1, z), P(top - 0.14, xs, w / 2, Z), P(top, xs, w / 2, Z)];
     stacked(m, rows, c, { hollow: level === 0 ? [3, 5, 7] : [1, 2] });
+    if (level === 0) core(m, [P(0, x0 + 0.04, x1 - 0.04, z - 0.04), P(top - 0.04, x0 + 0.04, x1 - 0.04, z - 0.04)], c, level);
   }
 });
 
@@ -288,6 +302,7 @@ export const tallColumnMesh = piece((m, seed, size, g, look, level) => {
   else rows.push([R(y1), y1], [0.29, y1 + 0.05], [0.36, y1 + 0.26]);
   const nick = noise3(seed + 31);
   skin(m, rows.map(([q, y]) => ringAt(q, y, seg)), (p, n) => scale3(c(p, n), level === 0 && nick(p[0] * 7, p[1] * 3, p[2] * 7) > 0.5 ? 0.84 : 1), { wrap: true, hard });
+  core(m, [ringAt(0.225, 1.0, 10), ringAt(0.225, h - 0.1, 10)], c, level);
   const e = level === 0 ? 0.014 : 0;
   const q = X * 0.93;
   stacked(m, e ? [rect(q - e, q - e, h - 0.16), rect(q, q, h - 0.16 + e), rect(q, q, h - e), rect(q - e, q - e, h)] : [rect(q, q, h - 0.16), rect(q, q, h)], c, { bottom: true });
@@ -315,7 +330,8 @@ export const rockSpireMesh = piece((m, seed, size, g, look, level) => {
   const n1 = noise3(seed + 3);
   const base = stonework(seed, hex(look.rock), { moss: hex(look.moss), much: 0.6, reach: 0.9 });
   const c = (p, n = [0, 0, 1]) => scale3(base(p, n), 0.92 + 0.1 * n1(p[0] * 1.3, p[1] * 4.2, p[2] * 1.3) + (n[1] > 0.5 ? 0.12 : 0));
-  const list = level === 2 ? g.prisms.slice(0, 4) : g.prisms;
+  // (Farther off the lowest ledges go.)
+  const list = level === 0 ? g.prisms : [...g.prisms].sort((a, b) => b[1] - a[1]).slice(0, level === 1 ? 6 : 4);
   for (const [plan, h, k, lx, lz] of list) {
     const cx = plan.reduce((s, p) => s + p[0] / plan.length, 0);
     const cz = plan.reduce((s, p) => s + p[1] / plan.length, 0);
