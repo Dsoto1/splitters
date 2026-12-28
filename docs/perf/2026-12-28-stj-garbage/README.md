@@ -28,7 +28,7 @@ out again with one just built, picture for picture, for every look `arsenalVisua
 drawn on a shot sent out again as on a new one for all 16 looks that flew in both halves, none missing: 1,206 of 1,259 nails were sent
 out again, 140 of 152 swarm rockets, 43 of 58 sheep, 32 of 38 rockets. Flares show nothing for a while at their end with and without.
 
-**Flows:** `arsenal`, `tracers`, `coverage`, `sceneretention`, `warmvariants`, `flashing` pass; `physicsfx` passes with CI's waits. With this
+**Unit tests** of the client: all 5,855 pass (one, `inverterLook`, builds a view by hand and had to be given the pool). **Flows:** `arsenal`, `tracers`, `coverage`, `sceneretention`, `warmvariants`, `flashing` pass; `physicsfx` passes with CI's waits. With this
 machine's own waits it stops at its first step, the 60 s for the match to start, on this branch and on main 0.13.0 alike.
 
 ## Where the rest is
