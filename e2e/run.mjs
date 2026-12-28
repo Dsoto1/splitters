@@ -5837,6 +5837,15 @@ async function editorDressRoomChecks(browser) {
   await frames(page, 3);
   const bare = await now();
   check(onCard === 'Dress a room…' && bay.type === 'bedroom' && bay.clear && bare.props.length === added.length && bare.props.every((p) => p.x > 0), `a building's bay has the same card: its room is the bedroom furnished before, and Clear there empties it (${JSON.stringify({ onCard, bay, left: bare.props.length })})`);
+  // A room picked, then another map: it isn't that map's.
+  await page.click('#ed-modes [data-ws="props"]');
+  await page.click('#ed-dress-tool');
+  await click(2, 2);
+  const here = await now();
+  await newMap(page, 0, { start: 'room' });
+  await frames(page, 4);
+  const other = await now();
+  check(!!here.room && other.tool === 'dressroom' && !other.room && !other.why && !other.lines, `a new map opens with no room picked (${here.room} → ${other.room})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }

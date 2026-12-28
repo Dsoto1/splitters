@@ -178,8 +178,7 @@ export class DressTool {
   setActive(on: boolean): void {
     if (on === this.active) return;
     this.active = on;
-    this.drag = this.picked = null;
-    this.redraw();
+    this.letGo();
     if (on && this.app.selCount()) return this.app.setSelection({ tiles: [], entities: [] });
     this.app.inspector.renderInspector();
   }
@@ -191,6 +190,12 @@ export class DressTool {
     else this.pick(null);
     this.redraw();
     return true;
+  }
+
+  /** Another map is opened: a room of this one is none of its. */
+  letGo(): void {
+    this.drag = this.picked = null;
+    this.redraw();
   }
 
   /** Where the pointer is on a floor: the level's own, else whatever flat top it is over; in a drag, at the height that began at. */
