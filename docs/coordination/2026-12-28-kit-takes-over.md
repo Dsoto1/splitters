@@ -29,6 +29,10 @@ Ours is a cloth 1.26 m wide on a pole. The old one is a pennant of about 40 cm o
 - **The two gold stripes are on its back too**, woven into the cloth and not laid over it, so nothing can flicker there: Citadel's and Gallows Yard's four show their back.
 - **Hollowmere's two doorway banners hang on the wall now,** between each door and the fireplace (±5, 1.1, 27.42). Ours is wider than the old one and would have covered the doorway at head height, where bots see through it. Made with MapMaker's own steps, `docs/map-briefs/hollowmere_manor/steps-1-banners.json`, revision 3. As played nothing else in the map differs. The export writes map format 79 where the file had 50, so a host from before that format keeps the map it came with until it is updated.
 
+### The fallen log
+
+`kit.camp.log`, version 2: the oak look's bark is about 40 % lighter on the picture (Norman Shores 47, 36, 24 becomes 68, 50, 33; Backwoods 52, 44, 30 becomes 71, 57, 39). On dark grass it was nearly black, and people walk into it.
+
 ## 2. The ways and the cover are the same
 
 `node --experimental-transform-types --no-warnings docs/coordination/2026-12-28-kit-takes-over/same.mts` compares every map as played, once with the old pieces and once with ours. **On all 40 maps that hold one, the match's collision geometry is identical:** the same boxes in the same order, 0.0000 m apart, with the same say in walking, climbing and the bots' ground. Bots' ways and sight, footing and what stops a player cannot differ. Health is the same too.
@@ -60,8 +64,6 @@ An alias's second level may have no more triangles than the piece it stands in f
 - **The log:** its branch stubs are three-sided from level 1. 434 / 87 / 29 triangles, before 434 / 96 / 32; the old log has 88.
 - **The wall banner:** its pole is six-sided at level 1. 1,580 / 562 / 96, before 1,496 / 588 / 96; the old banner has 564.
 
-- **The fallen log** (`kit.camp.log`, version 2): the oak look's bark is about 40 % lighter on the picture (Norman Shores 47, 36, 24 becomes 68, 50, 33; Backwoods 52, 44, 30 becomes 71, 57, 39). On dark grass it was nearly black, and people walk into it.
-
 ## 5. What stays old beside them
 
 Pieces of the same kind that have no counterpart of ours yet, so they stand as they were (placed / maps):
@@ -76,4 +78,8 @@ The files of the 24 old pieces stay in the build for now: MapMaker opens the map
 
 ## 6. Whoever lands second rebuilds
 
-`wip/steam-train-20261227` and `wip/kit-home-20261228` also change `content/kitprops.json` and the generated tables. The second to land merges main and runs `pnpm content:rebuild`. If only pictures of the palette are missing, they can be made from the served source without building the client: `vite` in `packages/client`, then `node tools/content/build-palette-atlas.mjs <its address>`, then `pnpm content:rebuild`.
+The new kits (steam train, home, streets) stand together on `wip/kit-streets-20261228`, which also changes `content/kitprops.json` and the generated tables; as text the two merge without a conflict. The second to land merges main and runs `pnpm content:rebuild`. If only pictures of the palette are missing, they can be made from the served source without building the client: `vite` in `packages/client`, then `node tools/content/build-palette-atlas.mjs <its address>`, then `pnpm content:rebuild`.
+
+## 7. To undo it
+
+One piece: take its line out of `aliases` in `content/kitprops.json` and run `pnpm content:rebuild`. The old piece is back on every map, as its files are still in the build and no map names ours. All of them: revert this branch's commits but the banner's and the log's, which only change our own models. Hollowmere's two banners are fine where they hang with the old piece too.
