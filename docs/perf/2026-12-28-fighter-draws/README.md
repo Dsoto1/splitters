@@ -51,11 +51,21 @@ The same fight as above on the next round (118d70a6cc with this step), seed 2, 4
 
 ![Eight of the moments: all bodies drawn, and only those that can be seen](fallen.jpg)
 
+## Done: sheep grenades nobody sees (`?perfoff=sheepbounds`)
+
+A sheep, thrown or held out as a pickup, gets the same question by a room round its middle (`layThing`), a quarter wider than it is plus 0.4 m; a test walks the real one through its steps at three sizes and looks at every point. In the fight (seed 1, 40 pictures, on against off): 6.9 draws and 63,600 triangles a picture before, 2.4 and 22,200 now.
+
+The same moment with and without, 14 moments with 4 to 10 sheep about, two pictures each way because a few scenes change from one picture to the next by themselves: 13 equal to the point; in 1 the same 24 points change without our step too.
+
+![Sheep in the middle and half out of the picture: all drawn, and only those that can be seen](sheep.jpg)
+
+Left as they are: a lighter model for the sheep, and one draw for the ones held out as pickups. That needs its skin baked into a still model and one more shader ready before the match.
+
 ## What comes one by one, or for nothing
 
 1. **Fallen bodies are drawn in every picture, in view or not.** Up to 32 lie about, and all were drawn, also in the 26 of 40 and 30 of 60 pictures that had none in view: 19 and 16 draws, 58,000 and 49,000 skinned triangles a picture for nothing, and for each player's view on a split screen. The view asks each camera about the living only (meshSelection.ts `BodyCull`; view.ts "Not ragdolls or bodies falling dead"), and a body's meshes skip the bounds test. Done, see above.
 2. **Every mark on the ground is a mesh and a draw of its own:** scorch 14 / 34, goo and oil 14.5 / 13, blood 4 / 8.5, of 14 (blood) to 173 (scorch) triangles on average. Marks of one look share their picture and could lie in one mesh a look. Not free: they spread in, dry and fade one at a time, and scorch lies over blood in the order they came (splatDecals.ts, lane B).
-3. **The sheep grenade** has 9,243 triangles, no lighter level, and is drawn whichever way one looks. In fight 1 four pickups held it: 4 draws and 37,000 triangles in every picture. The skinned bodies in flight (3.6 / 3.7 draws) are the same sheep, thrown. A bounds test would leave most of them out; drawing the ones in view as one needs them in one pose, since each moves on its own skeleton.
+3. **The sheep grenade** (done, see above) has 9,243 triangles, no lighter level, and is drawn whichever way one looks. In fight 1 four pickups held it: 4 draws and 37,000 triangles in every picture. The skinned bodies in flight (3.6 / 3.7 draws) are the same sheep, thrown. A bounds test would leave most of them out; drawing the ones in view as one needs them in one pose, since each moves on its own skeleton.
 4. **Shots cast shadows at full detail:** micro rockets, rockets and inverter cubes, 6 to 7 draws and 45,000 to 72,000 triangles in the shadow maps, for specks.
 5. **Nails** are a draw each (4.6 in fight 2) and all alike.
 6. **A flag and its stand** are six draws (cloth, stripe, pole, tip, ring, plate). Two would do.

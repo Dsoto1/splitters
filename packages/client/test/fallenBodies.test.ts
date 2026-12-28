@@ -15,12 +15,15 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { BODY_SIZES, bodySizeOf } from '@tiletrigger/shared';
-import { layFallen, type Fallen } from '../src/game/fallenBodies.ts';
+import { layFallen, layThing, type Fallen } from '../src/game/fallenBodies.ts';
 import { BodyCull, fallenReach, measureBody, selectLiveCandidates, type BodyExtents } from '../src/game/meshSelection.ts';
 import type { OneWall } from '../src/game/oneWall.ts';
 import { GameView } from '../src/game/view.ts';
 import { CharacterAnimator } from '../src/game/characterAnimator.ts';
 import { CharacterLibrary } from '../src/content/characters.ts';
+import { ModelLibrary } from '../src/content/models.ts';
+import { PickupBatch } from '../src/game/pickupBatch.ts';
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 
 const off = vi.hoisted(() => new Set<string>());
 vi.mock('../src/game/perfSwitches.ts', async (orig) => ({ ...(await orig<object>()), perfOn: (n: string) => !off.has(n) }));
@@ -238,4 +241,77 @@ describe('the room it is given', () => {
       root.dispose();
     }
   }, 120_000);
+});
+
+describe('a sheep grenade', () => {
+  const sheep = async (scene: Scene) => {
+    vi.spyOn(BaseTexture.prototype, 'getSize').mockReturnValue({ width: 256, height: 256 });
+    return new ModelLibrary(scene).instantiateWhole('guns/sheep.glb', 'thrown_1');
+  };
+
+  it('has room for every step it takes, at any size', async () => {
+    const { scene, cull } = world();
+    const model = await sheep(scene);
+    const node = new TransformNode('proj_1', scene);
+    model.parent = node;
+    const walk = (model.metadata as { clips: AnimationGroup[] }).clips[0]!;
+    walk.start(true);
+    const skins = model.getChildMeshes(false).filter((m) => m.skeleton) as Mesh[];
+    expect(skins.length).toBeGreaterThan(0);
+    for (const size of [1, 0.5, 1.6]) {
+      node.scaling.setAll(size);
+      let most = 0;
+      for (let k = 0; k <= 24; k++) {
+        node.position.set(3 + k * 0.05, 0.4, 7);
+        node.rotation.y = k * 0.3;
+        walk.goToFrame(walk.from + ((walk.to - walk.from) * k) / 24);
+        scene.render();
+        cull.clear();
+        expect(layThing(cull, model)).toBe(true);
+        const room = cull.bodies.get(model)!;
+        expect(room.x).toBeCloseTo(node.position.x, 2);
+        for (const m of skins) {
+          m.skeleton!.prepare(true);
+          const w = m.computeWorldMatrix(true);
+          const p = m.getPositionData(true)!;
+          for (let i = 0; i < p.length; i += 3) {
+            const v = Vector3.TransformCoordinates(new Vector3(p[i]!, p[i + 1]!, p[i + 2]!), w);
+            most = Math.max(most, Math.abs(v.x - room.x) / room.half, Math.abs(v.z - room.z) / room.half, Math.abs(v.y - room.y) / room.up);
+          }
+        }
+      }
+      // (All of it well inside, and the room not many times its size.)
+      expect(most, `size ${size}`).toBeGreaterThan(0.2);
+      expect(most, `size ${size}`).toBeLessThan(0.8);
+    }
+  });
+
+  it('is drawn only in the views that can see it: on its way, and held out as a pickup', async () => {
+    const { scene, cull, camera } = world();
+    const [thrown, held] = [await sheep(scene), await sheep(scene)];
+    thrown.position.set(0, 0.4, 5);
+    held.position.set(0, 0.6, -5);
+    const batch = new PickupBatch(scene);
+    batch.adopt(held);
+    batch.update([camera.globalPosition], 1);
+    expect([...batch.skinned]).toEqual([held]);
+    const view = Object.assign(Object.create(GameView.prototype) as object, { bodyCull: cull, corpses: [], fallingDead: [], skinnedThrown: new Set([thrown]), pickupBatch: batch }) as unknown as { placeFallen(): void; skinnedThrown: Set<TransformNode> };
+    const drawn = () => {
+      cull.clear();
+      view.placeFallen();
+      scene.render();
+      const active = scene.getActiveMeshes().data.slice(0, scene.getActiveMeshes().length);
+      return [thrown, held].map((r) => !r.isDisposed() && active.some((m) => m.isDescendantOf(r)));
+    };
+    expect(drawn()).toEqual([true, false]);
+    camera.setTarget(new Vector3(0, 1.6, -10));
+    expect(drawn()).toEqual([false, true]);
+    off.add('sheepbounds');
+    expect(drawn()).toEqual([true, true]);
+    off.delete('sheepbounds');
+    // Gone: nobody asks for it any more.
+    thrown.dispose();
+    expect(drawn()).toEqual([false, true]);
+    expect(view.skinnedThrown.size).toBe(0);
+  });
 });
