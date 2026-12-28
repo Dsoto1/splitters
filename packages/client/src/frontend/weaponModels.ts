@@ -39,6 +39,16 @@ const isMade = (path: string) => path.startsWith('procedural/');
 const urlOf = (path: string) => versioned(`${MODEL_BASE}${path}`);
 /** The ways to have a weapon's own model: the sharpest copy, as held, else the one lying about in a match. */
 const waysTo = (d: WeaponDefinition): string[] => [...new Set([armoryModel(d), d.view.model])];
+/** What puts the parts on: asked for with the first weapon, then at hand (asking again takes the browser a few turns each time). */
+const ask = () => Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts'), import('../game/gunPieces.ts')]);
+let asked: ReturnType<typeof ask> | null = null;
+const fitters = () => {
+  if (!asked) {
+    asked = ask();
+    asked.catch(() => (asked = null));
+  }
+  return asked;
+};
 /** The models of what your loadout has fitted on it: a scope of our own (content/optics.json `scopeModel`), attachments, a stock, a charm, the compact scope. */
 const partsOf = async (d: WeaponDefinition): Promise<string[]> => {
   const { modelOf, piecesFor, pieceSeats } = await import('../game/gunPieces.ts');
@@ -108,7 +118,7 @@ export class WeaponModels {
     let used = false;
     let waits: { dispose(): void } | null = null;
     const dress = async (): Promise<boolean> => {
-      const [{ attachOptic }, { attachAttachments, attachmentsFor }, { attachPieces, piecesFor }] = await Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts'), import('../game/gunPieces.ts')]);
+      const [{ attachOptic }, { attachAttachments, attachmentsFor }, { attachPieces, piecesFor }] = await fitters();
       if (gone) return true;
       // (One asked for a moment ago and not there yet: this one comes in its place.)
       waits?.dispose();
