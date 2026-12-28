@@ -174,7 +174,8 @@ export class PickupBatch {
       // (Its shadow is the full model's, whichever level is drawn.)
       far.metadata = { ...(mesh.metadata as object | null), pickupBatch: true, castsNoShadow: true };
       far.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
-      far.setEnabled(false);
+      far.setEnabled(true);
+      far.isVisible = false;
       return far;
     })].map((m) => ({ mesh: m, matrices: new Float32Array(16), slots: new Int32Array(1), count: 0, shown: 0, dirty: true, changed: false, told: -1 }));
     const s = source.getRawBoundingInfo().boundingSphere;
@@ -281,8 +282,9 @@ export class PickupBatch {
       if (d.changed) for (let k = 0; k < 16; k++) d.matrices[to + k] = m[o + k]!;
     }
     for (const d of p.draws) {
-      // (Kept at its last count while hidden: an empty thin-instanced mesh would check its shaders as a plain one.)
-      d.mesh.setEnabled(d.count > 0);
+      // (Kept at its last count while hidden: an empty thin-instanced mesh would check its shaders as a plain one. Not switched
+      // off: a match looks up once a picture what is on, for every camera, and the next one may see some: meshSelection.ts.)
+      d.mesh.isVisible = d.count > 0;
       // (Not as they turn: the boxes hold that.)
       if (p.byView && (d.told !== b.moved || d.count !== d.shown)) {
         copiesChanged(d.mesh);
@@ -463,6 +465,7 @@ export class PickupBatch {
       }
       const measure = all || switched || frame % BOUNDS_EVERY === 0;
       const p = b.picks;
+      if (p) for (const d of p.draws) if (d.mesh.isEnabled(false) !== n > 0) d.mesh.setEnabled(n > 0);
       if (p && this.askedIn >= frame - 1) {
         // Each camera fills the meshes as it draws (drawFor).
         b.dirty = false;
@@ -475,7 +478,8 @@ export class PickupBatch {
         if (p.asked) b.dirty = true;
         p.asked = false;
         p.draws[0]!.dirty = true;
-        for (const d of p.draws.slice(1)) d.mesh.setEnabled(false);
+        p.draws[0]!.mesh.isVisible = true;
+        for (const d of p.draws.slice(1)) d.mesh.isVisible = false;
       }
       if (b.dirty) {
         b.mesh.thinInstanceSetBuffer('matrix', b.matrices, 16, false);
