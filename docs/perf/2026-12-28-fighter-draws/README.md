@@ -71,12 +71,24 @@ The same moment with the old and the new flags in the same place, 16 moments eac
 
 ![Flags at home and fallen: six draws each, and two or three](flags.jpg)
 
+## Done: shots cast a shadow near you alone (`?perfoff=shotshadows`)
+
+Rockets, grenades and cubes are copies of a model, and a shadow map draws all copies of a model or none, in each of its three squares. So one shot anywhere within 180 m put all of its kind into all three. Guns in hands and pickups, as big, already cast only within 20 m of you (out again past 24: `castSmall`); shots do now too, all but the sheep and the vortex. On High the farthest square begins 21.6 m ahead, with a point of 27 cm; the nearer ones have 1.7 and 5 cm. Our own rule leaves single things under six points out of a square anyway: there, everything under 1.6 m.
+
+In the fight (seeds 1 and 2, 30 pictures each): 6.1 and 3.3 draws a picture in the sun's maps before, 0 and 0.1 now, 33,000 and 30,000 triangles less.
+
+The same moment with and without, 40 moments of running through the fight on High: in the 29 where the scene stood still, not one point differs. The worst case, made on purpose, one of each kind in a row half a metre over sunlit grass, 21, 24.5, 28, 34 and 45 m ahead, twice: eight equal, one with 3 points off by 2 of 255, one with 31 points off, 12 of them by more than 8 (27 at the most; 800 x 450). That one, enlarged:
+
+![Shots 21 m off over grass: their shadow everywhere, and near you only](shots.jpg)
+
+No lighter model for the shadows that stay: within 24 m there are hardly any.
+
 ## What comes one by one, or for nothing
 
 1. **Fallen bodies are drawn in every picture, in view or not.** Up to 32 lie about, and all were drawn, also in the 26 of 40 and 30 of 60 pictures that had none in view: 19 and 16 draws, 58,000 and 49,000 skinned triangles a picture for nothing, and for each player's view on a split screen. The view asks each camera about the living only (meshSelection.ts `BodyCull`; view.ts "Not ragdolls or bodies falling dead"), and a body's meshes skip the bounds test. Done, see above.
-2. **Every mark on the ground is a mesh and a draw of its own:** scorch 14 / 34, goo and oil 14.5 / 13, blood 4 / 8.5, of 14 (blood) to 173 (scorch) triangles on average. Marks of one look share their picture and could lie in one mesh a look. In a third fight, 40 pictures of seed 1, they alone were 124 draws a picture, and one picture had 1,070 draws in all. Not free: they spread in, dry and fade one at a time, and scorch lies over blood in the order they came (splatDecals.ts, lane B).
+2. **Every mark on the ground is a mesh and a draw of its own:** scorch 14 / 34, goo and oil 14.5 / 13, blood 4 / 8.5, of 14 (blood) to 173 (scorch) triangles on average. Marks of one look share their picture and could lie in one mesh a look. In a third fight, 40 pictures of seed 1, they alone were 134 draws a picture, and one picture had 1,070 draws in all. Not free: they spread in, dry and fade one at a time, and scorch lies over blood in the order they came (splatDecals.ts, lane B).
 3. **The sheep grenade** (done, see above) has 9,243 triangles, no lighter level, and is drawn whichever way one looks. In fight 1 four pickups held it: 4 draws and 37,000 triangles in every picture. The skinned bodies in flight (3.6 / 3.7 draws) are the same sheep, thrown. A bounds test would leave most of them out; drawing the ones in view as one needs them in one pose, since each moves on its own skeleton.
-4. **Shots cast shadows at full detail:** micro rockets, rockets and inverter cubes, 6 to 7 draws and 45,000 to 72,000 triangles in the shadow maps, for specks.
+4. **Shots cast shadows at full detail** (done, see above): micro rockets, rockets and inverter cubes, 6 to 7 draws and 45,000 to 72,000 triangles in the shadow maps, for specks.
 5. **Nails** are a draw each (4.6 in fight 2) and all alike.
 6. **A flag and its stand** (done, see above) were six draws: cloth, stripe, pole, tip, ring, plate.
 7. **Team markers** are drawn into the water's depth map, which has no use for them.
