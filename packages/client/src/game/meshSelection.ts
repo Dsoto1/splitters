@@ -252,7 +252,7 @@ interface BodyEntry {
   /** This frame: a camera drew it; a wall hid it from one that would have. */
   seen: boolean;
   walled: boolean;
-  /** It lies dead (`lay`): physics moves it, so its pose never waits. */
+  /** It lies dead (`lay`: physics moves it), or is no fighter at all (`around`): its pose never waits. */
   fallen: boolean;
 }
 
@@ -281,6 +281,10 @@ export class BodyCull {
     const r = fallenReach(e);
     const up = Math.abs(at.y - also.y) / 2 + r;
     this.put(root, (at.x + also.x) / 2, (at.y + also.y) / 2, (at.z + also.z) / 2, Math.max(Math.abs(at.x - also.x), Math.abs(at.z - also.z)) / 2 + r, up, up, true);
+  }
+  /** Something skinned that isn't a person (a sheep grenade), all of it within `reach` of `at`. */
+  around(root: object, at: { x: number; y: number; z: number }, reach: number): void {
+    this.put(root, at.x, at.y, at.z, reach, reach, reach, true);
   }
   private put(root: object, x: number, y: number, z: number, half: number, up: number, down: number, fallen: boolean): void {
     // (Asked for again before the next `clear`, a picture drawn twice: its place is written over.)

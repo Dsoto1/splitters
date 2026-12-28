@@ -263,7 +263,7 @@ import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { OneWall } from './oneWall.ts';
 import { sameFields } from './sameFields.ts';
-import { layFallen } from './fallenBodies.ts';
+import { layFallen, layThing } from './fallenBodies.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
@@ -3321,12 +3321,21 @@ export class GameView {
     return best ? { a: best.a, at: best.at } : null;
   }
 
-  /** Each camera may leave out the fallen it can't see, by where they lie now (fallenBodies.ts): after the physics, before the picture. */
+  /** Thrown models that move on a skeleton (sheep grenades), for `placeFallen`. */
+  private readonly skinnedThrown = new Set<TransformNode>();
+
+  /** Each camera may leave out the fallen it can't see, and the sheep, by where they are now (fallenBodies.ts): after the physics, before the picture. */
   private placeFallen(): void {
-    if (!this.bodyCull || !perfOn('corpsecull')) return;
-    const lay = (a: Avatar) => a.anim instanceof CharacterAnimator && layFallen(this.bodyCull!, a, a.anim.ch.joints.get('pelvis'));
-    for (const c of this.corpses) lay(c.a);
-    for (const a of this.fallingDead) lay(a);
+    const cull = this.bodyCull;
+    if (!cull) return;
+    if (perfOn('corpsecull')) {
+      const lay = (a: Avatar) => a.anim instanceof CharacterAnimator && layFallen(cull, a, a.anim.ch.joints.get('pelvis'));
+      for (const c of this.corpses) lay(c.a);
+      for (const a of this.fallingDead) lay(a);
+    }
+    if (perfOn('sheepbounds')) {
+      for (const things of [this.skinnedThrown, this.pickupBatch?.skinned]) for (const m of things ?? []) if (!layThing(cull, m) && m.isDisposed()) things!.delete(m);
+    }
   }
 
   /** A resting body hit again: a ragdoll from the pose it lies in, if the budget has room (else it stays as it is). */
@@ -7298,6 +7307,7 @@ export class GameView {
         // A Gravity Inverter sits on its base (the host has it 6 cm off the surface it stuck to).
         if (look === 'inverter' || look === 'rewind') m.position.y = (size.max.y - size.min.y) / 2 - 0.06;
         for (const s of shapes) s.setEnabled(false);
+        if (m.getChildMeshes(false).some((c) => c.skeleton)) this.skinnedThrown.add(m);
         // The sticky grenade's light sits on the model's top (models are built centred on their bounds).
         const light = node.getChildMeshes().find((c) => c.name.endsWith('_light'));
         if (light) {
