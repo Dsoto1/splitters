@@ -264,6 +264,7 @@ export class EditorView {
       this.area.update(this.camera.position, viewDirection(this.yaw, this.pitch));
     });
     this.scenario = new ScenarioVisuals(this.scene, { editor: true });
+    this.scenario.models = this.models;
     // A figure's character arrives after the map is drawn: show it (MapMaker draws only when something changes).
     this.scenario.onFigureReady = () => this.gate.wake();
 

@@ -1,6 +1,7 @@
 import { isLight, lightLimit } from '../lightSquares.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import { ifChanged } from './atRest.ts';
+import { MadeDoors, type LeafModels } from './madeDoorVisuals.ts';
 import type { LastingFx, LastingPlace } from './lastingFx.ts';
 import { LIGHT_AREA_KEY, areaPlace, gravityLift } from './areaFx.ts';
 import { TRAP_RING_AT, ringPlace } from './fireFx.ts';
@@ -54,6 +55,8 @@ import {
   GLASS,
   DOOR,
   doorHeight,
+  doorMake,
+  doorMotion,
   doorWidth,
   ELECTRIC_FENCE,
   TRAP_ACTIVE,
@@ -182,6 +185,7 @@ export class ScenarioVisuals {
     private readonly opts: VisualOptions = {},
   ) {
     this.glass = new GlassVisuals(scene);
+    this.madeDoors = new MadeDoors(scene);
     // MapMaker shows the medium look (no mirror, no extra depth pass).
     this.liquids = new WaterVisuals(scene, opts.editor ? 'medium' : loadGraphicsQuality(), !!opts.editor);
   }
@@ -277,6 +281,7 @@ export class ScenarioVisuals {
       });
       this.partSources.push(...instanceRigidParts(doors, this.scene));
     }
+    this.madeDoors.hang(this.models);
     this.batchDestructibles([...this.visuals.values()].filter((v) => v.batch));
     this.animated = null;
   }
@@ -398,6 +403,10 @@ export class ScenarioVisuals {
       };
     }
   }
+
+  /** Where the leaves of doors made of parts come from: the view's model library, set before `build` (null: plain leaves). */
+  models: LeafModels | null = null;
+  private readonly madeDoors: MadeDoors;
 
   /** The doors' shared part shapes (instanceRigidParts), parked out of sight: their instances draw. */
   private partSources: Mesh[] = [];
@@ -584,6 +593,7 @@ export class ScenarioVisuals {
   clear(): void {
     this.posedBarrels.clear();
     this.holeTargets = [];
+    this.madeDoors.clear();
     for (const v of this.visuals.values()) v.root.dispose(false, false);
     this.visuals.clear();
     this.animated = null;
@@ -602,6 +612,7 @@ export class ScenarioVisuals {
 
   dispose(): void {
     this.clear();
+    this.madeDoors.dispose();
     this.liquids.dispose();
     this.lights?.dispose();
     this.lights = undefined;
@@ -2104,8 +2115,25 @@ export class ScenarioVisuals {
     }
   }
 
+  /** A door made of parts (madeDoorVisuals.ts), eased towards the replicated opening as every door is. */
+  private madeDoor(name: string, e: Extract<MapEntity, { kind: 'door' }>): Visual {
+    const root = new TransformNode(name, this.scene);
+    const place = this.madeDoors.door(name, root, e);
+    const speed = 1.5 / doorMotion(e)[0]!.seconds;
+    let shown = e.startOpen ? 1 : 0;
+    return {
+      root,
+      update: (a, _b, _now, dt) => {
+        const target = a / 100;
+        shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * speed);
+        place(shown);
+      },
+    };
+  }
+
   private door(name: string, e: Extract<MapEntity, { kind: 'door' }>): Visual {
     const style = e.style ?? 'sliding';
+    if (doorMake(style)) return this.madeDoor(name, e);
     if (style === 'saloon' || style === 'vault' || style === 'oak' || style === 'painted') return this.swingDoor(name, e, style);
     if (style === 'portcullis') return this.portcullis(name, e);
     if (style === 'arched') return this.archedDoor(name, e);
