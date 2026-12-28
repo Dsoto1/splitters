@@ -130,3 +130,45 @@ St. Jasper's, 63 bots, Chaos, one 60 s fight each (ready.mjs; the profile is tak
 | Shader settings written out as text again | 0.3 | 0.4 |
 
 The text written again each time was the marks' and is gone with `markrest` (on main). What goes through in full now are things that move or change: mounts, held guns, bodies, marks, puffs. The still ones that could be frozen as well (kit parts, glass, city bricks) are 13 of the 107 on High, some 0.05 ms a picture if each costs the same. Not worth the risk of a frozen material missing a change.
+
+## The owner's recording of 13:03 (build 8a0574038), and what it led to (15:45 UTC 28 Dec)
+The recording itself stays private; these are its numbers. 34.3 pictures a second (28.1 the night before), 9.1 over 50 ms a minute (73.9).
+- **The page's work sets the pace.** Of 1,992 single pictures: length = 1.03 x page work - 0.02 x chip + 3.3 ms; correlation 0.95 with the page, -0.01 with the chip. In the lightest (page 14 ms) the length stops at 17 to 18 with the chip at 19: the next wall.
+- **The recorder doesn't slow it:** the seconds in which its chip timer rests take as long (0.0 +- 0.5 ms, corrected for what was drawn).
+- **The 22 long pictures:** 8 lie at one of six big memory clean-ups; 6 have some 33 ms extra inside the drawing; 4 have 20 to 29 ms in effects; 4 are mixed.
+
+### A gun new in your hands: 33 ms (`wip/stj-beside` e2c99a605, `?perfoff=picbeside`)
+In 4 of those 6 texture memory rises by 20 to 55 MB in the same second, the only such rises in the recording: the 2048 JPEG of a held gun, which Chrome decodes on the page as it is uploaded. Now decoded beside the page. Seven Chaos guns handed over in a fight, twice each way (beside.mjs, software): the 2048 map holds the page 10 to 16 ms instead of 64 to 88, a 1024 map 2 to 4 instead of 12 to 33. 0 pixels differ.
+
+### The long moments in effects: marks (`wip/stj-marks2` af933ec5e)
+spikes.mjs names what ran in each effects span over 8 ms, gatherlog.mjs what each mark was gathered from. St. Jasper's, 63 bots, Chaos, High, 90 s, software; both runs of a seed differ in what happens in them.
+
+| | Seed 3 before | now | Seed 5 before | now |
+|---|---|---|---|---|
+| Marks laid | 270 | 238 | 192 | 253 |
+| Collecting their surfaces, ms together | 630 | 226 | 422 | 234 |
+| Middle one, ms | 1.4 | 0.8 | 1.3 | 0.8 |
+| Over 3 ms | 65 | 5 | 37 | 2 |
+| Over 8 ms | 7 | 0 | 5 | 0 |
+
+- `markmovers`: vehicles (20,000 to 55,000 triangles), ammo boxes, rockets in flight and their flames, chunks and the plain blast ball no longer take marks. **It changes the picture** (vehicle-scorch.jpg): a blast beside a vehicle left no scorch on the ground, as the vehicle's triangles took up all a mark may be made of, and shreds hung in the air once it drove off.
+- `markindex`: the list of what a mark may lie on is made again over 30 pictures (0.04 ms a picture) instead of whole within a mark (up to 30 ms).
+- The embers' heat: sums that come to nothing left out; the same to the last bit.
+- Flows blastview, physicsfx, flashing green on the commit before the ammo boxes.
+- The same three flows green on af933ec5e itself.
+
+### Effects in the walk over the scene's meshes: looked at, not built (16:07 UTC 28 Dec)
+walked.mjs: of 3,817 meshes in the scene 676 are handed to the walk in the mean picture of a fight, 38 of them off (nearly all pickup batches), 310 drawn. Pooled effects not in use are not among them: `meshSelection.ts` leaves out what is switched off. About 90 are effects in use: marks 27, blood drops 22, chips 18, smoke and dust 24.
+
+walkcost.mjs: each family left out of the walk in turns of 40 pictures, one page load, two fights of 150 s, software. The walk takes 2.5 to 3.3 ms.
+
+| Left out | How many | Saves, fight 1 | fight 2 |
+|---|---|---|---|
+| nothing (control) | 0 | 0.17 ms | 0.00 |
+| blood drops and chips | 12 | -0.05 | -0.09 |
+| smoke and dust | 9 to 16 | 0.01 | 0.36 |
+| marks | 13 to 20 | 0.15 | -0.24 |
+| far bodies (`_lod`) | 44 to 46 | 0.01 | -0.18 |
+| pickup batches | 43 to 48 | 0.29 | 0.19 |
+
+The control shows what a difference is worth here: some 0.2 ms either way. None of the effects stands clear of it in both fights. Only the pickup batches lean the same way twice, by little more than the control.

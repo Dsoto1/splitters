@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -221,6 +222,58 @@ describe('where a mark looks for triangles', () => {
     return new Splats(scene, () => null);
   }
 
+  it('is one mesh whatever it lies on: the corners of all its parts, at the strongest depth offset among them', () => {
+    const engine = new NullEngine();
+    const stencil = vi.spyOn(engine, 'isStencilEnable', 'get').mockReturnValue(true);
+    engines.push(engine);
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+    // Ground, a road over half of it, its line, and a step the mark doesn't reach with an offset stronger still.
+    for (const [name, x, y, w, factor, units] of [['ground', 0, 0, 20, 1, 2], ['road', 2, 0.03, 4, 0, -2], ['line', 2, 0.032, 0.4, -0.5, -10], ['step', 1.9, 0, 0.1, -3, -30]] as const) {
+      const g = CreateGround(`map_${name}`, { width: w, height: name === 'step' ? 0.1 : 20 }, scene);
+      const m = new StandardMaterial(name, scene);
+      m.zOffset = factor;
+      m.zOffsetUnits = units;
+      g.material = m;
+      g.position.set(x, y, name === 'step' ? 1.9 : 0);
+      g.computeWorldMatrix(true);
+    }
+    const splats = new Splats(scene, () => null);
+    // (A mark spreads in by the clock: both at the same moment.)
+    vi.spyOn(performance, 'now').mockReturnValue(5000);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const lay = (one: boolean) => {
+      splats.oneMesh = one;
+      splats.land('scorch', { x: 0.6, y: 0, z: 0 }, UP, 3);
+      const got = scene.meshes.filter((m) => m.metadata?.splat).map((m) => {
+        const mat = m.material as StandardMaterial;
+        const w = m.getWorldMatrix();
+        const p = m.getVerticesData('position')!;
+        return { stencil: mat.stencil.enabled ? mat.stencil.funcRef : 0, func: mat.stencil.func, bias: [mat.zOffset, mat.zOffsetUnits], corners: Array.from({ length: p.length / 3 }, (_, i) => Vector3.TransformCoordinates(Vector3.FromArray(p, i * 3), w).asArray().map((v) => v.toFixed(4)).join()), uv: Array.from(m.getVerticesData('uv')!, (v) => v.toFixed(4)) };
+      });
+      splats.clear();
+      return got;
+    };
+    const [one, parts] = [lay(true), lay(false)];
+    expect(parts).toHaveLength(3);
+    expect(one).toHaveLength(1);
+    // (Its parts one after the other; which comes first is the search's business.)
+    const corners = (l: typeof parts) => l.flatMap((x) => x.corners.map((c, i) => `${c} ${x.uv[i * 2]},${x.uv[i * 2 + 1]}`)).sort();
+    expect(corners(one)).toEqual(corners(parts));
+    // (The line's; the step's isn't counted, as nothing of the mark is on it.)
+    expect(one[0]!.bias).toEqual([Math.min(...parts.map((x) => x.bias[0]!)), Math.min(...parts.map((x) => x.bias[1]!))]);
+    expect(one[0]!.bias).toEqual([-2.5, -18]);
+    // Drawn once a pixel: a number of its own in the stencil, the uppermost surface (the line) first. Parts need none.
+    expect(one[0]!.stencil).toBeGreaterThan(0);
+    expect(one[0]!.func).toBe(517);
+    expect(one[0]!.corners[0]!.split(',')[1]).toBe('0.0320');
+    expect(parts.map((x) => x.stencil)).toEqual([0, 0, 0]);
+    expect(lay(true)[0]!.stencil).not.toBe(one[0]!.stencil);
+    // No stencil to draw it by (WebGPU): in parts, as before.
+    stencil.mockReturnValue(false);
+    expect(lay(true)).toHaveLength(3);
+  });
+
   it("cut out here or by Babylon's own decal: the same mesh, bounds and all, and no array made for a triangle", () => {
     const splats = pile();
     const scene = (splats as unknown as { scene: Scene }).scene;
@@ -317,5 +370,49 @@ describe('a burning mark', () => {
     expect(before.by.reduce((a, b) => a + b, 0)).toBe(60);
     expect(now1.uv).toEqual(before.uv);
     expect(now1.after).toEqual(before.after);
+  });
+});
+
+describe("a mark's number in the stencil", () => {
+  it('is never that of another mark still lying, however many come after it', () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    vi.spyOn(engine, 'isStencilEnable', 'get').mockReturnValue(true);
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+    for (const [name, y, units] of [['ground', 0, 0], ['road', 0.03, -2]] as const) {
+      const g = CreateGround(`map_${name}`, { width: 20, height: 20 }, scene);
+      const m = new StandardMaterial(name, scene);
+      m.zOffsetUnits = units;
+      g.material = m;
+      g.position.y = y;
+      g.computeWorldMatrix(true);
+    }
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const splats = new Splats(scene, () => null);
+    // One that stays (a hazard's, burning: its glow has a number of its own), and a long match's worth after it.
+    const mask = new RawTexture(new Uint8Array(4), 1, 1, 5, scene);
+    const stays = splats.land('oil', { x: 0, y: 0, z: 0 }, UP, 3, { pinned: true });
+    splats.burn(stays, { mask, glow: 1, char: 0 });
+    splats.update();
+    const lying = () => scene.meshes.filter((m) => m.metadata?.splat).map((m) => (m.material as StandardMaterial).stencil).map((x) => (x.enabled ? x.funcRef : 0));
+    const own = lying();
+    expect(own).toHaveLength(2);
+    const seen = new Set<number>();
+    for (let i = 0; i < 700; i++) {
+      now += 150;
+      splats.land(i % 2 ? 'scorch' : 'blood', { x: (i % 9) - 4, y: 0, z: (i % 7) - 3 }, UP, 2, { wall: false });
+      splats.update();
+      const n = lying();
+      expect(n.every((x) => x > 0 && x <= 255)).toBe(true);
+      expect(new Set(n).size).toBe(n.length);
+      for (const x of n) seen.add(x);
+    }
+    // Round and round, past the two that stay.
+    expect(seen.size).toBe(255);
+    expect(lying()).toEqual(expect.arrayContaining(own));
+    splats.clear();
+    expect((splats as unknown as { numbers: Set<number> }).numbers.size).toBe(0);
   });
 });

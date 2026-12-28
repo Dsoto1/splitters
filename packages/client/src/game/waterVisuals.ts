@@ -856,6 +856,8 @@ export class WaterVisuals {
       kept.length = 0;
       for (let i = 0; i < length; i++) {
         const m = list[i]!;
+        // The markers over heads (view.ts tagDisc) stand in no water.
+        if ((m.metadata as { marker?: boolean } | null)?.marker) continue;
         const bb = m.getBoundingInfo().boundingBox;
         const lo = bb.minimumWorld;
         const hi = bb.maximumWorld;

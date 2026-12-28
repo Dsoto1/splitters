@@ -371,19 +371,22 @@ export class ReceiverIndex<T> {
 
   /** Make it from `items`, each still (with its world box) or not. */
   constructor(items: Iterable<{ item: T; still: Box3 | null }>) {
-    for (const { item, still } of items) {
-      if (!still || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
-        this.loose.push(item);
-        continue;
-      }
-      const [i0, i1, j0, j1] = cellSpan(still);
-      for (let j = j0; j <= j1; j++) {
-        for (let i = i0; i <= i1; i++) {
-          const k = cellKey(i, j);
-          let list = this.cells.get(k);
-          if (!list) this.cells.set(k, (list = []));
-          list.push(item);
-        }
+    for (const { item, still } of items) this.put(item, still);
+  }
+
+  /** One more, still (with its world box) or not. */
+  put(item: T, still: Box3 | null): void {
+    if (!still || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
+      this.loose.push(item);
+      return;
+    }
+    const [i0, i1, j0, j1] = cellSpan(still);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = cellKey(i, j);
+        let list = this.cells.get(k);
+        if (!list) this.cells.set(k, (list = []));
+        list.push(item);
       }
     }
   }
