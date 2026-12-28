@@ -289,10 +289,10 @@
       "category": "Home",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (27 December 2026): a small table with one drawer and a round knob on four tapered legs, in oak, in walnut and painted green under an oak top. The size of the old Nightstand (`prop.hm_nightstand`), a box as it was; it stops a round as that one does (class concrete)."
+        "1": "First version (27 December 2026): a small table with one drawer and a round knob on four tapered legs, in oak, in walnut and painted green under an oak top. The size of the old Nightstand (`prop.hm_nightstand`), a box as it was; it stops a round as that one does (class concrete). A shot at it splinters and knocks like wood, and steps on it are steps on wood (surface planks_as_concrete, 2026-12-28); what it does to a round stays concrete's. Model and boxes unchanged."
       },
       "size": [0.693, 0.6, 0.693],
-      "surface": "concrete",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "generator": {
         "kind": "drawers",
@@ -345,10 +345,10 @@
       "category": "Home",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (27 December 2026): a low dresser with four drawers on splayed legs, in oak, in walnut and painted green under an oak top. The size of the old Dresser (`prop.hm_dresser`), a box as it was; it stops a round as that one does (class concrete)."
+        "1": "First version (27 December 2026): a low dresser with four drawers on splayed legs, in oak, in walnut and painted green under an oak top. The size of the old Dresser (`prop.hm_dresser`), a box as it was; it stops a round as that one does (class concrete). A shot at it splinters and knocks like wood, and steps on it are steps on wood (surface planks_as_concrete, 2026-12-28); what it does to a round stays concrete's. Model and boxes unchanged."
       },
       "size": [1.652, 0.8, 0.661],
-      "surface": "concrete",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "generator": {
         "kind": "drawers",
@@ -401,10 +401,10 @@
       "category": "Home",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (27 December 2026): a long chest of nine drawers on a plinth, in oak, in walnut and painted green under an oak top. The size of the old Chest of Drawers (`prop.hm_chest_drawers`), a box as it was; it stops a round as that one does (class concrete)."
+        "1": "First version (27 December 2026): a long chest of nine drawers on a plinth, in oak, in walnut and painted green under an oak top. The size of the old Chest of Drawers (`prop.hm_chest_drawers`), a box as it was; it stops a round as that one does (class concrete). A shot at it splinters and knocks like wood, and steps on it are steps on wood (surface planks_as_concrete, 2026-12-28); what it does to a round stays concrete's. Model and boxes unchanged."
       },
       "size": [3.423, 1.3, 1.102],
-      "surface": "concrete",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "generator": {
         "kind": "drawers",

@@ -282,7 +282,7 @@ describe('surface types: the cast-iron lamp posts under fire', () => {
 
 /**
  * Wood that has to stop a round as another class does, because the piece it stands in for did (owner, 2026-12-22, "Retain current penetration"):
- * the hand cart as thin metal, the rowing boat as concrete (2026-12-28). `planks_as_sheet` and `planks_as_concrete` keep the round's part, all of
+ * the hand cart and the cask as thin metal, the rowing boat, coffin, chest and the bedroom's drawers as concrete (2026-12-28). `planks_as_sheet` and `planks_as_concrete` keep the round's part, all of
  * it, and give wood's mark, splinters, sound and steps. A piece of planks that keeps a third class gets a type of its own the same way.
  */
 describe('surface types: planks that stop a round as another class does', () => {
@@ -323,7 +323,11 @@ describe('surface types: planks that stop a round as another class does', () => 
     }
   }
 
-  it.each([['kit.camp.cart', 'planks_as_sheet', 'sheet_metal'], ['kit.camp.rowboat', 'planks_as_concrete', 'concrete']] as const)('%s of %s: every shot does what it does to %s, not what it does to plain wood', (model, planks, same) => {
+  it.each([
+    ['kit.camp.cart', 'planks_as_sheet', 'sheet_metal'], ['kit.camp.rowboat', 'planks_as_concrete', 'concrete'], ['kit.vessel.barrel', 'planks_as_sheet', 'sheet_metal'],
+    ['kit.tomb.coffin', 'planks_as_concrete', 'concrete'], ['kit.tomb.chest', 'planks_as_concrete', 'concrete'], ['kit.bedroom.nightstand', 'planks_as_concrete', 'concrete'],
+    ['kit.bedroom.dresser', 'planks_as_concrete', 'concrete'], ['kit.bedroom.chest_drawers', 'planks_as_concrete', 'concrete'],
+  ] as const)('%s of %s: every shot does what it does to %s, not what it does to plain wood', (model, planks, same) => {
     expect(propSurface(model)).toBe(planks);
     let wood = 0;
     for (const weapon of ['core.smg', 'core.rifle', 'core.sniper']) {

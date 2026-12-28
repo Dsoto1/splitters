@@ -113,4 +113,14 @@ Dress gets the pieces back in a commit of its own, on top of *Dress room in any 
 - Content rebuilt and checked; the kit tests, the box test, MapMaker's palette and the retired pieces: 158 tests in 5 files.
 - Every picture opened and looked at. That changed six things: the white fireplace and the painted speakers took the grain of stone and wood and looked dirty; the coat stand's grain ran round its pole; a palm leaf glinted; the table's joints broke into dots; the basket pot let the sun through; the fireplace's far level had a gap under its shelf.
 
+**Wood that splinters like wood** (KIT-WOOD-HITS, last commit of this branch, on the surfaces of 47d88c15a). Six pieces whose looks are all wood stop a round as before, and now show wood's
+hole and splinters, with its sound and steps: the nightstand, the dresser and the chest of drawers, the coffin and the chest (`planks_as_concrete`), the cask (`planks_as_sheet`). The match's own
+shots from three weapons and eight sides end exactly as with the old class (test `surfaceTypes`). Models and boxes unchanged. Left as they are:
+
+- the single, king and bunk beds and the crew bunk: some looks are iron or steel (the lead's word);
+- the standing speaker: only the walnut one is wood to look at, the black and the white are painted;
+- the canvas shelter's bare frame: it stops a round as cloth does, and no wooden surface does that;
+- the anvil and the rails: iron, on a wooden block and on sleepers;
+- the palisade (`kit.fence.palisade`, not mine): all three looks are wood and it stops a round as concrete does, so `planks_as_concrete` would fit it.
+
 **Not tried:** the whole unit suite and the browser flows (GitHub's check), a match, a phone, a real graphics card.
