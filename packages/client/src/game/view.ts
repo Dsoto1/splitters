@@ -263,6 +263,7 @@ import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { OneWall } from './oneWall.ts';
 import { sameFields } from './sameFields.ts';
+import { layFallen } from './fallenBodies.ts';
 import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, selectLiveCandidates, type BodyExtents } from './meshSelection.ts';
 import { armsAlone, fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
@@ -1482,6 +1483,8 @@ export class GameView {
   private readonly avatars = new Map<number, Avatar>();
   /** More remote players than ANIM_LOD_CROWD (the last updateAvatars): big-match savings apply. */
   private crowd = false;
+  /** Players dying by their clip, not handed over as bodies (updateAvatars), for `placeFallen`. */
+  private readonly fallingDead: Avatar[] = [];
   /** The bodies each camera may leave out this frame (meshSelection.ts BodyCull; `?perfoff=bodycull`: none). */
   private bodyCull: BodyCull | undefined;
   /** The level's walls, any of which may hide a body from a camera (oneWall.ts; `?perfoff=bodywalls`). */
@@ -3308,6 +3311,14 @@ export class GameView {
     for (const c of this.corpses) test(c.a);
     for (const a of this.avatars.values()) test(a);
     return best ? { a: best.a, at: best.at } : null;
+  }
+
+  /** Each camera may leave out the fallen it can't see, by where they lie now (fallenBodies.ts): after the physics, before the picture. */
+  private placeFallen(): void {
+    if (!this.bodyCull || !perfOn('corpsecull')) return;
+    const lay = (a: Avatar) => a.anim instanceof CharacterAnimator && layFallen(this.bodyCull!, a, a.anim.ch.joints.get('pelvis'));
+    for (const c of this.corpses) lay(c.a);
+    for (const a of this.fallingDead) lay(a);
   }
 
   /** A resting body hit again: a ragdoll from the pose it lies in, if the budget has room (else it stays as it is). */
@@ -5367,7 +5378,10 @@ export class GameView {
     this.seatSlots[0] = localSlot;
     for (let i = 0; i < this.seats.length; i++) this.seats[i]!.canopySlot = i === 0 || this.seatSlots[i]! >= 0 ? this.seatSlots[i]! : 0;
     this.avatarFrame++;
-    this.bodyCull?.clear();
+    if (this.bodyCull) {
+      this.bodyCull.clear();
+      this.fallingDead.length = 0;
+    }
     // Grass bending round the characters standing in it, yours too (environment/grassBend.ts; cosmetic, this machine only).
     const bend = grassBendIn(this.scene);
     if (bend?.treads) for (const p of poses) if (p.alive && p.grounded && !seated.has(p.slot)) bend.tread(p.x, p.z, treadRadius(p.stance));
@@ -5600,8 +5614,10 @@ export class GameView {
         if (a.anim instanceof CharacterAnimator) a.anim.setDormant(out);
       }
       // Each camera leaves this body out while its box is outside that camera's view (meshSelection.ts BodyCull). Not
-      // ragdolls or bodies falling dead, a seat's own body, riders, nor under a canopy or on a zipline: always drawn.
-      if (this.bodyCull && p.alive && a.anim && !a.ragdoll && !a.fall && !a.culled && mine < 0 && !seated.has(p.slot) && !sitting.has(p.slot) && !a.canopy?.node.isEnabled() && !a.trolley?.isEnabled()) {
+      // a seat's own body, riders, nor under a canopy or on a zipline: always drawn. The dead have their own box (placeFallen).
+      const mayLeave = !!this.bodyCull && !!a.anim && !a.culled && mine < 0 && !seated.has(p.slot) && !sitting.has(p.slot) && !a.canopy?.node.isEnabled() && !a.trolley?.isEnabled();
+      if (mayLeave && !p.alive && a.fall) this.fallingDead.push(a);
+      if (this.bodyCull && mayLeave && p.alive && !a.ragdoll && !a.fall) {
         const at = a.root.position;
         a.cullExt ??= measureBody(a.root.getChildMeshes(false), a.root) ?? undefined;
         if (a.cullExt) this.bodyCull.place(a.root, at.x, at.y, at.z, a.cullExt);
@@ -8805,6 +8821,7 @@ export class GameView {
       return;
     }
     this.veilDraws.draws(performance.now());
+    this.placeFallen();
     try {
       this.scene.render();
     } catch (e) {
