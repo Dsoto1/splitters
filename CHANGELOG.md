@@ -9,11 +9,9 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Less to draw in big fights: a fallen body you can't see is no longer drawn. The picture is the same.
 - Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
-- MapMaker: Dress a room furnishes any room now, not tile rooms alone. Click a building's room, or drag a rectangle on any floor (half a hall, a room of a kit piece), then pick one of the 25 kinds of room. Drawn over a wall or a stairwell it says why not.
 - On High a big map takes far less work to draw, for more pictures a second in a crowded match: at St. Jasper's a third fewer things are drawn one by one. Trees, roads, furniture and brick fronts look as before; Medium gains a little too.
 - On High, trees some way off at the sides of the picture no longer show dark stripes.
 - No more thin dark strokes in the sky above trees far away.
-- Less to draw on big maps: medkits, ammo boxes and guns lying far off are drawn as lighter models, and only those you can see; the bars of windows no longer cost anything in the shadows while no window breaks. The picture is the same.
 - On Medium and High the sea outside a map looks like the map's own water: it reflects the sky and takes that water's colour, with no dark or turquoise band and, on High, no white strip of foam where the two meet.
 - Outside a map by the sea, no trees float over the water or stand in it any more (Iron Coast, Shingle Point, Norman Shores).
 - Every Exploding Sheep is the same size; before, the first one of a match came out much smaller than the rest.
