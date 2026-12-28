@@ -82,7 +82,7 @@ describe('a sector’s missions', () => {
     for (const x of sealed.filter((id) => !open_.includes(id))) expect(said()).not.toMatch(new RegExp(`\\b${x.replace('.', '\\.')}\\b`));
     // (How it opens: on it and read out.)
     expect(words(card(2))).toContain('Win mission 1 first.');
-    expect(card(2).ariaLabel).toBe('Mission 2, sealed. Win mission 1 first.');
+    expect((card(2) as unknown as { ariaLabel: string }).ariaLabel).toBe('Mission 2, sealed. Win mission 1 first.');
     card(2).click();
     expect(words($('.t-name'))).toBe(`Map ${M1}`);
   });
