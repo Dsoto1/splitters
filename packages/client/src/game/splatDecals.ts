@@ -20,8 +20,9 @@ import { FX_MAP } from './fxMap.generated.ts';
 import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
+import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -131,6 +132,11 @@ interface Splat {
 /** How deep a splat reaches into and out of its surface (m): enough to wrap a kerb or a road's lift over the ground. */
 export const splatDepth = (size: number): number => Math.max(0.35, Math.min(2.5, size * 0.4));
 
+/** Triangles gathered for a mark at most. */
+const GATHER_MAX = 4000;
+/** gatherTriangles' limit for `g`, which counts what `g` holds already: what is left of the mark's own, `total` taken so far. */
+const room = (g: Gathered, total: number): number => g.indices.length / 3 + GATHER_MAX - total;
+
 /** A decal only takes triangles facing within this of its surface (a pool doesn't smear down walls). */
 const FACING = 0.3;
 /** Draws over its receiver: one step past its receiver's own depth offset (a road over the ground, a decal over the road). */
@@ -184,6 +190,9 @@ export class Splats {
     private readonly scene: Scene,
     private readonly physics: () => EffectsWorld | null,
   ) {}
+
+  /** Looks for triangles only where the mark is (`?perfoff=markbox`: in a cube round it, as before). */
+  fitted = perfOn('markbox');
 
   /** Splats lying now (not already going). */
   get count(): number {
@@ -402,6 +411,7 @@ export class Splats {
     const data = SPLATS.looks.scorch;
     const pieces = this.build({ at, normal: { x: 0, y: 1, z: 0 }, size: 3, form: 'pool' }, 'scorch', hexColor(data.color ?? '#6a0a0a').scale(data.shade ?? 1), data, true);
     this.keep(pieces);
+    if (perfOn('gridsahead')) this.prepare();
   }
 
   /**
@@ -454,21 +464,50 @@ export class Splats {
   }
 
   /**
-   * The big meshes' triangle grids, made ahead in idle moments (one mesh a tick, a few seconds after loading, when the
-   * map's models are in), so a fight's first splat on the terrain or a merged level doesn't pay for its grid.
+   * The big meshes' triangle grids, made ahead (a millisecond at a time, from a few seconds after loading, when the
+   * map's models are in, and again from the loading screen's end, `?perfoff=gridsahead` leaves that out: much of what the
+   * map is merged into comes after the first), so a fight's first splat on the terrain or a merged level doesn't pay for
+   * its grid.
    */
   private prepare(): void {
+    const turn = ++this.preparing;
     let queue: AbstractMesh[] | null = null;
-    const step = () => {
-      if (this.scene.isDisposed) return;
-      queue ??= this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && receives(this.info(m)));
+    let making: { positions: FloatArray; steps: Generator<void, TriangleGrid, void> } | null = null;
+    const next = (): boolean => {
+      if (!queue) {
+        queue = this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && mayReceive(m) && receives(this.info(m)));
+        // The nearest to the camera first (taken from the end): where the first fight is.
+        const eye = this.scene.activeCamera?.globalPosition;
+        if (eye) {
+          const far = new Map(queue.map((m) => [m, Vector3.DistanceSquared(m.getBoundingInfo().boundingSphere.centerWorld, eye)]));
+          queue.sort((a, b) => far.get(b)! - far.get(a)!);
+        }
+      }
       const m = queue.pop();
-      if (!m) return;
+      if (!m) return false;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
-      const g = src.geometry;
+      const g = m.isDisposed() ? null : src.geometry;
       const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
       const indices = g?.getIndices();
-      if (g && positions && indices && !m.isDisposed()) this.gridOf(positions, indices);
+      if (positions && indices && !this.grids.has(positions)) making = { positions, steps: triangleGridSteps(positions, indices) };
+      return true;
+    };
+    const step = () => {
+      // (Asked again meanwhile: that one goes over them all.)
+      if (this.scene.isDisposed || turn !== this.preparing) return;
+      // About a millisecond at a time: many small ones, or a part of a big one.
+      for (const end = performance.now() + 1; ; ) {
+        // (Not at all if a mark needed it first.)
+        if (making && this.grids.has(making.positions)) making = null;
+        if (making) {
+          const s = making.steps.next();
+          if (s.done) {
+            this.grids.set(making.positions, s.value);
+            making = null;
+          }
+        } else if (!next()) return;
+        if (performance.now() >= end) break;
+      }
       setTimeout(step, 30);
     };
     setTimeout(step, 4000);
@@ -564,12 +603,12 @@ export class Splats {
 
   /** The drawn triangles near a placement, by their mesh's depth offset. */
   private gather(pl: Placement, depth: number): Map<{ factor: number; units: number }, Gathered> {
-    const box = splatBox(pl.at, pl.size * 1.3, depth);
+    const box = this.fitted ? markBox(pl.at, pl.normal, pl.size, depth) : splatBox(pl.at, pl.size * 1.3, depth);
     const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
     for (const m of this.receivers(box)) {
-      if (total >= 4000) break;
+      if (total >= GATHER_MAX) break;
       this.stats.looked++;
       if (!this.meets(m, box) || !receives(this.info(m))) continue;
       this.stats.meshes++;
@@ -591,12 +630,12 @@ export class Splats {
       if (thin) {
         const b = this.localBounds(geometry, positions);
         for (const i of copiesNear(thin, (m as Mesh).thinInstanceCount, meshWorld.isIdentity() ? null : meshWorld.m, b.c, b.r, box, this.copies)) {
-          if (total >= 4000) break;
+          if (total >= GATHER_MAX) break;
           const world = Matrix.FromArrayToRef(thin, i * 16, this.placed).multiplyToRef(meshWorld, this.placed);
-          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), 4000 - total, facing);
+          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), room(group.g, total), facing);
         }
       } else {
-        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), 4000 - total, facing);
+        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), room(group.g, total), facing);
       }
     }
     return new Map([...byBias.values()].map((x) => [x.bias, x.g]));
@@ -614,6 +653,8 @@ export class Splats {
   /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
   private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
   private receiversAt = 0;
+  /** Which going-over of the big meshes is the latest (`prepare`). */
+  private preparing = 0;
   private readonly added: AbstractMesh[] = [];
   private watching = false;
 
