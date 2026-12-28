@@ -6,7 +6,7 @@
 Made ready before the match, with the loadout. No finish shader is built in play when a painted gun is taken up or seen on another (Low and High).
 
 ## 2. A see-through player's gun
-It keeps its finish: `see-through.jpg`, lower row. The first see-through player of a match still builds blended shaders in play: one frame of 236 ms against about 140 on Low, 767 and 925 against about 640 on High (software drawing here; read from the frames, not measured on its own). It is so on main too; left for later, as agreed.
+It keeps its finish: `see-through.jpg`, lower row. The first see-through player of a match still builds blended shaders in play: one frame of 236 ms against about 140 on Low, 767 and 925 against about 640 on High (software drawing here; read from the frames, not measured on its own). The pieces did not bring it (the branch before my commits did the same); not run on main. Left for later, as agreed.
 
 ## 3. The five guns with lenses of their own
 480 pictures on the Arena map, all looked at: Blaster X-42, Laser Cutter, Desert Carbine, Twin Rifle and Nova 6, plain and in the five finishes, at the hip, aiming, firing and reloading, Low and High, one view and two. The lens stays clear in all; no page error. (Nova 6 hides the gun in its full scope while aiming, painted or not.) `lens-high-one-view.jpg` (hip, aim), `lens-high-two-views.jpg` (fire, reload).
