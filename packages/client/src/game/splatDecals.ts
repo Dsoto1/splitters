@@ -23,7 +23,7 @@ import { governor } from './frameGovernor.ts';
 import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
 import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid } from './splatSurfaces.ts';
-import { cutMark } from './splatClip.ts';
+import { cutMark, type Cut } from './splatClip.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -141,6 +141,13 @@ interface Group {
   g: Soup;
 }
 
+/** A mark's mesh, or one part of it, its texture coordinates as built and, of a whole one, its depth offset. */
+interface Made {
+  mesh: Mesh;
+  uv: Float32Array;
+  bias?: { factor: number; units: number };
+}
+
 /** Triangles gathered for a mark at most. */
 const GATHER_MAX = 4000;
 /** gatherTriangles' limit for `g`, which counts what `g` holds already: what is left of the mark's own, `total` taken so far. */
@@ -205,6 +212,9 @@ export class Splats {
 
   /** Cuts marks out itself (splatClip.ts; `?perfoff=markcut`: Babylon's CreateDecal, the same mark). */
   ownCut = perfOn('markcut');
+
+  /** A mark is one mesh, whatever it lies on (`?perfoff=markone`: one for each depth offset under it). */
+  oneMesh = perfOn('markone');
 
   /** A mark spread out rests, on fire too (`refresh`). */
   rests = perfOn('markrest');
@@ -559,7 +569,7 @@ export class Splats {
     }
   }
 
-  /** The decal pieces of one placement: one per depth offset among what it lies on (usually one; a road and the ground under it two). */
+  /** The decal pieces of one placement: one (`?perfoff=markone`: one per depth offset among what it lies on). */
   private build(pl: Placement, look: SplatLook, color: Color3, data: LookData, main: boolean): Piece[] {
     const depth = splatDepth(pl.size);
     let t = performance.now();
@@ -569,17 +579,21 @@ export class Splats {
     // A pool turns any way; a drip hangs down (its runs go down the wall).
     const angle = pl.form === 'drip' ? 0 : Math.random() * Math.PI * 2;
     const size = pl.size * (pl.form === 'drip' ? 1 : 0.85 + Math.random() * 0.3);
+    const across = new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth);
     const out: Piece[] = [];
-    for (const { bias, g } of groups) {
-      if (!g.count) continue;
-      const tris = g.count;
-      this.stats.triangles += tris;
-      this.stats.maxTriangles = Math.max(this.stats.maxTriangles, tris);
+    for (const { g } of groups) {
+      this.stats.triangles += g.count;
+      this.stats.maxTriangles = Math.max(this.stats.maxTriangles, g.count);
+    }
+    // All of it one mesh, whatever it lies on: a mark across a road, its kerb and the ground was a mesh for each of them.
+    const whole = this.ownCut && this.oneMesh && groups.length > 1;
+    for (const group of whole ? [null] : groups) {
+      if (group && !group.g.count) continue;
       t = performance.now();
-      const across = new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth);
-      const made = this.ownCut ? this.cut(look, g, pl, across, angle) : this.decal(look, g, pl, across, angle);
+      const made = !group ? this.cutWhole(look, groups, pl, across, angle) : this.ownCut ? this.cut(look, group.g, pl, across, angle) : this.decal(look, group.g, pl, across, angle);
       if (!made) continue;
       const { mesh, uv } = made;
+      const bias = group ? group.bias : made.bias!;
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.metadata = { splat: true, castsNoShadow: true };
@@ -599,9 +613,25 @@ export class Splats {
   }
 
   /** One piece's mesh, cut out here (splatClip.ts): its texture coordinates change as it spreads in, only then, so they alone are updatable. */
-  private cut(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): { mesh: Mesh; uv: Float32Array } | null {
+  private cut(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): Made | null {
     const c = cutMark(g, pl.at, pl.normal, size, angle);
+    return c && this.meshOf(look, c, pl);
+  }
+
+  /** All of a mark in one mesh, at the strongest depth offset of what it lies on, so that no part of it sinks under its own surface. */
+  private cutWhole(look: SplatLook, groups: readonly Group[], pl: Placement, size: Vector3, angle: number): Made | null {
+    const c = cutMark(groups.map((x) => x.g), pl.at, pl.normal, size, angle);
     if (!c) return null;
+    const bias = { factor: Infinity, units: Infinity };
+    groups.forEach((x, i) => {
+      if (!(c.from & (1 << i))) return;
+      bias.factor = Math.min(bias.factor, x.bias.factor);
+      bias.units = Math.min(bias.units, x.bias.units);
+    });
+    return { ...this.meshOf(look, c, pl), bias };
+  }
+
+  private meshOf(look: SplatLook, c: Cut, pl: Placement): Made {
     const mesh = new Mesh(`splat_${look}`, this.scene);
     mesh.setVerticesData(VertexBuffer.PositionKind, c.positions, false);
     mesh.setVerticesData(VertexBuffer.NormalKind, c.normals, false);
@@ -616,7 +646,7 @@ export class Splats {
   }
 
   /** The same by Babylon's own decal. */
-  private decal(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): { mesh: Mesh; uv: Float32Array } | null {
+  private decal(look: SplatLook, g: Soup, pl: Placement, size: Vector3, angle: number): Made | null {
     const [indices, positions, normals] = [g.indices, g.positions, g.normals];
     const source = {
       skeleton: null,

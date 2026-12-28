@@ -221,6 +221,48 @@ describe('where a mark looks for triangles', () => {
     return new Splats(scene, () => null);
   }
 
+  it('is one mesh whatever it lies on: the corners of all its parts, at the strongest depth offset among them', () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+    // Ground, a road over half of it, its line, and a step the mark doesn't reach with an offset stronger still.
+    for (const [name, x, y, w, factor, units] of [['ground', 0, 0, 20, 1, 2], ['road', 2, 0.03, 4, 0, -2], ['line', 2, 0.032, 0.4, -0.5, -10], ['step', 1.9, 0, 0.1, -3, -30]] as const) {
+      const g = CreateGround(`map_${name}`, { width: w, height: name === 'step' ? 0.1 : 20 }, scene);
+      const m = new StandardMaterial(name, scene);
+      m.zOffset = factor;
+      m.zOffsetUnits = units;
+      g.material = m;
+      g.position.set(x, y, name === 'step' ? 1.9 : 0);
+      g.computeWorldMatrix(true);
+    }
+    const splats = new Splats(scene, () => null);
+    // (A mark spreads in by the clock: both at the same moment.)
+    vi.spyOn(performance, 'now').mockReturnValue(5000);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const lay = (one: boolean) => {
+      splats.oneMesh = one;
+      splats.land('scorch', { x: 0.6, y: 0, z: 0 }, UP, 3);
+      const got = scene.meshes.filter((m) => m.metadata?.splat).map((m) => {
+        const mat = m.material as StandardMaterial;
+        const w = m.getWorldMatrix();
+        const p = m.getVerticesData('position')!;
+        return { bias: [mat.zOffset, mat.zOffsetUnits], corners: Array.from({ length: p.length / 3 }, (_, i) => Vector3.TransformCoordinates(Vector3.FromArray(p, i * 3), w).asArray().map((v) => v.toFixed(4)).join()), uv: Array.from(m.getVerticesData('uv')!, (v) => v.toFixed(4)) };
+      });
+      splats.clear();
+      return got;
+    };
+    const [one, parts] = [lay(true), lay(false)];
+    expect(parts).toHaveLength(3);
+    expect(one).toHaveLength(1);
+    // (Its parts one after the other; which comes first is the search's business.)
+    const corners = (l: typeof parts) => l.flatMap((x) => x.corners.map((c, i) => `${c} ${x.uv[i * 2]},${x.uv[i * 2 + 1]}`)).sort();
+    expect(corners(one)).toEqual(corners(parts));
+    // (The line's; the step's isn't counted, as nothing of the mark is on it.)
+    expect(one[0]!.bias).toEqual([Math.min(...parts.map((x) => x.bias[0]!)), Math.min(...parts.map((x) => x.bias[1]!))]);
+    expect(one[0]!.bias).toEqual([-2.5, -18]);
+  });
+
   it("cut out here or by Babylon's own decal: the same mesh, bounds and all, and no array made for a triangle", () => {
     const splats = pile();
     const scene = (splats as unknown as { scene: Scene }).scene;
