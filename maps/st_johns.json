@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_nnwqukgb62c2ivxo",
-      "revision": 185,
-      "contentHash": "sha256:bc1c16f0ffbffb7376e48fc49ef20271f2415bd9a7e825e053ef0ca12dad6395",
+      "versionId": "v_lglkdcbxin7whcxd",
+      "revision": 186,
+      "contentHash": "sha256:2551bdad4ed1cc5bbf9aa06fa6ebe5da8954b26776f7b9bcf69f66426e04538b",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-28T16:37:20.508Z"
+      "releasedAt": "2026-12-28T16:37:36.727Z"
     },
     "category": "modern"
   },
@@ -2610,9 +2610,9 @@
     {
       "id": "flag_2937",
       "position": [
-        134.018,
-        -0.386,
-        -7.856
+        128,
+        0.01,
+        16
       ],
       "kind": "flag",
       "yaw": -1.5707963267948966,
@@ -33491,52 +33491,52 @@
     },
     {
       "id": "hill_c4fodx88cl",
-      "kind": "hill",
       "position": [
         128,
         0,
         14
       ],
+      "kind": "hill",
       "radius": 5
     },
     {
       "id": "hill_zc9pyvtxw5",
-      "kind": "hill",
       "position": [
         40,
         -0.5,
         -83
       ],
+      "kind": "hill",
       "radius": 5
     },
     {
       "id": "hill_akm3y9w0kg",
-      "kind": "hill",
       "position": [
         -45,
         0,
         -52
       ],
+      "kind": "hill",
       "radius": 5
     },
     {
       "id": "hill_v8m0cbuhii",
-      "kind": "hill",
       "position": [
         44,
         12,
         -60
       ],
+      "kind": "hill",
       "radius": 5
     },
     {
       "id": "hill_fbexvxfgfl",
-      "kind": "hill",
       "position": [
         -3,
         0,
         56
       ],
+      "kind": "hill",
       "radius": 5
     }
   ],
