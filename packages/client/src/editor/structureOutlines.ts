@@ -2,8 +2,9 @@ import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import { bayRects, isBuilding, placePoint, structureDatum, type BuildingData, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
+import { bayRects, copiesThatDiffer, isBuilding, placePoint, structureDatum, type BuildingData, type SetPieceDefinition, type SetPiecePlacement } from '@tiletrigger/shared';
 import { reduceFlashing } from '../game/reduceFlashing.ts';
+import { DIFFERS } from './copyCard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { linkedCopiesShown } from './viewLabels.ts';
 
@@ -19,8 +20,8 @@ type Seg = [Vector3, Vector3];
 /**
  * Linked copies on the map (docs/STRUCTURE_DESIGNER.md section 6): selecting or hovering a copy of a structure that has
  * more than one outlines every copy of it (the selected one solid, the others dashed) with a tag over each,
- * "⛓ Gatehouse 2/3" (a tag never sits over the tool bar or the level strip: viewLabels.ts); after an edit
- * (in place, or a Save) the changed copies' outlines stay lit for about CHANGED_GLOW_SECONDS and ease out. Under
+ * "⛓ Gatehouse 2/3" (with a steady ● on a copy that has something of its own; a tag never sits over the tool bar or the
+ * level strip: viewLabels.ts); after an edit (to all of them, to one, or a Save) the changed copies' outlines stay lit for about CHANGED_GLOW_SECONDS and ease out. Under
  * Reduce flashing as without it: no flash, no blink; with it on the glow is dimmer and eases in (CLAUDE.md,
  * "Accessibility"; docs/LOOK.md "Reduce flashing").
  */
@@ -32,6 +33,9 @@ export class StructureOutlines {
   private anchors: Vector3[] = [];
   /** Each structure's definition as last seen, to tell an edit (the definition changed) from anything else. */
   private seen = new Map<string, SetPieceDefinition>();
+  /** What each building's copy held of its own then (a change for one copy: that one lights up), and the placements it was read from. */
+  private held = new Map<string, Pick<SetPiecePlacement, 'pack' | 'overrides'>>();
+  private heldFor: readonly SetPiecePlacement[] | undefined;
   /** Copies lit after a change: when, and their outline. */
   private lit: { at: number; segs: Seg[] } | null = null;
   /** How many times changed copies have lit up (the e2e flow reads it: on a slow runner the glow is gone before a check). */
@@ -116,6 +120,17 @@ export class StructureOutlines {
       if (was && was !== d) changed.push(...(doc.setPieces ?? []).filter((p) => p.piece === id));
     }
     this.seen = defs;
+    if (doc.setPieces !== this.heldFor) {
+      this.heldFor = doc.setPieces;
+      const held = new Map<string, Pick<SetPiecePlacement, 'pack' | 'overrides'>>();
+      for (const p of doc.setPieces ?? []) {
+        if (!defs.has(p.piece)) continue;
+        const was = this.held.get(p.id);
+        if (was && (was.pack !== p.pack || was.overrides !== p.overrides) && !changed.includes(p)) changed.push(p);
+        held.set(p.id, p);
+      }
+      this.held = held;
+    }
     if (changed.length) {
       const segs = changed.flatMap((p) => {
         const def = this.app.pieceDef(p.piece);
@@ -155,6 +170,7 @@ export class StructureOutlines {
       if (p && isBuilding(def) && copies.length) {
         const lines: Vector3[][] = [];
         const colors: Color4[][] = [];
+        const differ = copiesThatDiffer(doc, this.app.placeLib);
         copies.forEach((q, i) => {
           const o = this.outline(q, def);
           const parts = q.id === p.id ? o.segs.map(([a, b]) => [a, b]) : StructureOutlines.dashed(o.segs);
@@ -165,7 +181,7 @@ export class StructureOutlines {
           const tag = document.createElement('div');
           tag.className = `ed-struct-tag${q.id === p.id ? ' sel' : ''}`;
           tag.dataset.copy = q.id;
-          tag.textContent = `⛓ ${def.displayName} ${i + 1}/${copies.length}`;
+          tag.textContent = `⛓ ${def.displayName} ${i + 1}/${copies.length}${differ.has(q.id) ? ` ${DIFFERS}` : ''}`;
           document.getElementById('editor')?.append(tag);
           this.tags.push(tag);
           this.anchors.push(o.top);

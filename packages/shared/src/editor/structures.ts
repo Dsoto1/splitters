@@ -11,7 +11,7 @@ import { coreCatalog } from '../map/catalog.ts';
 import { canonicalJson } from '../map/identity.ts';
 import { MAX_MAP_SET_PIECE_DEFS, type BuildingData, type MapDocument, type Rotation, type SetPieceDefinition, type SetPiecePlacement } from '../map/schema.ts';
 import { bakedTerrain, reseated, seatAt, snapHeight, structureDatum } from '../map/structureGround.ts';
-import { buildingDefinition, buildingRefusal, derivationOf, isBuilding, rulesAgeOf } from './building.ts';
+import { buildingDefinition, buildingRefusal, derivationOf, isBuilding, rulesAgeOf, thingParts } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { mapThingsRaised, structureCopies, withCopyLook } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
@@ -249,15 +249,25 @@ export function makeUniqueCommand(doc: MapDocument, id: string, library: SetPiec
   };
 }
 
-/** What logic, sounds and lamps may name in a copy as it stands: its things, doors and ladders, each with its number. */
-const namedParts = (doc: MapDocument, p: SetPiecePlacement, library: SetPieceLibrary): string =>
-  JSON.stringify(pieceAsItStands(doc, piecesFor(doc, library), p)?.parts.flatMap((q, i) => (q.kind === 'block' || q.kind === 'tile' ? [] : [[i, q.kind, 'ref' in q ? q.ref : null, q.position]])));
+/** What logic, sounds and lamps may name in a copy as it stands, each by the end of its name (map/setPieces.ts): its things and named doors have numbers of their own, a ladder and any other door the part's. */
+const namedParts = (doc: MapDocument, p: SetPiecePlacement, library: SetPieceLibrary): string => {
+  const def = pieceAsItStands(doc, piecesFor(doc, library), p);
+  const things = def && thingParts(def);
+  const hidden = new Set<number | string>(p.overrides?.hide ?? []);
+  return JSON.stringify(
+    def?.parts.flatMap((q, i) => {
+      const thing = things?.get(i);
+      if (q.kind === 'block' || q.kind === 'tile' || hidden.has(i) || (thing !== undefined && hidden.has(`0:thing:${thing}`))) return [];
+      return [[thing !== undefined ? `t${thing}` : q.kind === 'door' && q.ref ? `d${q.ref}` : i, q.kind, q.position]];
+    }),
+  );
+};
 
 /**
  * A copy's own look made its structure's, as far as nothing else notices: a part left out is not made at all, and a floor
- * painted in part comes in more slabs, so the numbers of the parts after it move, and the copy's lights and props go by
- * them (`sp_<copy>_<number>`: logic would switch another one). Where they would move, its paint and left-out parts stay
- * with the copy, by number, as they are. So does all of it on a structure whose stored parts are older than the rules.
+ * painted in part comes in more slabs, so the numbers of the parts after it move, and the copy's ladders and unnamed
+ * doors go by them. Where they would move, its paint and left-out parts stay with the copy, as they are. So does all of
+ * it on a structure whose stored parts are older than the rules.
  */
 function folded(doc: MapDocument, p: SetPiecePlacement, def: SetPieceDefinition & { building: BuildingData }, library: SetPieceLibrary, as: (building: BuildingData, copy: SetPiecePlacement) => { def: SetPieceDefinition; copy: SetPiecePlacement }): { made: SetPieceDefinition; copy: SetPiecePlacement } {
   // (Compared whatever the order of their fields: a map from a file has them in the schema's.)

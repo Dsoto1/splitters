@@ -5,7 +5,7 @@ import { boxFootprint, boxesToTriangles, type WorldBox } from '../map/geometry.t
 import type { MapDocument } from '../map/schema.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import type { Vec3 } from '../math.ts';
-import { BODY_SIZES, LIFT_FLAG, OPENING_BITS, PLAYER } from '../sim/constants.ts';
+import { BODY_SIZES, LIFT_FLAG, NAV_CELL, OPENING_BITS, PLAYER } from '../sim/constants.ts';
 import { trackGeometry } from '../map/track.ts';
 import { mapPortals, portalEntry, PORTAL_EXIT } from '../sim/portals.ts';
 import { mapZiplines, ziplineClearanceIssues, ziplineLinks } from '../sim/zipline.ts';
@@ -57,7 +57,7 @@ export function initNavigation(): Promise<void> {
   return initPromise;
 }
 
-const CELL = 0.2;
+const CELL = NAV_CELL;
 const CELL_HEIGHT = 0.05;
 /**
  * The navmesh's clearance from walls and edges, in cells: 0.8 m, the body's radius and 0.4 m (corner-cutting bots don't

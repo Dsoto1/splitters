@@ -498,7 +498,9 @@ upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
 id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
 `floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
-`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
+`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
+`wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
+(docs/MAPMAKER_BLOCKS.md 1.5). Then
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
 set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point, {path: a style or
 `"any"`, near: [x, z], r} for the path passing nearest a point; `findAll` for a list.

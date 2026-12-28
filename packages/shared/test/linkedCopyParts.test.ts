@@ -326,12 +326,13 @@ describe('Explode and "Save selection as set piece": what the copy draws, no mor
     expect(built(run(own, explodeSetPieceCommand(own, 'copyB', undefined, lib)))).toEqual(built(own));
   });
 
-  it('the copy that draws the shared wall becomes exactly the parts it drew (the copy beside it, alone now, has its own wall again)', () => {
+  it('the copy that draws the shared wall becomes exactly the parts it drew, and the copy beside it stays as it was: no second wall there', () => {
     const doc = pair(room());
     const r = ok(explodeSetPieceCommand(doc, 'copyA', undefined, lib));
     const after = applyCommand(doc, r.command);
     expect(after.entities.filter((e): e is Block => e.kind === 'block').map((e) => `${e.id} ${where(e)}`).sort()).toEqual(drawn(doc, 'copyA').map((e) => `${e.id} ${where(e)}`).sort());
-    expect(drawn(after, 'copyB')).toHaveLength(22);
+    // (Until v80 B, alone then, drew its own wall there too: 22 parts, 44 on the map instead of 40.)
+    expect(drawn(after, 'copyB')).toEqual(drawn(doc, 'copyB'));
   });
 
   it('two copies saved as one set piece have one wall between them; one alone keeps all four', () => {
@@ -397,7 +398,7 @@ describe('the tools that are told a part by its number', () => {
     expect(new Set(levels.values())).toEqual(new Set([0]));
   });
 
-  it('paint and a part left out that a copy holds by number (older maps) stay on their parts when the structure is edited', () => {
+  it('paint and a part left out that a copy holds by number (older maps) stay on their parts, and with that copy, when the structure is edited', () => {
     const doc = pair(room());
     const [paint, hide] = eastWalls(doc, 'copyB') as [number, number];
     // (The same walls of A, which has all of its own, have other numbers.)
@@ -406,9 +407,12 @@ describe('the tools that are told a part by its number', () => {
     const old: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'copyB' ? { ...p, overrides: { paint: { [paint]: BRICK }, hide: [hide] } } : p)) };
     const brick = (d: MapDocument) => drawn(d, 'copyB').filter(painted).map((e) => where(e));
     expect(brick(old)).toEqual([red]);
-    // A window in B's south wall: the paint and the gap go to the structure by address, where they were.
+    // A window in B's south wall, on both: the paint and the gap are held by address now, where they were. (Until v80 they
+    // went to the structure, and A had them too.)
     const after = run(old, openingCommand(old, { bay: [3, 0], side: 'S' }, 0, 'window', undefined, lib));
-    expect(after.setPieces!.every((p) => !p.overrides)).toBe(true);
+    expect(after.setPieces!.map((p) => p.overrides)).toEqual([undefined, { paint: { '0:wall:v2,0': BRICK }, hide: ['0:wall:v2,1'] }]);
+    expect(drawn(after, 'copyA').filter(painted)).toEqual([]);
+    expect(drawn(after, 'copyA')).toHaveLength(drawn(doc, 'copyA').length);
     expect(brick(after)).toEqual([red]);
     expect(drawn(old, 'copyB').some((e) => where(e) === gone)).toBe(false);
     expect(drawn(after, 'copyB').some((e) => where(e) === gone)).toBe(false);
@@ -485,7 +489,8 @@ describe('a step list without the browser (MapActions) names a part by its numbe
     for (const e of drawn(doc)) {
       const id = e.id.startsWith('sp_copyA') ? 'copyA' : 'copyB';
       const without = after(doc, { op: 'hide', id, parts: [numberOf(e)] });
-      expect(drawn(without).map((q) => q.id), e.id).toEqual(drawn(doc).filter((q) => q.id !== e.id).map((q) => q.id));
+      const [now, was] = [drawn(without), drawn(doc).filter((q) => q.id !== e.id)].map((all) => all.map((q) => `${where(q)} ${q.material} ${q.tint}`));
+      expect(now, e.id).toEqual(was);
       expect(drawn(after(without, { op: 'show', id, parts: [numberOf(e)] }))).toEqual(drawn(doc));
     }
   });

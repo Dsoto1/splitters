@@ -92,9 +92,6 @@ export function smallIconKind(e: Pick<MapEntity, 'kind'>): 'spawn' | 'pickup' | 
 /** The kinds of entity a set piece is made of (setPieceFromSelection takes these). */
 export const PIECE_PART_KINDS: ReadonlySet<string> = new Set(['block', 'prop', 'door', 'ladder', 'light']);
 
-/** A set piece's role, in the inspector's overrides. */
-export const ROLE_LABELS: Record<SetPieceRole, string> = { stone: 'Stone', trim: 'Trim', floor: 'Floor', paving: 'Paving', roof: 'Roof', wood: 'Wood', metal: 'Metal', facade: 'Facade', door: 'Doors', glass: 'Glass' };
-
 /** The roles a piece's parts take from its look (the inspector offers an override for each). */
 export function rolesUsed(def: SetPieceDefinition): SetPieceRole[] {
   const used = new Set<SetPieceRole>();
