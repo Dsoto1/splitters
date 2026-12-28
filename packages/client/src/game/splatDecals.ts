@@ -563,6 +563,7 @@ export class Splats {
   private keep(pieces: readonly Piece[]): void {
     for (const p of pieces) {
       this.unglow(p);
+      this.freed(p.mat);
       p.mesh.dispose();
       let list = this.spare.get(p.kind);
       if (!list) this.spare.set(p.kind, (list = []));
@@ -645,13 +646,26 @@ export class Splats {
   private once(m: StandardMaterial, on: boolean): void {
     m.stencil.enabled = on;
     if (!on) return;
-    this.number = (this.number % 255) + 1;
+    // (Never one a mark still lying has: two of one number would cut a hole into each other where they meet. No more than a
+    // hundred or so are out at once; should they all be, one is used twice.)
+    for (let i = 0; i < 255; i++) {
+      this.number = (this.number % 255) + 1;
+      if (!this.numbers.has(this.number)) break;
+    }
+    this.numbers.add(this.number);
     m.stencil.funcRef = this.number;
     m.stencil.func = m.stencil.backFunc = Constants.NOTEQUAL;
   }
 
-  /** The last number given in the stencil, 1 to 255 (far more than marks lie at once). */
+  /** The last number given in the stencil, 1 to 255, and those of the marks (and their glows) that lie now. */
   private number = 0;
+  private readonly numbers = new Set<number>();
+
+  /** This mark's (or glow's) number is free again. */
+  private freed(m: StandardMaterial): void {
+    if (m.stencil.enabled) this.numbers.delete(m.stencil.funcRef);
+    m.stencil.enabled = false;
+  }
 
   private meshOf(look: SplatLook, c: Cut, pl: Placement): Made {
     const mesh = new Mesh(`splat_${look}`, this.scene);
@@ -1014,6 +1028,7 @@ export class Splats {
 
   private unglow(p: Piece): void {
     if (!p.glow) return;
+    this.freed(p.glow.material as StandardMaterial);
     p.glow.material?.dispose();
     p.glow.dispose();
     p.glow = null;
