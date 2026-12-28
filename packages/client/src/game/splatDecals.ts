@@ -76,7 +76,7 @@ export interface LandOptions {
   wall?: boolean;
   /**
    * A lasting splat no one waits for (a kill's pool, which spreads in anyway): when this frame's splat time is
-   * already spent, it is built in a later frame (`update`), one or more a frame, oldest first. Never skipped.
+   * already spent, it is built in a later frame (`update`), a third of those waiting a frame or more, oldest first. Never skipped.
    */
   later?: boolean;
 }
@@ -340,8 +340,10 @@ export class Splats {
       this.receiverIndex = null;
       this.added.length = 0;
     }
-    // What earlier frames put off: at least one a frame, then while the frame's splat time lasts.
-    for (let n = 0; this.waiting.length && (n === 0 || this.budget.room()); n++) {
+    // What earlier frames put off: a third of it at least, so that nothing waits for long (six blasts at once all lie four
+    // pictures on), then while the frame's splat time lasts.
+    const least = Math.ceil(this.waiting.length / 3);
+    for (let n = 0; this.waiting.length && (n < least || this.budget.room()); n++) {
       const w = this.waiting.shift()!;
       this.land(w.look, w.at, w.normal, w.size, w.o);
     }
