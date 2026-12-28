@@ -187,8 +187,9 @@ export function freezeStaticMaterials(scene: Scene, isStatic: (m: AbstractMesh) 
  * grown for any pose: reaching up a ladder, lying prone, sliding, aiming a long gun), and a camera's candidates leave out
  * the skinned meshes of the bodies whose box is wholly outside that camera's frustum. Only during a camera's own pick of
  * what it draws: shadow maps keep their own lists and still draw them. Held guns and the rest under the body keep
- * Babylon's own bounds test. The view registers only bodies that may be left out: not ragdolls or bodies falling dead,
- * not a seat's own body, not riders, not your own hidden body, not under a canopy or on a zipline. `?perfoff=bodycull`.
+ * Babylon's own bounds test. The view registers only bodies that may be left out: not a seat's own body, not riders, not
+ * your own hidden body, not under a canopy or on a zipline. The fallen go by a room of their own (`lay`,
+ * fallenBodies.ts). `?perfoff=bodycull`.
  */
 export interface BodyExtents {
   /** Bind pose, from the body's feet (its root): the highest point, the lowest (≤ 0 below the feet), the farthest sideways. */
@@ -214,6 +215,13 @@ export function bodyBox(e: BodyExtents): { half: number; up: number; down: numbe
     down: Math.max(0, -e.bottom) + 0.25 * top + BODY_MARGIN,
   };
 }
+
+/**
+ * How far from its pelvis any point of a fallen body can be, however physics bends and flings its limbs: as far as it is tall, or its
+ * arms are wide if that is more, and the margin. Worked out for each of the 195 characters and the mannequin, skin and bones, with
+ * every joint free to turn any way: 1.04 m (the smallest) to 1.87 m (the biggest), and at least half a metre under this.
+ */
+export const fallenReach = (e: BodyExtents): number => Math.max(e.top, e.reach, 0.5) + BODY_MARGIN;
 
 /** Planes as Babylon keeps them (a point is inside when normal·p + d ≥ 0 for all). */
 interface PlaneLike {
@@ -244,6 +252,8 @@ interface BodyEntry {
   /** This frame: a camera drew it; a wall hid it from one that would have. */
   seen: boolean;
   walled: boolean;
+  /** It lies dead (`lay`): physics moves it, so its pose never waits. */
+  fallen: boolean;
 }
 
 /** The bodies that may be left out this frame (filled by the view before the frame is drawn, cleared each frame). */
@@ -257,21 +267,32 @@ export class BodyCull {
   left = 0;
   clear(): void {
     this.behind.clear();
-    for (const [root, b] of this.bodies) if (b.walled && !b.seen) this.behind.add(root);
+    for (const [root, b] of this.bodies) if (b.walled && !b.seen && !b.fallen) this.behind.add(root);
     this.bodies.clear();
     this.used = 0;
   }
   /** A body whose root (the node its meshes hang under) stands at x, y, z (its feet). */
   place(root: object, x: number, y: number, z: number, e: BodyExtents): void {
     const b = bodyBox(e);
-    const entry = (this.pool[this.used++] ??= { x: 0, y: 0, z: 0, half: 0, up: 0, down: 0, out: false, seen: false, walled: false });
+    this.put(root, x, y, z, b.half, b.up, b.down, false);
+  }
+  /** A fallen body whose pelvis is at `at`; with `also`, it is on its way between there and that place (its feet). */
+  lay(root: object, at: { x: number; y: number; z: number }, e: BodyExtents, also: { x: number; y: number; z: number } = at): void {
+    const r = fallenReach(e);
+    const up = Math.abs(at.y - also.y) / 2 + r;
+    this.put(root, (at.x + also.x) / 2, (at.y + also.y) / 2, (at.z + also.z) / 2, Math.max(Math.abs(at.x - also.x), Math.abs(at.z - also.z)) / 2 + r, up, up, true);
+  }
+  private put(root: object, x: number, y: number, z: number, half: number, up: number, down: number, fallen: boolean): void {
+    // (Asked for again before the next `clear`, a picture drawn twice: its place is written over.)
+    const entry = this.bodies.get(root) ?? (this.pool[this.used++] ??= { x: 0, y: 0, z: 0, half: 0, up: 0, down: 0, out: false, seen: false, walled: false, fallen: false });
     entry.x = x;
     entry.y = y;
     entry.z = z;
-    entry.half = b.half;
-    entry.up = b.up;
-    entry.down = b.down;
+    entry.half = half;
+    entry.up = up;
+    entry.down = down;
     entry.out = entry.seen = entry.walled = false;
+    entry.fallen = fallen;
     this.bodies.set(root, entry);
   }
   /** Marks each body in or out of a camera's frustum, out too if one wall hides it (`walls`); how many are out. */
