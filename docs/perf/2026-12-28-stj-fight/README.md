@@ -75,3 +75,23 @@ Two Chaos starts, 63 bots, High, 75 s each, draw calls left out; every object an
 **Full clean-ups:** before 1 and 1 in 75 s, after the marks 0 and 1 (two drops in one moment), at the end 0 and 0. Too few to call it a gain.
 
 What is left in the effects is spread thin: particle steps about 1.5, bullet holes and tracers 1.3, fires 1.5. Not worth more work now.
+
+## What drawing the scene throws away (list only, nothing changed)
+Start 1 of the Chaos fight on 65fcfc9ed's game (499a6a948), 63 bots, 75 s, by source file through the build's source maps (drawgarb.cjs). Inside `scene.render`: High 33.4 MB/s (1,148 kB a picture; 25.2 charged to Babylon's functions), Medium 24.0 (710 kB; 16.6 to Babylon's).
+
+**A quarter of Babylon's share isn't Babylon's.** The profiler charges a small function to the one it is built into. With `?perfoff=glcache` (our `glStateCache.ts` off) `setMatrices`, `setArray`, `bindAttachmentsForEffect`, `_afterRenderingMeshStage` and the pipeline's `setMatrix` leave the list, and a picture throws away 889 kB in place of 1,148.
+
+| | High MB/s | Medium MB/s | Whose doing |
+|---|---|---|---|
+| 1. Uniforms and draw targets sent (the five above) | 6.8 | 1.2 and up | **Ours**, `glStateCache.ts`: an array for every call, a string and an array for every switch of targets (High only: the pre-pass) |
+| 2. `Mesh.render` | 1.9 | 1.5 | Babylon alone: walks two lists of steps with an iterator for each mesh drawn (1.3 of it) |
+| 3. A caster asked whether its shadow shader is ready (`shadowGenerator.isReady`, `_prepareShadowDefines`) | 1.4 | 0.4 and up | Babylon builds the shader's text for every caster and cascade; how many are asked is `shadowCache.ts` (lane A) |
+| 4. Animation values between two keys (`_interpolate`, `_setValue`) | 1.3 | 1.5 | Babylon alone; how many bodies run is ours |
+| 5. The sun bound for each mesh (`_bindLight`, `bindShadowLight`) | 1.2 | 0.6 and up | Babylon alone: puts the names of its numbers together for every draw |
+| 6. Colour settings bound for each PBR mesh (`imageProcessing.bind`, `setFloat4`) | 1.2 | not in the first 18 | Babylon: its PBR material sends them even when the whole picture is graded afterwards, as on High; the plain material doesn't |
+| 7. `_evaluateActiveMeshes` | 0.7 | 0.8 | Babylon's walk; its length is lane A's hidden meshes |
+| 8. `Matrix.multiply` | 0.6 | 0.6 | Ours: about two thirds from `characterAnimator.ts` (lane A) |
+| 9. `getWorldMatrix` | 0.5 | 0.6 | Half from `firstPersonBody.ts` `place` |
+| 10. A shader's text built again (`materialDefines.toString`) | 0.4 to 1.5 | 0.4 | Asked for by see-through materials that count as changed; which ones isn't known yet |
+
+`drawElementsType` (0.6) is left out: it is there with the cache on and off, and at least part of it is the measuring script's own hook. One 75 s fight each, so a row may be off by a few tenths.
