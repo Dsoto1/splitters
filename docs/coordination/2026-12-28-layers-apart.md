@@ -20,7 +20,7 @@ nearest level to 60 m and its middle one to 150 m, and 15 % further while one wa
 
 **The test** (`kitprops.test.mjs`, "at the middle and the far level no two layers of any piece are closer …") looks at the finished levels of every look of every family.
 
-**What changed.** 161 of 1,270 model files, 2 kB more in all. The two rugs are drawn in one plane at their lighter levels, each band round the next (24 and 10 triangles).
+**What changed.** 214 of 1,270 model files with the mends below, 20 kB more in all. The two rugs are drawn in one plane at their lighter levels, each band round the next (24 and 10 triangles).
 
 **Not moved.**
 
@@ -41,11 +41,26 @@ nearest level to 60 m and its middle one to 150 m, and 15 % further while one wa
 | `kit.school.pictures#officers` | middle | 53 … 173 | 17.9 | 10.2 | 130 | 3 | 0.45 |
 | `kit.sign.gateway#parade_field` | middle | 60 … 173 | 17.9 | 12.8 | 146 | 2 | 0.10 |
 
+Which of these thin pieces stand on a map where one looks from further than that? Only St. Jasper's has any (measured from all 3,211 places of its navmesh, eye at 1.6 m, on the
+physics of a match; the drawn view may be narrower):
+
+| Piece | Holds to (m) | On St. Jasper's | Seen from at most (m) |
+|---|---:|---|---|
+| `kit.sign.gateway` | 146 | 1, the parade field's | 298, from 419 lines of sight beyond 146 m |
+| `kit.school.pictures` | 130 | 13; 11 can be seen from further, through doors and windows | 365 |
+| `kit.sign.honours` | 128 | 3; 2 can be seen from further | 300 |
+| `kit.sign.crest_floor` | 71 | 1 | 65: enough |
+| `kit.sign.crest_wall` | 194 | 2 | 116: enough |
+| `kit.sport.court_lines`, both closet fronts | 110, 115 | none on a game's map (one closet front on the coverage map) | |
+
+What would still change there is a line or a border of the sign, 10 to 13 mm thick in a piece 7 to 12 cm deep, from beyond those distances. Making the pieces deeper would cure it
+(a new size, so a decision of its own).
+
 ## Two faces in one plane: mended
 
-Another fault, seen at any distance: two faces of different colours in one plane, on the nearest level too. A list of 42 families that did it stood in the test since November
-("Coplanar kit layers" in the queue). In 28 of them it lies inside a solid, faces the ground or covers less than 10 cm². In 14 it could be seen, at 524 places in all looks and
-levels. Each is mended in its generator by 3 to 8 mm; sizes and boxes stay:
+Another fault, seen at any distance: two faces of different colours in one plane, on the nearest level too. A list of families that did it stood in the test since November
+("Coplanar kit layers" in the queue; 39 at the end). In 26 of them it lies inside a solid, faces the ground or covers less than 10 cm² in one place. In the other 13, and in the
+school's stacked chairs, it could be seen: at 524 places over all looks and levels. Each is mended in its generator by 3 to 8 mm; sizes and boxes stay:
 
 - Bakery Stand: at its ends the pillars and baskets stand furthest out, then the rack, then the base (they shared one plane, 0.9 m² of it on the nearest level). Produce Stand:
   the slats' lines, the trays, the heap's top.
