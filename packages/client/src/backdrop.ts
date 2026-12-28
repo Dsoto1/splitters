@@ -20,7 +20,7 @@ import { PropBatches } from './game/propBatches.ts';
 import { cloudReady } from './game/cloudShadows.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import type { Observer } from '@babylonjs/core/Misc/observable';
-import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
+import { EnvScatter, type EnvCopy, type SharedWood } from './environment/envScatter.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { versioned } from './assetUrl.ts';
 import { looseGround, MIX_SIZE, MIX_TILES, mixGround, type MixedGround, WAIT_AGAIN_MS } from './outsideGround.ts';
@@ -74,7 +74,7 @@ export class BackdropVisuals {
     /** The side of the land's mixed pictures (outsideGround.ts). */
     private readonly mixSize = MIX_SIZE,
     /** `shadowSets`: the belt's trees cast through static batches (envScatter.ts), as a map's forest border does (borderVisuals.ts). */
-    private readonly options: { shadowSets?: boolean | 'first' } = {},
+    private readonly options: { shadowSets?: boolean | 'first'; wood?: SharedWood } = {},
   ) {
     // The engine outlives a match's scene (MapMaker's view after a Test), and a match's view lets its scene go without
     // disposing this: the watch goes with the scene too, or the engine keeps the ended match in memory.
@@ -798,7 +798,7 @@ export class BackdropVisuals {
    */
   private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200, shadows = true): void {
     if (!copies.length) return;
-    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows, ...(farOnly || !shadows ? {} : { shadowSets: this.options.shadowSets, shadowSquare: sector }) });
+    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows, wood: this.options.wood, ...(farOnly || !shadows ? {} : { shadowSets: this.options.shadowSets, shadowSquare: sector }) });
     this.scatters.push(sc);
     this.scatterLoads.push(sc.set(copies));
   }

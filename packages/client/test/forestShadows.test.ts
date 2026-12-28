@@ -89,7 +89,17 @@ function seen(scene: Scene, camera: FreeCamera) {
   /** The casters one view's map takes (shadowCasters.ts byView). */
   const of = (view: View) => casters().filter((m) => ((m.metadata as { shadowView?: View } | null)?.shadowView ?? view) === view);
   const state = (view: View) => of(view).map((m) => `${m.name} ${m.thinInstanceCount} ${places(m)}`).sort();
-  return { trees, of, walk, state, scene };
+  /** The same without the squares they are drawn by (with static sets a kind may be drawn whole: lightSquares.ts): each kind's copies at each level, and where. */
+  const cast = (view: View) => {
+    const sums = new Map<string, [number, number]>();
+    for (const m of of(view)) {
+      const kind = m.name.replace(/_[^_]+$/, '');
+      const [n, at] = sums.get(kind) ?? [0, 0];
+      sums.set(kind, [n + m.thinInstanceCount, at + Number(places(m))]);
+    }
+    return [...sums].map(([k, [n, at]]) => `${k} ${n} ${at.toFixed(0)}`).sort();
+  };
+  return { trees, of, walk, state, cast, scene };
 }
 
 describe("the shadows of a map's forest border", () => {
@@ -127,9 +137,9 @@ describe("the shadows of a map's forest border", () => {
     const [f, was] = [await forest({ shadowSets: 'first' }), await forest()];
     for (const x of [f, was]) x.walk(-45, -70);
     expect(f.state('further').length).toBeGreaterThan(0);
-    expect(f.state('further')).toEqual(was.state('further'));
+    expect(f.cast('further')).toEqual(was.cast('further'));
     for (const x of [f, was]) cross(x);
-    expect(f.state('further')).toEqual(was.state('further'));
+    expect(f.cast('further')).toEqual(was.cast('further'));
     expect(f.of('further').some((m) => isStaticCaster(m))).toBe(false);
   });
 
@@ -171,8 +181,8 @@ describe('the shadows of the trees past the border (the belt)', () => {
     const [f, was] = [await belt({ shadowSets: 'first' }), await belt()];
     for (const x of [f, was]) x.walk(-200, -100);
     expect(was.state('first').length).toBeGreaterThan(0);
-    expect(f.state('further')).toEqual(was.state('further'));
+    expect(f.cast('further')).toEqual(was.cast('further'));
     for (const x of [f, was]) cross(x);
-    expect(f.state('further')).toEqual(was.state('further'));
+    expect(f.cast('further')).toEqual(was.cast('further'));
   });
 });

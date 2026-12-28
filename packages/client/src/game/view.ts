@@ -2340,7 +2340,7 @@ export class GameView {
     this.eye = null;
     this.seatEyes = [];
     // The trees outside cast through static batches, in the first view's map on High (docs/perf/2026-12-22-forest-shadows).
-    const outsideSets = (name: 'forestshadows' | 'beltshadows') => ({ shadowSets: perfOn('smallcasters') && perfOn(name) && loadGraphicsQuality() === 'high' ? ('first' as const) : false });
+    const outsideSets = (name: 'forestshadows' | 'beltshadows') => ({ shadowSets: perfOn('smallcasters') && perfOn(name) && loadGraphicsQuality() === 'high' ? ('first' as const) : false, ...(perfOn('onewood') ? { wood: () => this.wood() } : {}) });
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models, this.atmosphere.quality === 'high' ? MIX_SIZE_HIGH : MIX_SIZE, outsideSets('beltshadows'));
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
@@ -2393,10 +2393,7 @@ export class GameView {
     // (A log given health breaks: it is drawn as an ordinary prop node below, as ?env=0 draws every species, so breakProp can switch it off.)
     const env = envBatchedOn() ? doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && !carried.has(e.id) && EnvironmentVisuals.draws(e) && !isBreakableProp(e)) : [];
     if (env.length) {
-      // With shadows, trees and rocks cast through static shadow-only batches (game/shadowCasters.ts; `?perfoff=smallcasters`:
-      // through the batches they are drawn with, as before).
-      this.environment ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { shadowSets: perfOn('smallcasters') && loadGraphicsQuality() !== 'low' });
-      void this.environment.setPlacements(env, doc.terrain);
+      void this.wood().setPlacements(env, doc.terrain);
     }
     const drawnAsEnv = new Set(env.map((e) => e.id));
     // Props flush on other props (a box on a crate, rail lengths laid end over end) are drawn a hair apart: no flicker.
@@ -4219,6 +4216,15 @@ export class GameView {
       this.environment?.update(this.camera.position);
     }
     this.updateEffects();
+  }
+
+  /**
+   * The trees, rocks and plants of our own (environment/environmentVisuals.ts), the map's and those outside it. With shadows
+   * the map's cast through static shadow-only batches (game/shadowCasters.ts; `?perfoff=smallcasters`: through the batches
+   * they are drawn with, as before).
+   */
+  private wood(): EnvironmentVisuals {
+    return (this.environment ??= new EnvironmentVisuals(this.scene, loadGraphicsQuality(), { shadowSets: perfOn('smallcasters') && loadGraphicsQuality() !== 'low' }));
   }
 
   // ---------------------------------------------------------------- viewmodel
