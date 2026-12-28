@@ -41,6 +41,7 @@ export async function editor(doc?: MapDocument) {
     run: (label: string, cmd: Parameters<EditHistory['execute']>[1]) => (history.execute(label, cmd), true),
     topBar: { updateTopBar: () => {} },
     plan: { exit: () => {} },
+    dress: { letGo: () => {} },
     adoptSelection: () => {},
     setLevel: () => {},
     view: { focus: () => {}, dropRetired: () => {} },

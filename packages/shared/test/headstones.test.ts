@@ -93,7 +93,7 @@ describe('an old obelisk', () => {
   it('hides who stands behind it from the feet to over the head, and nothing beside it', () => {
     const sees = (x: number, y: number) => physics.lineOfSight({ x, y, z: 4 }, { x, y, z: -4 });
     for (const y of [0.1, 0.35, 0.8, 1.25, 1.6, 2.1, 2.8]) expect(sees(0, y), `${y} m up`).toBe(false);
-    for (const [x, y] of [[0, 3.25], [0.6, 0.1], [0.5, 0.35], [0.4, 0.8], [0.3, 1.6], [0.25, 2.5]] as const) expect(sees(x, y), `at ${x}, ${y} m up`).toBe(true);
+    for (const [x, y] of [[0, 3.25], [0.6, 0.1], [0.5, 0.35], [0.4, 0.8], [0.3, 1.6], [0.26, 2.5]] as const) expect(sees(x, y), `at ${x}, ${y} m up`).toBe(true);
   });
 
   it('every body passes close by it and walks away from every side of it', () => {
@@ -104,7 +104,7 @@ describe('an old obelisk', () => {
     }
   });
 
-  it('is one prop with six solid parts', () => {
-    expect(getProp(OBELISK)!.boxes).toHaveLength(6);
+  it('is one prop with seven solid parts', () => {
+    expect(getProp(OBELISK)!.boxes).toHaveLength(7);
   });
 });

@@ -981,7 +981,7 @@ describe("a mess hall's main entrance: Twin arches (St. Jasper's step 7a, map fo
         expect((stopped.z - wall) * out, `${where}: the middle pier stops a walk`).toBeGreaterThan(0.2);
         // The other long wall keeps its arched window, glazed; the banner hangs on the south wall unless that is the entrance.
         expect(windowPanes(map).length, `${where}: one window pane`).toBe(1);
-        expect(map.entities.filter((e) => e.kind === 'prop' && e.model === 'prop.dg_banner').length, `${where}: banner`).toBe(north ? 1 : 0);
+        expect(map.entities.filter((e) => e.kind === 'prop' && e.model === 'kit.wall.banner').length, `${where}: banner`).toBe(north ? 1 : 0);
       }
     });
   }
@@ -1066,7 +1066,8 @@ describe('the wall styles the bays are built with', () => {
     // owner, 2026-11-19; doorLeaves.test.ts).
     expect(getProp('kit.door.oak')!.collision).toEqual([2, 2.6, 0.16]);
     expect(getProp('kit.door.oak_ajar')!.boxes![0]).toEqual([-1, 0, -0.08, 1, 2.6, 0.08]);
-    expect(getProp('kit.door.oak_open')!.boxes).toHaveLength(1);
+    // (The leaf, and since 2026-12-28 the frame's head and the post behind the leaf, so that a shot at them strikes them: SHOTS-PAST-PIECES.)
+    expect(getProp('kit.door.oak_open')!.boxes).toHaveLength(3);
     expect(getProp('kit.door.oak_open')!.boxes![0]![0]).toBeGreaterThan(0.8);
   });
 });
@@ -1125,7 +1126,8 @@ describe('what the bays are made of, and what they cost', () => {
     // doors' leaves and the facade's plinth and buttresses colliding (doorLeaves.test.ts, facadeCover.test.ts).
     // 2026-11-23: 134, with the roof parapet's coping, merlons and pinnacles colliding (facadeCover.test.ts).
     // 2026-11-24 (St. Jasper's 12): 138, a footlocker at each of the four bunks (folded into the bunk: no prop added).
-    expect(one.collision).toBeLessThanOrEqual(138);
+    // 2026-12-28 (SHOTS-PAST-PIECES): 150, two boxes more at each of its six open doors: the frame's head and the post behind the leaf.
+    expect(one.collision).toBeLessThanOrEqual(150);
     // 2026-11-30 (St. Jasper's 7c outside details): 146 trim, the four windows' red brick surrounds (jambs, three quoins
     // a side, a head: 36 boxes in place of four hood moulds, with four stone sills) and the buttresses' weathered set-offs.
     expect(one.trim).toBeLessThanOrEqual(146);
@@ -1546,7 +1548,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
     const map = mapOf(messHall());
     const mine = map.entities.filter((e) => /^sp_(mess_|serve|kitchen)/.test(e.id));
     expect(mine.filter((e) => e.kind === 'light')).toHaveLength(7);
-    expect([...new Set(mine.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])))].sort()).toEqual(['kit.appliance.fridge', 'kit.appliance.stove', 'kit.board.flags', 'kit.cabinet.kitchen', 'kit.door.walk_in', 'kit.lamp.chandelier_bowl', 'kit.monument.bell_stand', 'kit.roof.timber_bay', 'kit.shelf.end', 'kit.shop.drink_station', 'kit.shop.serving_line', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.wall.arcade', 'kit.wall.fireplace', 'kit.wall.panel_window', 'prop.dg_banner']);
+    expect([...new Set(mine.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])))].sort()).toEqual(['kit.appliance.fridge', 'kit.appliance.stove', 'kit.board.flags', 'kit.cabinet.kitchen', 'kit.door.walk_in', 'kit.lamp.chandelier_bowl', 'kit.monument.bell_stand', 'kit.roof.timber_bay', 'kit.shelf.end', 'kit.shop.drink_station', 'kit.shop.serving_line', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.wall.arcade', 'kit.wall.banner', 'kit.wall.fireplace', 'kit.wall.panel_window']);
     expect(validateMap(map).filter((i) => i.severity === 'error')).toEqual([]);
     expect(validateMap(map).filter((i) => /^tunnel\./.test(i.code))).toEqual([]);
   });

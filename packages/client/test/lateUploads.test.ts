@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
+import { describe, expect, it, vi } from 'vitest';
 import { UploadSpread } from '../src/game/charWarmup.ts';
-import { IMAGE_BUDGET_MS, IMAGE_EVERY_MAX, IMAGE_LATE_PER_FRAME, IMAGE_MAX_WAIT_MS, LateImages, imageBudget, imageEvery, spreadImageUploads } from '../src/game/lateUploads.ts';
+import { IMAGE_BUDGET_MS, IMAGE_EVERY_MAX, IMAGE_LATE_PER_FRAME, IMAGE_MAX_WAIT_MS, LateImages, imageBudget, imageEvery, decodeBeside, spreadImageUploads } from '../src/game/lateUploads.ts';
 
 const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -164,5 +165,64 @@ describe('the frame governor', () => {
     expect(imageBudget(0)).toBe(IMAGE_BUDGET_MS);
     expect(imageBudget(0.5)).toBe(IMAGE_BUDGET_MS / 2);
     expect(imageBudget(1)).toBe(0);
+  });
+});
+
+describe("a model's JPEG in play", () => {
+  it('is decoded beside the page, sent in its turn and let go; everything else goes the way it always went', async () => {
+    const asked: string[] = [];
+    let fails = false;
+    const closed: string[] = [];
+    const made = vi.fn(async (_blob: Blob, _options: ImageBitmapOptions) => {
+      if (fails) throw new Error('not here');
+      return { bitmap: true, close: () => closed.push('closed') } as unknown as ImageBitmap;
+    });
+    vi.stubGlobal('createImageBitmap', made);
+    const was = AbstractEngine._FileToolsLoadImage;
+    AbstractEngine._FileToolsLoadImage = ((_input: unknown, onLoad: (img: unknown) => void, _e: unknown, _o: unknown, mime: string) => (asked.push(mime), onLoad({ img: true }), null)) as unknown as typeof was;
+    try {
+      const { engine, done, spread, late, frame } = setup();
+      const texture = { name: 'gun', invertY: false };
+      const e = Object.assign(engine, { _features: { forceBitmapOverHTMLImageElement: false }, getLoadedTexturesCache: () => [texture] });
+      decodeBeside(spread);
+      const got: unknown[] = [];
+      /** As the engine asks for a picture, and hands what comes to the card. */
+      const load = async (input: unknown = new Uint8Array(4), mime = 'image/jpeg') => {
+        AbstractEngine._FileToolsLoadImage(input as Uint8Array, (img) => {
+          got.push(img);
+          (e._prepareWebGLTexture as unknown as (...a: unknown[]) => void).call(e, texture, '.jpg', null, img, false, false, false);
+        }, () => {}, null, mime, undefined, e as unknown as AbstractEngine);
+        await flush();
+      };
+      await load();
+      expect([made.mock.calls.length, asked.length, done.length], 'on the loading screen: as before').toEqual([0, 1, 1]);
+      spread.setActive(true);
+      await load();
+      expect(got.at(-1)).toMatchObject({ bitmap: true });
+      expect(made.mock.calls[0]![0].type).toBe('image/jpeg');
+      expect(made.mock.calls[0]![1], 'the pixels an <img> gives').toEqual({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      expect([done.length, closed.length], 'it waits for its frame').toEqual([1, 0]);
+      await frame();
+      expect([done.length, closed.length, late.pending]).toEqual([2, 1, 0]);
+      // Not a JPEG, a file by its address, one stored upside down, a context being rebuilt: the way they always went.
+      const before = made.mock.calls.length;
+      await load(new Uint8Array(4), 'image/png');
+      await load('textures/wall.jpg');
+      texture.invertY = true;
+      await load();
+      texture.invertY = false;
+      e._contextWasLost = true;
+      await load();
+      e._contextWasLost = false;
+      expect([made.mock.calls.length - before, asked.length]).toEqual([0, 5]);
+      // A browser that can't decode it so.
+      fails = true;
+      await load();
+      expect(asked.length).toBe(6);
+      expect(got.at(-1)).toEqual({ img: true });
+    } finally {
+      AbstractEngine._FileToolsLoadImage = was;
+      vi.unstubAllGlobals();
+    }
   });
 });

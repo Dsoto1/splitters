@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_TEXTURE_FAR, SAME_MIPS, SHARP_IN, SHARP_OUT, dropKtx2Levels, ktx2LevelsOver, sameMips, glbImage, imageSource, levelsToDrop, swapShows, wantsSharp } from '../src/content/characterTextures.ts';
+import { CHARACTER_TEXTURE_FAR, SAME_MIPS, SHARP_IN, SHARP_OUT, dropKtx2Levels, ktx2LevelsOver, sameMips, glbImage, glbImageOf, imageSource, levelsToDrop, swapShows, wantsSharp } from '../src/content/characterTextures.ts';
 
 const mips = (top: number) => {
   const out: { width: number; height: number }[] = [];
@@ -63,6 +63,29 @@ describe('the sharp map read back from its file', () => {
     expect([...img.subarray(1, 4)].map((c) => String.fromCharCode(c)).join('')).toBe('KTX');
     expect(new DataView(img.buffer, img.byteOffset).getUint32(20, true)).toBe(2048);
     expect(glbImage(buf, 9)).toBeNull();
+  });
+
+  it('reads only that picture out of the file (the whole of it is never copied into the page), and the second time not even its list', async () => {
+    const f = readFileSync(new URL('../public/characters/meshy_abe.glb', import.meta.url));
+    const buf = f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength);
+    let read = 0;
+    const part = (b: ArrayBuffer): Blob =>
+      ({ size: b.byteLength, slice: (x = 0, y = b.byteLength) => part(b.slice(x, y)), arrayBuffer: async () => ((read += b.byteLength), b) }) as unknown as Blob;
+    const places = new Map<string, readonly [number, number] | null>();
+    const img = (await glbImageOf(part(buf), 0, 'abe', places))!;
+    const whole = glbImage(buf, 0)!;
+    expect(Buffer.compare(Buffer.from(img), Buffer.from(whole))).toBe(0);
+    const jsonLen = new DataView(buf).getUint32(12, true);
+    expect(read).toBe(20 + jsonLen + whole.byteLength);
+    expect(read).toBeLessThan(buf.byteLength);
+    read = 0;
+    expect((await glbImageOf(part(buf), 0, 'abe', places))!.byteLength).toBe(whole.byteLength);
+    expect(read).toBe(whole.byteLength);
+    // Not there, not a GLB, cut short: none, as before.
+    expect(await glbImageOf(part(buf), 9, 'abe', places)).toBeNull();
+    expect(await glbImageOf(part(new ArrayBuffer(8)), 0, 'short', places)).toBeNull();
+    expect(await glbImageOf(part(new ArrayBuffer(64)), 0, 'zeros', places)).toBeNull();
+    expect(await glbImageOf(part(buf.slice(0, 40000)), 0, 'cut', new Map())).toBeNull();
   });
 
   it("a real character's colour map loses its 2048 level whole: the 1024 level and the Basis-LZ tables carried over", () => {

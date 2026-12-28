@@ -161,7 +161,7 @@ describe('spawn loadouts', () => {
   });
 
   it("each life's grenade is dealt from a shuffled deck of the set's (owner, 2026-11-18: not the same group every time)", () => {
-    for (const id of ['military', 'scifi', 'medieval', 'chaos', 'mixed'] as const) {
+    for (const id of ['military', 'scifi', 'medieval', 'mixed'] as const) {
       const kinds = setThrowables(set(id))!;
       const lives = Array.from({ length: kinds.length * 6 }, (_, i) => throwableFor(set(id), 7, 3, i + 1));
       // The same every time from the seed, the slot and the life.
@@ -280,9 +280,30 @@ describe('pickups roll within the set', () => {
     expect(setThrowablePool(set('military'))).toBe(setThrowablePool(set('military')));
   });
 
-  it('a grenade pickup deals from a deck of the set\'s grenades: every kind before a repeat, never twice running', () => {
+  it('Chaos deals its Gravity Inverter once in every eight, and the others evenly between (owner, 2026-12-27)', () => {
     const pool = setThrowablePool(set('chaos'))!;
-    // (Whole rounds of deals: six of Chaos's grenades.)
+    const rare = set('chaos').rare;
+    expect(rare).toEqual({ kind: 'inverter', every: 8 });
+    for (const slot of [0, 3, 11]) {
+      const lives = Array.from({ length: 48 }, (_, i) => throwableFor(set('chaos'), 7, slot, i + 1) as string);
+      const deals = Array.from({ length: 48 }, (_, n) => dealPickup(4, `pickup_${slot}`, n, pool, rare).id);
+      for (const [list, one] of [[lives, 'inverter'], [deals, 'core.inverter_mines']] as const) {
+        for (let r = 0; r < 48; r += 8) expect(list.slice(r, r + 8).filter((k) => k === one).length).toBe(1);
+        expect(list.filter((k, i) => i > 0 && k === list[i - 1])).toEqual([]);
+        for (const k of new Set(list)) if (k !== one) expect(list.filter((x) => x === k).length, k).toBe(14);
+        expect(new Set(list).size).toBe(4);
+      }
+    }
+    // Across many players' first lives, too: about one in eight.
+    const first = Array.from({ length: 4000 }, (_, i) => throwableFor(set('chaos'), i >> 5, i & 31, 1));
+    expect(first.filter((k) => k === 'inverter').length / 4000).toBeCloseTo(1 / 8, 1);
+    // The other sets deal as before.
+    for (const id of ['military', 'scifi', 'medieval', 'mixed'] as const) expect(set(id).rare, id).toBeUndefined();
+  });
+
+  it('a grenade pickup deals from a deck of the set\'s grenades: every kind before a repeat, never twice running', () => {
+    const pool = setThrowablePool(set('scifi'))!;
+    // (Whole rounds of deals: six of Sci-fi's grenades.)
     const deals = Array.from({ length: pool.length * 6 }, (_, n) => dealPickup(4, 'pickup_3', n, pool).id);
     expect(Array.from({ length: pool.length * 6 }, (_, n) => dealPickup(4, 'pickup_3', n, pool).id)).toEqual(deals);
     for (let r = 0; r < deals.length; r += pool.length) expect(new Set(deals.slice(r, r + pool.length)).size).toBe(pool.length);
@@ -337,8 +358,8 @@ describe('in a match', () => {
           m.step();
         }
       }
-      // Chaos's four grenades, each once every four lives.
-      for (let r = 0; r < 12; r += 4) expect(new Set(nades.slice(r, r + 4)).size).toBe(4);
+      // One Gravity Inverter in the first eight lives.
+      expect(nades.slice(0, 8).filter((k) => k === 'inverter').length).toBe(1);
       return guns;
     };
     const a = lifeGuns(9);

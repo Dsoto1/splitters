@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, builtInSetPieces, placePropGroupCommand, propGroupFromSelection, SetPieceDefinition, cellGround, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, LEGACY_PACK_TILES, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { vehicleGuides } from '../src/bots/guides.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
@@ -374,6 +374,48 @@ describe('MapActions', () => {
       expect(two.doc.setPieceDefs!.find((d) => d.id === find.piece)).toBe(was);
       expect(two.doc.setPieceDefs!.find((d) => d.displayName === `${name} 2`)!.building!.style).toBe('gothic');
       expect(() => two.step({ op: 'unique', find: { model: 'prop.none', near: [0, 0] } })).toThrow();
+    });
+
+    it('`propgroup` puts a prop group down as its card does, `group` and `ungroup` keep things together and let them go', () => {
+      const group = SetPieceDefinition.parse({
+        id: 'setpiece.test_row',
+        displayName: 'Sink row',
+        family: 'groups',
+        category: 'Washroom',
+        footprint: { cells: [[0, 0]], levels: [0, 0] },
+        parts: [-0.6, 0.6].map((x) => ({ kind: 'prop', model: 'kit.cabinet.sink_mirror', position: [x, 0, 0], yaw: 0 })),
+      });
+      const library = { ...builtInSetPieces(), pieces: new Map([...builtInSetPieces().pieces, [group.id, group]]) };
+      const m = new MapActions(newMapDocument('Room', new Date(0)), { library });
+      expect(m.step({ op: 'propgroup', piece: group.id, at: [1, 3.2] })).toMatch(/^placed Sink row \(2 things\) at 1, 0, 3\.\d+ against the north wall$/);
+      const [row] = m.doc.groups!;
+      expect(row).toMatchObject({ name: 'Sink row' });
+      expect(row!.members).toHaveLength(2);
+      expect(m.history).toEqual(['Place Sink row']);
+      expect(m.step({ op: 'propgroup', piece: group.id, at: [3, -3], turns: 1 })).toMatch(/in the south-east corner$/);
+      expect(m.step({ op: 'propgroup', piece: group.id, at: [-2.11, -3.2], free: true })).toBe('placed Sink row (2 things) at -2.11, 0, -3.2');
+      expect(() => m.step({ op: 'propgroup', piece: 'setpiece.nobody', at: [0, 0] })).toThrow('no prop group setpiece.nobody');
+      expect(() => m.step({ op: 'propgroup', piece: 'setpiece.dorm_bay', at: [0, 0] })).toThrow(/Dorm Bay is a set piece/);
+      expect(() => m.step({ op: 'propgroup', piece: group.id })).toThrow('needs `at`');
+      expect(() => m.step({ op: 'piece', piece: group.id, x: 5, y: 5, rot: 0 })).toThrow(/Sink row is a prop group/);
+
+      expect(m.step({ op: 'ungroup', id: row!.members[1]! })).toBe('1 group let go');
+      expect(m.doc.groups).toHaveLength(2);
+      expect(m.doc.entities.some((e) => e.id === row!.members[1])).toBe(true);
+      expect(m.step({ op: 'group', ids: [...row!.members], name: 'By the window' })).toBe('grouped 2 as By the window');
+      expect(m.doc.groups!.at(-1)).toMatchObject({ name: 'By the window', members: row!.members });
+      expect(() => m.step({ op: 'group', ids: [row!.members[0]!, 'nobody'] })).toThrow('nothing to group: nobody');
+      expect(() => m.step({ op: 'ungroup', id: m.doc.entities.find((e) => e.kind === 'spawn')!.id })).toThrow(/nothing selected is in a group/);
+    });
+
+    it('a prop group brings no piece of the old asset packs back', () => {
+      const old = LEGACY_PACK_PROPS[0]!;
+      const parts = [0, 1].map((x) => ({ kind: 'prop' as const, model: old, position: [x, 0, 0] as [number, number, number], yaw: 0 }));
+      const def = SetPieceDefinition.parse({ id: 'local.old_things', displayName: 'Old things', family: 'groups', category: 'x', footprint: { cells: [[0, 0]], levels: [0, 0] }, parts });
+      expect(placePropGroupCommand(newMapDocument('Room', new Date(0)), def, { position: [0, 0, 0], yaw: 0 })).toEqual({ error: expect.stringMatching(/old asset pack/) });
+      const doc = newMapDocument('Room', new Date(0));
+      const with2 = { ...doc, entities: [...doc.entities, ...['old1', 'old2'].map((id, x) => ({ id, kind: 'prop' as const, model: old, position: [x, 0, 0] as [number, number, number], yaw: 0, scale: 1, solid: true, tint: null }))] };
+      expect(propGroupFromSelection(with2, { tiles: [], entities: ['old1', 'old2'] }, { displayName: 'Old things' })).toEqual({ error: expect.stringMatching(/old asset pack/) });
     });
 
     it('`repeat` makes a wall’s opening again along it, and copies what is named one way: as many as fit, and what is in the way', () => {

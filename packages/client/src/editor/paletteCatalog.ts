@@ -4,7 +4,7 @@
  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
  * tool (tools/content/palette-items.ts) and the tests read the same rules.
  */
-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, RETIRED_PROPS, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
+import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, RETIRED_PROPS, STYLE_PACKS, builtInSetPieces, isPropGroup, coreCatalog, envModelFile, isLegacyTile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition, type TileDefinition } from '@tiletrigger/shared';
 
 /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
 export const PALETTE_CATEGORIES = {
@@ -47,7 +47,7 @@ export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
  * left to show.
  */
 export const PROP_GROUPS = [
-  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls'] },
+  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls', 'Trains & Rail'] },
   { id: 'everyday', label: 'Home & Town', categories: ['Furniture', 'Home', 'Household', 'Decor', 'Shop', 'Garage & Garden', 'Gas Station', 'Hospital', 'Metro', 'Suburban Chaos'] },
   { id: 'scifi', label: 'Sci-Fi', categories: ['Orbital Station', 'Neon Megacity'] },
   { id: 'medieval', label: 'Medieval & Gothic', categories: ['Medieval Village', 'Medieval', 'Town & Market', 'Gothic', 'Gothic Estate'] },
@@ -61,11 +61,6 @@ export const PROP_GROUPS = [
 export const NATURE_PROP_CATEGORIES: readonly string[] = ['Trees', 'Rocks & Wood', 'Plants & Flowers'];
 /** Retired from the palette, kept in the game (shared content/retiredProps.ts, which says which and why). */
 export { RETIRED_PROPS };
-/**
- * Gameplay cards that put retired props on the map, off the palette until one of ours does the job: the Steam Train (its
- * locomotive and wagons are Kenney's). Trains already on a map run, play and are edited as before.
- */
-export const RETIRED_CARDS: ReadonlySet<string> = new Set(['mover:train']);
 /**
  * The props offered for a new placement, by category (none without one): what the palette's cards and the inspector's
  * Model list show. `own`, a placed piece's model, stays in the list though it's retired, so its inspector names it.
@@ -168,7 +163,7 @@ export function atlasGroup(key: string, propPack?: string): string {
   if (key.startsWith('prop:env.')) return 'environment';
   if (key.startsWith('prop:kit.')) return 'kitprops';
   if (key.startsWith('mount:')) return 'vehicles';
-  if (key.startsWith('setpiece:')) return 'setpieces';
+  if (key.startsWith('setpiece:') || key.startsWith('propgroup:')) return 'setpieces';
   return propPack ? `props-${propPack}` : 'other';
 }
 
@@ -185,7 +180,8 @@ export function pictureKeys(): { key: string; tile?: string; file?: string; setP
     ...GROUND_COVER_IDS.map((id) => ({ key: `prop:${id}`, file: envModelFile(id)! })),
     ...ENV_SPECIES.filter((s) => !GROUND_COVER_IDS.includes(s.id)).map((s) => ({ key: `prop:${s.id}`, file: envModelFile(s.id)! })),
     ...MOUNT_MODELS.map((m) => ({ key: `mount:${m}`, file: MOUNT_DEFS[m].model })),
-    ...[...builtInSetPieces().pieces.keys()].map((id) => ({ key: `setpiece:${id}`, setPiece: id })),
+    // (A prop group's card is in Dress → Props, by a key of its own.)
+    ...[...builtInSetPieces().pieces.values()].map((d) => ({ key: `${isPropGroup(d) ? 'propgroup' : 'setpiece'}:${d.id}`, setPiece: d.id })),
   ];
 }
 

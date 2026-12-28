@@ -4,6 +4,7 @@
 // round them stops them. The new kit pieces collide by tile and edge geometry (the arch edge, the vaulted ceiling).
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  isPropGroup,
   DOOR,
   PhysicsWorld,
   SIDE_DIRS,
@@ -507,7 +508,8 @@ describe('every port of every piece, in every turn and mirror, is a way through'
 
   it('covers every piece with walled ports; the open-sided ones are proved on their own', () => {
     expect(walled.length).toBeGreaterThanOrEqual(14);
-    const own = [...library.pieces.keys()].filter((id) => !walled.some((d) => d.id === id)).sort();
+    // (A prop group is never placed as a set piece: propGroups.test.ts.)
+    const own = [...library.pieces.values()].filter((d) => !isPropGroup(d) && !walled.includes(d)).map((d) => d.id).sort();
     expect(own).toEqual(OPEN_SIDED);
   });
 

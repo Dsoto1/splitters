@@ -35,7 +35,7 @@ import {
   type ScenarioPaletteKey,
 } from '@tiletrigger/shared';
 import { beltModels } from '../src/backdrop.ts';
-import { REPLACEMENTS, RETIRED_CARDS, RETIRED_PROPS, isDoorLeaf, offeredProps, offeredTiles, pictureKeys } from '../src/editor/paletteCatalog.ts';
+import { REPLACEMENTS, RETIRED_PROPS, isDoorLeaf, offeredProps, offeredTiles, pictureKeys } from '../src/editor/paletteCatalog.ts';
 
 const ROOT = new URL('../../../', import.meta.url);
 const aliases = JSON.parse(readFileSync(new URL('content/kitprops.json', ROOT), 'utf8')).aliases as Record<string, { model: string }>;
@@ -59,8 +59,12 @@ describe('retired props', () => {
     for (const p of STYLE_PACKS) named[`Style Pack ${p.id}`] = [...p.props];
     named['scenery belt'] = beltModels();
 
-    const hits = Object.entries(named).flatMap(([where, models]) => models.filter((m) => retired.has(m)).map((m) => `${where}: ${m} (now ${aliases[m]!.model})`));
-    expect(hits).toEqual([]);
+    // One does, for now: the refectory bay's old banner plays as the red Wall Banner on every map (2026-12-28). Whether St. Jasper's hangs the
+    // academy's purple there is the owner's to say; the set piece names one of ours when that is settled, and leaves this list.
+    const settled = new Set(['content/setpieces/academy.json setpiece.refectory_bay: prop.dg_banner', 'built set piece setpiece.refectory_bay: prop.dg_banner']);
+    const hits = Object.entries(named).flatMap(([where, models]) => models.filter((m) => retired.has(m)).map((m) => `${where}: ${m}`));
+    expect(hits.filter((h) => !settled.has(h)).map((h) => `${h} (now ${aliases[h.split(': ')[1]!]!.model})`)).toEqual([]);
+    expect(hits.length, 'the refectory bay names its old banner still').toBe(settled.size);
 
     const all = Object.values(named).flat();
     expect(all.length).toBeGreaterThan(1000);
@@ -201,11 +205,11 @@ describe("the two old asset packs' props", () => {
     const gone = (model: string) => old.has(model) || RETIRED_PROPS.has(model);
     const doc = newMapDocument('Cards');
     const puts = (key: ScenarioPaletteKey) => newScenarioEntities(key, [0, 0, 0], 0, doc).flatMap((e) => (e.kind === 'prop' ? [e.model] : []));
-    const cards = SCENARIO_PALETTE.map((c) => c.key).filter((k) => !isDoorLeaf(k) && !RETIRED_CARDS.has(k));
+    const cards = SCENARIO_PALETTE.map((c) => c.key).filter((k) => !isDoorLeaf(k));
     expect(cards.length).toBeGreaterThan(80);
     expect(cards.flatMap((k) => puts(k).filter(gone).map((m) => `${k}: ${m}`))).toEqual([]);
-    // A card stays off the palette only while it needs an old piece: with a train of our own, this says to bring it back.
-    for (const k of RETIRED_CARDS) expect(puts(k as ScenarioPaletteKey).some(gone), k).toBe(true);
+    // The Steam Train was off the palette while its locomotive and wagons were the old pack's (23 to 28 Dec 2026).
+    expect([...new Set(puts('mover:train'))]).toEqual(['kit.train.locomotive', 'kit.train.flatcar']);
     expect(Object.entries(SCATTER_SETS).flatMap(([id, set]) => set.models.filter(([m]) => gone(m.split('#')[0]!)).map(([m]) => `${id}: ${m}`))).toEqual([]);
     expect(Object.entries(ENV_PRESETS).flatMap(([id, set]) => set.species.filter(([m]) => gone(m)).map(([m]) => `${id}: ${m}`))).toEqual([]);
     for (const { id } of MAP_TEMPLATES) {

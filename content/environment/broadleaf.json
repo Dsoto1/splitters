@@ -6,8 +6,8 @@
       "id": "env.broadleaf.oak",
       "displayName": "Oak",
       "category": "tree",
-      "assetVersion": 1,
-      "notes": { "1": "First version (Phase 1 slice)." },
+      "assetVersion": 2,
+      "notes": { "1": "First version (Phase 1 slice).", "2": "Its middle level (from 30 m) has smaller cards (LEAF-FILL, 2026-12-27): it covers as much of the picture as close up and no longer costs more to fill." },
       "nominalHeight": 8,
       "nav": "obstacle",
       "role": "cover",
@@ -46,7 +46,7 @@
           "cards": 760,
           "cardScale": 1
         },
-        { "distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.6 },
+        { "distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.35 },
         {
           "distance": 70,
           "minRadius": 0.09,
@@ -68,8 +68,8 @@
       "id": "env.broadleaf.maple",
       "displayName": "Field Maple",
       "category": "tree",
-      "assetVersion": 1,
-      "notes": { "1": "First version (Environment Phase 2): a rounder, denser crown on a taller bole than the oak; the round and leafy park trees' replacement." },
+      "assetVersion": 2,
+      "notes": { "1": "First version (Environment Phase 2): a rounder, denser crown on a taller bole than the oak; the round and leafy park trees' replacement.", "2": "Its middle level (from 30 m) has smaller cards (LEAF-FILL, 2026-12-27): it covers as much of the picture as close up and no longer costs more to fill." },
       "nominalHeight": 7,
       "nav": "obstacle",
       "role": "cover",
@@ -108,7 +108,7 @@
           "cards": 760,
           "cardScale": 1
         },
-        { "distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.6 },
+        { "distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.2 },
         {
           "distance": 70,
           "minRadius": 0.09,
@@ -130,8 +130,8 @@
       "id": "env.broadleaf.acacia",
       "displayName": "Umbrella Acacia",
       "category": "tree",
-      "assetVersion": 1,
-      "notes": { "1": "First version (Environment Phase 2): a savanna tree, a forked leaning trunk under a flat, wide crown; the flat-top tree's replacement on dry and tropical maps." },
+      "assetVersion": 2,
+      "notes": { "1": "First version (Environment Phase 2): a savanna tree, a forked leaning trunk under a flat, wide crown; the flat-top tree's replacement on dry and tropical maps.", "2": "Its middle level (from 30 m) has smaller cards (LEAF-FILL, 2026-12-27): it covers as much of the picture as close up and no longer costs more to fill." },
       "nominalHeight": 6.5,
       "nav": "obstacle",
       "role": "cover",
@@ -173,7 +173,7 @@
           "cards": 760,
           "cardScale": 1
         },
-        { "distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.6 },
+        { "distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.3 },
         {
           "distance": 70,
           "minRadius": 0.09,
@@ -195,8 +195,8 @@
       "id": "env.broadleaf.birch",
       "displayName": "Silver Birch",
       "category": "tree",
-      "assetVersion": 1,
-      "notes": {"1": "First version (Environment Phase 4, more variety, 2026-11-17): a tall, slender tree with pale bark and a narrow, open crown of two or three lobes high on the trunk; temperate and alpine woods."},
+      "assetVersion": 2,
+      "notes": {"1": "First version (Environment Phase 4, more variety, 2026-11-17): a tall, slender tree with pale bark and a narrow, open crown of two or three lobes high on the trunk; temperate and alpine woods.", "2": "Its middle level (from 30 m) has smaller cards (LEAF-FILL, 2026-12-27): it covers as much of the picture as close up and no longer costs more to fill." },
       "nominalHeight": 10,
       "nav": "obstacle",
       "role": "cover",
@@ -204,7 +204,7 @@
       "generator": {"kind": "broadleaf", "seed": 61, "height": 10, "lean": [1, 5], "crownBase": [0.42, 0.5], "lobes": [2, 3], "crownRadius": 2.1, "clumpScale": 0.5, "clumpCut": -0.05, "scaffold": [4, 6], "limbElevation": [52, 72], "attractors": 850, "segment": 0.3, "influence": 2.6, "kill": 0.45, "tipRadius": 0.01, "pipe": 2.0, "minShapeRadius": 0.25, "limbShapeRadius": 0.15, "tropism": 0.18, "trunkRadius": 0.17, "cardSize": 0.7},
       "lods": [
         {"distance": 0, "minRadius": 0.016, "barkBudget": 1250, "sides": [[0.15, 8], [0.07, 6], [0.035, 4], [0, 3]], "step": 1, "cards": 760, "cardScale": 1},
-        {"distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.6},
+        {"distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 240, "cardScale": 1.1},
         {"distance": 70, "minRadius": 0.09, "barkBudget": 110, "sides": [[0.15, 4], [0, 3]], "step": 3, "stepBelow": 1, "cards": 70, "cardScale": 2.6}
       ],
       "impostor": {"distance": 140, "size": 256},
@@ -217,8 +217,8 @@
       "id": "env.broadleaf.olive",
       "displayName": "Olive",
       "category": "tree",
-      "assetVersion": 1,
-      "notes": {"1": "First version (Environment Phase 4, more variety, 2026-11-17): a short, gnarled, strongly leaning tree with a low, wide, grey-green crown of several lobes; dry and Mediterranean maps."},
+      "assetVersion": 2,
+      "notes": {"1": "First version (Environment Phase 4, more variety, 2026-11-17): a short, gnarled, strongly leaning tree with a low, wide, grey-green crown of several lobes; dry and Mediterranean maps.", "2": "Its middle level (from 30 m) has smaller cards (LEAF-FILL, 2026-12-27): it covers as much of the picture as close up and no longer costs more to fill." },
       "nominalHeight": 4.5,
       "nav": "obstacle",
       "role": "cover",
@@ -226,7 +226,7 @@
       "generator": {"kind": "broadleaf", "seed": 62, "height": 4.5, "lean": [9, 16], "crownBase": [0.3, 0.36], "lobes": [3, 4], "crownRadius": 2.5, "clumpScale": 0.55, "clumpCut": -0.08, "scaffold": [3, 4], "limbElevation": [28, 46], "attractors": 850, "segment": 0.3, "influence": 2.6, "kill": 0.45, "tipRadius": 0.01, "pipe": 2.0, "minShapeRadius": 0.25, "limbShapeRadius": 0.15, "tropism": 0.05, "trunkRadius": 0.27, "cardSize": 0.62, "limbStep": 0.55},
       "lods": [
         {"distance": 0, "minRadius": 0.016, "barkBudget": 1250, "sides": [[0.15, 8], [0.07, 6], [0.035, 4], [0, 3]], "step": 1, "cards": 760, "cardScale": 1},
-        {"distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 255, "cardScale": 1.6},
+        {"distance": 30, "minRadius": 0.04, "barkBudget": 380, "sides": [[0.15, 6], [0.07, 4], [0, 3]], "step": 2, "cards": 240, "cardScale": 1.15},
         {"distance": 70, "minRadius": 0.09, "barkBudget": 110, "sides": [[0.15, 4], [0, 3]], "step": 3, "stepBelow": 1, "cards": 70, "cardScale": 2.6}
       ],
       "impostor": {"distance": 140, "size": 256},

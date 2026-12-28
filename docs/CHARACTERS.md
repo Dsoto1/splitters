@@ -598,7 +598,7 @@ every whole-body manifest, including ones rigged later, with nothing to add to
 their manifests. A manifest can name another set (`"clips": "<set id>"`) or opt
 out with a reason (`"clips": false, "clipsWhy": "..."`: the rig's own gait). A
 rolling body (`locomotion: roll`) has no set. The set's file
-(`characters/shooter_clips.glb`, 103 KB) is loaded once, with the first
+(`characters/shooter_clips.glb`, 146 KB) is loaded once, with the first
 character that needs it (never with the menu's code), and shared by all.
 
 **Shared sets** (`content/clip-sets/<id>.json`) take each clip from whichever
@@ -657,6 +657,46 @@ small and large bodies, creatures, animals with tails and the modular looks
 alike, and none looked wrong on the clips. A body that does gets `"clips":
 false` and its reason in `clipsWhy`.
 
+### Ladder clips
+
+A body on a ladder, or on vines, climbs it (owner, 2026-12-28; pictures and numbers: `docs/verify/2026-12-28-ladder-clips`).
+Before, it hung in the air in the jump pose. The clips are the Royal Engineers Officer's, the owner's own Meshy upload of
+29 November (Meshy, owned), in the `shooter` set for every look on it. Bodies that float or roll, creature skins and NPC
+mannequins have none and hang as before.
+
+| Clip | When | From | Kept |
+|---|---|---|---|
+| `clip_climb_start` | the first 0.6 m | Ladder_Mount_Start | its last 44 % (before that it walks round to the ladder), 12 keys a second |
+| `clip_climb_loop` | going up | Ladder_Climb_Loop | all, 12 |
+| `clip_climb_fast` | going up, sprint held | Fast_Ladder_Climb | all, 16 |
+| `clip_climb_slow` | going down, backwards | Slow_Ladder_Climb | all, 8 |
+| `clip_climb_finish` | the last 0.9 m and the step onto the floor | Ladder_Climb_Finish | 13 to 90 %, 10 |
+
+- **What is kept of a clip** is `cut` in `content/clip-sets/shooter.json` (`use`: from where to where, `fps`: keys a second). For
+  clips played by height, not by time. `clip-set.mjs --build` cuts them, also in a set already built when a download isn't at
+  hand (`node tools/content/clip-set.mjs --build <empty dir> shooter`); one cut already needs its download to be cut another way.
+- **The clip follows the height climbed** (`game/ladderClips.ts`, no Babylon): the game climbs at 3.2 m/s for everybody, five times as
+  fast as the clips. A pause holds on, turning round climbs the same steps back. One round is 1.2 m: each hand and foot goes up
+  four rungs, one after the other.
+- **Hands and feet on the rungs** (`game/ladderPose.ts`, with the guns' arm solver): a limb keeps its rung while the body goes by and
+  then goes to the next. How far each reaches comes from the body's own build and from how far out it hangs
+  (`climbReach`). The game holds a body up to 75 cm off the wall, further than most arms go, so the drawn body is up to
+  12 cm nearer, the hips up to 17, and short arms bend the back a little as well. **The body the host tests shots on doesn't
+  move.**
+- **Hits come before hands:** the middle of the drawn head stays within 12 cm of the look's hit sphere (`sim/lookHitbox.ts`), also
+  while a climber looks or fires to the side (`climbHeadIn`): the back tips away and the body goes back, and a short-armed
+  body's hands fall short of the rung instead.
+- **The gun** lies on the back. Reloading, throwing or aiming down a sight brings it up in a tenth of a second, held as on the
+  floor; a shot brings it up in the frame it is fired, so its flash and its round leave it there. It goes back 0.9 s after the
+  last use. Stepping off at the top brings it up too.
+- **Who climbs** isn't in the snapshot: the view works it out by the game's own rule (`onLadder`, with shared `ladderAt`): in the air
+  by a ladder one is on it; swimming, or from under its foot, only going up it with the face to it.
+- **Far off** (animation LOD's coarse detail) the clips play without the solver.
+- The ladder clips are put on a body the first time it climbs (`CharacterInstance.climbClips`).
+
+Tests: `ladderClips.test.ts` (which clip, which rung), `ladderHands.test.ts` (real bodies: hands, feet, head, gun, on and off at both
+ends), `ladderOn.test.ts` (drawn climbing against the game's movement), `retarget.test.mjs` (the cut).
+
 ## Holding weapons
 
 Each weapon's `view.hold` (in its `content/weapons/<name>.json`) gives a
@@ -703,7 +743,7 @@ bullets come out of the gun properly (especially in 3rd person)"; answer "1a 2a 
 
 | | What is automatic | What is measured | Pass mark | Hand-tuned only when |
 |---|---|---|---|---|
-| **1. First person** | Every character wears the **universal first-person arms** (`ranger_arms_m/f`) wherever first person draws arms: Arms only, and full body's fallbacks (a seat, before your character has loaded, a `body: false` character). Their colours are read off the character's own model at content build (`tools/content/arm-colours.mjs`): **skin** = the median texture colour of the skin on the hand and finger joints (a glove, a paw), **cloth** = the forearms', **trim** = the upper arms' (a darker shade of the cloth where they match). **Full body keeps the character's own arms for now** (owner question): tried 2026-11-18, the universal arms holding the gun with the body's arms cut out left shreds of a Meshy character's sleeves at the shoulders looking down, shrinking the arms into the shoulders crushed the sleeves into shards, and shrinking only the forearms left a blob at each elbow (Croakley's shirt worst). Full body has no per-character first-person tuning (GripTune is third person only). | The same first-person grip checks as before (`characters` e2e: palms within 2 cm of their points, drawn hands on the grip). | as before | A manifest can still set `firstPerson.skin/cloth/trim` (a colour read badly), or `arms: "own"` (opt out). No per-character first-person grip tuning. |
+| **1. First person** | Every character wears the **universal first-person arms** (`ranger_arms_m/f`) wherever first person draws arms: Arms only, and full body's fallbacks (a seat, before your character has loaded, a `body: false` character). Their colours are read off the character's own model at content build (`tools/content/arm-colours.mjs`): **skin** = the median texture colour of the skin on the hand and finger joints (a glove, a paw), **cloth** = the forearms'. The gloves take the hand's colour (since 2026-12-28; the **trim** read off the upper arms is no longer used by first person). **Full body keeps the character's own arms for now** (owner question): tried 2026-11-18, the universal arms holding the gun with the body's arms cut out left shreds of a Meshy character's sleeves at the shoulders looking down, shrinking the arms into the shoulders crushed the sleeves into shards, and shrinking only the forearms left a blob at each elbow (Croakley's shirt worst). Full body has no per-character first-person tuning (GripTune is third person only). | The same first-person grip checks as before (`characters` e2e: palms within 2 cm of their points, drawn hands on the grip). | as before | A manifest can still set `firstPerson.skin/cloth/trim` (a colour read badly), or `arms: "own"` (opt out). No per-character first-person grip tuning. |
 | **2. Third person** | Each character's grip offsets (`gripLong`, `supportLong`, `gripPistol`, `supportPistol`) are **fitted from its drawn hands** (`tools/content/grip-fit.mjs`, in the game's own animator): with no offsets the hands are drawn, the error from the target measured, the points moved by it, five damped steps. The **target** is the median drawn hand position (gun axes, model m) over every character whose hold the audit passes as approved (hand-set where the owner set some, else the shared hold). Results in `content/grip-fit.json` (keyed by the model's hash), generated into `packages/shared/src/content/gripFit.generated.ts` (loaded with the first character, not with the menu: the menu's first script has a size budget) and applied under the manifest's own values. | Per character × hold (long gun: the rifle; pistol: the pistol): each hand's **error** in cm from the target, weighted by axis (shooting hand: up and ahead 1, across the grip 0.5; long gun's support hand: across and up 1, ahead 0: it slides along the handguard by design; pistol support: all 1), plus the audit's hand flags (`palm`, `off`, `open`, `back`; tools/content/grip-flags.mjs). | shooting hand ≤ 2.5 cm, support hand ≤ 4 cm, no hand flag | The audit compares none / hand-set / fitted per hold. The hand-set offsets stay in the manifest only where they beat the fit by more than 0.5 cm of summed error (`KEEP_MARGIN`); the rest are removed (`STRIP=1`). A hold over the pass mark either way is an **outlier**, listed in `summary.md` for hand tuning. |
 | **3. Bullets** | Tracers and muzzle flashes start at the gun's **muzzle as drawn**: the weapon's `muzzleAt`, else the middle of the model's front-most geometry (`game/muzzlePoint.ts`; was the bounds' front a fifth above the middle). Your own shots in third person leave your character's gun (they started under your eyes) and flash on it (they didn't flash); every tracer's start settles on its gun's muzzle in the frame it first shows (`ImpactVisuals.settleStarts`, after the guns are placed). Hits still come from the aim. | The `physicsfx` e2e (`tracerMuzzleChecks`): three builds (Ranger, Ottis Crema, Iron Knight) × rifle and pistol × standing, strafing, crouched and aiming, third person (and first person): each tracer's gap to the muzzle point that frame (drift), to the nearest drawn vertex of the gun, and behind the gun's front. | drift ≤ 1 cm, on the gun ≤ 3 cm, ≤ 3 cm behind its front, never from the eyes, a flash on your gun | — |
 
@@ -835,6 +875,7 @@ weapon or wears a shield, so the menu's first load keeps its budget):
 Your own view shows your look's arms holding the viewmodel:
 - **Which arms:** the arms part of your look. Under a sportswear top it's `athlete_fparms_m/f`, bare arms cut from the base body for this view only.
 - **Whole-body characters** (the Meshy characters, `content/characters`) wear the **universal arms** (since 2026-11-18, grips auto-fit): `ranger_arms_m/f` on the shared rig, sleeves dyed and hands tinted with the colours read off the model (`content/grip-fit.json` `arms`; a manifest's `firstPerson: { skin, cloth, trim }` overrides any of them, `arms: "peasant_arms_f"` another part). `firstPerson: { arms: "own" }` opts back into the character's own forearms and hands, `<id>_fparms.glb` (still built: cut from the same model, the elbow half of each forearm dropped, sleeves pulled in towards the bone, hands a little smaller), on the character's own fitted skeleton.
+  Those colours are what is drawn (ARMS-RUST, 2026-12-28; `content/dye.ts`): the hands' tint is divided by the hands' own picture, which is skin already; sleeves and gloves are shaded against the arms' own part of the outfit's picture (`ARM_PICTURES`, measured again by tools/content/test/arm-pictures.test.mjs); the female arms leave the ranger's bracers off. Before and after for all 234: docs/coordination/2026-12-28-arms-rust/README.md.
 - **Placement:** they hang from the camera at the character's own size, the body a little behind the eyes. While a gun is held, the shoulder joints are set from the view, not from the character's build (a hunched cat's would sit in front of the eyes): beside and below the eye (`FP_SHOULDER` in characterAnimator.ts), so the forearms rise from the bottom of the screen. A shoulder comes forward toward its point on the gun as far as the arm needs to keep a natural bend (only the off-screen shoulder region stretches); the support hand first slides back along the handguard (no nearer the grip than 12 cm) before the shoulder comes further. A hand with nothing to hold (a knife) hangs out of view.
 - **Grip:** the gun keeps its tuned viewmodel placement, with bob, recoil and the reload dip. `gripExternal` IKs the palms onto its grip and support points with the same solver as third person; on a long gun the support hand is turned to cup the handguard from below (palm up, fingers round its far side). `window.__grips.miss()` in `?mode=grips` says how far each palm ended from its point (the `characters` e2e flow checks large guns).
 - **A pistol in first person** (both views; `PISTOL` in characterAnimator.ts, owner 2026-11-05: "looks as if their
@@ -2157,7 +2198,11 @@ inside the hand's skin (points on the gun's faces, by ray parity, how deep). Mea
 (`graft` above) sat their palms in the pistol's grip in third person, its panel showing through the palm (owner,
 2026-11-17): each look's `gripPistol` (about 5 cm out along the palm, `[0.05, 0, 0]`; Alien Biker 0.065), `supportPistol`
 moved left off the grip, and `gripLong` / `supportLong` for the rifle and shotgun put the palms on the grips' surfaces
-(HANDOFF.md for the numbers). First person reads none of a look's grip settings. `__grips.tune(look, { grip, hands })`
+(HANDOFF.md for the numbers). First person reads only one of a look's grip settings, `forearmL`: on a long gun, how much of the support hand's turn its
+forearm takes (0.4 unless set). The hand cups the handguard palm up, nearly a half turn; Dale, Teddy, Larry and Pharaoh,
+whose bare forearms follow the hand far up their length, opened lengthwise at 0.4 as they walked, the gun showing through
+(2026-12-27; forearmWhole.test.ts draws it), so they have 0.9. It isn't everyone's value: at 0.8 eleven looks gained and
+twelve lost. `__grips.tune(look, { grip, hands })`
 tries a look's GripTune and measured hands live before a manifest is written.
 
 **Hand size against a gun.** A hand much bigger than a grip swallows it, worst in first person (Frost Viking's and the

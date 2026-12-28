@@ -21,7 +21,7 @@ import './gltf.ts';
 import { NPC_LOOK_COLORS, NPC_ROLE_SPECS, PLAYER, clipSetOf, firstPersonArms, getLook, npcLookRole, materialTint, textureFor, type BodyType, type CharacterLook, type GripTune } from '@tiletrigger/shared';
 import { GLB, versioned } from '../assetUrl.ts';
 import type { GRIP_FITS } from '@tiletrigger/shared/gripFit';
-import { dyeTexture } from './dye.ts';
+import { armDyes, dyeTexture, handTint } from './dye.ts';
 import { mergeSkinnedParts, skinGear } from './mergeParts.ts';
 import { BEARD, GEAR_MODEL_BASE, gearModels } from './gearModels.ts';
 import { CharacterAtlas } from './characterAtlas.ts';
@@ -121,7 +121,13 @@ export type Clip =
   | 'clip_run'
   | 'clip_shoot_fwd'
   | 'clip_shoot_run'
-  | 'clip_shoot_back';
+  | 'clip_shoot_back'
+  // Its ladder clips (game/ladderClips.ts): getting on at the foot, the loop, slow and fast climbs, stepping off at the top.
+  | 'clip_climb_start'
+  | 'clip_climb_loop'
+  | 'clip_climb_slow'
+  | 'clip_climb_fast'
+  | 'clip_climb_finish';
 
 export interface CharacterInstance {
   /** Place and turn this node; the model stands on its origin facing +Z. */
@@ -148,6 +154,8 @@ export interface CharacterInstance {
   hoverPose?: 'dangle' | 'thrusters' | 'clips';
   /** The look's authored clip set (`clips`), loaded: each clip's natural speed, length and left-foot touchdown (gait.ts ClipLoop). */
   clipLoops?: Partial<Record<Clip, ClipLoop>>;
+  /** Its clip set's ladder clips put among its `clips`, the first time it climbs (few bodies ever do; docs/CHARACTERS.md, "Ladder clips"). */
+  climbClips?: () => void;
   dispose(): void;
 }
 
@@ -371,6 +379,7 @@ export class CharacterLibrary {
     let hover: CharacterInstance['hover'];
     let hoverPose: CharacterInstance['hoverPose'];
     let clipLoops: CharacterInstance['clipLoops'];
+    let climbClips: (() => void) | undefined;
     const dispose = () => {
       for (const g of new Set(clips.values())) g.dispose();
       for (const o of owned) o.dispose();
@@ -458,13 +467,16 @@ export class CharacterLibrary {
       joints = jointMap(carrier.rootNodes);
       const anchor = carrier.rootNodes[0]!;
       meshes.push(...holder.getChildMeshes());
+      // The female ranger's leather bracers, buckles and all, are the ranger's own: no other character has them on (the male arms have none).
+      if (spec.armsOnly && look.whole) meshes.splice(0, meshes.length, ...meshes.filter((m) => !/_Bracer/.test(m.name) || (m.dispose(), false)));
       rest.forEach((part, i) => {
         const attached = this.attach(part, skeleton, anchor, own);
         for (const m of attached) partOf.set(m, i + 1);
         meshes.push(...attached);
       });
       // A whole-body character's first-person arms are its own (nothing to dye) or the universal ones, dyed to match it.
-      this.dress(meshes, own, spec.armsOnly && look.whole ? { ...look, skin: look.whole.skin ?? fit?.arms?.skin ?? null, cloth: look.whole.cloth ?? fit?.arms?.cloth ?? null, trim: look.whole.trim ?? fit?.arms?.trim ?? null } : look);
+      const sharedArms = !!spec.armsOnly && !!look.whole;
+      this.dress(meshes, own, sharedArms ? { ...look, ...armDyes(look.whole!, fit?.arms) } : look, sharedArms);
       if (!spec.armsOnly && !look.whole && (look.gear?.length || look.hair.includes(BEARD))) {
         const of = (i: number) => meshes.filter((m) => (partOf.get(m) ?? 0) === i);
         const names = gearModels(look);
@@ -511,8 +523,15 @@ export class CharacterLibrary {
           return gone();
         }
         if (set) {
-          for (const [c, g] of this.retarget(rig, joints, `${name}_${setId}`, look.body, set)) clips.set(c, g);
+          const of = (climb: boolean) => {
+            for (const [c, g] of this.retarget(rig, joints, `${name}_${setId}`, look.body, set, (clip) => clip.startsWith('clip_climb_') === climb)) clips.set(c, g);
+          };
+          of(false);
           clipLoops = clipLoopsOf(set);
+          climbClips = () => {
+            climbClips = undefined;
+            of(true);
+          };
         }
       }
     }
@@ -568,6 +587,7 @@ export class CharacterLibrary {
       ...(hover ? { hover } : {}),
       ...(hoverPose ? { hoverPose } : {}),
       ...(clipLoops ? { clipLoops } : {}),
+      climbClips: () => climbClips?.(),
       dispose,
     };
   }
@@ -590,7 +610,7 @@ export class CharacterLibrary {
   }
 
   /** Shared textures, colourways and skin/hair tints for a look's (cloned) materials. */
-  private dress(meshes: AbstractMesh[], own: OwnedAssets, look: CharacterLook): void {
+  private dress(meshes: AbstractMesh[], own: OwnedAssets, look: CharacterLook, sharedArms = false): void {
     const done = new Set<PBRMaterial>();
     for (const m of meshes) {
       const mat = m.material as PBRMaterial | null;
@@ -605,19 +625,20 @@ export class CharacterLibrary {
         // Dyed outfits: the plain texture shows until the recoloured one is ready.
         const family = tex.split('_')[0]!;
         if ((look.cloth || look.trim) && (family === 'ranger' || family === 'peasant' || family === 'athlete')) {
-          void this.dyed(tex, family, look.cloth ?? null, look.trim ?? null).then((t) => {
+          void this.dyed(tex, family, look.cloth ?? null, look.trim ?? null, sharedArms).then((t) => {
             if (t) mat.albedoTexture = t;
           });
         }
       }
       const tint = materialTint(mat.name);
       const color = tint === 'skin' ? look.skin : tint === 'hair' ? look.hairColor : null;
-      if (color) mat.albedoColor = Color3.FromHexString(color);
+      // (On a whole-body character's shared arms the colour is the hand's own; a part-built look's is a tint on the picture.)
+      if (color) mat.albedoColor = sharedArms && tint === 'skin' ? Color3.FromArray(handTint(color, look.body)) : Color3.FromHexString(color);
     }
   }
 
   /** Clone the rig's clips (or a clip set's, `from`: clips on the rig's joints) onto another skeleton's joints, correcting the hip height for that body. */
-  private retarget(rig: AssetContainer, joints: Map<string, TransformNode>, name: string, body: BodyType, from: AssetContainer = rig): Map<Clip, AnimationGroup> {
+  private retarget(rig: AssetContainer, joints: Map<string, TransformNode>, name: string, body: BodyType, from: AssetContainer = rig, only: (clip: string) => boolean = () => true): Map<Clip, AnimationGroup> {
     const rigPelvis = rig.transformNodes.find((n) => n.name === 'pelvis');
     const pelvis = joints.get('pelvis');
     const offset = rigPelvis && pelvis ? pelvis.position.subtract(rigPelvis.position) : Vector3.Zero();
@@ -628,6 +649,7 @@ export class CharacterLibrary {
     if (scale !== 1) offset.copyFrom(pelvis!.position.subtract(rigPelvis!.position.scale(scale)));
     const out = new Map<Clip, AnimationGroup>();
     for (const src of from.animationGroups) {
+      if (!only(src.name)) continue;
       const g = new AnimationGroup(`${name}_${src.name}`, this.scene);
       for (const ta of src.targetedAnimations) {
         const target = joints.get((ta.target as TransformNode).name);
@@ -657,11 +679,11 @@ export class CharacterLibrary {
   private readonly dyes = new Map<string, Promise<Texture | null>>();
 
   /** A family texture recoloured with a look's dyes (shared by every character wearing the same dyes). */
-  private dyed(tex: string, family: string, cloth: string | null, trim: string | null): Promise<Texture | null> {
-    const key = `${tex}|${cloth}|${trim}`;
+  private dyed(tex: string, family: string, cloth: string | null, trim: string | null, arms = false): Promise<Texture | null> {
+    const key = `${tex}|${cloth}|${trim}${arms ? '|arms' : ''}`;
     let p = this.dyes.get(key);
     if (!p) {
-      p = dyeTexture(versioned(`${CHARACTER_BASE}textures/${tex}.jpg`), family, cloth, trim).then(
+      p = dyeTexture(versioned(`${CHARACTER_BASE}textures/${tex}.jpg`), family, cloth, trim, arms).then(
         (url) => (url && !this.scene.isDisposed ? new Texture(url, this.scene, false, false) : null),
         // (Its picture never came: this body stays undyed, and the next one with these dyes asks again.)
         () => (this.dyes.delete(key), null),
@@ -694,7 +716,7 @@ function clipLoopsOf(set: AssetContainer): CharacterInstance['clipLoops'] {
   for (const n of set.transformNodes) {
     const extras = (n.metadata as { gltf?: { extras?: { clips?: Record<string, Partial<ClipLoop>> } } } | null)?.gltf?.extras?.clips;
     for (const [c, l] of Object.entries(extras ?? {})) {
-      if (typeof l.speed === 'number' && typeof l.seconds === 'number') out[c as Clip] = { speed: l.speed, seconds: l.seconds, footDown: l.footDown ?? 0 };
+      if (typeof l.speed === 'number' && typeof l.seconds === 'number') out[c as Clip] = { speed: l.speed, seconds: l.seconds, footDown: l.footDown ?? 0, ...(typeof l.rise === 'number' ? { rise: l.rise } : {}) };
     }
   }
   return out;

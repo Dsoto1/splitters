@@ -1160,6 +1160,17 @@ export class MapStyler {
     return { before: all.length, after: this.meshes.length + this.terrainMeshes.length, merged: names };
   }
 
+  /**
+   * The walls, floors and roofs just built (not the ground, not what glows), for who stands behind them (game/oneWall.ts).
+   * Asked before `merge`; the numbers stay with whoever asked.
+   */
+  wallFaces(): { positions: ArrayLike<number>; indices: ArrayLike<number> }[] {
+    const ground = new Set<unknown>(this.terrainMeshes);
+    return this.mergeSources()
+      .filter((s) => !ground.has(s.mesh))
+      .map(({ mesh }) => ({ positions: mesh.getVerticesData(VertexBuffer.PositionKind) ?? [], indices: mesh.getIndices() ?? [] }));
+  }
+
   /** The level's and terrain's per-style meshes that can merge (opaque, not glowing), with their surfaces' textures. */
   mergeSources(): MergeSource[] {
     const all = [...this.meshes, ...this.terrainMeshes].filter((m) => !m.isDisposed());
@@ -1185,8 +1196,8 @@ export class MapStyler {
     return sources;
   }
 
-  /** Materials and textures of this styler that nothing draws with any more (after a merge): freed, and made again if asked for. */
-  private dropUnused(): void {
+  /** Materials and textures of this styler that nothing draws with any more (after a merge, or with a map gone): freed, and made again if asked for. */
+  dropUnused(): void {
     const used = new Set<unknown>();
     for (const [key, mat] of this.materials) {
       if (mat.getBindedMeshes().length) {

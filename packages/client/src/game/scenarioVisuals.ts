@@ -1,4 +1,6 @@
+import { isLight, lightLimit } from '../lightSquares.ts';
 import type { Scene } from '@babylonjs/core/scene';
+import { ifChanged } from './atRest.ts';
 import type { LastingFx, LastingPlace } from './lastingFx.ts';
 import { LIGHT_AREA_KEY, areaPlace, gravityLift } from './areaFx.ts';
 import { TRAP_RING_AT, ringPlace } from './fireFx.ts';
@@ -8,6 +10,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/instancedMesh';
 import { perfOn } from './perfSwitches.ts';
+import { tellTriangles } from './sideCopies.ts';
 import type { CharacterLibrary, Clip } from '../content/characters.ts';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -29,7 +32,7 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import '@babylonjs/core/Lights/Clustered/clusteredLightingSceneComponent';
-import { dropLamps, makeLightContainer, maskRows } from './clusteredLights.ts';
+import { dropLamps, hangStill, makeLightContainer, maskRows } from './clusteredLights.ts';
 import { FIRE_LIGHTS_MAX } from './patchFire.ts';
 import { ROOM_LIGHTS_EVENT, roomLightsOn } from './roomLights.ts';
 import {
@@ -76,7 +79,7 @@ import {
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
-import { GlassVisuals, glassMaterial } from './glassVisuals.ts';
+import { GLASS_MIDDLE, GlassVisuals, glassMaterial } from './glassVisuals.ts';
 import { WaterVisuals } from './waterVisuals.ts';
 import { rayBoxLocalHit, type LocalHit } from './blockHoles.ts';
 import { loadGraphicsQuality } from './atmosphere.ts';
@@ -412,10 +415,27 @@ export class ScenarioVisuals {
 
   private mergeStill(meshes: Mesh[]): void {
     const groups = new Map<string, Mesh[]>();
+    // A material there is little of is one mesh, not one a square (lightSquares.ts). Its shadow is cut by squares all the
+    // same: the shadow proxies sort by triangle (shadowProxy.ts).
+    const limit = lightLimit(loadGraphicsQuality());
+    const much = new Map<number, { triangles: number; squares: Set<string> }>();
+    const squareOf = (m: Mesh): string => {
+      const c = m.computeWorldMatrix(true).getTranslation();
+      return `${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`;
+    };
+    for (const m of meshes) {
+      if (m.isDisposed()) continue;
+      const id = m.material?.uniqueId ?? -1;
+      let e = much.get(id);
+      if (!e) much.set(id, (e = { triangles: 0, squares: new Set() }));
+      e.triangles += m.getTotalIndices() / 3;
+      e.squares.add(squareOf(m));
+    }
     for (const m of meshes) {
       if (m.isDisposed() || m.skeleton || m.morphTargetManager || m.hasInstances || m.hasThinInstances || m.billboardMode !== Mesh.BILLBOARDMODE_NONE || !m.getTotalVertices()) continue;
-      const c = m.computeWorldMatrix(true).getTranslation();
-      const key = `${m.material?.uniqueId ?? -1}|${Math.floor(c.x / STILL_SECTOR)}:${Math.floor(c.z / STILL_SECTOR)}`;
+      const e = much.get(m.material?.uniqueId ?? -1)!;
+      const whole = isLight(e.triangles, 0, e.squares.size, limit);
+      const key = `${m.material?.uniqueId ?? -1}|${whole ? 'whole' : squareOf(m)}`;
       let list = groups.get(key);
       if (!list) groups.set(key, (list = []));
       list.push(m);
@@ -432,6 +452,7 @@ export class ScenarioVisuals {
       if (!one) continue;
       for (const m of list) m.dispose();
       one.name = `sc_still_${mat?.name ?? 'plain'}`;
+      tellTriangles(one);
       one.material = mat;
       one.isPickable = false;
       one.freezeWorldMatrix();
@@ -463,6 +484,7 @@ export class ScenarioVisuals {
       if (!one) continue;
       for (const m of list) m.dispose();
       one.name = `sc_fixtures_${mat?.name ?? 'plain'}`;
+      tellTriangles(one);
       one.material = mat;
       one.isPickable = false;
       one.freezeWorldMatrix();
@@ -818,6 +840,7 @@ export class ScenarioVisuals {
     let angle = 0;
     let rock = 0;
     let rockV = 0;
+    const tilt = ifChanged((by: number) => void (hinge.rotation.x = -by));
     return {
       root,
       update: (a, _b, _now, dt) => {
@@ -825,10 +848,11 @@ export class ScenarioVisuals {
         const want = down ? TARGET_DOWN : 0;
         // Down fast (a round knocks it over), up steadily (a spring pushing it back).
         angle += (want - angle) * Math.min(1, dt * (down ? 16 : 7));
+        if (Math.abs(want - angle) < 1e-4) angle = want;
         rockV += (-rock * 160 - rockV * 12) * dt;
         rock += rockV * dt;
         if (Math.abs(rock) < 1e-4 && Math.abs(rockV) < 1e-3) rock = rockV = 0;
-        hinge.rotation.x = -(angle + rock);
+        tilt(angle + rock);
       },
       hit: (zone) => {
         // Harder at the top (the head) than low down (the legs): a lever about the hinge.
@@ -1404,6 +1428,7 @@ export class ScenarioVisuals {
       return { root, update };
     }
     container.addLight(light);
+    if (!this.opts.editor) hangStill(light);
     const lit = light;
 
     root.onDisposeObservable.addOnce(() => {
@@ -1569,12 +1594,16 @@ export class ScenarioVisuals {
     if (!this.opts.editor) this.holeTargets.push({ body, half: { x: w / 2, y: h / 2, z: d / 2 }, material: e.material });
     let gone = 0;
     let broken = false;
+    // Whole and still since the last update: nothing of it set again (ifChanged).
+    let whole = false;
     return {
       root,
       update: (a, b, now, dt) => {
         if (a > 0) {
           // Back after breaking (respawned): whole again, no holes.
           if (broken) this.onBlockReset?.(body);
+          if (whole && !b) return;
+          whole = !b;
           broken = false;
           gone = 0;
           hinge.setEnabled(true);
@@ -1585,8 +1614,11 @@ export class ScenarioVisuals {
           body.position.set((e.behaviour === 'trapdoor' ? w / 2 : 0) + Math.sin(now * 0.07) * shake, h / 2 - (b ? 0.02 : 0), Math.cos(now * 0.09) * shake);
           return;
         }
+        // (Gone from sight: it stays where it is until it's back.)
+        if (broken && !hinge.isEnabled(false)) return;
         gone += dt;
         broken = true;
+        whole = false;
         if (e.behaviour === 'trapdoor') hinge.rotation.z = -Math.min(Math.PI / 2, gone * 7);
         else {
           body.position.y = h / 2 - gone * gone * 9;
@@ -1631,7 +1663,7 @@ export class ScenarioVisuals {
     let m = this.mats.get(key);
     if (!m) {
       m = glassMaterial(this.scene, tint).clone(`glassFrost_${tint ?? 'clear'}_${step}`) as StandardMaterial;
-      m.alpha = 0.1 + step * 0.12;
+      m.alpha = (0.1 + step * 0.12) * (0.32 / GLASS_MIDDLE);
       m.diffuseColor = m.diffuseColor.add(new Color3(0.08, 0.08, 0.08).scale(step));
       this.mats.set(key, m);
     }
@@ -2115,9 +2147,14 @@ export class ScenarioVisuals {
     const lampMat = this.ownMat(e.locked ? '#e0412f' : '#3fd26b', 0.9);
     lamp.material = lampMat;
     // Shut, the leaves meet each other and the walls (no light between them); open, they stand 1 cm inside the wall.
-    const place = (open: number) => {
+    const place = ifChanged((open: number) => {
       for (const { leaf, side } of leaves) leaf.position.x = side * (w / 2 + open * (w + 0.01));
-    };
+    });
+    const lit = ifChanged((b: number) => {
+      const c = Color3.FromHexString(b ? '#e0412f' : e.auto ? '#3fd26b' : '#f2c14e');
+      lampMat.diffuseColor = c;
+      lampMat.emissiveColor = c.scale(0.9);
+    });
     place(e.startOpen ? 1 : 0);
     let shown = e.startOpen ? 1 : 0;
     return {
@@ -2127,9 +2164,7 @@ export class ScenarioVisuals {
         const target = a / 100;
         shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * (blast ? 1.8 : 2.5));
         place(shown);
-        const c = Color3.FromHexString(b ? '#e0412f' : e.auto ? '#3fd26b' : '#f2c14e');
-        lampMat.diffuseColor = c;
-        lampMat.emissiveColor = c.scale(0.9);
+        lit(b ? 1 : 0);
       },
     };
   }
@@ -2174,9 +2209,9 @@ export class ScenarioVisuals {
       hinges.push({ node: hinge, dir: -side });
     }
     const swing = Math.PI * 0.5;
-    const place = (open: number) => {
+    const place = ifChanged((open: number) => {
       for (const h of hinges) h.node.rotation.y = h.dir * open * swing;
-    };
+    });
     let shown = e.startOpen ? 1 : 0;
     place(shown);
     return {
@@ -2211,10 +2246,10 @@ export class ScenarioVisuals {
     for (const y of [0.6, 1.5, 2.4]) this.box(`${name}_rail${y}`, grille, [w - 0.2, 0.08, 0.12], [0, y, 0], iron);
     for (const side of [-1, 1]) this.box(`${name}_pier${side}`, root, [0.45, H + 0.6, 0.7], [side * (w / 2 + 0.22), (H + 0.6) / 2, 0], stone);
     this.box(`${name}_lintel`, root, [w + 0.9, 0.6, 0.7], [0, H + 0.3, 0], stone);
-    const place = (open: number) => {
+    const place = ifChanged((open: number) => {
       grille.position.y = open * (H - 0.3);
       grille.getChildMeshes().forEach((m) => (m.isVisible = true));
-    };
+    });
     let shown = e.startOpen ? 1 : 0;
     place(shown);
     return {
@@ -2308,9 +2343,15 @@ export class ScenarioVisuals {
     }
     // Saloon doors swing both halves out; the vault and oak doors swing wide on their one hinge.
     const swing = style === 'saloon' ? Math.PI / 2 : style === 'oak' ? Math.PI * 0.55 : Math.PI * 0.6;
-    const place = (open: number) => {
+    const place = ifChanged((open: number) => {
       for (const h of hinges) h.node.rotation.y = h.dir * open * swing;
-    };
+    });
+    const lit = ifChanged((b: number) => {
+      if (!lampMat) return;
+      const c = Color3.FromHexString(b ? '#e0412f' : e.auto ? '#3fd26b' : '#f2c14e');
+      lampMat.diffuseColor = c;
+      lampMat.emissiveColor = c.scale(0.9);
+    });
     place(e.startOpen ? 1 : 0);
     let shown = e.startOpen ? 1 : 0;
     return {
@@ -2319,11 +2360,7 @@ export class ScenarioVisuals {
         const target = a / 100;
         shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), dt * (style === 'vault' ? 1.2 : 4));
         place(shown);
-        if (lampMat) {
-          const c = Color3.FromHexString(b ? '#e0412f' : e.auto ? '#3fd26b' : '#f2c14e');
-          lampMat.diffuseColor = c;
-          lampMat.emissiveColor = c.scale(0.9);
-        }
+        lit(b ? 1 : 0);
       },
     };
   }
@@ -2338,14 +2375,16 @@ export class ScenarioVisuals {
     cap.position.set(0, BUTTON.height, 0.2);
     const capMat = this.ownMat('#3fd26b', 0.7);
     cap.material = capMat;
+    // 0: off, 1: ready, 2: pressed.
+    const show = ifChanged((state: number) => {
+      const c = Color3.FromHexString(state === 2 ? '#ffffff' : state ? '#3fd26b' : '#5a5f68');
+      capMat.diffuseColor = c;
+      capMat.emissiveColor = c.scale(state ? 0.8 : 0);
+      cap.position.z = state === 2 ? 0.17 : 0.2;
+    });
     return {
       root,
-      update: (enabled, lit) => {
-        const c = Color3.FromHexString(lit ? '#ffffff' : enabled ? '#3fd26b' : '#5a5f68');
-        capMat.diffuseColor = c;
-        capMat.emissiveColor = c.scale(enabled || lit ? 0.8 : 0);
-        cap.position.z = lit ? 0.17 : 0.2;
-      },
+      update: (enabled, lit) => show(lit ? 2 : enabled ? 1 : 0),
     };
   }
 
@@ -2815,9 +2854,9 @@ export function instanceRigidParts(roots: readonly TransformNode[], scene: Scene
     src.position.y = -10000;
     src.freezeWorldMatrix();
     const copies: InstancedMesh[] = [];
-    // Where its instances are and whether they show, as a hash: the static shadow cache keeps the source (and so every
-    // copy) in its cached depth while none moves, as it kept each door's parts before (shadowCache.ts).
-    src.metadata = { instancesVersion: () => instancesHash(copies) };
+    // Its instances by name: the static shadow cache keeps the source (and so every copy) in a cascade's cached depth
+    // while none of those that stand in it moves (stillCasters.ts).
+    src.metadata = { stillCopies: copies };
     for (const m of list) {
       const inst = src.createInstance(m.name);
       copies.push(inst);
@@ -2834,18 +2873,6 @@ export function instanceRigidParts(roots: readonly TransformNode[], scene: Scene
     sources.push(src);
   }
   return sources;
-}
-
-/** A hash of instances' world matrices (to a tenth of a millimetre) and whether each is drawn. */
-export function instancesHash(copies: readonly InstancedMesh[]): number {
-  let h = 17;
-  for (const c of copies) {
-    if (c.isDisposed()) continue;
-    h = (Math.imul(h, 31) + (c.isEnabled() && c.isVisible ? 1 : 2)) | 0;
-    const w = c.getWorldMatrix().m;
-    for (let k = 0; k < 16; k++) h = (Math.imul(h, 31) + Math.round(w[k]! * 10000)) | 0;
-  }
-  return h;
 }
 
 /** A part's shape and material as a key: the same vertices, normals, UVs and triangles (hashed) and the same material. */

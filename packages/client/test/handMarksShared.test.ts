@@ -8,7 +8,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector';
 import type { CharacterLibrary } from '../src/content/characters.ts';
-import { handMarks, handMarksWork, markAt, measureHandMarks } from '../src/game/handProbe.ts';
+import { handMarks, handMarksAhead, handMarksWork, markAt, measureHandMarks, setPalmRule, skinHandFrame } from '../src/game/handProbe.ts';
 import { drawnInto, handMesh } from '../src/game/skinGuard.ts';
 
 // The library's files come from public/ on disk (the loader is handed their bytes).
@@ -103,5 +103,71 @@ describe("a hand's marks", () => {
     expect(handMarksWork.measured - m0).toBe(3);
     a.dispose();
     b.dispose();
+  }, 120000);
+
+  it('of new bodies are measured ahead of the first pistol, one character at a time, and are the same', async () => {
+    const bodies = [await body('core.patton', 7), await body('core.anubis', 7), await body('core.anubis', 8), await body('core.shiba', 7), await body('core.dale', 7)];
+    // (Other tests have measured some of them: new ones to the marks by their geometry's own copy.)
+    for (const b of bodies.slice(0, 1).concat(bodies.slice(3))) (handMesh(b.meshes, 'r') as unknown as { makeGeometryUnique(): void }).makeGeometryUnique();
+    const jointOf = (x: Body) => (n: string) => x.joints.get(n);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const m0 = handMarksWork.measured;
+      for (const b of bodies) handMarksAhead(b.meshes, jointOf(b));
+      bodies[4]!.dispose();
+      expect(handMarksWork.measured).toBe(m0);
+      const seen: number[] = [];
+      for (let i = 0; i < 10; i++) {
+        vi.advanceTimersByTime(60);
+        seen.push(handMarksWork.measured - m0);
+      }
+      // Never two in one go, and what's gone isn't measured.
+      expect(seen.every((n, i) => n - (seen[i - 1] ?? 0) <= 1)).toBe(true);
+      expect(seen.at(-1)).toBeGreaterThanOrEqual(2);
+      expect(seen.at(-1)).toBeLessThanOrEqual(3);
+      const m1 = handMarksWork.measured;
+      const b = bodies[3]!;
+      const got = handMarks(b.meshes, jointOf(b), 'r')!;
+      expect(handMarksWork.measured).toBe(m1);
+      const fresh = measureHandMarks(handMesh(b.meshes, 'r')!, jointOf(b), 'r')!;
+      expect(got.at).toEqual(fresh.at);
+      pose(b, 1.5);
+      expect(Array.from(drawnInto(got.set))).toEqual(Array.from(drawnInto(fresh.set)));
+    } finally {
+      vi.useRealTimers();
+    }
+    for (const b of bodies.slice(0, 4)) b.dispose();
+  }, 120000);
+
+  it("a hand's frame is read once for all bodies of a character, each with its own vectors, and as a body's own would be", async () => {
+    for (const look of ['core.patton', 'core.dale', 'core.femalepirate']) {
+      for (const side of ['l', 'r'] as const) {
+        const [a, b] = [await body(look, 21), await body(look, 22)];
+        const jointOf = (x: Body) => (n: string) => x.joints.get(n);
+        const first = skinHandFrame(a.meshes, jointOf(a), side)!;
+        const was = handMarksWork.frames;
+        // One body's change is not the next one's.
+        const kept = first.along.asArray();
+        first.along.scaleInPlace(3);
+        first.votes.old = 77;
+        const second = skinHandFrame(b.meshes, jointOf(b), side)!;
+        expect(handMarksWork.frames, `${look} ${side}`).toBe(was);
+        expect(second.along.asArray()).toEqual(kept);
+        // As read off this body itself.
+        (handMesh(b.meshes, side) as unknown as { makeGeometryUnique(): void }).makeGeometryUnique();
+        const own = skinHandFrame(b.meshes, jointOf(b), side)!;
+        expect(handMarksWork.frames).toBe(was + 1);
+        expect({ ...second, along: second.along.asArray(), palm: second.palm.asArray(), centre: second.centre.asArray() }).toEqual({ ...own, along: own.along.asArray(), palm: own.palm.asArray(), centre: own.centre.asArray() });
+        // Another measured palm, or the old rule: read apart.
+        expect(skinHandFrame(b.meshes, jointOf(b), side, [0, 0, 1])!.votes.measured).not.toBeNull();
+        expect(skinHandFrame(b.meshes, jointOf(b), side)!.votes.measured).toBeNull();
+        setPalmRule('old');
+        expect(skinHandFrame(b.meshes, jointOf(b), side)!.by).toBe('old');
+        setPalmRule('joints');
+        expect(skinHandFrame(b.meshes, jointOf(b), side)!.by).toBe(own.by);
+        a.dispose();
+        b.dispose();
+      }
+    }
   }, 120000);
 });

@@ -287,6 +287,11 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
 - **Glass** writes no depth (glassVisuals.ts `glassMaterial`). Panes are drawn in 32 m chunks sorted by distance; with
   depth writes, a nearer chunk drawn first hid the panes behind it until the order flipped as you moved (windows seen
   through windows popping). Now every pane blends in any order (one tint: the same colour either way).
+- **Clear in the middle** (owner, 2026-12-28; docs/verify/2026-12-28-clear-glass). A pane covers about 5 % of what is
+  behind it in its middle (10 % before) and about 30 % at its rim, as before, so its edge still shows there is glass. It
+  mirrors less sky, straight on (3 % instead of 6) and at a slant (half instead of nearly three quarters). What must be
+  seen stays: the rim, cracks, wired and bulletproof glass, which turns as white as before the more it is cracked.
+  Three numbers in `glassVisuals.ts` (`GLASS_MIDDLE`, `GLASS_RIM`, `FROST`); no drawing more, no texture more.
 - **Texture shimmer on phones** (`levelMipBias`, levelMerge.ts). A phone draws at 0.75 px per CSS pixel on a 2.5-3x
   screen, so each drawn pixel is shown 3-4 screen pixels wide; a speckled floor (terrazzo, gravel, carpet) whose
   specks are about a drawn pixel twinkles as you turn, mipmaps or not. The merged level's colour and normal lookups
@@ -364,12 +369,34 @@ between them, a low one stays under the crowns (3 to 7 m, `SHADE` in `borderVisu
 wood). Beside a shore nothing stands in the water (27 things fewer at Norman Shores). Test:
 `packages/client/test/borderForest.test.ts`.
 
+Where all else outside is water (`ground: water`: Iron Coast's north, Shingle Point's) the land outside is one flat sheet at
+sea level, and until 2026-12-27 such a forest stood over it in the air, 20 m up and more. It has land of its own there now
+(`woodland` in `borderVisuals.ts`, one mesh): from the edge at its height to behind the last row, then down under the
+water. The far `forest` scenery, a ring of trees all round the map, leaves out those that would stand in the sea past a
+`water` side (`seaPast` in `backdrop.ts`; Norman Shores' south); the others stand where they stood. Test: the same file.
+
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
 scenery stay. Test: `packages/client/test/backdropEdge.test.ts`.
 The border (cliffs, forest, skyline, fence, shore) is drawn again too, only when the ground on or past a line that has one
 changed (`edgeKey` in `borderVisuals.ts`), or the map's own water at a shore (`seaKey`), and a forest when the land outside
 takes another shape (`landShape`: a stroke on another side can do that). Test: `packages/client/test/borderSculpt.test.ts`.
+
+### The sea outside
+
+Past a `water` or `coast` side the sea runs on to the horizon (`border_sea`, `border_coast_sea`). On Medium and High it is
+made to look like the map's own water that carries on into it (`SeaSkyPlugin` in `borderCoast.ts`; `?perfoff=seasky` for
+before): it reflects the backdrop's sky as that water does, in waves that lean 0.1 towards the eye, takes that water's
+tint, light and finish near the eye (to 200 m, passing into the engine's own by 900 m) and its haze (150 to 500 m), and
+has no light shallows where that water is deep already. On High it is also cut round that water (`seaAroundWater`): the two
+lay 2 cm apart, so the map's water took the other for a shore and foamed all over. On Medium it lies where it lay: cut there,
+a picture took 3 to 14 % longer along Iron Coast's line. So on Medium a line can show, in some directions, where the waves
+stop (a rounding error over triangles kilometres long puts the sea on top of that water). On Low its sea is unchanged.
+
+Known limits: it reflects the sky only, not hills or trees that stand behind it, so before a dark far shore it is a lighter
+sheet (Norman Shores); and a faint straight edge can stay where the two waters meet (Iron Coast, Shingle Point, Norman
+Shores). Tests: `packages/client/test/seaAroundWater.test.ts`, `borderSculpt.test.ts`. Measured, with pictures:
+docs/coordination/2026-12-26-sea-meets-sea.
 
 ### Lamps' tiles: no dark band at the view's edge
 
@@ -658,7 +685,7 @@ it, and on a slope or over a kerb a disc floated or cut in.
   fade away (`receives`, splatPlace.ts), or **what moves or is carried** (fix batch 2026-12-08: a splat stays where it
   landed, so one on a held gun, the first-person head's shadow ball or a spinning pickup hung in the air once it moved
   on): a node marked `keepSplatsOff` (`NO_SPLAT` in its metadata: every player's body root, the first-person view and
-  arms, pickups and drops, rounds in flight, zipline trolleys, creatures) keeps splats off all under it, as do the
+  arms, pickups and drops, rounds in flight, vehicles and turrets, ammo boxes, zipline trolleys, creatures) keeps splats off all under it, as do the
   pickups' thin-instance batch and any mesh drawn into no colour (a shadow-only stand-in). A decal takes only triangles facing within ~73° of its surface, so a pool
   doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
   just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
@@ -1161,7 +1188,17 @@ same shifts. It then repeats four times as far apart, for one read a pixel and t
 
 Owner, 2026-12-09: the last two Look pass 1 items (docs/TECH_ROADMAP.md, Foliage 1-3). All three are in the environment's
 own materials (the map's placed plants and the ground's grass share them), GLSL and WebGPU's WGSL, and on every
-machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `leaflight`, `grassfade`, `grassbend`.
+machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `plantlight`, `leaflight`, `grassfade`, `grassbend`.
+
+### The light on trees
+Trees, bushes and grass are physical materials (Babylon's PBR), and the engine divides the light on those by pi: the
+sun's, the sky's, every lamp's. Walls and ground are plain ones and take it whole, up to their own colour. So plants had
+about a third of the light of the lawn they stood on, and stood near black in the shade. `PLANT_LIGHT` (2) gives bark,
+leaves, grass and the far stand-ins twice as much (`directIntensity`) with their sheen as it was (`specularIntensity`
+halved). It is one number for every sky and setting because it is a share of the map's own light: at night a bush stays
+as dark as the ground beside it. At 2.4 crowns outshine the lawn. Not `environmentIntensity`: that is the sky's
+reflection alone, and Low has none. No draw, light or pass more. `?perfoff=plantlight` turns it off. Rocks keep their own
+gain (`ROCK_GAIN`); people are physical too and are not part of this.
 
 ### Light through leaves
 Leaves, grass and the far stand-ins of trees glow softly when the sun is behind them (`EnvBackLightPlugin`). The glow is
@@ -1497,6 +1534,17 @@ for tritanopia, the DaltonLens sRGB matrices; CIEDE2000), in `packages/client/te
 
 About 2 is just noticeable; past 20 two colours read apart at a glance. With four teams the closest pair is still past
 20 under the setting's own simulation; with eight, past 12, and the symbols carry the rest.
+
+**Team colours on the HUD** (SCORE-INK, 2026-12-27; `game/teamInk.ts`): a host may type any team colour, and a dark one
+left the score's digits near-black on it and the team's mark dark on dark. Two rules, by WCAG contrast. On a team's
+colour (the score's plate, a minimap square) the ink is the HUD's dark one where it stands at 4.5 : 1, else white, else
+(the few middling colours neither reaches) black. In a team's colour (names, symbols, the flag, hill and round lines,
+markers, the strip for three and four, the scoreboard, the kill cam, the result) the HUD writes in that colour where it
+stands at 3 : 1 on the HUD's dark ground, else in a lighter shade of it, mixed with white to 4.5 : 1 (some marks stand over the world with no panel behind; the one under the score's plate then has its name's shadow too). `Hud.setTeams`
+and `ModeHud` make the shades once, so a new line takes `team.color` and is right; `team.plate` is the colour picked, for
+plates and for what stands in the world (flags, outlines, bodies). A colour that could be read already is not touched:
+of the palette only Crimson's digits change (dark ink stood at 4.1 on it, white at 4.6). Held over every colour Match
+Setup offers, the shipped maps' teams and a grid through all others by `packages/client/test/teamInk.test.ts`.
 
 **Team emblems** (owner, 2026-12-14; Custom match teams part 2): a team playing as one of the 22 team
 identities (shared `content/teamIdentities.ts`: the owner's 20, then Grove `#00a569` GRV and Coral `#ffa5b4` CRL, added

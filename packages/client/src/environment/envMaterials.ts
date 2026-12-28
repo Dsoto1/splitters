@@ -75,6 +75,15 @@ export function rockMaterial(name: string, positions: ArrayLike<number> | null |
 /** The rock picture is a detail layer round mid grey: this brings its linear mean (about 0.22) back to about 1, so the vertex colour sets the tone. */
 const ROCK_GAIN = 3.1;
 
+/**
+ * How much of the sun's and the sky's light our plants take (bark, leaves, grass and the far stand-ins). They are
+ * physical materials (PBR), and the engine divides the light on those by pi; walls and ground are plain ones and take it
+ * whole, up to their own colour. So plants had about a third of the light of the lawn they stood on. Twice as much brings
+ * them level with it, by day and by night, on every graphics setting; more, and they outshine it. (Not `environmentIntensity`:
+ * that is the sky's reflection alone, and Low has none.) docs/LOOK.md, "The light on trees".
+ */
+export const PLANT_LIGHT = 2;
+
 /** A trampled plant leans over by up to this much (radians) about its base. */
 const TREAD_LEAN = 1.15;
 
@@ -916,6 +925,9 @@ export class EnvMaterials {
       const tex = name === 'env.leaf' ? this.texture(ENV_TEXTURES.leaves) : (own as Texture | null);
       if (tex) {
         tex.hasAlpha = true;
+        // A far tree's card shows its picture once, to its very edges. Repeating (as the model's file says), its top row took
+        // in the trunk's foot at the bottom: thin dark strokes in the sky above every far tree.
+        if (name !== 'env.leaf') tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
         m.albedoTexture = tex;
       }
       // Cut-outs: alpha-tested, never blended (no sorting, no blended overdraw).
@@ -925,8 +937,15 @@ export class EnvMaterials {
       m.backFaceCulling = false;
       m.roughness = 0.8;
     }
-    // Everything sways but rock.
-    if (name !== 'env.rock' && name !== ENV_ROCK_TALL) new EnvWindPlugin(m, this.wind, this.bend);
+    if (name !== 'env.rock' && name !== ENV_ROCK_TALL) {
+      // As light as what they stand on (`?perfoff=plantlight`: as the engine lights them). Their sheen stays as it was.
+      if (perfOn('plantlight')) {
+        m.directIntensity = PLANT_LIGHT;
+        m.specularIntensity = 1 / PLANT_LIGHT;
+      }
+      // Everything sways but rock.
+      new EnvWindPlugin(m, this.wind, this.bend);
+    }
     // Leaves, grass and the far stand-ins let the sun through (`?perfoff=leaflight`: they don't).
     if ((leafy || name === 'env.grass') && perfOn('leaflight')) new EnvBackLightPlugin(m, this.sun);
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.

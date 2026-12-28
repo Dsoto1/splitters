@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, MAX_FACTIONS, MAX_MAP_LOOK_DEFS, RESOURCE_BUDGETS, SetPieceLookDef, buildingStyles, loadMap, logicFormatProblem, looksOf, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, MAX_FACTIONS, MAX_MAP_LOOK_DEFS, RESOURCE_BUDGETS, SetPieceLookDef, buildingStyles, loadMap, logicFormatProblem, isPropGroup, looksOf, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
 import {
   deleteDraft,
   deleteLocalMap,
@@ -291,8 +291,8 @@ export async function importMapFile(file: File): Promise<{ map: MapDocument; iss
  * Export and Import move them between browsers as JSON files; nothing is uploaded (docs/MULTIPLAYER_DIRECTION.md).
  */
 const SET_PIECES_KEY = 'cs.setpieces';
-/** The library holds at most this many pieces (CL01: a new one past it is refused; nothing in it is dropped). */
-export const SET_PIECE_LIBRARY_MAX = 64;
+/** The library holds at most this many pieces, your prop groups among them (CL01: a new one past it is refused; nothing in it is dropped). */
+export const SET_PIECE_LIBRARY_MAX = 128;
 
 interface StoredSetPiece {
   def: unknown;
@@ -339,7 +339,7 @@ export function saveSetPiece(def: SetPieceDefinition): boolean {
 }
 
 /** What to say when a new piece won't fit. */
-export const SET_PIECES_FULL = `My set pieces is full (${SET_PIECE_LIBRARY_MAX}): delete one to make room, or Export it to keep a copy`;
+export const SET_PIECES_FULL = `Your library of set pieces and prop groups is full (${SET_PIECE_LIBRARY_MAX}): delete one to make room, or Export it to keep a copy`;
 
 export function deleteSetPiece(id: string): void {
   set(SET_PIECES_KEY, JSON.stringify(storedSetPieces().filter((s) => storedId(s) !== id)));
@@ -442,8 +442,12 @@ export function saveImportedSetPieces(
   const saved = ids.length;
   if (full) out.unshift(`${full} didn't fit: ${SET_PIECES_FULL}`);
   const more = out.length > 1 ? `; ${out.length - 1} more problem${out.length === 2 ? '' : 's'}` : '';
+  // (A file of prop groups goes among those: Dress → Props.)
+  const kept = defs.filter((d) => ids.includes(d.id));
+  const groups = kept.filter(isPropGroup).length;
+  const [what, where] = groups === 0 ? ['set piece', 'My set pieces'] : groups === kept.length ? ['prop group', 'My prop groups'] : ['piece', 'My set pieces and My prop groups'];
   const note = saved
-    ? `Imported ${saved} of ${total} set piece${total === 1 ? '' : 's'} into My set pieces${out.length ? ` (${out[0]}${more})` : ''}`
+    ? `Imported ${saved} of ${total} ${what}${total === 1 ? '' : 's'} into ${where}${out.length ? ` (${out[0]}${more})` : ''}`
     : `Import failed: ${out[0] ?? 'no set pieces in the file'}`;
   return { saved, ids, full, problems: out, note, ok: saved > 0 && !full };
 }

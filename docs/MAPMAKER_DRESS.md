@@ -35,15 +35,15 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     The base under a plinth goes by place the same way: a slab of it is named by its south-west bay, `0:plinth:0,0`,
     which is another as soon as a room is drawn to its west or south.
   - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
-    Paint and hidden parts held by number move to the building, by address, the first time the building is edited
-    (any Build-tool edit, its plinth, a look, Materials or paint), while the numbers still point at the right parts. Where two
-    copies painted the same part differently, the copy being edited wins. A click with Paint or Reset is put on after
-    the move, so it shows at once. "Update to rev N" moves them too (`withCopyPaint`); with nothing edited, the first
-    copy wins.
+    Paint and hidden parts held by number are held by address, on that copy, from the first time the building is edited
+    (any Build-tool edit, its plinth, a look, Materials or paint), while the numbers still point at the right parts
+    (`heldByAddress`; until map format v80 they moved to the building, so to every copy). A click with Paint or Reset takes
+    the clicked copy's own off that part, and the same look off every other copy, so it shows at once
+    (docs/MAPMAKER_BLOCKS.md 1.5). "Update to rev N" leaves them on their parts too.
   - **"Keep current look"** (a theme change) holds what it keeps on each copy the same way. A building in the theme's
     style keeps that style as the copy's own (`pack`), so its columns, ledges and skirting stay (section "3b"; until
     2026-12-22 only its materials were kept and the trim went, or the new theme's came). What still looks different is
-    pinned by number: all of it where the old theme has no style (8 of our 36). A building with a storey in a style of its
+    pinned part by part, by address: all of it where the old theme has no style (8 of our 36). A building with a storey in a style of its
     own, which a copy's `pack` would cover, has its Materials pinned on the copy instead, and its other storeys' trim is
     the new theme's.
   - **What every linked copy holds alike counts as the structure's:** a style, a storey's style, Materials or paint across
@@ -235,8 +235,8 @@ until steps G and 5 fold the rest). Three tabs:
 - **The theme chips leave the top bar.** The Structure theme and Ground theme stay where they are changed today, in
   the Map card's Look, with the warning and "Keep current look". The Styles tab's first line says what the map wears
   ("Map theme: Castle Keep · its style: Collegiate Gothic") and opens that card.
-- **Room dressing:** "Dress room" (tile rooms) and More → Dress all bare rooms stay as they are; fit-outs for rooms
-  made of parts are phase 4's and will live here.
+- **Room dressing:** "Dress room" (tile rooms) and More → Dress all bare rooms stay as they are; **Dress a room…** in Dress →
+  Props furnishes any other room (28 Dec 2026, docs/MAPMAKER_BLOCKS.md 3.3); saved fit-outs are phase 4's and will live here.
 
 ## 3. One style system: three words, one ladder
 
@@ -272,9 +272,9 @@ A theme change still only changes level 5, with the same warning and counts.
   result line offers "Clear its paint too".
 - **Hover says what a click does:** "Change style: Barracks (3 copies) → Medieval Village". Alt-click picks up the
   style under the pointer. One undo step.
-- **One copy only** (a copy in another style, a paint job on one copy) stays phase 4's, with its change-all-or-only-this
-  prompt, dot and Reset. What maps hold today on a copy (`pack`, `overrides`) keeps being read as that copy's own and
-  stays on top, so nothing changes picture.
+- **One copy only** (a copy in another style, a paint job on one copy): built in phase 4 (docs/MAPMAKER_BLOCKS.md 1.6): the first
+  change to a linked copy asks whom it is for. What maps hold on a copy (`pack`, `overrides`) is read as that copy's own
+  and stays on top. After a change for all copies the result line says how many keep their own look, with Clear overrides too.
 
 **The parts that follow a style** (look only; the posts, doors and gable ends are in the second picture, set by hand):
 
@@ -421,5 +421,6 @@ v69 is taken when 3.1 starts (its claim goes in HANDOFF on that branch).
   choices; a style only gives them their look.
 - St. Jasper's generator shapes (buttresses, battlements) and the harbour piles: they join Collegiate Gothic and
   Coastal Harbor as ornaments when those maps are rebuilt from parts (the map rework, plan item 5).
-- One-copy styles and paint, Make unique, repeat rules, prop groups and room fit-outs: phase 4.
+- One-copy styles and paint, Make unique, repeat rules (all built since: docs/MAPMAKER_BLOCKS.md), prop groups and room
+  fit-outs: phase 4.
 - New materials, player uploads, anything generated in the game (CLAUDE.md, Content rules).

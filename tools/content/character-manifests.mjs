@@ -73,6 +73,8 @@ const HOVER_POSES = ['dangle', 'thrusters', 'clips'];
 export const RIG_BODY_JOINTS = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', ...['l', 'r'].flatMap((s) => ['clavicle', 'upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot', 'ball'].map((j) => `${j}_${s}`))];
 /** The clips a clip set (`clipsFrom`, tools/content/clip-set.mjs) can hold, as the game asks for them (characterAnimator.ts). */
 export const CLIP_SET_CLIPS = ['clip_walk', 'clip_run', 'clip_shoot_fwd', 'clip_shoot_run', 'clip_shoot_back'];
+/** A shared clip set's optional ladder clips (CLIP_SET_CLIMB_CLIPS in packages/shared/src/content/characterGates.ts; a test keeps them equal). */
+export const CLIP_SET_CLIMB_CLIPS = ['clip_climb_start', 'clip_climb_loop', 'clip_climb_slow', 'clip_climb_fast', 'clip_climb_finish'];
 /** The clip set looks move with unless they name another or opt out: DEFAULT_CLIP_SET in packages/shared/src/content/looks.ts (a test keeps them equal). */
 export const DEFAULT_CLIP_SET = 'shooter';
 const LEAN_JOINTS = new Set(['Spine02', 'Spine01', 'Spine', 'neck', 'Head']);
@@ -274,12 +276,13 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
   if (x.grip !== undefined) {
     // This look's own hands and arms on a gun (GripTune in packages/shared/src/content/looks.ts).
     const g = x.grip;
-    const NUM = { elbowOut: 0.4, elbowDown: 0.4, curlR: 1.6, curlL: 1.6, rollR: 1.6, rollL: 1.6 };
+    const NUM = { elbowOut: 0.4, elbowDown: 0.4, curlR: 1.6, curlL: 1.6, rollR: 1.6, rollL: 1.6, forearmL: 1 };
     const PTS = ['supportPistol', 'supportLong', 'gripLong', 'gripPistol'];
     need(g && typeof g === 'object' && Object.keys(g).every((k) => k in NUM || PTS.includes(k)), `fixes.grip: { ${[...Object.keys(NUM), ...PTS].join(', ')} }`);
     for (const k of ['elbowOut', 'elbowDown']) need(g?.[k] === undefined || (typeof g[k] === 'number' && Math.abs(g[k]) <= NUM[k]), `fixes.grip.${k}: metres (−${NUM[k]}–${NUM[k]})`);
     for (const k of ['rollR', 'rollL']) need(g?.[k] === undefined || (typeof g[k] === 'number' && Math.abs(g[k]) <= NUM[k]), `fixes.grip.${k}: radians (−${NUM[k]}–${NUM[k]})`);
     for (const k of ['curlR', 'curlL']) need(g?.[k] === undefined || (typeof g[k] === 'number' && g[k] >= 0 && g[k] <= NUM[k]), `fixes.grip.${k}: 0–${NUM[k]} (a share of the hand's measured curl)`);
+    need(g?.forearmL === undefined || (typeof g.forearmL === 'number' && g.forearmL >= 0 && g.forearmL <= 1), 'fixes.grip.forearmL: 0–1 (the share of the support hand\'s turn its forearm takes)');
     for (const k of PTS) need(g?.[k] === undefined || (isPoint(g[k]) && g[k].every((v) => Math.abs(v) <= 0.15)), `fixes.grip.${k}: [right, up, ahead] in the gun's frame (m, each −0.15–0.15)`);
   }
   for (const k of ['seamWeld', 'cloth', 'feet', 'centre', 'armCloth', 'skinClean']) need(x[k] === undefined || typeof x[k] === 'boolean', `fixes.${k}: true or false`);
@@ -432,8 +435,10 @@ export function clipSetProblems(c, file = `${c?.id}.json`) {
   }
   const clips = c.clips && typeof c.clips === 'object' ? c.clips : {};
   for (const [as, v] of Object.entries(clips)) {
-    need(CLIP_SET_CLIPS.includes(as), `clips.${as}: not a clip set clip (${CLIP_SET_CLIPS.join(', ')})`);
+    need(CLIP_SET_CLIPS.includes(as) || CLIP_SET_CLIMB_CLIPS.includes(as), `clips.${as}: not a clip set clip (${[...CLIP_SET_CLIPS, ...CLIP_SET_CLIMB_CLIPS].join(', ')})`);
     need(v && v.from in sources && typeof v.clip === 'string' && v.clip.length > 0, `clips.${as}: { from: "<a source key>", clip: "<the download's clip name>" }`);
+    const cut = v?.cut;
+    need(cut === undefined || (Array.isArray(cut?.use) && cut.use.length === 2 && cut.use[0] >= 0 && cut.use[0] < cut.use[1] && cut.use[1] <= 1 && cut.fps > 0 && cut.fps <= 30), `clips.${as}.cut: { use: [from, to] (shares of the clip, 0 to 1), fps: keys a second, 30 at most }`);
   }
   need(['clip_walk', 'clip_run'].every((k) => clips[k]), 'clips: clip_walk and clip_run at least (the legs the set walks and runs with)');
   return out;

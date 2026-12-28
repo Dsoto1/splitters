@@ -71,8 +71,11 @@ export interface BlastHost {
   raycast(from: V3, dir: V3, max: number): { dist: number; normal: V3 } | null;
   /** The struck surface's chip and dust colours under `at` (null: nothing known). */
   surface(at: V3): { chip: string; dust: string | null; glass: boolean } | null;
-  /** `optional`: skipped when this frame already built a few splats (a wall's scorch; Splats.land). */
-  scorch(at: V3, normal: V3, size: number, from: V3, optional?: boolean): number;
+  /**
+   * `when` optional: skipped when this frame already built a few splats (a wall's scorch; Splats.land); later: laid a picture
+   * or a few on when this one's splat time is spent (the ground's: it spreads in under the fireball anyway), giving 0.
+   */
+  scorch(at: V3, normal: V3, size: number, from: V3, when?: 'optional' | 'later'): number;
   burn(key: string, splat: number, middle: V3, radius: number, from: { x: number; z: number }, seconds: number): void;
   drift(key: string, o: Parameters<import('./patchFire.ts').PatchFires['drift']>[1]): void;
   debris(at: V3, color: string, size: number, count: number, speed: number): void;
@@ -110,7 +113,7 @@ export class BlastMarks {
     const ground = down ? { x: at.x, y: at.y + 0.3 - down.dist, z: at.z } : null;
     let scorch = 0;
     let walls = 0;
-    if (ground && !o.airborne) scorch = h.scorch(ground, down!.normal, scorchSize(radius), at);
+    if (ground && !o.airborne) scorch = h.scorch(ground, down!.normal, scorchSize(radius), at, 'later');
     // Walls and props round it: a smaller scorch on each face within reach (at most `walls`).
     const reach = radius * BLAST.scorch.wallReach;
     const mid = { x: at.x, y: (ground?.y ?? at.y) + 0.6, z: at.z };
@@ -119,7 +122,7 @@ export class BlastMarks {
       if (!hit || Math.abs(hit.normal.y) > 0.6) continue;
       const p = { x: mid.x + d.x * hit.dist, y: mid.y, z: mid.z + d.z * hit.dist };
       const near = 1 - hit.dist / Math.max(0.1, reach);
-      if (h.scorch(p, hit.normal, scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near), at, true)) walls++;
+      if (h.scorch(p, hit.normal, scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near), at, 'optional')) walls++;
     }
     // Small burning patches: an incendiary's, or by oil or a fire.
     const n = ground ? patchCount(o.incendiary, h.oilNear(at, radius + 1.5)) : 0;
@@ -128,6 +131,7 @@ export class BlastMarks {
       const r = h.raycast({ x: s.x, y: at.y + 1.2, z: s.z }, { x: 0, y: -1, z: 0 }, 3.5);
       if (!r) continue;
       const p = { x: s.x, y: at.y + 1.2 - r.dist, z: s.z };
+      // (On time, whatever the picture has cost: it burns who stands in it, and the fire stands on this splat.)
       const splat = h.scorch(p, r.normal, s.radius * 3.4, at);
       h.burn(`${key}p${i}`, splat, p, s.radius, { x: at.x, z: at.z }, s.seconds);
     }

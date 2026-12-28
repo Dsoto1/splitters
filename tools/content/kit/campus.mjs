@@ -544,7 +544,7 @@ function archedRoseMesh(seed, size, g, look, level) {
  * `figures`: from inside, glass with pictures in it instead of the pieced one (figuredGlass); the outside is that of the
  * look whose seed is `figures.outside`, piece for piece.
  *
- * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height).
+ * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height), the frame round it and the mullions.
  */
 function greatWindowMesh(seed, size, g, look, level) {
   const [sw, sh] = size;
@@ -622,7 +622,25 @@ function greatWindowMesh(seed, size, g, look, level) {
   }
   if (g.figures) figuredGlass(m, seed, { ...g.figures, inner, n, lw, mull, ix, y0, zg }, look, level);
   const [cw, ch] = g.solid ?? [w, h];
-  if (level === 0) m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02]];
+  if (level === 0) {
+    m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02], [-X, 0, -zf, X, y0, zf]];
+    // The frame, as deep as it is drawn, and the mullions: a shot counts only on what is drawn inside a box.
+    for (const s of [-1, 1]) m.boxes.push([Math.min(s * X, s * ix), y0, -zf, Math.max(s * X, s * ix), spring, zf]);
+    const reach = (half, p, dy) => Math.max(0, Math.sqrt(Math.max(0, (half + p) ** 2 - dy * dy)) - p);
+    const p0 = g.ring ? pt : 0;
+    const crown = Math.sqrt((X + p0) ** 2 - p0 * p0);
+    const steps = 8;
+    for (let k = 0; k < steps; k++) {
+      const [a, b] = [(crown * k) / steps, (crown * (k + 1)) / steps];
+      const [out, within] = [reach(X, p0, a), reach(ix, pt, b)];
+      if (within === 0) m.boxes.push([-out, spring + a, -zf, out, Math.min(ch, spring + b), zf]);
+      else for (const s of [-1, 1]) m.boxes.push([Math.min(s * out, s * within), spring + a, -zf, Math.max(s * out, s * within), spring + b, zf]);
+    }
+    for (let k = 1; k < n; k++) {
+      const x = -ix + k * (lw + mull) - mull / 2;
+      m.boxes.push([x - mull / 2, y0, -zg - 0.07, x + mull / 2, spring, zg + 0.07]);
+    }
+  }
   return m;
 }
 
@@ -1552,6 +1570,8 @@ export function vaultBayMesh(seed, size, g, look, level) {
   const gable = hex(look.gable ?? '#8a4a36');
   const X = w / 2;
   const Z = d / 2;
+  const end = -Z + 0.04; // The filled end's middle plane: gable, glass and mullions lie about it, all inside the piece's size.
+  const from = g.ends === 'back' ? end - 0.006 : -Z; // (The boards end at the gable: past it their underside showed as a thin broken line.)
   const s0 = g.spring ?? 0;
   const rise = Math.min(g.rise ?? h - s0 - 0.1, h - s0 - 0.06);
   const R = (X * X + rise * rise) / (2 * rise);
@@ -1571,12 +1591,12 @@ export function vaultBayMesh(seed, size, g, look, level) {
     let [x1, y1] = at((i + 1) / n);
     const c = planks && level === 0 ? scale3(boards, tones[(i * 7 + seed) % tones.length]) : level === 0 && i % 2 ? scale3(boards, 0.9) : boards;
     // The boards, facing down into the room; the sheet roof a little over them, facing up.
-    quadN(m, [x0, y0, -Z], [x1, y1, -Z], [x1, y1, Z], [x0, y0, Z], [-(x0 + x1) / 2, yc - (y0 + y1) / 2, 0], c);
+    quadN(m, [x0, y0, from], [x1, y1, from], [x1, y1, Z], [x0, y0, Z], [-(x0 + x1) / 2, yc - (y0 + y1) / 2, 0], c);
     if (planks && level === 0) {
       // The seam at the plank's edge: a thin darker strip a hair under the boards.
       const [sx0, sy0] = at(i / n, R - 0.004);
       const [sx1, sy1] = at(i / n + 0.06 / (2 * a0 * R), R - 0.004);
-      quadN(m, [sx0, sy0, -Z], [sx1, sy1, -Z], [sx1, sy1, Z], [sx0, sy0, Z], [-(sx0 + sx1) / 2, yc - (sy0 + sy1) / 2, 0], scale3(boards, 0.55));
+      quadN(m, [sx0, sy0, from], [sx1, sy1, from], [sx1, sy1, Z], [sx0, sy0, Z], [-(sx0 + sx1) / 2, yc - (sy0 + sy1) / 2, 0], scale3(boards, 0.55));
     }
     const [u0, v0] = [x0, y0 + 0.06];
     let [u1, v1] = [x1, y1 + 0.06];
@@ -1587,17 +1607,17 @@ export function vaultBayMesh(seed, size, g, look, level) {
     if (step > 1) [x1, y1] = at((i + step) / n), [u1, v1] = [x1, y1 + 0.06];
     if (g.ends === 'back' && g.lunette) {
       // A lunette (the owner's gym photo: a big half-round window in the end under the vault): the segment glazed in
-      // pale glass, both faces, a hair inside the gable's plane, with mullions over it (below).
+      // pale glass, both faces, 15 mm in front of the gable's, with the mullions standing 20 mm before it on both (below).
       // Coloured glazing (`glass2`, the gym's front in the owner's photo 12): strips of two colours in turn.
       const glass = hex(look.glass2 && (i / step) % 2 ? look.glass2 : look.glass ?? '#bcd3dc');
       const [g0, h0] = at(i / n, R - 0.35);
       const [g1, h1] = at((i + step) / n, R - 0.35);
-      for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, -Z + 0.01 + dir * 0.011], [g0, Math.max(s0 + 0.35, h0), -Z + 0.01 + dir * 0.011], [g1, Math.max(s0 + 0.35, h1), -Z + 0.01 + dir * 0.011], [0, 0, dir], glass);
+      for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, end + dir * 0.02], [g0, Math.max(s0 + 0.35, h0), end + dir * 0.02], [g1, Math.max(s0 + 0.35, h1), end + dir * 0.02], [0, 0, dir], glass);
     }
     if (g.ends === 'back') {
       // The gable on −z: the segment between the arc and the springing line, both faces.
-      for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [u0, v0, -Z + 0.01 + dir * 0.005], [u1, v1, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
-      for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [-X, s0, -Z + 0.01 + dir * 0.005], [X, s0, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
+      for (const dir of [-1, 1]) triN(m, [0, s0, end + dir * 0.005], [u0, v0, end + dir * 0.005], [u1, v1, end + dir * 0.005], [0, 0, dir], gable);
+      for (const dir of [-1, 1]) triN(m, [0, s0, end + dir * 0.005], [-X, s0, end + dir * 0.005], [X, s0, end + dir * 0.005], [0, 0, dir], gable);
       if (look.fascia && level < 2) {
         // A dark metal fascia following the curve on the end's outer face (photo 12), 0.36 m deep under the roof's edge.
         const [f0, k0] = at(i / n, R - 0.3);
@@ -1606,15 +1626,18 @@ export function vaultBayMesh(seed, size, g, look, level) {
       }
     }
   }
-  if (g.ends === 'back' && g.lunette && level < 2) {
-    // The lunette's mullions and sill.
+  if (g.ends === 'back' && g.lunette) {
+    // The lunette's mullions and sill (from far away their two faces only: without them the window was one sheet of glass).
     const frame = hex(look.rib ?? '#e6e1d6');
     for (let x = -X + 1.6; x < X - 1.4; x += 1.6) {
       const top = yc + Math.sqrt(Math.max(0, R * R - x * x)) - 0.35;
       if (top - s0 < 0.6) continue;
-      box(m, [x - 0.06, s0 + 0.3, -Z + 0.0], [x + 0.06, top, -Z + 0.04], frame, []);
+      if (level < 2) box(m, [x - 0.06, s0 + 0.3, -Z], [x + 0.06, top, end + 0.04], frame, []);
+      else for (const dir of [-1, 1]) quadN(m, [x - 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, s0 + 0.35, end + dir * 0.04], [x + 0.06, top, end + dir * 0.04], [x - 0.06, top, end + dir * 0.04], [0, 0, dir], frame);
     }
-    box(m, [-X + 0.4, s0 + 0.25, -Z], [X - 0.4, s0 + 0.37, -Z + 0.06], frame, []);
+    // (The sill as wide as the arc is there: its ends stuck out through the roof's edge.)
+    const wide = Math.min(X - 0.4, Math.sqrt(Math.max(0, (R - 0.02) ** 2 - (s0 + 0.37 - yc) ** 2)));
+    if (level < 2) box(m, [-wide, s0 + 0.25, -Z], [wide, s0 + 0.37, end + 0.06], frame, []);
   }
   if (level === 0) {
     // Each slab holds its whole stretch of the boards and of the sheet over them: a shot that strikes a prop's box is tested
@@ -2374,14 +2397,16 @@ export function fittingsMesh(seed, size, g, look, level) {
   if (item === 'wall_banner') {
     // A plain cloth banner on a wall: a turned pole on two brackets, the cloth hung over it in folds that deepen
     // toward the foot, a broad stripe down its middle (`look.middle`), a band along the pointed foot and a tassel (`look.metal`).
-    // No crest, no letters. Both faces are drawn; normals follow the folds, so it reads as cloth from near and far.
+    // No crest, no letters. Both faces are drawn, the two thin stripes on both, as woven cloth has them; normals follow the folds, so it reads as cloth from near and far.
+    // All of the cloth is in the back half of the depth, close to its wall: some maps set the middle of the old banner
+    // exactly in a wall's face, its front to the stone, and there the wall cut ours into stripes, a fold each (2026-12-28).
     const cloth = hex(look.cloth ?? '#4b2a84');
     const middle = hex(look.middle ?? look.cloth ?? '#4b2a84');
     const trim = hex(look.metal ?? '#c9a23a');
     const wood = hex(look.wood ?? '#5a3a24');
     const W = 0.63;
     const top = h - 0.075;
-    const zp = -Z + 0.078;
+    const zp = -Z + 0.034;
     const cols = level === 0 ? 30 : level === 1 ? 18 : 6;
     const rows = level === 0 ? 7 : level === 1 ? 3 : 1;
     const FOLDS = 5;
@@ -2393,13 +2418,20 @@ export function fittingsMesh(seed, size, g, look, level) {
       return Math.PI * 2 * k + lean[i] + (lean[i + 1] - lean[i]) * (k - i);
     };
     const foot = (u) => 0.17 + 0.32 * Math.abs(u);
-    const depth = (t) => deep * (0.008 + 0.026 * t);
+    const depth = (t) => deep * (0.007 + 0.021 * t);
     const BAND = 0.075;
     // A point of the cloth: `u` −1..1 across, `t` 0 (pole) to 1 (the band's upper edge), `down` metres below that.
     const at = (u, t, down = 0) => {
       const f = Math.sin(phase(u));
       const y0 = foot(u) + BAND;
-      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.012 * t + depth(t) * f, f];
+      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.029 - 0.023 * t + depth(t) * f, f];
+    };
+    // The same on the cloth as it is drawn, flat between two of its columns.
+    const on = (u, t, down) => {
+      const k = Math.min(cols - 1, Math.floor(((u + 1) / 2) * cols + 1e-6));
+      const f = Math.max(0, ((u + 1) / 2) * cols - k);
+      const [a, b] = [at(-1 + (2 * k) / cols, t, down), at(-1 + (2 * (k + 1)) / cols, t, down)];
+      return f < 1e-6 ? a : a.map((v, i) => v + (b[i] - v) * f);
     };
     const normalAt = (u, t) => {
       const e = 0.004;
@@ -2412,13 +2444,13 @@ export function fittingsMesh(seed, size, g, look, level) {
       return n.map((v) => v / L);
     };
     // One piece of cloth between two edges of the grid, in one colour, its folds lighter on their crests.
-    const sheet = (us, ts, colour, { out = 0, faces = [1, -1] } = {}) => {
-      for (const dir of faces) {
+    const sheet = (us, ts, colour) => {
+      for (const dir of [1, -1]) {
         const ids = ts.map(([t, down]) => us.map((u) => {
-          const [x, y, z, f] = at(u, t, down);
+          const [x, y, z, f] = on(u, t, down);
           const n = normalAt(u, t).map((v) => v * dir);
           const shade = (level === 2 ? 0.95 : 0.93 + 0.11 * f * dir) * (dir > 0 ? 1 : 0.85);
-          return m.vertex([x, y, z + (dir > 0 ? out : -0.004)], n, [0, 0], scale3(colour, shade));
+          return m.vertex([x, y, z + (dir > 0 ? 0 : -0.004)], n, [0, 0], scale3(colour, shade));
         }));
         for (let k = 0; k + 1 < ts.length; k++) for (let i = 0; i + 1 < us.length; i++) {
           const [a, b, c, q] = [ids[k + 1][i], ids[k + 1][i + 1], ids[k][i + 1], ids[k][i]];
@@ -2430,12 +2462,19 @@ export function fittingsMesh(seed, size, g, look, level) {
     const T = Array.from({ length: rows + 1 }, (_, k) => [k / rows, 0]);
     const U = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => -1 + (2 * (from + i)) / cols);
     const third = cols / 3;
-    for (let s = 0; s < 3; s++) sheet(U(s * third, (s + 1) * third), T, s === 1 ? middle : cloth);
+    // Two thin stripes along the middle one's edges: woven in (the cloth is cut there and coloured), nothing laid over it.
+    const edge = level < 2 ? 0.02 : 0;
+    for (let s = 0; s < 3; s++) {
+      const us = U(s * third, (s + 1) * third);
+      if (s > 0) us[0] += edge;
+      if (s < 2) us[us.length - 1] -= edge;
+      sheet(us, T, s === 1 ? middle : cloth);
+    }
+    if (edge) for (const s of [-1, 1]) sheet([s / 3 - edge, s / 3, s / 3 + edge], T, trim);
     sheet(U(0, cols), [[1, 0], [1, BAND]], trim);
-    if (level < 2) for (const s of [-1, 1]) sheet([s / 3 - 0.02, s / 3 + 0.02], T, trim, { out: 0.003, faces: [1] });
     // The cloth's sleeve over the pole, the pole with a knob at either end, its brackets, the tassel at the tip.
-    const round = level === 0 ? 12 : level === 1 ? 8 : 4;
-    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
+    const round = level === 0 ? 12 : level === 1 ? 6 : 4;
+    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, level === 1 ? 0.032 : 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
     cyl(m, 0, top, zp, -X + 0.05, X - 0.05, 0.02, round, wood, { caps: '01' });
     if (level === 2) return m;
     for (const s of [-1, 1]) {
@@ -2996,7 +3035,7 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       const tone = scale3(shell, 0.94 + r.range(0, 0.12));
       if (level >= 2) {
         box(m, [x - 0.2, 0.4, z0 + 0.08], [x + 0.2, 0.45 + n * 0.085, z0 + 0.5], tone);
-        box(m, [x - 0.2, 0.5, z0 + 0.05], [x + 0.2, 0.8 + n * 0.085, z0 + 0.12], tone);
+        box(m, [x - 0.17, 0.5, z0 + 0.05], [x + 0.17, 0.8 + n * 0.085, z0 + 0.12], tone);
         continue;
       }
       for (let i = 0; i < n; i++) {

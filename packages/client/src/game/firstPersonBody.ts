@@ -10,6 +10,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PLAYER } from '@tiletrigger/shared';
 import type { CharacterInstance } from '../content/characters.ts';
+import { freshDown, freshWorld } from './freshWorld.ts';
 import type { CharacterAnimator } from './characterAnimator.ts';
 import { keepSplatsOff } from './splatPlace.ts';
 import { markNeverStill } from './shadowCache.ts';
@@ -120,7 +121,7 @@ export class FirstPersonBodyRig {
     h.rotation.y = this.yaw;
     const neck = this.neck;
     if (!neck) return;
-    refreshDown(neck, h);
+    freshWorld(neck);
     const at = neck.getAbsolutePosition();
     const look = Math.max(0, Math.min(Math.PI / 2, -this.pitch));
     // Looking up, the head tips back over the neck: the eyes go back and the neck's base comes forward under them,
@@ -138,8 +139,7 @@ export class FirstPersonBodyRig {
     this.headShadow.rotation.y = this.yaw;
     h.position.set(h.position.x + dx, h.position.y + dy, h.position.z + dz);
     // Everything under the holder: the grip that follows measures the joints where they now are.
-    h.computeWorldMatrix(true);
-    for (const n of h.getDescendants(false)) if (n instanceof TransformNode && !(n instanceof AbstractMesh)) n.computeWorldMatrix(true);
+    freshDown(h);
   }
 
   dispose(): void {
@@ -164,16 +164,6 @@ export function fitFirstPersonBody(ch: CharacterInstance, holder: TransformNode)
   const { min, max } = ch.root.getHierarchyBoundingVectors(true);
   const h = max.y - min.y;
   if (h > 0.5) ch.root.scaling.scaleInPlace((PLAYER.height * ch.root.scaling.y) / h);
-}
-
-/** World matrices from `top` down to `node` (the joint chain, the clips have just moved it). */
-function refreshDown(node: TransformNode, top: TransformNode): void {
-  const chain: TransformNode[] = [];
-  for (let n: TransformNode | null = node; n; n = n.parent as TransformNode | null) {
-    chain.push(n);
-    if (n === top) break;
-  }
-  for (let i = chain.length - 1; i >= 0; i--) chain[i]!.computeWorldMatrix(true);
 }
 
 /** Per vertex: the share of its skin on the joints `on` picks (0..1). */

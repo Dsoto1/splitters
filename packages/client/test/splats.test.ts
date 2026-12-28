@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { FX_MAP } from '../src/game/fxMap.generated.ts';
 import { coverage, shapeColours, splatShape } from '../src/game/splatShapes.ts';
-import { RECEIVER_CELL, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered } from '../src/game/splatSurfaces.ts';
+import { RECEIVER_CELL, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, Soup, type Box3 } from '../src/game/splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Raycast, type ReceiverInfo } from '../src/game/splatPlace.ts';
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -33,7 +33,7 @@ function wall(x: number) {
   return { positions: [x, 0, -2, x, 3, -2, x, 0, 2, x, 3, 2], normals: [-1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0], indices: [0, 1, 2, 1, 3, 2] };
 }
 
-const empty = (): Gathered => ({ positions: [], normals: [], indices: [] });
+const empty = () => new Soup();
 const UP = [0, 1, 0] as const;
 
 describe('what a splat is laid on', () => {
@@ -82,7 +82,7 @@ describe('what a splat is laid on', () => {
     const g = ground(24);
     for (let i = 0; i < g.positions.length; i += 3) g.positions[i]! *= 3;
     const grid = triangleGrid(g.positions, g.indices);
-    const sorted = (x: Gathered) => {
+    const sorted = (x: Soup) => {
       const tris: string[] = [];
       for (let t = 0; t < x.indices.length; t += 3) tris.push([0, 1, 2].map((k) => x.positions.slice(x.indices[t + k]! * 3, x.indices[t + k]! * 3 + 3).map((n) => n.toFixed(3)).join(',')).join(' '));
       return tris.sort();

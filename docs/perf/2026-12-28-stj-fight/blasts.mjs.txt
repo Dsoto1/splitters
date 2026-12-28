@@ -1,0 +1,20 @@
+// node blasts.mjs <dist> <out prefix>: six blasts in one picture on Cedar Lane, High: what is laid in that picture, how many pictures until all lie, and how it looks 0.1 s and 2 s later. OFF=<perfoff names>.
+import { spawn } from 'node:child_process'; import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const [DIST, OUT] = process.argv.slice(2), PORT = String(5400 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--port', PORT, '--strictPort', '--host', '127.0.0.1', '--outDir', DIST], { stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM }); const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
+await ctx.addInitScript(() => localStorage.setItem('tiletrigger.graphics', 'high')); const page = await ctx.newPage(); page.setDefaultTimeout(400000); page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
+await page.goto(`http://127.0.0.1:${PORT}/?offline=cedar_lane&gamemode=core.tdm&test=1&seed=1&god=1&bots=1${process.env.OFF ? '&perfoff=' + process.env.OFF : ''}`); await page.waitForFunction(() => window.__cs?.view?.prewarmed && __cs.phase() === 'playing', null, { polling: 200 }); await sleep(6000);
+const at = await page.evaluate(async () => { const c = __cs, e = c.view.cameraPosition(); window.__autoInput = { forward: 0, right: 0, buttons: 0 }; c.input.pitch = -0.5; await new Promise((q) => setTimeout(q, 4000)); return [e.x, e.y, e.z]; });
+// The same six blasts laid at once and put off, in one page: every corner of every scorch compared.
+const run = (wait) => page.evaluate(async (wait) => { const v = __cs.view, sp = v.splats, w = sp.physics(), eye = v.cameraPosition(), f = v.scene.activeCamera.getForwardRay().direction, l = Math.hypot(f.x, f.z), fx = f.x / l, fz = f.z / l; const real = Math.random; const land = sp.land.bind(sp); sp.land = (look, a, n, s, o) => (look === 'scorch' ? land(look, a, n, s, o) : 0); const out = [];
+  { sp.clear(); Math.random = () => 0.5; sp.budget.tokens = 0; if (wait) sp.budget.spent(9, false); else sp.budget.room = () => true; const t0 = performance.now();
+    for (const [a, o] of [[4, -2], [4, 1.5], [7, -3], [7, 2.5], [10, -2], [10, 2]]) { const x = eye.x + fx * a + fz * o, z = eye.z + fz * a - fx * o; const h = w.raycast({ x, y: eye.y + 0.5, z }, { x: 0, y: -1, z: 0 }, 8); if (h) v.blastMarks.blast({ x, y: eye.y + 0.7 - h.dist, z }, 1.6, { incendiary: false }); }
+    const ms = performance.now() - t0, first = sp.count; delete sp.budget.room; let n = 0; while (sp.waitingCount && n < 50) { n++; await new Promise((q) => requestAnimationFrame(q)); } Math.random = real;
+    out.push({ wait, ms: +ms.toFixed(1), first, pictures: n, laid: sp.count, geo: JSON.stringify(sp.list.filter((q) => q.look === 'scorch').map((q) => sp.surface(q.id).pieces.map((p) => [Array.from(p.positions), Array.from(p.uvs)])).sort((a, b) => a[0][0][0] - b[0][0][0])) }); }
+  sp.land = land; for (const q of sp.list) { q.pinned = true; q.outAt = null; q.last = ''; } return out[0]; }, wait);
+const shots = []; const res = []; for (const w of [false, true]) { res.push(await run(w)); await sleep(20000); shots.push(await page.screenshot({ path: OUT + (w ? '-off.png' : '-once.png') })); }
+await page.evaluate(() => __cs.view.splats.clear()); await sleep(6000); await page.screenshot({ path: OUT + '-none.png' });
+console.log(JSON.stringify({ same: res[0].geo === res[1].geo, runs: res.map(({ geo, ...x }) => x) }));
+await b.close(); process.exit(0);

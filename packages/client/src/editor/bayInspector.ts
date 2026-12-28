@@ -6,7 +6,9 @@ import {
   gridEdgeOf,
   isOutline,
   levelName,
+  mapBayCentre,
   mirroredWords,
+  onlyThisCopy,
   openingCommand,
   parseBay,
   sideToMap,
@@ -17,9 +19,11 @@ import {
   wallCommand,
   type BuildingData,
   type BuildingEdgeStyle,
+  type MapDocument,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { button, row, small } from './editorDom.ts';
+import { copyOfWall } from './wallCardPanel.ts';
 
 /** The bay picked in the bay inspector: the building's placement, its storey and the bay (building frame). */
 export type BayPick = { id: string; z: number; bay: string };
@@ -30,8 +34,9 @@ const SIDE_NAMES = { N: 'North', E: 'East', S: 'South', W: 'West' } as const;
  * The bay inspector (MapMaker phase 1; Tile View on a building since step 3, docs/MAPMAKER_BUILD_TOOL.md section 10):
  * a storey's bays as a plan, north up (a tab per storey); the bay picked shows its four sides, each a choice (a wall, no
  * wall, or an opening at the bay's middle) made with the Build tool's own commands, so each is one undo step. `pick`
- * and `setPick` keep the bay picked between draws; `redraw` draws it again after a pick or an edit. A mirrored building
- * says so instead: named as here, its bays would be a neighbour's, or the ground's beside it.
+ * and `setPick` keep the bay picked between draws; `redraw` draws it again after a pick or an edit. `b`: the building as
+ * this copy has it (a linked copy's own walls and openings in it). A mirrored building says so instead: named as here, its
+ * bays would be a neighbour's, or the ground's beside it.
  */
 export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, b: BuildingData, pick: BayPick | null, setPick: (p: BayPick) => void, redraw: () => void): void {
   const p = app.doc.setPieces?.find((x) => x.id === id);
@@ -108,13 +113,16 @@ export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, 
     }
     if (now.corner && now.style !== 'none') sel.append(new Option(`${EDGE_STYLE_LABELS[now.style as BuildingEdgeStyle]} (on the corner)`, `corner:${now.style}`));
     sel.value = now.corner && now.style !== 'none' ? `corner:${now.style}` : now.style;
+    const was = sel.value;
     sel.addEventListener('change', () => {
       const edge = { bay: [mx, my] as [number, number], side: sideToMap(p, side) };
       const v = sel.value;
       if (v.startsWith('corner:')) return;
-      const r = v === 'wall' || v === 'none' ? wallCommand(app.doc, [edge], level, v, app.placeLib) : openingCommand(app.doc, edge, level, v as BuildingEdgeStyle, false, app.placeLib);
+      const make = (d: MapDocument) => (v === 'wall' || v === 'none' ? wallCommand(d, [edge], level, v, app.placeLib) : openingCommand(d, edge, level, v as BuildingEdgeStyle, false, app.placeLib));
+      const r = make(app.doc);
+      const copy = copyOfWall(app, 'error' in r ? { placement: id } : r, id);
       setPick({ id, z: st.z, bay });
-      if (app.run(`Bay side: ${sel.selectedOptions[0]?.text ?? v}`, 'error' in r ? r : r.command)) redraw();
+      app.copyScope.change(copy, { label: `Bay side: ${sel.selectedOptions[0]?.text ?? v}`, all: make, one: (d) => onlyThisCopy(d, copy, make, app.placeLib, { edges: [edge], level }), wall: { edges: [edge], level }, done: redraw }, { el: sel, was });
     });
     box.append(row(SIDE_NAMES[side], sel));
   }
@@ -129,19 +137,23 @@ export function renderBayInspector(app: EditorApp, el: HTMLElement, id: string, 
       ? 'Posts and a beam under this bay of the floor, down to the floor or roof under it, else the ground. Off: this bay hangs free; a post it shares with a bay still carried stays. Erase on a support post does the same.'
       : 'Supports are off for the whole building (Why this shape? on its card): this choice is kept and shows when they are on again.';
     sel.addEventListener('change', () => {
-      const r = supportsHereCommand(app.doc, [[mx, my]], level, sel.value === 'on', app.placeLib);
+      const on = sel.value === 'on';
       setPick({ id, z: st.z, bay });
-      if (app.run(`Supports here: ${sel.value}`, 'error' in r ? r : r.command)) redraw();
+      app.copyScope.change(id, { label: `Supports here: ${sel.value}`, all: (d) => supportsHereCommand(d, [[mx, my]], level, on, app.placeLib), done: redraw }, { el: sel, was: sup.on ? 'on' : 'off' });
     });
     const all = button(sup.on ? 'Off for the whole floor' : 'On for the whole floor', () => {
       const bays = st.bays.map((k) => toMap(p, ...parseBay(k)));
-      const r = supportsHereCommand(app.doc, bays, level, !sup.on, app.placeLib);
       setPick({ id, z: st.z, bay });
-      if (app.run(`Supports: ${sup.on ? 'off' : 'on'} for ${levelName(level)}`, 'error' in r ? r : r.command)) redraw();
+      app.copyScope.change(id, { label: `Supports: ${sup.on ? 'off' : 'on'} for ${levelName(level)}`, all: (d) => supportsHereCommand(d, bays, level, !sup.on, app.placeLib), done: redraw }, { el: all });
     });
     all.id = 'ed-bld-supports-floor';
     all.title = `Every hanging bay of ${levelName(level)} in this building`;
     box.append(row(sup.rule ? 'Supports here' : 'Supports here (building: off)', sel), all);
   }
   el.append(box);
+  // Dress room for the room this bay is in (dressTool.ts): this copy's alone, as props on the map.
+  const { levelHeight } = app.doc.classicStructure;
+  const [x, z] = mapBayCentre(mx, my);
+  const room = app.dress.roomAt({ x, y: level * levelHeight, z });
+  if ('room' in room) el.append(...app.dress.section([{ label: '', room: room.room }], { space: room.space, ids: 'ed-bay-dress', note: 'In this copy alone: they stand on the map, not in the building.' }));
 }

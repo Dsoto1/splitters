@@ -49,7 +49,7 @@ import { watchCalm } from './game/reduceFlashing.ts';
 import { hideLoadingScreen, showLoadingScreen } from './loadingScreen.ts';
 import { bootStarted, bootStep, finishBoot, preloadImage } from './boot.ts';
 import { guardRoute, isCurrentRoute } from './routeGuard.ts';
-import { CHARACTER_ART } from './frontend/design/characterArt.generated.ts';
+import { HOME_ART } from './frontend/design/homeArt.generated.ts';
 import { SHIPPED_PORTRAITS } from './frontend/portraitIndex.ts';
 import { shippedCardPicture, shippedPicture } from './frontend/mapThumbs.ts';
 import { joinParty, myParty, rememberJoin } from './game/party.ts';
@@ -527,9 +527,9 @@ class App {
     await this.init();
     if (!isCurrentRoute(token)) return;
     this.mode = 'menu';
-    // Out of MapMaker: a reload from here is the menu's.
+    // Out of MapMaker, and its map let go: a reload from here is the menu's.
+    this.editor?.leave();
     forgetEditorMap();
-    this.editor?.hide();
     this.front!.show(status, story);
   }
 
@@ -580,7 +580,7 @@ class App {
    * fetched here or not.
    */
   private async prefetchPortraits(): Promise<void> {
-    const files = Object.entries(SHIPPED_PORTRAITS).flatMap(([look, file]) => (CHARACTER_ART[look] ? [] : [file]));
+    const files = Object.entries(SHIPPED_PORTRAITS).flatMap(([look, file]) => (HOME_ART[look] ? [] : [file]));
     const some = async () => {
       for (let f = files.shift(); f && this.mode === 'menu'; f = files.shift()) {
         const r = await fetch(`${import.meta.env.BASE_URL}portraits/${f}`, { priority: 'low' } as RequestInit);
@@ -654,10 +654,12 @@ class App {
   }
 
   private async openEditorNow(token: number, resume?: EditorResume | null, open?: (ed: EditorApp) => Promise<boolean>): Promise<void> {
-    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
+    const [{ EditorApp }, { unparkEditor }] = await Promise.all([import('./editor/editorApp.ts'), import('./editor/editorDom.ts'), this.init(), openLocalMaps(), loadWeaponTable()]);
     if (!isCurrentRoute(token)) return;
     finishBoot();
     const first = !this.editor;
+    // Set aside for a match (startSession): back in the document before anything is done with it.
+    unparkEditor();
     this.editor ??= new EditorApp({
       engine: this.engine,
       canvas: this.canvas,
@@ -1237,6 +1239,8 @@ class App {
     // A match has its own loading screen (players, map and weapons).
     finishBoot();
     $('menu').hidden = true;
+    // MapMaker's page, once it has been open, is out of the document for any match (editorDom.ts parkEditor), not for Test alone.
+    this.editor?.hide(true);
     this.mode = 'game';
     // The match is the account's that is signed in now, whoever is when it ends (careerStats.ts matchOwner: SV05).
     const owner = startMatch();

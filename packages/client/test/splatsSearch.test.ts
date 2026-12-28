@@ -6,13 +6,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Splats } from '../src/game/splatDecals.ts';
-import { boxInto, copiesNear, gatherTriangles, type Box3, type Gathered } from '../src/game/splatSurfaces.ts';
+import { GRID_STEP, boxInto, copiesNear, gatherTriangles, triangleGrid, triangleGridSteps, Soup, type Box3 } from '../src/game/splatSurfaces.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -111,7 +114,7 @@ describe('the triangles near a mark', () => {
         if (Vector3.Dot(f, Vector3.TransformNormal(Vector3.FromArray(mesh.normals, t * 3), world)) < 0) f.scaleInPlace(-1);
         if (Vector3.Dot(f, n) >= 0.3) want.push(t);
       }
-      const got: Gathered = { positions: [], normals: [], indices: [] };
+      const got = new Soup();
       expect(gatherTriangles(got, { ...mesh, world: world.m }, boxInto(all, Matrix.Invert(world).m), 4000, { n: [n.x, n.y, n.z], min: 0.3 })).toBe(want.length);
       const first = want.map((t) => Vector3.TransformCoordinates(Vector3.FromArray(mesh.positions, t * 3), world).x.toFixed(4));
       expect(got.positions.filter((_, i) => i % 9 === 0).map((x) => x.toFixed(4))).toEqual(first);
@@ -124,13 +127,48 @@ describe('the triangles near a mark', () => {
     for (let i = 0; i < 1000; i++) positions.push(1, 0, i * 0.01, 1, 2, i * 0.01, 1, 0, i * 0.01 + 0.5);
     let read = 0;
     const normals = new Proxy(positions.map((_, i) => (i % 3 === 0 ? -1 : 0)), { get: (o, k) => (read++, o[k as unknown as number]) });
-    const got: Gathered = { positions: [], normals: [], indices: [] };
+    const got = new Soup();
     expect(gatherTriangles(got, { positions, normals, indices: positions.slice(0, 3000).map((_, i) => i), world: Matrix.Translation(4, 0, 0).m }, all, 4000, { n: [0, 1, 0], min: 0.3 })).toBe(0);
     expect(read).toBe(0);
   });
 });
 
 describe('while a match loads', () => {
+  it('the big meshes that came while it loaded get their grid ahead of the first mark on them, a little at a time', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { scene, splats } = slabs(4);
+      splats.warm();
+      const late = CreateGround('map_late', { width: 20, height: 20, subdivisions: 80 }, scene);
+      late.material = new StandardMaterial('late', scene);
+      late.computeWorldMatrix(true);
+      splats.rehearse({ x: 0, y: 0, z: 0 });
+      vi.advanceTimersByTime(60_000);
+      const grids = (splats as unknown as { grids: WeakMap<object, unknown> }).grids;
+      const made = vi.spyOn(grids, 'set');
+      splats.land('scorch', { x: 5, y: 0, z: 5 }, UP, 2);
+      expect(splats.stats.triangles).toBeGreaterThan(0);
+      expect(made.mock.calls.filter(([, g]) => g !== null)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a grid made in steps is the one made at once, and no step is long', () => {
+    const g = CreateGround('g', { width: 200, height: 200, subdivisions: 90 }, slabs(1).scene);
+    const [positions, indices] = [g.getVerticesData('position')!, g.getIndices()!];
+    let steps = 0;
+    const by = triangleGridSteps(positions, indices);
+    for (let s = by.next(); ; s = by.next()) {
+      if (s.done) {
+        expect(s.value).toEqual(triangleGrid(positions, indices));
+        break;
+      }
+      steps++;
+    }
+    expect(steps).toBeGreaterThanOrEqual((2 * indices.length) / 3 / GRID_STEP);
+  });
+
   it('one mark is laid and taken away again, so that the first in a fight finds its search ready', () => {
     const { scene, splats } = slabs(12);
     const before = scene.meshes.length;
@@ -145,5 +183,236 @@ describe('while a match loads', () => {
     splats.rehearse({ x: 0, y: 0, z: 0 });
     splats.rehearse({ x: 1, y: 0, z: 0 });
     expect(scene.materials.length).toBeLessThanOrEqual(mats + 1);
+  });
+});
+
+describe('where a mark looks for triangles', () => {
+  it('takes the whole of what lies under it, from as many meshes as there are (it stopped at half its limit)', () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+    // Four fields of 800 triangles round the mark's middle.
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      const f = CreateGround(`map_field${x}${z}`, { width: 2, height: 2, subdivisions: 20 }, scene);
+      f.material = new StandardMaterial('field', scene);
+      f.position.set(x, 0, z);
+      f.computeWorldMatrix(true);
+    }
+    const splats = new Splats(scene, () => null);
+    splats.land('scorch', { x: 0, y: 0, z: 0 }, UP, 3.8);
+    expect(splats.stats.triangles).toBe(3200);
+  });
+
+  /** Boxes of every size and tilt piled in a room 10 m wide: under the mark, beside it, over it and below. */
+  function pile() {
+    const engine = new NullEngine();
+    engines.push(engine);
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+    const rnd = seeded(23);
+    const mat = new StandardMaterial('crate', scene);
+    for (let i = 0; i < 300; i++) {
+      const b = CreateBox(`map_crate${i}`, { size: 0.3 + rnd() * 1.4 }, scene);
+      b.material = mat;
+      b.position.set(rnd() * 10 - 5, rnd() * 10 - 5, rnd() * 10 - 5);
+      b.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6);
+      b.computeWorldMatrix(true);
+    }
+    return new Splats(scene, () => null);
+  }
+
+  it('is one mesh whatever it lies on: the corners of all its parts, at the strongest depth offset among them', () => {
+    const engine = new NullEngine();
+    const stencil = vi.spyOn(engine, 'isStencilEnable', 'get').mockReturnValue(true);
+    engines.push(engine);
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+    // Ground, a road over half of it, its line, and a step the mark doesn't reach with an offset stronger still.
+    for (const [name, x, y, w, factor, units] of [['ground', 0, 0, 20, 1, 2], ['road', 2, 0.03, 4, 0, -2], ['line', 2, 0.032, 0.4, -0.5, -10], ['step', 1.9, 0, 0.1, -3, -30]] as const) {
+      const g = CreateGround(`map_${name}`, { width: w, height: name === 'step' ? 0.1 : 20 }, scene);
+      const m = new StandardMaterial(name, scene);
+      m.zOffset = factor;
+      m.zOffsetUnits = units;
+      g.material = m;
+      g.position.set(x, y, name === 'step' ? 1.9 : 0);
+      g.computeWorldMatrix(true);
+    }
+    const splats = new Splats(scene, () => null);
+    // (A mark spreads in by the clock: both at the same moment.)
+    vi.spyOn(performance, 'now').mockReturnValue(5000);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const lay = (one: boolean) => {
+      splats.oneMesh = one;
+      splats.land('scorch', { x: 0.6, y: 0, z: 0 }, UP, 3);
+      const got = scene.meshes.filter((m) => m.metadata?.splat).map((m) => {
+        const mat = m.material as StandardMaterial;
+        const w = m.getWorldMatrix();
+        const p = m.getVerticesData('position')!;
+        return { stencil: mat.stencil.enabled ? mat.stencil.funcRef : 0, func: mat.stencil.func, bias: [mat.zOffset, mat.zOffsetUnits], corners: Array.from({ length: p.length / 3 }, (_, i) => Vector3.TransformCoordinates(Vector3.FromArray(p, i * 3), w).asArray().map((v) => v.toFixed(4)).join()), uv: Array.from(m.getVerticesData('uv')!, (v) => v.toFixed(4)) };
+      });
+      splats.clear();
+      return got;
+    };
+    const [one, parts] = [lay(true), lay(false)];
+    expect(parts).toHaveLength(3);
+    expect(one).toHaveLength(1);
+    // (Its parts one after the other; which comes first is the search's business.)
+    const corners = (l: typeof parts) => l.flatMap((x) => x.corners.map((c, i) => `${c} ${x.uv[i * 2]},${x.uv[i * 2 + 1]}`)).sort();
+    expect(corners(one)).toEqual(corners(parts));
+    // (The line's; the step's isn't counted, as nothing of the mark is on it.)
+    expect(one[0]!.bias).toEqual([Math.min(...parts.map((x) => x.bias[0]!)), Math.min(...parts.map((x) => x.bias[1]!))]);
+    expect(one[0]!.bias).toEqual([-2.5, -18]);
+    // Drawn once a pixel: a number of its own in the stencil, the uppermost surface (the line) first. Parts need none.
+    expect(one[0]!.stencil).toBeGreaterThan(0);
+    expect(one[0]!.func).toBe(517);
+    expect(one[0]!.corners[0]!.split(',')[1]).toBe('0.0320');
+    expect(parts.map((x) => x.stencil)).toEqual([0, 0, 0]);
+    expect(lay(true)[0]!.stencil).not.toBe(one[0]!.stencil);
+    // No stencil to draw it by (WebGPU): in parts, as before.
+    stencil.mockReturnValue(false);
+    expect(lay(true)).toHaveLength(3);
+  });
+
+  it("cut out here or by Babylon's own decal: the same mesh, bounds and all, and no array made for a triangle", () => {
+    const splats = pile();
+    const scene = (splats as unknown as { scene: Scene }).scene;
+    // (A mark spreads in by the clock: both at the same moment.)
+    vi.spyOn(performance, 'now').mockReturnValue(5000);
+    const rnd = seeded(41);
+    let laid = 0;
+    for (let i = 0; i < 40; i++) {
+      const n = new Vector3(rnd() * 2 - 1, i % 3 ? rnd() + 0.2 : 0, rnd() * 2 - 1).normalize();
+      const p = { x: rnd() * 6 - 3, y: rnd() * 6 - 3, z: rnd() * 6 - 3 };
+      const size = 0.3 + rnd() * 4;
+      vi.spyOn(Math, 'random').mockReturnValue(rnd());
+      const mark = (own: boolean) => {
+        splats.ownCut = own;
+        splats.land('blood', p, n, size);
+        const got = scene.meshes.filter((m) => m.metadata?.splat).map((m) => {
+          const b = m.getBoundingInfo();
+          return {
+            name: m.name, frozen: m.isWorldMatrixFrozen, at: Array.from(m.getWorldMatrix().m), indices: Array.from(m.getIndices()!),
+            // (As the graphics card gets them; Babylon's own keeps the page's copy in doubles.)
+            data: ['position', 'normal', 'uv'].map((k) => Array.from(Float32Array.from(m.getVerticesData(k)!))), updatable: ['position', 'normal', 'uv'].map((k) => (m as Mesh).isVertexBufferUpdatable(k)),
+            box: [b.boundingBox.minimumWorld.asArray(), b.boundingBox.maximumWorld.asArray(), b.boundingSphere.centerWorld.asArray(), [b.boundingSphere.radiusWorld]].map((x) => x.map((v) => +v.toFixed(5))),
+          };
+        });
+        splats.clear();
+        return got;
+      };
+      const [a, b] = [mark(true), mark(false)];
+      expect(a).toEqual(b);
+      laid += a.length;
+    }
+    expect(laid).toBeGreaterThan(25);
+  });
+
+  it('is only where it is cut from: the very same mark, whichever way it faces and is turned, from far fewer', () => {
+    const splats = pile();
+    const rnd = seeded(31);
+    let laid = 0;
+    let [close, wide] = [0, 0];
+    for (let i = 0; i < 60; i++) {
+      // Floors, slopes and walls (a wall's mark is a drip).
+      const n = new Vector3(rnd() * 2 - 1, i % 3 ? rnd() + 0.2 : 0, rnd() * 2 - 1).normalize();
+      const p = { x: rnd() * 6 - 3, y: rnd() * 6 - 3, z: rnd() * 6 - 3 };
+      const size = 0.3 + rnd() * 4;
+      vi.spyOn(Math, 'random').mockReturnValue(i % 5 === 0 ? 0.999 : rnd());
+      const mark = (fitted: boolean) => {
+        splats.fitted = fitted;
+        const was = splats.stats.triangles;
+        const id = splats.land('scorch', p, n, size);
+        const at = splats.surface(id)?.pieces.map((q) => Array.from(q.positions)) ?? null;
+        splats.clear();
+        return { at, took: splats.stats.triangles - was };
+      };
+      const [a, b] = [mark(true), mark(false)];
+      expect(a.at).toEqual(b.at);
+      if (a.at) laid++;
+      close += a.took;
+      wide += b.took;
+    }
+    expect(laid).toBeGreaterThan(40);
+    expect(close).toBeLessThan(wide / 2);
+  });
+});
+
+describe('a burning mark', () => {
+  it('sends its texture coordinates while it spreads in, then rests, though its glow changes every picture', () => {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(Math, 'random').mockReturnValue(0.4);
+    const run = (rests: boolean) => {
+      const { scene, splats } = slabs(10);
+      splats.rests = rests;
+      const id = splats.land('oil', { x: 0, y: 0, z: 0 }, UP, 3, { pinned: true });
+      const mesh = scene.meshes.find((m) => m.metadata?.splat) as Mesh;
+      const sent = vi.spyOn(mesh, 'updateVerticesData');
+      const by: number[] = [];
+      for (let i = 0; i < 60; i++) {
+        now += 16;
+        splats.burn(id, { mask: null, glow: Math.sin(i), char: i / 60 });
+        const was = sent.mock.calls.length;
+        splats.update();
+        by.push(sent.mock.calls.length - was);
+      }
+      const uv = Array.from(mesh.getVerticesData('uv')!);
+      // Out: it goes on as a scorch, the same shape.
+      splats.toScorch(id);
+      splats.update();
+      return { by, uv, after: Array.from(mesh.getVerticesData('uv')!) };
+    };
+    const [now1, before] = [run(true), run(false)];
+    const spreading = Math.ceil((0.25 * 1000) / 16);
+    expect(now1.by.slice(0, spreading - 1).every((n) => n === 1)).toBe(true);
+    expect(now1.by.slice(spreading + 1).reduce((a, b) => a + b, 0)).toBe(0);
+    expect(before.by.reduce((a, b) => a + b, 0)).toBe(60);
+    expect(now1.uv).toEqual(before.uv);
+    expect(now1.after).toEqual(before.after);
+  });
+});
+
+describe("a mark's number in the stencil", () => {
+  it('is never that of another mark still lying, however many come after it', () => {
+    const engine = new NullEngine();
+    engines.push(engine);
+    vi.spyOn(engine, 'isStencilEnable', 'get').mockReturnValue(true);
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('eye', new Vector3(0, 2, -4), scene);
+    for (const [name, y, units] of [['ground', 0, 0], ['road', 0.03, -2]] as const) {
+      const g = CreateGround(`map_${name}`, { width: 20, height: 20 }, scene);
+      const m = new StandardMaterial(name, scene);
+      m.zOffsetUnits = units;
+      g.material = m;
+      g.position.y = y;
+      g.computeWorldMatrix(true);
+    }
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const splats = new Splats(scene, () => null);
+    // One that stays (a hazard's, burning: its glow has a number of its own), and a long match's worth after it.
+    const mask = new RawTexture(new Uint8Array(4), 1, 1, 5, scene);
+    const stays = splats.land('oil', { x: 0, y: 0, z: 0 }, UP, 3, { pinned: true });
+    splats.burn(stays, { mask, glow: 1, char: 0 });
+    splats.update();
+    const lying = () => scene.meshes.filter((m) => m.metadata?.splat).map((m) => (m.material as StandardMaterial).stencil).map((x) => (x.enabled ? x.funcRef : 0));
+    const own = lying();
+    expect(own).toHaveLength(2);
+    const seen = new Set<number>();
+    for (let i = 0; i < 700; i++) {
+      now += 150;
+      splats.land(i % 2 ? 'scorch' : 'blood', { x: (i % 9) - 4, y: 0, z: (i % 7) - 3 }, UP, 2, { wall: false });
+      splats.update();
+      const n = lying();
+      expect(n.every((x) => x > 0 && x <= 255)).toBe(true);
+      expect(new Set(n).size).toBe(n.length);
+      for (const x of n) seen.add(x);
+    }
+    // Round and round, past the two that stay.
+    expect(seen.size).toBe(255);
+    expect(lying()).toEqual(expect.arrayContaining(own));
+    splats.clear();
+    expect((splats as unknown as { numbers: Set<number> }).numbers.size).toBe(0);
   });
 });
