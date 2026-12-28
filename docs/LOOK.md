@@ -287,6 +287,11 @@ to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&pe
 - **Glass** writes no depth (glassVisuals.ts `glassMaterial`). Panes are drawn in 32 m chunks sorted by distance; with
   depth writes, a nearer chunk drawn first hid the panes behind it until the order flipped as you moved (windows seen
   through windows popping). Now every pane blends in any order (one tint: the same colour either way).
+- **Clear in the middle** (owner, 2026-12-28; docs/verify/2026-12-28-clear-glass). A pane covers about 5 % of what is
+  behind it in its middle (10 % before) and about 30 % at its rim, as before, so its edge still shows there is glass. It
+  mirrors less sky, straight on (3 % instead of 6) and at a slant (half instead of nearly three quarters). What must be
+  seen stays: the rim, cracks, wired and bulletproof glass, which turns as white as before the more it is cracked.
+  Three numbers in `glassVisuals.ts` (`GLASS_MIDDLE`, `GLASS_RIM`, `FROST`); no drawing more, no texture more.
 - **Texture shimmer on phones** (`levelMipBias`, levelMerge.ts). A phone draws at 0.75 px per CSS pixel on a 2.5-3x
   screen, so each drawn pixel is shown 3-4 screen pixels wide; a speckled floor (terrazzo, gravel, carpet) whose
   specks are about a drawn pixel twinkles as you turn, mipmaps or not. The merged level's colour and normal lookups
