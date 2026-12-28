@@ -40,7 +40,6 @@ By the game's own rules (`tools/content/compare-pieces.mts`), for whoever swaps 
 | steel water tower, 3 on 2 | `water_tower` | 4.38 × 11 × 4.27 | 51.7 % (58.5) | 28.14 → 19.41 m² | 0 / 14.24 |
 | supply truck, 5 on 5 | `supply_truck` | 2.48 × 3 × 4.90 | 19.5 % (29.6) | 13.08 → 10.67 m² | 0 / 0.32 |
 | flatbed truck, 4 on 4 | `flatbed_truck` | 2.48 × 3 × 4.90 | 28.5 % (51.1) | 8.91 → 7.3 m² | 0 / 0.32 |
-
 | skytrain front, 2 on 1 | `skytrain.cab` | 3 × 4 × 5.25 | 7.6 % (14.5) | 15.79 → 15.35 m² | 0 / 0.72 |
 | skytrain car, none | `skytrain.car` | 2.5 × 4 × 5 | 7.5 % (12.5) | 17.41 → 16.58 m² | 0 / 0 |
 | skytrain end, none | `skytrain.tail` | 2.5 × 4 × 5 | 6.9 % (12.5) | 16.95 → 16.14 m² | 0 / 0.28 |
