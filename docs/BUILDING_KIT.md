@@ -417,9 +417,18 @@ faint orange tint, thin diagonal orange hatching and a steady dashed outline rou
 doorway or window in it stays clear; an arch's thin slices are only inside the outline), drawn with the level's depth. View → **Breakable walls** switches it off and on (on each visit); it hides
 with the Tiles layer and in the map's picture, and play, Test and the menu's map views never draw it. Nothing blinks.
 
-- A wall between two pieces is one wall: it breaks (both faces) if either side is marked. A piece with a facade and a
-  see-through side (bars, fences) never breaks; a validator warning says so. At most 64 sections a map play
-  (`MAX_BREAK_WALLS`); walls past it stay solid, with a warning.
+- A wall between two pieces is one wall: it breaks (both faces) if either side is marked. A see-through side (bars,
+  fences) never breaks. At most 64 sections a map play (`MAX_BREAK_WALLS`); walls past it stay solid, with a warning.
+- **A facade goes with its wall** (owner, 2026-11-29; docs/design/2026-12-28-break-fronts.md) if it is built of boxes
+  (`packFacadeBoxes`: stone, concrete, timber, clapboard, adobe…): its boxes on that side carry the wall's section and
+  `front`. The wall's own hole is cut through all of it (`sim/breakWalls.ts` `frontRemains`), with teeth and rubble in
+  the outermost cladding; what is deep enough to stop you (a plinth, a buttress) is cut alike for bodies and rounds. A
+  short piece stays whole beside the hole (a buttress) and goes whole in it; a window's frame and dressing go with it.
+  What stands over the roof line, fills a corner or lies on the ground (a boardwalk) stays with the level.
+- A wall behind a facade **drawn from models** (`MODEL_FACADES`: brick, storefront, plaster, hull, glass, neon) stays
+  solid for now; the validator's warning names the facade. Its piece's other walls break.
+- Walls with a facade stand after all the others in the list of sections, so the others keep the numbers a page and a
+  host of an older build know them by; past the 64 the ones with a facade are left out first.
 - Host-authoritative, like every breakable: a wall's section is a scenario body after the window panes
   (`wallSectionIndex`), replicated as its health. Broken, it leaves a ragged hole through the wall at its foot (about
   2.75 m high, the wall left 0.45-0.95 m at each end, the part over the hole in a 4 m wall, teeth round it: all

@@ -86,6 +86,12 @@ export interface WorldBox {
    */
   breakWall?: number;
   /**
+   * With `breakWall`: part of the front (facade) before that wall: its cladding (`face`), or what stands on it (`piece`:
+   * a plinth, a buttress, a string course). The wall's hole is cut through it too (sim/breakWalls.ts); without it, trim
+   * is gone with the wall.
+   */
+  front?: 'face' | 'piece';
+  /**
    * A front's parapet (map/parapets.ts), whose model is thin sheets: a round goes through it as through a wall at least
    * this thick (m; sim/match.ts), and it is no roof over what stands under it (map/indoors.ts).
    */
@@ -118,20 +124,35 @@ export interface BreakWallEdge {
   glassIds: string[];
 }
 
+/** A marked wall that stays solid: a front drawn from models stands before it (MODEL_FACADES), which can't break yet. */
+export interface HeldWall {
+  /** The placement that marks it. */
+  sourceId: string;
+  facade: Facade;
+}
+
 /**
  * Which cell sides are breakable walls, as section numbers: a side of a piece with `breakWalls` (its `sides`, or all),
- * and the facing side of the piece beyond it (a wall between two pieces is one wall). Not a piece with a facade, not
- * a see-through side (bars, fences), not a side with no wall. In the cells' order, at most MAX_BREAK_WALLS.
- * Keys: "gx,gy,gz:<world side>".
+ * and the facing side of the piece beyond it (a wall between two pieces is one wall). Not one behind a front drawn from
+ * models (`held`), not a see-through side (bars, fences), not a side with no wall. In the cells' order, at most
+ * MAX_BREAK_WALLS: first the walls between pieces without a facade, then those of pieces with one. (A section is known
+ * between a page and its host by its place in this list, and builds before these broke only the first kind: theirs keep
+ * their places.) Keys: "gx,gy,gz:<world side>".
  */
-export function breakWallEdges(map: MapDocument, cells: Map<string, CellOccupant>): { bySide: Map<string, number>; sections: BreakWallEdge[]; over: number } {
+export function breakWallEdges(map: MapDocument, cells: Map<string, CellOccupant>): { bySide: Map<string, number>; sections: BreakWallEdge[]; over: number; held: HeldWall[] } {
   const bySide = new Map<string, number>();
   const sections: BreakWallEdge[] = [];
+  const held = new Map<string, HeldWall>();
   let over = 0;
-  if (!map.classicStructure.tiles.some((t) => t.breakWalls)) return { bySide, sections, over };
+  if (!map.classicStructure.tiles.some((t) => t.breakWalls)) return { bySide, sections, over, held: [] };
   const { cellSize, levelHeight } = map.classicStructure;
   const half = cellSize / 2;
-  const facaded = (occ: CellOccupant | undefined) => !!occ?.placement.options?.facade && occ.placement.options.facade !== 'none';
+  const facadeOf = (occ: CellOccupant | undefined): Facade | undefined => (occ?.placement.options?.facade === 'none' ? undefined : occ?.placement.options?.facade);
+  /** The front drawn from models on a side of a piece, if it wears one there (as frontsOn has it). */
+  const modelled = (occ: CellOccupant | undefined, beyond: CellOccupant | undefined, x: number, y: number, z: number, side: Side): Facade | undefined => {
+    const facade = facadeOf(occ);
+    return facade && MODEL_FACADES.has(facade) && (!beyond || beyond.def.open) && FACADE_WALLS.has(resolveEdge(cells, x, y, z, side)) ? facade : undefined;
+  };
   const marks = (occ: CellOccupant | undefined, side: Side) => {
     const bw = occ?.placement.breakWalls;
     if (!bw) return false;
@@ -144,25 +165,30 @@ export function breakWallEdges(map: MapDocument, cells: Map<string, CellOccupant
     if (!segs.length) return 'none';
     return segs.some((seg) => edgeLattice(style, seg)) ? 'lattice' : 'wall';
   };
-  for (const [key, occ] of cells) {
+  for (const fronted of [false, true]) for (const [key, occ] of cells) {
     const [gx, gy, gz] = key.split(',').map(Number) as [number, number, number];
     for (const side of SIDES) {
       const [dx, dy] = SIDE_DIRS[side];
       const there = cells.get(cellKey(gx + dx, gy + dy, gz));
+      if (fronted !== !!(facadeOf(occ) || facadeOf(there))) continue;
       const here = `${key}:${side}`;
       if (bySide.has(here)) continue;
       const mine = marks(occ, side);
       if (!mine && !marks(there, OPPOSITE[side])) continue;
-      if (facaded(occ) || facaded(there)) continue;
       const a = wallOf(gx, gy, gz, side);
       const b = there ? wallOf(gx + dx, gy + dy, gz, OPPOSITE[side]) : 'none';
       if (a === 'lattice' || b === 'lattice' || (a === 'none' && b === 'none')) continue;
+      const giver = mine ? occ : there!;
+      const models = fronted && (modelled(occ, there, gx, gy, gz, side) ?? modelled(there, occ, gx + dx, gy + dy, gz, OPPOSITE[side]));
+      if (models) {
+        held.set(`${giver.placement.id}:${models}`, { sourceId: giver.placement.id, facade: models });
+        continue;
+      }
       if (sections.length >= MAX_BREAK_WALLS) {
         over++;
         continue;
       }
       const k = sections.length;
-      const giver = mine ? occ : there!;
       const bw = giver.placement.breakWalls!;
       const glassIds: string[] = [];
       const glassOf = (o: CellOccupant | undefined, s: Side) => {
@@ -183,7 +209,7 @@ export function breakWallEdges(map: MapDocument, cells: Map<string, CellOccupant
       sections.push({ k, edge, health: bw.health ?? BREAK_WALL_HEALTH.default, shots: !!bw.shots, sourceId: giver.placement.id, glassIds });
     }
   }
-  return { bySide, sections, over };
+  return { bySide, sections, over, held: [...held.values()] };
 }
 
 /** Turn an (x, z) offset by `yaw` about +Y (right-handed, the same as physics and the renderer). */
@@ -1087,11 +1113,11 @@ function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): T
         if (solid.kind === 'trim') curved.push(rotateLocalBox(solid, placement.rotation, placement.x * cellSize, placement.z * levelHeight, placement.y * cellSize, placement.id, 'trim'));
       }
     }
-    return { lead: boxes, a: facadeFrames(map, cells), b: packFacadeBoxes(map, cells), c: curved };
+    return { lead: boxes, a: facadeFrames(map, cells, breakAt), b: packFacadeBoxes(map, cells, breakAt), c: curved };
   }
   // Facade pieces deep enough to stand against collide (their boxes drawn as decor).
   const cover: WorldBox[] = [];
-  packFacadeBoxes(map, cells, cover);
+  packFacadeBoxes(map, cells, breakAt, cover);
   const solids: WorldBox[] = [];
   for (const placement of map.classicStructure.tiles) {
     const def = catalog.drawn(placement);
@@ -1660,8 +1686,9 @@ const FACADE_OUT = 0.32;
  * Frames round the openings of walls that wear a facade (trim, never collides): the reveal between the facade and our
  * wall. An arch's frame goes up to its springing; over that the facade is dressed as our wall is, on the arch's own curve
  * (its collision climbs along it in steps): the underside goes on through it, and the stones stand on its face.
+ * `breakAt`: breakWallEdges' sides (the frames of a breakable wall go with it, as the trim inside does).
  */
-function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): WorldBox[] {
+function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>, breakAt: ReadonlyMap<string, number>): WorldBox[] {
   const { cellSize, levelHeight } = map.classicStructure;
   const half = cellSize / 2;
   const out: WorldBox[] = [];
@@ -1681,13 +1708,15 @@ function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): World
       const arches = edgeArches(style);
       // (An arch no facade clads shows its own stones, on our wall.)
       if (arches.length && !FACADE_WALLS.has(style)) continue;
+      const bw = breakAt.size ? breakAt.get(`${key}:${side}`) : undefined;
+      const frame = (b: WorldBox) => out.push(bw === undefined ? b : { ...b, breakWall: bw });
       // The style's openings (doorways, windows: content/tiles/edges.json).
       for (const [u0, u1, y0, y1] of shapeOf(style)?.openings ?? []) {
         const arch = arches.find((a) => a.u[0] === u0);
         const top = arch ? arch.y[0] : Math.min(y1, levelHeight);
         const pieces: [number, number, number, number][] = arch ? [[u0 - f, u0, y0, top], [u1, u1 + f, y0, top]] : [[u0 - f, u0, y0, top + f], [u1, u1 + f, y0, top + f], [u0, u1, top, top + f]];
         if (y0 > 0) pieces.push([u0, u1, y0 - f, y0]);
-        for (const [a, b, c, d] of pieces) out.push(sideBox(side, gx * cellSize, gy * cellSize, half, a, b, gz * levelHeight + c, gz * levelHeight + d, -base - depth - 0.02, -base, occ.placement.id, 'trim'));
+        for (const [a, b, c, d] of pieces) frame(sideBox(side, gx * cellSize, gy * cellSize, half, a, b, gz * levelHeight + c, gz * levelHeight + d, -base - depth - 0.02, -base, occ.placement.id, 'trim'));
         // The arch's stones, no taller than the storey leaves room for over its crown.
         const room = arch ? levelHeight - arch.y[1] : 0;
         if (!arch || room < 0.05) continue;
@@ -1696,7 +1725,7 @@ function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): World
         const [band, key, proud] = [stone?.band ?? arch.band, arch.key ?? 0, stone?.proud ?? arch.depth ?? 0.06];
         const fit = Math.min(1, room / (band + key));
         const cutFrom = (s?: { material: string; tint: string | null }) => (s ? { surface: { material: s.material, tint: s.tint } } : {});
-        const put = (p: SideTrim) => out.push(sideTrimBox(side, gx * cellSize, gy * cellSize, half, gz * levelHeight, { ...p, v0: p.v0 - base - depth, v1: p.v1 - base - depth }, occ.placement.id));
+        const put = (p: SideTrim) => frame(sideTrimBox(side, gx * cellSize, gy * cellSize, half, gz * levelHeight, { ...p, v0: p.v0 - base - depth, v1: p.v1 - base - depth }, occ.placement.id));
         for (const p of archTrim({ ...arch, band: band * fit, key: key * fit, depth: proud }, 0, true, depth, {}, stone?.closed)) put({ ...p, ...cutFrom(p.tilt || p.v0 >= 0 ? stone : (stone?.key ?? stone)) });
         // The blocks a doorway's arch springs from.
         if (y0 <= 0) for (const [a, b] of [[u0 - band * fit, u0], [u1, u1 + band * fit]] as const) put({ u0: a, u1: b, y0: top - 0.15, y1: top, v0: -proud - 0.02, v1: 0, ...cutFrom(stone) });
@@ -2131,15 +2160,22 @@ const STREET_FACES = new Set<ResolvedEdge>(STREET_EDGE_STYLES);
  */
 export const FACADE_COVER_PROUD = 0.1;
 export const FACADE_COVER_HEIGHT = 0.25;
+/** Whether a piece of a dressed wall belongs to one of its openings (its jambs, sill, head, shutters): it goes with the window when the wall breaks. */
+const dressesOpening = (openings: readonly FacadeOpening[], u0: number, u1: number, y0: number, y1: number): boolean =>
+  openings.some((o) => u0 >= o.u0 - 0.65 && u1 <= o.u1 + 0.65 && y0 >= o.sill - 0.15 && y1 <= o.top + 0.35);
+/** A front's piece no taller than this lies on the ground (a boardwalk): a wall that breaks leaves it. */
+const FRONT_ON_GROUND = 0.1;
 /** A piece counts as roofline when it starts no more than this far under the storey's top and ends over it. */
 const FACADE_ROOFLINE_FROM = 0.12;
 
 /**
  * The boxes of every Style Pack facade (trim with its own material, drawn with the level's decor). With `cover`, the
  * pieces deep and tall enough to collide (FACADE_COVER_PROUD) are also put there as collision only (kind `prop`: never
- * drawn, as a prop's own box; the piece's material for the rounds that strike it).
+ * drawn, as a prop's own box; the piece's material for the rounds that strike it). `breakAt`: breakWallEdges' sides. What
+ * stands before a breakable wall carries its section, and goes with it; what stands over the roof line, lies on the
+ * ground (a boardwalk) or fills a corner stays: the wall left at the hole's ends and over it holds that.
  */
-function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cover?: WorldBox[]): WorldBox[] {
+function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, breakAt: ReadonlyMap<string, number>, cover?: WorldBox[]): WorldBox[] {
   const { cellSize, levelHeight } = map.classicStructure;
   const half = cellSize / 2;
   const out: WorldBox[] = [];
@@ -2157,8 +2193,16 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
     // (`proud`: how far the piece stands out past the cladding's face, set once the cladding's depth is known.)
     let face = 0;
     let skin = false;
+    let breaks: number | undefined;
+    let head = levelHeight;
+    let around: readonly FacadeOpening[] = [];
     const add = (side: Side, u0: number, u1: number, y0: number, y1: number, v0: number, v1: number, material: string, tint: string | null = null) => {
       const b: WorldBox = { ...sideBox(side, cx, cz, half, u0, u1, baseY + y0, baseY + y1, v0, v1, id, 'trim'), surface: { material, tint } };
+      if (breaks !== undefined && y1 <= head + 1e-6 && y1 > FRONT_ON_GROUND) {
+        b.breakWall = breaks;
+        if (skin) b.front = 'face';
+        else if (!dressesOpening(around, u0, u1, y0, y1)) b.front = 'piece';
+      }
       out.push(b);
       if (!cover || skin || y1 - y0 < FACADE_COVER_HEIGHT - 1e-6) return;
       // Over the roofline (the parapet's coping, merlons and pinnacles, a cornice capping the wall) any piece that stands
@@ -2174,17 +2218,20 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
       const there = cells.get(`${gx + dx},${gy + dy},${gz}`);
       if (there && !there.def.open) continue;
       dressed.add(side);
+      breaks = breakAt.size ? breakAt.get(`${key}:${side}`) : undefined;
       const base = there && resolveEdge(cells, gx + dx, gy + dy, gz, OPPOSITE[side]) !== 'none' ? TILE_DIMENSIONS.wallThickness : 0;
       const out0 = -base - look.depth;
       const segs = edgeSegments(style, half, levelHeight).filter((g) => g[4] >= 0.3);
+      const top = Math.max(0, ...segs.map((g) => g[3]));
+      head = Math.max(levelHeight, top);
       face = out0;
       skin = true;
       for (const [u0, u1, y0, y1] of segs) add(side, u0, u1, y0, y1, out0, -base, look.skin, look.tint);
       skin = false;
-      const top = Math.max(0, ...segs.map((g) => g[3]));
       const full = top >= levelHeight - 1e-6;
       // (No hood or lintel over an arch: its stones go round it, facadeFrames.)
       const openings = facadeOpenings(style, segs);
+      around = openings;
       /**
        * A belt along the whole wall. An arch that reaches up into it breaks it: there it goes as far as the wall does, behind
        * the arch's stones. One that lies as low as doors and windows (`low`) stops at those too.
@@ -2238,7 +2285,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
             // sloping down and out from the upper stage's face to the lower stage's, over a course that fills under it.
             if (facade !== 'gothic_stone') {
               add(side, u - 0.32, u + 0.32, setOff, setOff + 0.08, out0 - 0.55, out0 - 0.3, dressing, courseTint);
-              out.push(weathering(side, cx, cz, half, u - 0.33, u + 0.33, baseY + setOff, out0 - 0.56, out0 - 0.3, 0.26, id, dressing, courseTint));
+              out.push({ ...weathering(side, cx, cz, half, u - 0.33, u + 0.33, baseY + setOff, out0 - 0.56, out0 - 0.3, 0.26, id, dressing, courseTint), ...(breaks === undefined ? {} : { breakWall: breaks, front: 'piece' as const }) });
             }
           }
           if (full) belt(levelHeight - 0.62, levelHeight - 0.5, 0.1, dressing, courseTint);
@@ -2357,8 +2404,12 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
           // Medieval Village: a stone ground storey under the half-timbering (or whitewash), a jetty beam
           // at each floor, oak corner posts, shutters beside the windows and an oak eaves board.
           const oakBeam = 'core.oak_beam';
-          if (ground && facade === 'timber_frame') belt(0, Math.min(top, levelHeight), 0.04, 'core.pbr_castle_stone', '#c8c2b0', true);
-          else if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.45, out0 - 0.08, -base, 'core.pbr_castle_stone', '#a8a090');
+          if (ground && facade === 'timber_frame') {
+            // (A second cladding over the first: what the wall looks broken in.)
+            skin = true;
+            belt(0, Math.min(top, levelHeight), 0.04, 'core.pbr_castle_stone', '#c8c2b0', true);
+            skin = false;
+          } else if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.45, out0 - 0.08, -base, 'core.pbr_castle_stone', '#a8a090');
           if (full) add(side, -half, half, levelHeight - 0.2, levelHeight + 0.05, out0 - 0.14, out0, oakBeam);
           if (facade === 'village_plaster' && full) for (const u of [-half, half - 0.25]) add(side, u, u + 0.25, 0, levelHeight, out0 - 0.06, out0, oakBeam);
           for (const o of openings) {

@@ -190,7 +190,8 @@ export const Rotation = z.union([z.literal(0), z.literal(1), z.literal(2), z.lit
 /**
  * Breakable walls (format v54; sim/breakWalls.ts): a placed piece's walls a blast (or, with `shots`, gunfire too) can
  * break into a ragged hole, back at the next round. A wall between two pieces is one wall: it breaks if either side
- * is marked. Facaded pieces and see-through sides (fences, bars) never break.
+ * is marked. A facade built of boxes breaks with its wall; a wall behind one drawn from models (MODEL_FACADES) and a
+ * see-through side (fences, bars) never break.
  */
 export const BreakWalls = z.object({
   /** The sides that break (tile-local edge keys, as `edges`); absent: every wall side of the piece. */

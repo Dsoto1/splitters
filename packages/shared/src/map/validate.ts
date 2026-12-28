@@ -13,7 +13,7 @@ import { mapGroundBores } from './groundBore.ts';
 import { rememberTerrainCuts, type GroundCut } from './terrainCuts.ts';
 import { pathRiver, withPathsLaid } from './paths.ts';
 import { riverUphill } from './rivers.ts';
-import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
+import { EDGE_STYLE_LABELS, FACADE_LABELS, MODEL_FACADES, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
 import { lakeFlood, lakeLevel } from './lakes.ts';
@@ -689,14 +689,15 @@ export function tallEdgeIssues(map: MapDocument, catalog: TileCatalog = coreCata
   return out;
 }
 
-/** Breakable walls that won't break (sim/breakWalls.ts): past the map's MAX_BREAK_WALLS, or on a piece with a facade. */
+/** Breakable walls that won't break (sim/breakWalls.ts): past the map's MAX_BREAK_WALLS, or behind a front drawn from models. */
 export function breakWallIssues(map: MapDocument, catalog: TileCatalog = coreCatalog): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   if (!map.classicStructure.tiles.some((t) => t.breakWalls)) return out;
-  const { over } = breakWallEdges(map, buildOccupancy(map, catalog).cells);
+  const { over, held } = breakWallEdges(map, buildOccupancy(map, catalog).cells);
   if (over) out.push({ severity: 'warning', code: 'breakwall.budget', message: `${over} breakable wall${over === 1 ? '' : 's'} past the map's ${MAX_BREAK_WALLS} stay solid: mark fewer walls breakable` });
-  for (const t of map.classicStructure.tiles) {
-    if (t.breakWalls && t.options?.facade && t.options.facade !== 'none') out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${t.id} has breakable walls and a facade: a faced piece's walls stay solid`, targetId: t.id });
+  const solid = [...MODEL_FACADES].map((f) => FACADE_LABELS[f]).join(', ');
+  for (const { sourceId, facade } of held) {
+    out.push({ severity: 'warning', code: 'breakwall.facade', message: `tile ${sourceId}: its breakable walls behind the facade "${FACADE_LABELS[facade]}" stay solid. These facades can't break yet: ${solid}. The others break with their wall`, targetId: sourceId });
   }
   return out;
 }
