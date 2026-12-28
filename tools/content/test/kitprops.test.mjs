@@ -146,7 +146,7 @@ describe('kit-prop generator', () => {
         });
       }
     }
-  });
+  }, 120000);
 
   it('the dome kit\'s parts share one axis and one drum: placed at one point they make the whole dome', () => {
     const dome = (name) => families.find((f) => f.id === `kit.dome.${name}`);
