@@ -1,0 +1,52 @@
+// node draws.mjs <out.json> [quality] [samples]: BASE=<finished build served>: a Chaos match of 64 on St. Jasper's played by a script; what draws each picture is made of, by pass and by kind of mesh.
+// The draw calls are counted, not made (so a minute of fight is a minute of fight here too).
+import { writeFileSync } from 'node:fs';
+import { chromium } from '/home/user/wt-check/node_modules/playwright/index.mjs';
+const [OUT, Q = 'high', N = '14'] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 2400, height: 1197 } });
+await ctx.addInitScript((q) => {
+  localStorage.setItem('tiletrigger.graphics', q); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0');
+  const P = WebGL2RenderingContext.prototype; window.__tris = 0;
+  for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[f] = function (...a) { window.__tris += ((f.startsWith('drawE') ? a[1] : a[2]) / 3) * (/Inst/.test(f) ? a[a.length - 1] : 1); };
+}, Q);
+const page = await ctx.newPage(); page.setDefaultTimeout(0);
+page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 200)));
+await page.goto(`${process.env.BASE}/?offline=${process.env.MAP ?? 'st_johns'}&gamemode=core.tdm&weapons=chaos&test=1&seed=1&god=1&bots=64&govern=${process.env.GOVERN ?? 'auto'}${process.env.MORE ?? ''}`);
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && __cs.phase() === 'playing' && __cs.local?.alive, null, { polling: 300 });
+console.log('playing', ((await page.evaluate(() => performance.now())) / 1000).toFixed(0) + ' s', await page.evaluate(() => window.__match?.rules?.weaponSet ?? window.__match?.weaponSet ?? '?').catch(() => '?'));
+await page.evaluate(() => {
+  const t0 = performance.now();
+  setInterval(() => { const c = window.__cs; if (!c?.input) return; const t = (performance.now() - t0) / 1000, k = Math.floor(t) % 12; c.input.yaw += 0.035 * Math.sin(t / 2.3) + 0.012; c.input.pitch = 0.08 * Math.sin(t / 3); let buttons = 128 * +(k < 3); if (k === 4 || k === 5 || k === 8) buttons |= 2; if (k === 7 || k === 8) buttons |= 8; if (k === 9) buttons |= 4; if (k === 3) buttons |= 1; if (k === 10) buttons |= 64; window.__autoInput = { forward: k === 7 || k === 8 ? 0 : 1, right: Math.sin(t / 1.7), buttons }; }, 33);
+});
+
+
+// stale.mjs <out.json> <quality>: which nodes have their place worked out anew in a picture, and how many of those come out as they were.
+await new Promise((r) => setTimeout(r, 12000));
+const res = await page.evaluate(async (secs) => {
+  const s = __cs.view.scene; const own = (o, n) => { const out = []; for (let p = Object.getPrototypeOf(o); p; p = Object.getPrototypeOf(p)) if (Object.prototype.hasOwnProperty.call(p, n)) out.push(p); return out; };
+  const protos = new Set([...own(s.transformNodes.find((n) => n.getClassName() === 'TransformNode'), '_afterComputeWorldMatrix'), ...own(s.meshes.find((m) => m.getClassName() === 'Mesh'), '_afterComputeWorldMatrix').slice(-2)]);
+  const by = new Map(), kinds = new Map(); let on = false, computes = 0, same = 0;
+  const kind = (m) => { let k = kinds.get(m); if (k) return k; const up = []; for (let p = m; p; p = p.parent) up.push(p.name); const r = up[up.length - 1]; k = (m.getClassName() + ': ') + (r === m.name ? '' : r.replace(/[0-9]+/g, '#').slice(0, 26) + ' > ') + m.name.replace(/[0-9]+/g, '#').slice(0, 34); kinds.set(m, k); return k; };
+  const undo = []; for (const p of protos) { const f = p._afterComputeWorldMatrix; const base = p === [...protos].find((q) => !Object.getPrototypeOf(q) || !('_afterComputeWorldMatrix' in Object.getPrototypeOf(q))); undo.push(() => { p._afterComputeWorldMatrix = f; });
+    // (A mesh calls its own, then its parent class's: counted once, on the class below which nothing calls up.)
+    p._afterComputeWorldMatrix = function () { const r = f.call(this); if (on && this.__f !== s.getFrameId() * 1e6 + (this.__n = (this.__n ?? 0) + (base ? 0 : 0))) { const m = this._worldMatrix.m; let l = this.__lm; if (!l) l = this.__lm = new Float32Array(16).fill(NaN); let eq = true; for (let i = 0; i < 16; i++) if (Math.abs(l[i] - m[i]) > 1e-6 || l[i] !== l[i]) { eq = false; break; } const e = by.get(kind(this)) ?? (by.set(kind(this), [0, 0, new Set()]), by.get(kind(this))); computes++; e[0]++; e[2].add(this); if (eq) { e[1]++; same++; } else l.set(m); } return r; }; }
+  let n = 0; on = true; const t0 = performance.now(); await new Promise((ok) => { const z = s.onAfterRenderObservable.add(() => { n++; if (performance.now() - t0 > secs * 1000) { s.onAfterRenderObservable.remove(z); ok(); } }); }); on = false; undo.forEach((u) => u());
+  return { protos: protos.size, n, computes: computes / n, same: same / n, by: [...by].map(([k, [a, b, c]]) => [k, c.size, a / n, b / n]).sort((x, y) => y[3] - x[3]) };
+}, +(process.env.SECS ?? 40));
+writeFileSync(OUT, JSON.stringify(res)); console.log('classes', res.protos, 'pictures', res.n, 'worked out a picture', res.computes.toFixed(0), 'of them as they were', res.same.toFixed(0));
+console.log('nodes, worked out a picture, as they were | kind'); for (const [k, c, a, b] of res.by.slice(0, 90)) console.log(String(c).padStart(5), a.toFixed(1).padStart(7), b.toFixed(1).padStart(7), k);
+const cen = await page.evaluate(async () => {
+  const s = __cs.view.scene, all = s.meshes; const c = {}; const add = (k) => (c[k] = (c[k] ?? 0) + 1); const names = {};
+  for (const m of all) { const f = m._nodeDataStorage; const on = f ? f._isEnabled && f._isParentEnabled : m.isEnabled(); const parked = m._ttParked === true, frozen0 = m.layerMask === 0 && m.isWorldMatrixFrozen;
+    const k = parked ? (on ? 'parked' : 'parked and off') : !on ? 'off' : frozen0 ? 'mask 0, frozen' : 'candidate'; add(k); if (k === 'off' || k === 'candidate') { const nm = k + ': ' + (() => { let r = m; while (r.parent) r = r.parent; return r.name; })().replace(/[0-9]+/g, '#').slice(0, 24); names[nm] = (names[nm] ?? 0) + 1; } }
+  const list = [], list2 = []; const now = () => { let n = 0; for (let i = 0; i < all.length; i++) { const m = all[i]; const f = m._nodeDataStorage; if (f ? !f._isEnabled || !f._isParentEnabled : !m.isEnabled()) continue; if (m.layerMask === 0 && m.isWorldMatrixFrozen) continue; if (m._ttParked === true) continue; list[n++] = m; } list.length = n; return n; };
+  const rest = all.filter((m) => m._ttParked !== true); const lean = () => { let n = 0; for (let i = 0; i < rest.length; i++) { const m = rest[i]; const f = m._nodeDataStorage; if (f ? !f._isEnabled || !f._isParentEnabled : !m.isEnabled()) continue; if (m.layerMask === 0 && m.isWorldMatrixFrozen) continue; list2[n++] = m; } list2.length = n; return n; };
+  const still = all.filter((m) => m._ttParked !== true && !(m.layerMask === 0 && m.isWorldMatrixFrozen)); const lean2 = () => { let n = 0; for (let i = 0; i < still.length; i++) { const f = still[i]._nodeDataStorage; if (f._isEnabled && f._isParentEnabled) list2[n++] = still[i]; } list2.length = n; return n; };
+  const own = () => { let n = 0; for (let i = 0; i < list.length; i++) if (list[i].skeleton && list[i].alwaysSelectAsActiveMesh) n++; return n; };
+  const t = { now: [], lean: [], lean2: [], own: [], real: [] }; const counts = {};
+  for (let k = 0; k < 60; k++) { await new Promise((r) => s.onAfterRenderObservable.addOnce(() => r())); for (const [n, f] of [['now', now], ['lean', lean], ['lean2', lean2], ['own', own]]) { const a = performance.now(); let q; for (let j = 0; j < 20; j++) q = f(); t[n].push((performance.now() - a) / 20); counts[n] = q; } }
+  const mid = (a) => a.sort((x, y) => x - y)[a.length >> 1]; return { c, all: all.length, times: Object.fromEntries(Object.entries(t).filter(([, v]) => v.length).map(([k, v]) => [k, +mid(v).toFixed(3)])), counts, rest: rest.length, still: still.length, names: Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 40) };
+});
+writeFileSync(OUT.replace('.json', '-census.json'), JSON.stringify(cen, null, 1)); console.log(JSON.stringify(cen));
+await b.close();
