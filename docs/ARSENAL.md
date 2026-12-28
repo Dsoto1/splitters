@@ -947,6 +947,11 @@ pause menu's Loadout… draws too; its data `frontend/gunsmithData.ts`):
   better, amber worse, the white mark the gun's own; over them how many attachments are on it, and which.
 - What you pick is your loadout's (opticPrefs.ts, the same picks as the Armory's selects and the Profile), so everyone
   sees it on your gun; nothing new is stored or sent.
+- **Not earned yet** (shared `net/gunItems.ts`, whose rules and words the screens only show: `frontend/gunItemLock.ts`; none of
+  today's sights and attachments is): the item stands in its place with a padlock, what it asks and how far you are, and a thin
+  bar that stands still; pressed, it fits nothing and says why; in the Armory's sheet its line has the same words and can't be
+  picked. One picked before waits in your list, and the gun, its stats and its words are without it. In split screen it is the
+  career of whose browser it is, for every seat.
 - Esc (controller B) or ← Armory goes back to the list, one step a press; arrows or the d-pad move over the slots (left,
   right; LB, RB) and their choices (up, down), and on down to Try it.
 
