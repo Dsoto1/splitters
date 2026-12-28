@@ -1823,7 +1823,27 @@ export const MapGroup = z.object({
   id: StableId,
   /** What MapMaker calls it ("West base"); absent: "Group". */
   name: z.string().min(1).max(40).optional(),
-  members: z.array(StableId).min(2).max(2048),
+  /** Its own things; those of the groups that lie in it are listed there. */
+  members: z.array(StableId).max(2048),
+  /** (The format step after v80; docs/MAPMAKER_BLOCKS.md 3.2) The group it lies in (map/groupTree.ts: a link that leads nowhere counts as none). */
+  in: StableId.optional(),
+  /**
+   * (The same step) What furnished the room its things are (Dress room): the room type, how full and which arrangement;
+   * the middle of the room's floor, how it is turned and its size, x and z before the turn (m).
+   */
+  from: z
+    .object({
+      /** A room type of Dress room's (map/dressing.ts ROOM_TYPES), or a kind a later game has. */
+      room: z.string().regex(/^[a-z][a-z0-9_.]{1,63}$/),
+      density: z.enum(['sparse', 'normal', 'full']).optional(),
+      roll: z.number().int().min(0).max(100000).optional(),
+      at: Vec3Tuple,
+      yaw: z.number().min(-Math.PI - 1e-3).max(Math.PI + 1e-3).default(0),
+      size: z.tuple([z.number().min(0).max(4096), z.number().min(0).max(4096)]),
+    })
+    .optional(),
+  /** (The same step) Something in it was changed by hand since. */
+  own: z.literal(true).optional(),
 });
 export type MapGroup = z.infer<typeof MapGroup>;
 
@@ -1950,7 +1970,7 @@ export const MapDocument = z.object({
   /** Looks of the player's own its set pieces use (v47, `my_*`: saved in MapMaker), so it plays anywhere. Absent: none. */
   lookDefs: z.array(SetPieceLookDef).max(MAX_MAP_LOOK_DEFS).optional(),
   /** MapMaker's groups (v31): things kept together while editing. Absent: none. Play ignores them. */
-  groups: z.array(MapGroup).max(256).optional(),
+  groups: z.array(MapGroup).max(1024).optional(),
   /** Notes for the map's makers, pinned on the map (v31): shown in MapMaker, never in play. Absent: none. */
   editorNotes: z.array(EditorNote).max(256).optional(),
   /** Bot hints (v33): chokepoints, sniper, camp and staging spots and jump links the maker marks for bots. Absent: none. */

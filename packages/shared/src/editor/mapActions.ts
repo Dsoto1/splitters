@@ -51,7 +51,7 @@ import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { anyRoomAt, clearDressingCommand, dressBuiltRoomCommand, drawnRoom } from './dressRooms.ts';
 import { DRESS_DENSITIES, ROOM_TYPES, type DressDensity, type RoomType } from '../map/dressing.ts';
-import { groupCommand, groupName, ungroupCommand, withGroupsTidied } from './groups.ts';
+import { groupCommand, groupName, groupThings, ungroupCommand, withGroupsTidied } from './groups.ts';
 import { isPropGroup, placePropGroupCommand, propGroupFrame } from './propGroups.ts';
 import { groundCommand, makeUniqueCommand, seatCommand, standsAtAnyHeight, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
@@ -1357,7 +1357,7 @@ export class MapActions {
         const r = groupCommand(this.doc, this.selOf(targets(), 'group'), s.name as string | undefined);
         if ('error' in r) throw new Error(refusalWords('Group', r.error));
         this.run('Group', r.command);
-        return `grouped ${r.group.members.length} as ${groupName(r.group)}`;
+        return `grouped ${groupThings(this.doc, r.group).length} as ${groupName(r.group)}`;
       }
       case 'ungroup': {
         const r = ungroupCommand(this.doc, this.selOf(targets(), 'ungroup'));

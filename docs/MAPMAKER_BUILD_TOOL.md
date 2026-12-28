@@ -583,7 +583,8 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   `normal`, `full`) and `roll` (Re-roll counts up from 0). `"clear": true` takes away what it put there. A rectangle that is no room
   is refused with the card's reason.
 - `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
-  on anything in a group.
+  on anything in a group. What is in a group already goes into the new one with its group, whole; `ungroup` opens one level
+  (docs/MAPMAKER_BLOCKS.md 3.4).
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;

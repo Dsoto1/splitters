@@ -9,7 +9,8 @@ import {
   FREE_MEASURE_KEYS,
   getItem,
   getProp,
-  groupOf,
+  groupThings,
+  outerGroupOf,
   selectionOf,
   ghostRefuses,
   levelName,
@@ -176,9 +177,9 @@ export class Placing {
     const hit = this.app.hover.pick();
     if (!hit) return this.app.toast(`Nothing to erase here on ${levelName(this.app.level)}`, true);
     // (With a prop group in hand, right-click takes a whole group back, as it went in.)
-    const together = this.app.tool.kind === 'propgroup' ? groupOf(this.app.doc, hit.id)?.members : undefined;
-    if (together && !single) {
-      const sel = selectionOf(this.app.doc, together);
+    const together = this.app.tool.kind === 'propgroup' && !single ? outerGroupOf(this.app.doc, hit.id) : null;
+    if (together) {
+      const sel = selectionOf(this.app.doc, groupThings(this.app.doc, together));
       if (this.app.run('Erase group', deleteCommand(this.app.doc, sel))) this.app.toast('Erased the group · Ctrl+Z to undo');
       return;
     }

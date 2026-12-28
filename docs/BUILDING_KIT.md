@@ -2250,7 +2250,9 @@ template automatically.
 
 - **Groups (Ctrl+G).** Select things (box-select, Shift+click) and group them: a click on any of them then picks the
   lot (Alt-click picks one), so it moves, turns, flips (M), duplicates (a group again) and deletes as one. Name it in
-  the inspector; Ctrl+Shift+G (or Ungroup) takes the group away and leaves the things. Groups stay in their map: to
+  the inspector; Ctrl+Shift+G (or Ungroup) takes the group away and leaves the things. Groups grouped again lie in the
+  new group: a click picks the outermost, the Outliner lists them one under the other and picks any of them, Ungroup opens
+  one level, and Lies in on the card puts a group into another or takes it out. Groups stay in their map: to
   reuse a build in other maps, save it as a set piece.
 - **Copy and paste (Ctrl+C, Ctrl+V).** The copy is kept in this browser; paste puts it where the pointer is (its
   middle cell on the cell under the pointer) on the level you are editing, with new ids, in this map or another. The

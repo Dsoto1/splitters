@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a group can lie in another group. The Outliner lists them one under the other, Ungroup opens one level at a time, and a map holds 1,024 groups instead of 256.
+- MapMaker: Dress room keeps a room's furniture together as a group and remembers what it was dressed as, also after you save and open the map again. Alt-click still picks a single piece.
 - MapMaker: "Keep current look" keeps the frames of doors and windows too when you change a map's theme, and Materials has a row to give them a look of their own.
 - MapMaker: mark single walls breakable, on set pieces too. Press Choose walls… under Breakable walls and click or tap the walls you want; the card counts them against the 64 a map can have.
 - Breakable walls with a stone, concrete, timber or other built facade can be blown open too: one ragged hole goes through the wall and its front. Walls behind City brick, Shopfront, Painted plaster, hull, glass and neon fronts stay solid for now, and MapMaker's check says which.

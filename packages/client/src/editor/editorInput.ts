@@ -4,6 +4,8 @@ import {
   floorsInBox,
   groupName,
   groupOf,
+  groupThings,
+  outerGroupOf,
   levelName,
   matchEditorKey,
   coreCatalog,
@@ -603,10 +605,10 @@ export class EditorInput {
       const now = this.app.selection[key] ?? [];
       const already = ids.every((id) => now.includes(id));
       // A group is picked whole too (Alt-click: one of it); Shift+click on a selected group's member takes the group out.
-      const inGroup = !e.altKey && groupOf(this.app.doc, hit.id);
+      const inGroup = !e.altKey && outerGroupOf(this.app.doc, hit.id);
       if (e.shiftKey) {
         if (already && inGroup) {
-          const out = new Set(inGroup.members);
+          const out = new Set(groupThings(this.app.doc, inGroup));
           const keep = (list: readonly string[]) => list.filter((id) => !out.has(id));
           const pieces = keep(this.app.selPieces());
           this.app.setSelection({ tiles: keep(this.app.selection.tiles), entities: keep(this.app.selection.entities), ...(pieces.length ? { setPieces: pieces } : {}) }, true);

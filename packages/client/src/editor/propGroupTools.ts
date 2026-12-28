@@ -1,11 +1,13 @@
 import {
   getProp,
+  groupThings,
   isPropGroup,
   placePropGroupCommand,
   propGroupBack,
   propGroupFrame,
   propGroupFromSelection,
   propGroupThere,
+  selectionGroup,
   selectionIds,
   standDrop,
   standSays,
@@ -69,7 +71,8 @@ export class PropGroupTools {
    */
   private onMap(): { id: string; name: string; count: number; group: MapGroup }[] {
     const { doc } = this.app;
-    const named = (doc.groups ?? []).filter((g) => g.name);
+    // (What Dress room put down is furnished for the one room: no card of its own.)
+    const named = (doc.groups ?? []).filter((g) => g.name && !g.from);
     if (!named.length) return [];
     const known = new Set([...this.mine(), ...this.shipped()].map((d) => d.displayName));
     const holds = new Set(doc.entities.filter((e) => PIECE_PART_KINDS.has(e.kind)).map((e) => e.id));
@@ -79,7 +82,7 @@ export class PropGroupTools {
       if (known.has(name)) continue;
       const twin = byName.get(name);
       if (twin) twin.count++;
-      else if (group.members.every((m) => holds.has(m))) byName.set(name, { id: `map.${group.id}`, name, count: 1, group });
+      else if (groupThings(doc, group).every((m) => holds.has(m))) byName.set(name, { id: `map.${group.id}`, name, count: 1, group });
     }
     return [...byName.values()];
   }
@@ -92,12 +95,13 @@ export class PropGroupTools {
     if (known?.revision === history.revision) return known.def;
     const group = doc.groups?.find((g) => g.id === id.slice('map.'.length));
     if (!group?.name) return undefined;
-    const members = new Set(group.members);
-    const things = doc.entities.filter((e) => members.has(e.id));
+    const members = groupThings(doc, group);
+    const inIt = new Set(members);
+    const things = doc.entities.filter((e) => inIt.has(e.id));
     const same = known && known.group === group && known.things.length === things.length && known.things.every((e, i) => e === things[i]);
     let def = known?.def;
     if (!same) {
-      const r = propGroupFromSelection(doc, this.selectionOf(group.members), { displayName: group.name, id: `local.map_${group.id.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`.slice(0, 46), library: this.app.placeLib });
+      const r = propGroupFromSelection(doc, this.selectionOf(members), { displayName: group.name, id: `local.map_${group.id.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`.slice(0, 46), library: this.app.placeLib });
       def = 'error' in r ? undefined : r.definition;
     }
     this.read.set(id, { revision: history.revision, group, things, def });
@@ -234,7 +238,7 @@ export class PropGroupTools {
     const key = `propgroup:${id}`;
     b.dataset.tool = key;
     const size = def && propGroupFrame(def, this.app.placeLib);
-    const things = plural(def ? def.parts.length : onMap!.group.members.length, 'thing');
+    const things = plural(def ? def.parts.length : groupThings(this.app.doc, onMap!.group).length, 'thing');
     b.title = [name, def?.blurb ?? '', size ? `${things} · ${size.w.toFixed(1)} × ${size.d.toFixed(1)} m` : things, onMap ? `${onMap.count} on this map` : id.startsWith('local.') ? 'Yours (this browser)' : ''].filter(Boolean).join('\n');
     b.append(document.createTextNode(name));
     b.addEventListener('click', () => this.app.setTool({ kind: 'propgroup', id }));
@@ -314,8 +318,7 @@ export class PropGroupTools {
     const dialog = $<HTMLDialogElement>('ed-pg-save-dialog');
     const name = $<HTMLInputElement>('ed-pg-save-name');
     const ok = $<HTMLButtonElement>('ed-pg-save-ok');
-    const group = doc.groups?.find((g) => g.name && g.members.every((m) => sel.entities.includes(m)) && g.members.length === sel.entities.length);
-    name.value = group?.name ?? 'My prop group';
+    name.value = selectionGroup(doc, sel)?.name ?? 'My prop group';
     let facing = propGroupBack(doc, sel, this.app.placeLib);
     const make = () => propGroupFromSelection(doc, sel, { displayName: name.value, facing, library: this.app.placeLib });
     const show = () => {

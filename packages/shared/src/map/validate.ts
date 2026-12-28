@@ -13,6 +13,7 @@ import { mapGroundBores } from './groundBore.ts';
 import { rememberTerrainCuts, type GroundCut } from './terrainCuts.ts';
 import { pathRiver, withPathsLaid } from './paths.ts';
 import { riverUphill } from './rivers.ts';
+import { groupTree } from './groupTree.ts';
 import { EDGE_STYLE_LABELS, FACADE_LABELS, MODEL_FACADES, SIDE_DIRS } from './tileOptions.ts';
 import { PLAYER } from '../sim/constants.ts';
 import { DEFAULT_GROUND_THEME, isGroundMaterial, terrainHeightAt } from './terrain.ts';
@@ -421,6 +422,10 @@ function groupIssues(map: MapDocument): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const have = new Set([...map.classicStructure.tiles.map((t) => t.id), ...map.entities.map((e) => e.id), ...(map.setPieces ?? []).map((p) => p.id)]);
   const seen = new Map<string, string>();
+  // (Left out by groupTree wherever groups are read; the file keeps them until its groups are changed.)
+  for (const { group, in: up, why } of groupTree(map.groups).broken) {
+    issues.push({ severity: 'warning', code: 'group.link', message: `group ${group.id}${group.name ? ` (“${group.name}”)` : ''} lies in ${why === 'missing' ? `group ${up}, which isn't in the map` : `group ${up}, which lies in it: a circle`}: it counts as a group of its own. Nothing in the map is changed by this`, targetId: group.id });
+  }
   for (const g of map.groups ?? []) {
     for (const m of g.members) {
       if (!have.has(m)) issues.push({ severity: 'warning', code: 'group.member', message: `group ${g.id} lists ${m}, which isn't in the map`, targetId: g.id });
