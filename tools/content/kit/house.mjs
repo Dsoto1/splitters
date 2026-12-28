@@ -10,6 +10,10 @@ import { Mesh, bare, box, clamp01, groundShade, hex, lathe, mix3, quadN, scale3,
 import { woodTone } from './crate.mjs';
 import { along, fill, sheet, skin, tube } from './vessel.mjs';
 import { lit } from './roads.mjs';
+import { apart } from './coplanar.mjs';
+
+/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
+const APART = [0, 0.0085, 0.0125];
 
 const TAU = Math.PI * 2;
 const WOOD = { jitter: 0.04, grime: 0.2, groundReach: 0.3 };
@@ -100,7 +104,7 @@ export function deskLampMesh(seed, size, g, look, level) {
   const v = cross(d, u);
   lit(m, Array.from({ length: Math.min(seg, 8) }, (_, k) => { const a = (k / Math.min(seg, 8)) * TAU; return [0, 1, 2].map((i) => o[i] + d[i] * at[1] + (u[i] * Math.cos(a) + v[i] * Math.sin(a)) * at[0]); }), d, glass, 1);
   if (level === 0) spun(m, [0, 0.42, z0 + 0.09], [0, 0.2, 1], [[0.013, -0.012], [0.013, 0.012]], 8, () => scale3(metal, 0.9));
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /** A floor lamp: a round foot, a thin pole, a shade open at both ends that glows, its pale glass seen from above. `look`: `foot`, `pole`, `shade`, `glass`. */
@@ -124,7 +128,7 @@ export function floorLampMesh(seed, size, g, look, level) {
   for (const [r, y, n] of [[r1 - 0.01, y1 - 0.03, 1], [r0 - 0.012, y0 + 0.03, -1]].slice(0, level === 2 ? 1 : 2)) lit(m, ring(r, y).filter((_, k) => level > 0 || k % 2 === 0), [0, n, 0], glass, 0.9);
   if (level < 2) for (const [r, y, q] of [[r0, y0, 0.03], [r1, y1, -0.03]]) { const [a, b] = [ring(r - 0.003, y), ring(r - 0.012, y + q)]; for (let k = 0; k < seg; k++) { const j = (k + 1) % seg; const t = ((k + 0.5) / seg) * TAU; quadN(m, a[k], a[j], b[j], b[k], [-Math.cos(t), 0, -Math.sin(t)], mix3(shade, glass, 0.6)); } }
   if (level === 0) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.4; tube(m, [[0, 1.42, 0], [Math.cos(a) * 0.128, 1.44, Math.sin(a) * 0.128]], 0.003, 3, () => scale3(pole, 0.8)); }
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /** A chandelier: a plate at the ceiling, a turned stem, arms that swing down and up again, a glass shade open to the top on each. `g.arms`. `look`: `metal`, `glass`. */
@@ -159,7 +163,7 @@ export function glassChandelierMesh(seed, size, g, look, level) {
     const last = rows[rows.length - 1];
     bare(m, () => lit(m, ring([last[0] * 0.9, last[1] - 0.03]), [0, 1, 0], glass, 0.8));
   }
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 // ---------------------------------------------------------------- shelves
@@ -228,7 +232,7 @@ export function openShelfMesh(seed, size, g, look, level) {
       }
     }
   });
-  return Object.assign(fill(m, size), { boxes });
+  return Object.assign(fill(apart(m, APART[level]), size), { boxes });
 }
 
 // ---------------------------------------------------------------- plants
@@ -316,7 +320,7 @@ export function columnPlantMesh(seed, size, g, look, level) {
       blade(m, spine, wide, side, [-dir[0] * 0.1, 0.24, -dir[2] * 0.1], scale3(leaf, 1 + r.jitter(0.14)), under);
     }
   }
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /** A low pot with broad, split leaves on long stalks. `look`: `pot`, `leaf`, `under`, `stem`, `soil`. */
@@ -361,7 +365,7 @@ export function leafyPlantMesh(seed, size, g, look, level) {
       if (i + 2 < half.length) { const next = rib(clamp01((q[0] + half[i + 2][0]) / 2)); for (const f of [1, -1]) triN(m, mid, at(q, s), next, up.map((v) => v * f), f > 0 ? scale3(c, s > 0 ? 0.96 : 0.87) : under); }
     }
   }
-  return fill(m, [w, h, d]);
+  return fill(apart(m, APART[level]), [w, h, d]);
 }
 
 // ---------------------------------------------------------------- kitchen
@@ -388,7 +392,7 @@ export function kitchenUnitMesh(seed, size, g, look, level) {
     for (const [z, x0, x1] of [[-Z, -X, X]]) quadN(m, [x0, h - e, z], [x1, h - e, z], [x1, h, z], [x0, h, z], [0, 0, -1], (p) => top(p));
     for (const s of [-1, 1]) sheet(m, [[s * X, h - e, -Z], [s * X, h - e, Z], [s * X, h, Z - e], [s * X, h, -Z]], [s, 0, 0], (p) => top(p));
   } else box(m, [-X, ty, -Z], [X, h, Z], (p, n) => scale3(top(p), n[1] < -0.5 ? 0.5 : 1));
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /** A slim cooker between two counters: a drawer, a door with a dark window, a strip of knobs, four plates on its top. `look`: `door`, `top`, `metal`, `glass`. */
@@ -420,7 +424,7 @@ export function slimOvenMesh(seed, size, g, look, level) {
     sheet(m, Array.from({ length: S }, (_, k) => { const a = (k / S) * TAU; const e = level === 0 ? 0.02 : q - 0.005; return [x + Math.cos(a) * e, h - (level === 0 ? 0.001 : 0), z + Math.sin(a) * e]; }), [0, 1, 0], scale3(glass, 1.5));
     m.shift = null;
   }
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /** What is put on it next stands at (x, z): a view of the mesh whose corners are moved. */
@@ -460,7 +464,7 @@ export function slimFridgeMesh(seed, size, g, look, level) {
     for (const x of [-1, 1]) box(m, [x * (X - 0.06) - 0.025, 0, zf - 0.09], [x * (X - 0.06) + 0.025, 0.022, zf - 0.03], scale3(metal, 0.2), ['ny', 'py']);
     if (level === 0) for (const x of [-1, 1]) box(m, [x * (X - 0.06) - 0.025, 0, zb + 0.03], [x * (X - 0.06) + 0.025, 0.022, zb + 0.09], scale3(metal, 0.2), ['ny', 'py']);
   }
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 // ---------------------------------------------------------------- soft seats
@@ -493,7 +497,7 @@ export function clubSofaMesh(seed, size, g, look, level) {
   }
   const wood = hex(look.leg);
   for (const x of [-1, 1]) for (const z of [-1, 1]) bare(m, () => tube(m, [[x * (X - 0.05), 0, z > 0 ? Z - 0.03 : -Z + 0.07], [x * (X - 0.19), leg0 + 0.03, z > 0 ? Z - 0.17 : -Z + 0.21]], [0.017, 0.029], [7, 4, 3][level], (p) => scale3(wood, 0.8 + 0.25 * clamp01(p[1] / 0.2)), { caps: level === 0 }));
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /** A sofa with rolled arms and a skirt to the floor. `g`: `seats`. `look`: `cover`, `cushion`, `trim` (the cord round the arms' ends). */
@@ -526,7 +530,7 @@ export function rolledSofaMesh(seed, size, g, look, level) {
       if (level < 2) pillow(m, [x0 + 0.01, 0.48, -Z + 0.17], [x1 - 0.01, h - 0.07, -Z + 0.43], 0.08, c, level, { bend: ([x, y, z]) => [x, y, z - 0.14 * (y - 0.48)] });
     }
   }
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /** A high stool: four slim legs, two hoops round them, a round stuffed seat. `look`: `wood`, `hoop`, `seat`. */
@@ -545,7 +549,7 @@ export function barStoolMesh(seed, size, g, look, level) {
     const wood = hex(look.wood);
     spun(m, [0, 0, 0], [0, 1, 0], level === 0 ? [[0, 0.585], [R - 0.022, 0.585], [R - 0.016, 0.606], [R - 0.004, 0.612], [R, 0.628], [R - 0.012, 0.644], [R - 0.05, h], [0, h - 0.004]] : level === 1 ? [[0, 0.585], [R - 0.018, 0.586], [R, 0.62], [R - 0.03, h], [0, h]] : [[0, 0.585], [R, 0.6], [R - 0.02, h], [0, h]], seg, (p, n, b) => (b < (level === 0 ? 2 : 1) ? scale3(wood, n[1] < -0.5 ? 0.5 : 0.95) : seat(p, n)), { hard: level === 0 ? [1, 2] : [1] });
   });
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 // ---------------------------------------------------------------- bin and tables
@@ -566,7 +570,7 @@ export function roundBinMesh(seed, size, g, look, level) {
   const grip = [[-0.075, 0.925, 0], [-0.062, 0.982, 0], [-0.03, h - 0.008, 0], [0.03, h - 0.008, 0], [0.062, 0.982, 0], [0.075, 0.925, 0]];
   if (level < 2) tube(m, level === 0 ? grip : [grip[0], grip[2], grip[3], grip[5]], 0.008, [6, 3][level], (p, n) => scale3(metal, 0.85 + 0.25 * clamp01(n[1])));
   else box(m, [-0.06, 0.92, -0.01], [0.06, h, 0.01], metal, ['ny']);
-  return fill(m, size);
+  return fill(apart(m, APART[level]), size);
 }
 
 /**
@@ -613,5 +617,5 @@ export function pedestalTableMesh(seed, size, g, look, level) {
   if (g.feet.length > 1) box(m, [g.feet[0] + 0.05, 0.035, -0.045], [g.feet[g.feet.length - 1] - 0.05, 0.095, 0.045], (p, n) => scale3(leg(p), n[1] < -0.5 ? 0.5 : 0.95), ['nx', 'px']);
   };
   if (look.foot) bare(m, feet); else feet();
-  return Object.assign(fill(m, size), g.boxes ? { boxes: g.boxes } : {});
+  return Object.assign(fill(apart(m, APART[level]), size), g.boxes ? { boxes: g.boxes } : {});
 }

@@ -392,6 +392,8 @@ export interface OrderGoal {
   push?: boolean;
   /** How far (m) it goes out of its way for something (a noise, an enemy that slipped away, a gun); default by personality. */
   detour?: number;
+  /** Sprint to it from this far off (m; with `push`; 15 when absent): for a place that moves with a runner (CTF's escort). */
+  hurry?: number;
   /** Run for it (a flag carrier): sprint there and never stop, not for cover, a retreat or a fight (it shoots only at enemies right on it). */
   run?: boolean;
   /**
@@ -3780,7 +3782,7 @@ export class BotBrain {
           }
           moveScale = this.careful() && !g.push ? 0.8 : 1;
           // An objective a way off: run for it (a carrier always), as players do.
-          if (g.push && (g.run || horizontalDistance(me.pos, to) > 15)) sprint = true;
+          if (g.push && (g.run || horizontalDistance(me.pos, to) > (g.hurry ?? 15))) sprint = true;
           doing = 'goal';
           this.watch = null;
         } else {

@@ -8,8 +8,17 @@
 #menu .tt-design .h-page::before { content: none; }
 #menu .tt-design .h-page > .h-art { position: absolute; inset: 0 0 calc(var(--u) * 64 + env(safe-area-inset-bottom)); overflow: hidden; }
 #menu .tt-design .h-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: min(50%, var(--h-right)) 7.6%; }
+/* Wide windows: the painting a tenth smaller, from the top right corner, so the figure has some air round it; its left and its foot fade into the page. */
+@media (min-width: 1024px) and (min-height: 560px) and (min-aspect-ratio: 1001/1000) {
+  #menu .tt-design .h-art { --h-one: 0.9091vw; }
+  #menu .tt-design .h-art img {
+    width: 90.91%; height: auto; min-height: 90.91%; margin-left: auto;
+    --h-side: linear-gradient(90deg, transparent, #000 14%); --h-foot: linear-gradient(0deg, transparent, #000 9%);
+    -webkit-mask: var(--h-side), var(--h-foot); -webkit-mask-composite: source-in; mask: var(--h-side), var(--h-foot); mask-composite: intersect;
+  }
+}
 /* (The painting far enough left for the whole face to be in the window: its end, --h-face in % of the painting, at the window's right edge.) */
-#menu .tt-design .h-art { --h-right: calc(var(--h-face) * 1% + (100 - var(--h-face)) * 1vw); }
+#menu .tt-design .h-art { --h-right: calc(var(--h-face) * 1% + (100 - var(--h-face)) * var(--h-one, 1vw)); }
 #menu .tt-design .h-art::after {
   content: ''; position: absolute; inset: 0;
   background:

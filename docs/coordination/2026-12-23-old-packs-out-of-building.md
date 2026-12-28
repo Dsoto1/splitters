@@ -162,6 +162,9 @@ keep theirs. Until there are buildings of ours a city is built from rooms with a
 
 ### 3. The station kit: hull and corridor first, then machines (Orbital Station; the lab and the server room)
 
+**Machines and stores drawn (28 December 2026, `kit.station.*`, 17 pieces: [page](../verify/2026-12-28-station/README.md)):** the terminals, consoles, the computer bank, the
+tables, the power unit, canisters and the barrel of the rows below. The hull rows are with the hull family (Helper 1).
+
 | Piece | The old one, w × h × d (m) | On today's maps | Missed by |
 |---|---|---|---|
 | Corridor frames of one size: open airlock, sealed, with a window, for a laser gate (`hp_doorway` stands in for the open one) | 3.6 × 4.0 × 1.2 | 4 on 2 | packs: Orbital Station |

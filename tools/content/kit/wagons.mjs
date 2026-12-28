@@ -7,6 +7,10 @@ import { noise3 } from '../env/noise.mjs';
 import { Mesh, bar, box, clamp01, hex, mix3, quadN, scale3, triN } from './geom.mjs';
 import { along, fill, tube } from './vessel.mjs';
 import { brakeWheel, couplers, paints, trucks, turned, turnRound, underframe } from './train.mjs';
+import { apart } from './coplanar.mjs';
+
+/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
+const APART = [0, 0.0085, 0.033];
 
 const lohi = (p, q) => [p.map((k, i) => Math.min(k, q[i])), p.map((k, i) => Math.max(k, q[i]))];
 
@@ -124,7 +128,7 @@ export function passengerMesh(seed, size, g, look, level) {
   }
   sheetOver(over, cz + 0.13, 0.045, c.roof(1.05), c.trim(0.9));
   if (near) turned(m, 'y', [1.02, 0, 1.5], [[0.07, eave + 0.3], [0.07, eave + 0.72], [0.12, eave + 0.72], [0.12, eave + 0.76], [0.02, eave + 0.86], [0, eave + 0.86]], 9, c.iron(0.95));
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }
 
 /**
@@ -250,7 +254,7 @@ export function hopperwagonMesh(seed, size, g, look, level) {
     else quadN(m, [-1.3, up - R * 0.9, -high[1] + 0.3], [1.3, up - R * 0.9, -high[1] + 0.3], [1.3, up - R * 0.9, high[1] - 0.3], [-1.3, up - R * 0.9, high[1] - 0.3], [0, 1, 0], scale3(bark, 0.9));
     if (near) for (const z of [-1.7, 1.6]) tube(m, [[-high[0] + 0.05, g.rim, z], [-1.02, up - R * 0.35, z], [-0.5, h - 0.02, z], [0.5, h - 0.02, z], [1.02, up - R * 0.35, z], [high[0] - 0.05, g.rim, z]], 0.018, 4, c.steel(0.7), { flat: true });
   }
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }
 
 /**
@@ -297,5 +301,5 @@ export function trackMesh(seed, size, g, look, level) {
       for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]) quadN(m, at(o[i]), at(o[k - i]), at(o[k - j]), at(o[j]), [0, 0, e], c.iron(lift));
     }
   }
-  return Object.assign(fill(turnRound(m), size), g.boxes ? { boxes: g.boxes } : {});
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), g.boxes ? { boxes: g.boxes } : {});
 }

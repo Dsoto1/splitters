@@ -176,6 +176,10 @@ export const STYLE_PACKS: readonly StylePack[] = [
     ],
     props: /* @__PURE__ */ props(
       'os_field_emitter', 'os_viewport', 'os_reactor_core', 'os_cryo_pod', 'os_holo_globe', 'os_cargo_crate', 'kit.pipe.coolant', 'kit.pipe.junction',
+      // The station's own machines and stores.
+      'kit.station.terminal', 'kit.station.desk_terminal', 'kit.station.corner_console', 'kit.station.console', 'kit.station.wide_console', 'kit.station.computer_bank',
+      'kit.station.wall_display', 'kit.station.globe_table', 'kit.station.map_table', 'kit.station.power_unit', 'kit.station.chair',
+      'kit.station.supply_chest', 'kit.station.cargo_crate', 'kit.station.canister', 'kit.station.tall_canister', 'kit.station.barrel', 'kit.station.ore_skip',
       // Already in the game: white wall sections with a window, a doorway and a pillar, a console and machines, the dish, a crate, a bed, a seat, a light.
       'hp_wall', 'hp_wall_window', 'hp_doorway', 'hp_pillar', 'kit.console.panel', 'mp_control_cabinet', 'kit.machine.heavy', 'nc_ac_unit', 'so_satellite_dish',
       'cargo_scifi_crate', 'hp_bed', 'kit.seat.office', 'mt_light',

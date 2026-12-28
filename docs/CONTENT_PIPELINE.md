@@ -1515,6 +1515,12 @@ corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. Ma
 **Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
 a mover's props never collide; change a piece's shape and those blocks want another look.
 
+**Layers stand further apart from far away.** The depth buffer tells two faces apart only when they are d² × 6e-7 m apart (5 mm at 95 m,
+22 mm at 190 m; docs/LOOK.md, "Depth buffer"). A pane 6 mm in front of its frame is right up close and goes black and light again from there.
+`apart(mesh, need)` (`kit/coplanar.mjs`) moves the layers of the middle and the far level out, each off the one under it; the railway's, yards',
+elevated line's and station's generators call it last, before `fill`. `kitprops.test.mjs` measures it over each level's whole range for these and the
+streets. A new kit does the same.
+
 #### Streets and yards (28 December 2026, in place of the old pack's)
 
 `content/kitprops/street.json` and `depot.json`: `tools/content/kit/roads.mjs` draws the street lights, the traffic lights, the
@@ -1530,6 +1536,15 @@ of their own round a wall that runs on behind them:** hoops as steps in the wall
 on the pylon's upper ring, 7.06 m up. The body is `loft`, rings from back to front, and its collision boxes are cut from the same rings, a new
 set for every 20 cm of the raked nose. Numbers and
 pictures: docs/verify/2026-12-28-streets-and-yards/.
+
+#### The station (28 December 2026, in place of the old packs')
+
+`content/kitprops/station.json`, drawn by `tools/content/kit/station.mjs`: consoles, a computer bank, a wall display, two tables that show things, a power
+unit, a chair, and what a hold keeps (chest, crate, canisters, barrel, ore skip), in the old pieces' sizes. A machine is put together on `face(origin,
+along, up)`, a flat of its own on which `strip`, `pad`, `vents`, `keys` and `display` lie by their place on it, so a leaning screen is drawn as a straight one.
+Round pieces are `rise`: rings from the foot up, each skin run 2.5 cm past every inward fold, so no sun comes through where two meet. Their
+collision boxes come from the same rings (`round`). Screens are `panes` as lamps are. A one-sided piece stands as the old one stood: `swapped`
+turns the left and the right about. Numbers and pictures: docs/verify/2026-12-28-station/.
 
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
@@ -1860,14 +1875,15 @@ never merged). The third hand-off holds full-size WebP copies (quality 94) in pl
 Everyone else has their portrait, and a dim close-up of their model behind them; so has a painted look whose file doesn't come.
 
 - `content/character-art.json`: each painting's pack, its sha256 and its crops (`grid`, `backdrop`, `phone`), as CSS says them for a
-  background: position x and y, and width, in %.
+  background: position x and y, and width, in %; `from`, where the face begins. `backdrop` is what a phone on its side shows and `phone` an upright one; in every other window one
+  rule (`STAGE` in the importer) places the painting by the face, from `grid` and `from`: no crop by hand.
 - `node tools/content/character-art.mjs <folder with the paintings>` makes of each a backdrop (WebP, 1672 px wide, at most 150 kB) and a square tile
   (256 px, at most 20 kB) in `packages/client/public/art/characters/`, and `content/character-art.lock.json`. Each gets the best quality that stays within
   its bytes; a painting too full of detail for quality 55 (a jungle, foliage) is packed as tightly as WebP can, with a lower one, 20 at the least; what still doesn't fit then
   (seven paintings) may take up to 180 kB at that: look at it beside the painting at the size the page shows. A look whose painting isn't in the folder keeps the pictures it has, so a new hand-off brings its own only. Its
   header says how to fetch the paintings. Without a folder (as `pnpm content:rebuild`
-  runs it) it only writes the page's table, `frontend/design/characterArt.generated.ts`: after a change to a `backdrop` or
-  `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
+  runs it) it only writes the two tables in `frontend/design/`: `homeArt.generated.ts` (whose painting Home stands on, in the menu's first load) and
+  `characterArt.generated.ts` (where each shows on the Characters page, which brings it along): after a change to `STAGE`, `from`, a `backdrop` or a `phone` crop; a `grid` crop is cut into the tile and needs the paintings.
 - `held` on a look, with why, keeps its painting back: no picture of it is made and the character keeps their portrait. (Five waited like that until their
   second paintings came, without the real marks the first ones had: the owner, 2026-12-27.) To bring a new painting in, put its sha256 and crops on the list,
   take the `held` line out, and run the importer on a folder with the painting.

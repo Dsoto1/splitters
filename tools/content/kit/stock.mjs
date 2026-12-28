@@ -9,6 +9,10 @@ import { Mesh, bar, box, clamp01, hex, quadN, scale3 } from './geom.mjs';
 import { along, fill, sheet, tube } from './vessel.mjs';
 import { brakeWheel, couplers, paints, trucks, turned, turnRound, underframe, wheel } from './train.mjs';
 import { heap } from './wagons.mjs';
+import { apart } from './coplanar.mjs';
+
+/** How far a layer stands off what is under it at the middle and the far level (m): the depth buffer tells no less apart from there (kit/coplanar.mjs). */
+const APART = [0, 0.0085, 0.033];
 
 const lohi = (p, q) => [p.map((k, i) => Math.min(k, q[i])), p.map((k, i) => Math.max(k, q[i]))];
 
@@ -52,7 +56,7 @@ export function containercarMesh(seed, size, g, look, level) {
 
   const [B, L, y0, y1, P] = [W, E - 0.14, top + 0.03, h, 0.15];
   const skin = c.paint(1);
-  if (level === 2) { box(m, [-B, y0, -L], [B, y1, L], skin, ['ny']); return Object.assign(fill(turnRound(m), size), { boxes: g.boxes }); }
+  if (level === 2) { box(m, [-B, y0, -L], [B, y1, L], skin, ['ny']); return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes }); }
   // The frame: posts at the corners, rails along top and bottom.
   for (const s of [-1, 1]) {
     for (const t of [-1, 1]) box(m, ...lohi([s * B, y0, t * L], [s * (B - P), y1, t * (L - P)]), c.paint(0.95), ['ny']);
@@ -101,7 +105,7 @@ export function containercarMesh(seed, size, g, look, level) {
     }
   }
   if (near) quadN(m, [-0.012, a, zd - 0.01], [0.012, a, zd - 0.01], [0.012, b, zd - 0.01], [-0.012, b, zd - 0.01], [0, 0, 1], c.black);
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }
 
 /**
@@ -171,7 +175,7 @@ export function tankcarMesh(seed, size, g, look, level) {
     // The drain below.
     turned(m, 'y', [0, 0, 0], [[0, 0.52], [0.09, 0.52], [0.09, 0.62], [0.13, 0.62], [0.13, top - 0.3]], near ? 9 : 5, c.iron(1));
   }
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }
 
 /**
@@ -272,7 +276,7 @@ export function lightwagonMesh(seed, size, g, look, level) {
       }
     }
   }
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }
 
 /** Slanted warning stripes on a beam's face: from x0 to x1, y0 to y1 at z, `n` of them. */
@@ -417,7 +421,7 @@ export function dieselMesh(seed, size, g, look, level) {
       if (near) for (const k of [-1, 1]) { bar(m, [k * 0.32, y, s * (E - 0.06)], [k * (X - 0.068), y, s * (E - 0.06)], t, c.trim(1.05), { ends: true }); bar(m, [k * 0.33, top, s * (E - 0.06)], [k * 0.33, y, s * (E - 0.06)], t * 0.9, c.trim(0.98), { up: [0, 0, 1] }); }
     }
   }
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }
 
 /**
@@ -515,7 +519,7 @@ export function metrocarMesh(seed, size, g, look, level) {
     }
     box(m, ...lohi([-0.16, 0.4, s * (L - 0.3)], [0.16, 0.62, s * (D - 0.001)]), c.iron(0.9), near ? [] : ['py']);
   }
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }
 
 /**
@@ -611,5 +615,5 @@ export function tramMesh(seed, size, g, look, level) {
       for (const x of [-W + 0.33, W - 0.33]) bar(m, [x, 0.86, z + s * 0.05], [x, 1.36, z + s * 0.05], 0.026, c.brass(1), { up: [0, 0, 1] });
     }
   }
-  return Object.assign(fill(turnRound(m), size), { boxes: g.boxes });
+  return Object.assign(fill(apart(turnRound(m), APART[level]), size), { boxes: g.boxes });
 }

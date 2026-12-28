@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
 import { getLook } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DirectMatch, HomePage } from '../src/frontend/design/home.ts';
+import type { DirectMatch, HomeArt, HomePage } from '../src/frontend/design/home.ts';
 import { CHARACTER_ART } from '../src/frontend/design/characterArt.generated.ts';
+import { HOME_ART } from '../src/frontend/design/homeArt.generated.ts';
 import type { ArcadeMap } from '../src/frontend/frontEnd.ts';
 import { El, pageDom } from './pageDom.ts';
 
@@ -18,7 +19,7 @@ const start = vi.fn();
 const go = vi.fn();
 const pick = vi.fn();
 let locked: string | null = null;
-let front: { maps: ArcadeMap[]; look: string; directMatch(): DirectMatch; homeArt(): { src: string; name: string; face: number; beside?: boolean } };
+let front: { maps: ArcadeMap[]; look: string; directMatch(): DirectMatch; homeArt(): HomeArt; home(): HTMLElement };
 
 beforeAll(async () => {
   pageDom();
@@ -107,12 +108,43 @@ describe('the painting Home stands on', () => {
     for (const look of Object.keys(CHARACTER_ART)) {
       front.look = look;
       const { src, name, face, beside } = front.homeArt();
-      expect([face, beside]).toEqual([CHARACTER_ART[look]!.face, CHARACTER_ART[look]!.beside]);
+      expect([face, beside]).toEqual([HOME_ART[look]!.face, HOME_ART[look]!.beside]);
+      // (The same address as behind them in Characters: fetched once.)
+      expect(src).toBe(`/art/characters/${CHARACTER_ART[look]!.backdrop}`);
       expect(name).toBe(getLook(look).name);
       expect(existsSync(new URL(`../public/${src.replace(/^\//, '')}`, import.meta.url)), src).toBe(true);
       seen.add(src);
     }
     expect(seen.size).toBe(Object.keys(CHARACTER_ART).length);
     expect(seen).toContain(balam.src);
+  });
+
+  it('is Balam’s while theirs doesn’t come: opened again, Home asks for theirs again, and you play as whom you picked all along', () => {
+    const PICKED = 'core.medicautomaton';
+    const asked: El[] = [];
+    vi.stubGlobal('Image', class extends El {
+      constructor() {
+        super('img');
+        asked.push(this);
+      }
+    });
+    const portrait = vi.fn(() => Promise.resolve(''));
+    Object.assign(front, { look: PICKED, homeEntries: [{ id: 'nav-go', label: 'Quick Match', sign: 'grid', tip: '', act: go, group: 'play' }], homeKept: { at: 0 }, quickOpen: false, accountState: () => ({ text: 'Guest', cls: 'guest' }), homeNote: () => null, portrait });
+    kept.set('cs.look', PICKED);
+    const src = (e: El) => (e as unknown as HTMLImageElement).src;
+    const stands = (root: HTMLElement) => src((root as unknown as El).querySelector('.h-art img')!);
+    const theirs = front.homeArt().src;
+    const first = front.home();
+    expect(stands(first)).toBe(theirs);
+    (first as unknown as El).querySelector('.h-art img')!.dispatch('error');
+    expect(stands(first)).toContain('core.aztecjaguar');
+    for (const times of [1, 2]) {
+      expect(stands(front.home())).toContain('core.aztecjaguar');
+      expect(asked.map(src)).toEqual(Array(times).fill(theirs));
+    }
+    expect([front.look, kept.get('cs.look'), front.homeArt().src]).toEqual([PICKED, PICKED, theirs]);
+    expect(portrait.mock.calls).toEqual(Array(3).fill([PICKED]));
+    asked[1]!.dispatch('load');
+    expect(stands(front.home())).toBe(theirs);
   });
 });
