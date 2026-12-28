@@ -55,6 +55,7 @@
     "maxBytes": 140000,
     "maxBytesByKind": {
       "container": 320000,
+      "fountaincorner": 170000,
       "set": 200000,
       "stainedglass": 280000,
       "tenniscourt": 320000
@@ -400,6 +401,11 @@
         950,
         300,
         116
+      ],
+      "fountaincorner": [
+        2400,
+        790,
+        200
       ],
       "parkingrow": [
         2700,

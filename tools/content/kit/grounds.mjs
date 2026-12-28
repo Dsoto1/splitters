@@ -12,6 +12,7 @@
 // part only). Nothing glows or blinks: the globe and the lantern are paint (a light entity beside them lights them).
 
 import { rng } from '../env/rng.mjs';
+import { detailCoords } from './glb.mjs';
 import { Mesh, bar, box, cyl, groundShade, hex, lathe, mix3, ovalDisc, ovalShell, quadN, scale3, standIn, triN, wirePanel } from './geom.mjs';
 
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -410,16 +411,18 @@ export function fieldWallMesh(seed, size, g, look, level) {
   const Z = d / 2;
   const y1 = h - g.cap;
   const inset = 0.045;
-  const [xa, xb, za, zb] = [-X + inset, X - inset, -Z + inset, Z - inset];
+  // (An end left out stands against another length of wall: the faces run on to it.)
+  const [xa, xb, za, zb] = [g.ends && !g.ends[0] ? -X : -X + inset, g.ends && !g.ends[1] ? X : X - inset, -Z + inset, Z - inset];
+  const [mid, hw] = [(xa + xb) / 2, (xb - xa) / 2];
   const faces = [
-    [(s, t) => [s * (xb - 0) , t * y1, zb], [0, 0, 1], xb * 2],
-    [(s, t) => [-s * xb, t * y1, za], [0, 0, -1], xb * 2],
+    [(s, t) => [mid + s * hw, t * y1, zb], [0, 0, 1], hw * 2],
+    [(s, t) => [mid - s * hw, t * y1, za], [0, 0, -1], hw * 2],
     [(s, t) => [xb, t * y1, -s * zb], [1, 0, 0], zb * 2],
     [(s, t) => [xa, t * y1, s * zb], [-1, 0, 0], zb * 2],
-  ];
-  for (const [at, n, W] of faces) fieldFace(m, r, look, { at, n, H: y1, W: () => W, row: [0.2, 0.32], wide: g.wide ?? [0.25, 0.5], level });
+  ].filter((_, k) => k < 2 || !g.ends || g.ends[k === 2 ? 1 : 0]);
+  for (const [at, n, W] of faces) fieldFace(m, r, look, { at, n, H: y1, W: () => W, row: g.row ?? [0.2, 0.32], wide: g.wide ?? [0.25, 0.5], level });
   // The cap: flat stones edge to edge, each its own tone and a few millimetres of height, over a dark bed.
-  box(m, [xa, y1 - 0.01, za], [xb, y1 + 0.01, zb], hex(look.mortar ?? '#4a4640'), ['ny']);
+  box(m, [xa, y1 - 0.01, za], [xb, y1 + 0.01, zb], hex(look.mortar ?? '#4a4640'), ['ny', ...(g.ends && !g.ends[0] ? ['nx'] : []), ...(g.ends && !g.ends[1] ? ['px'] : [])]);
   let x = -X;
   while (x < X - 0.01) {
     const sw = Math.min(X - x, r.range(0.35, 0.7));
@@ -479,6 +482,103 @@ export function parkingRowMesh(seed, size, g, look, level) {
     for (const [e, s] of [[xa, -1], [xb, 1]]) quadN(m, [e, 0, zs - sw / 2], [e, 0, zs + sw / 2], [e, sh, zs + t], [e, sh, zs - t], [s, 0, 0], under);
   }
   return m;
+}
+
+/**
+ * A fountain corner: a low fieldstone wall bent round a corner (toward +z), a small round fountain inside the bend and
+ * straight stone tiers to sit on opposite it (toward −z), all in one piece; the paving between is the map's own.
+ * `g.at` is the fountain's z; `g.wall` {radius, turn (degrees of the bend), parts, leg, thick, high}; `g.tiers`
+ * {from (their front edge's distance from the fountain), deep, high, count, wide, slabs}. Three plain steps of 40 cm:
+ * whoever walks up to them walks up them.
+ */
+export function fountainCornerMesh(seed, size, g, look, level) {
+  const r = rng(seed);
+  const m = new Mesh();
+  const F = g.at;
+  const W = g.wall;
+  const joinTurned = (part, a, x, z) => {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    for (const [q, move] of [[part.P, 1], [part.N, 0]]) for (let i = 0; i < q.length; i += 3) [q[i], q[i + 2]] = [q[i] * c + q[i + 2] * s + move * x, -q[i] * s + q[i + 2] * c + move * z];
+    m.append(part);
+  };
+  // The wall: flat lengths round the bend, a straight one at either end.
+  const half = (W.turn * Math.PI) / 360;
+  const step = (2 * half) / W.parts;
+  const long = 2 * (W.radius + W.thick / 2) * Math.tan(step / 2) + 0.012;
+  const lengths = Array.from({ length: W.parts }, (_, i) => { const a = -half + (i + 0.5) * step; return { a, x: W.radius * Math.sin(a), z: F + W.radius * Math.cos(a), w: long, ends: [0, 0] }; });
+  for (const s of [-1, 1]) {
+    const a = s * half;
+    const o = W.leg / 2 - 0.09; // (well into the bend: the two meet at half a step's angle, their ends there are left out)
+    lengths.push({ a, x: W.radius * Math.sin(a) + s * o * Math.cos(a), z: F + W.radius * Math.cos(a) - s * o * Math.sin(a), w: W.leg, ends: s < 0 ? [1, 0] : [0, 1] });
+  }
+  lengths.forEach((l, i) => joinTurned(fieldWallMesh(seed + 7 * i + 1, [l.w, W.high, W.thick], { cap: 0.1, row: g.row, wide: g.wide, ends: l.ends }, look, level), l.a, l.x, l.z));
+  // The tiers: slabs side by side, each its own tone, the risers a shade darker.
+  const stone = hex(look.stone ?? '#b9b3a5');
+  const T = g.tiers;
+  const X = T.wide / 2;
+  const n = level === 0 ? T.slabs : level === 1 ? 2 : 1;
+  const tone = Array.from({ length: n * (T.count + 1) }, () => 1 + r.range(-1, 1) * (level === 2 ? 0 : 0.055));
+  const back = F - T.from - T.deep * T.count;
+  for (let k = 0; k < T.count; k++) {
+    const [z1, y0, y1] = [F - T.from - T.deep * k, T.high * k, T.high * (k + 1)];
+    for (let i = 0; i < n; i++) {
+      const [x0, x1] = [-X + (T.wide * i) / n, -X + (T.wide * (i + 1)) / n];
+      const c = scale3(stone, tone[k * n + i]);
+      quadN(m, [x0, y1, z1 - T.deep], [x1, y1, z1 - T.deep], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], scale3(c, 1.05));
+      quadN(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], (p) => scale3(c, p[1] > y0 + 0.2 ? 0.92 : 0.72));
+    }
+    for (const s of [-1, 1]) quadN(m, [s * X, 0, z1 - T.deep], [s * X, 0, z1], [s * X, y1, z1], [s * X, y1, z1 - T.deep], [s, 0, 0], (p) => scale3(stone, 0.88 * groundShade(p[1], 0.4, 0.75)));
+  }
+  for (let i = 0; i < n; i++) quadN(m, [-X + (T.wide * i) / n, 0, back], [-X + (T.wide * (i + 1)) / n, 0, back], [-X + (T.wide * (i + 1)) / n, T.high * T.count, back], [-X + (T.wide * i) / n, T.high * T.count, back], [0, 0, -1], (p) => scale3(stone, 0.9 * tone[T.count * n + i] * groundShade(p[1], 0.4, 0.75)));
+  // The fountain: a round basin with a rounded rim, a small bowl on a turned foot, still water in both.
+  const fountain = new Mesh();
+  const old = (k) => (p) => scale3(stone, k * groundShade(p[1], 0.3, 0.72));
+  const near = level === 0;
+  const seg = [18, 10, 8][level];
+  lathe(fountain, near ? [[1.42, 0], [1.42, 0.09], [1.34, 0.13], [1.34, 0.4], [1.42, 0.44], [1.46, 0.5], [1.42, 0.57], [1.32, 0.6], [1.22, 0.58], [1.17, 0.52], [1.16, 0.42]] : [[1.4, 0], [1.36, 0.42], [1.46, 0.5], [1.32, 0.6], [1.16, 0.44]], seg, old(1), { hard: near ? [1, 2, 3] : [] });
+  if (level < 2) lathe(fountain, near ? [[0.3, 0.44], [0.27, 0.52], [0.13, 0.6], [0.1, 0.84], [0.19, 0.93], [0.5, 1.04], [0.57, 1.11], [0.55, 1.16], [0.47, 1.14], [0.42, 1.09]] : [[0.24, 0.44], [0.12, 0.62], [0.12, 0.88], [0.57, 1.1], [0.46, 1.15]], near ? 10 : 6, old(1.02));
+  else box(fountain, [-0.4, 0.44, -0.4], [0.4, 1.15, 0.4], stone, ['ny']);
+  if (near) lathe(fountain, [[0.09, 1.09], [0.07, 1.18], [0.1, 1.24], [0.06, 1.3], [0, 1.33]], 6, old(1.05));
+  const water = (R, y, k) => { const c = hex(look.water ?? '#3f6f74'); for (let i = 0; i < k; i++) { const [a, b] = [(i / k) * Math.PI * 2, ((i + 1) / k) * Math.PI * 2]; triN(fountain, [0, y, 0], [Math.cos(a) * R, y, Math.sin(a) * R], [Math.cos(b) * R, y, Math.sin(b) * R], [0, 1, 0], (p) => scale3(c, Math.hypot(p[0], p[2]) < 0.1 ? 0.82 : 1.12)); } };
+  const from = m.vertexCount + fountain.vertexCount;
+  water(1.18, 0.47, seg);
+  if (level < 2) water(0.45, 1.11, near ? 10 : 6);
+  const to = m.vertexCount + fountain.vertexCount;
+  joinTurned(fountain, 0, 0, F);
+  // No stone's grain over the water (campus.mjs does the same for a painted canvas).
+  m.detail = [];
+  for (let v = 0; v < m.vertexCount; v++) {
+    const uv = detailCoords(m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2], [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]);
+    m.detail.push(...(v >= from && v < to ? uv.map((x) => x * 0.03) : uv));
+  }
+  if (level === 0) m.boxes = cornerBoxes(g);
+  return m;
+}
+
+/** What a fountain corner collides as: the bent wall in strips across (each holds the wall over its width), the tiers, the fountain. */
+function cornerBoxes(g) {
+  const { at: F, wall: W, tiers: T } = g;
+  const half = (W.turn * Math.PI) / 360;
+  const [inner, outer] = [W.radius - W.thick / 2, W.radius + W.thick / 2];
+  const cm = (v) => Math.round(v * 1000) / 1000;
+  // The wall's outer and inner line as z over |x|: the circle to where the bend ends, then straight on.
+  const line = (R) => (x) => (x <= R * Math.sin(half) ? Math.sqrt(R * R - x * x) : R * Math.cos(half) - (x - R * Math.sin(half)) * Math.tan(half));
+  const [lo, hi] = [line(inner), line(outer)];
+  const end = outer * Math.sin(half) + W.leg * Math.cos(half);
+  const tip = W.radius * Math.cos(half) - W.leg * Math.sin(half) - (W.thick / 2) * Math.cos(half);
+  const boxes = [];
+  for (let x = 0; x < end - 0.02; ) {
+    let x1 = Math.min(end, x + 0.12);
+    while (x1 < end && hi(x) - hi(x1 + 0.04) < 0.24) x1 = Math.min(end, x1 + 0.04);
+    if (end - x1 < 0.1) x1 = end;
+    const [z0, z1] = [Math.max(tip, lo(Math.min(x1, end - 0.02))), hi(x)];
+    for (const s of x === 0 ? [0] : [-1, 1]) boxes.push([cm(s === 0 ? -x1 : s < 0 ? -x1 : x), 0, cm(F + z0), cm(s === 0 ? x1 : s < 0 ? -x : x1), W.high, cm(F + z1)]);
+    x = x1;
+  }
+  for (let k = 0; k < T.count; k++) boxes.push([-T.wide / 2, 0, cm(F - T.from - T.deep * (k + 1)), T.wide / 2, cm(T.high * (k + 1)), cm(F - T.from - T.deep * k)]);
+  for (const [x, z] of [[1.42, 0.55], [1.12, 0.94], [0.55, 1.42]]) boxes.push([-x, 0, cm(F - z), x, 0.58, cm(F + z)]);
+  boxes.push([-0.13, 0.58, cm(F - 0.13), 0.13, 0.96, cm(F + 0.13)], [-0.45, 0.96, cm(F - 0.45), 0.45, 1.16, cm(F + 0.45)], [-0.08, 1.16, cm(F - 0.08), 0.08, 1.33, cm(F + 0.08)]);
+  return boxes;
 }
 
 /**

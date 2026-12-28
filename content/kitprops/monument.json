@@ -804,6 +804,25 @@
       ]
     },
     {
+      "id": "kit.monument.fountain_corner",
+      "displayName": "Fountain Corner (wall, fountain, stone tiers)",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 109; owner: a half-height stone wall round the bend of road and path, a small fountain with a rounded rim inside it, simple solid tiers of stone facing it across paving): one piece for a corner of a lawn. Toward its front (+z) a low fieldstone wall 0.9 m high bent through 90 degrees, inside the bend a round fountain 2.9 m across, opposite it three plain stone tiers 9 m wide, each 40 cm high, to sit on or walk up. Between them 5 m stay open on both sides: a brick or flagstone walk goes through. The water is still and lights nothing. Lay it on level ground. Collides as its walls, tiers and basin."
+      },
+      "size": [9.7, 1.33, 14.15],
+      "bounds": "within",
+      "surface": "stone",
+      "detail": "stone",
+      "generator": { "kind": "fountaincorner", "at": 1.775, "row": [0.26, 0.38], "wide": [0.42, 0.78], "wall": { "radius": 5, "turn": 90, "parts": 6, "leg": 1.6, "thick": 0.5, "high": 0.9 }, "tiers": { "from": 6.6, "deep": 0.75, "high": 0.4, "count": 3, "wide": 9, "slabs": 6 } },
+      "lods": [{ "distance": 0 }, { "distance": 22 }, { "distance": 70 }],
+      "variants": [
+        { "index": 0, "name": "fieldstone", "seed": 71401, "look": { "stones": ["#8d877c", "#a39a88", "#7a7268", "#9b7f6a", "#b0a593", "#6f6a63", "#a08a74", "#857b6e", "#94887a"], "mortar": "#4c4740", "cap": "#a19a8d", "jitter": 0.08, "stone": "#b9b3a5", "water": "#3f6f74" } },
+        { "index": 1, "name": "limestone", "seed": 71402, "look": { "stones": ["#bdb4a0", "#b0a690", "#c8c0ae", "#a89e8a"], "mortar": "#5a554c", "cap": "#c2baa8", "jitter": 0.06, "stone": "#c9c1ae", "water": "#3b6a75" } }
+      ]
+    },
+    {
       "id": "kit.monument.class_bed",
       "displayName": "Class Stone in its Bed (two benches)",
       "category": "Gothic",
