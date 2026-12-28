@@ -11,6 +11,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { GLASS, destructibleBox, glassBlocks, glassCracks, rayOBox, windowPanes, type GlassKind, type MapDocument, type OBox, type Vec3 } from '@tiletrigger/shared';
 import { cloudReady } from './cloudShadows.ts';
+import { perfOn } from './perfSwitches.ts';
 import { skyReflection } from './reflections.ts';
 
 /**
@@ -36,6 +37,8 @@ import { skyReflection } from './reflections.ts';
 const CHUNK = 32;
 /** The glass's chunks are squares this wide (m; view.ts glassForView reads their keys). */
 export const GLASS_CHUNK = CHUNK;
+/** The sash bars cast their shadow by squares this wide (m): a broken window changes its own square's alone. */
+const BAR_SHADOW_SQUARE = 64;
 /** Crack decals kept (oldest reused first). */
 const MAX_CRACKS = 192;
 
@@ -197,7 +200,7 @@ export interface PaneLook {
   bars?: { box: OBox; tint: string | null }[];
 }
 
-/** A tint's sash bars, one thin-instanced mesh. */
+/** A tint's sash bars, one thin-instanced mesh; or a square's, one no camera draws, for their shadow. */
 interface BarSet {
   mesh: Mesh;
   matrices: Float32Array;
@@ -218,6 +221,8 @@ interface Pane extends PaneLook {
   shown: number;
   /** Where its sash bars are drawn: [the tint's set, instance] for each. */
   barSlots: [BarSet, number][];
+  /** Where they cast their shadow: [the square's set, instance] for each (none: the drawn ones cast). */
+  shadeSlots: [BarSet, number][];
 }
 
 interface Crack {
@@ -245,6 +250,14 @@ export class GlassVisuals {
   private chunks: Chunk[] = [];
   private frames: { mesh: Mesh; matrices: Float32Array } | null = null;
   private bars = new Map<string, BarSet>();
+  /**
+   * The bars' shadow, a mesh a square that no camera draws. As one mesh for the map the bars were drawn into all three of High's shadow
+   * maps in every picture (2,726 bars, 92k triangles on St. Jasper's), because the shadow cache keeps a thin-instanced mesh
+   * only when it says when its copies change (`thinVersion`: stillCasters.ts). These say so, and a window that breaks has only the
+   * maps drawn again that its square is in: about 14 a minute in a match of 64 (docs/perf/2026-12-28-lying-about).
+   * `?perfoff=barshadows`: the drawn bars cast, as before.
+   */
+  private barShade: BarSet[] = [];
   private readonly barsDirty = new Set<BarSet>();
   private cracks: CrackSheet | null = null;
 
@@ -287,7 +300,7 @@ export class GlassVisuals {
       mesh.metadata = { glassChunk: key };
       const chunk: Chunk = { mesh, matrices: new Float32Array(list.length * 16), colors: new Float32Array(list.length * 4), count: list.length };
       list.forEach((l, slot) => {
-        const pane: Pane = { ...l, chunk, slot, frame: -1, shown: l.start, barSlots: [] };
+        const pane: Pane = { ...l, chunk, slot, frame: -1, shown: l.start, barSlots: [], shadeSlots: [] };
         this.panes.push(pane);
         this.byIndex.set(l.index, pane);
       });
@@ -326,6 +339,7 @@ export class GlassVisuals {
         p.barSlots.push([set, k]);
       }
     }
+    if (this.bars.size && perfOn('barshadows')) this.shadeBars();
     for (const p of this.panes) this.write(p, p.start);
     for (const c of this.chunks) {
       c.mesh.thinInstanceSetBuffer('matrix', c.matrices, 16, false);
@@ -341,6 +355,35 @@ export class GlassVisuals {
       // Bounds from every bar standing (a broken one's zero scale would shrink them).
       set.mesh.thinInstanceRefreshBoundingInfo(false);
     }
+    for (const set of this.barShade) {
+      set.mesh.thinInstanceSetBuffer('matrix', set.matrices, 16, false);
+      set.mesh.thinInstanceRefreshBoundingInfo(false);
+    }
+  }
+
+  /** The bars' shadow meshes, and each bar's place in them (`barShade`). */
+  private shadeBars(): void {
+    const squares = new Map<string, Pane[]>();
+    for (const p of this.panes) {
+      if (!p.bars?.length) continue;
+      const key = `${Math.floor(p.box.center.x / BAR_SHADOW_SQUARE)}|${Math.floor(p.box.center.z / BAR_SHADOW_SQUARE)}`;
+      const list = squares.get(key);
+      if (list) list.push(p);
+      else squares.set(key, [p]);
+    }
+    const [any] = this.bars.values();
+    for (const list of squares.values()) {
+      const mesh = CreateBox(`glass_bars_shadow_${this.barShade.length}`, { size: 1 }, this.scene);
+      mesh.material = any!.mesh.material;
+      mesh.isPickable = false;
+      mesh.layerMask = 0;
+      mesh.metadata = { barShadow: true, thinVersion: 0 };
+      const set: BarSet = { mesh, matrices: new Float32Array(list.reduce((n, p) => n + p.bars!.length, 0) * 16) };
+      let k = 0;
+      for (const p of list) p.shadeSlots = p.bars!.map(() => [set, k++]);
+      this.barShade.push(set);
+    }
+    for (const set of this.bars.values()) set.mesh.metadata = { ...(set.mesh.metadata as object | null), castsNoShadow: true };
   }
 
   /** The rotation of a pane's box. */
@@ -364,6 +407,8 @@ export class GlassVisuals {
       const bb = bar.box;
       Matrix.ComposeToRef(gone ? Vector3.ZeroReadOnly : new Vector3(bb.half.x * 2, bb.half.y * 2, bb.half.z * 2), Quaternion.Identity(), new Vector3(bb.center.x, bb.center.y, bb.center.z), tmp);
       tmp.copyToArray(set.matrices, k * 16);
+      const shade = p.shadeSlots[i];
+      if (shade) tmp.copyToArray(shade[0].matrices, shade[1] * 16);
     });
     if (this.frames && p.frame >= 0) {
       // The cross frame of a Window pane: a mullion and a transom through its middle.
@@ -395,8 +440,13 @@ export class GlassVisuals {
       dirty.add(p.chunk);
       frames ||= p.frame >= 0;
       for (const [set] of p.barSlots) barsDirty.add(set);
+      for (const [set] of p.shadeSlots) barsDirty.add(set);
     }
-    for (const set of barsDirty) set.mesh.thinInstanceBufferUpdated('matrix');
+    for (const set of barsDirty) {
+      set.mesh.thinInstanceBufferUpdated('matrix');
+      const meta = set.mesh.metadata as { thinVersion?: number } | null;
+      if (meta?.thinVersion !== undefined) meta.thinVersion++;
+    }
     for (const c of dirty) {
       c.mesh.thinInstanceBufferUpdated('matrix');
       c.mesh.thinInstanceBufferUpdated('color');
@@ -548,6 +598,9 @@ export class GlassVisuals {
       set.mesh.dispose();
     }
     this.bars.clear();
+    // (Their material went with the drawn ones'.)
+    for (const set of this.barShade) set.mesh.dispose();
+    this.barShade = [];
     this.cracks?.mesh.material?.dispose();
     this.cracks?.mesh.dispose();
     this.cracks = null;

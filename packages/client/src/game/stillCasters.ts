@@ -86,21 +86,27 @@ export class StillCasters {
   watch(): void {
     this.frame++;
     this.coming.fill(false);
-    for (const [m, r] of this.watched) {
-      if (m.isDisposed()) {
-        for (let i = 0; i < r.copies.length; i++) this.leaves(r, i);
-        this.watched.delete(m);
-        continue;
-      }
-      // A batch whose copies changed (a prop broken, back at a new round, or at another level of detail) moved too.
-      const version = thinVersion(m);
-      const changed = version !== r.version;
-      r.version = version;
-      for (let i = 0; i < r.copies.length; i++) if (changed || this.moved(r, i)) this.change(r, i);
-      if (r.busy.length) r.busy = r.busy.filter((i) => this.frame - r.since[i]! < STILL_FRAMES);
-      if (r.kept !== this.every && !this.rests(m, r)) this.watched.delete(m);
-    }
+    this.watched.forEach(this.look);
   }
+
+  private readonly look = (r: Watched, m: AbstractMesh): void => {
+    if (m.isDisposed()) {
+      for (let i = 0; i < r.copies.length; i++) this.leaves(r, i);
+      this.watched.delete(m);
+      return;
+    }
+    // A batch whose copies changed (a prop broken, back at a new round, or at another level of detail) moved too.
+    const version = thinVersion(m);
+    const changed = version !== r.version;
+    r.version = version;
+    for (let i = 0; i < r.copies.length; i++) if (changed || this.moved(r, i)) this.change(r, i);
+    if (r.busy.length) {
+      let n = 0;
+      for (const i of r.busy) if (this.frame - r.since[i]! < STILL_FRAMES) r.busy[n++] = i;
+      if (n < r.busy.length) r.busy.length = n;
+    }
+    if (r.kept !== this.every && !this.rests(m, r)) this.watched.delete(m);
+  };
 
   /** Layer `layer` draws its static casters this frame, into the square it has now: it takes in what rests there. */
   take(layer: number): void {

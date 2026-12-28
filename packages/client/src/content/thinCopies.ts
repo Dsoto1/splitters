@@ -10,9 +10,9 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
  * A model file's transform mirrors the mesh (glTF's axes run the other way). The engine turns the faces of a mirrored
  * mesh, but it looks at the mesh's own transform alone, never at its copies', and that is cleared here. So the mesh's
  * side is turned with it; else every copy shows its back: no sun on a two-sided face, pitch black under the ambient
- * shading (High), and only the insides of one-sided ones.
+ * shading (High), and only the insides of one-sided ones. Returns the copies' matrices, as the mesh holds them.
  */
-export function thinCopies(mesh: Mesh, places: readonly Matrix[], base: Matrix = mesh.computeWorldMatrix(true).clone()): void {
+export function thinCopies(mesh: Mesh, places: readonly Matrix[], base: Matrix = mesh.computeWorldMatrix(true).clone()): Float32Array {
   mesh.parent = null;
   mesh.position.setAll(0);
   mesh.rotationQuaternion = null;
@@ -24,4 +24,5 @@ export function thinCopies(mesh: Mesh, places: readonly Matrix[], base: Matrix =
   mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
   mesh.thinInstanceRefreshBoundingInfo(false);
   mesh.isPickable = false;
+  return buf;
 }

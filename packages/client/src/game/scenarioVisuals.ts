@@ -9,6 +9,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/instancedMesh';
 import { perfOn } from './perfSwitches.ts';
+import { tellTriangles } from './sideCopies.ts';
 import type { CharacterLibrary, Clip } from '../content/characters.ts';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -450,6 +451,7 @@ export class ScenarioVisuals {
       if (!one) continue;
       for (const m of list) m.dispose();
       one.name = `sc_still_${mat?.name ?? 'plain'}`;
+      tellTriangles(one);
       one.material = mat;
       one.isPickable = false;
       one.freezeWorldMatrix();
@@ -481,6 +483,7 @@ export class ScenarioVisuals {
       if (!one) continue;
       for (const m of list) m.dispose();
       one.name = `sc_fixtures_${mat?.name ?? 'plain'}`;
+      tellTriangles(one);
       one.material = mat;
       one.isPickable = false;
       one.freezeWorldMatrix();

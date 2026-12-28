@@ -1,0 +1,21 @@
+// stjviews.cjs <base> <out.json> [step] [extra query]: what the pickups, panes and bars cost over every start of St. Jasper's, four ways each: draws and triangles a pass, counted in the engine's own draw call.
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , base, out, step = '1', extra = ''] = process.argv;
+(async () => {
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const c = await b.newContext({ viewport: { width: 480, height: 270 } }); await c.addInitScript(() => { try { localStorage.setItem('tiletrigger.graphics', 'high'); } catch {} }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${base}/?offline=st_johns&test=1&god=1&bots=0&sim=main&graphics=high${extra}`); await p.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: 400000 }); await p.waitForTimeout(8000);
+  const info = await p.evaluate(async () => {
+    const cs = window.__cs; const scene = cs.view.scene; const names = {}; let M = null; for (const m of scene.meshes) if (m.thinInstanceCount !== undefined && m._draw) { M = Object.getPrototypeOf(m); while (!Object.prototype.hasOwnProperty.call(M, '_draw')) M = Object.getPrototypeOf(M); break; }
+    const rec = (window.__rec = { on: false, frame: {} }); const was = M._draw; const eng = scene.getEngine();
+    M._draw = function (sub, fill, n) { if (rec.on) { const k = /^pickupBatch/.test(this.name) ? 'pickups' : /^glass_panes/.test(this.name) ? 'panes' : /^glass_bars/.test(this.name) ? 'bars' : null; if (k) { const t = eng._currentRenderTarget; const pass = t ? t.label || (t._isShadow ? 'shadow' : t.texture?.name) || t.name || `rt${t.width}x${t.height}` : 'screen'; const q = (rec.frame[`${k}|${pass}`] ??= [0, 0]); q[0]++; q[1] += (sub.indexCount / 3) * (n || 1); const id = `${this.name.replace(/^pickupBatch_\d+_/, 'P:')}|${pass}`; const z = (names[id] ??= [0, 0]); z[0]++; z[1] += (sub.indexCount / 3) * (n || 1); } } return was.call(this, sub, fill, n); };
+    window.__names = names; return { starts: window.__match.map.entities.filter((e) => e.kind === 'spawn').length, quality: cs.view.quality?.name ?? cs.view.graphics ?? null };
+  });
+  console.log('starts', JSON.stringify(info));
+  const rows = [];
+  for (let s = 0; s < info.starts; s += +step) for (let q = 0; q < 4; q++) {
+    const r = await p.evaluate(async ([s, q]) => { const cs = window.__cs; const e = window.__match.map.entities.filter((x) => x.kind === 'spawn')[s]; const yaw = (e.yaw ?? 0) + (q * Math.PI) / 2; const me = window.__match.slots[cs.slot]; const put = () => { me.move = { ...me.move, pos: { x: e.position[0], y: e.position[1] + 0.05, z: e.position[2] }, velY: 0 }; cs.input.yaw = yaw; cs.input.pitch = 0; }; put(); const raf = () => new Promise((f) => requestAnimationFrame(f)); for (let i = 0; i < (q ? 3 : 8); i++) { put(); await raf(); } const rec = window.__rec; rec.frame = {}; rec.on = true; const N = 2; for (let i = 0; i < N; i++) { put(); await raf(); } rec.on = false; const d = cs.drawn?.() ?? {}; return { s, q, n: N, at: [d.x, d.z], want: [e.position[0], e.position[2]], f: rec.frame }; }, [s, q]);
+    rows.push(r);
+  }
+  const names = await p.evaluate(() => window.__names); const sum = {}; for (const r of rows) for (const [k, [d, t]] of Object.entries(r.f)) { const z = (sum[k] ??= [0, 0]); z[0] += d / r.n; z[1] += t / r.n; }
+  console.log('views', rows.length, 'off place', rows.filter((r) => Math.hypot(r.at[0] - r.want[0], r.at[1] - r.want[1]) > 1).length); for (const [k, [d, t]] of Object.entries(sum).sort()) console.log(k.padEnd(40), (d / rows.length).toFixed(2), 'draws', Math.round(t / rows.length), 'triangles');
+  const tot = rows.reduce((a, r) => a + r.n, 0); console.log('-- most', Object.entries(names).map(([k, [d, t]]) => [k, d / tot, t / tot]).sort((a, b) => b[2] - a[2]).slice(0, 24).map(([k, d, t]) => `${k} ${d.toFixed(2)}d ${Math.round(t)}t`).join('\n   ')); fs.writeFileSync(out, JSON.stringify({ rows, names })); console.log('page errors', errs.length, JSON.stringify(errs.slice(0, 2))); await b.close();
+})().catch((e) => { console.log('ENDED', e.message.slice(0, 900)); process.exit(1); });
