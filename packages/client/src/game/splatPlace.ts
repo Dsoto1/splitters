@@ -1,3 +1,5 @@
+import { perfOn } from './perfSwitches.ts';
+
 /**
  * Where wrapped splats go and how long they live (owner, 2026-12-05; docs/LOOK.md, "Splats"): pure, no Babylon, so
  * tests read it. splatDecals.ts builds the decals; this decides which meshes they are laid on, the second decal a
@@ -115,6 +117,13 @@ export function keepSplatsOff<T extends { metadata: unknown }>(node: T): T {
   node.metadata = { ...((node.metadata as Record<string, unknown> | null) ?? {}), [NO_SPLAT]: true };
   return node;
 }
+
+/**
+ * Vehicles and turrets, ammo boxes, every round in flight, chunks thrown about and a blast's plain ball take no mark
+ * (`?perfoff=markmovers`: as before). Their models are fine ones (a tank 40,000 triangles, an ammo box 15,000): they took up
+ * all a mark may be made of, so a blast beside one left nothing on the ground, and shreds in the air once it had gone.
+ */
+export const noMarks = <T extends { metadata: unknown }>(node: T): T => (perfOn('markmovers') ? keepSplatsOff(node) : node);
 
 /**
  * Is this node, or anything it hangs from, kept free of splats (`NO_SPLAT`, or a pickup batch)? Walks the parents
