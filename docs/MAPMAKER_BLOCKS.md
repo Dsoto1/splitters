@@ -515,8 +515,8 @@ still comes first, and no format number is reserved. Still open there: the order
 - A group's ghost. **Measured** (27 Dec 2026, St. Jasper's, page on Low, median of 90 moves): 4.6 ms a move with four things in hand,
   4.5 with two; a single prop 4.1 (9.1 before landing 6, which works a place out once a move, not twice), and 5.4 with "Stand
   against walls". The aim was 16.
-- A room read. **Measured** (28 Dec 2026, St. Jasper's, 17,411 boxes): a rectangle told from no room in 2 to 9 ms, so it is told while one
-  draws; a building's room found by a click 9 to 40 ms.
+- A room read. **Measured** (28 Dec 2026, St. Jasper's, 17,411 boxes, page on Low): drawing a rectangle costs 2.6 ms a move (median of 45;
+  the longest 11), being told whether it is a room at every step; a click on a room 9 to 40 ms, reading one drawn 19 ms.
 - One room fitted, and Fit all again on 148 rooms.
 - Whether Dress room's 0.2 m grid takes today's cadet rooms with a 1.9 m lane: on paper there is 1.93 m.
 - Bots' routes through a hall bay made by a fit-out, against the kit's Dorm Bay.
