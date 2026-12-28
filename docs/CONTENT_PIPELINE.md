@@ -1515,6 +1515,18 @@ corner to another. Pictures and numbers: docs/verify/2026-12-28-steam-train/. Ma
 **Steam Train** card (`mover:train`, `packages/shared/src/editor/operations.ts`) hides steel blocks in the drawn train, because
 a mover's props never collide; change a piece's shape and those blocks want another look.
 
+#### Streets and yards (28 December 2026, in place of the old pack's)
+
+`content/kitprops/street.json` and `depot.json`: `tools/content/kit/roads.mjs` draws the street lights, the traffic lights, the
+street name sign, the overhead sign gantry and the power line; `depot.mjs` the square guard frames, the floodlight mast, the yard lamp, the
+pallet, the fuel and the storage tank, the steel water tower and the lorry (one `armytruck`, with a cover or a flat bed). Each has the old piece's
+size, so *Replace all* swaps them in place. Shared parts: `stack` turns a pole's rows round an upright axis, `shell` thickens a sheet, `plate`
+is a sign with a border and marks that read as lettering from a distance without being any, `prism` pushes an outline along an axis.
+**Lamps that shine:** `lit` gives a lamp's glass the share of the glow each corner has, and the family names the colour (`panes`); it
+shines at night and dusk, steadily, and lights nothing round it (`packages/client/src/content/lampPanes.ts`). **A tank's hoops are rings
+of their own round a wall that runs on behind them:** hoops as steps in the wall's outline let the sun through at each step. Numbers and
+pictures: docs/verify/2026-12-28-streets-and-yards/.
+
 #### Crates and barriers (in place of the Meshy set, 2026-12-13)
 
 Owner, 2026-12-13: "start crates and barriers next" (docs/PROP_QUALITY.md's "in-house rebuild" crates and barriers).
