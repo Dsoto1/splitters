@@ -23584,7 +23584,7 @@ const FLASHING_DAY = {
         // it, small stones up and down) and the lift (a faint amber column round the bot rolling up 4 m and down). Steady
         // and dim: nothing flashes.
         name: 'inverter',
-        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its burst: a soft ring out to 4 m and small stones; the lift: a faint amber column round the bot floating up and down)',
+        label: 'a Gravity Inverter going off under a bot 3 m ahead by day (its burst: a soft square out to 8 x 8 m and small stones; the lift: a faint amber column round the bot floating up and down)',
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: 0.15 },
