@@ -1222,6 +1222,7 @@
         0.9,
         0.773
       ],
+      "bounds": "within",
       "surface": "wood",
       "detail": "wood",
       "panes": "#ff7e22",
@@ -1236,6 +1237,7 @@
       },
       "generator": {
         "kind": "litcampfire",
+        "fire": 0.6,
         "logs": 5,
         "boxes": [
           [

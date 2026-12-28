@@ -1532,6 +1532,7 @@ export function vaultBayMesh(seed, size, g, look, level) {
   const X = w / 2;
   const Z = d / 2;
   const end = -Z + 0.04; // The filled end's middle plane: gable, glass and mullions lie about it, all inside the piece's size.
+  const from = g.ends === 'back' ? end - 0.006 : -Z; // (The boards end at the gable: past it their underside showed as a thin broken line.)
   const s0 = g.spring ?? 0;
   const rise = Math.min(g.rise ?? h - s0 - 0.1, h - s0 - 0.06);
   const R = (X * X + rise * rise) / (2 * rise);
@@ -1551,12 +1552,12 @@ export function vaultBayMesh(seed, size, g, look, level) {
     let [x1, y1] = at((i + 1) / n);
     const c = planks && level === 0 ? scale3(boards, tones[(i * 7 + seed) % tones.length]) : level === 0 && i % 2 ? scale3(boards, 0.9) : boards;
     // The boards, facing down into the room; the sheet roof a little over them, facing up.
-    quadN(m, [x0, y0, -Z], [x1, y1, -Z], [x1, y1, Z], [x0, y0, Z], [-(x0 + x1) / 2, yc - (y0 + y1) / 2, 0], c);
+    quadN(m, [x0, y0, from], [x1, y1, from], [x1, y1, Z], [x0, y0, Z], [-(x0 + x1) / 2, yc - (y0 + y1) / 2, 0], c);
     if (planks && level === 0) {
       // The seam at the plank's edge: a thin darker strip a hair under the boards.
       const [sx0, sy0] = at(i / n, R - 0.004);
       const [sx1, sy1] = at(i / n + 0.06 / (2 * a0 * R), R - 0.004);
-      quadN(m, [sx0, sy0, -Z], [sx1, sy1, -Z], [sx1, sy1, Z], [sx0, sy0, Z], [-(sx0 + sx1) / 2, yc - (sy0 + sy1) / 2, 0], scale3(boards, 0.55));
+      quadN(m, [sx0, sy0, from], [sx1, sy1, from], [sx1, sy1, Z], [sx0, sy0, Z], [-(sx0 + sx1) / 2, yc - (sy0 + sy1) / 2, 0], scale3(boards, 0.55));
     }
     const [u0, v0] = [x0, y0 + 0.06];
     let [u1, v1] = [x1, y1 + 0.06];

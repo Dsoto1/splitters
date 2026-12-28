@@ -284,9 +284,11 @@ export function litCampfireMesh(seed, size, g, look, level) {
     pole(m, [cx * k, r0 + 0.002, cz * k], [cx * 0.05, r0 + 0.075 + (i % 2) * 0.03, cz * 0.05], r0, r0 * 0.82, [7, 5, 4][level], c, r, { steps: level === 0 ? 3 : 1, bend: 0.02, cut: (p) => mix3(split, coal, clamp01(1.1 - Math.hypot(p[0], p[2]) / k)), ends: level < 2 });
   }
   if (level < 2) bare(m, () => { for (let i = 0; i < (level === 0 ? 9 : 4); i++) { const a = r.range(0, TAU); const q = r.range(0.06, 0.2); const s = r.range(0.018, 0.03); const o = [Math.cos(a) * q, 0.04, Math.sin(a) * q]; lit(m, [[o[0] - s, o[1], o[2] - s * 0.6], [o[0] + s * 0.7, o[1], o[2] - s], [o[0] + s, o[1], o[2] + s * 0.7], [o[0] - s * 0.5, o[1], o[2] + s]], [0, 1, 0], hex(look.ember), 0.8); } });
-  flame(m, [0, 0.05, 0], h - 0.05, 0.42, [3, 3, 2][level], level, r, [hex(look.flame), hex(look.heart)]);
-  if (level === 0) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.9; flame(m, [Math.cos(a) * 0.13, 0.05, Math.sin(a) * 0.13], h * r.range(0.36, 0.5), 0.2, 1, 1, r, [hex(look.flame), hex(look.heart)]); }
-  return done(m, size, level, g);
+  // (`fire`: how high its own flame stands: under the ragged top of the game's fire, which burns round it on High and Medium.)
+  const top = g.fire ?? h;
+  flame(m, [0, 0.05, 0], top - 0.05, 0.42, [3, 3, 2][level], level, r, [hex(look.flame), hex(look.heart)]);
+  if (level === 0) for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU + 0.9; flame(m, [Math.cos(a) * 0.13, 0.05, Math.sin(a) * 0.13], top * r.range(0.36, 0.5), 0.2, 1, 1, r, [hex(look.flame), hex(look.heart)]); }
+  return done(m, [w, top, d], level, g);
 }
 
 /** Boulders in a ring round a cold hearth. `g.stones`. `look`: `stone` (a list), `ash`. */
