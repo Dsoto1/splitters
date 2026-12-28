@@ -1256,7 +1256,7 @@ export class FrontEnd {
         turn: (open) => (open ? this.openQuickPlay() : this.closeQuickPlay()),
       },
       version: __APP_VERSION__,
-      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups.',
+      news: 'Welcome to the Tile Trigger playtest. New: Story mode, over 200 characters and seven new power-ups. We updated our privacy policy on 28 December 2026: open Privacy, beside News.',
       privacy: '/privacy/',
       note: this.homeNote(),
     });
