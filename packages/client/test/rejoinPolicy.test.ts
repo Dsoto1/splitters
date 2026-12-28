@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_FORMAT_VERSION, REPLACED_REASON, loadMap } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, REPLACED_REASON, loadMap, needsNewerGame, olderGame } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, badMapExit, leaveMessage } from '../src/game/rejoinPolicy.ts';
+import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, badMapExit, leaveMessage, welcomeRefusal } from '../src/game/rejoinPolicy.ts';
 
 describe('what an online page does when its link ends', () => {
   const gone = 'no game open with code ABC234 — check the code, and that the host still has the match open (Esc → Host game)';
@@ -102,6 +102,32 @@ describe('MV03: a welcome whose map format this build cannot read (GPT audit MIX
 
   it('the menu keeps the specific reason: this host runs a newer map format, update the game', () => {
     expect(leaveMessage(newer(), true) ?? '(no line of its own)').toMatch(/newer map format.*update/i);
+  });
+});
+
+describe("a host whose page is older than this one (map format v80's second half: a refusal in both directions)", () => {
+  // The welcome of a host one format behind: this page would open the map and play it otherwise than the host does.
+  const welcome = (formatVersion: number, dedicated?: true) => ({ map: { formatVersion }, ...(dedicated ? { dedicated } : {}) });
+  const older = welcomeRefusal(welcome(MAP_FORMAT_VERSION - 1))!;
+
+  it('is left at the welcome; one of the same build is played', () => {
+    expect(older).toBe(`the host plays an older map format (v${MAP_FORMAT_VERSION - 1})`);
+    expect([welcomeRefusal(welcome(MAP_FORMAT_VERSION)), welcomeRefusal(welcome(MAP_FORMAT_VERSION, true))]).toEqual([null, null]);
+    // (A newer one: the host doesn't let this page in, and the map wouldn't open.)
+    expect(welcomeRefusal(welcome(MAP_FORMAT_VERSION + 1))).toBeNull();
+  });
+
+  it('is marked in the games list, as a newer one is; a listing that doesn’t say its format is shown as before', () => {
+    expect([MAP_FORMAT_VERSION - 1, MAP_FORMAT_VERSION, MAP_FORMAT_VERSION + 1, undefined].map((mf) => [olderGame(mf), needsNewerGame(mf)])).toEqual([[true, false], [false, false], [false, true], [false, false]]);
+  });
+
+  it('is final: on the first join, after a dropped link or a reload, and at the host’s next map', () => {
+    for (const [rejoining, following] of [[false, false], [true, false], [true, true]] as const) for (const how of [undefined, 'lost'] as const) expect(afterLinkEnds({ reason: older, how, rejoining, following })).toBe('menu');
+  });
+
+  it('is said in plain words: whom to ask and what to do; a server has no page to reload', () => {
+    expect([false, true].map((r) => leaveMessage(older, r))).toEqual(Array(2).fill("This game's host runs an older version. Ask them to reload their page, or pick another game."));
+    expect(leaveMessage(welcomeRefusal(welcome(MAP_FORMAT_VERSION - 1, true))!, false)).toBe('This server runs an older version of the game. Try again later, or pick another game.');
   });
 });
 

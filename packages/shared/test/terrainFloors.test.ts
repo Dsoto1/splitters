@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   FLOOR_REACH,
+  WALK_SLOPE,
   applyCommand,
   builtInSetPieces,
   buildMapGeometry,
@@ -9,7 +10,10 @@ import {
   deleteCommand,
   deleteSetPieceCommand,
   expandSetPieces,
+  initPhysics,
   invertCommand,
+  onDrawnPath,
+  pathDrawLevels,
   loadMap,
   moveEntitiesCommand,
   moveSetPieceCommand,
@@ -28,8 +32,23 @@ import {
   type EditCommand,
   type MapDocument,
   type MapEntity,
+  type MapPath,
   type TerrainData,
+  type Vec3,
 } from '../src/index.ts';
+import { initNavigation } from '../src/match.ts';
+import { mapNavigation } from '../src/sim/mapNav.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+/** How long a bot's way is from a to b on a map as played, or null without one. */
+function botWay(doc: MapDocument, a: Vec3, b: Vec3): number | null {
+  const { nav, physics } = mapNavigation(withGroundAsPlayed(doc));
+  const way = nav.findPath(a, b);
+  physics.free();
+  nav.destroy();
+  return way && way.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y, p.z - way[i]!.z), 0);
+}
 
 /** A one-room map on flat terrain at height `y` (metres). */
 function roomOn(y: number): MapDocument {
@@ -100,6 +119,152 @@ describe('terrain under floors', () => {
     expect(terrainUnderFloors(low)).toBe(low.terrain);
     const buried = roomOn(FLOOR_REACH + 1);
     expect(terrainUnderFloors(buried)).toBe(buried.terrain);
+  });
+
+  // A 50 cm slab, its top at 0, 13 m across: its edges lie half a metre past a row of the ground's points (a 2 m grid).
+  const between = (lawn: number, under = lawn, across = 13): MapDocument => {
+    const doc = field(-30);
+    const slab = block('slab', -30, -0.5, 0, [across, 0.5, across]);
+    const t = { ...doc.terrain!, heights: doc.terrain!.heights.map((_, i) => {
+      const x = doc.terrain!.origin[0] + (i % doc.terrain!.cols) * doc.terrain!.spacing;
+      const z = doc.terrain!.origin[1] + Math.floor(i / doc.terrain!.cols) * doc.terrain!.spacing;
+      return Math.abs(x + 30) < across / 2 && Math.abs(z) < across / 2 ? under : lawn;
+    }) };
+    return { ...doc, terrain: t, entities: doc.entities.map((e) => (e.id === 'slab' ? slab : e)) };
+  };
+  /** The ground along the slab's four edges, `out` metres outside them (less than 0: inside), corners left out: lowest and highest, in cm. */
+  const along = (t: TerrainData, out: number): [number, number] => {
+    const h: number[] = [];
+    for (let s = -5.5; s <= 5.5; s += 0.25) for (const d of [-6.5 - out, 6.5 + out]) h.push(terrainHeightAt(t, -30 + d, s)! * 100, terrainHeightAt(t, -30 + s, d)! * 100);
+    return [Math.min(...h), Math.max(...h)];
+  };
+  it('the lawn beside a floor meets it, wherever its edge runs between the ground\'s points: no ditch, no grass over it', () => {
+    // Level with the floor, and a little lower: up to 2 to 5 cm under its top, or level with the lawn.
+    for (const [lawn, least, most] of [[0, -5, -2], [-4, -5, -4], [-12, -13, -12]] as const) {
+      const t = terrainUnderFloors(between(lawn))!;
+      const [low, high] = along(t, 0.01);
+      expect(low, `lawn at ${lawn}`).toBeGreaterThan(least);
+      expect(high, `lawn at ${lawn}`).toBeLessThanOrEqual(most);
+      expect(along(t, 1.5)).toEqual([lawn, lawn]);
+    }
+    // Higher than the floor: it comes down to the floor's edge, and none of it lies over the floor.
+    const t = terrainUnderFloors(between(20))!;
+    expect(along(t, 0)[1]).toBeLessThan(-1.9);
+    expect(along(t, 0)[0]).toBeGreaterThan(-3.1);
+    expect(along(t, -0.25)[1]).toBeLessThan(-5);
+    expect(along(t, 1.5)).toEqual([20, 20]);
+    // The same where two floors meet on a row of the ground's points: a seam is no edge.
+    const two = between(20);
+    const halves = { ...two, entities: two.entities.flatMap((e) => (e.id === 'slab' ? [block('slab', -30, -0.5, -3.25, [13, 0.5, 6.5]), block('slab2', -30, -0.5, 3.25, [13, 0.5, 6.5])] : [e])) };
+    expect(along(terrainUnderFloors(halves)!, -0.25)[1]).toBeLessThan(-5);
+    // An older map keeps the dip in its own ground (60 cm down): the same.
+    expect(along(terrainUnderFloors(between(0, -60))!, 0.01)[0]).toBeGreaterThan(-6.5);
+    // A cellar under the floor, or the air under a deck, is left as made.
+    for (const under of [-300, -75]) {
+      const cellar = between(0, under);
+      expect(terrainUnderFloors(cellar)).toBe(cellar.terrain);
+    }
+  });
+
+  it('a walk that runs up to a floor ends at its edge: it is never drawn over the floor, nor far under it', () => {
+    // (Three centimetres under the top: walks are drawn pulled towards the camera, and nearer than that one shows through from a few metres off.)
+    const walk = (id: string, z: number, over: Partial<MapPath> = {}): MapPath => ({ id, points: [[-60, 0, z], [-30, 0, z]], closed: false, uses: ['road'], width: 3, style: 'cobble', lay: false, ...over });
+    // One walk, a boardwalk, and two that overlap; onto an edge between two rows of the ground's points (13 m), and onto one on a row (12 m).
+    for (const across of [13, 12]) for (const [paths, lift] of [[[walk('one', 0)], 0.04], [[walk('planks', 0, { style: 'planks' })], 0.12], [[walk('one', 0), walk('two', 0.5)], 0.07]] as const) {
+      const doc = { ...between(0, 0, across), paths: [...paths] };
+      expect(Math.max(...[...pathDrawLevels(doc.paths).values()].map((l) => l.lift))).toBeCloseTo(lift, 5);
+      const t = terrainUnderFloors(doc)!;
+      const edge = -30 - across / 2;
+      for (let z = -1; z <= 1; z += 0.25) {
+        for (let x = edge + 0.01; x < edge + 4; x += 0.1) expect(terrainHeightAt(t, x, z)! + lift, `${paths.length} ${paths[0].style} at ${x}, ${z}`).toBeLessThan(-0.029);
+        expect(terrainHeightAt(t, edge, z)! + lift).toBeGreaterThan(-0.045);
+      }
+      // Off the walk the lawn meets the floor as anywhere.
+      expect(terrainHeightAt(t, edge, -4)!).toBeGreaterThan(-0.055);
+    }
+  });
+
+  it('a walk that runs across a floor\'s corner stays under the floor there too (Iron Maw\'s sheds)', () => {
+    // The floor's west edge lies on a row of the ground's points, the north one half a metre past a row. Three walks come in
+    // across that corner, so the last is drawn 10 cm over the ground: it passes the second point along the north edge by more
+    // than half a square, and lies on the square between that point and the west edge.
+    const walk = (id: string, off: number): MapPath => ({ id, points: [[-44 - off, 0, 11.6 - off], [-31 - off, 0, -1.4 - off]], closed: false, uses: ['road'], width: 3, style: 'cobble', lay: false });
+    const doc = between(0);
+    const paths = [walk('one', 0.4), walk('two', 0.2), walk('three', 0)];
+    expect(pathDrawLevels(paths).get('three')!.lift).toBeCloseTo(0.1, 5);
+    const slab = block('slab', -29.75, -0.5, 0, [12.5, 0.5, 13]);
+    const t = terrainUnderFloors({ ...doc, paths, entities: doc.entities.map((e) => (e.id === 'slab' ? slab : e)) })!;
+    const on = onDrawnPath([paths[2]!], 0)!;
+    for (let x = -35.95; x < -23.5; x += 0.1) for (let z = -6.45; z < 6.5; z += 0.1) {
+      if (on(x, z)) expect(terrainHeightAt(t, x, z)! + 0.1, `the walk at ${x}, ${z}`).toBeLessThan(-0.02);
+    }
+    // Away from the walks both edges meet the lawn as anywhere.
+    for (let d = 0; d <= 4; d += 0.25) {
+      expect(terrainHeightAt(t, -30 + d, 6.51)!, `north edge at ${-30 + d}`).toBeGreaterThan(-0.055);
+      expect(terrainHeightAt(t, -36.01, -2 - d)!, `west edge at ${-2 - d}`).toBeGreaterThan(-0.055);
+    }
+  });
+
+  it('where walks overlap along one edge, neither that edge nor the next one round the corner gets a ditch for them (St. Jasper\'s gate tower)', () => {
+    // The west edge 1.6 m past a row of the ground's points, the north one 1.2 m, in a lawn 20 cm higher; three walks along the north edge.
+    const doc = between(20);
+    const walk = (id: string, z: number): MapPath => ({ id, points: [[-44, 0, z], [-20, 0, z]], closed: false, uses: ['road'], width: 3, style: 'cobble', lay: false });
+    const paths = [walk('one', 8), walk('two', 8.2), walk('three', 8.4)];
+    expect(Math.max(...[...pathDrawLevels(paths).values()].map((l) => l.lift))).toBeCloseTo(0.1, 5);
+    const slab = block('slab', -30.55, -0.5, 0.35, [14.1, 0.5, 13.7]);
+    const t = terrainUnderFloors({ ...doc, paths, entities: doc.entities.map((e) => (e.id === 'slab' ? slab : e)) })!;
+    // (The corner's own square is lawn on three sides: it stays.)
+    for (let x = -36; x <= -26; x += 0.25) {
+      const ground = terrainHeightAt(t, x, 7.2)!;
+      expect(ground, `north edge at ${x}`).toBeGreaterThan(-0.13);
+      expect(ground + 0.1, `the walk at ${x}`).toBeLessThan(0.005);
+    }
+    // Round the corner, away from the walks, the lawn meets the floor as anywhere.
+    for (let z = -4; z <= 4; z += 0.25) expect(Math.abs(terrainHeightAt(t, -37.6, z)! + 0.035), `west edge at ${z}`).toBeLessThan(0.02);
+  });
+
+  it('bots go straight up a stair that starts at a floor\'s edge, under a lawn 60 cm higher (Iron Coast\'s bluff stair)', () => {
+    const doc = between(60, 60, 15);
+    const steps = Array.from({ length: 12 }, (_, i) => block(`step${i}`, -30, 0, -7.25 + i * 0.5, [15, 0.25 * (i + 1), 0.5]));
+    const stair = { ...doc, entities: [...doc.entities, ...steps, block('top', -30, 0, 3, [15, 3, 9])] };
+    const way = botWay(stair, { x: -30, y: 0.6, z: -14 }, { x: -30, y: 3, z: 3 });
+    expect(way).not.toBeNull();
+    expect(way!).toBeLessThan(20);
+  });
+
+  it('WALK_SLOPE is where the bots\' navmesh ends: a way up a hillside a little less steep, none up one a little steeper', () => {
+    const hill = (slope: number): MapDocument => {
+      const doc = newMapDocument('Hill');
+      const t = newTerrain(96);
+      const heights = t.heights.map((_, i) => Math.round(100 * slope * Math.max(0, Math.min(4, t.origin[1] + Math.floor(i / t.cols) * t.spacing))));
+      return { ...doc, terrain: { ...t, heights }, classicStructure: { ...doc.classicStructure, tiles: [] } };
+    };
+    const up = (slope: number) => botWay(hill(slope), { x: 0, y: 0, z: -6 }, { x: 0, y: 4 * slope, z: 10 });
+    expect(up(WALK_SLOPE - 0.05)).toBeLessThan(18);
+    expect(up(WALK_SLOPE + 0.05)).toBeNull();
+  });
+
+  it('on a hillside below a floor the lawn along its walls stays where it was: no edge gets a bank for the sake of another', () => {
+    // A foundation 8 m deep in a slope of one in one; the lawn is level with its top at z = 2.
+    const hill = (z: number): number => 100 * z - 200;
+    const doc = between(0);
+    const t0 = doc.terrain!;
+    const heights = t0.heights.map((_, i) => hill(t0.origin[1] + Math.floor(i / t0.cols) * t0.spacing));
+    const t = terrainUnderFloors({ ...doc, terrain: { ...t0, heights }, entities: doc.entities.map((e) => (e.id === 'slab' ? block('slab', -30, -8, 0, [13, 8, 13]) : e)) })!;
+    for (let z = -5.5; z <= -1.5; z += 0.25) for (const x of [-36.51, -23.49]) expect(Math.abs(terrainHeightAt(t, x, z)! * 100 - hill(z)), `${x}, ${z}`).toBeLessThan(11);
+  });
+
+  it('the lawn beside a floor stays walkable: it is never brought down to the edge so steeply that bots stop there', () => {
+    // 15 m across: the edges lie half a metre before a row of the ground's points. A lawn half a metre over the floor would fall
+    // at 48 degrees to come level with it. 35 at most.
+    for (const lawn of [10, 25, 50, 80]) {
+      const t = terrainUnderFloors(between(lawn, lawn, 15))!;
+      for (let s = -5; s <= 5; s += 0.5) for (const side of [-1, 1]) {
+        expect(terrainHeightAt(t, -30 + side * 8, s)! - terrainHeightAt(t, -30 + side * 7.5, s)!, `lawn at ${lawn}`).toBeLessThan(0.36);
+      }
+    }
+    // Ground that falls more steeply already goes no lower.
+    expect(Math.min(...terrainUnderFloors(between(150, -60, 15))!.heights)).toBeGreaterThanOrEqual(-60);
   });
 
   it("MapMaker's edits leave the document's own ground alone; the ground as played is kept under the floors", () => {

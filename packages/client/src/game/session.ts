@@ -188,7 +188,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
-import { badMapExit } from './rejoinPolicy.ts';
+import { badMapExit, welcomeRefusal } from './rejoinPolicy.ts';
 import { loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
@@ -242,6 +242,7 @@ import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawn
 import { uploadSpread } from './charWarmup.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
+import { GpuTimes } from './gpuTimes.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
 import { NetTransport } from './netTransport.ts';
 import { HostPanel, type SetupView } from './hostPanel.ts';
@@ -1062,6 +1063,8 @@ export class GameSession {
       seats: 1 + this.others.length,
       renderSize: [this.opts.engine.getRenderWidth(), this.opts.engine.getRenderHeight()],
       scaling: Math.round(this.opts.engine.getHardwareScalingLevel() * 1000) / 1000,
+      weaponSet: this.rules && this.map ? (weaponSetInPlay(this.rules, this.map)?.id ?? null) : null,
+      inverters: this.view.invertersLying(),
       gpuTimer: !!this.opts.engine.getCaps().timerQuery,
       ubo: this.opts.engine.supportsUniformBuffers,
       pending: [this.local?.pendingCount ?? 0, ...this.others.map((o) => o.seat.local?.pendingCount ?? 0)],
@@ -1597,7 +1600,7 @@ export class GameSession {
           recordNote.textContent = 'Saved to your downloads: send that file.';
           return;
         }
-        this.recorder = new PerfRecorder(() => this.recorderContext());
+        this.recorder = new PerfRecorder(() => this.recorderContext(), GpuTimes.make(this.view.scene));
         recordBtn.textContent = 'Stop and save';
         recordNote.textContent = 'Recording: play on. Stop here (or leave the match) to save the file.';
       },
@@ -3236,6 +3239,9 @@ export class GameSession {
         // (The start's stage line is done: what the loading screen waits for next says so itself.)
         this.hud.setLoadingDetail('');
         this.welcomeMap = msg.map;
+        // A host whose page is older than this one: this page leaves before it plays (rejoinPolicy.ts). A match on this page is its own host.
+        const older = this.opts.transport instanceof LocalTransport ? null : welcomeRefusal(msg);
+        if (older) return this.exit(older);
         // The track's ambient NPC cars join the map's own mounts, as on the server.
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
