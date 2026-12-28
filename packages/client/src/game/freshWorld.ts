@@ -1,4 +1,6 @@
 import type { Matrix } from '@babylonjs/core/Maths/math.vector';
+import type { Node } from '@babylonjs/core/node';
+import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { perfOn } from './perfSwitches.ts';
@@ -64,12 +66,50 @@ function fresh(n: TransformNode): Matrix {
     }
     // (Only plain transform nodes are worked out one at a time: a mesh's own compute does more, a frozen or billboard
     // matrix isn't the plain sum.)
-    if (t._isWorldMatrixFrozen || t._transformToBoneReferal || node.billboardMode !== 0 || node.infiniteDistance || node.getClassName() !== 'TransformNode') return forced(n);
+    if (!plain(node)) return forced(n);
     t._isDirty = true;
     node.computeWorldMatrix(false);
   }
   if (check) checkFresh(n);
   return n.getWorldMatrix();
+}
+
+/**
+ * Everything under `top` that has moved with it: `top` and each node below it worked out once, a parent before its
+ * children, to the same matrices as a forced compute of each (a mesh's own matrix is left to its drawing, as before).
+ * Forced one by one, each of a body's joints worked its whole chain out again: some 700 matrices for 70 joints, every
+ * picture you see your own body in (docs/perf/2026-12-28-own-body-joints).
+ */
+export function freshDown(top: TransformNode): void {
+  top.computeWorldMatrix(true);
+  if (!gripFitOn()) {
+    for (const n of top.getDescendants(false)) if (n instanceof TransformNode && !(n instanceof AbstractMesh)) n.computeWorldMatrix(true);
+  } else down(top);
+}
+
+function down(parent: TransformNode): void {
+  const children = (parent as unknown as Family)._children;
+  if (!children) return;
+  for (let i = 0; i < children.length; i++) {
+    const n = children[i]!;
+    if (!(n instanceof TransformNode)) continue;
+    if (!(n instanceof AbstractMesh)) {
+      const t = n as unknown as Inside;
+      // (What hangs from a mesh finds its parent not worked out here: the forced compute sees to that one too.)
+      if (parent instanceof AbstractMesh || !plain(n)) n.computeWorldMatrix(true);
+      else {
+        t._isDirty = true;
+        n.computeWorldMatrix(false);
+      }
+    }
+    down(n);
+  }
+}
+
+/** Is its matrix the plain sum of its place, turn and scale under its parent (not frozen, not a billboard, no mesh)? */
+function plain(n: TransformNode): boolean {
+  const t = n as unknown as Inside;
+  return !t._isWorldMatrixFrozen && !t._transformToBoneReferal && n.billboardMode === 0 && !n.infiniteDistance && n.getClassName() === 'TransformNode';
 }
 
 let on: boolean | null = null;
@@ -88,6 +128,9 @@ export function setGripFit(v: boolean | null): void {
 
 /** Babylon's own bookkeeping, read here (the public `isSynchronized` asks the same of every ancestor again, each call). */
 type Inside = { _isDirty: boolean; _isSynchronized(): boolean; _parentUpdateId: number; _childUpdateId: number; _isWorldMatrixFrozen: boolean; _transformToBoneReferal: unknown };
+
+/** Babylon's own list of what hangs from a node (`getDescendants` makes a new one, of everything below, each call). */
+type Family = { _children: Node[] | null };
 
 const CHAIN: (TransformNode | undefined)[] = [];
 /** How many of its places the call under way uses. */
