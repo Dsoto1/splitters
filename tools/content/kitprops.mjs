@@ -49,7 +49,7 @@ import { closetFrontMesh, closetMesh, closetPairMesh, deskHutchMesh, deskPairMes
 import { chalkboardMesh, clockFaceMesh, noticeBoardMesh, pennantMesh, schoolDesksMesh, screenMesh } from './kit/school.mjs';
 import { archLeavesMesh, altarMesh, bleacherMesh, courtLinesMesh, crestMesh, fittingsMesh, gatewaySignMesh, honoursMesh, hoopMesh, organMesh, pewMesh, poolLanesMesh, schoolFittingsMesh, stainedGlassMesh, trophyCaseMesh, vaultBayMesh } from './kit/campus.mjs';
 import { birdMesh, facetRoofMesh, globeMesh, lanternMesh, leadedMesh, parabolaArchMesh, pressMesh, ridgeRoofMesh, roundRoofMesh, rugMesh } from './kit/library.mjs';
-import { layersApart } from './kit/coplanar.mjs';
+import { layersApart, onePlane } from './kit/coplanar.mjs';
 import { awningMesh, bikeRackMesh, bollardMesh, busStopMesh, mailboxMesh, newsBoxMesh, spoolMesh } from './kit/street.mjs';
 import { arcadeMesh, bellStandMesh, chandelierMesh, drinkStationMesh, fireplaceMesh, flagRowMesh, lecternMesh, messTableMesh, panelWindowMesh, servingLineMesh, timberCeilingMesh, walkInDoorMesh } from './kit/messhall.mjs';
 import { gravestonesMesh, obeliskMesh } from './kit/graves.mjs';
@@ -267,11 +267,19 @@ export async function build(content, families) {
           far = far.map(() => ({ key: 'own', how: 'own', tight: true }));
         }
       }
-      // The farthest level's fields have the colours the one before shows there (kit/farLook.mjs).
-      for (let i = 2; i < levels.length; i++) coloursLike(levels[i].mesh, levels[i - 1].mesh);
-      // From far away the depth buffer can't tell a pane from its frame: the lighter levels' layers stand further apart (kit/coplanar.mjs).
+      // The farthest level's fields have the colours the one before shows there (kit/farLook.mjs). From far away the depth buffer can't tell a pane from its
+      // frame: the lighter levels' layers stand further apart (kit/coplanar.mjs). Where the first left two colours in one plane (lines of a court that cross),
+      // the level keeps its own colours.
+      const reaches = f.lods.map((l) => l.distance);
+      const plain = levels.map((l) => [Array.from(l.mesh.P), Array.from(l.mesh.C)]);
+      const mended = levels.map((l, i) => i > 1 && coloursLike(l.mesh, levels[i - 1].mesh) > 0);
       drawn.set(`${f.id}#${v.name}`, levels.map((l) => Float64Array.from(l.mesh.P)));
-      for (let i = 1; i < levels.length; i++) levels[i].mesh = layersApart(levels[i].mesh, f.lods.map((l) => l.distance), i, f.size);
+      for (let i = 1; i < levels.length; i++) {
+        levels[i].mesh = layersApart(levels[i].mesh, reaches, i, f.size);
+        if (!mended[i] || !onePlane(levels[i].mesh).length) continue;
+        [levels[i].mesh.P, levels[i].mesh.C] = plain[i];
+        levels[i].mesh = layersApart(levels[i].mesh, reaches, i, f.size);
+      }
       meshes.set(`${f.id}#${v.name}`, levels.map((l) => l.mesh));
       const t = levels.map((l) => l.mesh.triangles);
       const own = levels[0].mesh.boxes?.length ? levels[0].mesh.boxes.map((b) => b.map(mm)) : null;
