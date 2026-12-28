@@ -23,7 +23,7 @@
  */
 import { getProp } from '../content/props.ts';
 import { SIDE_DIRS, SIDES, seededRandom, type EdgeShape, type Side } from './catalog.ts';
-import { boxBounds, buildMapGeometry, buildOccupancy, cellKey, cellSlab, edgeSegments, resolveEdge, rotateXZ, type WorldBox } from './geometry.ts';
+import { boxBounds, buildMapGeometry, buildOccupancy, cellKey, cellSlab, dynamicBlockIds, edgeSegments, resolveEdge, rotateXZ, type WorldBox } from './geometry.ts';
 import type { MapDocument } from './schema.ts';
 import { MAP_BUDGETS } from './validate.ts';
 import { EDGE_SHAPES } from '../content/edgeStyles.generated.ts';
@@ -1193,13 +1193,21 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
       }
     }
   }
-  // What already stands on this floor.
+  return { y, rects, walls: mergeWalls(walls), openings, ...onTheFloor(map, y, rects, geometry ?? buildMapGeometry(map)) };
+}
+
+/**
+ * What already stands on a room's floor: what is built there and the map's things (in the way), spawns, pickups and
+ * objectives (kept clear), the foot of a flight (kept clear, and on the lanes). `asBuilt`: blocks count by their boxes
+ * alone, a doorway in one open (a building's walls are blocks); one that moves or falls has none there, and counts as it stands.
+ */
+export function onTheFloor(map: MapDocument, y: number, rects: readonly DressRect[], geometry: readonly WorldBox[], asBuilt = false): Pick<DressSpace, 'blocked' | 'keepClear' | 'entries'> {
   const blocked: DressRect[] = [];
   const keepClear: { x: number; z: number; r: number }[] = [];
   const within = (x: number, zz: number, pad = 0) => rects.some((r) => x >= r.x0 - pad && x <= r.x1 + pad && zz >= r.z0 - pad && zz <= r.z1 + pad);
   const overlaps = (b: { min: number[]; max: number[] }) => rects.some((r) => b.max[0]! > r.x0 + 0.02 && b.min[0]! < r.x1 - 0.02 && b.max[2]! > r.z0 + 0.02 && b.min[2]! < r.z1 - 0.02);
   const entries: { x: number; z: number; r: number }[] = [];
-  for (const box of geometry ?? buildMapGeometry(map)) {
+  for (const box of geometry) {
     if (box.kind === 'trim') continue;
     const b = boxBounds(box);
     if (b.min[1] >= y + 2 || !overlaps(b)) continue;
@@ -1208,6 +1216,7 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
     if (b.max[1] <= y + 0.3) continue;
     blocked.push({ x0: b.min[0], z0: b.min[2], x1: b.max[0], z1: b.max[2] });
   }
+  const moving = asBuilt ? dynamicBlockIds(map) : new Set<string>();
   for (const e of map.entities) {
     if (Math.abs(e.position[1] - y) > 2) continue;
     if (e.kind === 'prop') {
@@ -1217,6 +1226,7 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
       if (def.size[1] < 0.05) continue; // rugs and decals
       blocked.push({ x0: e.position[0] - hx, z0: e.position[2] - hz, x1: e.position[0] + hx, z1: e.position[2] + hz });
     } else if (e.kind === 'block') {
+      if (asBuilt && !moving.has(e.id)) continue;
       const [hx, hz] = turnedHalf(e.size[0], e.size[2], e.yaw ?? 0);
       if (e.position[1] + e.size[1] <= y + 0.3) continue;
       blocked.push({ x0: e.position[0] - hx, z0: e.position[2] - hz, x1: e.position[0] + hx, z1: e.position[2] + hz });
@@ -1229,11 +1239,11 @@ export function dressSpace(map: MapDocument, cellList: readonly (readonly [numbe
       if (area) entries.push({ x: e.position[0], z: e.position[2], r });
     }
   }
-  return { y, rects, walls: mergeWalls(walls), openings, blocked, keepClear, entries };
+  return { blocked, keepClear, entries };
 }
 
 /** Join wall segments that run on along the same line (a wall across several cells). */
-function mergeWalls(walls: DressWall[]): DressWall[] {
+export function mergeWalls(walls: DressWall[]): DressWall[] {
   const key = (w: DressWall) => `${w.nx},${w.nz},${(Math.abs(w.nx) > 0.5 ? w.x0 : w.z0).toFixed(3)}`;
   const groups = new Map<string, DressWall[]>();
   for (const w of walls) groups.set(key(w), [...(groups.get(key(w)) ?? []), w]);

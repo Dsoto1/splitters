@@ -2113,6 +2113,11 @@ delete what they like; dressing again or re-rolling replaces them. The map
 panel's **Dress all bare rooms** dresses every room with no props in it as a
 type guessed from its size and the theme.
 
+`readRoom(map, rects, y)` (map/roomRead.ts) reads any other room the same way
+from what is built round it: a building's (`builtRoomAt`), a kit piece's, a
+rectangle drawn on a floor. In MapMaker that is Dress → Props → **Dress a
+room…** and the bay card in Tile View (docs/MAPMAKER_BLOCKS.md 3.3).
+
 **Hills and a volcano** (Environment → Sky → Scenery, any map): dry hills round the map and a lone volcano far to the
 north (`client/src/backdrop.ts` `volcano`): a cone scored with gullies, a steady ember glow on its crater floor (an
 unlit colour, no light) and a still plume of see-through smoke puffs leaning east. Nothing moves or flickers, so it is
