@@ -116,5 +116,17 @@ describe('Last Man Standing on screen', () => {
     };
     expect(order('core.lastman')).toEqual(['Won', [2, 1, 0]]);
     expect(order('core.deathmatch')).toEqual([null, [0, 2, 1]]);
+    // The boxes beside the timer: rounds won, or kills in a match of one round.
+    const box = () => ({ innerHTML: '', title: '' });
+    const [sbLeft, sbRight] = [box(), box()];
+    Object.assign(hud, { sbLeft, sbRight });
+    const boxes = (mode: string, limit: number) => {
+      hud.setBoardMode(mode);
+      hud.setTeamScore(scores, 0, limit);
+      return [sbLeft, sbRight].map((b) => text(b.innerHTML));
+    };
+    expect(boxes('core.lastman', 2)).toEqual(['0 You', '1 Leader']);
+    expect(boxes('core.lastman', 1)).toEqual(['9 You', '4 Leader']);
+    expect(boxes('core.deathmatch', 25)).toEqual(['9 You', '4 Leader']);
   });
 });

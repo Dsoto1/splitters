@@ -750,8 +750,10 @@ export class Hud {
       left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own), '', own.plate);
       right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '', rival.plate);
     } else if (!coop) {
-      const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
-      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);
+      // (Last Man Standing of more than one round: the rounds won; in one round the kills, which decide it when time runs out.)
+      const of = (s?: ScoreEntry) => (this.objLabel === 'Won' && limit !== 1 ? s?.o : s?.k) ?? 0;
+      const me = of(scores.find((s) => s.s === localSlot));
+      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, of(s)), 0);
       left = box(me, 'You', '#00d1ff');
       right = box(best, 'Leader', '#ff8a3d');
     }
