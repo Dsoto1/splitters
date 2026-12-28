@@ -322,8 +322,8 @@ export class OneWall {
 
   /** Whether one wall hides all the room of `body` from the camera that looked last. */
   hides(body: object, room: Room): boolean {
-    let was = this.found?.get(body);
-    if (was && !was.wall && was.rest-- > 0) return false;
+    const before = this.found?.get(body);
+    if (before && !before.wall && before.rest-- > 0) return false;
     const { box } = this;
     box[0] = room.x - room.half;
     box[1] = room.y - room.down;
@@ -331,8 +331,9 @@ export class OneWall {
     box[3] = room.x + room.half;
     box[4] = room.y + room.up;
     box[5] = room.z + room.half;
-    if (was?.wall && this.covers(was.wall, box)) return true;
-    if (!was) this.found?.set(body, (was = { wall: null, rest: 0 }));
+    if (before?.wall && this.covers(before.wall, box)) return true;
+    const was: Found = before ?? { wall: null, rest: 0 };
+    if (!before) this.found?.set(body, was);
     was.wall = this.find(box);
     if (!was.wall) was.rest = SHOWN_REST - 1 - (this.turn++ % 3);
     return was.wall !== null;
