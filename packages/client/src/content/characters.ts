@@ -21,7 +21,7 @@ import './gltf.ts';
 import { NPC_LOOK_COLORS, NPC_ROLE_SPECS, PLAYER, clipSetOf, firstPersonArms, getLook, npcLookRole, materialTint, textureFor, type BodyType, type CharacterLook, type GripTune } from '@tiletrigger/shared';
 import { GLB, versioned } from '../assetUrl.ts';
 import type { GRIP_FITS } from '@tiletrigger/shared/gripFit';
-import { dyeTexture } from './dye.ts';
+import { armDyes, dyeTexture, handTint } from './dye.ts';
 import { mergeSkinnedParts, skinGear } from './mergeParts.ts';
 import { BEARD, GEAR_MODEL_BASE, gearModels } from './gearModels.ts';
 import { CharacterAtlas } from './characterAtlas.ts';
@@ -458,13 +458,16 @@ export class CharacterLibrary {
       joints = jointMap(carrier.rootNodes);
       const anchor = carrier.rootNodes[0]!;
       meshes.push(...holder.getChildMeshes());
+      // The female ranger's leather bracers, buckles and all, are the ranger's own: no other character has them on (the male arms have none).
+      if (spec.armsOnly && look.whole) meshes.splice(0, meshes.length, ...meshes.filter((m) => !/_Bracer/.test(m.name) || (m.dispose(), false)));
       rest.forEach((part, i) => {
         const attached = this.attach(part, skeleton, anchor, own);
         for (const m of attached) partOf.set(m, i + 1);
         meshes.push(...attached);
       });
       // A whole-body character's first-person arms are its own (nothing to dye) or the universal ones, dyed to match it.
-      this.dress(meshes, own, spec.armsOnly && look.whole ? { ...look, skin: look.whole.skin ?? fit?.arms?.skin ?? null, cloth: look.whole.cloth ?? fit?.arms?.cloth ?? null, trim: look.whole.trim ?? fit?.arms?.trim ?? null } : look);
+      const sharedArms = !!spec.armsOnly && !!look.whole;
+      this.dress(meshes, own, sharedArms ? { ...look, ...armDyes(look.whole!, fit?.arms) } : look, sharedArms);
       if (!spec.armsOnly && !look.whole && (look.gear?.length || look.hair.includes(BEARD))) {
         const of = (i: number) => meshes.filter((m) => (partOf.get(m) ?? 0) === i);
         const names = gearModels(look);
@@ -590,7 +593,7 @@ export class CharacterLibrary {
   }
 
   /** Shared textures, colourways and skin/hair tints for a look's (cloned) materials. */
-  private dress(meshes: AbstractMesh[], own: OwnedAssets, look: CharacterLook): void {
+  private dress(meshes: AbstractMesh[], own: OwnedAssets, look: CharacterLook, sharedArms = false): void {
     const done = new Set<PBRMaterial>();
     for (const m of meshes) {
       const mat = m.material as PBRMaterial | null;
@@ -605,14 +608,15 @@ export class CharacterLibrary {
         // Dyed outfits: the plain texture shows until the recoloured one is ready.
         const family = tex.split('_')[0]!;
         if ((look.cloth || look.trim) && (family === 'ranger' || family === 'peasant' || family === 'athlete')) {
-          void this.dyed(tex, family, look.cloth ?? null, look.trim ?? null).then((t) => {
+          void this.dyed(tex, family, look.cloth ?? null, look.trim ?? null, sharedArms).then((t) => {
             if (t) mat.albedoTexture = t;
           });
         }
       }
       const tint = materialTint(mat.name);
       const color = tint === 'skin' ? look.skin : tint === 'hair' ? look.hairColor : null;
-      if (color) mat.albedoColor = Color3.FromHexString(color);
+      // (On a whole-body character's shared arms the colour is the hand's own; a part-built look's is a tint on the picture.)
+      if (color) mat.albedoColor = sharedArms && tint === 'skin' ? Color3.FromArray(handTint(color, look.body)) : Color3.FromHexString(color);
     }
   }
 
@@ -657,11 +661,11 @@ export class CharacterLibrary {
   private readonly dyes = new Map<string, Promise<Texture | null>>();
 
   /** A family texture recoloured with a look's dyes (shared by every character wearing the same dyes). */
-  private dyed(tex: string, family: string, cloth: string | null, trim: string | null): Promise<Texture | null> {
-    const key = `${tex}|${cloth}|${trim}`;
+  private dyed(tex: string, family: string, cloth: string | null, trim: string | null, arms = false): Promise<Texture | null> {
+    const key = `${tex}|${cloth}|${trim}${arms ? '|arms' : ''}`;
     let p = this.dyes.get(key);
     if (!p) {
-      p = dyeTexture(versioned(`${CHARACTER_BASE}textures/${tex}.jpg`), family, cloth, trim).then(
+      p = dyeTexture(versioned(`${CHARACTER_BASE}textures/${tex}.jpg`), family, cloth, trim, arms).then(
         (url) => (url && !this.scene.isDisposed ? new Texture(url, this.scene, false, false) : null),
         // (Its picture never came: this body stays undyed, and the next one with these dyes asks again.)
         () => (this.dyes.delete(key), null),

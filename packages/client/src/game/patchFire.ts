@@ -1,3 +1,4 @@
+import { perfOn } from './perfSwitches.ts';
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -268,6 +269,7 @@ export class PatchFires {
    * phones on Low, old GPUs): no fire light; the glow and the lit smoke carry it.
    */
   lightHost: (() => ClusteredLightContainer | null) | null = null;
+  private readonly lightsReady = perfOn('firelights');
   private last = 0;
   /** The fires drawn last frame (firesDrawn's hold). */
   private drawnLast = new Set<string>();
@@ -500,6 +502,8 @@ export class PatchFires {
 
   /** Draw every fire this frame: `cam` the camera's position. */
   update(cam: { x: number; y: number; z: number }): void {
+    // (`?perfoff=firelights`: at the first fire, as before.)
+    if (this.lightsReady) this.makeLights(FIRE.light.pool[this.quality ?? loadGraphicsQuality()], true);
     if (!this.fires.size && !this.drifts.size && !this.lights.some((l) => l.level > 0.001)) return;
     const t0 = performance.now();
     const now = t0;
@@ -921,11 +925,11 @@ export class PatchFires {
     return mesh;
   }
 
-  /** The warm lights: the pool (by graphics quality) on the nearest fires, each swelling slowly, eased in and out. */
-  private light(list: readonly Lit[], dist: readonly number[], quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
-    const pool = FIRE.light.pool[quality];
-    if (!pool) return;
-    const lit = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d).slice(0, pool);
+  /**
+   * The pool's lights, dark: made as soon as the map's light container is there, under the loading screen. A light made has
+   * every surface asked again, and at a match's first fire that was a long picture (docs/perf/2026-12-28-stj-fight).
+   */
+  private makeLights(pool: number, wanted: boolean): void {
     const host = this.lightHost?.() ?? null;
     if (host !== this.lightHostUsed && this.lightHostUsed) {
       // The container went (a new view): its lights with it.
@@ -933,8 +937,8 @@ export class PatchFires {
       this.lights.length = 0;
       this.lightHostUsed = null;
     }
-    if (!this.lights.length && lit.length && host && !host.isDisposed()) {
-      // Made once, at the first fire, then kept in the container (intensity 0 when idle).
+    if (!this.lights.length && wanted && host && !host.isDisposed()) {
+      // Made once, then kept in the container (intensity 0 when idle).
       this.lightHostUsed = host;
       for (let i = 0; i < pool; i++) {
         const light = new PointLight(`patchFireLight${i}`, new Vector3(0, -1000, 0), this.scene, true);
@@ -950,6 +954,14 @@ export class PatchFires {
         this.lights.push({ light, level: 0, fire: null });
       }
     }
+  }
+
+  /** The warm lights: the pool (by graphics quality) on the nearest fires, each swelling slowly, eased in and out. */
+  private light(list: readonly Lit[], dist: readonly number[], quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
+    const pool = FIRE.light.pool[quality];
+    if (!pool) return;
+    const lit = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d).slice(0, pool);
+    this.makeLights(pool, lit.length > 0);
     for (const l of this.lights) {
       const keep = lit.find((x) => x.f.key === l.fire);
       if (!keep) l.fire = null;
