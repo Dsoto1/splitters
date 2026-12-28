@@ -1,91 +1,55 @@
-// Coplanar layers in a kit prop (z-fighting): two triangles of different colours facing the same way in the same
-// plane (within `eps`), overlapping by more than a sliver. The depth test can't tell which is in front, so they
-// shimmer as the camera moves (the owner's St. Jasper's wall crest, 2026-11-22: its gold border lay on the board's face).
-// A layer drawn over another must stand off it (a few millimetres at the prop's smallest placed scale).
-
-const EPS_AREA = 1e-6;
+// Layers in a kit prop (z-fighting). Two faces of different colours that look the same way and lie over each other in one plane shimmer as the
+// camera moves: the depth test can't tell which is in front (the owner's St. Jasper's wall crest, 2026-11-22: its gold border lay on the board's
+// face). A layer drawn over another stands off it by 3 mm or more (`onePlane` finds those that don't). From further away it takes more than that:
+// the second half of this file.
 
 /** Twice the signed area of a 2D triangle. */
 const area2 = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
-/** Whether two 2D triangles overlap by more than `tol` (separating axes over both triangles' edges, shrunk by `tol`). */
-function overlap2(A, B, tol) {
-  for (const T of [A, B]) {
-    for (let i = 0; i < 3; i++) {
-      const p = T[i];
-      const q = T[(i + 1) % 3];
-      const n = [q[1] - p[1], p[0] - q[0]];
-      const l = Math.hypot(n[0], n[1]);
-      if (l < 1e-12) return false;
-      const proj = (v) => (v[0] * n[0] + v[1] * n[1]) / l;
-      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
-      for (const v of A) {
-        const s = proj(v);
-        a0 = Math.min(a0, s);
-        a1 = Math.max(a1, s);
-      }
-      for (const v of B) {
-        const s = proj(v);
-        b0 = Math.min(b0, s);
-        b1 = Math.max(b1, s);
-      }
-      if (Math.min(a1, b1) - Math.max(a0, b0) <= tol) return false;
-    }
+/** Whether a point on a face lies inside a solid of the mesh: going out from it along `n`, the first thing met is a face's back. */
+function inside(m, p, n) {
+  const { P, I } = m;
+  const o = p.map((x, k) => x + n[k] * 1e-3);
+  let [near, back] = [Infinity, false];
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((q) => [0, 1, 2].map((k) => P[I[t + q] * 3 + k]));
+    const [e, f, s] = [b, c, o].map((q) => q.map((x, k) => x - a[k]));
+    const h = cross(n, f);
+    const d = dot(e, h);
+    if (Math.abs(d) < 1e-12) continue;
+    const u = dot(s, h) / d;
+    const q = cross(s, e);
+    const v = dot(n, q) / d;
+    const w = dot(f, q) / d;
+    if (u >= 0 && v >= 0 && u + v <= 1 && w > 0 && w < near) [near, back] = [w, d < 0];
   }
-  return true;
+  return back;
 }
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /**
- * The coplanar overlapping pairs of differently coloured triangles in a mesh ({ P, I, C }), at most `limit` of them:
- * [{ a, b, normal, offset }] (triangle indices, the shared plane).
- * `eps`: how close two planes count as one (metres); `tol`: how far two triangles must overlap to count (metres).
+ * Where a mesh shows two faces of different colours in one plane (closer than `eps` m), over `tiny` m² or more: [{ area, at, normal }]. What lies
+ * inside a solid isn't seen, nor what faces the ground it stands on.
  */
-export function coplanarLayers(mesh, { eps = 0.0005, tol = 0.002, limit = 5 } = {}) {
-  const { P, I, C } = mesh;
-  const tris = [];
-  for (let t = 0; t < I.length; t += 3) {
-    const v = [I[t], I[t + 1], I[t + 2]].map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
-    const e1 = [v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2]];
-    const e2 = [v[2][0] - v[0][0], v[2][1] - v[0][1], v[2][2] - v[0][2]];
-    const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-    const l = Math.hypot(n[0], n[1], n[2]);
-    if (l < EPS_AREA) continue;
-    const u = [n[0] / l, n[1] / l, n[2] / l];
-    const c = I[t] * 3;
-    const colour = `${C[c].toFixed(3)},${C[c + 1].toFixed(3)},${C[c + 2].toFixed(3)}`;
-    tris.push({ t: t / 3, v, n: u, d: u[0] * v[0][0] + u[1] * v[0][1] + u[2] * v[0][2], colour });
-  }
-  // Bucket by direction (rounded normal) so only like-facing triangles are compared.
-  const buckets = new Map();
-  for (const tr of tris) {
-    const key = tr.n.map((x) => Math.round(x * 50)).join(',');
-    let b = buckets.get(key);
-    if (!b) buckets.set(key, (b = []));
-    b.push(tr);
-  }
-  const found = [];
-  for (const b of buckets.values()) {
-    b.sort((x, y) => x.d - y.d);
-    for (let i = 0; i < b.length; i++) {
-      const A = b[i];
-      // The plane's two longest axes to draw it in 2D.
-      const ax = A.n.map(Math.abs);
-      const drop = ax[0] >= ax[1] && ax[0] >= ax[2] ? 0 : ax[1] >= ax[2] ? 1 : 2;
-      const [x, y] = [0, 1, 2].filter((k) => k !== drop);
-      const a2 = A.v.map((p) => [p[x], p[y]]);
-      for (let j = i + 1; j < b.length && b[j].d - A.d <= eps; j++) {
-        const B = b[j];
-        if (B.colour === A.colour) continue;
-        if (A.n[0] * B.n[0] + A.n[1] * B.n[1] + A.n[2] * B.n[2] < 0.9995) continue;
-        const b2 = B.v.map((p) => [p[x], p[y]]);
-        if (Math.abs(area2(...a2)) < EPS_AREA || Math.abs(area2(...b2)) < EPS_AREA) continue;
-        if (!overlap2(a2, b2, tol)) continue;
-        found.push({ a: A.t, b: B.t, normal: A.n.map((q) => +q.toFixed(3)), offset: +A.d.toFixed(4) });
-        if (found.length >= limit) return found;
-      }
+export function onePlane(m, { eps = 5e-4, tiny = 1e-3 } = {}) {
+  const F = flats(m).sort((a, b) => a.d - b.d);
+  const out = [];
+  F.forEach((a, i) => {
+    // (By how far their planes lie from the middle, so that few have to be compared.)
+    for (let j = i + 1; j < F.length && F[j].d - a.d < 0.03; j++) {
+      const b = F[j];
+      if (dot(a.n, b.n) < 0.9995) continue;
+      const o = over(a, b, tiny);
+      if (!o || Math.abs(o.gap) > eps) continue;
+      const at = [0, 0, 0];
+      a.axes.forEach((k, q) => (at[k] = o.at[q]));
+      at[a.drop] = o.at[2];
+      if ((a.n[1] < -0.9 && at[1] < 0.15) || inside(m, at, a.n)) continue;
+      out.push({ area: +o.area.toFixed(4), at: at.map((x) => +x.toFixed(3)), normal: a.n.map((x) => +x.toFixed(2)) });
     }
-  }
-  return found;
+  });
+  return out;
 }
 
 // ---------------------------------------------------------------- layers and the depth buffer's step

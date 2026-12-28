@@ -144,7 +144,7 @@ export function bakeryMesh(seed, size, g, look, level) {
   const wickerC = hex(look.basket ?? '#a07a45');
   const m = new Mesh();
   if (level >= 2) {
-    box(m, [-X, 0, -0.4], [X, 0.9, Z], scale3(panelC, 0.9), ['ny']);
+    box(m, [-X + 0.03, 0, -0.4], [X - 0.03, 0.9, Z], scale3(panelC, 0.9), ['ny']);
     box(m, [-X, 0, -Z], [X, 1.5, 0.5], scale3(woodC, 0.85), ['ny']);
     return m;
   }
@@ -191,12 +191,14 @@ export function bakeryMesh(seed, size, g, look, level) {
   };
   // The base: a kick, the body, the step behind.
   box(m, [-X + 0.04, 0, -0.56], [X - 0.04, 0.07, 0.66], scale3(panelC, 0.3), ['ny', 'py']);
-  box(m, [-X, 0.07, -0.6], [X, 0.8, 0.7], panel());
-  box(m, [-X, 0.8, -0.6], [X, 1, 0.1], panel(0.95), ['ny']);
+  // (At the ends the pillars and baskets stand furthest out, then the rack, then the base.)
+  const [xr, xs] = [X - 0.004, X - 0.008];
+  box(m, [-xs, 0.07, -0.6], [xs, 0.8, 0.7], panel());
+  box(m, [-xs, 0.8, -0.6], [xs, 1, 0.1], panel(0.95), ['ny']);
   if (fine) seams(m, -X + 0.02, X - 0.02, [0.25, 0.43], 0.701, 1, scale3(panelC, 0.4));
   // The rack: side panels, a top board, a back, a slanted shelf in front of the step, a rail along its foot.
   const xi = X - 0.04;
-  for (const s of [-1, 1]) box(m, [s > 0 ? xi : -X, 0.8, -0.4], [s > 0 ? X : -xi, 1.3, 0.5], wood(), ['ny']);
+  for (const s of [-1, 1]) box(m, [s > 0 ? xi : -xr, 0.8, -0.4], [s > 0 ? xr : -xi, 1.3, 0.5], wood(), ['ny']);
   box(m, [-xi, 1.26, -0.4], [xi, 1.3, 0.5], wood(1.05), ['nx', 'px']);
   box(m, [-xi, 1, -0.4], [xi, 1.26, -0.37], wood(0.7), ['nx', 'px', 'ny', 'py']);
   quadN(m, [-xi, 0.84, 0.46], [xi, 0.84, 0.46], [xi, 1, 0.1], [-xi, 1, 0.1], [0, 1, 0.4], wood(0.8));
@@ -228,7 +230,7 @@ export function bakeryMesh(seed, size, g, look, level) {
     flat(m, x0, x1, 0.5, Z, 0.88, scale3(wickerC, 0.35));
     if (fine) {
       for (let k = 0; k < 5; k++) {
-        const bx = lerp(x0 + 0.05, x1 - 0.05, r.next());
+        const bx = lerp(x0 + 0.05, x1 - 0.05, r.next()) + (k - 2) * 0.002; // (No two in one plane.)
         const bz = lerp(0.56, Z - 0.06, r.next());
         box(m, [bx - 0.03, 0.88, bz - 0.03], [bx + 0.03, lerp(0.98, 1.075, r.next()), bz + 0.03], loaf(), ['ny']);
       }
@@ -532,7 +534,7 @@ export function produceMesh(seed, size, g, look, level) {
     const m = new Mesh();
     box(m, [-0.5, 0, -0.5], [0.5, 1.1, 0.5], scale3(woodC, 0.9), ['ny']);
     box(m, [-X, 0.3, -0.3], [X, 0.7, 0.3], scale3(crateC, 0.85));
-    box(m, [-0.6, 0.5, -Z], [0.6, 0.7, Z], scale3(crateC, 0.85));
+    box(m, [-0.6, 0.5, -Z], [0.6, 0.67, Z], scale3(crateC, 0.85));
     return m;
   }
   const m = new Mesh();
@@ -577,10 +579,10 @@ export function produceMesh(seed, size, g, look, level) {
   };
   // The plinth, slatted; the tray on it and the heap in its middle.
   box(m, [-0.5, 0, -0.5], [0.5, 1, 0.5], wood(), ['ny', 'py']);
-  if (fine) for (const s of [-1, 1]) seams(m, -0.5, 0.5, [0.16, 0.34, 0.52, 0.86], s * 0.5 + s * 0.0005, s, scale3(woodC, 0.3));
+  if (fine) for (const s of [-1, 1]) seams(m, -0.5, 0.5, [0.16, 0.34, 0.52, 0.86], s * 0.503, s, scale3(woodC, 0.3));
   for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) crateOf(i ? 0.004 : -0.5, i ? 0.5 : -0.004, j ? 0.004 : -0.5, j ? 0.5 : -0.004, 1, 1.06, 1.1, 3, 3);
   const heap = hex(kinds[0][rng(seed * 131 + 999).int(0, kinds[0].length - 1)]);
-  pad(m, [-0.12, fine ? 1.08 : 1.06, -0.1], [0.12, h, 0.14], 0.05, tone(heap, 0));
+  pad(m, [-0.12, fine ? 1.08 : 1.06, -0.1], [0.12, fine ? h - 0.008 : h, 0.14], 0.05, tone(heap, 0));
   if (fine) pad(m, [-0.05, 1.12, -0.04], [0.05, h, 0.06], 0.02, tone(scale3(heap, 0.6), 0));
   for (const s of [-1, 1]) {
     // Along x: a bracket, a crate out to the bounds, a price board above it.
@@ -600,7 +602,7 @@ export function produceMesh(seed, size, g, look, level) {
     // Along z: a panel, a long tray out to the bounds, price tags on its lip.
     const za = s > 0 ? 0.5 : -0.6;
     const zb = s > 0 ? 0.6 : -0.5;
-    box(m, [-0.2, 0.2, za], [0.2, 0.8, zb], wood(0.85));
+    box(m, [-0.2, 0.2, za], [0.2, 0.8, zb], wood(0.85), [s > 0 ? 'nz' : 'pz']);
     for (let k = 0; k < 2; k++) crateOf(k ? 0.004 : -0.6, k ? 0.6 : -0.004, s > 0 ? 0.5 : -Z + 0.004, s > 0 ? Z - 0.004 : -0.5, 0.5, 0.65, 0.7, 4, 2);
     if (fine) for (const x of [-0.42, -0.14, 0.2, 0.46]) face(m, x - 0.05, 0.56, x + 0.05, 0.62, s * Z, s, scale3(hex('#e6e2d6'), 0.95));
   }

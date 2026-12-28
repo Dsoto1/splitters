@@ -138,10 +138,12 @@ export function bikeRackMesh(seed, size, g, look, level) {
       }
     }
     pts.push([x, 0, zc]);
-    for (let k = 0; k + 1 < pts.length; k++) bar(m, pts[k], pts[k + 1], t, body, { up: [1, 0, 0] });
+    // (Every other length stands 4 mm in from the end: they run into each other at the bends.)
+    const aside = (p, k) => (k % 2 ? [x - (x > 0 ? 0.004 : -0.004), p[1], p[2]] : p);
+    for (let k = 0; k + 1 < pts.length; k++) bar(m, aside(pts[k], k), aside(pts[k + 1], k), t, body, { up: [1, 0, 0] });
   }
   // The ground rails (drawn only: 3 cm high, nothing to stop a foot or a round).
-  if (level < 2) for (const s of [-1, 1]) box(m, [-X, 0, Math.min(s * Z, s * (Z - 0.07))], [X, 0.03, Math.max(s * Z, s * (Z - 0.07))], rail, ['ny']);
+  if (level < 2) for (const s of [-1, 1]) box(m, [-X + 0.004, 0, Math.min(s * (Z - 0.004), s * (Z - 0.07))], [X - 0.004, 0.03, Math.max(s * (Z - 0.004), s * (Z - 0.07))], rail, ['ny']);
   return m;
 }
 
@@ -193,7 +195,8 @@ export function busStopMesh(seed, size, g, look, level) {
   const u = Math.min(fw, fh);
   for (const s of [-1, 1]) {
     const z = s * ft;
-    const q = (x0, y0, x1, y1, c) => onZ(m, cx + x0 * u, cy + y0 * u, cx + x1 * u, cy + y1 * u, z, s, c);
+    // (`cut`: over the picture, not beside it: 3 mm further out.)
+    const q = (x0, y0, x1, y1, c, cut = 0) => onZ(m, cx + x0 * u, cy + y0 * u, cx + x1 * u, cy + y1 * u, z + s * cut, s, c);
     if (fine) {
       const e = 0.035;
       q(-fw / u / 2 + e, fh / u / 2 - 2 * e, fw / u / 2 - e, fh / u / 2 - e, rimC);
@@ -205,13 +208,13 @@ export function busStopMesh(seed, size, g, look, level) {
     q(-0.34, -0.14, 0.34, 0.16, pictC);
     q(-0.31, 0.16, 0.31, 0.2, pictC);
     if (fine) {
-      for (const x of [-0.29, -0.13, 0.03]) q(x, 0.02, x + 0.13, 0.13, plateC);
-      q(0.2, -0.1, 0.3, 0.13, plateC);
-      q(-0.34, -0.05, 0.17, -0.03, plateC);
+      for (const x of [-0.29, -0.13, 0.03]) q(x, 0.02, x + 0.13, 0.13, plateC, 0.003);
+      q(0.2, -0.1, 0.3, 0.13, plateC, 0.003);
+      q(-0.34, -0.05, 0.17, -0.03, plateC, 0.003);
     }
     for (const x of [-0.2, 0.18]) {
       q(x - 0.06, -0.21, x + 0.06, -0.09, pictC);
-      if (fine) q(x - 0.025, -0.175, x + 0.025, -0.125, plateC);
+      if (fine) q(x - 0.025, -0.175, x + 0.025, -0.125, plateC, 0.003);
     }
   }
   // The timetable case: a shallow box on the pole's east side with a blank sheet on both faces.

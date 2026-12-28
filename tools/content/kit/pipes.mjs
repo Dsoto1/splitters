@@ -136,7 +136,7 @@ export function coolantPipeMesh(seed, size, g, look, level) {
   }
   // The coolant line along each side, out to the bounds, in three clamps.
   for (const s of [-1, 1]) {
-    cyl(m, 2, s * (X - rl), yc, -Z, Z, rl, 8, line, { caps: '01' });
+    cyl(m, 2, s * (X - rl), yc, -Z + 0.004, Z - 0.004, rl, 8, line, { caps: '01' }); // (Its ends lie behind the flanges' faces.)
     for (const t of [-0.62, 0, 0.62]) {
       const z = t * Z + (nh % 2 && t === 0 ? 0.14 : 0);
       box(m, [s > 0 ? rp - 0.02 : -X + 0.012, yc - 0.075, z - 0.035], [s > 0 ? X - 0.012 : -rp + 0.02, yc + 0.075, z + 0.035], tone(scale3(flangeC, 0.8), grime), [s > 0 ? 'nx' : 'px']);
@@ -216,11 +216,11 @@ export function pipeJunctionMesh(seed, size, g, look, level) {
     annulus(m, 2, 0, yc, s * zc, rp, R, S, s, collar);
   }
   cyl(m, 2, 0, yc, -zc, zc, R, S, collar);
-  // The branch blocks: from inside the collar out to the bounds, as deep as the collar.
+  // The branch blocks: from inside the collar out to the bounds, a hair deeper than the collar.
   const hb = 0.35;
   const xi = 0.76;
   const xb = fine ? X - 0.03 : X;
-  for (const s of [-1, 1]) solid(m, [s > 0 ? xi : -xb, yc - hb, -zc, s > 0 ? xb : -xi, yc + hb, zc], block, [s > 0 ? 'nx' : 'px', ...(fine ? [] : ['ny'])]);
+  for (const s of [-1, 1]) solid(m, [s > 0 ? xi : -xb, yc - hb, -zc - 0.004, s > 0 ? xb : -xi, yc + hb, zc + 0.004], block, [s > 0 ? 'nx' : 'px', ...(fine ? [] : ['ny'])]);
   if (!fine) return m;
   const steel = round(hex(look.bolt ?? '#8b9094'), grime);
   const nb = Math.max(0, g.bolts ?? 8);
@@ -267,7 +267,8 @@ export function pipeJunctionMesh(seed, size, g, look, level) {
   }
   // The service panel on the collar's top (the collar's crown is the bounds' top: the panel is paint on its faces).
   if ((g.panel ?? 0) > 0) {
-    for (const s of [-1, 1]) quadN(m, [-0.16, h - 0.2, s * (zc + 0.002)], [0.16, h - 0.2, s * (zc + 0.002)], [0.16, h - 0.07, s * (zc + 0.002)], [-0.16, h - 0.07, s * (zc + 0.002)], [0, 0, s], scale3(hex(look.panel ?? DARK), 1.25));
+    const z = zc + 0.006; // (Over the bolts.)
+    for (const s of [-1, 1]) quadN(m, [-0.16, h - 0.2, s * z], [0.16, h - 0.2, s * z], [0.16, h - 0.07, s * z], [-0.16, h - 0.07, s * z], [0, 0, s], scale3(hex(look.panel ?? DARK), 1.25));
   }
   return m;
 }

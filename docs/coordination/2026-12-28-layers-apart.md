@@ -41,19 +41,22 @@ nearest level to 60 m and its middle one to 150 m, and 15 % further while one wa
 | `kit.school.pictures#officers` | middle | 53 … 173 | 17.9 | 10.2 | 130 | 3 | 0.45 |
 | `kit.sign.gateway#parade_field` | middle | 60 … 173 | 17.9 | 12.8 | 146 | 2 | 0.10 |
 
-**Left: two faces in one plane** (a gap of 0.0; on the known list of the coplanar test). Another fault: they fight at any distance, on the nearest level too, and want an order
-by hand in their generators. The largest: the bakery stand's sides (0.9 m² on the nearest level, 27 stand on maps), the framed crate's orange look (0.5 m²), the market stall's
-front and back rail (0.17 m², 23 on maps), the pipe junction (0.16 m²), the produce stand (0.12 m²), the pennants (0.1 m²).
+## Two faces in one plane: mended
 
-| Piece (its worst look) | Level | Drawn from … to (m) | Needs (mm) | Closest (mm) | Holds to (m) | Pairs | They cover (m²) |
-|---|---|---|---:|---:|---:|---:|---:|
-| `kit.shop.bakery_stand#oak` | far | 140 … 200 | 24.0 | 0.0 | 0 | 2 | 1.62 |
-| `kit.shop.bakery_stand#oak` | middle | 42 … 161 | 15.5 | 0.0 | 0 | 3 | 0.54 |
-| `kit.crate.framed#orange` | middle | 24 … 91 | 5.0 | 0.0 | 0 | 19 | 0.52 |
-| `kit.board.pennants#school` | far | 150 … 200 | 24.0 | 0.0 | 0 | 4 | 0.25 |
-| `kit.stall.market#red` | middle | 53 … 173 | 17.9 | 0.0 | 0 | 2 | 0.17 |
-| `kit.shop.produce_stand#mixed` | middle | 29 … 111 | 7.3 | 0.0 | 0 | 4 | 0.14 |
-| `kit.shop.produce_stand#fruit` | far | 96 … 200 | 24.0 | 0.0 | 0 | 1 | 0.07 |
+Another fault, seen at any distance: two faces of different colours in one plane, on the nearest level too. A list of 42 families that did it stood in the test since November
+("Coplanar kit layers" in the queue). In 28 of them it lies inside a solid, faces the ground or covers less than 10 cm². In 14 it could be seen, at 524 places in all looks and
+levels. Each is mended in its generator by 3 to 8 mm; sizes and boxes stay:
+
+- Bakery Stand: at its ends the pillars and baskets stand furthest out, then the rack, then the base (they shared one plane, 0.9 m² of it on the nearest level). Produce Stand:
+  the slats' lines, the trays, the heap's top.
+- Market Stall: the two poles end behind the canvas's gables. Framed Crate: the shaded edge round each panel stands off the tube.
+- Pennants: the cord hangs in front of them. Notice Board: each sheet lies over the one before.
+- Pipe Junction: its blocks and panel; the Valve's wheel; the Coolant Pipe's side lines.
+- Rail Fence, Chainlink Fence and Gate, Bike Rack, Bus Stop, the School Cabinet's stacked chairs (far level), the panelled window's bars, the volleyball net's posts.
+- From today's kits: the Locomotive's smokebox hinges and the land on the Light Globe.
+
+The list is gone. The test "no piece shows two faces of different colours in one plane, near or far" looks at every finished level (`onePlane` in `kit/coplanar.mjs`; what lies
+inside a solid or faces the ground doesn't count). Budgets of the lighter levels rose for two kinds: bakery 542 to 568 and 108 to 116 triangles, produce 110 to 112.
 
 ## Before (`node tools/content/close-layers.mjs`, the worst look of each family)
 

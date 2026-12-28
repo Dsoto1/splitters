@@ -2923,7 +2923,7 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       const tone = scale3(shell, 0.94 + r.range(0, 0.12));
       if (level >= 2) {
         box(m, [x - 0.2, 0.4, z0 + 0.08], [x + 0.2, 0.45 + n * 0.085, z0 + 0.5], tone);
-        box(m, [x - 0.2, 0.5, z0 + 0.05], [x + 0.2, 0.8 + n * 0.085, z0 + 0.12], tone);
+        box(m, [x - 0.17, 0.5, z0 + 0.05], [x + 0.17, 0.8 + n * 0.085, z0 + 0.12], tone);
         continue;
       }
       for (let i = 0; i < n; i++) {

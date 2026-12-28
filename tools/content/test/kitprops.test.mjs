@@ -14,7 +14,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { KINDS, ROOT, budgetProblems, build, load, sizesOf, validate } from '../kitprops.mjs';
 import { domeDims } from '../kit/dome.mjs';
-import { apart, closeLayers, coplanarLayers, depthStep, levelReach, levelStarts, tinyAt } from '../kit/coplanar.mjs';
+import { apart, closeLayers, depthStep, levelReach, levelStarts, onePlane, tinyAt } from '../kit/coplanar.mjs';
 import { PROP_LOD_HYSTERESIS, propLodEdges } from '../../../packages/client/src/game/propLod.ts';
 import { detailCoords } from '../kit/glb.mjs';
 import { Mesh, quadN } from '../kit/geom.mjs';
@@ -320,26 +320,20 @@ describe('kit-prop generator', () => {
     void trim;
   });
 
-  // Z-fighting (owner, 2026-11-22: St. Jasper's wall crest shimmered, its gold border on the board's face): no two
-  // differently coloured faces in one plane, facing the same way and overlapping. The families below had such layers
-  // when the check came in (docs/QUEUE.md, "Coplanar kit layers"); fixing one takes it off the list, and no family
-  // may join it.
-  const COPLANAR_KNOWN = new Set(['kit.board.notice', 'kit.board.pennants', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.crate.framed', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.machine.window', 'kit.monument.island_bed', 'kit.pipe.coolant', 'kit.pipe.junction', 'kit.pipe.valve', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shop.bakery_stand', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.produce_stand', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.two_seat', 'kit.sport.volleyball_net', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.wall.panel_window', 'kit.wall.stone_broken']);
-  it('no family draws coplanar layers of different colours (z-fighting), beyond the known list', () => {
-    const now = new Set();
+  // Z-fighting (owner, 2026-11-22: St. Jasper's wall crest shimmered, its gold border on the board's face): nowhere on a piece do two faces of
+  // different colours lie over each other in one plane. (A list of 42 families that did stood here until 28 December 2026.)
+  it('no piece shows two faces of different colours in one plane, near or far', async () => {
+    first ??= await build(content, families);
+    const found = [];
     for (const f of families) {
       for (const v of f.variants) {
-        const g = { ...f.generator, ...(v.set ?? {}) };
-        f.lods.forEach((_, level) => {
-          if (now.has(f.id)) return;
-          const m = KINDS[g.kind](v.seed, f.size, g, v.look, level);
-          if (coplanarLayers(m, { limit: 1 }).length) now.add(f.id);
+        first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
+          for (const x of onePlane(mesh)) found.push(`${f.id} ${v.name} level ${level}: ${x.area} m² at ${x.at} facing ${x.normal}`);
         });
       }
     }
-    expect([...now].filter((id) => !COPLANAR_KNOWN.has(id)), 'new coplanar layers').toEqual([]);
-    expect([...COPLANAR_KNOWN].filter((id) => !now.has(id)), 'fixed: take these off COPLANAR_KNOWN').toEqual([]);
-  }, 60000);
+    expect(found).toEqual([]);
+  }, 120000);
 
   // 28 December 2026: seen from 126 m, the elevated train's windows stood black at night between lit doors. Its panes were 6 mm
   // in front of their frames, and there the depth buffer has steps of 9 mm.
@@ -490,7 +484,7 @@ describe('kit-prop generator', () => {
         const g = { ...f.generator, ...(v.set ?? {}) };
         f.lods.forEach((_, level) => {
           // 1.5 mm apart in the model: the fixes stand 2 to 3 mm off.
-          expect(coplanarLayers(KINDS[g.kind](v.seed, f.size, g, v.look, level), { eps: 0.0015, limit: 1 }), `${id} ${v.name} level ${level}`).toEqual([]);
+          expect(onePlane(KINDS[g.kind](v.seed, f.size, g, v.look, level), { eps: 0.0015, tiny: 1e-5 }), `${id} ${v.name} level ${level}`).toEqual([]);
         });
       }
     }
@@ -502,7 +496,7 @@ describe('kit-prop generator', () => {
       f.lods.forEach((_, level) => {
         const m = KINDS[f.generator.kind](v.seed, f.size, f.generator, v.look, level);
         // 2 mm apart at half size: 4 mm in the model.
-        expect(coplanarLayers(m, { eps: 0.004, limit: 1 }), `${v.name} level ${level}`).toEqual([]);
+        expect(onePlane(m, { eps: 0.0039, tiny: 1e-5 }), `${v.name} level ${level}`).toEqual([]);
       });
     }
   });
