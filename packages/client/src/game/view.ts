@@ -122,6 +122,10 @@ import {
   mountDamageState,
   getLook,
   hangDepth,
+  ladderAt,
+  SWIM_DEPTH,
+  mapLadders,
+  type Ladder,
   mapZiplines,
   type Zipline,
   suspensionOf,
@@ -245,7 +249,9 @@ import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { handMarksAhead } from './handProbe.ts';
-import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
+import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
+import { CLIMB_PARTS } from './ladderPose.ts';
+import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
@@ -293,6 +299,7 @@ import { clearNeverStill, markNeverStill } from './shadowCache.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
+useClimbPose(CLIMB_PARTS);
 
 /** A small splash's least size (View.splash), and its brightness at most with Reduce flashing on. */
 const SPLASH_MIN_SCALE = 0.22;
@@ -542,6 +549,9 @@ interface Avatar {
   /** A rank-up's soft halo behind the badge (setRankHalo), while it shows. */
   rankHalo?: Mesh;
   last?: { x: number; y: number; z: number; t: number };
+  /** How fast it goes up or down as drawn (m/s), and the ladder it is on (climbOf). */
+  vy?: number;
+  climb?: ClimbPlace;
   vel: { x: number; z: number };
   /** Status-effect shell (burning, poisoned, frozen…), made on first need. */
   aura?: Mesh;
@@ -2334,6 +2344,7 @@ export class GameView {
   /** `views`: the views the match will have (the couch's seats): three or four draw the terrain at Low's step (viewBudget.ts). */
   buildMap(doc: MapDocument, boxes: readonly WorldBox[], views = 1): void {
     this.ziplines = mapZiplines(doc.entities);
+    this.ladders = mapLadders(doc.entities);
     this.seatsHere = doc.entities.some((e) => e.kind === 'mount');
     this.mountsHere = doc.entities.flatMap((e) => (e.kind === 'mount' ? [liveMount(e.model)] : []));
     const styler = new MapStyler(this.scene);
@@ -4132,6 +4143,20 @@ export class GameView {
   /** A jetpack flame (a glowing cone pointing down behind the shoulders). */
   /** The map's ziplines (riders' poses name one by index). */
   private ziplines: Zipline[] = [];
+  /** The map's ladders: a body on one's rungs is drawn climbing it (ladderClips.ts). */
+  private ladders: Ladder[] = [];
+
+  /** Before a body's last place is taken over by this frame's: how fast it goes up or down, and the ladder it is on, as the host has it there (shared ladderAt). */
+  private climbOf(a: Avatar, p: RemotePose, dt: number): void {
+    if (!this.ladders.length) return;
+    if (a.last && dt > 0) {
+      const vy = (p.y - a.last.y) / dt;
+      a.vy = Math.abs(p.y - a.last.y) > 4 ? 0 : (a.vy ?? 0) + (vy - (a.vy ?? 0)) * Math.min(1, dt * 12);
+    }
+    const l = p.alive && !p.grounded && p.zip === undefined && !p.chute ? ladderAt(this.ladders, p, !!a.climb) : null;
+    const swims = !!l && this.liquids.length > 0 && !!liquidAt(this.liquids, { x: p.x, y: p.y + SWIM_DEPTH, z: p.z });
+    a.climb = l && onLadder(l, p, a.vy ?? 0, swims, !!a.climb) ? { pos: l.pos, yaw: l.yaw, width: l.width, height: l.height, feet: { x: p.x, y: p.y, z: p.z }, vy: a.vy ?? 0, ...(p.scoped ? { aiming: true } : {}) } : undefined;
+  }
 
   /**
    * A zipline trolley: a steel block with two grooved wheels riding the
@@ -5537,6 +5562,7 @@ export class GameView {
         // Respawn teleports are not motion.
         if (Math.hypot(p.x - a.last.x, p.z - a.last.z) > 4) a.vel = { x: 0, z: 0 };
       }
+      this.climbOf(a, p, dt);
       // In place: a crowd's avatars made one of these a frame each (performance round 4's garbage pass).
       if (a.last) {
         a.last.x = p.x;
@@ -5735,6 +5761,7 @@ export class GameView {
           celebrate: (celebrate || !!p.emote) && p.alive,
           stance: (setBraced(a.attach, (p.stance ?? 0) > 0), p.stance ?? 0),
           sprinting: !!p.sprinting,
+          ...(a.climb && !seated.has(p.slot) ? { climb: a.climb, yaw: p.yaw } : {}),
           ...(p.sliding ? { sliding: true } : {}),
           ...(p.dodge ? { dodge: p.dodge, dodgePhase: Math.min(1, (p.dodgeTicks ?? 0) / dodgeTicks(p.dodge, 1 / TICK_RATE)) } : {}),
           ...(p.lean ? { lean: p.lean } : {}),
@@ -6235,6 +6262,7 @@ export class GameView {
       if (Math.hypot(p.x - a.last.x, p.z - a.last.z) > 4) a.vel = { x: 0, z: 0 };
     }
     if (first) a.vel = { x: 0, z: 0 };
+    this.climbOf(a, p, dt);
     a.last = { x: p.x, y: p.y, z: p.z, t: now };
     a.root.position.set(p.x, p.y, p.z);
     a.root.rotation.set(0, sit ? seatDrawnYaw(p.yaw, sit.yaw) : p.yaw, 0);
@@ -6251,6 +6279,7 @@ export class GameView {
         celebrate: false,
         stance: p.stance ?? 0,
         sprinting: !!p.sprinting,
+        ...(a.climb && !seated ? { climb: a.climb, yaw: p.yaw } : {}),
         ...(p.sliding ? { sliding: true } : {}),
         ...(p.lean ? { lean: p.lean } : {}),
         ...(sit ? { seated: true, legDrop: sit.legDrop, straddle: sit.straddle ?? 0, seatFacing: angleDelta(seatDrawnYaw(p.yaw, sit.yaw), sit.yaw) } : {}),
