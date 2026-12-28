@@ -1,6 +1,6 @@
 # Attachments of our own, drafts (ATTACH-3, second pass)
 
-The code is [attachments-own.patch](attachments-own.patch) (local commit b51190dcb, on main 14f1d45cb; the far levels in it are step 3, still being tested); the model files come from running
+The code is [attachments-own.patch](attachments-own.patch) (local commit 16f322e5f, on main fdd842334); the model files come from running
 `node tools/content/attachments-own.mjs` and then `node tools/content/build.mjs` after it is applied.
 
 27 December 2026, on main f6401ccbd. Two stocks, one compact scope and six charms, built in code by
@@ -87,6 +87,90 @@ themselves. The two draws are looked at in step 3.
 **An old fault, not from these pieces:** the plain burst rifle's magazine pokes through the left forearm as a small grey
 triangle while walking and sprinting.
 
+## Far models, characters, lying down, walls (fit, step 3)
+
+28 December 2026. Everything here ran in software in this container.
+
+**The far model.** On another player's gun the attachments are now one mesh with a far version of their own (heavy stock,
+scope and charm: 5,806 triangles near, 356 far, the charm left out). The gun's far model is cut like its near one
+(burst rifle: 9,751 near, 2,000 far). Both change in the same frame: at 14 m going away, at 10.2 m coming back. The burst
+rifle was stepped from 9 to 16 m and back in 142 steps, and gun and attachments never stood at different levels.
+
+[step3-near-far.jpg](step3-near-far.jpg): near left, far right, both at 12.2 m through a long lens. Burst rifle, rifle /
+marksman rifle, compact carbine / battle rifle, desert carbine / submachine gun, machine pistol (light stock). Size and
+colour hold; the charm goes. The figures lean differently because their animation ran on between the two pictures. **The
+stock itself shows only on the burst rifle and the submachine gun; the body hides it on the other six.**
+
+**The game does not do this by itself yet.** Outside crowds of 24 and more it draws every held gun at full detail at any
+distance. Two small changes in `game/view.ts` and `game/attachments.ts` turn it on. They are not in the patch, but beside
+it as the trial used them: [far-levels-wiring.diff](far-levels-wiring.diff).
+
+**Cost.** Burst rifle, seven bots in a row, a fresh page each. Today: the plain gun as the game draws it. Kit: heavy
+stock, compact scope, lantern, snow tint, far models on. More than one number: one per run.
+
+| | today, draws | kit, draws | today, triangles | kit, triangles |
+|---|---|---|---|---|
+| Low, own gun | 230 | 230 | 291,212 | 288,489 |
+| Medium, own gun | 359 | 359 | 621,197 | 618,474 |
+| High, own gun | 453 | 453 | 929,059 | 926,336 |
+| Low, row at 6 m | 248 / 248 | 248 / 251 / 253 | 436,113 / 436,183 | 435,880 / 435,888 / 456,131 |
+| Low, row at 20 m | 245 / 245 | 245 / 248 / 247 | 374,243 / 374,313 | 281,603 / 281,611 / 303,630 |
+| Medium, row at 6 m | 391 / 390 | 385 / 390 | 903,643 / 903,661 | 882,557 / 887,545 |
+| Medium, row at 20 m | 386 / 385 | 385 / 385 | 781,597 / 781,619 | 618,101 / 618,833 |
+| High, row at 6 m | 504 / 507 | 497 / 500 | 1,398,362 / 1,381,157 | 1,345,221 / 1,331,403 |
+| High, row at 20 m | 508 / 509 | 499 / 501 | 1,238,563 / 1,235,000 | 980,671 / 980,731 |
+
+- Scaled back on the way: the attachments cast a shadow of their own, 7 more draws and about 40,000 more triangles in the
+  Medium row at 6 m. They cast none now. The Medium and High rows above are after that; the own-gun rows and Low are
+  from before it.
+- Low stands up to 5 draws above today in some runs, and one run at each distance has about 20,000 triangles more than
+  the others. The plain gun with only its far model on did the same at 6 m, so I take it for the scene (a body at another
+  level), but I did not trace it.
+- In the Medium 6 m run with 385 draws one bot held another gun, so the 390 run is the fairer one.
+- Times lie within the scatter between runs.
+- Without any attachment, the far model alone saves about 45,000 triangles on Low, 109,000 on Medium and 210,000 on High
+  in the row at 20 m (one run each on Medium and High, two on Low). See High in the row at 6 m:
+  [step3-row-high.jpg](step3-row-high.jpg), kit left, today right.
+
+**Largest and smallest character** ([step3-characters.jpg](step3-characters.jpg)): large armoured one and small otter from
+the side. In reading order, armoured then otter: heavy stock on rifle, battle rifle, compact carbine, submachine gun and
+marksman rifle, then light stock on rifle, submachine gun and machine pistol. The butt sits at the shoulder on both; it
+ends inside the armour's shoulder plates and a little inside the otter's shirt. In first person the marksman rifle's
+stock touches the arm: up to 25 triangles on the armoured one, 17 on the otter. There the heavy stock also touches on
+the compact carbine (7) and, while sprinting, on the battle rifle (20). The other combinations touch nothing.
+
+**Lying down and crouched** ([step3-lying-down.jpg](step3-lying-down.jpg)): each row own view lying, heavy lying, light
+lying, heavy crouched; rifle, marksman rifle, battle rifle, submachine gun. No gun sits lower than without a stock (28 to
+75 mm over the floor). In first person the marksman rifle touches the arm in up to 7 triangles, the compact carbine
+crouched in 2, the rifle and machine pistol in the first frames only (up to 4).
+
+**Near a wall.** Measured, not tried at a wall. A body keeps 400 mm from a wall. The furthest a butt reaches behind the
+body's middle is 205 mm (submachine gun, heavy stock, standing armoured one), so a wall behind is not reached. In front nothing
+changes: the muzzle is where it was, and the game does not pull a gun back at a wall, with or without attachments.
+
+**Tests.** On main fdd842334: 40 unit test files that name the changed code, 302 passed and 1 skipped; client types,
+`build.mjs --check` and `attachments-own.mjs --check` clean. The pictures and costs were taken before that merge.
+
+## For step 4: slots, unlocks, saved loadouts (a proposal, nothing built)
+
+A player's picks for optics and attachments are already one list, which is sent, shown to others and kept with the
+account. New slots are new entries in it, and today's picks stay as they are. Files it would touch:
+
+- `content/attachments.json`, `tools/content/attachments.mjs`: slots stock, charm and finish, their pieces and guns.
+- `content/optics.json`: the compact scope as one more optic.
+- `packages/shared/src/sim/attachments.ts`, `sim/opticChoice.ts`, `net/clientMessages.ts`, and the generated tables.
+- `packages/client/src/game/attachments.ts`, `game/opticHousing.ts`, `game/view.ts`, and the draft code moved out of
+  `tools/draftPieces.ts`.
+- Tests: `packages/shared/test/attachments`, `opticChoice`; `packages/client/test/optics`, `gunsmithData`.
+
+To settle first:
+
+- A gun holds three attachments today. Stock, charm and finish should not use those up; I propose a count of their own.
+- The list holds 64 entries and a longer one is refused whole. With three more slots a full collection can pass that.
+- A host that does not know the new slots drops them, so they show only once the host runs the new version.
+- Unlocks: I have not looked at how these would be earned.
+- The Armory and Gunsmith pages (lane A) need to show the new slots, the finish swatches and which guns take which stock.
+
 ## The pieces
 
 | Piece | Triangles near | Past 12 m | File |
@@ -167,9 +251,11 @@ woodland_smg left it: its stock lies behind the player's eye.
 
 ## Not proven
 
-- Step 2 ran on Low only. Lying down and a gun in a wall were not tried; the stocks were tested with the middle-sized
-  character only.
-- The cut works on the near gun only. A gun's own far model still has its old stock; the game must cut that too.
-- The light levels hang on the drafts in the test page; the game's own attachments do not use such levels yet.
-- WebGPU was seen on a software adapter only, on one gun.
+- Real graphics hardware: every picture and time is software. WebGPU was seen on a software adapter only, on one gun.
+- Costs were measured on the burst rifle only. The change between near and far was stepped through on that gun only; the
+  others were seen once near and once far.
+- The stock's far version is hidden by the body in six of the eight pairs.
+- The missing shadow was looked at in the row at 6 m on High, not close up.
+- Nobody stood at a wall with a stock; the numbers above are measured from the body's middle.
+- The far-model wiring is a trial, not in the patch, and was not run on the main the patch now stands on.
 - Seats exist for the trial guns only (`content/attachments-draft.json`).

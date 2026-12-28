@@ -1,0 +1,39 @@
+diff --git a/packages/client/src/game/attachments.ts b/packages/client/src/game/attachments.ts
+index 26c32060a..d99fee327 100644
+--- a/packages/client/src/game/attachments.ts
++++ b/packages/client/src/game/attachments.ts
+@@ -1,3 +1,4 @@
++import { putDraft } from '../tools/draftPieces.ts';
+ import { Color3 } from '@babylonjs/core/Maths/math.color';
+ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+@@ -68,6 +69,7 @@ export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number,
+  * gun's rendering group). Returns their root (disposed with the gun), or null when it carries none.
+  */
+ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own: boolean, carried: ReturnType<typeof attachmentsFor>, load: AttachmentModelLoader): TransformNode | null {
++  if (window.__draft && Object.keys(window.__draft).length) void putDraft(gun.getScene(), gun, def.id, own, load);
+   const slots = WEAPON_ATTACHMENTS[def.id];
+   if (!slots || !Object.values(carried).some(Boolean)) return null;
+   const scene = gun.getScene();
+diff --git a/packages/client/src/game/view.ts b/packages/client/src/game/view.ts
+index b2627784d..1940174c3 100644
+--- a/packages/client/src/game/view.ts
++++ b/packages/client/src/game/view.ts
+@@ -4331,7 +4331,7 @@ export class GameView {
+ 
+ 
+   /** A scope model of our own for a gun's optic (opticHousing.ts attachOptic: a kind's `scopeModel`). */
+-  private readonly opticModels: OpticModelLoader = (path) => this.models.instantiate(path, 'opticScope');
++  private readonly opticModels: OpticModelLoader = (path) => this.models.instantiate(path, 'opticScope').then((n) => ((window as any).__heldLod && this.models.attachLods(path, 'opticScope', n), n));
+ 
+   /**
+    * Your own gun's fired look (view.spent: the grapple gun without its claw) for `ms`, then back to its loaded one.
+@@ -6287,7 +6287,7 @@ export class GameView {
+     // (A file that didn't come is asked for again later, as long as they hold this gun: retryLoad.ts. Put away and drawn
+     // again meanwhile, the later ask is the one.)
+     const wanted = () => a.weaponSlot === slot && a.weaponAsk === ask && !a.root.isDisposed();
+-    const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`));
++    const make = () => (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`).then((n) => ((window as any).__heldLod && this.models.attachHeldLod(def.view.model, n), n)));
+     const put = (node: TransformNode, old?: TransformNode) => {
+       if (!wanted()) return node.dispose();
+       // Drawn from a stand-in: the right model takes its place once its file is in, in the hands as they are.
