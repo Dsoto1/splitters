@@ -24,7 +24,7 @@ import { attachmentChoices } from '@tiletrigger/shared/attachments';
 import { gunPiecesOn, takesPieces } from '@tiletrigger/shared/gunPieces';
 import { CHARM_SEATS, FINISH_GUNS, GUN_GLASS, STOCK_SEATS, type GunGlass } from '@tiletrigger/shared/gunPieceSeats';
 import { gunItemsOn } from '../opticPrefs.ts';
-import { opticChoices, opticFor, picksFor } from './optics.ts';
+import { opticChoices, opticFor, picksFor, pickSlots } from './optics.ts';
 import { sharePictures, solidOf, wear } from './seeThrough.ts';
 import { lodWithHysteresis } from './propLod.ts';
 
@@ -55,6 +55,23 @@ export const hasPicks = (def: WeaponDefinition): boolean => opticChoices(def).le
 export function pieceSig(def: Pick<WeaponDefinition, 'id'>, slot?: number): string {
   const p = piecesFor(def, slot);
   return p.stock || p.charm || p.finish || p.compact ? `/${p.stock ?? ''}/${p.charm ?? ''}/${p.finish ?? ''}/${p.compact ? 'c' : ''}` : '';
+}
+
+/** The guns of `defs` somebody carries pieces on, once for each different set of them; `mine`: somebody at this screen holds it (`here`: their slot; yours has none). */
+export function pickedPieces<T extends Pick<WeaponDefinition, 'id'>>(defs: readonly T[], here: (slot: number) => boolean = () => false): { def: T; pieces: GunPieces; mine: boolean }[] {
+  if (!gunItemsOn()) return [];
+  const out = new Map<string, { def: T; pieces: GunPieces; mine: boolean }>();
+  for (const slot of pickSlots()) {
+    const mine = slot === undefined || here(slot);
+    for (const def of defs) {
+      const sig = pieceSig(def, slot);
+      if (!sig) continue;
+      const had = out.get(def.id + sig);
+      if (had) had.mine ||= mine;
+      else out.set(def.id + sig, { def, pieces: piecesFor(def, slot), mine });
+    }
+  }
+  return [...out.values()];
 }
 
 const modelOf = (piece: string): string => `attachments/${piece}.glb`;
@@ -466,7 +483,8 @@ async function finishGun(scene: Scene, gun: TransformNode, meshes: readonly Abst
       });
     }
     // Its shader for this very mesh first (yours and one in the world are two): until that is made, the gun keeps its own
-    // look (a mesh whose material isn't ready isn't drawn). One made already is there before the gun is first drawn.
+    // look (a mesh whose material isn't ready isn't drawn). One made already, as the match's warm-up does (view.ts
+    // warmPieces), is there before the gun is first drawn.
     const paint = mat;
     on.push(paint.forceCompilationAsync(m).then(
       () => {

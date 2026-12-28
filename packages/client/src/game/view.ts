@@ -275,7 +275,7 @@ import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
-import { attachPieces, piecesFor } from './gunPieces.ts';
+import { attachPieces, pickedPieces, piecesFor } from './gunPieces.ts';
 import { ghostOf, seeThrough, solidOf } from './seeThrough.ts';
 import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
@@ -2606,7 +2606,7 @@ export class GameView {
           },
           () => undefined,
         ),
-      ]),
+      ]).concat(this.warmPieces(guns, stage)),
     );
     if (this.scene.isDisposed) return 0;
     for (const c of copies) for (const m of c?.getChildMeshes() ?? []) m.alwaysSelectAsActiveMesh = true;
@@ -2662,6 +2662,30 @@ export class GameView {
           ]
         : []),
     ]);
+  }
+
+  /**
+   * The guns somebody has pieces picked for (gunPieces.ts: a finish is a shader of its own), copied onto the warm-up's
+   * stage with them: yours as you hold it, everyone's as others see it. Once more besides the plain copies: a gun is
+   * plain in anybody else's hands. None while nobody has any.
+   */
+  private warmPieces(guns: readonly string[], stage: TransformNode, spot?: (n: TransformNode, i: number, row: number) => void): Promise<TransformNode | undefined>[] {
+    return pickedPieces(WEAPONS_BY_SLOT.filter((w) => guns.includes(w.view.model)), (slot) => this.seatOfSlot(slot) >= 0).flatMap(({ def, pieces, mine }, n) => [false, ...(mine ? [true] : [])].map(async (own) => {
+      const i = guns.indexOf(def.view.model);
+      const node = await this.models.instantiate(def.view.model, `prewarm_gun_${i}_pieces${own ? '_view' : ''}`).catch(() => undefined);
+      if (!node || stage.isDisposed()) return void node?.dispose();
+      node.parent = own ? this.viewRoot : stage;
+      if (own) {
+        node.position.set(0, -10000, 0);
+        for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+      } else {
+        spot?.(node, n, 6);
+        node.position.y = 1.2;
+        this.models.attachHeldLod(def.view.model, node);
+      }
+      await attachPieces(node, def.id, own, pieces, own ? this.opticModels : (path) => this.heldPieceModel(path)).catch(() => undefined);
+      return node.isDisposed() ? undefined : node;
+    }));
   }
 
   /** Whether this map has anything to sit in (buildMap): a seat shows your arms alone. */
@@ -2749,7 +2773,7 @@ export class GameView {
       stage.rotation.y = Math.atan2(f.x, f.z) + Math.PI;
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
-    const gunCopies = this.warmGuns(guns, stage, spot);
+    const gunCopies = [...this.warmGuns(guns, stage, spot), ...this.warmPieces(guns, stage, spot)];
     const ownArms = this.warmArms(o.own, guns, stage);
     // The outline of a burning fighter and the ice round a frozen one (arsenalVisuals.ts).
     const endAuras = warmAuras(this.scene, stage);

@@ -120,6 +120,9 @@ export function setRosterOptics(players: readonly { slot: number; op?: Record<st
   return changed;
 }
 
+/** Everybody with picks of their own here (`undefined`: you, before the roster gave you a slot). */
+export const pickSlots = (): (number | undefined)[] => [undefined, ...[...rosterOptics.keys()].filter((s) => s !== ownSlot)];
+
 /** Goes up whenever someone's optic choices change (the view rebuilds a gun whose optic is no longer the one drawn). */
 export const opticsVersion = (): number => opticsSeen;
 /** Your own choices changed (opticPrefs.ts): the view draws them from now on. */

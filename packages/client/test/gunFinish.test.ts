@@ -6,9 +6,11 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { FINISH_GUNS, GUN_GLASS } from '@tiletrigger/shared/gunPieceSeats';
-import { attachPieces } from '../src/game/gunPieces.ts';
+import { attachPieces, pickedPieces } from '../src/game/gunPieces.ts';
 import { seeThrough, solidOf } from '../src/game/seeThrough.ts';
 import { weaponEnvironment } from '../src/game/weaponFinish.ts';
+import { setRosterOptics } from '../src/game/optics.ts';
+import { resetOpticPrefsCache } from '../src/opticPrefs.ts';
 
 /** A painted gun shares its own gun's pictures: the paint's material brings none that stay when it goes (lane A's find, 28 December). */
 describe("a painted gun's pictures", () => {
@@ -91,6 +93,29 @@ describe("a painted gun's pictures", () => {
     expect(solidOf(mesh.material!).name).toBe('gun_sand');
     seeThrough(mesh, false);
     expect(mesh.material!.name).toBe('gun_sand');
+  });
+
+  it('are asked for once for each gun and set of pieces somebody carries, before the match', () => {
+    const [a, b] = [{ id: 'core.rifle' }, { id: 'core.shotgun' }];
+    const store = new Map([['tiletrigger.gunitems', 'all'], ['tiletrigger.optics', JSON.stringify({ 'core.rifle-fi': 'forest', 'core.pistol-fi': 'sand' })]]);
+    const had = (globalThis as { localStorage?: unknown }).localStorage;
+    Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: () => {}, removeItem: () => {} } });
+    resetOpticPrefsCache();
+    try {
+      setRosterOptics([{ slot: 0 }, { slot: 1, op: { 'core.rifle-fi': 'forest' } }, { slot: 2, op: { 'core.shotgun-fi': 'snow' } }, { slot: 3 }], 0);
+      expect(pickedPieces([a, b], (s) => s === 3)).toEqual([
+        { def: a, pieces: { finish: 'forest' }, mine: true },
+        { def: b, pieces: { finish: 'snow' }, mine: false },
+      ]);
+      expect(pickedPieces([b], (s) => s === 2)[0]!.mine).toBe(true);
+      store.delete('tiletrigger.gunitems');
+      resetOpticPrefsCache();
+      expect(pickedPieces([a, b])).toEqual([]);
+    } finally {
+      setRosterOptics([], -1);
+      Object.assign(globalThis, { localStorage: had });
+      resetOpticPrefsCache();
+    }
   });
 
   it("leave the gun's own lenses alone, on the mirrored and scaled mesh the loader makes", async () => {
