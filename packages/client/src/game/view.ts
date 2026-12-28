@@ -195,7 +195,7 @@ import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from '.
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, roomLook, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
-import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
+import { buildPathMeshes, mergePathMeshes, pathLightLimit } from '../pathMeshes.ts';
 import { pathLifts } from '../pathLift.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
@@ -2327,7 +2327,7 @@ export class GameView {
     // floors they run in under.
     const floors = doc.paths?.length ? new FloorsOverWalks(boxes) : undefined;
     buildRoadMeshes(this.scene, doc, styler, 'road', { floors });
-    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors));
+    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors), pathLightLimit(loadGraphicsQuality()));
     this.impacts.drawnOver = pathLifts(doc.paths, doc.terrain, floors);
     this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
