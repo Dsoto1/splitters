@@ -370,11 +370,13 @@ export class PhysicsWorld {
     return this.world.createCollider(desc);
   }
 
-  /** A box that stops shots and sight, never bodies (a swinging door's leaf). */
-  createShotsOnlyBox(center: Vec3, half: Vec3, yaw = 0): RAPIER.Collider {
-    const c = this.createBox(center, half, yaw);
-    c.setCollisionGroups(SHOTS_ONLY_COLLIDER_GROUPS);
-    return c;
+  /** Whether a box of the level stops shots and sight only, no body (a swinging door's leaf once it moves), or all of them again. */
+  setShotsOnly(collider: RAPIER.Collider, on: boolean): void {
+    const to = on ? SHOTS_ONLY_COLLIDER_GROUPS : WORLD_COLLIDER_GROUPS;
+    if (collider.collisionGroups() === to) return;
+    collider.setCollisionGroups(to);
+    this.dirty = true;
+    this.structureVersion++;
   }
 
   /**

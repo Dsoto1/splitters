@@ -52,6 +52,18 @@ describe('a leaf that swings', () => {
     expect(walk()).toBeLessThan(D.x);
   });
 
+  it('shut, it is a wall like any other: no camera looks through it, and nothing that asks for the level goes by', () => {
+    const s = setup(() => [leaf()]);
+    const wall = () => s.physics.raycastWorld({ x: 2.5, y: 1.3, z: 0 }, { x: 1, y: 0, z: 0 }, 3);
+    expect(wall()).toBeCloseTo(1.45, 2);
+    s.press();
+    s.run(1);
+    expect(wall()).toBeNull();
+    s.press();
+    s.run(1);
+    expect(wall()).toBeCloseTo(1.45, 2);
+  });
+
   it('open: the doorway is free for both, and the leaf stops shots where it stands, not bodies', () => {
     const { press, run, shot, walk } = setup(() => [leaf()]);
     press();

@@ -28,6 +28,8 @@ made only on a commit that passed CI on a check branch.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
 
+- **Doors sound like what they are:** oak, saloon and arched doors like wood, a vault and a portcullis like iron. A door you open or shut by hand no longer clicks like a button, and one held open by somebody in it is heard once it really shuts.
+- Fixed: a door that can't shut yet because somebody stands in it said Close, and Use opened it again. It says what Use will do.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
