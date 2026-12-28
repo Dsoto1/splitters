@@ -6615,6 +6615,7 @@ export class GameView {
     mesh.parent = root;
     mesh.position.y = PLAYER.height + 0.68;
     mesh.isPickable = false;
+    mesh.metadata = { marker: true };
     return mesh;
   }
 
@@ -6643,6 +6644,13 @@ export class GameView {
    * apart at a glance. A soldier's is their rank badge instead (insigniaMesh.ts), on both sides, in the same colour.
    */
   private tagDisc(name: string, color: string, turned = true, ins: InsigniaId | null = null): Mesh {
+    const mesh = this.tagShape(name, color, turned, ins);
+    // (The water's depth map leaves it out: waterVisuals.ts depthNearWater.)
+    mesh.metadata = { ...(mesh.metadata as object | null), marker: true };
+    return mesh;
+  }
+
+  private tagShape(name: string, color: string, turned: boolean, ins: InsigniaId | null): Mesh {
     if (ins) return createInsigniaMesh(name, ins, color, this.scene);
     const enemy = isEnemyTag(color);
     const mesh = CreateDisc(name, { radius: enemy ? 0.13 : 0.11, tessellation: enemy ? 3 : 4 }, this.scene);
@@ -6668,7 +6676,7 @@ export class GameView {
       mesh.freezeWorldMatrix();
       // A handful of small discs: drawn without a bounds test (they move every frame), and they cast no shadow.
       mesh.alwaysSelectAsActiveMesh = true;
-      mesh.metadata = { castsNoShadow: true };
+      mesh.metadata = { ...(mesh.metadata as object | null), castsNoShadow: true };
       const matrices = new Float32Array(16 * 16);
       mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
       mesh.setEnabled(false);
