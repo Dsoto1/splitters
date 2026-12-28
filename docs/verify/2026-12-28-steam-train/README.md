@@ -40,6 +40,14 @@ car, three more wagons, two widths of track, bare rails for a mine, and the work
 - With few sides a wheel no longer reached the rail, and the middle and far levels sank by 2 to 4 cm; every wheel now has a
   corner at the bottom.
 
+- **Black is graphite.** On High the first black locomotive went to nothing in the shade (6 of 255 on its cab's side): the
+  railway's blacks and irons are about a third lighter now, so that ribs, rods and doors read there.
+- **No sun through the seams** (`docs/coordination/2026-12-27-camp-kit/leaks.mjs`, cm² on average over the sun's places):
+  where two faces meet in an inside corner, the shadow map pulls them apart by up to 14 mm. A plain box stands behind the
+  container's folds now and a plain lid under the heaps: container wagon 2,110 → 142, coal tub 1,310 → 84, ore wagon
+  948 → 312. The others: locomotive 488, tank wagon 601, hopper 586, timber wagon 332, diesel 240, flat wagon 173, tram 163,
+  metro car 119, passenger car 101, log wagon 78, trolley 40. For comparison: the shipping container that stands on the maps today 3,571.
+
 ## The card
 
 As before 60 m along its facing and back, 8 m/s, 6 s at each end, and it runs over whoever stands in the way. New are the
