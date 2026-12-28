@@ -44,7 +44,14 @@ function sample(m, step, see) {
   }
 }
 
-const held = (boxes, q) => boxes.some((b) => q.every((c, k) => c >= b[k] - NEAR && c <= b[k + 3] + NEAR));
+/** Where a point lies against a box, seen in the box's own axes (a seventh number turns it about its own middle: tools/content/kitprops.mjs). */
+function against(b, q) {
+  if (!b[6]) return q;
+  const [cx, cz, c, s] = [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2, Math.cos(b[6]), Math.sin(b[6])];
+  const [x, z] = [q[0] - cx, q[2] - cz];
+  return [cx + x * c - z * s, q[1], cz + x * s + z * c];
+}
+const held = (boxes, q) => boxes.some((b) => against(b, q).every((c, k) => c >= b[k] - NEAR && c <= b[k + 3] + NEAR));
 
 /** The share (0 to 1) of a piece's drawn surface that none of its boxes holds. */
 export function outsideShare(mesh, step = 0.02) {

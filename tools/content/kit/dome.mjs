@@ -15,6 +15,7 @@
 // closed domes (`kit.dome.closed_*`: roof domes on a blind drum) are the exception: solid all through, a few boxes.
 // Nothing glows or blinks: every look is paint (CLAUDE.md, "Accessibility").
 
+import { wrapped } from './boxes.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { cross, norm, sub } from '../env/mesh.mjs';
 import { Mesh, clamp01, disc, dot3, groundShade, hex, lathe, mix3, quadN, scale3, triN } from './geom.mjs';
@@ -138,24 +139,16 @@ function arcBoxes(out, r0, r1, y0, y1, a0, a1, step, { jamb0 = false, jamb1 = fa
 }
 
 /**
- * A closed dome's collision (`kit.dome.closed_*`): solid all through, no hollow middle. Each layer is a few boxes
- * crossed into a rough round (their angles chosen so the notches between them are shallowest). The drum is one
- * layer of five whose corners stand 0.12 m off the wall, inside the plinth's and the cornice's reach, so the notches
- * are no more than 0.21 m into it; the dome is stepped in six layers (four boxes each, three in the small upper
- * ones) with their corners on the shell, so a shot never stops in thin air over it and a player on it is not
- * floating; the cap's foot and cone on top. 28 boxes.
+ * A closed dome's collision (`kit.dome.closed_*`): solid all through, no hollow middle, in bands from the plinth to the cap's point, each the many-sided body
+ * that just takes in what is drawn there (boxes.mjs). (Boxes crossed inside its round, as it had before, let three shots in four through: a shot counts only
+ * on what is drawn inside a box.) The bands get lower the flatter the shell is, so that nobody stands far over it.
  */
-const SOLID_ANGLES = { 3: [30, 45, 60], 4: [26.5, 39.5, 50.5, 63.5], 5: [23.5, 35, 45, 55, 66.5] };
-function solidBoxes(D) {
-  const out = [];
-  const layer = (r, y0, y1, n) => {
-    for (const d of SOLID_ANGLES[n]) out.push([-r * Math.sin(d * DEG), y0, -r * Math.cos(d * DEG), r * Math.sin(d * DEG), y1, r * Math.cos(d * DEG)]);
-  };
-  layer(D.wallR + D.lip * 0.6, 0, D.drumH, 5);
-  const rows = [0, 15, 30, 45, 58, 70, 82].map((d) => d * DEG);
-  for (let j = 0; j + 1 < rows.length; j++) layer(D.shellR * Math.cos(rows[j + 1]), D.drumH + D.rise * Math.sin(rows[j]), D.drumH + D.rise * Math.sin(rows[j + 1]), j < 3 ? 4 : 3);
-  for (const [k, top] of [[0.6, 0.18], [0.4, 0.42]]) out.push([-D.capR * k, D.shellTop, -D.capR * k, D.capR * k, D.capY + D.capH * top, D.capR * k]);
-  return out;
+function solidBoxes(m, D) {
+  const up = (deg) => D.drumH + D.rise * Math.sin(deg * DEG);
+  return [
+    ...wrapped(m, [0, 0.3 * D.k, D.drumH - 0.3 * D.k, D.drumH + 0.1, ...[8, 16, 24, 33, 42, 50, 58, 66, 74, 82].map(up)], 12),
+    ...wrapped(m, [D.shellTop, D.capY + D.capH * 0.42, D.capY + D.capH], 8),
+  ];
 }
 
 /** Boxes round a piece of the shell: between the rows `f0` and `f1` (radians) and the angles `a0` and `a1`. */
@@ -602,8 +595,7 @@ export function domeMesh(seed, size, g, look, level) {
   // The crown's rim is under the cap (a ruin has neither).
   boxes.push(...panels(m, D, P, g.segments, 0, g.segments, level, { breaks, wrap: true, crown: !!g.nocap, inner: !closed }));
   if (!g.nocap) boxes.push(...cap(m, D, P, level));
-  if (closed) boxes = solidBoxes(D);
-  if (level === 0) m.boxes = boxes;
+  if (level === 0) m.boxes = closed ? solidBoxes(m, D) : boxes;
   return m;
 }
 

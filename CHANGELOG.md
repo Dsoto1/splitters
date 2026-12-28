@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: 17 pieces of our own for stations and labs, in five paints: terminals and consoles, a computer bank, a wall display, a globe and a map table, a power unit, a chair, a chest, a crate, canisters, a barrel and an ore skip. Their screens glow in the dark; they are in the Orbital Station Style Pack too.
+- MapMaker: 26 pieces of our own for space stations and laboratories, each in three looks: airlocks (open, shut, with a window, with a gate of light), full-height walls and a wall of windows, a tall doorway, columns, open frames, floor plates, a floor window, lights, vents and a ventilator, cables, a round platform and a globe drawn in light.
 - MapMaker: our nightstand, dresser, chest of drawers, coffin, chest, cask and palisade splinter and knock like wood when shot; they rang like stone or sheet metal.
 - MapMaker has street and yard pieces of our own again: street lights with one arm or two, traffic lights, a street name sign, an overhead sign, a power line, a floodlight mast and a yard lamp whose glass shines at night, square guard frames, a pallet, a fuel and a storage tank, a steel water tower, a supply and a flatbed truck, each in three looks; and an elevated train line: cab, car and tail astride a concrete beam, its pylon and a pier, with windows that shine at night.
 - MapMaker's Steam Train is back, with a locomotive and flat wagons of our own in three paints each: ride a wagon, the footplate or the cab's roof. Both are in the props list too, to stand on a siding.
@@ -20,6 +21,8 @@ made only on a commit that passed CI on a check branch.
 - Joining a game whose host still runs an older version of the game now says so and what to do, before you play; the games list marks such games. Before, you played it with walls and doors that could stand otherwise than the host's. Games opened before the update need their host to reload once.
 - MapMaker: one copy of a linked building can be different and stay linked. The first change to a copy asks: All copies, Only this copy or Make unique. Its card says where changes go and lists what differs, each with a Reset; a dot marks the copy.
 - MapMaker: "Save as my style" on a linked copy with a look of its own puts the style on that copy; before, all copies took it on.
+- Shots strike what you see: open doors, market stalls, lamps' lanterns, washstand mirrors, headstones, great windows, hoppers, pipes and the closed domes of Sandgate let some of them through.
+- A performance recording (Pause, Settings, Record performance) now also says how long the graphics chip needs for each picture and its parts, and which weapon set was played.
 - 210 more characters, nearly everyone, have their own painting: behind them on the Characters page, on their tile there, and on the menu's main page when you play as them.
 - On a slow line the squad list in a match has everybody's picture at once; a painted character's place stood empty for some seconds.
 - A tower clock chimes every two and a half minutes, a flag flaps on its pole and birds sing on the academy's grounds by day; a shot near by silences them for a while. All of it stays quieter than the fight.

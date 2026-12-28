@@ -54,6 +54,7 @@
   "budgets": {
     "maxBytes": 140000,
     "maxBytesByKind": {
+      "lightglobe": 196000,
       "container": 320000,
       "set": 200000,
       "stainedglass": 280000,
@@ -64,6 +65,7 @@
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
+      "airlock": [990, 390, 120], "hullsection": [880, 420, 100], "hullcolumn": [670, 280, 50], "pipecolumn": [1170, 350, 20], "framework": [710, 210, 160], "hullwall": [430, 140, 140], "hulldoorway": [290, 180, 50], "floorplate": [120, 50, 10], "floorfan": [490, 270, 70], "floorlight": [30, 30, 30], "floorvent": [110, 80, 50], "cables": [1160, 360, 150], "platform": [700, 320, 160], "floorwindow": [200, 70, 60], "lightglobe": [1560, 920, 310],
       "crate": [
         700,
         140,
