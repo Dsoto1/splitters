@@ -296,11 +296,10 @@ interface WaterBody {
   sheet?: WaterSheet;
   sight?: WaterSight;
   sea?: boolean;
-  /** Its bounds as `wet` was worked out for them, for how many frames they have been the same, and which working-out it was. */
-  at?: string;
+  /** Its bounds as `wet` was worked out for them and for how many frames they have been the same. */
+  at?: { lo: Vector3; hi: Vector3 };
   still?: number;
   wet?: WetGround | null;
-  made?: number;
 }
 
 /** Frames a water's surface lies still before it is worked out where it is wet. */
@@ -827,32 +826,38 @@ export class WaterVisuals {
     const kept: AbstractMesh[] = [];
     const zones: { min: Vector3; max: Vector3; wet: WetGround | null }[] = [];
     let frame = -1;
-    let print = '';
     map.getCustomRenderList = (_layer, list, length) => {
       if (!list || wholeSceneDepth(depth) || !this.bodies.length) return null;
       const f = this.scene.getFrameId();
       if (f === frame) return kept;
       frame = f;
-      zones.length = 0;
       // The lowest eye: from under a water one looks up through its surface at what stands dry, so there its whole box
       // counts, as it does while the warm-up runs (every kind's program for this pass is built then).
       let eye = Infinity;
       for (const c of this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : []) eye = Math.min(eye, c.globalPosition.y);
       const ask = this.askCopies && !this.warming;
-      let now = '';
+      // (The same boxes as in the last picture, set anew only where a water moved: they, and a print of them, were 1.8 % of
+      // what a fight throws away.)
+      let n = 0;
+      let moved = false;
       for (const b of this.bodies) {
         if (b.mesh.isDisposed() || !b.mesh.isEnabled()) continue;
         const bb = b.mesh.getBoundingInfo().boundingBox;
         // (Worked out while the warm-up runs, behind the loading screen, though only used after it.)
         const known = this.askCopies ? this.wetOf(b) : null;
         const wet = ask && eye > bb.maximumWorld.y + 0.1 ? known : null;
-        zones.push({ min: bb.minimumWorld.subtract(new Vector3(b.side, b.below, b.side)), max: bb.maximumWorld.add(new Vector3(b.side, b.above, b.side)), wet });
-        now += `${b.mesh.uniqueId},${wet ? b.made : -1},${bb.minimumWorld.x},${bb.minimumWorld.y},${bb.minimumWorld.z},${bb.maximumWorld.x},${bb.maximumWorld.y},${bb.maximumWorld.z};`;
+        const { minimumWorld: lo, maximumWorld: hi } = bb;
+        let z = zones[n++];
+        if (!z) zones.push((z = { min: new Vector3(NaN), max: new Vector3(NaN), wet: null }));
+        if (z.wet !== wet || z.min.x !== lo.x - b.side || z.min.y !== lo.y - b.below || z.min.z !== lo.z - b.side || z.max.x !== hi.x + b.side || z.max.y !== hi.y + b.above || z.max.z !== hi.z + b.side) {
+          z.min.set(lo.x - b.side, lo.y - b.below, lo.z - b.side);
+          z.max.set(hi.x + b.side, hi.y + b.above, hi.z + b.side);
+          z.wet = wet;
+          moved = true;
+        }
       }
-      if (now !== print) {
-        print = now;
-        this.waters++;
-      }
+      if (moved || zones.length !== n) this.waters++;
+      zones.length = n;
       kept.length = 0;
       for (let i = 0; i < length; i++) {
         const m = list[i]!;
@@ -889,10 +894,10 @@ export class WaterVisuals {
   private wetOf(b: WaterBody): WetGround | null {
     const bb = b.mesh.getBoundingInfo().boundingBox;
     const { minimumWorld: lo, maximumWorld: hi } = bb;
-    const at = `${lo.x},${lo.y},${lo.z},${hi.x},${hi.y},${hi.z}`;
-    if (b.at !== at) {
-      b.still = b.at === undefined ? STILL_FRAMES : 0;
-      b.at = at;
+    const at = b.at;
+    if (!at || at.lo.x !== lo.x || at.lo.y !== lo.y || at.lo.z !== lo.z || at.hi.x !== hi.x || at.hi.y !== hi.y || at.hi.z !== hi.z) {
+      b.still = at ? 0 : STILL_FRAMES;
+      b.at = { lo: lo.clone(), hi: hi.clone() };
       b.wet = null;
     }
     if (b.wet) return b.wet;
@@ -918,10 +923,8 @@ export class WaterVisuals {
       }
     }
     const land = ground ? (x: number, z: number) => (terrainHeightAt(ground, x, z) ?? -Infinity) > top : undefined;
-    b.made = ++this.wets;
     return (b.wet = wetGround(placed, indices, b.side, land, open));
   }
-  private wets = 0;
 
   /**
    * A tileable 256² texture made once: RGB a wave normal map (a sum of waves
