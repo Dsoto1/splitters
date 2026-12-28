@@ -12,6 +12,8 @@ const MOST = 0.08;
  * have a box without taking ground from people.
  */
 const OPEN = {
+  'kit.hall.bare_tree': 40, // its boughs, three metres up and higher: thin, and free of boxes as the old piece's were
+  'kit.hall.banner_hung': 65, // cloth: only its middle half metre collides, as the old piece's did
   'kit.hull.globe': 18, // a globe of light
   'kit.depot.water_tower': 16, // a ladder, two railings and crossed rods between the legs, 2 to 4 cm thick
   'kit.fence.chainlink': 40, // wire mesh
@@ -22,6 +24,7 @@ const OPEN = {
   'kit.lamp.post_banner': 37, // the banner: cloth
   'kit.monument.flagpole': 33, // the flag: cloth
   'kit.monument.island_bed': 42, // flowers, and the round of a bed 0.4 m high: boxes to its rim sent bots another way round the drive
+  'kit.supply.parasol_table': 88, // the table and the cloth over it: people walk through, as they did through the old piece (its pole and foot alone collide)
   'kit.table.mess': 49, // chairs, which one walks through
   'kit.table.mess_small': 44, // chairs
   'kit.table.school_desks': 28, // chairs

@@ -203,6 +203,12 @@ Alpine look, a jungle set, then the polish). docs/CONTENT_PIPELINE.md, "Environm
   much of the picture as at its second level (0.98 to 1.03 of it) and is as wide at every height. 190 triangles
   instead of 138, 286 instead of 174, 176 instead of 134, 228 instead of 68. Nearer levels and the far pictures are
   unchanged.
+- **The broadleaf trees' middle level (LEAF-FILL, 2026-12-27):** from 30 m the oak, maple, acacia, birch and olive all
+  took 255 cards of 1.6 times the size, however many they have close up, so they cost 1.16 to 2.15 times their close
+  level to fill. Each has its own number and size now (`cards`, `cardScale` in content/environment/broadleaf.json):
+  0.80 to 0.93 to fill, 0.96 to 0.99 of the picture covered, at every height. The test measures both with
+  tools/content/env/leafFill.mjs, which draws the cards with their holes from eight sides
+  (docs/verify/2026-12-27-leaf-fill/).
 
 **The nature swap (2026-11-18; owner: "start removing quaternius nature for our procedurally generated ones"):**
 MapMaker's Environment pane (Nature), **Swap natural props for ours**: every bought or downloaded natural prop on the

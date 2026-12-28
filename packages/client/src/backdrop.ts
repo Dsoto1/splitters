@@ -1539,7 +1539,7 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
   'core.neon_megacity': { paints: NEON_PAINTS },
   'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', `${OUTCROP}#1`, OAK, MAPLE, LAUREL] },
   'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'gravestone_round', OAK, 'env.hedge.yew'] },
-  'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, `${SANDSTONE}#1`, 'cart', 'kit.fence.town', `${SHARD}#3`] },
+  'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, `${SANDSTONE}#1`, 'kit.camp.cart', 'kit.fence.town', `${SHARD}#3`] },
   'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, ANGULAR, `${SHARD}#2`] },
 };
 
