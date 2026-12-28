@@ -1,4 +1,4 @@
-import { DOORWAY_SIZES, doorMake, doorPartsOf } from './doorMakes.ts';
+import { DOORWAY_SIZES, doorMake, doorPartsOf, doorwayOf } from './doorMakes.ts';
 import type { WorldBox } from './geometry.ts';
 import { dressingOf } from './materials.ts';
 import type { DoorParts, MapDocument, MapEntity } from './schema.ts';
@@ -49,7 +49,7 @@ export function doorTrim(map: MapDocument): WorldBox[] {
   for (const e of map.entities) {
     const make = e.kind === 'door' ? doorMake(e.style) : null;
     if (e.kind !== 'door' || !make) continue;
-    const { width, height } = DOORWAY_SIZES[make.doorway];
+    const { width, height } = DOORWAY_SIZES[doorwayOf(e.style, e.size, e.parts)];
     const half = width / 2;
     const l = make.lining;
     const room = make.doorway === 'door_room';

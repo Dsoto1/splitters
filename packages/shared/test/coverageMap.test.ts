@@ -75,6 +75,7 @@ describe('the coverage map', () => {
     expect(new Set(parts.map((p) => p.metal))).toEqual(new Set(DOOR_METALS));
     expect(new Set(parts.map((p) => p.hinges))).toEqual(new Set(DOOR_HINGES));
     expect(parts.some((p) => p.hinge === 'left')).toBe(true);
+    expect(parts.filter((p) => p.top === 'pointed')).toHaveLength(1);
     expect(parts.flatMap((p) => p.number ?? []).sort()).toEqual(['12', 'B204']);
   });
 

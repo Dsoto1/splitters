@@ -46,7 +46,7 @@ export function doorKinds(sel: HTMLSelectElement, offered: (s: DoorStyle) => boo
 export function doorPictures(app: EditorApp, now: DoorStyle | undefined, doorway: DoorwayStyle | null, pick: (s: DoorStyle) => void): HTMLElement {
   const box = document.createElement('div');
   box.className = 'ed-door-makes';
-  const fits = (s: DoorStyle) => doorwayOf(s) === doorway;
+  const fits = (s: DoorStyle) => doorwayOf(s) === doorway || doorMake(s)?.pointed?.doorway === doorway;
   for (const s of [...MADE_DOORS].sort((a, b) => Number(fits(b)) - Number(fits(a)))) {
     const make = doorMake(s)!;
     const { width, height } = DOORWAY_SIZES[make.doorway];
@@ -97,6 +97,7 @@ export function doorPartsRows(door: { style?: DoorStyle; parts?: DoorParts }, ya
   const change = (key: keyof DoorParts, value: string | undefined, el: HTMLSelectElement | HTMLInputElement, was: string) => {
     const next: Record<string, string | undefined> = { ...door.parts, [key]: value };
     // (What its kind comes with isn't written down.)
+    if (key !== 'top' && next.top === 'round') delete next.top;
     for (const [k, v] of Object.entries(next)) if (v === undefined || v === (make.parts as Record<string, string>)[k]) delete next[k];
     set(Object.keys(next).length ? (next as DoorParts) : undefined, el, was);
   };
@@ -110,6 +111,7 @@ export function doorPartsRows(door: { style?: DoorStyle; parts?: DoorParts }, ya
   };
   const way = facing(yaw);
   choice('finish', 'Finish', DOOR_FINISHES.filter((f) => make.finishes[f]), make.finishes[now.finish] ? now.finish : make.parts.finish);
+  if (make.pointed) choice('top', 'Top', ['round', 'pointed'], now.top ?? 'round');
   choice('handle', 'Handle', DOOR_HANDLES, now.handle);
   choice('hinges', 'Hinges', DOOR_HINGES, now.hinges);
   choice('metal', 'Hardware in', DOOR_METALS, now.metal);

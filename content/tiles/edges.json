@@ -669,6 +669,386 @@
       "notes": { "design": "A room's doorway, 2 m wide and 2.6 m high, in an oak frame (a library material of its own on the frame, whatever the theme's trim). 2 m, not 1 m: bots keep 0.8 m off walls (NAV_RADIUS_CELLS, 4 cells of 0.2 m), so a narrower door is closed to them. The Oak Door kit props (kit.door.oak, shut; kit.door.oak_ajar; kit.door.oak_open) fit it." }
     },
     {
+      "id": "door_gothic",
+      "label": "Pointed doorway",
+      "segments": [
+        {
+          "u": [
+            "-half",
+            -1.5
+          ],
+          "y": [
+            0,
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.5,
+            "half"
+          ],
+          "y": [
+            0,
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0,
+            0.12
+          ],
+          "y": [
+            "min(3.6,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.12,
+            0
+          ],
+          "y": [
+            "min(3.6,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.12,
+            0.25
+          ],
+          "y": [
+            "min(3.58,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.25,
+            -0.12
+          ],
+          "y": [
+            "min(3.58,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.25,
+            0.38
+          ],
+          "y": [
+            "min(3.54,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.38,
+            -0.25
+          ],
+          "y": [
+            "min(3.54,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.38,
+            0.51
+          ],
+          "y": [
+            "min(3.49,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.51,
+            -0.38
+          ],
+          "y": [
+            "min(3.49,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.51,
+            0.64
+          ],
+          "y": [
+            "min(3.43,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.64,
+            -0.51
+          ],
+          "y": [
+            "min(3.43,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.64,
+            0.77
+          ],
+          "y": [
+            "min(3.36,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.77,
+            -0.64
+          ],
+          "y": [
+            "min(3.36,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.77,
+            0.9
+          ],
+          "y": [
+            "min(3.27,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -0.9,
+            -0.77
+          ],
+          "y": [
+            "min(3.27,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            0.9,
+            1.02
+          ],
+          "y": [
+            "min(3.16,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.02,
+            -0.9
+          ],
+          "y": [
+            "min(3.16,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.02,
+            1.13
+          ],
+          "y": [
+            "min(3.04,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.13,
+            -1.02
+          ],
+          "y": [
+            "min(3.04,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.13,
+            1.23
+          ],
+          "y": [
+            "min(2.91,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.23,
+            -1.13
+          ],
+          "y": [
+            "min(2.91,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.23,
+            1.32
+          ],
+          "y": [
+            "min(2.76,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.32,
+            -1.23
+          ],
+          "y": [
+            "min(2.76,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.32,
+            1.39
+          ],
+          "y": [
+            "min(2.6,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.39,
+            -1.32
+          ],
+          "y": [
+            "min(2.6,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.39,
+            1.45
+          ],
+          "y": [
+            "min(2.43,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.45,
+            -1.39
+          ],
+          "y": [
+            "min(2.43,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.45,
+            1.48
+          ],
+          "y": [
+            "min(2.23,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.48,
+            -1.45
+          ],
+          "y": [
+            "min(2.23,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            1.48,
+            1.5
+          ],
+          "y": [
+            "min(2.07,height)",
+            "height"
+          ]
+        },
+        {
+          "u": [
+            -1.5,
+            -1.48
+          ],
+          "y": [
+            "min(2.07,height)",
+            "height"
+          ]
+        }
+      ],
+      "trim": [
+        {
+          "base": [
+            "-half",
+            -1.66
+          ]
+        },
+        {
+          "base": [
+            1.66,
+            "half"
+          ]
+        },
+        {
+          "cornice": [
+            "-half",
+            "half"
+          ]
+        },
+        {
+          "arch": {
+            "u": [
+              -1.5,
+              1.5
+            ],
+            "y": [
+              1.8,
+              3.6
+            ],
+            "count": 12,
+            "band": 0.32,
+            "key": 0.1,
+            "pointed": true,
+            "closed": true
+          },
+          "outside": true
+        }
+      ],
+      "openings": [
+        [
+          -1.5,
+          1.5,
+          0,
+          3.6
+        ]
+      ],
+      "facade": true,
+      "dressing": {
+        "kind": "door",
+        "span": 3
+      },
+      "notes": {
+        "design": "The Chapel door's second shape (MODULAR-DOORS, docs/design/2026-12-28-modular-doors.md; format v82): as wide and high as the Arched doorway, two arcs of 1.83 m from 1.8 m up to a point at 3.6 m, each about a centre 0.33 m past the middle. Its collision steps over the curve and never dips below it; a closed ring of stones dresses both faces."
+      }
+    },
+    {
       "id": "shopfront",
       "label": "Shopfront",
       "segments": [

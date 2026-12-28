@@ -49,6 +49,7 @@ import {
   type BuildingEdgeStyle,
   type DoorOpener,
   type DoorStyle,
+  type DoorwayStyle,
   type EdgeStyle,
   type EdgeTarget,
   type EditCommand,
@@ -281,7 +282,7 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   const again = openingRepeatRow(app, w.edge, pick.level, w.style, copy);
   if (again) box.append(again);
   const roomy = w.style === 'door_room';
-  if (roomy || w.style === 'door' || w.style === 'door_arched') {
+  if (roomy || w.style === 'door' || w.style === 'door_arched' || w.style === 'door_gothic') {
     const d = w.door ?? {};
     const sub = document.createElement('h4');
     sub.textContent = 'Its door';
@@ -313,7 +314,7 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     const hang = (from: CopyControl, k: DoorStyle | undefined) => apply(from, { kind: k, parts: partsKept(d.parts, k) });
     const was = kind.value;
     kind.addEventListener('change', () => hang({ el: kind, was }, (kind.value || undefined) as DoorStyle | undefined));
-    box.append(doorPictures(app, d.kind, doorwayOf(roomy ? undefined : w.style === 'door_arched' ? 'arched' : undefined, roomy ? 'room' : undefined), (s) => hang({ el: kind, was }, s)));
+    box.append(doorPictures(app, d.kind, w.style as DoorwayStyle, (s) => hang({ el: kind, was }, s)));
     startOpen.addEventListener('change', () => apply({ el: startOpen, was: !!d.startOpen }, { startOpen: startOpen.checked || undefined }));
     box.append(row('Kind', kind));
     if (roomy && !w.door) {
@@ -322,7 +323,7 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     }
     box.append(row('Opened by', opens), row('Starts open', startOpen));
     const [ax, , bx] = mapEdgeSegment(w.edge);
-    const parts = doorPartsRows({ style: d.kind, parts: d.parts }, ax === bx ? Math.PI / 2 : 0, (next, el, before) => apply({ el, was: before }, { parts: next }));
+    const parts = doorPartsRows({ style: d.kind ?? (w.style === 'door_gothic' ? 'chapel' : undefined), parts: w.style === 'door_gothic' ? { ...d.parts, top: 'pointed' } : d.parts }, ax === bx ? Math.PI / 2 : 0, (next, el, before) => apply({ el, was: before }, { parts: next }));
     if (parts) box.append(parts);
     if (d.locked && w.doorId) box.append(...botsMiss(app, w.doorId));
     if (w.doorId) {
@@ -396,7 +397,7 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
   kind.value = door.style ?? 'sliding';
   const hang = (s: DoorStyle) => update('Door kind', { ...door, style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : door.size, parts: partsKept(door.parts, s) });
   kind.addEventListener('change', () => hang(kind.value as DoorStyle));
-  box.append(doorPictures(app, door.style, doorwayOf(door.style, door.size), hang));
+  box.append(doorPictures(app, door.style, doorwayOf(door.style, door.size, door.parts), hang));
   const opener = doorOpener(doc.logic, door.id, door);
   const opens = openerSelect(doc, opener, (o) => update('Door opened by', { ...door, ...openerFields(o) }, o));
   const startOpen = document.createElement('input');

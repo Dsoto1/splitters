@@ -16,14 +16,30 @@ import { doubled } from './drawnFaces.ts';
 import { makeMap } from './helpers.ts';
 
 const HALF = 4;
-/** The arches of a style: their curves, each a circle through its springing points and its crown. */
+/**
+ * The arches of a style: their curves, each a circle through its springing points and its crown, or two arcs that meet in a
+ * point. `stones`: each stone's turn and the points round its middle `over` the curve; `wide`: half the opening's width at a
+ * height, a little inside the curve.
+ */
 const curves = (style: EdgeStyle) =>
   (EDGE_SHAPES[style as keyof typeof EDGE_SHAPES]?.trim ?? []).flatMap((t) => {
     if (!('arch' in t)) return [];
     const { u: [u0, u1], y: [spring, crown], count } = t.arch;
+    const mid = (u0 + u1) / 2;
     const [c, rise] = [(u1 - u0) / 2, crown - spring];
+    if (t.arch.pointed) {
+      const past = (rise * rise - c * c) / (2 * c);
+      const r = c + past;
+      const [top, n] = [Math.asin(past / r), count / 2];
+      const step = (Math.PI / 2 - top) / n;
+      const stones = [-1, 1].flatMap((side) => Array.from({ length: n }, (_, i) => ({ turn: side * (top + (i + 0.5) * step), at: (off: number, over: number) => [mid + side * ((r + over) * Math.sin(top + (i + 0.5 + off) * step) - past), spring + (r + over) * Math.cos(top + (i + 0.5 + off) * step)] as const })));
+      return [{ pointed: true, spring, crown: crown - 0.05, mid, straight: (u1 - u0) / 2, stones, wide: (y: number) => Math.sqrt(Math.max(0, (r - 0.04) ** 2 - (y - spring) ** 2)) - past }];
+    }
     const r = (c * c + rise * rise) / (2 * rise);
-    return [{ u0, u1, spring, crown, count, mid: (u0 + u1) / 2, r, centre: crown - r, sweep: Math.asin(c / r), step: (2 * Math.asin(c / r)) / count }];
+    const [centre, sweep] = [crown - r, Math.asin(c / r)];
+    const step = (2 * sweep) / count;
+    const stones = Array.from({ length: count }, (_, i) => ({ turn: -sweep + (i + 0.5) * step, at: (off: number, over: number) => [mid + (r + over) * Math.sin(-sweep + (i + 0.5 + off) * step), centre + (r + over) * Math.cos(-sweep + (i + 0.5 + off) * step)] as const }));
+    return [{ pointed: false, spring, crown: crown - 0.04, mid, straight: (u1 - u0) / 2, stones, wide: (y: number) => Math.sqrt(Math.max(0, (r - 0.04) ** 2 - (y - centre) ** 2)) }];
   });
 const STYLES = (FACADE_EDGE_STYLES as readonly EdgeStyle[]).filter((s) => curves(s).length);
 const FRONTS = FACADES.filter((f) => f !== 'none');
@@ -78,7 +94,7 @@ const name = (p: Piece) => `${p.box.surface?.material ?? p.box.kind} ${p.outline
 
 describe('an arch on a dressed front', () => {
   it('knows the arched styles a front dresses', () => {
-    expect([...STYLES].sort()).toEqual(['arch_round', 'arch_twin', 'door_arched', 'window_arched']);
+    expect([...STYLES].sort()).toEqual(['arch_round', 'arch_twin', 'door_arched', 'door_gothic', 'window_arched']);
   });
 
   describe.each(STYLES)('%s', (style) => {
@@ -89,10 +105,12 @@ describe('an arch on a dressed front', () => {
         for (const a of curves(style)) {
           // Round the middle of each stone's place, from just over the curve to past the farthest corner of the wall's
           // steps (14 cm), that stone is foremost, or a piece of the front itself that stands before it (a buttress, a cornice).
-          for (let i = 0; i < a.count; i++) for (const off of [-0.35, 0, 0.35]) for (const over of [0.01, 0.05, 0.09, 0.14]) {
-            const [stone, at] = [-a.sweep + (i + 0.5) * a.step, -a.sweep + (i + 0.5 + off) * a.step];
-            const p = foremost(all, a.mid + (a.r + over) * Math.sin(at), a.centre + (a.r + over) * Math.cos(at));
-            if (!p || (Math.abs(p.turn + stone) > 0.01 && !ofTheFront(p, plain))) wrong.add(`${side}, ${Math.round((at * 180) / Math.PI)} degrees from the crown: ${p ? name(p) : 'nothing'}`);
+          for (const stone of a.stones) for (const off of [-0.35, 0, 0.35]) for (const over of [0.01, 0.05, 0.09, 0.14]) {
+            const [u, y] = stone.at(off, over);
+            const p = foremost(all, u, y);
+            // (A pointed arch's keystone stands upright over its point, before the two stones that meet there.)
+            const key = a.pointed && p && !p.turn && p.outline.every(([x, h]) => Math.abs(x - a.mid) < 0.2 && h > a.crown);
+            if (!p || (!key && Math.abs(p.turn + stone.turn) > 0.01 && !ofTheFront(p, plain))) wrong.add(`${side}, ${u.toFixed(2)}/${y.toFixed(2)}: ${p ? name(p) : 'nothing'}`);
           }
         }
         expect([...wrong], `${facade} ${style}`).toEqual([]);
@@ -108,9 +126,8 @@ describe('an arch on a dressed front', () => {
         const opening = EDGE_SHAPES[style as keyof typeof EDGE_SHAPES]!.openings!;
         curves(style).forEach((a, i) => {
           // (The stones are straight, so their middles lie up to 3 cm under the curve.)
-          const r = a.r - 0.04;
-          for (let y = opening[i]![2] + 0.04; y < a.centre + r; y += 0.07) {
-            const wide = y <= a.spring ? a.u1 - a.mid - 0.04 : Math.sqrt(r ** 2 - (y - a.centre) ** 2);
+          for (let y = opening[i]![2] + 0.04; y < a.crown; y += 0.07) {
+            const wide = y <= a.spring ? a.straight - 0.04 : a.wide(y);
             for (let u = -wide; u <= wide; u += 0.05) {
               const p = foremost(all, a.mid + u, y);
               if (p) wrong.add(`${side}: ${name(p)}`);

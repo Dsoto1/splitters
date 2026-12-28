@@ -40,7 +40,7 @@ const ON_WALL = 0.35;
 
 /** Fit `door` to the wall it stands in (see the module's note). A door in no wall comes back as it was, with no edits. */
 export function fitDoor(doc: MapDocument, door: Door, catalog: TileCatalog = coreCatalog): DoorFit {
-  const doorway = doorwayOf(door.style, door.size);
+  const doorway = doorwayOf(door.style, door.size, door.parts);
   return fitTileSide(doc, door, doorway, catalog) ?? fitBlocks(doc, door, doorway) ?? { door, commands: [], wall: null, doorway };
 }
 

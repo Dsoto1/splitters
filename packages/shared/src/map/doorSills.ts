@@ -233,7 +233,7 @@ function openings(p: SetPiecePlacement, def: SetPieceDefinition, on: GroundFloor
       const e = gridEdgeOf(...parseBay(k), side);
       const inside = insideOf(bays, e);
       const { style, corner, door } = edgeAt(st, bays, e);
-      if (!inside || door || style === 'none' || style === 'door' || style === 'door_arched' || !passable(style)) continue;
+      if (!inside || door || style === 'none' || style === 'door' || style === 'door_arched' || style === 'door_gothic' || !passable(style)) continue;
       const across = ((e.o === 'h' ? e.y : e.x) - 1) * BAY - inside * 0.1;
       const along = ((e.o === 'h' ? e.x : e.y) - (corner ? 0 : 0.5)) * BAY;
       const up = on.storey * STOREY;

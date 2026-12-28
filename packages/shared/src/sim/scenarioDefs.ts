@@ -183,11 +183,11 @@ export const ROOM_DOOR = DOORWAY_SIZES.door_room;
 
 type DoorShape = Pick<Extract<MapEntity, { kind: 'door' }>, 'style' | 'size' | 'parts'>;
 /** Whether a door is of `room` size, by its own choice or as its look is made (map/doorMakes.ts). */
-export const isRoomDoor = (e: DoorShape): boolean => doorwayOf(e.style, e.size) === 'door_room';
+export const isRoomDoor = (e: DoorShape): boolean => doorwayOf(e.style, e.size, e.parts) === 'door_room';
 /** How wide a door is, both leaves together. */
-export const doorWidth = (e: DoorShape): number => DOORWAY_SIZES[doorwayOf(e.style, e.size)].width;
+export const doorWidth = (e: DoorShape): number => DOORWAY_SIZES[doorwayOf(e.style, e.size, e.parts)].width;
 /** How high a door's leaves stand: the Arched door's reach its arch's crown, every other look's DOOR.height (or the room size's). */
-export const doorHeight = (e: DoorShape): number => DOORWAY_SIZES[doorwayOf(e.style, e.size)].height;
+export const doorHeight = (e: DoorShape): number => DOORWAY_SIZES[doorwayOf(e.style, e.size, e.parts)].height;
 
 /**
  * How one leaf of a door moves, in the door's own frame (x along the door, + to its right; z through it). The one place

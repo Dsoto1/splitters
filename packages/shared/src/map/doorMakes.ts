@@ -24,12 +24,14 @@ export interface DoorMake {
   seconds: number;
   /** The kit's leaf in each finish it comes in: the piece and which of its variants. */
   finishes: Readonly<Partial<Record<DoorFinish, readonly [model: string, variant: number]>>>;
+  /** The other shape it comes in (`top: 'pointed'`): its doorway and its leaves. */
+  pointed?: Pick<DoorMake, 'doorway' | 'finishes'>;
   /** What it comes with. */
   parts: Required<Pick<DoorParts, 'finish' | 'handle' | 'hinges' | 'metal' | 'threshold' | 'motion' | 'into'>>;
 }
 
 /** How wide and high the opening of each doorway a door hangs in is, metres (content/tiles/edges.json; the arched one at its crown). */
-export const DOORWAY_SIZES: Readonly<Record<DoorwayStyle, { width: number; height: number }>> = { door: { width: 3, height: 3 }, door_arched: { width: 3, height: 3.6 }, door_room: { width: 2, height: 2.6 } };
+export const DOORWAY_SIZES: Readonly<Record<DoorwayStyle, { width: number; height: number }>> = { door: { width: 3, height: 3 }, door_arched: { width: 3, height: 3.6 }, door_room: { width: 2, height: 2.6 }, door_gothic: { width: 3, height: 3.6 } };
 
 const DEGREE = Math.PI / 180;
 const LINING = 0.06;
@@ -49,6 +51,7 @@ export const DOOR_MAKES: Readonly<Record<MadeDoor, DoorMake>> = {
   chapel: {
     doorway: 'door_arched', leaves: 2, lining: 0, thick: THICK, turn: 90 * DEGREE, seconds: 0.8,
     finishes: { red: kit('chapel', 0), oak: kit('chapel', 1), green: kit('chapel', 2) },
+    pointed: { doorway: 'door_gothic', finishes: { red: kit('gothic', 0), oak: kit('gothic', 1), green: kit('gothic', 2) } },
     parts: { finish: 'red', handle: 'ring', hinges: 'scrolls', metal: 'iron', threshold: 'stone', motion: 'swing', into: 'back' },
   },
   gym: {
@@ -72,10 +75,15 @@ export function doorPartsOf(e: Shape): (DoorMake['parts'] & DoorParts) | null {
   return make && { ...make.parts, ...e.parts };
 }
 
+/** The shape a door made of parts comes in: its doorway and leaves. */
+const doorShape = (make: DoorMake, parts: DoorParts | undefined): Pick<DoorMake, 'doorway' | 'finishes'> => (parts?.top === 'pointed' && make.pointed) || make;
+
 /** The kit's leaf a door made of parts is drawn with, and which of its variants (null: an older look). A finish its look doesn't come in: the one it comes with. */
 export function doorLeafModel(e: Shape): readonly [model: string, variant: number] | null {
   const make = doorMake(e.style);
-  return make && (make.finishes[e.parts?.finish ?? make.parts.finish] ?? make.finishes[make.parts.finish]!);
+  if (!make) return null;
+  const { finishes } = doorShape(make, e.parts);
+  return finishes[e.parts?.finish ?? make.parts.finish] ?? finishes[make.parts.finish]!;
 }
 
 const STRAPS = { straps: 'kit.hardware.straps', scrolls: 'kit.hardware.straps_chapel' } as const;
@@ -91,7 +99,11 @@ export function doorHardware(e: Shape): { model: string; variant: number; edge: 
 }
 
 /** The doorway a door is made for: the older looks' by size, but for the Arched door's; of those made of parts each has its own. */
-export const doorwayOf = (style: DoorStyle | undefined, size?: 'room'): DoorwayStyle => doorMake(style)?.doorway ?? (style === 'arched' ? 'door_arched' : size === 'room' ? 'door_room' : 'door');
+export function doorwayOf(style: DoorStyle | undefined, size?: 'room', parts?: DoorParts): DoorwayStyle {
+  const make = doorMake(style);
+  if (make) return doorShape(make, parts).doorway;
+  return style === 'arched' ? 'door_arched' : size === 'room' ? 'door_room' : 'door';
+}
 /** Whether a look comes in one size only (the others are 3 m by 3 m, or `room`). */
 export const oneSize = (style: DoorStyle | undefined): boolean => style === 'arched' || !!doorMake(style);
 

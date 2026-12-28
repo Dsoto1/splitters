@@ -32,6 +32,8 @@ import {
   doorMotion,
   doorPartsOf,
   doorWidth,
+  doorwayOf,
+  edgeTrimBoxes,
   expandSetPieces,
   builtInSetPieces,
   fitDoor,
@@ -192,6 +194,53 @@ describe('a door made of parts', () => {
       }
     // An older door brings nothing of its own.
     expect(buildMapDecor({ ...blank(), entities: [door('oak'), door('arched')] })).toEqual([]);
+  });
+
+  it('the Chapel door comes pointed as well: a doorway and leaves of that shape, which the doorway decides', () => {
+    const pointed = door('chapel', { parts: { top: 'pointed' } });
+    expect([doorwayOf('chapel', undefined, pointed.parts), doorWidth(pointed), doorHeight(pointed), doorLeafModel(pointed)]).toEqual(['door_gothic', 3, 3.6, ['kit.door.leaf_gothic', 0]]);
+    // (Another door has no second shape.)
+    expect(doorwayOf('gym', undefined, { top: 'pointed' })).toBe('door');
+    const EDGE = { bay: [2, 1] as const, side: 'S' as const };
+    let doc = applyCommand(blank(), ok(roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 3 }, 0)));
+    doc = applyCommand(doc, ok(openingCommand(doc, EDGE, 0, 'door_gothic')));
+    const hung = () => expandSetPieces(doc, builtInSetPieces()).map.entities.filter((e): e is Door => e.kind === 'door').map((d) => [d.style, d.parts]);
+    const set = (o: Parameters<typeof doorCommand>[3]) => void (doc = reopened(applyCommand(doc, ok(doorCommand(doc, EDGE, 0, o)))));
+    expect(hung()).toEqual([['chapel', { top: 'pointed' }]]);
+    set({ kind: 'chapel', parts: { finish: 'oak' } });
+    expect([wallAt(doc, EDGE, 0)!.style, hung()]).toEqual(['door_gothic', [['chapel', { finish: 'oak', top: 'pointed' }]]]);
+    set({ kind: 'chapel', parts: { finish: 'oak', top: 'round' } });
+    expect([wallAt(doc, EDGE, 0)!.style, hung()]).toEqual(['door_arched', [['chapel', { finish: 'oak' }]]]);
+    set({ kind: 'chapel', parts: { top: 'pointed' } });
+    expect(wallAt(doc, EDGE, 0)!.style).toBe('door_gothic');
+    set({ kind: 'dorm' });
+    expect([wallAt(doc, EDGE, 0)!.style, hung()]).toEqual(['door_room', [['dorm', undefined]]]);
+  });
+
+  it('the pointed doorway is open along its curve and shut beside it; its stones make a ring with no gap, nothing in one plane', () => {
+    const wall = { id: 'wall_1', kind: 'block', position: [0, 0, 0], size: [12, 5, 0.5], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, startHidden: false } as MapEntity;
+    const empty: MapDocument = { ...blank(), entities: [wall] };
+    const fit = fitDoor(empty, door('chapel', { parts: { top: 'pointed' } }));
+    const doc = applyCommand(empty, { kind: 'batch', commands: fit.commands });
+    const physics = new PhysicsWorld(buildMapGeometry(doc));
+    const free = (x: number, y: number) => physics.raycastWorld({ x, y, z: -3 }, { x: 0, y: 0, z: 1 }, 6) === null;
+    const curve = (x: number) => 1.8 + Math.sqrt(1.83 ** 2 - (Math.abs(x) + 0.33) ** 2);
+    for (let x = -1.49; x < 1.5; x += 0.02) {
+      expect(free(x, curve(x) - 0.01), `under the curve at ${x}`).toBe(true);
+      expect(free(x, Math.max(curve(x) + 0.35, 2.4)), `over it at ${x}`).toBe(false);
+    }
+    physics.free();
+    const boxes = [...buildMapGeometry(doc), ...buildMapDecor(doc)];
+    expect(coplanarOverlaps(boxes, { faces: visibleFaces(boxes) })).toEqual([]);
+    // Along the middle of the ring, a stone everywhere from one springing to the other.
+    const stones = edgeTrimBoxes('door_gothic', 2, 5, true, 'all', { bare: true }).filter((p) => p.v0 < 0);
+    const on = (u: number, y: number) => stones.some((p) => {
+      const [dx, dy, t] = [u - (p.u0 + p.u1) / 2, y - (p.y0 + p.y1) / 2, p.tilt ?? 0];
+      return Math.abs(dx * Math.cos(t) + dy * Math.sin(t)) <= (p.u1 - p.u0) / 2 + 1e-6 && Math.abs(-dx * Math.sin(t) + dy * Math.cos(t)) <= (p.y1 - p.y0) / 2 + 1e-6;
+    });
+    for (const out of [0.02, 0.16, 0.28])
+      for (let a = 0.182; a < Math.PI / 2 - 0.002; a += 0.01) for (const side of [-1, 1]) expect(on(side * ((1.83 + out) * Math.sin(a) - 0.33), 1.8 + (1.83 + out) * Math.cos(a)), `${side} ${a.toFixed(2)} ${out}`).toBe(true);
+    for (let y = 3.62; y < 3.9; y += 0.02) for (const u of [-0.04, 0, 0.04]) expect(on(u, y), `over the point, ${u} ${y.toFixed(2)}`).toBe(true);
   });
 
   it('is laid by a step list too, with its parts; one it has not is refused', () => {

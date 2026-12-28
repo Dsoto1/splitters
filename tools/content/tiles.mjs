@@ -88,7 +88,7 @@ function schemas(root, materials, edgeIds = []) {
   const segment = obj({ u: pair, y: pair, 't?': num, 'repeat?': repeat });
   const trimPiece = obj({
     'base?': pair, 'cornice?': pair, 'frame?': obj({ half: num, top: num }), 'window?': obj({ u: tup(2), y: tup(2) }),
-    'arch?': obj({ u: tup(2), y: tup(2), count: int, band: num, 'key?': num, 'depth?': num, 'keyDepth?': num }),
+    'arch?': obj({ u: tup(2), y: tup(2), count: int, band: num, 'key?': num, 'depth?': num, 'keyDepth?': num, 'pointed?': bool, 'closed?': bool }),
     'u?': pair, 'y?': pair, 'depth?': num, 'v?': tup(2), 'repeat?': repeat, 'outside?': bool,
     'surface?': obj({ material: en(materials), 'tint?': str }),
   });
@@ -302,7 +302,8 @@ export function build(content, root = ROOT) {
         if (!(a.u[0] < a.u[1])) problems.push(`${where}: ${path}.arch.u: the springing points [u0, u1] with u0 < u1`);
         if (!(a.y[0] < a.y[1])) problems.push(`${where}: ${path}.arch.y: [springing, crown] with the crown higher`);
         if (!(a.count >= 1) || !(a.band > 0)) problems.push(`${where}: ${path}.arch: count at least 1 and band (the voussoirs' depth, m) above 0`);
-        if (a.y[1] - a.y[0] > (a.u[1] - a.u[0]) / 2) problems.push(`${where}: ${path}.arch: a segmental arch rises at most half its span`);
+        if (!a.pointed && a.y[1] - a.y[0] > (a.u[1] - a.u[0]) / 2) problems.push(`${where}: ${path}.arch: a segmental arch rises at most half its span`);
+        if (a.pointed && (a.count % 2 || a.y[1] - a.y[0] <= (a.u[1] - a.u[0]) / 2)) problems.push(`${where}: ${path}.arch: a pointed arch rises more than half its span, with an even count of stones`);
         if (a.keyDepth !== undefined && !(a.keyDepth >= 0)) problems.push(`${where}: ${path}.arch.keyDepth (how much prouder the keystone stands, m) must be 0 or more`);
         return { arch: a, ...(t.outside ? { outside: true } : {}), ...own };
       }

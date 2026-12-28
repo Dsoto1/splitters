@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_fd7dql3qvk7vzjts",
-      "revision": 91,
-      "contentHash": "sha256:95d07b42f2b9b5cef99b742891aa40fe69ccf513f06dcae19e974d9fa83cf46f",
+      "versionId": "v_blbaend3qwvuw36g",
+      "revision": 92,
+      "contentHash": "sha256:9c4ea2bde7904a9367fab69fd4d93226621a487ef2c8864dcae31a814ed841fc",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-28T22:57:12.543Z"
+      "releasedAt": "2026-12-28T23:43:37.342Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -1553,6 +1553,17 @@
         "y": -57,
         "z": 0,
         "rotation": 0
+      },
+      {
+        "id": "tile_gothic_doorway",
+        "tile": "core.room",
+        "x": 10,
+        "y": -35,
+        "z": 0,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "door_gothic"
+        }
       }
     ]
   },
@@ -9304,6 +9315,15 @@
       "mirror": "free",
       "ports": [
         {
+          "side": "N",
+          "cell": [
+            0,
+            0
+          ],
+          "level": 0,
+          "kind": "door"
+        },
+        {
           "side": "S",
           "cell": [
             0,
@@ -9342,12 +9362,12 @@
       ],
       "parts": [
         {
-          "kind": "block",
           "position": [
             6,
             -0.5,
             0
           ],
+          "kind": "block",
           "size": [
             20,
             0.5,
@@ -9365,12 +9385,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -1.7,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -9395,30 +9415,30 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             -2,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": "dorm",
           "parts": {
             "hinge": "left",
             "number": "12"
           },
+          "startOpen": false,
+          "locked": false,
+          "auto": true,
           "ref": 1
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -9443,26 +9463,26 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             2,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
+          "style": "entrance",
           "startOpen": false,
           "locked": false,
           "auto": true,
-          "style": "entrance",
           "ref": 2
         },
         {
-          "kind": "block",
           "position": [
             6,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -9487,29 +9507,29 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             6,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": "chapel",
           "parts": {
             "finish": "oak"
           },
+          "startOpen": false,
+          "locked": false,
+          "auto": true,
           "ref": 3
         },
         {
-          "kind": "block",
           "position": [
             10,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -9534,26 +9554,26 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             10,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
+          "style": "gym",
           "startOpen": false,
           "locked": false,
           "auto": false,
-          "style": "gym",
           "ref": 4
         },
         {
-          "kind": "block",
           "position": [
             13.7,
             0,
             -3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -9578,29 +9598,29 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             14,
             0,
             -3.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": false,
-          "locked": false,
-          "auto": true,
           "style": "utility",
           "parts": {
             "motion": "slide"
           },
+          "startOpen": false,
+          "locked": false,
+          "auto": true,
           "ref": 5
         },
         {
-          "kind": "block",
           "position": [
             -1.7,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -9618,12 +9638,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             2,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -9638,15 +9658,40 @@
           "trigger": "step",
           "delaySeconds": 0.8,
           "respawnSeconds": 8,
-          "health": 120
+          "health": 120,
+          "doorways": [
+            {
+              "style": "door_gothic",
+              "at": 0,
+              "half": 2
+            }
+          ]
         },
         {
-          "kind": "block",
+          "position": [
+            2,
+            0,
+            3.75
+          ],
+          "kind": "door",
+          "yaw": 0,
+          "style": "chapel",
+          "parts": {
+            "finish": "green",
+            "top": "pointed"
+          },
+          "startOpen": false,
+          "locked": false,
+          "auto": true,
+          "ref": 7
+        },
+        {
           "position": [
             6,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -9671,16 +9716,13 @@
           ]
         },
         {
-          "kind": "door",
           "position": [
             6,
             0,
             3.75
           ],
+          "kind": "door",
           "yaw": 0,
-          "startOpen": true,
-          "locked": false,
-          "auto": true,
           "style": "dorm",
           "parts": {
             "finish": "navy",
@@ -9691,15 +9733,18 @@
             "motion": "rise",
             "number": "B204"
           },
+          "startOpen": true,
+          "locked": false,
+          "auto": true,
           "ref": 6
         },
         {
-          "kind": "block",
           "position": [
             10,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             4,
             3.5,
@@ -9717,12 +9762,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             13.7,
             0,
             3.75
           ],
+          "kind": "block",
           "size": [
             3.4,
             3.5,
@@ -9740,12 +9785,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             -1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -9763,12 +9808,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.75,
             0,
             -1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -9786,12 +9831,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.75,
             0,
             1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -9809,12 +9854,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.75,
             0,
             1.7
           ],
+          "kind": "block",
           "size": [
             0.5,
             3.5,
@@ -9832,12 +9877,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             6,
             3.5,
             0
           ],
+          "kind": "block",
           "size": [
             20,
             0.5,
@@ -9855,12 +9900,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             6,
             4,
             -3.85
           ],
+          "kind": "block",
           "size": [
             20,
             1,
@@ -9878,12 +9923,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             6,
             5,
             -3.825
           ],
+          "kind": "block",
           "size": [
             20,
             0.1,
@@ -9901,12 +9946,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             6,
             4,
             3.85
           ],
+          "kind": "block",
           "size": [
             20,
             1,
@@ -9924,12 +9969,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             6,
             5,
             3.825
           ],
+          "kind": "block",
           "size": [
             20,
             0.1,
@@ -9947,12 +9992,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.85,
             4,
             0
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -9970,12 +10015,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.825,
             5,
             0
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -9993,12 +10038,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.85,
             4,
             0
           ],
+          "kind": "block",
           "size": [
             0.3,
             1,
@@ -10016,12 +10061,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.825,
             5,
             0
           ],
+          "kind": "block",
           "size": [
             0.35,
             0.1,
@@ -10039,12 +10084,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.7,
             0,
             -3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -10062,12 +10107,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.7,
             0,
             -3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -10085,12 +10130,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             -3.7,
             0,
             3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -10108,12 +10153,12 @@
           "health": 120
         },
         {
-          "kind": "block",
           "position": [
             15.7,
             0,
             3.7
           ],
+          "kind": "block",
           "size": [
             0.6,
             3.5,
@@ -10167,6 +10212,16 @@
                   "ref": 2
                 }
               },
+              "1,1:N": {
+                "style": "door_gothic",
+                "door": {
+                  "kind": "chapel",
+                  "parts": {
+                    "finish": "green"
+                  },
+                  "ref": 7
+                }
+              },
               "2,0:S": {
                 "style": "door_arched",
                 "door": {
@@ -10181,7 +10236,6 @@
                 "style": "door_room",
                 "door": {
                   "kind": "dorm",
-                  "startOpen": true,
                   "parts": {
                     "finish": "navy",
                     "handle": "lever",
@@ -10191,6 +10245,7 @@
                     "motion": "rise",
                     "number": "B204"
                   },
+                  "startOpen": true,
                   "ref": 6
                 }
               },
