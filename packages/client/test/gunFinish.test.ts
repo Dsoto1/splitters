@@ -8,7 +8,6 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { FINISH_GUNS, GUN_GLASS } from '@tiletrigger/shared/gunPieceSeats';
 import { attachPieces, pickedPieces } from '../src/game/gunPieces.ts';
 import { seeThrough, solidOf } from '../src/game/seeThrough.ts';
-import { weaponEnvironment } from '../src/game/weaponFinish.ts';
 import { setRosterOptics } from '../src/game/optics.ts';
 import { resetOpticPrefsCache } from '../src/opticPrefs.ts';
 
@@ -52,10 +51,10 @@ describe("a painted gun's pictures", () => {
   type Paint = { a: { r: number }; amount: number; tex: unknown; glass: unknown[] };
   const paintOf = (m: { material: unknown }) => (m.material as PBRMaterial).pluginManager?.getPlugin('GunFinish') as unknown as Paint | undefined;
 
-  it('are drawn see-through with the pictures and the drawn reflection of the gun itself, painted or plain', () => {
+  it('are drawn see-through with the pictures and the reflection of the gun itself', () => {
     const { scene, mesh, mat } = gun();
     mat.transparencyMode = 0;
-    mat.reflectionTexture = weaponEnvironment(scene);
+    mat.reflectionTexture = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, scene);
     const before = scene.textures.length;
     seeThrough(mesh, true);
     const ghost = mesh.material as PBRMaterial;
