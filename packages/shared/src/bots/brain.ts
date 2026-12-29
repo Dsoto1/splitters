@@ -1038,6 +1038,8 @@ const LAST_LIFE_BERSERK = 25;
 const HAND_AHEAD = 3;
 const HAND_REACH = DOOR_USE_REACH - 0.1;
 const HAND_BODY = 0.2;
+/** Slower than this (m/s) with a shut door in reach on its way, the door holds it. */
+const HAND_HELD_SPEED = 1;
 const HAND_AGAIN_TICKS = Math.round(TICK_RATE / 3);
 /** The ways out it looks at (BotBrain.wayOut): how far off (m), and how far round from straight away. */
 const WAY_OUT_AT = [10, 18] as const;
@@ -4207,14 +4209,17 @@ export class BotBrain {
       doing = giveWay.yaw === null ? 'hazard' : 'stepOff';
     }
 
-    // A door by hand on the next metres of its way: it looks at it and opens it as it comes, without stopping. (Aiming at
-    // someone it doesn't turn from them, and opens it only if it faces it anyway.)
+    // A door by hand on the next metres of its way: it looks at it and opens it as it comes, without stopping. Aiming at
+    // someone it opens it only if it faces it anyway, until the shut door holds it: then it turns to it for that moment
+    // (falling back from them, it stood with its back to the door till it died).
     let openDoor = false;
     const hand = view.handDoors && moveYaw !== null && !this.pressPlan && !this.holdStill && !me.climbing ? this.handDoorAhead(view) : null;
     if (hand && tick - this.handAt >= HAND_AGAIN_TICKS) {
       const eye = { x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z };
       const a = lookAngles(eye, hand.at);
-      if (!aimedTarget && !sprint) {
+      const held = aimedTarget && this.speed < HAND_HELD_SPEED && distance(eye, hand.at) < HAND_REACH;
+      if (held) wantFire = false;
+      if ((!aimedTarget || held) && !sprint) {
         this.yaw = yaw0;
         this.pitch = pitch0;
         this.turnToward(a.yaw, a.pitch);
