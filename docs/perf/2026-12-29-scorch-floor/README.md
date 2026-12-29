@@ -19,4 +19,27 @@ Places with a leak over 0.05 m²: 316 before, 3 after, at most 0.2 m² each (not
 
 **Checks:** `scorchFloor.test.ts` (seven tests; five of them fail with the cut switched off): below and above, stairwell, missing floor, furniture, a room's corner. All tests that name marks and the flows `blastview` and `flashing` are green.
 
-**Not touched:** blood, goo, oil and acid on a wall can hang about 0.3 m under their floor by the same reason, which a floor of usual thickness hides. A scorch can also go sideways past a cross wall into the next room; not reported, not measured.
+**Not touched:** blood, goo, oil and acid on a wall can hang about 0.3 m under their floor by the same reason, which a floor of usual thickness hides.
+
+# WALL-SCORCH-SIDE: the same sideways (16:19 UTC 12-29)
+
+One commit more on `wip/scorch-floor`, d48282c62 (`splatStorey.ts`, `splatClip.ts`). Where a cross wall stands beside the mark and the blast doesn't see the marked wall beyond it, at the mark's height or 1.2 m over it, the mark ends there. Through a doorway, over a half wall, past a pillar or a wardrobe it goes on (tests for each).
+
+**Picture:** `next-room.jpg`. Left the washroom next door, right the room of the blast; before above, after below. (The haze is the blast's smoke.)
+
+**Cost:** a mark beside a cross wall asks 59 rays instead of 50, others as many as before (74 in a corridor over a corridor). 0.18 ms a mark on average here; the longest single one this time 1.4 ms, so the 8 ms seen earlier was not the asking itself.
+
+**The same 392 places,** marks on walls of the blast's own storey, m²:
+
+| | before | after |
+| --- | --- | --- |
+| seen by the blast | 2,994.3 | 2,994.3 |
+| not seen: on the marked wall, past something standing against it | 12.7 | 7.0 |
+| not seen: on the marked wall, nothing between along it | 12.0 | 11.6 |
+| not seen: more than 8 cm behind the marked wall's face | 57.5 | 56.1 |
+| not seen: more than 8 cm before it | 1.4 | 1.4 |
+
+- Of the 7.0 left, 5.6 lie at two neighbouring places. Probably the blast sees a part of the wall beyond there, and by the rule the mark then goes on; not traced.
+- **The 56 m² behind the wall are a third way:** a mark reaches some 0.6 m into its wall and takes every face in there that looks the same way. That can be a recess, something inside the wall that nobody sees, or a face in the room behind. Which of them a player can see was not looked at. It would need a different test than this one.
+
+180 tests in 25 files, `blastview` and `flashing` green.
