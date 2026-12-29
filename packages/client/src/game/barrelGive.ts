@@ -145,7 +145,7 @@ export class BarrelGive {
 }
 
 /** How fast a drawn barrel moves over to where the player's steps have it, and back (share of the way, 1/s). */
-const LEAD_RATE = 18;
+const LEAD_RATE = 25;
 /**
  * Toward its pusher and to the side it goes no faster than this on its own (m/s): in the match it tipped over and jammed
  * at a wall, say, which the player's own steps can't know and guess anew with each row. Away from them it isn't held
