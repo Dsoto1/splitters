@@ -678,7 +678,8 @@ const chestBoxes = ([w, h, d]) => [[-w / 2, 0, -d / 2, w / 2, 0.61, d / 2], ...s
 
 /**
  * A canister of `n` sides: `rows` [[how far its flats stand from the middle, height, which paint], …] from the ground up,
- * `gauge` [from, to] a lit level in a slot at its front, `posts` rails between two bands, `handle` a bail over its lid.
+ * `gauge` [from, to] a lit level in a slot at its front, `posts` rails between two bands, `handle` a bail over its lid, `boxes` what it
+ * collides as (without it: boxes round its own outline).
  */
 export function canisterMesh(seed, size, g, look, level) {
   const m = new Mesh();
@@ -723,7 +724,7 @@ export function canisterMesh(seed, size, g, look, level) {
   if (g.hatch) out.push([-0.16, g.hatch[1], -g.hatch[0] - 0.014, 0.16, g.hatch[2], 0]);
   if (g.wheel) out.push(...round(g.wheel[1] + 0.018, h - 0.036, h, [0, 0], 0), [-0.05, g.wheel[0], -0.05, 0.05, h, 0.05]);
   if (g.handle) out.push([-g.handle[0] - 0.011, g.handle[1], -0.012, g.handle[0] + 0.011, h, 0.012]);
-  return done(apart(m, layerStep(size, level)), size, out);
+  return done(apart(m, layerStep(size, level)), size, g.boxes ?? out);
 }
 
 /** A cargo crate: a frame of rails round six panels, corner caps, a lit strip at its front. */

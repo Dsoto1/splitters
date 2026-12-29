@@ -1481,7 +1481,7 @@ const BELTS: Record<string, BeltProfile> = {
   peaks: { berm: 7, hills: 18, props: [SPRUCE, PINE, ANGULAR, OUTCROP, `${SHARD}#2`, `${SHARD}#2`], buildings: false, density: 0.7 },
   mesas: { berm: 5, hills: 10, props: [`${SANDSTONE}#1`, `${SHARD}#3`, SPIRES, SLAB, SAGUARO, `${SAGUARO}#1`, `${PEBBLES}#1`], buildings: false, density: 0.6 },
   dunes: { berm: 6, hills: 9, props: [SLAB, SANDSTONE, SAGUARO, 'env.palm.leaning', `${PEBBLES}#1`], buildings: false, density: 0.35 },
-  city: { berm: 0.6, hills: 0, props: ['barrier', 'barrier_high', 'container', 'lightpost', 'kit.bin.waste', 'skip'], buildings: true, density: 0.9 },
+  city: { berm: 0.6, hills: 0, props: ['kit.depot.guard_frame', 'kit.depot.guard_frame_high', 'kit.station.canister', 'kit.lamp.post', 'kit.bin.waste', 'kit.station.ore_skip'], buildings: true, density: 0.9 },
   ocean: { berm: 0.5, hills: 0, props: ['env.palm.coconut', 'env.palm.leaning', BOULDER, SLAB], buildings: false, density: 0.4 },
   // Rocks only: no trees or bushes from the props (owner, 2026-11-08: our generated foliage only on new maps).
   volcano: { berm: 5, hills: 12, props: [BOULDER, OUTCROP, SLAB, ANGULAR, PEBBLES], buildings: false, density: 0.45 },
@@ -1531,14 +1531,14 @@ const NEON_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_concr
 
 /** Themes whose surroundings are their own, whatever the scenery past them. */
 const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
-  'core.factory': { props: ['container', 'container_wide', 'container_tall', 'barrier_high', 'tank_car', 'kit.crate.factory_long', 'skip', 'kit.sign.cone'], buildings: true },
+  'core.factory': { props: ['kit.station.canister', 'container_wide', 'kit.station.tall_canister', 'kit.depot.guard_frame_high', 'kit.train.tank_wagon', 'kit.crate.factory_long', 'kit.station.ore_skip', 'kit.sign.cone'], buildings: true },
   'core.industrial': { props: ['kit.container.shipping', 'kit.crate.factory_long', 'kit.barrier.concrete', 'kit.drum.steel', 'kit.crate.framed', 'kit.pipe.valve'], buildings: true },
   'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, `${BOULDER}#1`, 'kit.wall.stone_broken', LAUREL, OAK] },
   // Cool glass and concrete: no brick on the neon maps (owner, 2026-12-23).
   'core.neon': { paints: NEON_PAINTS },
   'core.neon_megacity': { paints: NEON_PAINTS },
   'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', `${OUTCROP}#1`, OAK, MAPLE, LAUREL] },
-  'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'gravestone_round', OAK, 'env.hedge.yew'] },
+  'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'kit.hall.headstone_round', OAK, 'env.hedge.yew'] },
   'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, `${SANDSTONE}#1`, 'kit.camp.cart', 'kit.fence.town', `${SHARD}#3`] },
   'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, ANGULAR, `${SHARD}#2`] },
 };

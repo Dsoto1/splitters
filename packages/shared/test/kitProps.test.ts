@@ -107,11 +107,17 @@ const NO_COLLISION = new Set([
   'kit.hull.floor_plate', 'kit.hull.floor_vent', 'kit.hull.cables_floor', 'kit.hull.cables_long', 'kit.hull.cables_hanging', 'kit.hull.viewport', 'kit.house.desk_lamp', 'kit.house.floor_lamp', 'kit.house.plant_column', 'kit.house.plant_leafy', 'kit.house.chandelier_glass',
   // The home interiors (2026-12-28): walked through, as the old pieces were.
   'kit.home.candles', 'kit.home.coat_rack', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large',
+  // Its rug, its high stool and its pail, as the old ones (docs/coordination/2026-12-29-living.md).
+  'kit.house.rug_wide', 'kit.house.bar_stool_high', 'kit.house.pail',
+  // Both heaps and the moss, as the old ones (docs/coordination/2026-12-29-ruins.md).
+  'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.moss_hanging',
   // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
   'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
   // Supplies one walks through, as through the old ones.
   'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
   'kit.hall.wall_torch', 'kit.hall.sword_rack',
+  // Oddments (2026-12-29): walked through, as the old mound, pumpkin and shield were.
+  'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
   // What hangs on a door's leaf (2026-12-28): the leaf collides, not its straps and handles.
   'kit.hardware.straps', 'kit.hardware.straps_chapel', 'kit.hardware.straps_gothic', 'kit.hardware.knob', 'kit.hardware.lever', 'kit.hardware.ring', 'kit.hardware.pull', 'kit.hardware.push_bar',
 ]);
@@ -157,7 +163,13 @@ describe('kit families', () => {
 });
 
 /** Ours is fired clay where the old one was a brown jug, and its shards are that clay's colour (2026-12-28): only drawn. */
-const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638']]);
+const RECOLOURED_SHARDS = new Map<string, string>([['prop.rn_urn', '#8a5638'], ['prop.dg_vase', '#8a5638'],
+  // (2026-12-29: the stone urn's and the station chair's are their own material's too.)
+  ['prop.urn', '#6d7078'], ['prop.space_chair', '#7a8088']]);
+
+/** Why a swap is not box for box what it replaces: written beside the alias itself (content/kitprops.json, `why`). */
+const WHY = new Map(Object.entries((JSON.parse(readFileSync(new URL('../../../content/kitprops.json', import.meta.url), 'utf8')) as { aliases: Record<string, { why?: string }> }).aliases)
+  .flatMap(([from, a]) => (a.why ? [[from, a.why] as const] : [])));
 
 /** Retired props whose family is another ballistic class on purpose (owner, 2026-11-10: the iron fences are iron), and the class it has. */
 const REMATERIALLED = new Map<string, string>([
@@ -194,6 +206,19 @@ const REMATERIALLED = new Map<string, string>([
   // concrete by the guess; now it is what each is made of. (The fourteen that collide keep theirs: owner, 2026-12-22, "Retain current penetration".)
   ['prop.plant_small', 'foliage'], ['prop.lantern', 'metal'], ['prop.campfire', 'stone'], ['prop.banner', 'drywall'], ['prop.awning', 'drywall'],
   ['prop.rn_candles', 'drywall'], ['prop.dg_coin_pile', 'metal'], ['prop.dg_coin_bag', 'drywall'], ['prop.dg_skull', 'stone'], ['prop.dg_banner', 'drywall'],
+  // The big swap (2026-12-29, docs/coordination/2026-12-29-kit-swap.md): all that collide keep the old class, or stop every round where the old one did
+  // (`cast_iron`, 'energy': the station's walls), but for the obelisk, which is stone on St. Jasper's already.
+  ['prop.obelisk', 'stone'], ['prop.sf_wall_astra_tall', 'energy'], ['prop.sf_wall_cables_tall', 'energy'], ['prop.sf_wall_band_tall', 'energy'], ['prop.sf_wall_plastic_tall', 'energy'],
+  ['prop.sf_low_wall_plates', 'energy'], ['prop.sf_low_wall_triangles', 'energy'], ['prop.sf_low_wall_band', 'energy'],
+  // Of the same swap: nothing collides with these, before or after, so no round ever meets their class.
+  ['prop.rail_track', 'metal'], ['prop.hm_desk_lamp', 'metal'], ['prop.hm_floor_lamp', 'metal'], ['prop.dg_wall_torch', 'metal'],
+  ['prop.railroad', 'metal'], ['prop.floor_lamp', 'metal'], ['prop.hm_chandelier', 'metal'], ['prop.os_floor_cables', 'metal'],
+  ['prop.sf_cable_long', 'metal'], ['prop.sf_hanging_cables', 'metal'], ['prop.sf_floor_squares', 'metal'], ['prop.sf_vent', 'metal'],
+  ['prop.sv_cook_pot', 'metal'], ['prop.sv_shovel', 'metal'], ['prop.mine_rails', 'metal'], ['prop.sf_floor_center', 'metal'],
+  ['prop.hm_houseplant_tall', 'drywall'], ['prop.hm_rug', 'drywall'], ['prop.hm_potted_palm', 'drywall'], ['prop.candles', 'drywall'],
+  ['prop.sv_backpack', 'drywall'], ['prop.hm_houseplant', 'drywall'], ['prop.rug_round', 'drywall'], ['prop.sv_radio', 'drywall'],
+  ['prop.sv_medkit_case', 'drywall'], ['prop.hm_rug_round', 'drywall'], ['prop.coat_rack', 'wood'], ['prop.shield', 'wood'],
+  ['prop.dg_sword_mount', 'wood'], ['prop.grave', 'soil'], ['prop.pumpkin', 'foliage'],
 ]);
 
 describe('kit aliases', () => {
@@ -216,12 +241,14 @@ describe('kit aliases', () => {
       const now = getProp(a.model)!;
       // A family of its own size only where nothing collides, before or after (the Wall Shelf).
       if (a.ownSize) expect([was.collision, now.collision], a.from).toEqual([null, null]);
-      else expect(now.size.map((v) => v * a.scale), a.from).toEqual(was.size);
-      expect(now.collision ? now.collision.map((v) => v * a.scale) : null, a.from).toEqual(was.collision);
+      // (A swap with its reason beside it may differ by a hand; people must stand and pass as before: compare-pieces.mts.)
+      else for (let k = 0; k < 3; k++) expect(Math.abs(now.size[k]! * a.scale - was.size[k]!), a.from).toBeLessThanOrEqual(WHY.has(a.from) ? 0.2 : 0.0005);
+      expect(!!now.collision, a.from).toBe(!!was.collision);
+      if (!a.ownSize && !WHY.has(a.from)) for (let k = 0; k < 3; k++) expect(Math.abs((now.collision?.[k] ?? 0) * a.scale - (was.collision?.[k] ?? 0)), a.from).toBeLessThanOrEqual(0.0005);
       // A piece that collided as finer boxes (a fence's posts and rails) is replaced by a family with its own finer
       // boxes (owner, 2026-11-10: kit pieces collide as their own posts and rails; the gaps differ a little from the
       // Kenney ones'), inside the same bounds; a piece that was one box stays one box.
-      expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
+      if (!WHY.has(a.from)) expect(!!now.boxes, `${a.from}: one box stays one box, finer boxes stay finer`).toBe(!!was.boxes);
       for (const b of now.boxes ?? []) {
         // (A seventh number turns the box about its own middle: how far its corners reach then.)
         const [cos, sin] = [Math.abs(Math.cos(b[6] ?? 0)), Math.abs(Math.sin(b[6] ?? 0))];
@@ -246,6 +273,14 @@ describe('kit aliases', () => {
     }
   });
 
+  it('point at pieces the last version has: a page of that version can join a map played with them', () => {
+    // A family ships one version before an old id points at it, or an older page meets a piece it doesn't know (docs/CONTENT_PIPELINE.md, "Aliases"). The
+    // fixture names the aliased families version 0.13.0 has. A new alias: once its family is in a released version, add it there.
+    const has = JSON.parse(readFileSync(new URL('./fixtures/aliased-in-0.13.0.json', import.meta.url), 'utf8')) as Record<string, string[]>;
+    const known = new Set(Object.entries(has).flatMap(([type, names]) => names.map((n) => `kit.${type}.${n}`)));
+    expect(KIT_ALIASES.filter((a) => !known.has(a.model)).map((a) => `${a.from} -> ${a.model}`)).toEqual([]);
+  });
+
   it('give a placement the family and variant, keeping its id, place, facing, scale, solid flag and tint', () => {
     for (const a of KIT_ALIASES) {
       const e = prop({ model: a.from, scale: 1.3, tint: '#aabbcc', solid: false });
@@ -255,7 +290,8 @@ describe('kit aliases', () => {
       const before = breakableOf({ ...e, solid: true });
       const after = breakableOf({ ...out, solid: true });
       // (Its parts are the family's own finer boxes when the retired prop had finer ones.)
-      const whole = <T>(b: T): T => (getProp(a.from)!.boxes && b ? ({ ...b, parts: undefined } as T) : b);
+      // (With its reason beside the alias, its outline may differ too.)
+      const whole = <T>(b: T): T => ((getProp(a.from)!.boxes || WHY.has(a.from)) && b ? ({ ...b, parts: undefined, ...(WHY.has(a.from) ? { box: undefined } : {}) } as T) : b);
       expect(whole(after)).toEqual(whole(before));
     }
     const other = prop({ model: 'prop.sandbag_wall' });
@@ -322,7 +358,7 @@ describe('kit aliases', () => {
       expect(Math.abs(e.position[1] - b.position[1]), e.id).toBeLessThanOrEqual(0.05);
     }
     // (Placements of a prop that collided as finer boxes take the family's own, inside the same bounds: left out here.)
-    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && getProp(e.model)?.boxes && propAlias(e.model)).map((e) => e.id));
+    const reshaped = new Set(expanded.entities.filter((e) => e.kind === 'prop' && (getProp(e.model)?.boxes || WHY.has(e.model)) && propAlias(e.model)).map((e) => e.id));
     const same = (boxes: ReturnType<typeof propBoxes>) => boxes.filter((b) => !reshaped.has(b.sourceId));
     expect(same(propBoxes(after))).toEqual(same(propBoxes(before)));
     expect(same(propBoxes(after, true))).toEqual(same(propBoxes(before, true)));

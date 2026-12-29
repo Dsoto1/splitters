@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANG_REACH, buildMapGeometry, ceilingOver, fixtureGap, hungPropLift, newMapDocument, type MapDocument, type MapEntity } from '../src/index.ts';
+import { HANGING_PROPS, HANG_REACH, KIT_ALIASES, buildMapGeometry, ceilingOver, fixtureGap, hungPropLift, newMapDocument, type MapDocument, type MapEntity } from '../src/index.ts';
 
 /** A room's ceiling: one block slab whose underside is at `bottom`, turned a little like a hall stretched onto a real footprint. */
 function underSlab(bottom: number, ...entities: MapEntity[]): MapDocument {
@@ -55,5 +55,12 @@ describe('hung fixtures', () => {
     // Scaled down, its top is lower, so it rises further.
     const small = underSlab(4.04, chandelier(2.5, 0.8));
     expect(hungPropLift(buildMapGeometry(small), small.entities[1] as Extract<MapEntity, { kind: 'prop' }>)).toBeCloseTo(4.04 - 2.5 - 0.8, 3);
+  });
+
+  it('one of ours that takes a hanging piece\'s place hangs too', () => {
+    // (The big swap, 2026-12-29: ours would have hung where the map put the old one, up to a metre and a half under the ceiling.)
+    const taken = KIT_ALIASES.filter((a) => HANGING_PROPS.has(a.from));
+    expect(HANGING_PROPS.has('kit.house.chandelier_glass')).toBe(true);
+    expect(taken.filter((a) => !HANGING_PROPS.has(a.model))).toEqual([]);
   });
 });
