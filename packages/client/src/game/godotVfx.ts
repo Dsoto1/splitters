@@ -411,6 +411,134 @@ function pieceOf(base: Mesh, name: string): Mesh {
   return mesh;
 }
 
+/** The meshes of one part of a playing effect (a second for Godot's draw_pass_2) and the buffers its pieces are written in. */
+interface Piece {
+  /** What it can be used for again: its base mesh, second pass, and room (PiecePool). */
+  readonly key: string;
+  readonly mesh: Mesh;
+  readonly mesh2: Mesh | null;
+  readonly matrices: Float32Array;
+  readonly colors: Float32Array;
+  readonly extras: Float32Array;
+}
+
+/**
+ * The parts of effects that have ended, kept for the next effect that has them (docs/perf/2026-12-29-effects-reuse): a
+ * part's mesh, its copy of the shape on the card and its instance buffers were made anew at every burst, most of what a
+ * burst costs as it begins. A kept one is out of the scene (Scene.removeMesh), as one disposed is, and comes back at
+ * the end of its list, as a new one does: the picture is drawn in the same order. `?perfoff=fxreuse`: made anew.
+ */
+export class PiecePool {
+  /** Parts kept at most, of every kind together: past it the one ended longest ago goes. */
+  static readonly MAX = 256;
+  /** Every part of a kind there was lately, so the count stays with what a fight has: at most this many of one kind. */
+  static readonly PER_KIND = 8;
+  readonly on = perfOn('fxreuse');
+  made = 0;
+  reused = 0;
+  private readonly kept = new Map<string, Piece[]>();
+  /** In the order they ended. */
+  private readonly order = new Set<Piece>();
+
+  constructor(private readonly scene: Scene) {
+    // Babylon makes the buffers of what is in the scene again after a lost graphics context: not these.
+    const engine = scene.getEngine();
+    const drop = () => this.dispose();
+    const lost = engine.onContextLostObservable.add(drop);
+    const back = engine.onContextRestoredObservable.add(drop);
+    // Nor does the scene's end take what isn't in it (the engine is the next match's too).
+    scene.onDisposeObservable.add(() => {
+      lost?.remove();
+      back?.remove();
+      this.dispose();
+    });
+  }
+
+  /** Parts kept now (tests). */
+  get size(): number {
+    return this.order.size;
+  }
+
+  /** A part named `name` with room for `cap` pieces of `base` (and of `base2`), in the scene, off, with nothing in it. */
+  take(base: Mesh, base2: Mesh | null, cap: number, prop: boolean, name: string, name2: string): Piece {
+    // (Room in eights: a far explosion throws fewer pieces by its distance, and every count was a kind of its own.)
+    const room = this.on && !prop ? Math.ceil(cap / 8) * 8 : cap;
+    const key = `${base.uniqueId}/${base2?.uniqueId ?? ''}/${prop ? 'prop' : room}`;
+    const list = this.kept.get(key);
+    const old = list?.pop();
+    if (old) {
+      this.order.delete(old);
+      this.reused++;
+      old.mesh.name = name;
+      if (prop) {
+        // It draws nothing until it has its place (a burst begun after this picture's effects were moved).
+        old.matrices.fill(0);
+        old.extras.fill(0);
+        old.mesh.thinInstanceBufferUpdated('matrix');
+        old.mesh.thinInstanceBufferUpdated('pextra');
+      }
+      this.scene.addMesh(old.mesh);
+      if (old.mesh2) {
+        old.mesh2.name = name2;
+        this.scene.addMesh(old.mesh2);
+      }
+      return old;
+    }
+    this.made++;
+    const matrices = new Float32Array(room * 16);
+    const colors = new Float32Array(room * 4);
+    const extras = new Float32Array(room * 4);
+    const make = (from: Mesh, as: string): Mesh => {
+      const mesh = pieceOf(from, as);
+      mesh.metadata = EFFECT;
+      mesh.setEnabled(false);
+      mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
+      // (A prop's colour is always white.)
+      if (prop) colors.fill(1);
+      mesh.thinInstanceSetBuffer('pcolor', colors, 4, prop);
+      mesh.thinInstanceSetBuffer('pextra', extras, 4, false);
+      return mesh;
+    };
+    const mesh = make(base, name);
+    return { key, mesh, mesh2: base2 ? make(base2, name2) : null, matrices, colors, extras };
+  }
+
+  /** The effect has ended: kept, or gone. */
+  give(p: Piece): void {
+    const drop = (x: Piece) => {
+      x.mesh.dispose();
+      x.mesh2?.dispose();
+    };
+    let list = this.kept.get(p.key);
+    if (!this.on || (list && list.length >= PiecePool.PER_KIND) || p.mesh.isDisposed()) {
+      drop(p);
+      return;
+    }
+    for (const m of p.mesh2 ? [p.mesh, p.mesh2] : [p.mesh]) {
+      m.setEnabled(false);
+      this.scene.removeMesh(m);
+    }
+    if (!list) this.kept.set(p.key, (list = []));
+    list.push(p);
+    this.order.add(p);
+    if (this.order.size <= PiecePool.MAX) return;
+    const oldest = this.order.values().next().value!;
+    this.order.delete(oldest);
+    const of = this.kept.get(oldest.key)!;
+    of.splice(of.indexOf(oldest), 1);
+    drop(oldest);
+  }
+
+  dispose(): void {
+    for (const p of this.order) {
+      p.mesh.dispose();
+      p.mesh2?.dispose();
+    }
+    this.order.clear();
+    this.kept.clear();
+  }
+}
+
 function godotMesh(scene: Scene, spec: Json, name: string): Mesh {
   const type = String(spec.type);
   const positions: number[] = [];
@@ -2119,7 +2247,7 @@ interface SubEmit {
 class Emitter {
   readonly mesh: Mesh;
   /** A second draw pass (Godot's draw_pass_2): another mesh drawn with the same particles. */
-  mesh2: Mesh | null = null;
+  readonly mesh2: Mesh | null;
   /** The playing effect's strength (fading in or out), handed to the shaders as pextra.w. */
   level = 1;
   private readonly proc: Proc;
@@ -2158,14 +2286,16 @@ class Emitter {
   private readonly prevAt = new Vector3();
 
   constructor(
-    base: Mesh,
+    readonly piece: Piece,
     node: Json,
     nodeMatrix: Matrix,
     material: ShaderMaterial,
     sub?: SubEmit,
   ) {
-    this.mesh = base;
+    this.mesh = piece.mesh;
+    this.mesh2 = piece.mesh2;
     this.mesh.material = material;
+    if (this.mesh2) this.mesh2.material = material;
     this.proc = procOf((node.process_material ?? {}) as Json);
     this.amount = Math.max(1, Math.min(256, num(node.amount, 8)));
     this.lifetime = num(node.lifetime, 1);
@@ -2175,15 +2305,17 @@ class Emitter {
     this.trail = bool(node.trail_enabled, false);
     this.node = nodeMatrix;
     if (sub) this.sub = sub;
-    // Sub-emitter targets may hold many more particles than their own amount over a burst.
-    this.cap = this.amount * (node.__subTarget ? 4 : 1);
-    this.matrices = new Float32Array(this.cap * 16);
-    this.colors = new Float32Array(this.cap * 4);
-    this.extras = new Float32Array(this.cap * 4);
-    this.mesh.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
-    this.mesh.thinInstanceSetBuffer('pcolor', this.colors, 4, false);
-    this.mesh.thinInstanceSetBuffer('pextra', this.extras, 4, false);
+    this.cap = Emitter.room(node);
+    this.matrices = piece.matrices;
+    this.colors = piece.colors;
+    this.extras = piece.extras;
     this.mesh.thinInstanceCount = 0;
+    if (this.mesh2) this.mesh2.thinInstanceCount = 0;
+  }
+
+  /** The most particles this node's emitter holds at once. Sub-emitter targets may hold many more than their own amount over a burst. */
+  static room(node: Json): number {
+    return Math.max(1, Math.min(256, num(node.amount, 8))) * (node.__subTarget ? 4 : 1);
   }
 
   /** Starts as if it had been running (VfxOptions.prefill): most of its particles out already, at every age. */
@@ -2217,16 +2349,6 @@ class Emitter {
   /** A lasting effect's one-shot emitter that has finished goes again (Godot's looping emitters). */
   rearm(t: number): void {
     if (this.oneShot && this.emitFrom >= 0 && this.emitTo === Infinity && this.spawned >= this.amount && t >= this.emitFrom + this.lifetime) this.start(t, Infinity);
-  }
-
-  /** Share the particles with a second mesh (draw_pass_2). */
-  addPass(mesh: Mesh, material: ShaderMaterial): void {
-    mesh.material = material;
-    mesh.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
-    mesh.thinInstanceSetBuffer('pcolor', this.colors, 4, false);
-    mesh.thinInstanceSetBuffer('pextra', this.extras, 4, false);
-    mesh.thinInstanceCount = 0;
-    this.mesh2 = mesh;
   }
 
   /** A particle at `pos` (sub-emitters: where the parent is now). */
@@ -2436,11 +2558,11 @@ class Emitter {
     }
   }
 
-  dispose(): void {
+  /** It has ended: its particles and its meshes for the next effect. */
+  end(pool: PiecePool): void {
     for (const p of this.parts) retireParticle(p);
     this.parts.length = 0;
-    this.mesh.dispose();
-    this.mesh2?.dispose();
+    pool.give(this.piece);
   }
 }
 
@@ -2456,9 +2578,8 @@ const pM2 = Matrix.Identity();
 /** A MeshInstance3D the animation moves, scales and fades (effect_decay). */
 class Prop {
   readonly mesh: Mesh;
-  readonly matrix = new Float32Array(16);
-  readonly colorBuf = new Float32Array([1, 1, 1, 1]);
-  readonly extraBuf = new Float32Array([0, 0, 0, 1]);
+  readonly matrix: Float32Array;
+  readonly extraBuf: Float32Array;
   scale: [number, number, number] = [1, 1, 1];
   pos: [number, number, number];
   rot: [number, number, number] = [0, 0, 0];
@@ -2470,16 +2591,16 @@ class Prop {
   /** How far shut (pextra.x; VfxHandle.setOpen): 0 open as the pack has it, 1 closed. Read by the portal shaders. */
   shut = 0;
   constructor(
-    mesh: Mesh,
+    readonly piece: Piece,
     readonly name: string,
     readonly base: Matrix,
   ) {
-    this.mesh = mesh;
+    this.mesh = piece.mesh;
+    this.matrix = piece.matrices;
+    this.extraBuf = piece.extras;
     const t = base.getTranslation();
     this.pos = [t.x, t.y, t.z];
-    mesh.thinInstanceSetBuffer('matrix', this.matrix, 16, false);
-    mesh.thinInstanceSetBuffer('pcolor', this.colorBuf, 4, true);
-    mesh.thinInstanceSetBuffer('pextra', this.extraBuf, 4, false);
+    this.extraBuf[3] = 1;
   }
   update(root: Matrix): void {
     // (Scratch, not new objects: big battles step 4.)
@@ -2717,7 +2838,9 @@ export class GodotVfx {
   private sun = { dir: new Vector3(-0.4, -1, 0.3).normalize(), color: new Color3(1, 0.97, 0.9), ambient: new Color3(0.45, 0.45, 0.5) };
   private caps: (typeof QUALITY)[VfxQuality] = QUALITY.medium;
 
-  constructor(private readonly scene: Scene) {}
+  constructor(private readonly scene: Scene) {
+    this.pieces = new PiecePool(scene);
+  }
 
   /** Low graphics plays fewer effects at once and thins the lasting ones; high plays more. */
   set quality(q: VfxQuality) {
@@ -2912,9 +3035,6 @@ export class GodotVfx {
         const material = materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint);
         if (!material) continue;
         if (slow < 1) this.slowed.set(material, slow);
-        const mesh = pieceOf(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), `gv_${name}_${id}`);
-        mesh.metadata = EFFECT;
-        mesh.setEnabled(false);
         const subName = typeof node.sub_emitter === 'string' ? node.sub_emitter.replace(/^\.\.\//, '') : null;
         const target = subName ? emitters.get(subName) : undefined;
         const freq = num((node.process_material as Json | undefined)?.sub_emitter_frequency, 4);
@@ -2926,17 +3046,13 @@ export class GodotVfx {
         const sub2 = subTargets.has(name);
         const far = share < 1 ? farOf(sub2 ? (parentOf(name) ?? node) : node) : null;
         const fewer = far && !sub2 && far.amount < num(node.amount, 8) ? { amount: far.amount } : {};
-        const e = new Emitter(mesh, { ...(sub2 ? { ...node, __subTarget: true } : node), ...thin, ...fewer }, placeOf(node), material, sub);
-        if (far) e.size = far.size;
+        const own = { ...(sub2 ? { ...node, __subTarget: true } : node), ...thin, ...fewer };
         const pass2 = num(node.draw_passes, 1) > 1 ? (node.draw_pass_2 as Json | undefined) : undefined;
+        const piece = this.pieces.take(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), pass2 ? this.baseMesh(`${pack}/${effect}/${name}#2`, pass2) : null, Emitter.room(own), false, `gv_${name}_${id}`, `gv_${name}2_${id}`);
+        const e = new Emitter(piece, own, placeOf(node), material, sub);
+        if (far) e.size = far.size;
         if (opts.trail) e.leaveTrail(root);
         if (opts.prefill && loop) e.prefill = true;
-        if (pass2) {
-          const m2 = pieceOf(this.baseMesh(`${pack}/${effect}/${name}#2`, pass2), `gv_${name}2_${id}`);
-          m2.metadata = EFFECT;
-          m2.setEnabled(false);
-          e.addPass(m2, material);
-        }
         if (dim) pieces.push({ meshes: e.mesh2 ? [e.mesh, e.mesh2] : [e.mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint)) });
         emitters.set(name, e);
       } else if (node.type === 'MeshInstance3D') {
@@ -2947,11 +3063,12 @@ export class GodotVfx {
         if (!material) continue;
         if (opts.steady) this.still.add(material);
         else if (slow < 1) this.slowed.set(material, slow);
-        const mesh = pieceOf(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), `gv_${name}_${id}`);
-        mesh.metadata = EFFECT;
+        const piece = this.pieces.take(this.baseMesh(`${pack}/${effect}/${name}`, meshSpec), null, 1, true, `gv_${name}_${id}`, '');
+        const mesh = piece.mesh;
         mesh.material = material;
+        mesh.setEnabled(true);
         if (dim) pieces.push({ meshes: [mesh], at: (s) => (s >= GAIN_STEPS ? material : materialFor(this.scene, matSpec, fx.root, fx.set, false, `${pack}/${effect}/${name}${tk}#g${s}`, this.materials, s / GAIN_STEPS, opts.tint)) });
-        const prop = new Prop(mesh, name, placeOf(node));
+        const prop = new Prop(piece, name, placeOf(node));
         prop.decay = num(matSpec['shader_parameter/effect_decay'], 0);
         props.push(prop);
       }
@@ -2986,6 +3103,15 @@ export class GodotVfx {
       const m = piece.at(step);
       if (m) for (const mesh of piece.meshes) mesh.material = m;
     }
+  }
+
+  /** The parts of effects that have ended, for the next ones. */
+  readonly pieces: PiecePool;
+
+  /** An effect's meshes given back (it has ended). */
+  private end(p: Playing): void {
+    for (const e of p.emitters.values()) e.end(this.pieces);
+    for (const pr of p.props) this.pieces.give(pr.piece);
   }
 
   private baseMesh(key: string, spec: Json): Mesh {
@@ -3148,10 +3274,7 @@ export class GodotVfx {
       // A slowed play's particles live several times longer: once it has faded to nothing (its shaders draw none of
       // it then) it would hold one of the few lasting places for seconds, unseen.
       if (p.slowed && p.loop && p.stopAt !== null && p.level <= 0.001) alive = false;
-      if (!alive) {
-        for (const e of p.emitters.values()) e.dispose();
-        for (const pr of p.props) pr.mesh.dispose();
-      }
+      if (!alive) this.end(p);
       return alive;
     }
   }
@@ -3168,8 +3291,7 @@ export class GodotVfx {
       const i = this.playing.indexOf(p);
       if (i < 0) return;
       this.playing.splice(i, 1);
-      for (const e of p.emitters.values()) e.dispose();
-      for (const pr of p.props) pr.mesh.dispose();
+      this.end(p);
     };
     // `draw`: it plays out of sight (its pieces draw wherever they are) until `end` is called, so each piece's
     // shader, with the particles' instancing as played, is built now (GameView.prewarm: the loading gate waits).
@@ -3196,11 +3318,9 @@ export class GodotVfx {
   }
 
   dispose(): void {
-    for (const p of this.playing) {
-      for (const e of p.emitters.values()) e.dispose();
-      for (const pr of p.props) pr.mesh.dispose();
-    }
+    for (const p of this.playing) this.end(p);
     this.playing = [];
+    this.pieces.dispose();
     for (const m of this.materials.values()) m.dispose();
     for (const m of this.meshes.values()) m.dispose();
   }
