@@ -26,3 +26,24 @@ Nothing else did: no score, points, captions, chat or pickup text in these two m
 The menus' 35 rules and the pause menu's 4 cost nothing that can be measured. The gain of each depends on the order; the sum does not.
 
 **In the fight**, turn about in one page, 40 s each: with the first rule 206 spells, median 1.71 ms, 34 over 2 ms; without it 225, 0.99 ms, 2 over 2 ms.
+
+## Built: `wip/has-rules`
+
+The five rules, and the others of their kind (four players' map lines, the touch buttons after the match and with two players), now go by classes on `#hud` and what stands inside or after it. `msg-up`, `result-on` and `lines-on` are new; the others were there. A power-up's seconds change in the line that is there. Files: `style.css`, `hud.ts`, `progressScreen.ts`, new `writeInPlace.ts`. No menu or couch file.
+
+**The same fight, two minutes each:**
+
+| | before | after, run 1 | after, run 2 |
+| --- | --- | --- | --- |
+| style work a picture | 0.218 ms | 0.104 | 0.139 |
+| spells of 1 ms and more, a minute | 170 | 0 | 7 |
+| of them over 2 ms | 31 | 0 | 4 |
+| a kill-feed line in or out (median) | 1.5 ms | 0.11 | 0.15 |
+
+In run 2 the player died; the spells left are the death itself (the card, the banner, the replay's name coming up: 40 to 180 elements that do change). Neither run is the same fight to the shot as the one before. Done by hand 60 times each: a feed line 0.98 ms before, 0.09 to 0.11 after.
+
+**The look:** old and new style sheet swapped in one step of the same page, every computed property of every HUD element, at 133 moments: one to four players, 1280 × 720, phone (844 × 390) and tablet, touch, left-handed, Reduce flashing on and off, the fight, the message menu, the list held open, the final board, the results card. No property differs; each of the 13 old rules asked about applied in some of them. The pictures are the same to the byte but for seven on the phone-sized screens: rounding (at most 90 pixels, by at most 13 of 255) and kill-feed lines that ran out between the two shots. On a phone alone the results card did not come up within 45 s, so it was seen there with two players only.
+
+**Tests:** `hasRules.test.ts` (3, all fail on the old sheet); a check in the touch HUD's flow that fails on the old page; `listOnTop.test.ts` pinned the old rule's wording and reads the new one, as strictly. 478 neighbouring tests in 51 files pass, types clean.
+
+**Not done:** the cost with several players or on a phone was not measured. No prepush, no check.
