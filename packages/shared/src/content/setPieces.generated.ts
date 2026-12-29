@@ -759,7 +759,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Corner, thin wall', position: [3.73, 0, 5.86], size: [0.66, 2.6, 0.12], material: 'core.pbr_plaster_white', when: { corner: 'washroom' } },
       { kind: 'block', name: 'Corner, thin wall', position: [5.86, 0, 3.73], size: [0.12, 2.6, 0.66], material: 'core.pbr_plaster_white', when: { corner: 'washroom' } },
       { kind: 'block', name: 'Washroom partition', position: [8.71, 0, 4], size: [5.58, 3.5, 0.12], material: 'core.pbr_plaster_white', when: { corner: 'washroom' } },
-      { kind: 'block', name: 'Washroom screen', position: [7.1, 0, 5.25], size: [0.1, 2.3, 2.38], material: 'core.white_tiles', when: { corner: 'washroom' } },
+      { kind: 'block', name: 'Washroom screen', position: [7.1, 0, 5.55], size: [0.1, 2.3, 2.98], material: 'core.white_tiles', when: { corner: 'washroom' } },
       { kind: 'block', name: 'Stall', position: [10.7, 0, 10.3], size: [1.6, 2, 0.06], material: 'core.white_tiles', when: { corner: 'washroom' } },
       { kind: 'block', name: 'Stall', position: [10.7, 0, 9.1], size: [1.6, 2, 0.06], material: 'core.white_tiles', when: { corner: 'washroom' } },
       { kind: 'block', name: 'Flat: old washroom\'s wall', position: [-0.6, 0, 2.44], size: [6.8, 2.6, 0.72], material: 'core.pbr_plaster_white', when: { corner: 'washroom' } },

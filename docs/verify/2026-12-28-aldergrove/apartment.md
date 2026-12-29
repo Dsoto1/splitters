@@ -40,8 +40,9 @@ Two bays of the halls to the south take their rooms and open doors as one piece 
 | Starts one can walk off | 41 of 41 |
 | Traps | 0 |
 | Bots' ways from starts and flags | 2,093 of 2,093; one 1.5 m longer, three over 5 m shorter |
-| Rooms, stairs and roof reached from the lawn | 42 of 42; the attic 78 m, the roof 81 m |
+| Rooms, stairs and roof reached from the lawn | 42 of 42; the attic 78 m, the roof by its door 81 m |
 | Back from the roof | entrance hall 56 m, north walk 71 m, lawn 101 m |
+| Looks from the corridors at stalls and showers, both floors | 13,580, none gets through |
 | Top of the raised corner | bots have no way up; no climb or jump tried by hand |
 
 **The rooms, second round (step 126)**
@@ -50,6 +51,8 @@ Two bays of the halls to the south take their rooms and open doors as one piece 
 - **Wooden floors** in the living and dining room, both bedrooms, dressing space, upper hall and sitting bay. Baths, entrance hall, corridors and the stair's landing keep the terrazzo.
 - **Hanging warm lamps** in living and dining room, bedrooms and attic.
 - **Attic windows** have panes of reinforced glass; the stacked chairs are out.
+- **A second door** leads from the attic south on to the wing's own roof, in place of a window: alone in MapMaker, the piece's only roof door had opened on to thin air.
+- **The washrooms' screen** stands 50 cm further in and is 3 m long. Before, bots could not pass the entrance with the piece turned by 90 degrees, and one toilet showed from the corridor.
 - **Frosted panes** are a pale panel behind each pane: tiles know only clear and reinforced glass.
 
 **The stair in other turns.** On St. Jasper's the way holds. The stair tile is 2.2 m wide and bots keep 0.8 m off each side, so it depends on where the navigation grid falls. Tried alone at 16 places of the grid in four turns, the upper flight holds in 9 to 12 of 16. Without the attic it was 2, 3, 0 and 0. A wider stair would cure it.
