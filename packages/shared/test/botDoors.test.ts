@@ -159,4 +159,53 @@ describe('bots at a door by hand', () => {
     expect(r.there).toHaveLength(1);
     expect(r.pressed).toHaveLength(0);
   });
+
+  // (docs/bots/2026-12-29-bots-doors: a bot falling back from somebody stood with its back to the shut door, up to 2 s.)
+  it('one falling back from an enemy in sight, through a shut door, turns to it and opens it', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const m = new Match(twoRooms([door('door_1', [4, 0, 0])]), { ...DEFAULT_ELIM_RULES, startingWeapons: ['core.pistol'], startingGrenades: 0 }, seed) as Any;
+      const teams = m.mode.host.teams.map((t: Any) => t.id);
+      const profile = { ...CORE_BOT_PROFILES[0]!, selfPreservation: 70, aggression: 40, tags: [] };
+      const me = m.addBot('me', profile, BOT_DIFFICULTIES.normal, true, { team: teams[0] });
+      const foe = m.addBot('foe', profile, BOT_DIFFICULTIES.normal, true, { team: teams[1] });
+      for (let t = 0; t < 10 && !(me.alive && foe.alive); t++) m.step();
+      Object.assign(me.move.pos, at(2.9));
+      let held = 0;
+      let left = 0;
+      for (let t = 1; t <= 6 * TICK_RATE && !left; t++) {
+        // The enemy stands at the far wall and lives; the bot is badly hurt, lives too, and wants out into the other room.
+        Object.assign(foe.move.pos, at(-3.2));
+        foe.health = foe.maxHealth;
+        me.health = 55;
+        me.armor = 0;
+        me.bot.retreatGoal = { pos: at(10), until: m.tick + 600 };
+        m.step();
+        if (me.move.pos.x > 3.2 && [...m.scenario.doors.values()][0].target === 0) held++;
+        if (me.move.pos.x > 5) left = t;
+      }
+      expect(left, `seed ${seed}: through`).toBeGreaterThan(0);
+      expect(held / TICK_RATE, `seed ${seed}: at the shut door (s)`).toBeLessThan(0.6);
+      m.destroy();
+    }
+  });
+
+  it('one shut in the face of a bot on the run, to the side of its middle, is opened again at once', () => {
+    let from = 0;
+    let again = 0;
+    const r = walk(twoRooms([door('door_1', [4, 0, 0])]), [at(-2, 0.7)], at(10, 0.7), 8, (m, t) => {
+      m.mode.botGoal = () => ({ pos: at(10, 0.7), radius: 1, push: true, hurry: 0 });
+      const d = [...m.scenario.doors.values()][0];
+      const me = m.combatants()[0].move.pos;
+      if (!from && me.x > 3.35) {
+        from = t;
+        Object.assign(me, { x: 3.41, z: 0.6 });
+        d.open = 0.06;
+        m.scenario.setDoor(d, 0, null);
+      } else if (from && !again && d.target === 1) again = t;
+    });
+    expect(from).toBeGreaterThan(0);
+    expect(again).toBeGreaterThan(0);
+    expect((again - from) / TICK_RATE).toBeLessThan(0.4);
+    expect(r.there).toHaveLength(1);
+  });
 });
