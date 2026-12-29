@@ -24,6 +24,7 @@ made only on a commit that passed CI on a check branch.
 - Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
+- Large maps: matches with many players or bots run lighter for whoever hosts them, also with parked vehicles about.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
 - **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
 - Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
