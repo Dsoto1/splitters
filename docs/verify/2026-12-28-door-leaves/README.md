@@ -21,7 +21,7 @@ handle at its latch edge, some of them open. Frames, thresholds and room numbers
 | Utility leaf | 1.88 × 2.54 | 284 / 136 / 46 to 66 |
 | Entrance leaf | 1.44 × 2.94 | 248 / 72 / 20 to 54 |
 | Glazed leaf | 1.44 × 2.94 | 228 / 80 / 20 to 54 |
-| Chapel leaf, round and pointed head | 1.5 × 3.6 | 276 / 100 / 28 |
+| Chapel leaf, round and pointed head | 1.5 × 3.2 | 276 / 100 / 28 |
 | Straps, scrolled straps | from the hinge edge | 132 / 60 / 12, 632 / 200 / 8 |
 | Knob, lever, ring, pull, push bar | from the latch edge | 64 to 228 / 20 to 68 / 4 to 20 |
 
@@ -30,7 +30,7 @@ What to know:
 - The pane of the glazed leaf is drawn as dark glass with the sky's light on it. Nothing is seen through a kit piece; whether the
   gym's doors get a real pane is a question for step 3.
 - A still leaf collides as its slab, under an arch as uprights that stand at most a third of a metre over its curve.
-- The pointed leaf's arch springs at 1.3 m. From 1.8 m, as first made, its point hardly showed beside the round one. Its scrolled straps are a pair of
+- The pointed leaf's arch springs at 1 m and ends at 3.2. From 1.8 m, as first made, its point hardly showed beside the round one; at 3.6 m high the ceiling of a room hid the point and the ring's top stones (the pictures here still show both chapel leaves 3.6 m high; the round one now springs at 1.7 m; the new height in its doorway: docs/verify/2026-12-28-made-doors/pointed-3.5-and-3.2.jpg on the doors' branch). Its scrolled straps are a pair of
   their own, lower down: the round one's upper band would stand out past the wood.
 - near-*.jpg and far-high.jpg were taken before the pointed leaf got its steeper head; pointed.jpg shows it as it is. Its far levels were seen only from there, small.
 - Not looked at: Medium, a phone, a graphics card.

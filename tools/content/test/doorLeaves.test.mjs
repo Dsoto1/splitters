@@ -16,8 +16,8 @@ describe('door leaves', () => {
     expect(Object.fromEntries(leaves.map((p) => [p.id, p.size.slice(0, 2)]))).toEqual({
       'kit.door.leaf_dorm': [1.88, 2.54],
       'kit.door.leaf_entrance': [1.44, 2.94],
-      'kit.door.leaf_chapel': [1.5, 3.6],
-      'kit.door.leaf_gothic': [1.5, 3.6],
+      'kit.door.leaf_chapel': [1.5, 3.2],
+      'kit.door.leaf_gothic': [1.5, 3.2],
       'kit.door.leaf_gym': [1.44, 2.94],
       'kit.door.leaf_panel': [1.88, 2.54],
       'kit.door.leaf_utility': [1.88, 2.54],
@@ -57,11 +57,11 @@ describe('door leaves', () => {
     }
   });
 
-  it('the chapel leaf’s top lies on the arch it hangs in: 2.1 m at the hinge, 3.6 m in the middle, never over the curve', () => {
+  it('the chapel leaf’s top lies on the arch it hangs in: 1.7 m at the hinge, 3.2 m in the middle, never over the curve', () => {
     for (const { m, p, level, name } of made.filter((q) => q.p.id === 'kit.door.leaf_chapel')) {
       const [w] = p.size;
-      const arch = (x) => 2.1 + Math.sqrt(Math.max(0, w * w - (w / 2 - x) ** 2));
-      const tops = corners(m).filter(({ at: [x, y] }) => y > 2.1 - 1e-9 && y > arch(x) - 1e-6);
+      const arch = (x) => 1.7 + Math.sqrt(Math.max(0, w * w - (w / 2 - x) ** 2));
+      const tops = corners(m).filter(({ at: [x, y] }) => y > 1.7 - 1e-9 && y > arch(x) - 1e-6);
       for (const { at: [x, y] } of corners(m)) expect(y, `${name} at ${x}`).toBeLessThanOrEqual(arch(x) + 1e-6);
       // The corners on the curve: close enough together that the edge between two stays within 1.2 cm of it close up.
       const xs = [...new Set(tops.map(({ at }) => at[0].toFixed(6)))].map(Number).sort((a, b) => a - b);
@@ -73,9 +73,9 @@ describe('door leaves', () => {
     }
   });
 
-  it('the pointed leaf’s top lies on its arch: 1.3 m at the hinge, 3.6 m at the point, an arc of 2.51 m, never over the curve', () => {
-    const r = (1.5 ** 2 + 2.3 ** 2) / 3;
-    const arch = (x) => 1.3 + Math.sqrt(Math.max(0, r ** 2 - (r - 0.75 - x) ** 2));
+  it('the pointed leaf’s top lies on its arch: 1 m at the hinge, 3.2 m at the point, an arc of 2.36 m, never over the curve', () => {
+    const r = (1.5 ** 2 + 2.2 ** 2) / 3;
+    const arch = (x) => 1 + Math.sqrt(Math.max(0, r ** 2 - (r - 0.75 - x) ** 2));
     const pointed = made.filter((q) => q.p.id === 'kit.door.leaf_gothic');
     expect(pointed.length).toBe(3);
     for (const { m, name } of pointed) {
@@ -96,7 +96,7 @@ describe('door leaves', () => {
       for (const [x0, y0, z0, , y1, z1] of m.boxes) {
         expect([y0, z0, z1], name).toEqual([0, -0.04, 0.04]);
         if (p.generator.leaf !== 'chapel') expect(y1).toBe(p.size[1]);
-        else if (p.id === 'kit.door.leaf_chapel') expect(y1 - (2.1 + Math.sqrt(Math.max(0, 1.5 ** 2 - (0.75 - x0) ** 2)))).toBeLessThan(0.301);
+        else if (p.id === 'kit.door.leaf_chapel') expect(y1 - (1.7 + Math.sqrt(Math.max(0, 1.5 ** 2 - (0.75 - x0) ** 2)))).toBeLessThan(0.301);
       }
     }
   });
@@ -113,7 +113,7 @@ describe('door leaves', () => {
     for (const { m, p, name } of hardware) {
       const [lo, hi] = m.bounds();
       const inward = p.generator.part.startsWith('straps');
-      if (inward) expect(lo[0], name).toBeCloseTo(0, 2);
+      if (inward) expect(lo[0], name).toBeCloseTo(p.generator.part === 'straps' ? 0 : 0.016, 2);
       else expect(hi[0], name).toBeLessThan(0);
       expect(inward ? hi[0] : -lo[0], name).toBeLessThan(1.44);
       // Every corner on the face or over it, and no more than a hand over it.

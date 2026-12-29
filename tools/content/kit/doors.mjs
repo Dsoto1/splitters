@@ -13,7 +13,7 @@
 //
 // HARDWARE (`doorhardware`, kit.hardware.*) sits on both faces of an 8 cm leaf, in one piece; y = 0 is the door's foot, z = 0 the
 // leaf's middle. From the hinge edge (x = 0, reaching to +x): 'straps' (three plain ones), 'straps_chapel' (two great ones with
-// scrolls), 'straps_gothic' (the same lower down, under an arch that springs at 1.3 m). From the latch edge (x = 0, reaching to −x, so one piece fits every width): 'knob', 'ring', 'pull', 'lever',
+// scrolls), 'straps_gothic' (the same lower down, under an arch that springs at 1 m). From the latch edge (x = 0, reaching to −x, so one piece fits every width): 'knob', 'ring', 'pull', 'lever',
 // 'push_bar'. Parts of a door only: MapMaker doesn't offer them by themselves (content/retiredProps.ts).
 //
 // Level 1 keeps panels, straps and panes as flat fields; level 2 is a slab in a few fields of colour.
@@ -460,15 +460,15 @@ function straps(m, z, level, c, nail) {
   }
 }
 
-/** Two great hinges: a strap with a forged point, and on either side of it a branch that curls back on itself. */
+/** Two great hinges: a strap with a forged point, and on either side of it a branch that curls back on itself. The strap begins a little in from the edge: where the upper one sits, the arch has already left it. */
 const scrolled = (heights) => (m, z, level, c, nail) => {
   for (const y of heights) {
     if (level >= 2) {
-      field(m, 0, 1.2, y - 0.05, y + 0.05, z + 0.005, c([0, 0, 0], [0, 0.3, 1]));
+      field(m, 0.016, 1.2, y - 0.05, y + 0.05, z + 0.005, c([0, 0, 0], [0, 0.3, 1]));
       continue;
     }
     const fine = level === 0;
-    strap(m, [[0, y], [1.125, y]], 0.12, 0.055, z + 0.003, 0.014, c, { point: fine ? 0.2 : 0.16 });
+    strap(m, [[0.016, y], [1.125, y]], 0.12, 0.055, z + 0.003, 0.014, c, { point: fine ? 0.2 : 0.16 });
     for (const s of [-1, 1]) {
       const scroll = (x, r, turns, k) => Array.from({ length: k + 1 }, (_, i) => {
         // Out of the strap, up (or down) and round: a spiral that closes to a third of its size.
