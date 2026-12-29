@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: the Stair End Bay with Tower has a second front, a low porch with a brick arch between a round turret and the square tower, whose top is closed with a metal cap.
 - Chairs, shelves, lamps, consoles, crates, wagons and other furniture on 57 maps are pieces of our own now, 105 kinds of them; cover, ways and health are as before.
 - MapMaker: Rubble, Brick Rubble, a Concrete Block, a Broken Barrier, a Stone Altar, a stout Column, a Wide Container and Hanging Moss of our own, in three looks each.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.

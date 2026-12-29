@@ -388,6 +388,7 @@ function gothicTiles(): TileDefinition[] {
     roofTower(),
     roofStairCover(),
     roofStairCover(true),
+    hallTowerFront(),
   ];
 }
 
@@ -941,6 +942,215 @@ function roofTower(): TileDefinition {
     displayName: 'Roof Tower',
     blurb: 'A stone tower room on the roof below, against a tower front behind it: a broad pointed doorway onto the roof, a second one through its side, band and battlements round it',
     cells: footprint(1, 1, 1),
+    floors: [],
+    ports: [],
+    open: true,
+    edgeDefault: 'open',
+    unlisted: true,
+    solids: out.map((box) => ({ ...box, min: down(box.min), max: down(box.max) })),
+  };
+}
+
+/**
+ * The Hall Tower Front's measures (metres, in the Stair End Bay with Tower's own frame: outward is -x, the tower's middle z 0, the
+ * lobby's z 8): the tower's face, the porch's face and its depth, the doorway's axis and round arch, the turret, the coping round the tower's top, the
+ * broad stones on it, the metal cap's eaves and ridge.
+ */
+export const HALL_TOWER_FRONT = {
+  tower: -4.4, porch: -4.04, back: -3.1, door: { z: 6.8, w: 1, y: 2.45 }, turret: { x: -3.1, z: 10.8, r: 1.2, top: 10.7 },
+  coping: [9.8, 10], stone: { w: 1.2, top: 10.85 }, cap: [9.55, 9.9], parapet: 4.45,
+} as const;
+
+/**
+ * Hall Tower Front (the Stair End Bay with Tower's front Porch between turret and tower; St. Jasper's Aldergrove Hall, 2026-12-29: "a slim
+ * round turret and a square stair tower framing a low porch, red brick arch, straight out"): everything of that front but the bay's own
+ * rooms, stair and window glass, in one tile. The tower stands 0.36 m before the porch, its three openings in deep reveals, one coping round all
+ * four sides with four broad stones a side, 1 m and more apart, so that whoever lands on the shallow metal cap between them walks off again. The porch: a
+ * wall 0.94 m deep with a round brick arch 2 m wide before the doorway, a low battlement that is open under the round window. The turret from the ground
+ * up, 2.4 m across, one narrow pair of arched lights at the first floor, a lead cap flush with its cornice.
+ *
+ * It hangs down 8 m from the two cells over the hall's roof, so the rooms under it keep their cells.
+ */
+function hallTowerFront(): TileDefinition {
+  const { tower: F, porch: P, back: K, door: D, turret: U, coping: [c0, c1], stone: S, cap: [eaves, ridge], parapet } = HALL_TOWER_FRONT;
+  const out: Box[] = [];
+  const wall = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(b(x0, y0, z0, x1, y1, z1, 'wall'));
+  const pale = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(trim(x0, y0, z0, x1, y1, z1));
+  const dark = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(trim(x0, y0, z0, x1, y1, z1, 'pbr_marble_black'));
+  const I = -3.5;
+  // The tower's front to its coping: whole either side, a slit at the stair's foot, the window at the first floor.
+  const [E, N] = [-4.16, 4];
+  wall(F, -0.3, E, I, c0, -0.65);
+  wall(F, -0.3, 0.65, I, c0, N);
+  wall(F, -0.3, -0.65, I, 1, 0.65);
+  for (const s of [1, -1] as const) wall(F, 1, Math.min(s * 0.13, s * 0.65), I, 2.7, Math.max(s * 0.13, s * 0.65));
+  wall(F, 2.7, -0.65, I, 4.9, 0.65);
+  wall(F, 6.5, -0.65, I, c0, 0.65);
+  // Its other sides over the roofs beside them.
+  wall(I, 8, E, 4, c0, -3.5);
+  wall(3.5, 8, -3.5, 4, c0, 3.5);
+  wall(I, 4, 3.5, -1.2, c0, N);
+  wall(-1.2, 8, 3.5, 4, c0, N);
+  // Base course, string courses, the dressings of the openings (6 cm proud), the high slit.
+  const G = F - 0.06;
+  pale(G, 0, E - 0.06, F, 0.6, N);
+  pale(F, 0, E - 0.06, I, 0.6, E);
+  for (const y of [3.38, 7.38]) {
+    pale(G, y, E - 0.06, F, y + 0.12, N + 0.06);
+    pale(F, y, N, P, y + 0.12, N + 0.06);
+  }
+  for (const s of [1, -1] as const) {
+    pale(G, 4.9, Math.min(s * 0.65, s * 0.85), F, 6.5, Math.max(s * 0.65, s * 0.85));
+    pale(G, 1, Math.min(s * 0.13, s * 0.25), F, 2.7, Math.max(s * 0.13, s * 0.25));
+    pale(G, 8.35, Math.min(s * 0.12, s * 0.22), F, 9.35, Math.max(s * 0.12, s * 0.22));
+  }
+  pale(G, 6.5, -0.85, F, 6.72, 0.85);
+  pale(G - 0.05, 4.76, -0.95, F, 4.9, 0.95);
+  pale(G, 2.7, -0.25, F, 2.82, 0.25);
+  pale(G, 0.88, -0.25, F, 1, 0.25);
+  dark(F - 0.03, 8.35, -0.12, F, 9.35, 0.12);
+  // One coping round all four sides (solid, the pale stone drawn round it) and the broad stones: a corner stone turns the corner.
+  const [T, L] = [0.62, 0.1];
+  const [X0, X1, Z0, Z1] = [F, 4, E, N];
+  wall(X0, c0, Z0, X0 + T, c1, Z1);
+  wall(X1 - T, c0, Z0, X1, c1, Z1);
+  wall(X0 + T, c0, Z0, X1 - T, c1, Z0 + T);
+  wall(X0 + T, c0, Z1 - T, X1 - T, c1, Z1);
+  const over = 0.012;
+  pale(X0 - L, c0, Z0 - L, X0 + T + 0.04, c1 + over, Z1 + L);
+  pale(X1 - T - 0.04, c0, Z0 - L, X1 + L, c1 + over, Z1 + L);
+  pale(X0 + T + 0.04, c0, Z0 - L, X1 - T - 0.04, c1 + over, Z0 + T + 0.04);
+  pale(X0 + T + 0.04, c0, Z1 - T - 0.04, X1 - T - 0.04, c1 + over, Z1 + L);
+  const D5 = 0.5;
+  const stone = (x0: number, z0: number, x1: number, z1: number) => {
+    wall(x0, c1, z0, x1, S.top, z1);
+    pale(x0 - 0.05, S.top, z0 - 0.05, x1 + 0.05, S.top + 0.12, z1 + 0.05);
+  };
+  const steps = (a: number, z: number) => [1, 2].map((k) => a + (k * (z - a - S.w)) / 3);
+  for (const x of [X0, X1 - D5]) for (const z of steps(Z0, Z1)) stone(x, z, x + D5, z + S.w);
+  for (const z of [Z0, Z1 - D5]) for (const x of steps(X0, X1)) stone(x, z, x + S.w, z + D5);
+  // (A corner stone: 1.2 m along either side.)
+  for (const x of [0, 1]) for (const z of [0, 1]) {
+    const [xa, za] = [x ? X1 - S.w : X0, z ? Z1 - D5 : Z0];
+    wall(xa, c1, za, xa + S.w, S.top, za + D5);
+    const [xb, zb] = [x ? X1 - D5 : X0, z ? Z1 - S.w : Z0 + D5];
+    wall(xb, c1, zb, xb + D5, S.top, zb + S.w - D5);
+    pale(xa - 0.05, S.top, za - 0.05, xa + S.w + 0.05, S.top + 0.12, za + D5 + 0.05);
+    pale(xb - 0.05, S.top, z ? zb - 0.05 : zb + 0.05, xb + D5 + 0.05, S.top + 0.12, z ? zb + S.w - D5 - 0.05 : zb + S.w - D5 + 0.05);
+  }
+  // The metal cap: two shallow slopes to a ridge along z, from wall to wall; nothing open under them.
+  const [half, rise] = [(X1 - X0) / 2 - 0.45, ridge - eaves];
+  const mid = (X0 + X1) / 2;
+  const pitch = Math.atan2(rise, half);
+  const metal = (box: Box): Box => paint(box, 'pbr_steel', '#8b9a92');
+  for (const s of [1, -1] as const) {
+    out.push(metal(tilted(mid + (s * half) / 2, (eaves + ridge) / 2 - 0.05, (Z0 + Z1) / 2, [half / Math.cos(pitch), 0.1, Z1 - Z0 - 0.9], { roll: -s * pitch, kind: 'floor' })));
+    // Standing seams.
+    for (let k = -3; k <= 3; k++) out.push(metal(tilted(mid + (s * half) / 2, (eaves + ridge) / 2 + 0.014, (Z0 + Z1) / 2 + k * 1.02, [half / Math.cos(pitch), 0.03, 0.04], { roll: -s * pitch, kind: 'trim' })));
+  }
+  out.push(metal(trim(mid - 0.09, ridge - 0.03, Z0 + 0.45, mid + 0.09, ridge + 0.04, Z1 - 0.45)));
+
+  // The porch: a deep wall between tower and turret, its round arch in courses.
+  const [A, B1] = [N, U.z - U.r];
+  const band = 3.82;
+  wall(P, -0.3, A, K, band, D.z - D.w);
+  wall(P, -0.3, D.z + D.w, K, band, B1 + 0.5);
+  const crown = D.y + D.w;
+  wall(P, crown, D.z - D.w, K, band, D.z + D.w);
+  const courses = 10;
+  for (let i = 0; i < courses; i++) {
+    const half2 = D.w * Math.sqrt(1 - (i / courses) ** 2);
+    for (const s of [1, -1] as const) if (half2 < D.w) wall(P, D.y + (i / courses) * D.w, Math.min(D.z + s * half2, D.z + s * D.w), K, D.y + ((i + 1) / courses) * D.w, Math.max(D.z + s * half2, D.z + s * D.w));
+  }
+  const brick = (box: Box): Box => paint(box, 'pbr_brick_red', '#b8705c');
+  const [R, n] = [0.32, 11];
+  for (let i = 0; i < n; i++) {
+    const q = ((i + 0.5) * Math.PI) / n;
+    out.push(brick(tilted(P + 0.2, D.y + Math.sin(q) * (D.w + R / 2 - 0.03), D.z + Math.cos(q) * (D.w + R / 2 - 0.03), [0.52, (D.w + R) * (Math.PI / n) + 0.01, R], { pitch: -q, kind: 'trim' })));
+  }
+  for (const s of [1, -1] as const) out.push(brick(trim(P - 0.06, 0, Math.min(D.z + s * (D.w - 0.03), D.z + s * (D.w + R - 0.03)), P + 0.46, D.y, Math.max(D.z + s * (D.w - 0.03), D.z + s * (D.w + R - 0.03)))));
+  // The oak head over the doors' 2.6 m, a rail under it.
+  out.push(trim(K - 0.05, 2.6, D.z - D.w, K - 0.005, crown, D.z + D.w, 'dark_wood'), trim(K - 0.09, 2.6, D.z - D.w, K - 0.005, 2.72, D.z + D.w, 'dark_wood'), trim(K - 0.075, 2.72, D.z - 0.05, K - 0.005, crown, D.z + 0.05, 'dark_wood'));
+  // Base course, band, the battlement: low, and open under the round window. One broad step before the door.
+  for (const [z0, z1] of [[A + 0.06, D.z - D.w - R + 0.03], [D.z + D.w + R - 0.03, B1 + 0.02]] as const) pale(P - 0.06, 0, z0, P, 0.6, z1);
+  pale(P - 0.1, band, A + 0.06, P, 4, B1 + 0.1);
+  wall(P, band, A, K, parapet, B1 + 0.4);
+  pale(P - 0.06, parapet, A + 0.06, K + 0.06, parapet + 0.1, B1 + 0.05);
+  for (const z of [4.35, B1 - 1.0]) stoneLow(z);
+  function stoneLow(z: number): void {
+    wall(P, parapet, z, P + 0.5, parapet + 0.55, z + 0.75);
+    pale(P - 0.05, parapet + 0.55, z - 0.05, P + 0.55, parapet + 0.65, z + 0.8);
+  }
+  out.push(b(P - 1.3, -0.3, D.z - 2, P, 0.004, D.z + 2, 'floor'));
+  // The name board by the door; an iron lantern on a bracket at either side.
+  out.push(trim(P - 0.05, 1.45, 8.35, P, 1.85, 9.35, 'dark_wood'), trim(P - 0.065, 1.6, 8.5, P - 0.045, 1.7, 9.2));
+  const iron = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => out.push(trim(x0, y0, z0, x1, y1, z1, 'pbr_steel', '#1b1c1e'));
+  for (const s of [1, -1] as const) {
+    const [x, z] = [P - 0.36, D.z + s * 1.85];
+    iron(P - 0.03, 2.9, z - 0.05, P, 3.3, z + 0.05);
+    iron(x - 0.03, 3.14, z - 0.025, P, 3.19, z + 0.025);
+    iron(x - 0.015, 2.86, z - 0.015, x + 0.015, 3.14, z + 0.015);
+    // Its hat in two steps, its foot, four posts, the pale panes between them.
+    iron(x - 0.08, 2.8, z - 0.08, x + 0.08, 2.87, z + 0.08);
+    iron(x - 0.17, 2.74, z - 0.17, x + 0.17, 2.8, z + 0.17);
+    iron(x - 0.14, 2.3, z - 0.14, x + 0.14, 2.35, z + 0.14);
+    for (const u of [-0.13, 0.13]) for (const v of [-0.13, 0.13]) iron(x + u - 0.018, 2.35, z + v - 0.018, x + u + 0.018, 2.74, z + v + 0.018);
+    out.push(trim(x - 0.115, 2.35, z - 0.115, x + 0.115, 2.74, z + 0.115, 'pbr_plaster_white', '#ffeec2'));
+  }
+
+  // The upper front behind the porch's roof, with its battlement.
+  wall(-1.2, 4, A, -0.7, 8, 12);
+  pale(-1.3, 7.38, A, -1.2, 7.5, 12);
+  pale(-1.28, 8, A, -0.62, 8.2, 12);
+  for (const z of [4.4, 6.0, 7.6, 9.2, 10.8]) wall(-1.2, 8.2, z, -0.7, 8.8, z + 0.8);
+  // A brick ring on it round the round window's place (a Rose Window at 0.7 of its size, its middle 6.1 m up over the door).
+  for (let i = 0; i < 20; i++) {
+    const q = (i * Math.PI) / 10;
+    out.push(brick(tilted(-1.24, 6.1 + Math.sin(q) * 1.24, D.z + Math.cos(q) * 1.24, [0.1, 0.42, 0.3], { pitch: -q, kind: 'trim' })));
+  }
+
+  // The turret: sixteen sides of a ring; under the porch's roof only its outer half, behind that the porch's own wall.
+  const ring = (r0: number, r1: number, y0: number, y1: number, kind: 'wall' | 'trim', keep: (x: number) => boolean = () => true) => {
+    const [side, w, deep] = [Math.PI / 8, 2 * r1 * Math.tan(Math.PI / 16) + 0.004, r1 - r0];
+    for (let i = 0; i < 16; i++) {
+      const q = i * side;
+      const [x, z] = [U.x + Math.cos(q) * (r1 - deep / 2), U.z + Math.sin(q) * (r1 - deep / 2)];
+      if (keep(x)) out.push(tilted(x, (y0 + y1) / 2, z, [deep, y1 - y0, w], { yaw: -q, kind }));
+    }
+  };
+  const front = (x: number) => x < K + 0.1;
+  ring(U.r - 0.3, U.r, -0.3, 4, 'wall', front);
+  ring(U.r - 0.3, U.r, 4, U.top, 'wall');
+  wall(-2.2, 4, U.z - 0.9, -1.2, 8, 12);
+  ring(U.r - 0.1, U.r + 0.06, 0, 0.6, 'trim', front);
+  ring(U.r - 0.1, U.r + 0.08, 3.7, 3.9, 'trim', front);
+  ring(U.r - 0.1, U.r + 0.06, 7.38, 7.5, 'trim');
+  ring(U.r - 0.3, U.r + 0.12, U.top, U.top + 0.25, 'wall');
+  ring(U.r - 0.32, U.r + 0.14, U.top - 0.02, U.top + 0.262, 'trim');
+  // (The cap stands 0.25 m under the stones' heads: nobody is held between them.)
+  for (const yaw of [0, Math.PI / 4]) out.push(metal(tilted(U.x, U.top + 0.3 + (yaw ? 0.004 : 0), U.z, [1.5, 0.6, 1.5], { yaw, kind: 'floor' })));
+  for (let i = 0; i < 8; i++) {
+    const q = (i * Math.PI) / 4;
+    out.push(tilted(U.x + Math.cos(q) * (U.r - 0.12), U.top + 0.55, U.z + Math.sin(q) * (U.r - 0.12), [0.28, 0.6, 0.5], { yaw: -q, kind: 'wall' }));
+  }
+  // Its slits, and at the first floor two narrow arched lights in one pale surround.
+  const X = U.x - U.r;
+  for (const [y, h] of [[1.7, 1], [8.7, 1.1]] as const) dark(X - 0.03, y, U.z - 0.08, X + 0.05, y + h, U.z + 0.08);
+  pale(X - 0.07, 4.95, U.z - 0.34, X + 0.05, 6.75, U.z + 0.34);
+  pale(X - 0.13, 4.83, U.z - 0.42, X + 0.05, 4.95, U.z + 0.42);
+  pale(X - 0.1, 6.75, U.z - 0.38, X + 0.05, 6.85, U.z + 0.38);
+  for (const s of [1, -1] as const) {
+    const z = U.z + s * 0.155;
+    out.push(trim(X - 0.085, 5.05, z - 0.11, X - 0.06, 6.4, z + 0.11, 'pbr_marble_black', '#5c6c78'));
+    for (const [w, y] of [[0.095, 6.4], [0.07, 6.45], [0.035, 6.5]] as const) out.push(trim(X - 0.085, y, z - w, X - 0.06, y + 0.05, z + w, 'pbr_marble_black', '#5c6c78'));
+  }
+  const down = (v: readonly [number, number, number]) => [v[0], v[1] - 8, v[2]] as const;
+  return {
+    id: 'gothic.hall_tower_front',
+    category: 'Vertical',
+    displayName: 'Hall Tower Front',
+    blurb: 'The front of a two-floor hall with a stair tower: a square tower under one coping and a metal cap, a low porch with a round brick arch, a slim round turret',
+    cells: footprint(1, 2, 1),
     floors: [],
     ports: [],
     open: true,
