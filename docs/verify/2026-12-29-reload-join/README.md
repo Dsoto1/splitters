@@ -21,7 +21,8 @@ On no round until the owner has heard the sounds. No check run, no prepush.
 - **Broken off** (`broken-off.jpg`): rifle by sprinting and by swapping, shotgun by firing, pair by swapping. No finish sound in any, the bar goes at once, shells already in stay in.
 - **For lane A's eye:** while a shell goes in (ticks 31 and 70) the short sleeve of your own character comes into view at the lower left, for this character as a yellow and red patch. It is their
   first-person body (`meshy_dale_fpBody`), not the shell.
-- In one picture after the shotgun's shot a red ball hangs in the corridor. Only in the run where an enemy was hit, not in the one without; what it is wasn't found out.
+- In one picture after the shotgun's shot a red ball hangs in the corridor, with a pale shell beside it. It looks like the game's hit effect close to the lens, a drop of blood and its mist
+  (`bloodVisuals.ts`, both coarse spheres). Not named for certain: the same run played again went another way and it didn't come back.
 
 ## First use, one player and two (four rifles taken up one after the other, three loads each, High, draw calls left out; ms)
 
@@ -32,10 +33,13 @@ On no round until the owner has heard the sounds. No check run, no prepush.
 
 One player's other guns can't be read: single stalls of 4 to 29 s on both builds, cause not known (seen before on main).
 
-**A shader is built in the middle of play, once a load, with the join only** (6 of 6 loads, 0 of 6 without). The rifle's cut-out magazine and its well count as stretched unevenly
-(`0.4301, -0.4301, 0.4301`, a rounding left in the gun's frame), and that asks for a shader variant nobody has built at load. With drawing on it is built when the parts are first shown, so
-**in the first reload** (23.5 s into play in the run watched), also for a gun whose cut was made earlier. Seen with the Burst Rifle; the other rifles' share wasn't told apart. Its cost on a real graphics
-card isn't known; here it falls in the slower first picture above, together with the cut. It is in `magazinePart.ts`, lane A's: either the parts don't count as stretched, or the variant is built while loading.
+**A shader is built in the middle of play, once a load, with the join only** (6 of 6 loads, 0 of 6 without). *Corrected 2026-12-29, evening: this page first blamed a rounding in the cut-out magazine's
+scale. That was wrong.* The shader is the **gun's own**, for its sharper copy; the magazine only shares it. That copy now waits in the scene while its magazine is cut over several pictures, and it
+got its mark as a thing in your hands (`renderingGroupId = 1`) only afterwards. So the atmosphere's `sortNew` took it for a thing of the world: from then on the gun caught the world's shadows, which is
+another shader and another look, and by the code it was listed among what casts them. Everything under the gun's lens is stretched, on purpose, on both builds.
+
+**Mended on `wip/reload-shader` 7a59c56de** (`view.ts`, `sharpenViewmodel`: the mark is set before the wait; a test that is red without it). One load each with Burst Rifle, Battle Rifle, SMG and Pistol, taken
+up and reloaded: no shader built in play, the gun catches no shadows. The first gun's worst picture, one player, the same three loads: 47, 49, 36 ms. `shader.mjs` names whose shader it is.
 
 ## Cost in the fight (St. Jasper's, 32v32 Chaos CTF, High, four loads each; script time a picture, draw calls left out, middle in ms)
 
@@ -45,7 +49,7 @@ card isn't known; here it falls in the slower first picture above, together with
 | join | 23.9, 19.1, 15.0, 19.1 | 22.9, 18.4, 15.2, 19.9 | +0.2 |
 
 No difference to be seen; one load differs from the next by up to 9 ms, so less than about 1 ms wouldn't show. The match ran at about half speed here and the rifle was reloading in only a part of
-its stretches (a third by the script's own polls, all of it in one load). `fight.jsonl`; loads that ran beside another series were thrown away.
+its stretches (a third by the script's own polls, all of it in one load). Measured before the mend above, so with the gun catching shadows. `fight.jsonl`; loads that ran beside another series were thrown away.
 
 ## Only the sounds out
 In `reloadSounds.ts` let `reloadVoice` always return `'one'`: every gun has its old start and finish sound again. Tried: bar, count and motion tests all pass, only the nine sound cases in
