@@ -2991,7 +2991,7 @@ export class GameView {
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
   /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
-  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number; life?: number }[] = [];
+  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number; life?: number; /** Drawn where it fell asleep. */ placed?: boolean }[] = [];
   /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
   /** Debris chunks: thin instances of one unit box, coloured each (debrisChunk). */
   private debrisBatch: ThinBatch | null = null;
@@ -4143,17 +4143,22 @@ export class GameView {
       });
       this.debrisBodies = this.debrisBodies.filter((d) => {
         const age = (now - d.born) / 1000;
-        // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
         const life = d.life ?? DEBRIS_LIFE;
-        if (age > life || this.physics!.belowWorld(d.body.translation().y)) {
+        // One that sleeps lies where it was last put: most of them, and reading a place makes objects.
+        const asleep = d.body.isSleeping();
+        const t = asleep && d.placed ? null : d.body.translation();
+        // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
+        if (age > life || (t && this.physics!.belowWorld(t.y))) {
           d.mesh.dispose();
           this.physics!.remove(d.body);
           return false;
         }
-        const t = d.body.translation();
-        const r = d.body.rotation();
-        d.mesh.position.set(t.x, t.y, t.z);
-        d.mesh.rotationQuaternion = new Quaternion(r.x, r.y, r.z, r.w);
+        if (t) {
+          const r = d.body.rotation();
+          d.mesh.position.set(t.x, t.y, t.z);
+          (d.mesh.rotationQuaternion ??= new Quaternion()).set(r.x, r.y, r.z, r.w);
+          d.placed = asleep;
+        }
         if (age > life - 0.6) d.mesh.scaling.setAll((d.scale ?? 1) * Math.max(0.01, (life - age) / 0.6));
         return true;
       });
