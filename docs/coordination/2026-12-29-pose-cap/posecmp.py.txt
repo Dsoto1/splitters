@@ -1,0 +1,11 @@
+import json,statistics as st,sys
+S='/tmp/claude-0/s/944716166288/scratchpad/walk/'
+def load(f): return json.load(open(S+f+'.json'))[60:]
+def nn(x): return sum(n for k,(n,m) in x['hands'].items() if k.endswith('New'))
+def turns(x): return (x['animated'] or 0)+3*nn(x)
+q=lambda v,p: sorted(v)[min(len(v)-1,int(len(v)*p))]
+for f in sys.argv[1:]:
+    r=load(f); a=[x['animated'] or 0 for x in r]; t=[turns(x) for x in r]; n=[nn(x) for x in r]; h=[sum(m for k,(c,m) in x['hands'].items()) for x in r]; po=[x['posing'] for x in r]; 
+    print(f'{f:11} posed mean {st.mean(a):.2f} most {max(a)} >12: {sum(v>12 for v in a)} >15: {sum(v>15 for v in a)} | first grips total {sum(n)} most {max(n)} >=4: {sum(v>=4 for v in n)} | turns p99 {q(t,.99)} p99.9 {q(t,.999)} most {max(t)} >20: {sum(v>20 for v in t)} | hands ms p99.9 {q(h,.999):.1f} max {max(h):.1f} | posing p50 {q(po,.5)} p99 {q(po,.99)} p99.9 {q(po,.999)} >15ms: {sum(v>15 for v in po)} | wait {r[-1]["longest"]} left {max(x["wait"] for x in r)} deaths {max(x["deaths"] or 0 for x in r)}')
+for f in ('pose1-new','pose2-new'):
+    for x in sorted(load(f),key=lambda x:-turns(x))[:5]: print(f,x['t'],'posed',x['animated'],'first grips',nn(x),'used',x['used'],'left',x['wait'],'posing',x['posing'],x['hands'],x['anim'])
