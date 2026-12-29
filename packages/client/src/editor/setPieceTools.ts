@@ -707,7 +707,7 @@ export class SetPieceTools {
       this.mineKeys.push(b.dataset.key!);
     }
     for (const b of grid.querySelectorAll<HTMLElement>('[data-tool]')) b.classList.toggle('active', this.app.tool.kind === 'setpiece' && b.dataset.tool === `setpiece:${this.app.tool.piece}`);
-    this.app.palette.refresh();
+    this.app.palette.refresh(grid);
     if (this.app.palettes.stylePack) this.app.palettes.filterPalette();
   }
 

@@ -263,10 +263,11 @@ export class PropGroupTools {
       g[which].replaceChildren();
       this.drawn.keys[which] = which === 'mine' ? mine.map((d) => this.card(g.mine, d.id, d.displayName, d)) : map.map((x) => this.card(g.map, x.id, x.name, null, x));
       g[which].closest<HTMLElement>('.ed-group')?.classList.toggle('ed-pg-none', !this.drawn.keys[which].length);
-      this.app.palette.refresh();
+      this.app.palette.refresh(g[which]);
     }
     const held = this.app.tool.kind === 'propgroup' ? this.app.tool.id : null;
-    for (const b of document.querySelectorAll<HTMLElement>('#ed-pg-mine [data-tool], #ed-pg-map [data-tool]')) b.classList.toggle('active', !!held && b.dataset.tool === `propgroup:${held}`);
+    // (Looked for in the two lists alone: this runs after every edit, and the page holds thousands of cards.)
+    for (const b of [g.mine, g.map].flatMap((l) => [...l.querySelectorAll<HTMLElement>('[data-tool]')])) b.classList.toggle('active', !!held && b.dataset.tool === `propgroup:${held}`);
     // (The group in hand is gone: deleted, or undone off the map.)
     if (held && !this.def(held)) return void this.app.setTool({ kind: 'select' });
     if (!this.acts) return;
