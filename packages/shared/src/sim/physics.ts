@@ -345,10 +345,15 @@ export class PhysicsWorld {
     this.world.step();
   }
 
-  createPlayerCollider(): RAPIER.Collider {
+  /**
+   * `standing` (a page's prediction, one capsule a player on it): switched on, in a group that nothing meets and no query
+   * asks for. A capsule that is off and has moved since the last update costs that update 0.7 ms on a map of 18,000
+   * colliders (Rapier 0.21 takes it out anew), one that is on nothing (docs/coordination/2026-12-29-messages).
+   */
+  createPlayerCollider(standing = false): RAPIER.Collider {
+    if (standing) return this.world.createCollider(RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius).setCollisionGroups(groups(GROUP_PLAYER, 0)));
     // Disabled: nothing queries player capsules (shots test players on their own), and the character
-    // controller moves a disabled collider just the same. Out of the broad phase, the capsules that
-    // move every tick cost nothing in physics updates (commit).
+    // controller moves a disabled collider just the same.
     const desc = RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius).setCollisionGroups(PLAYER_COLLIDER_GROUPS).setEnabled(false);
     return this.world.createCollider(desc);
   }
@@ -603,6 +608,12 @@ export class PhysicsWorld {
       w.physicsPipeline.step(w.gravity, w.integrationParameters, w.islands, w.broadPhase, w.narrowPhase, w.bodies, w.colliders, w.softBodies, w.impulseJoints, w.multibodyJoints, w.ccdSolver);
     } else this.world.step();
     if (simProfile.on) simProfile.add('commit', performance.now() - t0);
+  }
+
+  /** A player's capsule goes (they left this screen): nothing of the level changed. */
+  removePlayerCollider(collider: RAPIER.Collider): void {
+    this.dirty = true;
+    this.world.removeCollider(collider, false);
   }
 
   removeCollider(collider: RAPIER.Collider): void {
