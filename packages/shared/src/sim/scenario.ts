@@ -1611,17 +1611,37 @@ export function pickUsable(map: MapDocument, eye: Vec3, yaw: number, pitch: numb
   const look = viewDirection(yaw, pitch);
   let best: number | null = null;
   let bestD = Infinity;
-  map.entities.forEach((e, i) => {
-    if ((e.kind !== 'button' && e.kind !== 'door') || !candidate(i)) return;
-    const target = e.kind === 'button' ? { x: e.position[0], y: e.position[1] + BUTTON.height, z: e.position[2] } : { ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) };
-    const reach = e.kind === 'button' ? BUTTON.reach : DOOR_USE_REACH;
+  for (const { i, target, reach } of usablesOf(map)) {
     const d = distance(eye, target);
-    if (d > reach || d >= bestD) return;
+    if (d > reach || d >= bestD || !candidate(i)) continue;
     const dir = { x: (target.x - eye.x) / (d || 1), y: (target.y - eye.y) / (d || 1), z: (target.z - eye.z) / (d || 1) };
     const facing = dir.x * look.x + dir.y * look.y + dir.z * look.z;
-    if (d > 0.5 && facing < BUTTON.facingCos) return;
+    if (d > 0.5 && facing < BUTTON.facingCos) continue;
     best = i;
     bestD = d;
-  });
+  }
   return best;
+}
+
+interface Usable {
+  i: number;
+  target: Vec3;
+  reach: number;
+}
+const usables = new WeakMap<readonly MapEntity[], { of: number; list: Usable[] }>();
+
+/**
+ * A map's buttons and doors, and where a hand goes to each: found once, not among all the map's things for every
+ * picture. (They stand where the map has them: nothing carries one.)
+ */
+function usablesOf(map: MapDocument): readonly Usable[] {
+  const known = usables.get(map.entities);
+  if (known?.of === map.entities.length) return known.list;
+  const list: Usable[] = [];
+  map.entities.forEach((e, i) => {
+    if (e.kind === 'button') list.push({ i, target: { x: e.position[0], y: e.position[1] + BUTTON.height, z: e.position[2] }, reach: BUTTON.reach });
+    else if (e.kind === 'door') list.push({ i, target: { ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) }, reach: DOOR_USE_REACH });
+  });
+  usables.set(map.entities, { of: map.entities.length, list });
+  return list;
 }

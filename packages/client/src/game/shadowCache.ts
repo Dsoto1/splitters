@@ -448,6 +448,11 @@ export class ShadowCache {
     return !!src && this.still.comes(src, layer);
   }
 
+  /** Can it keep depth (this device can copy it, and nothing was lost for good)? */
+  get works(): boolean {
+    return !this.off;
+  }
+
   /** Whether layer `layer` draws its static casters this frame (else they come from the cache). */
   drawsStatic(layer: number): boolean {
     return this.redraw[layer] ?? true;
