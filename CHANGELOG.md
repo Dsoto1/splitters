@@ -69,7 +69,6 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the stair beside Harlan Pryce Hall's lounge reaches the wall, without the empty gap behind it.
 - St. Jasper's Military Academy: six mature trees stand on the green before Brennock Hall, and its north door has a brick threshold between two planted beds.
 - Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
-
 - MapMaker: two buildings can stand flush half a cell apart, one wall between the two. MapMaker refused that because they share an 8 m cell.
 - Chapel Lean-to Aisles laid side by side have one closed roof. A gap of 10 cm showed the sky at every joint.
 - MapMaker: a door in a corner bay stands clear of the corner's post on all four sides of a building. On the north and south sides its frame stood in the post. Buildings on saved maps keep their doors where they are until you next change them.
@@ -81,7 +80,6 @@ made only on a commit that passed CI on a check branch.
 - Breakable walls with a stone, concrete, timber or other built facade can be blown open too: one ragged hole goes through the wall and its front. Walls behind City brick, Shopfront, Painted plaster, hull, glass and neon fronts stay solid for now, and MapMaker's check says which.
 - MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
 - MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
-- Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 - Big fights on large maps run a little lighter: flying debris, spent cases and fallen bodies cost less, and a short hitch every ten seconds is gone.
 - Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
@@ -95,7 +93,6 @@ made only on a commit that passed CI on a check branch.
 - Characters: the info beside a name shows their whole painting next to their stats, loadout and how they play as a bot (on a phone held upright above them).
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Fewer short stalls in big fights: a fighter's first hold on a rifle no longer measures the whole body and gun in one picture.
-- The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Big fights: walking, dying and coming back throw away far less memory, which makes the short hitches of a full match rarer.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
@@ -140,6 +137,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on Low, the gun of a see-through player (the Phantom power-up, a cloaked Shade) wasn't drawn. It is seen as faintly as they are, as on Medium and High.
 - Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
 - Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
+- Fixed: an explosion upstairs left dark streaks on the walls of the room below, and one downstairs on the walls above. Its marks end at the floor, the ceiling and the next room's wall now.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
 - MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
 

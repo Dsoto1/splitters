@@ -52,6 +52,8 @@ interface EmitterView {
   matrices: Float32Array;
   colors: Float32Array;
   extras: Float32Array;
+  /** How far apart its pieces lie in them (one buffer or three: `?perfoff=fxonebuffer`). */
+  piece: { step: { matrix: number; rest: number } };
 }
 interface PlayingView {
   emitters: Map<string, EmitterView>;
@@ -71,13 +73,20 @@ function digest(fx: GodotVfx): number[] {
     }
     out.push(Math.round(s * 1000) / 1000, Math.round(w * 1000) / 1000);
   };
+  /** The first `n` pieces' numbers, `width` each, side by side. */
+  const packed = (a: Float32Array, n: number, width: number, step: number): Float32Array => {
+    const got = new Float32Array(n * width);
+    for (let i = 0; i < n; i++) got.set(a.subarray(i * step, i * step + width), i * width);
+    return got;
+  };
   for (const p of playing) {
     for (const [, e] of p.emitters) {
       const n = e.mesh.thinInstanceCount;
       out.push(n);
-      sum(e.matrices, n * 16);
-      sum(e.colors, n * 4);
-      sum(e.extras, n * 4);
+      const { matrix, rest } = e.piece.step;
+      sum(packed(e.matrices, n, 16, matrix), n * 16);
+      sum(packed(e.colors, n, 4, rest), n * 4);
+      sum(packed(e.extras, n, 4, rest), n * 4);
     }
     for (const pr of p.props) {
       sum(pr.matrix, 16);

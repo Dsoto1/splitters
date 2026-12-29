@@ -1,0 +1,19 @@
+import json,sys,statistics as st
+from collections import Counter
+r=json.load(open(sys.argv[1]))[60:]
+print('\ndeaths',r[-1]['deaths']-r[0]['deaths'],'secs',round(r[-1]['t']-r[0]['t']))
+allq=sum(sum(1 for w in x['why'] if 'adds' not in w)==3 for x in r); print('pictures with all three squares',allq)
+print('cuts (camera moved over 3 m in a picture):')
+for i in range(1,len(r)):
+  a,b=r[i-1],r[i]; d=sum((p-q)**2 for p,q in zip(a['cam'],b['cam']))**.5
+  if d>3: print(b['t'],'m',round(d),'alive',a['alive'],b['alive'],'draws',a['n'],b['n'],'cast',a['cast'],b['cast'],'sq',len([w for w in b['why'] if 'adds' not in w]),'view',a['inView'],b['inView'],'anim',a['animated'],[x['animated'] for x in r[i:i+4]],b['anim'])
+print('animated>=15:',sum(x['animated']>=15 for x in r))
+for i in range(1,len(r)):
+  if r[i]['animated']>=15: print('  ',r[i]['t'],r[i]['animated'],r[i]['anim'],'view',r[i-1]['inView'],r[i]['inView'],'hid',r[i-1]['hid'],r[i]['hid'])
+c=Counter(); 
+for x in r:
+  L=[w[0] for w in x['why'] if w.endswith('left')]
+  if L: pass
+  for o in x['off']: c[o.split(':',1)[1]]+=1
+print('what left a kept square:',*c.most_common(22),sep='\n  ')
+print('pictures over 300 casters',sum(x['cast']>300 for x in r),' over 200',sum(x['cast']>200 for x in r))

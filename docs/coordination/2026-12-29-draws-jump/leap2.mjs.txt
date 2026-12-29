@@ -1,0 +1,54 @@
+// jump.mjs <dist> <seed> <pictures>: a live match at 60 pictures a second by the page's clock; each picture: draws by pass, casters by square, why a square was made afresh, characters animated and why.
+import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { setTimeout as sleep } from 'node:timers/promises'; import { writeFileSync } from 'node:fs';
+const { chromium } = createRequire('/home/user/wt/belt/package.json')('playwright'); const [DIST, SEED = '1', N = '9000'] = process.argv.slice(2), PORT = '4877', S = '/tmp/claude-0/s/944716166288/scratchpad/walk';
+const p0 = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: '/home/user/wt/belt', stdio: 'ignore', detached: true }); const end = () => { try { process.kill(-p0.pid); } catch {} }; process.on('exit', end); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(1));
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const ctx = await browser.newContext({ viewport: { width: 1200, height: 600 } });
+await ctx.addInitScript(() => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); window.__n = 0; window.__by = {}; window.__at = 'main'; const P = WebGL2RenderingContext.prototype; for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const d = P[f]; P[f] = function (...a) { window.__n++; window.__by[window.__at] = (window.__by[window.__at] ?? 0) + 1; if (!window.__noDraw) return d.apply(this, a); }; } for (const f of ['clear', 'blitFramebuffer', 'clearBufferfv']) { const d = P[f]; P[f] = function (...a) { if (!window.__noDraw) return d.apply(this, a); }; } });
+const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message.slice(0, 300)));
+const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0), 's', ...a);
+await page.goto(`http://127.0.0.1:${PORT}/?test=1&seed=${SEED}&god=1&offline=st_johns&gamemode=core.ctf&weapons=chaos&bots=63&seats=1`, { timeout: 600000 });
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && window.__cs.local && window.__cs.phase() === 'playing', null, { timeout: 1500000, polling: 1000 }); say('playing');
+
+await page.evaluate(() => {
+  window.__want = (i) => (window.__out[i - 1]?.n ?? 0) > 900 || i % 300 === 0;
+  const v = window.__cs.view, sc = v.scene, atm = v.atmosphere, cache = atm.cache; window.__noDraw = true; window.__perf.on = true;
+  const now = performance.now.bind(performance), ask = window.requestAnimationFrame.bind(window); let clock = now(); performance.now = () => clock; window.requestAnimationFrame = (f) => ask(() => f(clock));
+  const out = (window.__out = []); let why = [], told = [], anim = {}, inShadow = {}, fresh = false;
+  { const V3 = v.camera.position.constructor, E = new V3(148, -5.8, -134), L = new V3(144, -6, -124.25); sc.onBeforeRenderObservable.add(() => { const c = sc.activeCamera ?? v.camera; c.parent = null; c.position.copyFrom(E); c.setTarget(L); }); }
+  // Why each square is drawn again.
+  const keep = cache.keepSquares; cache.keepSquares = function () {
+    const dirty = this.dirtyAll, st = this.states.map((s) => s && { ...s.sphere, drawn: s.drawn });
+    keep.call(this); why = [];
+    this.redraw.forEach((r, i) => { if (!r) { if (this.adds[i]) why.push(`${i}:adds`); return; } const s = st[i], f = this.fresh[i]; const d = s ? Math.hypot(f.x - s.x, f.y - s.y, f.z - s.z) : -1;
+      why.push(`${i}:${!s ? 'first' : dirty ? 'told' : d + f.r > s.r + 1e-6 ? `moved ${d.toFixed(1)} of ${(s.r - f.r).toFixed(1)}` : this.frame - s.drawn >= 240 ? 'due' : this.turned[i] > 1e-6 ? 'sun' : 'left'}`); });
+  };
+  const inv = cache.invalidate; cache.invalidate = function () { told.push((new Error().stack ?? '').split('\n').slice(2, 6).map((l) => l.trim().split(' ')[1]).join('<')); return inv.call(this); };
+  const L = atm.shadows; const rs = L._renderSubMeshForShadowMap; L._renderSubMeshForShadowMap = function (sub, ...a) { const k = this._currentLayer ?? 0; const was = window.__at; window.__at = `shadow${k}`; const n = window.__n; rs.call(this, sub, ...a); window.__at = was; if (window.__n > n) { const m = sub.getRenderingMesh(), g = m.metadata?.shadowProxy ? 'proxy' : m.metadata?.staticCaster ? 'treeset' : m.skeleton ? 'body' : /hung|leaf|strap|handle|door/i.test(m.name) ? 'door' : 'other'; const q = `${k}${g}`; inShadow[q] = (inShadow[q] ?? 0) + (window.__n - n); if (window.__names) { const nm = `s${k} ${m.name.replace(/\d+/g, '#').slice(0, 50)}`; window.__names[nm] = (window.__names[nm] ?? 0) + window.__n - n; } } };
+  let RT = sc.customRenderTargets[0] ?? L.getShadowMap(); while (RT && !Object.hasOwn(RT, 'render')) RT = Object.getPrototypeOf(RT); const rr = RT.render; RT.render = function (...a) { const was = window.__at; window.__at = `rt:${this.name}`; try { return rr.apply(this, a); } finally { window.__at = was; } };
+  let MP = sc.meshes.find((m) => m.getTotalVertices() > 0 && !m.isAnInstance); while (MP && !Object.hasOwn(MP, 'render')) MP = Object.getPrototypeOf(MP); const mr = MP.render; MP.render = function (...a) { if (!window.__names) return mr.apply(this, a); const n = window.__n; const r = mr.apply(this, a); if (window.__n > n) { let q = this; const up = []; while (q && up.length < 3) { up.push(q.name.replace(/\d+/g, '#').slice(0, 40)); q = q.parent; } const nm = `${window.__at} ${up.join('<')}`; window.__names[nm] = (window.__names[nm] ?? 0) + window.__n - n; } return r; };
+  // Which characters are animated, and for what.
+  const last = new WeakMap(); const hook = () => { for (const a of v.avatars?.values?.() ?? []) if (a.anim?.stepAt && !a.anim.__h) { a.anim.__h = true; const s = a.anim.stepAt; a.anim.stepAt = function (t, step, ...r) { const run = s.call(this, t, step, ...r); if (step) { const f = step.frames ?? 1, was = last.get(this), k = !run ? null : this.dead ? 'dead' : was === undefined ? 'new' : f === 1 && was > 1 ? 'nowEvery' : `f${f}`; if (k) anim[k] = (anim[k] ?? 0) + 1; last.set(this, f); } return run; }; } };
+  const render = sc.render; let px = null, stuck = 0, turn = 0, tick = 0;
+  sc.render = function (...a) {
+    window.__n = 0; window.__by = {}; inShadow = {}; hook(); const lp = window.__cs.local; const t = now(); const animated = window.__perf.n?.[0];
+    window.__names = window.__want?.(out.length) ? {} : null; render.apply(this, a); const ms = now() - t; const c = v.camera.globalPosition;
+    let watched = 0, inView = 0; for (const q of v.avatars?.values?.() ?? []) { if (q.anim && !q.culled) inView++; if (q.behind) watched++; }
+    const row = { t: +(clock / 1000).toFixed(2), n: window.__n, by: window.__by, sh: inShadow, cast: atm.casterCount, why, told, animated, anim, inView, hid: watched, alive: window.__me?.alive, deaths: window.__me?.deaths, cam: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), fov: +v.camera.fov.toFixed(3), ms: +ms.toFixed(1) };
+    if (window.__names) row.names = Object.fromEntries(Object.entries(window.__names).sort((a, b) => b[1] - a[1]).slice(0, 60)); out.push(row); why = []; told = []; anim = {}; clock += 1000 / 60;
+    // Walk: towards a fighter some way off, sideways for a second when stuck.
+    const inp = window.__cs.input; if (out.length % 30 === 0) { const me = c; let best = null, bd = 1e9; for (const q of v.avatars?.values?.() ?? []) { const p = q.root?.position; if (!p) continue; const d = Math.hypot(p.x - me.x, p.z - me.z); if (d > 6 && d < bd) { bd = d; best = p; } } const went = px ? Math.hypot(me.x - px[0], me.z - px[1]) : 9; px = [me.x, me.z]; if (went < 1.2) { turn = (turn + 1.3) % 6.28; stuck = 3; } else if (stuck > 0) stuck--; if (stuck > 0) inp.yaw += turn; else if (best) inp.yaw = Math.atan2(best.x - me.x, best.z - me.z);  }
+  };
+});
+for (let k = 0; k < 400; k++) { await sleep(500); if (await page.evaluate(() => window.__out.length >= 900)) break; }
+const res = await page.evaluate(async () => {
+  const sc = window.__cs.view.scene, live = sc.render, nap = (ms) => new Promise((r) => setTimeout(r, ms)), brief = (x) => ({ n: x.n, cast: x.cast, inView: x.inView, hid: x.hid, by: x.by, names: x.names }); const got = [];
+  window.__want = () => true; await nap(200); got.push(['live', brief(window.__out.at(-1))]);
+  for (let k = 0; k < 3; k++) {
+    // As doorcost.mjs did: the game's own pictures left out, 860 of mine drawn (the clock runs on with them), then a breath of 50 ms for the game.
+    sc.render = () => {}; window.__want = () => false; for (let i = 0; i < 860; i++) live.call(sc); const until = Date.now() + 75000; while (Date.now() < until); await nap(50); window.__want = () => true; live.call(sc); got.push([`after my 860 pictures, ${k + 1}`, brief(window.__out.at(-1))]);
+  }
+  sc.render = live; for (let k = 0; k < 6; k++) { await nap(1500); got.push([`live again, ${1.5 * (k + 1)} s`, brief(window.__out.at(-1))]); } return got; });
+writeFileSync(`${S}/leap2.json`, JSON.stringify(res)); for (const [w, x] of res) { console.log(w, 'draws', x.n, 'casters', x.cast, 'in view', x.inView, 'hidden', x.hid, JSON.stringify(x.by)); console.log('   ', Object.entries(x.names ?? {}).slice(0, 9).map(([k, v]) => `${v} ${k}`).join(' | ')); }
+await browser.close(); process.exit(0);
