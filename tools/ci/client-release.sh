@@ -25,8 +25,15 @@ set -euo pipefail
 die() { printf 'client-release: %s\n' "$*" >&2; exit 1; }
 json_field() { node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]])' "$1" "$2"; }
 
+# The largest tarball the box takes: infra/tiletrigger-update.sh downloads and verifies up to 1 GiB (curl's
+# --max-filesize, cosign's COSIGN_MAX_ATTACHMENT_SIZE). A larger one would publish and then fail on the box, so it
+# fails here, on its check branch. On 2026-12-29 main's build was 216 KB over, and the page could not be updated.
+BOX_LIMIT=1073741824
+# From here on, a warning in the run: room for about two content landings.
+ROOM_LIMIT=1047527424
+
 package() {
-  local dist="${1:?dist dir}" out="${2:?out dir}"
+  local limit="${CLIENT_SIZE_LIMIT:-$BOX_LIMIT}" dist="${1:?dist dir}" out="${2:?out dir}"
   [ -f "$dist/index.html" ] || die "$dist has no index.html (build the client first)"
   local sha="${SHA:-$(git rev-parse HEAD)}"
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || die "not a full commit SHA: $sha"
@@ -38,6 +45,11 @@ package() {
     -C "$dist" -cf - . | gzip -9 -n > "$out/$name.tar.gz"
   local size hash files
   size="$(stat -c %s "$out/$name.tar.gz")"
+  if [ "$size" -gt "$limit" ]; then
+    rm -f "$out/$name.tar.gz"
+    die "the site packs to $size bytes, $((size - limit)) over the $limit the box's updater takes: ship less (docs/HOSTING.md, \"The package's size\")"
+  fi
+  if [ "$size" -gt "$ROOM_LIMIT" ]; then echo "::warning title=Site package nearly full::$size of $limit bytes; $((limit - size)) left before the box can't install it"; fi
   hash="$(sha256sum "$out/$name.tar.gz" | cut -d' ' -f1)"
   files="$(find "$dist" -type f | wc -l)"
   SHA_="$sha" EPOCH="$epoch" NAME="$name.tar.gz" SIZE="$size" HASH="$hash" FILES="$files" \
@@ -81,6 +93,10 @@ publish() {
   local sha="$GITHUB_SHA" name="tiletrigger-client-$GITHUB_SHA"
   local files=("$out/$name.tar.gz" "$out/$name.json" "$out/$name.sha256" "$out/$name.sigstore.json")
   for f in "${files[@]}"; do [ -s "$f" ] || die "missing $f"; done
+  # Asked again here: main publishes its check run's package without packing it again.
+  local limit="${CLIENT_SIZE_LIMIT:-$BOX_LIMIT}" size
+  size="$(stat -c %s "$out/$name.tar.gz")"
+  [ "$size" -le "$limit" ] || die "not publishing: $name.tar.gz is $size bytes, $((size - limit)) over the $limit the box's updater takes"
   (cd "$out" && sha256sum --quiet -c "$name.sha256") || die "checksums don't match"
   [ "$(json_field "$out/$name.json" sha)" = "$sha" ] || die "$name.json names another commit"
   local version tag title notes prerelease=1 keep=0 rolling=1
