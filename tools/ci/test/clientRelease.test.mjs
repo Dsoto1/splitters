@@ -84,7 +84,11 @@ describe('client release package', () => {
   it('holds packages to the size the updater downloads and verifies', () => {
     const limit = Number(/^BOX_LIMIT=(\d+)$/m.exec(readFileSync(script, 'utf8'))[1]);
     const updater = readFileSync(join(root, 'infra/tiletrigger-update.sh'), 'utf8');
-    expect(Number(/--max-filesize (\d+)/.exec(updater)[1])).toBeGreaterThanOrEqual(limit);
-    expect(Number(/COSIGN_MAX_ATTACHMENT_SIZE:-(\d+)GiB/.exec(updater)[1]) * 2 ** 30).toBeGreaterThanOrEqual(limit);
+    expect(Number(/^ARCHIVE_LIMIT=(\d+)$/m.exec(updater)[1])).toBe(1.5 * 2 ** 30);
+    // The box already out there runs the updater before revision 2 until the owner refreshes it: 1 GiB.
+    expect(limit).toBe(2 ** 30);
+    // curl holds the archive to that limit; cosign gets the archive's digest (its own file limit never applies).
+    expect(updater).toMatch(/fetch .*tar\.gz" "\$ARCHIVE_LIMIT" \d+/);
+    expect(updater).toMatch(/"\$\{args\[@\]\}" --digest "\$digest" --digestAlg sha256/);
   });
 });
