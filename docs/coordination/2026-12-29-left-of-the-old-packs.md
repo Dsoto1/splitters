@@ -16,6 +16,10 @@
 | 6. Traps and the spring | 3 | 3 | 0 |
 | 7. Large machines | 3 | 5 | 5 |
 
+## The owner's word (29 December, 12:27 UTC)
+
+**The Horse Statue, the Board Barrier (`road_barrier`), the Tall Hanging Banner (`banner_long`) and the Pennant keep their old models**, their places, their cover and what they stop. No alias or swap points away from them. The two chests and the raft may be replaced. Still open with the owner: the 14 kinds that would change cover (267 placements; swap page, section 2) and the metal barricade.
+
 ## Proposed order
 
 1. **First, eight kinds that keep their cover by their shape or have none:** both heaps, the concrete block, the broken barrier, the altar, the column, the wide container and the hanging moss. 34 placements.
