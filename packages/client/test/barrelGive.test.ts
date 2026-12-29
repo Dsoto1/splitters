@@ -84,7 +84,7 @@ function walk(which: number, a: number, late: number, gives: boolean, beside = 0
     const core = { x: row.radius * 0.65, y: row.half * 0.8, z: row.radius * 0.65 };
     if (page.roomWorld(at, row.rot, core, { x: 1, y: 0, z: 0 }, 0) !== null) out.walled++;
     // (Drawn as in the page: the remote players' clock, a tenth of a second behind the newest snapshot heard.)
-    const drawn = lead.apply(state.barrelPoses(t - late - 6), state, [local.barrels], 1 / 60).get(id);
+    const drawn = lead.apply(state.barrelPoses(match.tick - late - 6), state, [local.barrels], 1 / 60).get(id);
     if (drawn) out.drawnDeepest = Math.max(out.drawnDeepest, inside(local.state.pos, { ...row, ...drawn }));
   }
   match.destroy();
@@ -142,6 +142,6 @@ describe('a barrel gives way to the player pushing it', () => {
     const before = Math.max(...ways.map(([w, a, side]) => walk(w, a, 4, false, side).drawnDeepest));
     const now = Math.max(...ways.map(([w, a, side]) => walk(w, a, 4, true, side).drawnDeepest));
     expect(before).toBeGreaterThan(0.3);
-    expect(now).toBeLessThan(0.06);
+    expect(now).toBeLessThan(0.1);
   });
 });

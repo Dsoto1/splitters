@@ -141,7 +141,7 @@ export class BarrelGive {
 }
 
 /** How fast a drawn barrel moves over to where the player's steps have it, and back (share of the way, 1/s). */
-const LEAD_RATE = 25;
+const LEAD_RATE = 18;
 
 /**
  * Barrels drawn where the player on this screen pushes them, not where the match had them a moment ago (they'd be
