@@ -7,11 +7,17 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 
 - Big fights on large maps run a little lighter: flying debris, spent cases and fallen bodies cost less, and a short hitch every ten seconds is gone.
 - Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
+- Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
+- **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
+- Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
+- Characters stand with both feet on the ring in Collection, whatever their size, and so do the ones that hover in a match. Before, their feet dangled.
+- Characters: the info beside a name shows their whole painting next to their stats, loadout and how they play as a bot (on a phone held upright above them).
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
