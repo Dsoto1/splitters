@@ -112,7 +112,8 @@ describe("the Swarm Launcher's flames and trails", () => {
     expect(c[3]!).toBeGreaterThan(0.2);
     expect(wide(6)).toBeLessThan(wide(3));
     const f = sky();
-    f.fx.leave(() => Matrix.Identity(), [[0, 0, 0]], 0, false);
+    // (Off to one side: seen end on it is its round glow alone.)
+    f.fx.leave(() => Matrix.Translation(2, 0, 0), [[0, 0, 0]], 0, false);
     f.draw(10);
     const q = f.mesh.getVerticesData('color')!;
     for (let row = 0; row < 11; row++) expect([q[(row * 3 + 1) * 4 + 3], q[(row * 3 + 2) * 4 + 3]]).toEqual([0, 0]);
