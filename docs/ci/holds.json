@@ -29,6 +29,13 @@
       "next": "decide whether it lands at all (measurement tooling only); if so, its check on the latest main, then the owner's backup and that day's go",
       "owner": "lane A lead",
       "since": "2026-12-18"
+    },
+    {
+      "branch": "wip/update-size-20261229",
+      "reason": "deploys the hub (infra/tiletrigger-update.sh: 1.5 GiB archives, disk check, clear download failures; infra/test/update-dry-run.sh; no packages/server change)",
+      "next": "wip/release-room-20261229 landed first (this branch is on top of it); its check on the latest main; then the owner's backup and that day's go. BOX_LIMIT stays 1 GiB until the live box shows updater revision 2",
+      "owner": "lane A lead",
+      "since": "2026-12-29"
     }
   ]
 }
