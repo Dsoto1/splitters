@@ -2036,9 +2036,9 @@
      "name": "blue",
      "seed": 67531,
      "look": {
-      "body": "#6b7698",
+      "body": "#8b98bd",
       "hoop": "#8d949b",
-      "inside": "#4a5470",
+      "inside": "#66718f",
       "rust": "0.1"
      }
     },
@@ -2047,9 +2047,9 @@
      "name": "zinc",
      "seed": 67532,
      "look": {
-      "body": "#9ba1a4",
-      "hoop": "#b0b5b7",
-      "inside": "#6e7376",
+      "body": "#c4cacc",
+      "hoop": "#d6dadb",
+      "inside": "#8f9598",
       "rust": "0.15"
      }
     },
