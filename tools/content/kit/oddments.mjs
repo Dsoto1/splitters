@@ -290,11 +290,11 @@ export const canisterRackMesh = piece((m, seed, [w, h, d], g, look, level) => {
   const [X, Z] = [w / 2, d / 2];
   box(m, [-X, 0.14, -Z], [X, 0.4, Z], pale, []);
   for (const s of [-1, 1]) box(m, [s > 0 ? 0.55 : -0.85, 0, 0.1 - Z], [s > 0 ? 0.85 : -0.55, 0.14, Z - 0.1], dark, ['py', 'ny']);
-  const seg = [12, 8, 6][level];
+  const seg = [12, 6, 5][level];
   for (const x of [-0.44, 0.44]) for (const z of [-0.33, 0.33]) {
     const r = 0.27;
-    const rows = level === 0 ? [[r - 0.04, 0.4], [r, 0.44], [r, 0.58], [r - 0.02, 0.6], [r - 0.02, 0.92], [r, 0.94], [r, 1.08], [r - 0.07, 1.16], [0.1, 1.16], [0.1, h]] : level === 1 ? [[r, 0.4], [r, 0.6], [r - 0.02, 0.92], [r, 1.08], [r - 0.08, h]] : [[r, 0.4], [r, 1.05], [r - 0.08, h]];
-    drum(m, rows, seg, x, z, (p, q, band = 0) => (level === 2 ? mix3(rail(p, q), pale(p, q), p[1] > 0.6 && p[1] < 1 ? 1 : 0.35) : p[1] < 0.595 || p[1] > 0.93 ? rail(p, q) : pale(p, q)));
+    const rows = level === 0 ? [[r - 0.04, 0.4], [r, 0.44], [r, 0.58], [r - 0.02, 0.6], [r - 0.02, 0.92], [r, 0.94], [r, 1.08], [r - 0.07, 1.16], [0.1, 1.16], [0.1, h]] : level === 1 ? [[r, 0.4], [r, 0.59], [r, 0.94], [r - 0.08, h]] : [[r, 0.4], [r, 1.05], [r - 0.08, h]];
+    drum(m, rows, seg, x, z, (p, q, band = 0) => (level === 2 ? mix3(rail(p, q), pale(p, q), p[1] > 0.6 && p[1] < 1 ? 1 : 0.35) : (level === 1 ? band !== 1 : p[1] < 0.595 || p[1] > 0.93) ? rail(p, q) : pale(p, q)));
   }
   // The rails.
   const t = 0.075;
@@ -348,24 +348,25 @@ export const poleFlagMesh = piece((m, seed, [w, h, d], g, look, level) => {
   if (level < 2) for (const y of [2.32, 3.42]) drum(m, [[0.1, y], [0.1, y + 0.09]], seg, X, 0, () => scale3(iron, 1.2));
   // The cloth: a hoist line at the pole, waves that grow toward the fly, the lower corner hanging.
   const [cloth, border] = [hex(look.cloth), hex(look.border)];
-  const [nu, nv] = [[12, 5], [6, 2], [3, 1]][level];
+  // (Rows and columns lie on the border's inner edge at every level, so that it stays where it is from far off.)
+  const us = [[0, 0.09, 0.18, 0.27, 0.36, 0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 1], [0, 0.22, 0.45, 0.68, 0.9, 1], [0, 0.45, 0.9, 1]][level];
+  const vs = level === 0 ? [0, 0.18, 0.5, 0.82, 1] : [0, 0.18, 0.82, 1];
+  const [nu, nv] = [us.length - 1, vs.length - 1];
   const [x0, x1] = [X - 0.06, -w / 2];
   const rows = Array.from({ length: nv + 1 }, (_, j) => Array.from({ length: nu + 1 }, (_, i) => {
-    const [u, v] = [i / nu, j / nv];
+    const [u, v] = [us[i], vs[j]];
     const swing = Math.sin(u * 7.2 + v * 0.8) * 0.36 * u + 0.05 * Math.sin(u * 15 + 2);
     return [x0 + (x1 - x0) * u * (1 - 0.03 * v), 2.36 + 1.14 * v - 0.2 * u * u - 0.05 * u * (1 - v), swing];
   }));
-  const dye = (p) => {
+  const dye = (p, rim) => {
     const u = clamp01((x0 - p[0]) / (x0 - x1));
-    const y = (p[1] - 2.36 + 0.2 * u * u + 0.05 * u) / 1.14;
-    const rim = level === 0 ? (y < 0.19 || y > 0.81 || u > 0.9 ? 1 : 0) : 0;
     return scale3(mix3(cloth, border, rim), 0.86 + 0.24 * clamp01(0.5 + 0.5 * Math.sin(u * 7.2 + 1.2)));
   };
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) for (const s of [1, -1]) {
     const o = s * 0.004;
     const q = (a, b) => { const p = rows[a][b]; return [p[0], p[1], p[2] + o]; };
     const mid = q(j, i).map((c, k) => (c + q(j + 1, i + 1)[k]) / 2);
-    quadN(m, q(j, i), q(j, i + 1), q(j + 1, i + 1), q(j + 1, i), [0, 0, s], scale3(dye(mid), s > 0 ? 1 : 0.86));
+    quadN(m, q(j, i), q(j, i + 1), q(j + 1, i + 1), q(j + 1, i), [0, 0, s], scale3(dye(mid, j === 0 || j === nv - 1 || i === nu - 1 ? 1 : 0), s > 0 ? 1 : 0.86));
   }
 });
 
@@ -465,7 +466,7 @@ export const roundShieldMesh = piece((m, seed, [w, h, d], g, look, level) => {
   const wood = hex(look.wood);
   const field = hex(look.field);
   const iron = (k = 1) => (p) => scale3(hex(look.iron), k * (1 + 0.16 * n(p[0] * 8, p[1] * 8, p[2] * 8)));
-  const seg = [28, 16, 10][level];
+  const seg = [28, 12, 8][level];
   const ring = (r, z) => Array.from({ length: seg }, (_, i) => { const a = (i / seg) * Math.PI * 2; return [Math.cos(a) * r, R + Math.sin(a) * r, z]; });
   const zb = -d / 2;
   const band = (A, B, want, c) => { for (let i = 0; i < seg; i++) { const j = (i + 1) % seg; const mid = [A[i][0] + A[j][0], A[i][1] + A[j][1] - 2 * R, 0]; quadN(m, A[i], A[j], B[j], B[i], want(mid), c); } };
@@ -473,13 +474,13 @@ export const roundShieldMesh = piece((m, seed, [w, h, d], g, look, level) => {
   const inn = (p) => [-p[0], -p[1], 0.01];
   const fwd = () => [0, 0, 1];
   // Boards, front and back: strips across.
-  const boards = [8, 4, 1][level];
+  const boards = [8, 1, 1][level];
   const rin = R * 0.88;
-  for (const [z, s] of [[zb + 0.075, 1], [zb, -1]]) for (let i = 0; i < boards; i++) {
+  for (const [z, s] of [[zb + 0.075, 1], [zb + 0.012, -1]]) for (let i = 0; i < boards; i++) {
     const [y0, y1] = [-rin + (2 * rin * i) / boards, -rin + (2 * rin * (i + 1)) / boards];
     const tone = 0.85 + 0.3 * clamp01(0.5 + n(i * 3.3, 1, 4));
     const c = s > 0 ? field : wood;
-    if (level === 2) { sheet(m, ring(rin, z), [0, 0, s], c); break; }
+    if (level > 0) { sheet(m, ring(rin, z), [0, 0, s], c); break; }
     const X = (y) => Math.sqrt(Math.max(0, rin * rin - y * y));
     const pts = [];
     const cutN = 3;
@@ -493,9 +494,10 @@ export const roundShieldMesh = piece((m, seed, [w, h, d], g, look, level) => {
   band(ring(R, zr - 0.02), ring(R * 0.96, zr), (p) => [p[0], p[1], 1], iron(1.1));
   band(ring(R * 0.96, zr), ring(R * 0.84, zr), fwd, iron(1));
   band(ring(R * 0.84, zr), ring(R * 0.84, zb + 0.07), inn, iron(0.7));
-  band(ring(R, zb), ring(R * 0.9, zb), () => [0, 0, -1], iron(0.7));
+  band(ring(R, zb), ring(R * 0.85, zb), () => [0, 0, -1], iron(0.7));
+  if (level === 0) band(ring(R * 0.85, zb), ring(R * 0.85, zb + 0.013), inn, iron(0.6));
   // The boss.
-  const bs = [12, 8, 6][level];
+  const bs = [12, 6, 5][level];
   const b = level === 0 ? [[0.17, zb + 0.07], [0.165, zb + 0.095], [0.12, zb + 0.1], [0.105, zb + 0.16], [0.065, zb + 0.205], [0.012, d / 2]] : [[0.165, zb + 0.07], [0.12, zb + 0.1], [0.08, zb + 0.19], [0.012, d / 2]];
   for (let k = 0; k + 1 < b.length; k++) for (let i = 0; i < bs; i++) {
     const p = (q, e) => { const a = ((i + e) / bs) * Math.PI * 2; return [Math.cos(a) * b[q][0], R + Math.sin(a) * b[q][0], b[q][1]]; };
