@@ -5825,6 +5825,107 @@ async function editordressFlow(browser) {
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
   await editorDressRoomChecks(browser);
+  await editorTrimChecks(browser);
+}
+
+/**
+ * The trim of a style of your own (STYLE-TRIM; docs/design/art/2026-12-29-style-trim): Save as my style… keeps a house's trim, Trim… sets
+ * its band, damp and cornice and takes a plinth out, and blocks of a set piece of your own marked as walls wear it. One undo step each;
+ * the map keeps it all after Save and reopen. Screenshots with E2E_SHOTS (`editordress-trim-*`).
+ */
+async function editorTrimChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editordress-trim-${name}.png` }).catch(() => {}) : Promise.resolve());
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  await page.evaluate(() => localStorage.removeItem('cs.looks'));
+  await newMap(page, 0, { start: 'room' });
+  const settle = () => frames(page, 4);
+  const house = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.history.execute('Theme', { kind: 'setTheme', before: ed.doc.classicStructure.theme, after: 'core.imperial' });
+    const id = ed.doc.setPieces[0].id;
+    ed.setSelection({ tiles: [], entities: [], setPieces: [id] });
+    return id;
+  });
+  await settle();
+  /** The trim drawn on a copy: each piece's place and material. */
+  const trim = (id) => page.evaluate((id) => (window.__editor.viewDoc.setPieceTrim ?? []).filter((b) => b.sourceId.startsWith(`sp_${id}_`)).map((b) => JSON.stringify([b.min, b.max, b.surface])).sort(), id);
+  const inIt = (list, material) => list.filter((b) => b.includes(material)).length;
+  const label = () => page.evaluate(() => window.__editor.history.undoLabel);
+  const style = () => page.evaluate(() => window.__editor.doc.lookDefs?.[0] ?? null);
+
+  const worn = await trim(house);
+  await page.click('#ed-sp-save-look');
+  await page.waitForFunction(() => document.getElementById('ed-look-dialog').open, null, { timeout: T(5000) });
+  const loses = await page.evaluate(() => !document.getElementById('ed-look-loses').hidden);
+  await page.fill('#ed-look-name', 'Jade hall');
+  await page.click('#ed-look-ok');
+  await settle();
+  const saved = await trim(house);
+  check(worn.length > 8 && !loses && saved.join() === worn.join() && !!(await style())?.building?.trim?.plinth, `Save as my style keeps the trim that is worn, to the piece, and says nothing is lost (${worn.length} pieces, then ${saved.length})`);
+
+  // Trim…: a band, a strong damp and no plinth.
+  await page.evaluate(() => window.__editor.showPane('paint'));
+  await page.click('#ed-my-looks [data-look="my_jade_hall"] [data-act="trim"]');
+  await page.waitForFunction(() => document.getElementById('ed-trim-dialog').open, null, { timeout: T(5000) });
+  const opened = await page.evaluate(() => ({ band: document.getElementById('ed-trim-band').value, damp: document.getElementById('ed-trim-damp').value, cornice: document.getElementById('ed-trim-cornice').value, others: [...document.querySelectorAll('#ed-trim-others input')].map((b) => b.dataset.trim), first: document.querySelector('#ed-trim-band optgroup').label }));
+  await page.selectOption('#ed-trim-band', 'core.jade_band');
+  await page.selectOption('#ed-trim-damp', 'strong');
+  await page.uncheck('#ed-trim-others input[data-trim="plinth"]');
+  await shot('dialog');
+  await page.click('#ed-trim-ok');
+  await settle();
+  const set = await trim(house);
+  const look = await style();
+  check(opened.band === '' && opened.damp === '' && opened.cornice === 'role:trim' && opened.others.includes('plinth') && opened.first === 'Patterned', `Trim… opens with what the style has (${JSON.stringify(opened)})`);
+  check(inIt(set, 'core.jade_band') > 0 && look.building.trim.damp?.shade && !look.building.trim.plinth && look.building.trim.sills && (await label()) === 'Trim of Jade hall', `Set trim: the house wears the band and the damp, its plinth is out, the rest stays, one undo step (${Object.keys(look.building.trim).join()}; ${inIt(set, 'core.jade_band')} band pieces)`);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cs.looks'))[0].look);
+  check(typeof stored.needs === 'number' && stored.look?.id === 'my_jade_hall' && !stored.id, `My styles keeps it wrapped, so that an older page can't cut it (${JSON.stringify({ needs: stored.needs, id: stored.look?.id })})`);
+  await page.evaluate(() => window.__editor.undo());
+  await settle();
+  const undone = await trim(house);
+  await page.evaluate(() => window.__editor.redo());
+  await settle();
+  check(undone.join() === worn.join() && (await trim(house)).join() === set.join(), 'Undo and Redo take the trim off and put it back');
+  await shot('house');
+
+  // Two plain walls of a piece of your own, in the same style: nothing on them until they are marked.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const wall = (position, size) => ({ kind: 'block', position, yaw: 0, size, material: { role: 'stone' }, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+    const def = { id: 'local.yard', displayName: 'Yard', category: 'Walls', family: 'custom', packs: [], footprint: { cells: [[0, 0]], levels: [0, 1] }, mirror: 'free', ports: [], parts: [wall([0, 0, 3.75], [8, 4, 0.5]), wall([3.75, 0, 0], [0.5, 4, 7])] };
+    ed.history.execute('Place', { kind: 'batch', commands: [{ kind: 'setSetPieceDefs', before: ed.doc.setPieceDefs ?? null, after: [...(ed.doc.setPieceDefs ?? []), def] }, { kind: 'addSetPieces', setPieces: [{ id: 'yard', piece: 'local.yard', x: 3, y: 0, z: 0, rotation: 1, mirror: true, pack: 'my_jade_hall' }] }] });
+    ed.setSelection({ tiles: [], entities: [], setPieces: ['yard'] });
+  });
+  await settle();
+  const solid = () => page.evaluate(() => JSON.stringify(window.__editor.viewDoc.entities.filter((e) => e.id.startsWith('sp_yard_'))));
+  const [plain, before] = [await trim('yard'), await solid()];
+  await page.selectOption('#ed-sp-wall-sides', 'both');
+  await page.click('#ed-sp-wall-mark');
+  await settle();
+  const marked = await trim('yard');
+  check(plain.length === 0 && inIt(marked, 'core.jade_band') === 4 && (await solid()) === before && (await label()) === 'Mark as walls', `Mark as walls: both walls wear the style's band on both long sides, and the walls themselves are the same (${marked.length} pieces, ${inIt(marked, 'core.jade_band')} of them band)`);
+  await page.evaluate(() => window.__editor.view.focus({ x: 24, y: 2, z: 0 }));
+  await settle();
+  await shot('walls');
+  await page.evaluate(() => window.__editor.undo());
+  await settle();
+  const off = await trim('yard');
+  await page.evaluate(() => window.__editor.redo());
+  await settle();
+  check(off.length === 0 && (await trim('yard')).join() === marked.join(), 'Undo takes the mark off, Redo puts it back');
+  // Saved and opened again: the same trim on both.
+  await page.evaluate(() => window.__editor.saving.replaceDocument(JSON.parse(JSON.stringify(window.__editor.doc))));
+  await settle();
+  check((await trim(house)).join() === set.join() && (await trim('yard')).join() === marked.join(), 'the map keeps the style, its trim and the marks');
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
 }
 
 /**
