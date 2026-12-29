@@ -11,6 +11,10 @@ import {
   buildMapGeometry,
   builtInSetPieces,
   coreMaterials,
+  resetCopyCommand,
+  placementLookRoles,
+  copyDifferences,
+  clearPaintCommand,
   coreThemes,
   drawnSlots,
   dressingOf,
@@ -19,6 +23,7 @@ import {
   faceSlot,
   groundLayerAt,
   impactChanges,
+  invertCommand,
   keepCurrentLookCommand,
   loadMap,
   newTerrain,
@@ -282,13 +287,62 @@ describe('KEEP-FRAMES: the frame round an opening in a built wall is in the them
     return [...was].filter(([k, f]) => !approximate.includes(f.box.sourceId) && now.get(k)?.look !== f.look).map(([, f]) => f.box);
   };
 
-  it('a house with a door and a window: its frames, and nothing else, take the new theme\'s trim, and the impact says so', () => {
+  it('a house with a door and a window keeps its frames too, one undo step; without Keep they change, and the impact counts their walls', () => {
     for (const [from, to] of [['core.prototype', 'core.tomb'], ['core.medieval', 'core.orbital'], ['core.temple', 'core.canyon']] as const) {
       const doc = house(from, true);
-      const changed = lost(doc, to);
-      expect(changed.length, `${from} to ${to}`).toBeGreaterThan(4);
-      expect(new Set(changed.map((b) => `${b.kind} ${!!b.surface}`)), `${from} to ${to}`).toEqual(new Set(['trim false']));
-      expect(themeChangeImpact(doc, library, to).framesFollow, `${from} to ${to}`).toBe(true);
+      expect(lost(doc, to), `${from} to ${to}`).toEqual([]);
+      expect(themeChangeImpact(doc, library, to).framesChange, `${from} to ${to}`).toBe(2);
+      const { command } = keepCurrentLookCommand(doc, library, to);
+      const kept = applyCommand(doc, command);
+      expect(kept.setPieces![0]!.overrides!.roles!.frames).toEqual({ material: resolveSurface(doc, undefined, 'trim').material.id, tint: resolveSurface(doc, undefined, 'trim').tint ?? null });
+      expect(applyCommand(kept, invertCommand(command))).toEqual(doc);
+      // Kept once, they are kept for good: the next theme finds nothing of theirs to change.
+      expect(themeChangeImpact(kept, library, from).framesChange, `${from} to ${to}`).toBe(0);
+      const again = loadMap(JSON.parse(JSON.stringify(kept)), undefined, { forEditing: true, openWithErrors: true });
+      expect(again.ok && faces(again.map)).toEqual(faces(kept));
+      // The theme alone still changes them.
+      const plain = applyCommand(doc, setThemeCommand(doc, to));
+      expect(faces(plain)).not.toEqual(faces(doc));
+    }
+  });
+
+  it('from every theme, to the next in the list and one far from it', () => {
+    const themes = coreThemes.all().map((t) => t.id);
+    expect(themes.length).toBeGreaterThan(10);
+    // (All 1,260 pairs of 36 themes held on 2026-12-28; they take 4 s.)
+    for (const [i, from] of themes.entries()) for (const to of [themes[(i + 1) % themes.length]!, themes[(i + 7) % themes.length]!]) {
+      expect(lost(house(from, true), to), `${from} to ${to}`).toEqual([]);
+      expect(lost(wall(from, 'core.pbr_brick_old', 'window_arched'), to), `${from} to ${to}`).toEqual([]);
+    }
+  });
+
+  it('they are one of a copy\'s Materials: listed as its own, reset with it, saved with its look, cleared with its paint', () => {
+    // Two linked copies, one with frames of its own.
+    const one = house('core.prototype', true);
+    const p = one.setPieces![0]!;
+    const frames = { material: 'core.oak_beam', tint: null };
+    const doc: MapDocument = { ...one, setPieces: [{ ...p, overrides: { roles: { frames } } }, { ...p, id: 'bld_two', x: p.x + 6 }] };
+    const drawn = (d: MapDocument, id: string) => [...faces(d).values()].filter((f) => f.box.kind === 'trim' && f.box.sourceId.startsWith(`sp_${id}_`)).some((f) => f.look.startsWith('core.oak_beam|'));
+    expect([drawn(doc, p.id), drawn(doc, 'bld_two')]).toEqual([true, false]);
+    expect(copyDifferences(doc, p.id).map((d) => [d.what, d.now, d.others])).toEqual([['Frames', coreMaterials.get('core.oak_beam')!.displayName, 'the theme’s']]);
+    const reset = resetCopyCommand(doc, p.id);
+    if ('error' in reset) throw new Error(reset.error);
+    expect(applyCommand(doc, reset.command).setPieces![0]!.overrides).toBeUndefined();
+    expect(placementLookRoles(doc, doc.setPieces![0]!, doc.setPieceDefs![0]!, library).frames).toEqual(frames);
+    const cleared = clearPaintCommand(doc, [p.id]);
+    if ('error' in cleared) throw new Error(cleared.error);
+    expect(drawn(applyCommand(doc, cleared), p.id)).toBe(false);
+  });
+
+  it('a wall of the map\'s own keeps them on itself, painted or not; new walls follow the new theme', () => {
+    for (const material of ['core.pbr_brick_old', null]) {
+      const doc = wall('core.prototype', material as string);
+      const kept = applyCommand(doc, keepCurrentLookCommand(doc, library, 'core.tomb').command);
+      const block = kept.entities[0] as Extract<MapDocument['entities'][number], { kind: 'block' }>;
+      expect(block.frames?.material, `${material}`).toBe(resolveSurface(doc, undefined, 'trim').material.id);
+      expect(frames(kept), `${material}`).toEqual(frames(doc));
+      const { frames: _, ...fresh } = block;
+      expect(frames({ ...kept, entities: [{ ...fresh, material: 'core.pbr_brick_old' }] })).toEqual(frames(wall('core.tomb', 'core.pbr_brick_old')));
     }
   });
 
@@ -308,8 +362,8 @@ describe('KEEP-FRAMES: the frame round an opening in a built wall is in the them
       expect(frames(wall(theme, 'core.pbr_brick_old')), theme).toEqual(new Set([`${trim} / ${trim}`]));
     }
     expect(lost(wall('core.castle', 'core.pbr_collegiate_rubble'), 'core.tomb')).toEqual([]);
-    expect(themeChangeImpact(wall('core.castle', 'core.pbr_collegiate_rubble'), library, 'core.tomb').framesFollow).toBe(false);
-    expect(themeChangeImpact(wall('core.castle', 'core.pbr_brick_old'), library, 'core.tomb').framesFollow).toBe(true);
+    expect(themeChangeImpact(wall('core.castle', 'core.pbr_collegiate_rubble'), library, 'core.tomb').framesChange).toBe(0);
+    expect(themeChangeImpact(wall('core.castle', 'core.pbr_brick_old'), library, 'core.tomb').framesChange).toBe(1);
   });
 
   it("an arched window's surround of plain dressed stone is cut from that dressing too; its painted bars stay, and so does a room door's oak frame", () => {
@@ -328,7 +382,7 @@ describe('KEEP-FRAMES: the frame round an opening in a built wall is in the them
     const tile: MapDocument = { ...empty('core.prototype'), classicStructure: { ...empty('core.prototype').classicStructure, tiles: [{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:S': 'door' } } as TilePlacement] } };
     for (const [doc, to] of [[house('core.prototype', false), 'core.tomb'], [house('core.factory', true), 'core.lab'], [tile, 'core.tomb']] as const) {
       expect(lost(doc, to)).toEqual([]);
-      expect(themeChangeImpact(doc, library, to).framesFollow).toBe(false);
+      expect(themeChangeImpact(doc, library, to).framesChange).toBe(0);
     }
   });
 });

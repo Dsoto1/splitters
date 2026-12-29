@@ -159,7 +159,8 @@ the map format is as it was.
 **Beside Duplicate:** a number (1 to 24) and N, E, S, W. Each copy touches the one before it.
 - Buildings go on by whole bays, tiles and kit pieces by whole cells, props and blocks by their own size, turned as they
   stand. Spawns, lights and other things without a size: 4 m apart.
-- No two buildings may stand in one 8 m cell, so a building an odd number of bays wide keeps one bay (4 m) free.
+- A building an odd number of bays wide keeps one bay (4 m) free. (Two may share an 8 m cell since 28 Dec 2026, so a
+  flush row could be had now; Repeat keeps its rule until that is decided.)
 - Linked copies stay linked, groups stay groups, a lift takes its own platform along.
 - Props on a slope follow the ground, and a building that snaps to the ground takes what is in it along.
 - It stops where something is in the way, or at what a map can hold, and says what.
@@ -248,7 +249,7 @@ docs/verify/2026-12-27-only-this-copy/README.md.
 | Group (Ctrl+G), name, pick, move, turn, mirror, copy as one; Alt-click takes one thing; Ungroup | editor/groups.ts:43, 81, 93, client/groupPanel.ts:15 |
 | Groups travel with copy and paste, to other maps too | editor/clipboard.ts:45, 126 |
 | Save a selection to a library: name, picture, export, import. It may hold tiles, blocks, props, doors, ladders, lights | client/setPieceTools.ts:1024, client/storage.ts:271, editor/setPieceEdit.ts:157, 205 |
-| But a saved piece is placed on whole 8 m cells, and no two may share a cell | map/schema.ts:1706, map/setPieces.ts:806 |
+| But a saved piece is placed on whole 8 m cells, and no two may share a cell (two buildings may, since 28 Dec 2026) | map/schema.ts:1706, map/setPieces.ts:806 |
 | A prop dropped on a wall's side stands off it by half its shorter side. It doesn't turn, and knows no corners | editor/surfaceSnap.ts:86 |
 
 ROOMS.md's groups 1 to 4, the cadet bunk among them, are one prop each already: merged, to save props. Group 5, the
@@ -308,7 +309,7 @@ the dialog draws it from above and **Turn it** picks another side. Heights are o
 saved on a slope is level again on a floor. Tiles and set pieces go in a set piece, and it says so.
 
 **Kept out.** Nothing of the two old asset packs goes into a group or comes down with one. A group that names a prop or material
-this version of the game doesn't have is refused by name, from a file and from the library. A map holds 256 groups.
+this version of the game doesn't have is refused by name, from a file and from the library. A map holds 1,024 groups.
 
 **Differs from the plan above:** the shipped Sink row is two of our sinks with mirror cabinets (one prop each), so two things, not four;
 washroom stalls aren't among the shipped groups, as our toilets are from an old pack.
@@ -322,7 +323,7 @@ Step lists have it as `propgroup`, `group` and `ungroup` (docs/MAPMAKER_BUILD_TO
 | It furnishes a room as one of 25 types, in one undo step, and keeps doors, windows, spawns, pickups and a lane clear | map/dressing.ts:33, 725, client/inspector.ts:443, 496 |
 | It read the map's own tile rooms only, not a building's or a kit piece's, until landing 7 (3.3) | map/dressing.ts:1049, 1069 |
 | Its arrangements are code, with no exact places. Props only: no walls, no doors | map/dressing.ts:151, 194, 376 |
-| What a room was dressed as is forgotten on reload, and its props are no group | client/inspector.ts:435, 512 |
+| What a room was dressed as was forgotten on reload, and its props were no group, until landing 8 (3.4) | client/inspector.ts:435, 512 |
 | It wants a 2 m lane. A cadet room has 1.93 m between bunk and desks | map/dressing.ts:553 |
 
 ### 3.1 What a map maker will do
@@ -382,10 +383,13 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
 ```
 
 - **`in`** puts a group inside another (here the sink row in its washroom). A thing is still listed in one group only. A
-  click picks the outermost group. A map whose group names a missing group, or goes round in a circle, is refused; a copy
-  of a group gets new names throughout.
+  click picks the outermost group; a copy of a group gets new names throughout. **A map whose group names a missing group,
+  or goes round in a circle, opens and plays** (lane A's lead, 28 Dec 2026; this said "is refused"): play ignores groups, so a slip in
+  one must not keep a map from being played. The checks warn, and name the group; section 3.4 says what MapMaker makes of it.
 - **`from`** says what furnished the room and where the room is. It follows the group where every edit already tidies
-  groups (editor/groups.ts:141). One thing moved by hand adds `"own": true`, and Fit all again skips the room.
+  groups (editor/groups.ts:141). One thing moved by hand adds `"own": true`, and Fit all again skips the room. Until there are
+  fit-outs (landing 9) it names Dress room's room type, density and arrangement (`"from": { "room": "bedroom", "density": "full",
+  "roll": 2, "at": …, "yaw": …, "size": … }`); `piece` and `options` come with them.
 - **`room`,** and a marker kind `group` (which parts make which group), go on the definition (map/schema.ts:1667, 1443).
   `lane` is measured when the room is saved, 2 m at most.
 - **Groups a map:** 1,024, from 256 (map/schema.ts:1894). St. Jasper's has 224 rooms and landings, and groups in them.
@@ -415,11 +419,42 @@ through like a door. A cupboard, a counter or a pillar is furnished round. What 
 
 **What it puts down** are ordinary props on the map, in that copy's room alone, one undo step. Dress again or Re-roll takes the last ones
 away first, Clear and a right-click all of them; what you put there yourself stays. Inside the Structure Designer they belong to the
-structure, as any prop there. The map file remembers nothing of it (that is landing 8), so the card forgets the choice on reload.
+structure, as any prop there. The map file remembered nothing of it, so the card forgot the choice on reload, until landing 8 (3.4).
 
 **Differs from the plan above:** a kit piece's own furniture isn't ticked off first; what it furnishes stays clear of it.
 
 Step lists have it as `dressroom` (docs/MAPMAKER_BUILD_TOOL.md 10).
+
+### 3.4 As built (landing 8, 28 Dec 2026)
+
+Code: map/groupTree.ts (who lies in whom: the one place that reads `in`), editor/groups.ts (the commands), editor/dressRooms.ts (`from`),
+client groupPanel.ts, outlinerPanel.ts and dressTool.ts.
+
+**Groups in groups.**
+- **Ctrl+G** on a selection with groups in it puts them into the new group as they are. **Ungroup** opens one level: what the group held,
+  things and groups, moves up into the group it lay in.
+- **A click** picks the outermost group, Alt-click one thing. The **Outliner** lists the groups first, each with those in it set in under it;
+  a click there picks that very group, an inner one too, and its eye and padlock go for all it holds.
+- **The group's card** has **Lies in**: another group of the map, or none. The group itself and those inside it aren't offered, and the
+  command refuses them. A group left with one thing goes, and what it held moves up.
+- Duplicate, Paste, Mirror and Repeat give every group of the copies a new name, and `in` follows to the copy.
+
+**A wrong link in a file.** `in` that names no group, or a circle, is left out where groups are read, always the same way: circles open at
+the first of their groups in the file. Nothing is changed in the map: opening it and saving it writes the link as it was, until you change
+where that group lies yourself. The check says which group and why (`group.link`).
+
+**What furnished a room.** Dress room makes one group of what it puts down, named after the room type, with `from`.
+- The card reads it, so it knows a room again after a save, on another machine and for somebody else: "Dressed as a bedroom, arrangement 3."
+- Moved or turned as a whole, or copied, `from` goes along. One thing moved, changed or deleted by hand: `own`, and the card says so.
+- Dressed again, the group stays the same one: its place in another and a name you gave it are kept. **Dress all rooms** makes one a room.
+- Rooms dressed before this have no group and get one when they are dressed again. A dressed room is no card under "On this map" in
+  Dress → Props: it is furnished for the one room.
+
+**Cost.** St. Jasper's with 1,024 groups: about 2 ms more an edit and 3 ms more for the Outliner's list (Node, median of 25). On the page, as the
+map is (no groups), before and after this landing, six runs each: moving a block 899 and 721 ms of script, its longest stretch 157 to 305 and
+162 to 368 ms, a click to select 47 and 44 ms: no difference beyond the runs' own spread.
+
+**Not yet:** `room` and the marker kind `group` on a definition (nothing writes them before landing 9), and Fit all again.
 
 ## 4. What play sees, and what an edit costs
 
@@ -433,11 +468,11 @@ Step lists have it as `dressroom` (docs/MAPMAKER_BUILD_TOOL.md 10).
 
 ## 5. Format numbers and order of work
 
-**None of these numbers is reserved** (owner, 22 Dec 2026, 17:42 and 23:35 UTC: v80 stays free). They only say which landings need one and in what order; the next approved format change takes the next free number, whichever it is, and these move up.
+**None of these numbers is reserved** (owner, 22 Dec 2026, 17:42 and 23:35 UTC: v80 stays free). They only say which landings need one and in what order; the next approved format change takes the next free number, whichever it is, and these move up. (**v81 is taken now**, lane A, 28 Dec 2026: landing 8 with three other parts, docs/design/2026-12-28-next-format.md. The next free one is v82.)
 
 - **v80** (landing 3): `overrides.edges`; addresses in `overrides.paint` and `overrides.hide`.
-- **v81** (landing 8): `in` and `from` on a group, a group with no things of its own, 1,024 groups a map; `room` and the
-  marker kind `group` on a definition.
+- **v81** (landing 8; built, 28 Dec 2026, with two parts of other plans: docs/design/2026-12-28-next-format.md): `in` and `from` on a
+  group, a group with no things of its own, 1,024 groups a map. `room` and the marker kind `group` on a definition wait for landing 9.
 - **v82** (landing 10): `trim` on a block.
 
 First comes the memory measurement GPT asked for (CAMPUS-TOOLS in docs/QUEUE.md); landing 1 mends bugs and needn't wait.
@@ -462,7 +497,7 @@ asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's f
 | 5 | Repeat (built, 27 Dec 2026: section 1.4) | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: repeatRows (new), wallCardPanel, inspector | editorwalls |
 | 6 | Prop groups (built, 27 Dec 2026: section 2.3) | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
 | 7 | Dress room in any room (built, 28 Dec 2026: section 3.3) | M | dressing: a building's room and a drawn rectangle read the same as a tile room of that shape | map: dressing, roomRead (new); editor: dressRooms (new), mapActions; client: dressTool (new), inspector, bayInspector | editordress |
-| 8 | Groups in groups, and what furnished a room (**v81**) | S–M | mapmakerEditing: Ungroup opens one level; a moved room's `from` moves with it | map: schema, mapKeys, migrate, validate; editor: groups, clipboard; client: groupPanel, outlinerPanel | editorground |
+| 8 | Groups in groups, and what furnished a room (**v81**; built, 28 Dec 2026: section 3.4) | S–M | mapmakerEditing: Ungroup opens one level; a moved room's `from` moves with it | map: schema, mapKeys, migrate, validate; editor: groups, clipboard; client: groupPanel, outlinerPanel | editorground |
 | 9 | Fit-outs: cadet room, washroom | L | fitOuts (new): in the Dorm Bay's own room, everything within 5 cm of its place today | map: dressing; editor: fitOuts (new), mapActions; content; client: inspector, setPieceTools | editorux |
 | 10 | Fit-outs with walls: hall bay, office (**v82**) | M | fitOuts: an office bay counts 20 solid blocks, and its rails are in no collision | map: schema, mapKeys, migrate, geometry, validate; editor: fitOuts, budgetCounters; content; client: inspector, entityInspector | editorux |
 

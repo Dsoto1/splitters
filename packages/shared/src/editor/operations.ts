@@ -17,7 +17,7 @@ import { envVariant, getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { DEFAULT_TEAMS, mapTeams } from '../sim/npc.ts';
 import { BoxesByPlace, FLOAT_TOLERANCE, OVER_BED, bedsOn, carriedOn, floatingProps, restsAcross, supportBoxes, supportUnder, underfoot, type Beds } from '../map/settle.ts';
-import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
+import { clearByBays, piecesFor, setPieceBays, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
 import { UNLOCKS, unlockKey } from '../net/unlocks.ts';
@@ -70,7 +70,7 @@ export function checkPlacement(doc: MapDocument, placements: readonly TilePlacem
 /**
  * Tiles and set pieces placed or moved together: each one's cells on the grid (a set piece's whole footprint, every
  * level of it), against the tiles and set pieces staying where they are (all but these and `ignoreIds`) and against
- * each other. Tiles and set pieces both hold their cells alone.
+ * each other. Tiles and set pieces both hold their cells alone, but for two buildings: they may share a cell, not a bay.
  */
 export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePlacement[]; setPieces?: readonly SetPiecePlacement[] }, ignoreIds: readonly string[] = [], catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): PlacementCheck {
   const tiles = moving.tiles ?? [];
@@ -79,12 +79,20 @@ export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePla
   const others: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: doc.classicStructure.tiles.filter((t) => !ignore.has(t.id)) } };
   const { cells } = buildOccupancy(others, catalog);
   const pieces = piecesFor(doc, library);
-  const held = doc.setPieces?.length ? setPieceCells(doc, pieces, ignore) : new Map<string, SetPiecePlacement>();
-  const claimed = new Map<string, string>();
+  const held = doc.setPieces?.length ? setPieceCells(doc, pieces, ignore) : new Map<string, SetPiecePlacement[]>();
+  const standing = new Map<string, ReadonlySet<string> | null>();
+  /** The bays a placement stands in, if it is a building. */
+  const baysOf = (p: SetPiecePlacement): ReadonlySet<string> | null => {
+    let b = standing.get(p.id);
+    if (b === undefined) standing.set(p.id, (b = pieces.has(p.piece) ? setPieceBays(p, pieces.get(p.piece)!) : null));
+    return b;
+  };
+  const claimed = new Map<string, { id: string; piece?: SetPiecePlacement }[]>();
   const conflicts = new Set<string>();
   let first: { occ: CellOccupant; z: number; byPiece: boolean } | undefined;
   let inside: { p: SetPiecePlacement; z: number; byPiece: boolean } | undefined;
-  const claim = (id: string, x: number, y: number, z: number, byPiece: boolean): PlacementCheck | null => {
+  const claim = (id: string, x: number, y: number, z: number, by?: SetPiecePlacement): PlacementCheck | null => {
+    const byPiece = !!by;
     if (!insideBuildLimit(x, y, z)) return { ok: false, reason: buildLimitReason(doc, z), short: buildLimitShort(z), conflicts: [] };
     const key = cellKey(x, y, z);
     const hit = cells.get(key);
@@ -92,21 +100,22 @@ export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePla
       conflicts.add(hit.placement.id);
       first ??= { occ: hit, z, byPiece };
     }
-    const piece = held.get(key);
+    const piece = held.get(key)?.find((q) => !by || !clearByBays(baysOf(q), baysOf(by)));
     if (piece) {
       conflicts.add(piece.id);
       inside ??= { p: piece, z, byPiece };
     }
-    const mine = claimed.get(key);
-    if (mine && mine !== id) conflicts.add(mine);
-    claimed.set(key, id);
+    const there = claimed.get(key) ?? [];
+    const mine = there.find((q) => q.id !== id && !(q.piece && by && clearByBays(baysOf(q.piece), baysOf(by))));
+    if (mine) conflicts.add(mine.id);
+    claimed.set(key, [...there, { id, ...(by ? { piece: by } : {}) }]);
     return null;
   };
   for (const p of tiles) {
     const pc = placementCells(p, catalog);
     if (!pc) return { ok: false, reason: `unknown tile ${p.tile}`, short: 'Unknown tile', conflicts: [] };
     for (const [x, y, z] of pc) {
-      const refused = claim(p.id, x, y, z, false);
+      const refused = claim(p.id, x, y, z);
       if (refused) return refused;
     }
   }
@@ -115,7 +124,7 @@ export function checkLayout(doc: MapDocument, moving: { tiles?: readonly TilePla
     if (!def) return { ok: false, reason: `unknown set piece ${p.piece}`, short: 'Unknown set piece', conflicts: [] };
     if (p.mirror && (def.mirror === 'none' || setPieceMirrorProblem(def, catalog))) return { ok: false, reason: `${def.displayName} can't be mirrored: place it unmirrored`, short: `${def.displayName} can't be mirrored`, conflicts: [] };
     for (const [x, y, z] of setPieceFootprint(p, def)) {
-      const refused = claim(p.id, x, y, z, true);
+      const refused = claim(p.id, x, y, z, p);
       if (refused) return refused;
     }
   }

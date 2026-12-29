@@ -58,3 +58,22 @@ Nearly all are the dirt and stone thrown by blasts (`blastMarks.ts`): 8 to 14 a 
 1 is the core-feel finding's sister and safe; 2 gives the most; 3 is one line and takes away a stutter.
 
 Not covered: TDM (no deaths came about in my try, so its numbers are left out).
+
+## Built (05:07 UTC 12-29, `wip/bodies-cost`): 1 and 3
+
+- **1, spares kept on** (`?perfoff=sparebodies`): a chunk or case no longer needed, and a ragdoll's parts, stay on, asleep 1,000 m below the world, and are the next ones. At most 256 chunks are kept.
+- **3, no walk every ten seconds** (`?perfoff=worldwalk`): it only puts right the page's lists of what is in the world. A test plays 1,500 steps of a fight's coming and going without it and compares the lists of bodies, shapes and joints with Rapier's own: the same, with 1 and without.
+
+The proof asked for, the same fight twice: 25 s of what the page saw (29 bursts of 13 chunks, cases from your own gun, 70 ragdolls), replayed in Node on the real map at 45 pictures a second, three rounds in turns, medians:
+
+| ms a picture | mean | 95 of 100 under | worst |
+| --- | --- | --- | --- |
+| before | 1.09 | 2.28 | 5.3 |
+| without the walk (3) | 1.08 | 2.28 | 3.4 |
+| both | **0.79** | **1.59** | **2.0** |
+
+(The first round of 3 alone had a worst picture of 21.6 ms; the two after it 3.4. Something else on the machine, I think.)
+
+A used chunk, and a used pair of parts with a joint, falls, bounces and lies within 2 mm of a new one over four seconds. In a crowd, where chunks bump into each other, up to a tenth of the places differ by more than 2 cm: Rapier takes those that meet in the order they were made. It is all for the eye only.
+
+**2 (no body for a chunk nobody can see) is next, with pictures first.**
