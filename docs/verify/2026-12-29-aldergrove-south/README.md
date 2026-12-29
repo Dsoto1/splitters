@@ -57,3 +57,20 @@ I took that posts piece off the map with step 144 to save a kind. It comes back 
 - **The other user of the set piece** is the coverage map only; both choices are off by default.
 - To check when built: bots both ways through the door and up the stair, headroom, the way on the main roof, no place to get
   caught between turret, porch and tower, straight, oblique and roof views on High and Low, draw calls.
+
+## Built, not placed
+
+Both pieces stand on the rooms branch, off by default. The campus map has not changed. `pieces.jpg` is a copy of the campus with
+both set, for the pictures only.
+
+- **Front**: a choice of the Stair End Bay with Tower (Front: Porch between turret and tower). The door stands at x 49.2, under
+  the round window; the porch's battlement is open in the middle, so the window's whole ring shows from straight on. The turret has
+  a narrow pair of arched lights at the first floor.
+- **Window heads**: a new set piece, Arched Window Heads, over a two-floor dorm bay; both sides, or one. It hangs from the second
+  cell above the roof: in the cell right over it, the hall lost its battlements.
+- **Ways off**: 60 bodies each dropped on the cap, the coping, the porch's roof and the turret's top, and set at the foot of the
+  front: all walked off again. Bots of every size go in at the door and out.
+- No other piece on the copy loses a box, solid or drawn.
+
+In the pictures but not part of the pieces: the doorway has no leaf yet (it waits for the doors), and the brick walk, hedges and
+iron posts come with the step that places the front. Not measured yet: draw calls.
