@@ -146,7 +146,6 @@ describe('"Save as my style…" would name what a style of your own can\'t hold,
     }
     expect(new Set(Object.values(said))).toEqual(new Set([null]));
   });
-  });
 
   it('for a building in the map theme\'s style too; and one Undo brings back what was', () => {
     const start = house(undefined, 'core.medieval');
