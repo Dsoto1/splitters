@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.
 - MapMaker: the Dorm Entry Bay can have a round oak door that opens by itself (Way in, Round door).
 - After an update that changes a gun, your next visit downloads that gun alone, not every gun of your match again (about 4 MB on St. Jasper's instead of 32).
+- The room furniture (armchairs, sofas, chairs, desks, tables, bookcases, cabinets, wall shelves, bins, beds) is drawn again: rounded cushions, turned and tapered legs, panelled drawers and doors; their looks differ in form too. Size and cover are as before.
 - Chairs, shelves, lamps, consoles, crates, wagons and other furniture on 57 maps are pieces of our own now, 105 kinds of them; cover, ways and health are as before.
 - MapMaker: Rubble, Brick Rubble, a Concrete Block, a Broken Barrier, a Stone Altar, a stout Column, a Wide Container and Hanging Moss of our own, in three looks each.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.

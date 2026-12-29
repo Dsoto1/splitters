@@ -6,9 +6,10 @@
       "id": "kit.table.dining",
       "displayName": "Table",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a table on four legs and an apron, the size of the Kenney table (2.06 × 0.8 × 1.095 m); one look has a runner."
+        "1": "First version: a table on four legs and an apron, the size of the Kenney table (2.06 × 0.8 × 1.095 m); one look has a runner.",
+        "2": "Drawn again (look only): a moulded top on turned or tapered legs, a trestle or two turned columns by look; the far shapes stand on legs too. Size, solid, looks and breaking as before."
       },
       "size": [
         2.06,
@@ -22,7 +23,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "table",
+        "kind": "frametable",
         "style": "legs",
         "top": 0.05,
         "leg": 0.09,
@@ -45,6 +46,9 @@
           "index": 0,
           "name": "oak",
           "seed": 8101,
+          "set": {
+            "legs": "turned"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -55,6 +59,9 @@
           "index": 1,
           "name": "cloth",
           "seed": 8102,
+          "set": {
+            "legs": "square"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -66,6 +73,10 @@
           "index": 2,
           "name": "pine",
           "seed": 8103,
+          "set": {
+            "legs": "trestle",
+            "boards": 5
+          },
           "look": {
             "wood": "#c09a66",
             "jitter": 0.08,
@@ -76,6 +87,9 @@
           "index": 3,
           "name": "walnut",
           "seed": 8104,
+          "set": {
+            "legs": "pedestal"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
@@ -86,6 +100,10 @@
           "index": 4,
           "name": "weathered",
           "seed": 8105,
+          "set": {
+            "legs": "trestle",
+            "boards": 6
+          },
           "look": {
             "wood": "#8d8474",
             "jitter": 0.14,
@@ -96,6 +114,10 @@
           "index": 5,
           "name": "painted",
           "seed": 8106,
+          "set": {
+            "legs": "turned",
+            "boards": 5
+          },
           "look": {
             "wood": "#d9d4c6",
             "jitter": 0.08,
@@ -109,9 +131,10 @@
       "id": "kit.table.desk",
       "displayName": "Desk",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a desk with a drawer pedestal, a panel leg and a modesty panel, the size of the Kenney desk (1.529 × 0.8 × 0.816 m)."
+        "1": "First version: a desk with a drawer pedestal, a panel leg and a modesty panel, the size of the Kenney desk (1.529 × 0.8 × 0.816 m).",
+        "2": "Drawn again (look only): a moulded top edge, raised and fielded drawer fronts in a frame, an arched rail over the knees; its end, feet and pulls differ by look (turned or squared legs, a panel, a steel frame, a second pedestal; cups, brass drops, knobs, bars). Size, solid, looks and breaking as before."
       },
       "size": [
         1.529,
@@ -125,7 +148,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "table",
+        "kind": "writingdesk",
         "style": "desk",
         "top": 0.04,
         "leg": 0.04,
@@ -148,16 +171,26 @@
           "index": 0,
           "name": "oak",
           "seed": 8111,
+          "set": {
+            "end": "turned",
+            "base": "feet",
+            "pull": "cup"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
-            "grime": 0.25
+            "grime": 0.25,
+            "metal": "#6f6552"
           }
         },
         {
           "index": 1,
           "name": "walnut",
           "seed": 8112,
+          "set": {
+            "end": "pedestal",
+            "pull": "drop"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
@@ -169,10 +202,16 @@
           "index": 2,
           "name": "pine",
           "seed": 8113,
+          "set": {
+            "end": "square",
+            "base": "feet",
+            "pull": "knob"
+          },
           "look": {
             "wood": "#c09a66",
             "jitter": 0.08,
-            "grime": 0.25
+            "grime": 0.25,
+            "metal": "#8a6338"
           }
         },
         {
@@ -180,7 +219,10 @@
           "name": "office",
           "seed": 8114,
           "set": {
-            "drawers": 2
+            "drawers": 2,
+            "end": "frame",
+            "flat": true,
+            "pull": "bar"
           },
           "look": {
             "wood": "#8d8474",
@@ -194,7 +236,9 @@
           "name": "dark",
           "seed": 8115,
           "set": {
-            "drawers": 4
+            "drawers": 4,
+            "end": "panel",
+            "pull": "drop"
           },
           "look": {
             "wood": "#4e382a",
@@ -207,11 +251,16 @@
           "index": 5,
           "name": "green",
           "seed": 8116,
+          "set": {
+            "end": "square",
+            "pull": "knob"
+          },
           "look": {
             "wood": "#55684a",
             "jitter": 0.08,
             "grime": 0.25,
-            "top": "#a67c4e"
+            "top": "#a67c4e",
+            "metal": "#b59a55"
           }
         }
       ]
@@ -220,9 +269,10 @@
       "id": "kit.table.console",
       "displayName": "Side Table",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a narrow table with a low shelf, the size of the Kenney side table (0.834 × 0.6 × 0.347 m)."
+        "1": "First version: a narrow table with a low shelf, the size of the Kenney side table (0.834 × 0.6 × 0.347 m).",
+        "2": "Drawn again (look only): a moulded top on turned or tapered legs, a shelf, drawers with their pulls by look. Size, solid, looks and breaking as before."
       },
       "size": [
         0.834,
@@ -236,12 +286,13 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "table",
+        "kind": "frametable",
         "style": "console",
         "top": 0.03,
         "leg": 0.04,
-        "apron": 0.06,
-        "inset": 0.015
+        "apron": 0.075,
+        "inset": 0.015,
+        "shelf": 0.13
       },
       "lods": [
         {
@@ -259,6 +310,9 @@
           "index": 0,
           "name": "oak",
           "seed": 8121,
+          "set": {
+            "legs": "square"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -269,26 +323,41 @@
           "index": 1,
           "name": "walnut",
           "seed": 8122,
+          "set": {
+            "legs": "turned",
+            "drawer": 1,
+            "pull": "drop"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
-            "grime": 0.25
+            "grime": 0.25,
+            "metal": "#b59a55"
           }
         },
         {
           "index": 2,
           "name": "pine",
           "seed": 8123,
+          "set": {
+            "legs": "square",
+            "drawer": 2,
+            "pull": "knob"
+          },
           "look": {
             "wood": "#c09a66",
             "jitter": 0.08,
-            "grime": 0.25
+            "grime": 0.25,
+            "metal": "#8a6338"
           }
         },
         {
           "index": 3,
           "name": "painted",
           "seed": 8124,
+          "set": {
+            "legs": "turned"
+          },
           "look": {
             "wood": "#d9d4c6",
             "jitter": 0.08,
@@ -299,11 +368,17 @@
           "index": 4,
           "name": "blue",
           "seed": 8125,
+          "set": {
+            "legs": "square",
+            "drawer": 1,
+            "pull": "cup"
+          },
           "look": {
             "wood": "#4c6178",
             "jitter": 0.08,
             "grime": 0.25,
-            "top": "#a67c4e"
+            "top": "#a67c4e",
+            "metal": "#b59a55"
           }
         }
       ]
@@ -312,9 +387,10 @@
       "id": "kit.table.round",
       "displayName": "Round Table",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a pedestal table, its top six-sided like the Kenney round table's or oval, the size of that table (1.511 × 0.8 × 1.745 m); four collision boxes, as it had."
+        "1": "First version: a pedestal table, its top six-sided like the Kenney round table's or oval, the size of that table (1.511 × 0.8 × 1.745 m); four collision boxes, as it had.",
+        "2": "Drawn again (look only): every look has a round top with a moulded edge now, on a turned column with a turned base or four curved feet; the far shapes stay round. Size, solid, looks and breaking as before."
       },
       "size": [
         1.511,
@@ -328,7 +404,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "roundtable",
+        "kind": "ovaltable",
         "sides": 6,
         "top": 0.07,
         "apron": 0.1,
@@ -357,6 +433,9 @@
           "index": 0,
           "name": "oak",
           "seed": 9511,
+          "set": {
+            "foot": "round"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
@@ -368,7 +447,8 @@
           "name": "walnut",
           "seed": 9512,
           "set": {
-            "sides": 20
+            "sides": 20,
+            "foot": "cross"
           },
           "look": {
             "wood": "#6b4a30",
@@ -382,7 +462,7 @@
           "seed": 9513,
           "set": {
             "sides": 20,
-            "foot": "cross"
+            "foot": "round"
           },
           "look": {
             "wood": "#c09a66",
@@ -409,7 +489,8 @@
           "name": "cloth",
           "seed": 9515,
           "set": {
-            "sides": 20
+            "sides": 20,
+            "foot": "round"
           },
           "look": {
             "wood": "#a67c4e",
@@ -424,9 +505,10 @@
       "id": "kit.table.workbench",
       "displayName": "Workbench",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a workbench, a cabinet under a thick top that overhangs it, a vice on one end, things left on the top, the size of the Kenney workbench (1.136 × 1 × 1.032 m); collides as three boxes for its four; plays as wood (that piece was concrete by the guess)."
+        "1": "First version: a workbench, a cabinet under a thick top that overhangs it, a vice on one end, things left on the top, the size of the Kenney workbench (1.136 × 1 × 1.032 m); collides as three boxes for its four; plays as wood (that piece was concrete by the guess).",
+        "2": "Drawn again (look only): a thick top with dog holes, a joiner's vice, framed drawers or doors between posts, better tools. Size, solid, looks and breaking as before."
       },
       "size": [
         1.136,
@@ -440,7 +522,7 @@
         "debris": "#8a5a32"
       },
       "generator": {
-        "kind": "workbench",
+        "kind": "joinersbench",
         "front": "drawers",
         "drawers": 3,
         "kit": "toolbox"
@@ -461,6 +543,9 @@
           "index": 0,
           "name": "oak",
           "seed": 9901,
+          "set": {
+            "pull": "cup"
+          },
           "look": {
             "wood": "#8a5f3a",
             "cabinet": "#6f4a2c",
@@ -475,7 +560,8 @@
           "seed": 9902,
           "set": {
             "front": "doors",
-            "kit": "cans"
+            "kit": "cans",
+            "pull": "knob"
           },
           "look": {
             "wood": "#b08a56",
@@ -491,7 +577,8 @@
           "seed": 9903,
           "set": {
             "kit": "board",
-            "drawers": 2
+            "drawers": 2,
+            "pull": "bar"
           },
           "look": {
             "wood": "#5a3f2a",
@@ -506,7 +593,8 @@
           "name": "green",
           "seed": 9904,
           "set": {
-            "drawers": 4
+            "drawers": 4,
+            "pull": "cup"
           },
           "look": {
             "wood": "#9a7444",

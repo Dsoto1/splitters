@@ -6,9 +6,10 @@
       "id": "kit.bin.waste",
       "displayName": "Bin",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a tapered waste bin under a rim, the size of the Kenney bin (0.291 \u00d7 0.6 \u00d7 0.328 m)."
+        "1": "First version: a tapered waste bin under a rim, the size of the Kenney bin (0.291 \u00d7 0.6 \u00d7 0.328 m).",
+        "2": "Drawn again (look only): round pressed bins: a pedal bin, open ones with rings or a liner, two with a push flap. Size, solid, looks and breaking as before."
       },
       "size": [
         0.291,
@@ -22,7 +23,7 @@
         "debris": "#7a8088"
       },
       "generator": {
-        "kind": "wastebin",
+        "kind": "roombin",
         "taper": 0.78,
         "rim": 0.035
       },
@@ -42,6 +43,10 @@
           "index": 0,
           "name": "steel",
           "seed": 8601,
+          "set": {
+            "lid": "pedal",
+            "taper": 0.88
+          },
           "look": {
             "paint": "#8b8f93",
             "rim": "#6f7377",
@@ -52,6 +57,10 @@
           "index": 1,
           "name": "green",
           "seed": 8602,
+          "set": {
+            "lid": "open",
+            "ribs": 3
+          },
           "look": {
             "paint": "#3f6a48",
             "rim": "#2f4f36",
@@ -63,6 +72,9 @@
           "index": 2,
           "name": "black",
           "seed": 8603,
+          "set": {
+            "lid": "bag"
+          },
           "look": {
             "paint": "#2e2f31",
             "rim": "#3c3d40",
@@ -73,6 +85,10 @@
           "index": 3,
           "name": "blue",
           "seed": 8604,
+          "set": {
+            "lid": "dome",
+            "taper": 0.84
+          },
           "look": {
             "paint": "#35608f",
             "rim": "#274a70",
@@ -84,6 +100,11 @@
           "index": 4,
           "name": "red",
           "seed": 8605,
+          "set": {
+            "lid": "dome",
+            "taper": 0.84,
+            "ribs": 2
+          },
           "look": {
             "paint": "#9a3329",
             "rim": "#77261f",
@@ -94,6 +115,10 @@
           "index": 5,
           "name": "rusty",
           "seed": 8606,
+          "set": {
+            "lid": "open",
+            "ribs": 4
+          },
           "look": {
             "paint": "#7a5a40",
             "rim": "#5e4430",
