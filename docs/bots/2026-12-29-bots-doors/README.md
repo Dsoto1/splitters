@@ -38,6 +38,23 @@ the slowest hundredth from 10.6 and 10.5 ms, 11.0 and 11.1 by hand. Two seeds on
 Five maps of ours have doors by hand that no rule moves; bots may now open them: Sandfall Colosseum (8 in the basement, shut; nobody went
 there in the one match I watched), the coverage map (2), Vinefall Sanctum (4), Market Town and Qasr Medina (1 each), the last six standing open at the start.
 
+## Which openings get the 14 flags (c3e6ae32d)
+
+The navmesh has 14 flags for openings that can stop a bot. Doors came first, in map order, also those that open for everyone and
+so never stop one. Now only a door that can stop a bot takes a flag (locked, a team's, one the logic locks or moves), then the
+breakable walls.
+
+- **No map changes.** All 33 maps with doors, every mode each can be played in, 60 s, one seed, the commit before it and with it: 271 matches, every one
+  the same to the tick.
+- Why, as far as looked at (nine maps with more than 14 openings, one Elimination match of 60 s each): on eight of them no door past the
+  first 14 was ever shut to a bot, so no flag was missing. What does change there is that breakable walls get flags:
+  `glasswork_office`, `st_johns`, `the_spillway`, `whiteout_station` and the coverage map. That it moved no bot is measured,
+  why it didn't is not looked into.
+- **`ironhold_prison` still has too few**: 27 of its 30 doors can be shut, 13 of them without a flag, before and after. Bots know
+  those from the list of blockers only, as before.
+- What it is for: a map whose locked or team door comes after 14 doors that open for everyone (the test), as when a map's
+  entrances are made doors by hand. Not covered: a door the logic locks later than 60 s into a match.
+
 ## Left for later
 
-The order of the first 14 openings (its own commit), whether a bot in a fight minds a door being heard, and posts right before a shut door.
+Whether a bot in a fight minds a door being heard, and posts right before a shut door.
