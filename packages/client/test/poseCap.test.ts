@@ -19,13 +19,16 @@ function pictures(who: Who[], n: number, turns = new PoseTurns(true), step = FAR
     return c;
   });
   const out: number[][] = [];
+  const posed = new Set<number>();
   for (let f = 1000; f < 1000 + n; f++) {
     const now = f * 16;
     out.push(
       who.flatMap((w, i) => {
         if (w.away?.(f - 1000)) return [];
-        turns.ask(!!w.first, w.d2 ?? 1e4, !!w.unposed, w.turns);
+        // (Once in the hands, a gun is no first grip any more.)
+        turns.ask(!!w.first, w.d2 ?? 1e4, !!w.unposed, posed.has(i) ? 1 : w.turns);
         const ran = clocks[i]!.due(now, f, step, (i * 37) % 100, true);
+        if (ran) posed.add(i);
         turns.done();
         return ran ? [i] : [];
       }),
@@ -99,9 +102,14 @@ describe('at most so many characters posed in one picture (a new life in a crowd
   });
 
   it('forty first grips at once are spread evenly over the longest wait, not left until all are overdue', () => {
-    const got = pictures(Array.from({ length: 40 }, () => ({ turns: FIRST_GRIP_TURNS })), POSE_WAIT_MAX + 1).map((g) => g.length);
-    expect(got.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(40);
-    expect(Math.max(...got)).toBeLessThanOrEqual(6);
+    const turns = new PoseTurns(true);
+    const got = pictures(Array.from({ length: 40 }, () => ({ turns: FIRST_GRIP_TURNS })), POSE_WAIT_MAX + 1, turns);
+    const seen = new Set<number>();
+    const firsts = got.map((g) => g.filter((i) => !seen.has(i) && seen.add(i)).length);
+    expect(firsts.reduce((a, b) => a + b, 0)).toBe(40);
+    // (Left until overdue, eight or more would fall in the last picture.)
+    expect(Math.max(...firsts)).toBeLessThanOrEqual(5);
+    expect(turns.stats.most).toBeLessThanOrEqual(2 * POSES_A_PICTURE);
   });
 
   it('what nobody asked a turn for (your own body, the dead) is never held up', () => {
