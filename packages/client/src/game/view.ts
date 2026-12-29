@@ -250,7 +250,7 @@ import { uploadSpread, WARM_FAR_ROW, WARMUP_BODIES, warmupList, warmupPlaces } f
 import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
-import { freeMagazine, magazineOf } from './magazinePart.ts';
+import { carry, freeMagazine, magazineOf } from './magazinePart.ts';
 import type { ReloadRun } from '@tiletrigger/shared';
 import { ReloadMotion, reloadShape, type ReloadPose } from './reloadView.ts';
 import { handMarksAhead } from './handProbe.ts';
@@ -5283,7 +5283,10 @@ export class GameView {
     const motion = seat.reloadMotion;
     if (seat.reloadOn !== this.viewmodel) {
       // Another gun in hand (or its sharper copy): the one put away is whole again.
-      if (motion.active) magazineOf(seat.reloadOn)?.move(0);
+      if (motion.active) {
+        magazineOf(seat.reloadOn)?.move(0);
+        carry(seat.reloadOn, null, [0, 0, 0]);
+      }
       if (now === null) motion.clear();
       seat.reloadOn = this.viewmodel;
     }
@@ -5293,6 +5296,8 @@ export class GameView {
     const p = motion.active ? motion.pose : null;
     const magazine = magazineOf(this.viewmodel);
     magazine?.move(p?.magOut ? p.mag : 0);
+    const grip = def.view.hold?.grip;
+    carry(this.viewmodel, grip && p ? p.carry : null, grip && p ? [grip[0] + p.hand[0] + 0.012, grip[1] + p.hand[1] + 0.035, grip[2] + p.hand[2]] : [0, 0, 0]);
     const hand = p && p.away > 0 ? p : null;
     this.fpArms?.anim?.offHand(hand);
     if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.offHand(hand);

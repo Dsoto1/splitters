@@ -1478,8 +1478,10 @@ data, so there is no second timer, nothing on the network, and no reload is a ti
 - **Heavy guns** sink further and settle more slowly (a gun's weight is its `handling.move`).
 - **An interrupt** (firing, swapping, melee, a sprint) lets the gun and the hand ease back from where they are.
 - **The magazine itself** comes out only of guns whose model has one that parts cleanly (`magazine.stretch` in
-  `attachments.json`: rifle, burst rifle, battle rifle, desert carbine; `game/magazinePart.ts`). It costs nothing at
-  rest: the gun is one draw as before, and two only while the magazine is out. Elsewhere the gun and hand tell it.
+  `attachments.json`: rifle, burst rifle, battle rifle, desert carbine; `game/magazinePart.ts`). The model
+  is cut clean at the measured height and both ends closed. It costs nothing at rest: the gun is one draw as before,
+  and two only while the magazine is out. A pistol's hand brings a plain magazine, a shotgun's its shells, a
+  revolver's its rounds (one small mesh each, made at the first reload). Elsewhere the gun and hand tell it.
 - A weapon whose new magazine counts at the very end (`in` 1) is drawn taking it at 84 % of the time, so the hand is
   back when it can fire. A reload under 20 ticks, a heat weapon and a pair keep the plain dip.
 

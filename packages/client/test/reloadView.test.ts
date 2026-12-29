@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { WEAPON_ATTACHMENTS } from '@tiletrigger/shared/attachments';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF';
@@ -116,8 +118,8 @@ describe('the reload you see', () => {
     for (const n of file.rootNodes) (n as TransformNode).parent = gun;
     const meshes = gun.getChildMeshes(false).filter((m) => m.getTotalVertices()) as Mesh[];
     const drawn = () => gun.getChildMeshes(false).filter((m) => m.isEnabled() && m.getTotalVertices()).reduce((a, m) => a + m.subMeshes.reduce((b, s) => b + s.indexCount, 0), 0);
-    const whole = drawn();
     freeMagazine(gun, def.id);
+    const whole = drawn();
     const mag = magazineOf(gun)!;
     expect(mag).toBeDefined();
     expect(drawn()).toBe(whole);
@@ -126,6 +128,20 @@ describe('the reload you see', () => {
     expect(drawn()).toBe(whole);
     const loose = gun.getChildMeshes(false).filter((m) => /_magazine$/.test(m.name) && m.isEnabled());
     expect(loose.length).toBeGreaterThan(0);
+    // Cut clean: nothing of the magazine stands above the cut, nothing of the gun below it there.
+    const { y, from: near, to: far } = WEAPON_ATTACHMENTS[def.id]!.magazine!.stretch!;
+    mag.move(0.0001);
+    for (const m of gun.getChildMeshes(false) as Mesh[]) {
+      if (!m.getTotalVertices() || !m.isEnabled()) continue;
+      m.computeWorldMatrix(true);
+      const [pos, idx, part] = [m.getVerticesData('position')!, m.getIndices()!, m.subMeshes[0]!];
+      for (let i = part.indexStart; i < part.indexStart + part.indexCount; i += 3) {
+        const t = [0, 1, 2].map((k) => Vector3.TransformCoordinates(Vector3.FromArray(pos, idx[i + k]! * 3), m.getWorldMatrix()));
+        if (/_magazine$/.test(m.name)) expect(Math.max(...t.map((v) => v.y))).toBeLessThan(y + 0.001);
+        else if (t.every((v) => v.z >= near && v.z <= far)) expect(Math.min(...t.map((v) => v.y))).toBeGreaterThan(y - 0.001);
+      }
+    }
+    mag.move(0.2);
     // It stands where it was on the gun, 0.2 lower.
     gun.computeWorldMatrix(true);
     const [out, from] = [loose[0]!, meshes.find((m) => `${m.name}_magazine` === loose[0]!.name)!];

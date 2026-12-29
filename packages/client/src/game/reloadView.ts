@@ -24,9 +24,11 @@ export interface ReloadPose {
   /** The magazine, from its seat: down (model metres), and whether it is with the gun or in the hand at all. */
   mag: number;
   magOut: boolean;
+  /** What the off hand brings to a gun that shows no magazine of its own coming out: a pistol's, or a shell. */
+  carry: 'shell' | 'round' | 'magazine' | null;
 }
 
-export const RESTING: Readonly<ReloadPose> = { drop: 0, back: 0, inward: 0, pitch: 0, roll: 0, yaw: 0, away: 0, hand: [0, 0, 0], mag: 0, magOut: false };
+export const RESTING: Readonly<ReloadPose> = { drop: 0, back: 0, inward: 0, pitch: 0, roll: 0, yaw: 0, away: 0, hand: [0, 0, 0], mag: 0, magOut: false, carry: null };
 
 /** What of a gun its reload is drawn by. */
 export interface ReloadShape {
@@ -65,7 +67,7 @@ export function reloadShape(def: WeaponDefinition): ReloadShape | null {
       weight: Math.max(0, Math.min(1, (DEFAULT_MOVE - g.handling.move) / (DEFAULT_MOVE - HEAVY_MOVE))),
       magazine: hold.style === 'pistol' ? [0, -0.09, -0.01] : [0, up - 0.07, span * 0.5],
       port: [0, up - 0.02, span * 0.55],
-      bolt: hold.style === 'pistol' ? [0, 0.07, -0.03] : [0.03, up + 0.03, span * 0.3],
+      bolt: hold.style === 'pistol' ? [-0.035, 0.075, -0.02] : [-0.05, up + 0.04, span * 0.3],
     };
   }
   shapes.set(def, out);
@@ -109,6 +111,7 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
     hand: [...shape.magazine],
     mag: 0,
     magOut: false,
+    carry: null,
   };
   const push = 1 + weight * 0.6;
   if (spec.type === 'shell' || run.kind === 'shell') {
@@ -130,6 +133,7 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
     // Each shell comes up from below and is in at the end of its own `each` (stepReload).
     const k = ((t - s.start) % s.each) / s.each;
     p.hand = mix(POUCH, shape.port, ramp(k, 0.1, 0.8));
+    if (k > 0.08 && k < 0.92) p.carry = pistol ? 'round' : 'shell';
     if (k < 0.1 && t - s.start >= s.each) p.hand = mix(shape.port, POUCH, k * 5);
     p.drop -= 0.008 * push * ramp(k, 0.75, 1);
     p.pitch -= 0.05 * push * ramp(k, 0.75, 1);
@@ -151,6 +155,7 @@ export function reloadPose(shape: ReloadShape, run: Pick<ReloadRun, 'kind' | 't'
     const turn = outAt + (inAt - outAt) * 0.42;
     p.away = 1;
     p.magOut = true;
+    if (pistol) p.carry = 'magazine';
     const gone = t < turn ? ramp(t, outAt, turn) : 1 - ramp(t, turn, inAt);
     p.mag = gone * MAG_DROP;
     p.hand = [shape.magazine[0] + POUCH[0] * gone, shape.magazine[1] - p.mag, shape.magazine[2] + (POUCH[2] - shape.magazine[2]) * gone * 0.5];
@@ -215,6 +220,7 @@ export class ReloadMotion {
     for (let i = 0; i < 3; i++) p.hand[i] = to ? (p.away < 0.02 ? to.hand[i]! : near(p.hand[i]!, to.hand[i]!)) : p.hand[i]!;
     for (const key of ['drop', 'back', 'inward', 'pitch', 'roll', 'yaw', 'away', 'mag'] as const) p[key] = near(p[key], t[key]);
     p.magOut = to ? to.magOut || p.mag > 0.004 : p.mag > 0.004;
+    p.carry = to?.carry ?? null;
     this.on = !!to || Math.max(Math.abs(p.drop), Math.abs(p.pitch), Math.abs(p.roll), p.away, p.mag) > 0.002;
     if (!this.on) this.clear();
   }
