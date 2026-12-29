@@ -94,7 +94,8 @@ describe('a bot at the wheel checks a refreshed route over ticks (S04)', () => {
     // The refreshed routes were taken (the road fits), and it went on along it.
     expect(adopted).toBeGreaterThanOrEqual(3);
     expect(brain.path).not.toBe(firstRoute);
-    expect(Math.hypot(m.pos.x - start.x, m.pos.z - start.z)).toBeGreaterThan(40);
+    // (39 m in this time since St. Jasper's step 114: its way west goes round the end of the gate's wall. 40 before.)
+    expect(Math.hypot(m.pos.x - start.x, m.pos.z - start.z)).toBeGreaterThan(35);
   });
 
   it('a refreshed route that does not fit is not taken: it keeps to the route it has', () => {

@@ -1,0 +1,7 @@
+{"steps":[
+{"op":"note","text":"The gate walls' turned ends join the walls. The gaps of 2.2 m between them and the walls were the shortest way on foot, and a bot at the wheel of the buggy (2.34 m wide) took it for its road west and stood still. The ways through are at the far ends now, 6 m and more wide"},
+{"op":"move","id":"prop_00ys8fsl3f","to":[65.02,-0.24,8.92],"what":"the north end"},
+{"op":"move","id":"prop_cmrysdkp69","to":[65.02,-0.26,-26.42],"what":"the south end"},
+{"op":"move","id":"prop_street_101","to":[70.4,-0.05,-39.4],"what":"the oak keeps out of the south way through, on along DeVarne's lawn"},
+{"op":"smooth","points":[[91,-65.5],[91.5,-68],[92,-70.5],[92.5,-73],[93.5,-75.5],[91,-65.5],[91.5,-68],[92,-70.5],[92.5,-73],[93.5,-75.5]],"radius":5.5,"hold":1500,"strength":1,"what":"the bank of the cutting below the old church's bell tower eased, so that the buggy gets down it"}
+]}

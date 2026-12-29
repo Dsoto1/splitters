@@ -152,8 +152,11 @@ function told(bad: { seen: Seen; at: P3 }[]): string[] {
 }
 
 describe('every stair of the academy and campus pieces has a roof over it', () => {
-  /** Choices that leave a stair open on purpose: the bay stands under a hall's own bay. */
-  const OPEN_ON_PURPOSE = new Set(['setpiece.stair_down_bay {"top":"open"}']);
+  /**
+   * Choices that leave a stair open on purpose: a bay that stands under a hall's own bay, and the roof stair's low head
+   * (St. Jasper's step 108; owner, 2026-12-28: the exit low, behind the parapet), whose last flight comes up into a well.
+   */
+  const OPEN_ON_PURPOSE = new Set(['setpiece.stair_down_bay {"top":"open"}', 'setpiece.stair_end_bay_roof {"head":"open"}']);
   const STAIR = /stair/;
   const levelsOf = (tile: string) => 1 + Math.max(...coreCatalog.get(tile)!.cells.map(([, , z]) => z));
   for (const def of pieces.filter((d) => d.parts.some((p) => p.kind === 'tile' && STAIR.test(p.tile) && levelsOf(p.tile) > 1))) {
