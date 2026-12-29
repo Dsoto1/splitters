@@ -1,0 +1,40 @@
+// game1.mjs <dist> <name> <seconds>: 64 in Chaos CTF on St. Jasper's, High, 34 pictures a second: the page's work by function (time, then memory).
+import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { writeFileSync } from 'node:fs'; import { setTimeout as sleep } from 'node:timers/promises';
+const { chromium } = createRequire('/home/user/wt/belt/package.json')('playwright');
+const [DIST, NAME, SECS_] = process.argv.slice(2), SECS = Number(SECS_ ?? 60), PORT = '4893', C = `http://127.0.0.1:${PORT}`, OUT = 'S/walk/game';
+if (await fetch(C).then(() => true, () => false)) { console.log('PORT TAKEN'); process.exit(3); }
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: '/home/user/wt/belt', stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(9));
+for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await ctx.addInitScript((l) => { localStorage.setItem('tiletrigger.graphics', l); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0');
+  const P = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'blitFramebuffer', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferuiv', 'clearBufferiv', 'generateMipmap']) { const o = P[k]; P[k] = function (...a) { return window.__noDraw ? undefined : o.apply(this, a); }; } }, process.env.LEVEL ?? 'high');
+const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message.slice(0, 200))); const cdp = await ctx.newCDPSession(page);
+await page.goto(`${C}/?offline=st_johns&gamemode=core.ctf&bots=64&weapons=chaos${process.env.OFF ? `&perfoff=${process.env.OFF}` : ''}`);
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && window.__cs.phase() === 'playing' && window.__cs.local?.alive, null, { timeout: 900000, polling: 300 });
+await page.mouse.click(640, 360).catch(() => {});
+await page.evaluate(() => {
+  window.__noDraw = true;
+  let k = 0, aside = 0, was = null; setInterval(() => { k++; const cs = window.__cs, me = cs.local?.state?.pos, S = cs.session; if (me && S) {
+    const mine = cs.hud.team(cs.slot)?.id; let best = null, bd = 1e9; for (const p of S.newest ?? []) { if (p.s === cs.slot || !p.alive || cs.hud.team(p.s)?.id === mine) continue; const d = Math.hypot(p.p[0] - me.x, p.p[2] - me.z); if (d < bd) { bd = d; best = p; } }
+    if (best) { if (k % 10 === 0) { if (was && Math.hypot(me.x - was.x, me.z - was.z) < 0.6) aside = aside > 0 ? aside : 24; was = { ...me }; } let y = Math.atan2(best.p[0] - me.x, best.p[2] - me.z); if (aside > 0) { aside--; y += k % 400 < 200 ? 1.6 : -1.6; } const c = cs.input.yaw; cs.input.yaw = c + Math.atan2(Math.sin(y - c), Math.cos(y - c)) * 0.25; window.__near = (window.__near ?? []); window.__near.push(bd); } } window.__autoInput = { forward: 1, buttons: k % 20 < 12 ? 1 : 0 }; }, 50);
+  const raf = window.requestAnimationFrame.bind(window), GAP = 29.4; let due = 0, q = [], asked = false;
+  const ask = () => { if (!asked) { asked = true; raf(turn); } };
+  const turn = (t) => { asked = false; if (t >= due - 1) { due = Math.max(due + GAP, t); const now = q; q = []; for (const f of now) f(t); } if (q.length) ask(); };
+  window.requestAnimationFrame = (f) => { q.push(f); ask(); return 0; };
+  const p = window.__perf; p.keep = 0; p.use('gamepart', true);
+});
+await sleep(20000);
+const stretch = async (what, start, stop) => {
+  await page.evaluate(() => { window.__perf.reset(); window.__al = [0, 0]; clearInterval(window.__ai); window.__ai = setInterval(() => { window.__al[0]++; if (window.__cs.local?.alive) window.__al[1]++; }, 100); });
+  await start?.(); await sleep(SECS * 1000); const got = await stop?.();
+  const s = await page.evaluate(() => { const f = window.__perf.frames.slice(), S = f.map((x) => ({ ...x, game: x.js - [0, 3, 4, 5, 6].reduce((a, i) => a + x.sys[i], 0) })), avg = (g) => +(S.reduce((a, x) => a + g(x), 0) / S.length).toFixed(3); const g = S.map((x) => x.game).sort((a, b) => a - b); return { frames: f.length, dt: avg((x) => x.dt), msg: avg((x) => x.msg), js: avg((x) => x.js), render: avg((x) => x.render), game: avg((x) => x.game), gameMedian: +g[g.length >> 1].toFixed(3), gameP95: +g[Math.floor(g.length * 0.95)].toFixed(3), sys: S[0].sys.map((_, i) => avg((x) => x.sys[i])), alive: +(window.__al[1] / window.__al[0]).toFixed(2), audio: window.__cs.sfx?.audio?.ctx?.state ?? null, hidden: document.hidden }; });
+  console.log(what, JSON.stringify(s)); return { got, s };
+};
+console.log('may reuse', await page.evaluate(() => window.__cs.session.opts.audio.reuseParts));
+await page.evaluate(() => { const A = window.__cs.session.opts.audio, p = A.play; window.__p = { on: [0, 0, 0], off: [0, 0, 0] }; A.play = function (id, o) { const n = A.stats.played, t = performance.now(); p.call(this, id, o); const r = window.__p[window.__perfOff.has('soundparts') ? 'off' : 'on']; r[2] += performance.now() - t; r[0]++; if (A.stats.played > n) r[1]++; }; });
+const rows = []; for (let i = 0; i < Number(process.env.TURNS ?? 40); i++) { const on = [1, 0, 0, 1][i % 4]; rows.push(await page.evaluate(async (on) => { on ? window.__perfOff.delete('soundparts') : window.__perfOff.add('soundparts'); await new Promise((r) => setTimeout(r, 1500)); const A = window.__cs.session.opts.audio, k = on ? 'on' : 'off'; window.__p[k] = [0, 0, 0]; const s0 = { ...A.parts.stats }; window.__perf.reset(); await new Promise((r) => setTimeout(r, 8500)); const f = window.__perf.frames, n = f.length, av = (g) => f.reduce((a, x) => a + g(x), 0) / n, [asked, played, ms] = window.__p[k]; return { on, n, asked: asked / n, played: played / n, ms: ms / n, each: ms / played, game: av((x) => x.js - [0, 3, 4, 5, 6].reduce((a, i) => a + x.sys[i], 0)), msg: av((x) => x.msg), fx: av((x) => x.sys[3]), work: av((x) => x.js + x.msg + x.render), again: A.parts.stats.again - s0.again, made: A.parts.stats.made - s0.made, idle: A.parts.size, voices: A.voices.length }; }, on)); }
+writeFileSync(`${OUT}/${NAME}.turns.json`, JSON.stringify(rows)); const med = (x) => x.sort((a, b) => a - b)[x.length >> 1], mean = (x) => x.reduce((a, b) => a + b, 0) / x.length;
+for (const on of [0, 1]) { const R = rows.filter((r) => r.on === on); console.log(on ? 'used again' : 'made new  ', Object.fromEntries(['played', 'ms', 'each', 'game', 'msg', 'fx', 'work', 'again', 'made', 'idle', 'voices'].map((k) => [k, [+mean(R.map((r) => r[k])).toFixed(3), +med(R.map((r) => r[k])).toFixed(3)]]))); }
+await browser.close(); console.log('DONE'); process.exit(0);

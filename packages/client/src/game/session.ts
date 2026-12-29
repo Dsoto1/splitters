@@ -335,6 +335,7 @@ import { grazeOf, lineClear } from '../audio/nearMiss.ts';
 import { Surroundings } from '../audio/surroundings.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
 import { SplashMerge } from './splashMerge.ts';
+import { BarrelGive, BarrelLead } from './barrelGive.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
 import { VISUAL_EVENTS, lateEvents } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
@@ -632,6 +633,7 @@ export class GameSession {
   private scenario: ScenarioState | null = null;
   /** Physics barrels as drawn this frame (reused: ScenarioState.barrelPoses). */
   private readonly barrelPoses = new Map<number, BarrelPose>();
+  private barrelLead = new BarrelLead();
   /** When each objective last changed state, for fading out finished ones on the HUD. */
   private objectiveChanged = new Map<number, number>();
   private phase: MatchPhase = 'playing';
@@ -3532,6 +3534,8 @@ export class GameSession {
         this.scenario = new ScenarioState(loaded.map, physics);
         this.scenario.onDoorShuts = (i) => void (document.hidden || this.sfx.door(i, 'close'));
         if (this.scenario.movers.defs.length) this.local.platforms = this.scenario;
+        if (this.scenario.barrelIds.length && perfOn('barrelgive')) this.local.barrels = new BarrelGive(this.scenario, physics);
+        this.barrelLead = new BarrelLead();
         if (this.local.portals.length) this.local.portalOn = this.scenario.portalOn;
         this.mounts = new MountState(loaded.map, physics);
         this.covers = new CoverState(this.view.scene, physics, (at, what) => {
@@ -5126,6 +5130,7 @@ export class GameSession {
     local.gravityZones = first.gravityZones;
     local.portals = first.portals;
     if (first.platforms) local.platforms = first.platforms;
+    if (first.barrels && this.scenario) local.barrels = new BarrelGive(this.scenario, first.physics);
     if (first.portalOn) local.portalOn = first.portalOn;
     local.zones = first.zones;
     return local;
@@ -6312,8 +6317,12 @@ export class GameSession {
     } else this.padsFrame(now);
     if (this.scenario) {
       this.view.scenario.apply(this.scenario.entities, this.scenario);
-      // Physics barrels drawn on the remote players' clock (between snapshots, as everyone else is).
-      if (this.scenario.barrelVersion) this.view.scenario.applyBarrels(this.scenario.barrelPoses(this.interp.renderTick(), this.barrelPoses));
+      // Physics barrels drawn on the remote players' clock (between snapshots, as everyone else is), but the ones somebody
+      // on this screen pushes where their own steps have them (barrelGive.ts).
+      const gives = this.scenario.barrelIds.length ? this.seatLocals().map((l) => l.barrels) : [];
+      if (this.scenario.barrelVersion || this.barrelLead.wanted(gives)) {
+        this.view.scenario.applyBarrels(this.barrelLead.apply(this.scenario.barrelPoses(this.interp.renderTick(), this.barrelPoses), this.scenario, gives, dt));
+      }
       // Platforms are drawn where you are in time (your predicted tick), so what you stand on stays under your feet.
       if (this.scenario.movers.defs.length && this.local) {
         const tick = this.local.predTick - 1 + this.acc / TICK_DT;

@@ -33,6 +33,7 @@ import {
   surfacePoint,
   swell,
 } from './fireSpread.ts';
+import { emberFar, emberSheet, type Embers } from './emberGlow.ts';
 
 /**
  * Burning patches (owner, 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to
@@ -203,6 +204,8 @@ interface Fire {
   mask: RawTexture | null;
   bytes: Uint8Array;
   maskAt: number;
+  /** What the card works its glow out from (emberGlow.ts), or null: painted here. */
+  glowNow: Embers | null;
   /** Its overall level shown (eased in as it catches, out as it dies). */
   level: number;
   /** Turns its patch to scorch when it is out (its patch was oil, or a scorch it keeps). */
@@ -377,6 +380,7 @@ export class PatchFires {
       thick,
       from,
       mask: null,
+      glowNow: null,
       bytes: new Uint8Array(MASK * MASK * 4),
       maskAt: -1e9,
       level: 0,
@@ -560,20 +564,35 @@ export class PatchFires {
   private glow(f: Fire, age: number, now: number, calm: boolean, col: Color3): void {
     if (!f.splat || !this.splats) return;
     const dyingK = f.left < FIRE.die ? 1 - f.left / FIRE.die : 0;
+    const mix = 0.5 + 0.5 * Math.sin(now / 1000 * 0.35 + f.phase);
+    // The card works the glow out: the patch's own picture is painted once (emberGlow.ts).
+    if (this.emberShader && f.heat) {
+      f.mask ??= this.maskOf(emberSheet(f.heat, f.thick, MASK));
+      f.glowNow ??= { age: 0, spread: FIRE.spread, from: f.from, far: emberFar(f.from), mix: 0, dying: 0, color: [0, 0, 0] };
+      f.glowNow.age = age;
+      f.glowNow.mix = mix;
+      f.glowNow.dying = dyingK;
+      f.glowNow.color = [col.r, col.g, col.b];
+    }
     const changing = age < FIRE.spread + 0.4 || dyingK > 0;
-    if (f.heat && (changing || now - f.maskAt > 120)) {
+    if (!this.emberShader && f.heat && (changing || now - f.maskAt > 120)) {
       f.maskAt = now;
-      const mix = 0.5 + 0.5 * Math.sin(now / 1000 * 0.35 + f.phase);
       emberTexels(f.heat, f.thick, MASK, { age, spread: FIRE.spread, from: f.from, mix, dying: dyingK, color: [col.r, col.g, col.b] }, f.bytes);
-      if (!f.mask) {
-        f.mask = new RawTexture(f.bytes, MASK, MASK, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
-        f.mask.wrapU = f.mask.wrapV = Texture.CLAMP_ADDRESSMODE;
-      } else f.mask.update(f.bytes);
+      if (!f.mask) f.mask = this.maskOf(f.bytes);
+      else f.mask.update(f.bytes);
     }
     const strength = (calm ? FIRE.glow.calm : FIRE.glow.strength) * swell(now / 1000, f.phase, calm ? FIRE.glow.vary * 0.35 : FIRE.glow.vary, calm);
     // (Eased in over the spread: the mask's front brings it up spot by spot; this caps it as a whole.)
     const k = strength * Math.min(1, age / (FIRE.spread + 0.25));
-    this.splats.burn(f.splat, { mask: f.mask, glow: k, char: Math.min(1, age / FIRE.glow.char) });
+    this.splats.burn(f.splat, { mask: f.mask, glow: k, char: Math.min(1, age / FIRE.glow.char), embers: f.glowNow });
+  }
+
+  private readonly emberShader = perfOn('embershader');
+
+  private maskOf(bytes: Uint8Array): RawTexture {
+    const t = new RawTexture(bytes, MASK, MASK, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+    t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE;
+    return t;
   }
 
   private pickSite(f: Fire, levels: readonly number[]): number {

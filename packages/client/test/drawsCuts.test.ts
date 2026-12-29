@@ -240,7 +240,7 @@ describe('fewer draws (docs/PERF_DRAWS_2026-11-23.md)', () => {
     const inner = fx as unknown as { materials: Map<string, ShaderMaterial>; playing: unknown[] };
     const a = new ShaderMaterial('a', s, { vertex: 'x', fragment: 'x' }, { uniforms: ['u_time', 'u_sunDir', 'u_sunColor', 'u_ambient', 'eye'] });
     inner.materials.set('a', a);
-    // update() does nothing with nothing playing: one stand-in effect that ends at once.
+    // update() does nothing with nothing playing: one stand-in effect, drawn with them, that ends at once.
     const sets: string[] = [];
     for (const k of ['setColor3', 'setVector3', 'setFloat'] as const) {
       const f = a[k].bind(a) as (n: string, v: unknown) => ShaderMaterial;
@@ -248,7 +248,7 @@ describe('fewer draws (docs/PERF_DRAWS_2026-11-23.md)', () => {
     }
     const frame = () => {
       sets.length = 0;
-      inner.playing = [{ t: 0, age: 0, speed: 1, pieces: [], loop: false, emitters: new Map(), life: 0, level: 1, want: 1, stopAt: null, nodes: [], meshes: [], dispose: () => {} }];
+      inner.playing = [{ t: 0, age: 0, speed: 1, pieces: [], loop: false, emitters: new Map(), props: [...inner.materials.values()].map((material) => ({ mesh: { material } })), life: 0, level: 1, want: 1, stopAt: null, nodes: [], meshes: [], dispose: () => {} }];
       try {
         fx.update(16);
       } catch {

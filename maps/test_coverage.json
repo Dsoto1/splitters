@@ -8554,6 +8554,15 @@
       "z": 1,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "setpiece_44wiiclnkk",
+      "piece": "setpiece.officer_end_bay",
+      "x": 14,
+      "y": -61,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
     }
   ],
   "setPieceDefs": [
