@@ -8,10 +8,13 @@
 #         tiletrigger-client-<sha>.tar.gz   the site (contents of packages/client/dist)
 #         tiletrigger-client-<sha>.json     build.json: sha, version, times, Node/pnpm versions, CI run
 #         tiletrigger-client-<sha>.sha256   SHA256SUMS of the two (sha256sum format)
-#       and the same site in packs, for updates that download only what changed (tools/ci/sitePacks.mjs):
+#       SHA (default: git HEAD) names another commit (the local dry run).
+#
+#   tools/ci/client-release.sh packs <out dir>
+#       The same site in packs, for updates that download only what changed (tools/ci/sitePacks.mjs), cut from the
+#       tarball above after its sums are checked. The release job does it for main and version tags, before attesting:
 #         tiletrigger-client-<sha>.manifest.json.gz   every pack and file with its SHA-256 (attested like the tarball)
 #         packs/tiletrigger-pack-<sha256>.tar.gz      the packs, named after their content
-#       SHA (default: git HEAD) names another commit (the local dry run).
 #
 #   tools/ci/client-release.sh publish <out dir>
 #       In CI (GH_TOKEN, GITHUB_REPOSITORY, GITHUB_REF, GITHUB_SHA): uploads the files above plus
@@ -20,6 +23,7 @@
 #         refs/tags/vX.Y.Z     the release vX.Y.Z (notes: its CHANGELOG.md section; + build.json, SHA256SUMS)
 #         refs/heads/check/*   the prerelease `check-builds` (deploy-multiplayer.sh --branch, for testing)
 #       and drops the per-commit files of older commits (main-latest keeps KEEP_MAIN, check-builds KEEP_CHECK).
+#       On main and tags the packs follow, last: whatever goes wrong with them, the tarball's way is published already.
 #       On main, a version (packages/client/package.json) with a CHANGELOG.md section and no release yet is
 #       released too: vX.Y.Z is made from this build, its tag on this commit. Nobody tags by hand.
 # shellcheck disable=SC2016 # backticks in release notes are Markdown
@@ -34,6 +38,8 @@ ASSET_LIMIT="${ASSET_LIMIT:-900}"
 # A commit's manifest (and so its packs) stays this long after publishing, even past the KEEP newest commits: an update
 # under way keeps what it is downloading.
 PACK_GRACE_HOURS="${PACK_GRACE_HOURS:-48}"
+# The packs' uploads may take this long for one release; then they are given up (the tarball is out by then).
+PACK_SECONDS="${PACK_SECONDS:-300}"
 
 # The largest tarball the live box takes: its updater downloads and verifies up to 1 GiB until the owner has it on
 # revision 2 (infra/tiletrigger-update.sh, ARCHIVE_LIMIT: 1.5 GiB); only then may this go up, in a commit of its own
@@ -79,7 +85,18 @@ package() {
     ' > "$out/$name.json"
   (cd "$out" && sha256sum "$name.tar.gz" "$name.json" > "$name.sha256")
   printf 'packaged %s (%s bytes, %s files, sha256 %s)\n' "$name.tar.gz" "$size" "$files" "$hash"
-  node "$HERE/sitePacks.mjs" pack "$dist" "$out" "$out/$name.json"
+}
+
+packs() { # the site in packs, from the very tarball that was checked
+  local out="${1:?out dir}" sha name site
+  sha="${SHA:-${GITHUB_SHA:-$(git rev-parse HEAD)}}"
+  name="tiletrigger-client-$sha"
+  (cd "$out" && sha256sum --quiet --strict -c "$name.sha256") || die "checksums don't match: no packs"
+  [ "$(json_field "$out/$name.json" sha)" = "$sha" ] || die "$name.json names another commit: no packs"
+  site="$(mktemp -d)"
+  tar -xzf "$out/$name.tar.gz" -C "$site"
+  node "$HERE/sitePacks.mjs" pack "$site" "$out" "$out/$name.json"
+  rm -rf "${site:?}"
 }
 
 # The per-commit names of a release's assets, newest commit first.
@@ -89,12 +106,14 @@ commits_in() {
 }
 
 prune() { # release keep
-  local tag="$1" keep="$2" n=0 sha name
+  local tag="$1" keep="$2" n=0 sha name names
   for sha in $(commits_in "$tag"); do
     n=$((n + 1))
     [ "$n" -le "$keep" ] && continue
-    for name in $(gh release view "$tag" --json assets --jq '.assets[].name' | grep -F "tiletrigger-client-$sha."); do
-      case "$name" in *.manifest.json.gz | *.sigstore.json) continue ;; esac # with the packs, below
+    names="$(gh release view "$tag" --json assets --jq '.assets[].name' | grep -F "tiletrigger-client-$sha." || true)"
+    for name in $names; do
+      # A commit with packs keeps its manifest and attestation a while longer (prune_packs).
+      if grep -q 'manifest' <<<"$names"; then case "$name" in *.manifest.json.gz | *.sigstore.json) continue ;; esac; fi
       gh release delete-asset "$tag" "$name" --yes >/dev/null && echo "pruned $tag/$name"
     done
   done
@@ -132,7 +151,7 @@ prune_packs() { # release keep: manifests past both the KEEP newest and the grac
   rm -rf "$dir"
 }
 
-upload_packs() { # release out: the packs this release doesn't hold yet (before the manifest that names them)
+upload_packs() { # release out: the packs this release doesn't hold yet, then the manifest that names them
   local tag="$1" out="$2" name="tiletrigger-client-$GITHUB_SHA" dir have list
   dir="$(mktemp -d)"
   gh release view "$tag" --json assets > "$dir/assets.json"
@@ -141,18 +160,29 @@ upload_packs() { # release out: the packs this release doesn't hold yet (before 
   have="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).assets.length' "$dir/assets.json")"
   rm -rf "$dir"
   if [ $((have + ${#list[@]} + 8)) -gt "$ASSET_LIMIT" ]; then
-    die "$tag holds $have files and this build adds ${#list[@]} packs: over $ASSET_LIMIT (GitHub takes 1,000 a release). Nothing was published."
+    die "$tag holds $have files and this build adds ${#list[@]} packs: over $ASSET_LIMIT (GitHub takes 1,000 a release)"
   fi
   echo "packs: ${#list[@]} new, the others are in $tag already"
   local i
   for ((i = 0; i < ${#list[@]}; i += 20)); do gh release upload "$tag" "${list[@]:i:20}" --clobber; done
+  gh release upload "$tag" "$out/$name.manifest.json.gz" --clobber
+}
+
+publish_packs() { # release out: never stops the publishing; without a manifest, boxes take the tarball
+  local tag="$1" out="$2"
+  # In a shell of its own: its own `set -e`, and a time limit.
+  if [ -s "$out/tiletrigger-client-$GITHUB_SHA.manifest.json.gz" ] && timeout "$PACK_SECONDS" bash "$HERE/client-release.sh" upload-packs "$tag" "$out"; then
+    echo "published the packs of $GITHUB_SHA to $tag"
+  else
+    echo "::warning title=Site packs not published::$tag has this build as one archive only: boxes download all of it. The step's log says why; run the release job again to retry."
+  fi
 }
 
 publish() {
   local out="${1:?out dir}"
   : "${GITHUB_REPOSITORY:?}" "${GITHUB_REF:?}" "${GITHUB_SHA:?}"
   local sha="$GITHUB_SHA" name="tiletrigger-client-$GITHUB_SHA"
-  local files=("$out/$name.tar.gz" "$out/$name.json" "$out/$name.sha256" "$out/$name.sigstore.json" "$out/$name.manifest.json.gz")
+  local files=("$out/$name.tar.gz" "$out/$name.json" "$out/$name.sha256" "$out/$name.sigstore.json")
   for f in "${files[@]}"; do [ -s "$f" ] || die "missing $f"; done
   # Asked again here: main publishes its check run's package without packing it again.
   local limit="${CLIENT_SIZE_LIMIT:-$BOX_LIMIT}" size
@@ -196,8 +226,7 @@ publish() {
   else
     gh release create "$tag" --title "$title" --notes-file "$notes" --target "$sha" "${flags[@]}" >/dev/null
   fi
-  # The packs, then the commit's own files; the rolling pointer last, so it never names a commit whose files aren't there.
-  upload_packs "$tag" "$out"
+  # The commit's own files; the rolling pointer last, so it never names a commit whose files aren't there.
   gh release upload "$tag" "${files[@]}" --clobber
   if [ "$rolling" = 1 ]; then
     local roll; roll="$(mktemp -d)"
@@ -205,6 +234,8 @@ publish() {
     (cd "$out" && sha256sum "$name.tar.gz" "$name.json") > "$roll/SHA256SUMS"
     gh release upload "$tag" "$roll/SHA256SUMS" "$roll/build.json" --clobber
   fi
+  # Everything a box needs is out. Now the packs (not for check branches: --branch takes the tarball).
+  case "$GITHUB_REF" in refs/heads/check/*) ;; *) publish_packs "$tag" "$out" ;; esac
   # A rolling tag follows the commit it names (best effort: the release assets are what the box reads).
   if [ "$tag" = main-latest ]; then
     gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/main-latest" -f sha="$sha" -F force=true >/dev/null 2>&1 \
@@ -231,6 +262,8 @@ publish() {
 
 case "${1:-}" in
   package) shift; package "$@" ;;
+  packs) shift; packs "$@" ;;
   publish) shift; publish "$@" ;;
-  *) sed -n '2,24p' "$0"; exit 2 ;;
+  upload-packs) shift; : "${GITHUB_SHA:?}"; upload_packs "$@" ;; # (publish's own)
+  *) sed -n '2,30p' "$0"; exit 2 ;;
 esac

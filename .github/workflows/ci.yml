@@ -788,7 +788,7 @@ jobs:
       (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/check/')) &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     # One publisher at a time per release (main-latest, tags, check-builds); never cancelled half-way.
     concurrency:
       group: client-release-${{ startsWith(github.ref, 'refs/tags/') && 'tags' || github.ref == 'refs/heads/main' && 'main' || 'check' }}
@@ -841,13 +841,19 @@ jobs:
           sha256sum --strict -c "tiletrigger-client-$GITHUB_SHA.sha256"
           # Built for this commit, for a site served by its hub.
           node -e 'const b = require(process.argv[1]); if (b.sha !== process.env.GITHUB_SHA || b.hub !== "self") { console.error("package is for", b.sha, "hub", b.hub); process.exit(1); }' "$PWD/tiletrigger-client-$GITHUB_SHA.json"
+      # The site in packs (docs/design/2026-12-29-site-packs.md), cut from the package just checked; main and versions
+      # only. If it fails, the package goes out as ever and `publish` warns.
+      - if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        continue-on-error: true
+        timeout-minutes: 5
+        run: tools/ci/client-release.sh packs client-release
+      - id: subjects
+        run: |
+          { echo 'paths<<END'; ls client-release/tiletrigger-client-"$GITHUB_SHA".{tar.gz,json,manifest.json.gz} 2>/dev/null || true; echo END; } >> "$GITHUB_OUTPUT"
       - id: attest
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: |
-            client-release/tiletrigger-client-${{ github.sha }}.tar.gz
-            client-release/tiletrigger-client-${{ github.sha }}.json
-            client-release/tiletrigger-client-${{ github.sha }}.manifest.json.gz
+          subject-path: ${{ steps.subjects.outputs.paths }}
       - name: Publish
         run: |
           cp "$BUNDLE" "client-release/tiletrigger-client-$GITHUB_SHA.sigstore.json"

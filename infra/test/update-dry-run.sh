@@ -68,7 +68,7 @@ for n in A B C D E Q; do
   rm -rf "$d"
   # These versions come as single archives (packs: infra/test/update-packs-run.sh), all but B: the real hub on a site
   # built from packs, between two that weren't.
-  if [ "$n" = B ]; then cp "$T/out/packs"/* "$W/download/main-latest/"; else rm "$T/out/tiletrigger-client-$sha.manifest.json.gz"; fi
+  if [ "$n" = B ]; then SHA="$sha" "$ROOT/tools/ci/client-release.sh" packs "$T/out" >/dev/null && cp "$T/out/packs"/* "$W/download/main-latest/"; fi
   cp "$T/out/tiletrigger-client-$sha".* "$W/download/main-latest/"
 done
 cp "$T/out/tiletrigger-client-$A".* "$W/download/v0.0.1/"; cp "$T/out/tiletrigger-client-$A".* "$W/latest/download/"
@@ -176,8 +176,7 @@ fi
 mkdir -p "$T/evil" "$W/download/v6.6.6"; echo '<p>x</p>' > "$T/evil/index.html"; ln -s /etc/passwd "$T/evil/0passwd"
 # (Thousands of files after it, as a real site has: the check must not depend on the list being short.)
 mkdir "$T/evil/z"; (cd "$T/evil/z" && seq -f 'file-%06g' 1 40000 | xargs touch)
-(cd "$T/dev" && SHA="$D" "$ROOT/tools/ci/client-release.sh" package "$T/evil" "$W/download/v6.6.6" >/dev/null 2>&1)
-rm -f "$W/download/v6.6.6"/*.manifest.json.gz
+(cd "$T/dev" && SHA="$D" "$ROOT/tools/ci/client-release.sh" package "$T/evil" "$W/download/v6.6.6" >/dev/null)
 cp "$W/download/v6.6.6/tiletrigger-client-$D.json" "$W/download/v6.6.6/build.json"
 run --release v6.6.6; rc=$?
 check "tarball with a symlink refused" '[ $rc = 1 ] && [ "$(cur)" = "$C" ]'

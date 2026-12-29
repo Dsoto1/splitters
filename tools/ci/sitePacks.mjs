@@ -12,7 +12,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { cpus } from 'node:os';
+import { availableParallelism } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -81,7 +81,7 @@ export async function pack(dist, out, build, table = TABLE) {
   mkdirSync(dir, { recursive: true });
   const names = [...lists.keys()].sort(byName);
   const packs = new Map();
-  await pool(names, Math.max(1, cpus().length - 1), async (key) => {
+  await pool(names, availableParallelism(), async (key) => {
     const tmp = join(dir, `${key}.part`);
     await tarball(dist, lists.get(key), tmp);
     const sha256 = await hashOf(tmp);

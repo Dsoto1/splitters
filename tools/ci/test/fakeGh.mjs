@@ -18,7 +18,10 @@ if (verb === 'view' && rest.includes('--json')) {
   if (!jq) console.log(JSON.stringify({ assets: list }));
   else console.log((jq.includes('sort_by') ? list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)) : list).map((a) => a.name).join('\n'));
 } else if (verb === 'upload') {
+  // FAKE_GH_FAIL / FAKE_GH_HANG: what an upload does at a file with that in its name.
   for (const f of rest.filter((a) => a !== '--clobber')) {
+    if (process.env.FAKE_GH_FAIL && basename(f).includes(process.env.FAKE_GH_FAIL)) { console.error('HTTP 408: Request Timeout'); process.exit(1); }
+    if (process.env.FAKE_GH_HANG && basename(f).includes(process.env.FAKE_GH_HANG)) await new Promise((r) => setTimeout(r, 60_000));
     copyFileSync(f, join(dir, basename(f)));
     appendFileSync(join(root, 'log'), `${tag} ${basename(f)}\n`);
   }

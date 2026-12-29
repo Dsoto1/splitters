@@ -37,7 +37,7 @@ version() { # name: the folder $T/dist as it stands, committed and packaged as $
   printf '<!doctype html><script type="module" src="/assets/index-1.js"></script><!-- %s -->' "$1" > "$T/dist/index.html"
   echo "$1" > version.txt; git add -A; git commit -q -m "$1"
   local sha; sha=$(git rev-parse HEAD); printf -v "$1" %s "$sha"
-  SHA="$sha" VITE_HUB=self "$ROOT/tools/ci/client-release.sh" package "$T/dist" "$T/out" >/dev/null 2>"$T/pack.err" || { cat "$T/pack.err"; exit 1; }
+  SHA="$sha" VITE_HUB=self "$ROOT/tools/ci/client-release.sh" package "$T/dist" "$T/out" >/dev/null 2>"$T/pack.err" && SHA="$sha" "$ROOT/tools/ci/client-release.sh" packs "$T/out" >/dev/null 2>>"$T/pack.err" || { cat "$T/pack.err"; exit 1; }
   cp "$T/out/tiletrigger-client-$sha".* "$W/download/main-latest/"; cp "$T/out"/packs/* "$W/download/main-latest/"
 }
 version V1
@@ -168,6 +168,10 @@ echo "== damage"
 f="$S/releases/$V7/site/kit/wall5.glb"; chmod 644 "$f"; printf 'xx' | dd of="$f" conv=notrunc status=none
 up --verify; check "--verify names the damaged file, in every version that shares it" '[ $rc = 1 ] && [ "$(grep -c "DAMAGED.*kit/wall5.glb" <<<"$out")" = 3 ]'
 up --sha "$V8"; check "the next update says the running build is damaged, fetches that file afresh and isn't touched by it" '[ $rc = 0 ] && is V8 && grep -q "WARNING: 1 file(s) of the running build" <<<"$out" && [ "$got" = 2 ] && cmp -s "$S/releases/$V8/site/kit/wall5.glb" "$T/dist/kit/wall5.glb"'
+chmod 644 "$S/releases/$V7/site/kit/wall5.glb"
+up --rollback "$V7"; check "rollback to a damaged kept build: refused, says which file and what to type, V8 runs" '[ $rc = 1 ] && is V8 && grep -q "is damaged on this disk: 1 file(s) (kit/wall5.glb)" <<<"$out" && grep -q -- "--force --sha $V7" <<<"$out" && grep -q -- "--rollback $V7 --force" <<<"$out"'
+up --rollback "$V7" --force; check "with --force it goes back all the same, saying so" '[ $rc = 0 ] && is V7 && grep -q "all the same" <<<"$out"'
+up --sha "$V8" --force; rm -f "$S/releases"/*/withdrawn
 up --sha "$V7" --force; check "--force makes a kept build whole again" '[ $rc = 0 ] && is V7 && list=$(on 0 "$T/box0/bin/tiletrigger-update" --verify 2>/dev/null; true) && grep -q "$V7  whole" <<<"$list"'
 up --sha "$V7" --force; check "--force on the running build itself" '[ $rc = 0 ] && is V7 && tidy "$S"'
 up --sha "$V8" --force
@@ -219,6 +223,9 @@ BASE=http://127.0.0.1:9 up --rollback; check "rollback: no network, no packs kep
 gone "$V7"; up --sha "$V1"; check "back to a commit with packs that left the box: comes in packs again" '[ $rc = 0 ] && is V1'
 rm -f "$W/download/main-latest/tiletrigger-client-$V3.manifest.json.gz"; rm -rf "${S:?}/releases/$V3"; up --sha "$V3"
 check "a commit without a manifest: its single archive, as before" '[ $rc = 0 ] && is V3 && [ "$got" = 0 ] && [ ! -e "$S/releases/$V3/manifest.json.gz" ]'
+
+mkdir -p "$W/download/check-builds"; for f in "$W/download/main-latest/tiletrigger-client-$V4".*; do case "$f" in *manifest*) rm "$f" ;; *) mv "$f" "$W/download/check-builds/" ;; esac; done; rm -rf "${S:?}/releases/$V4"
+up --sha "$V4"; check "a check branch's build (single archive only, in check-builds): installs" '[ $rc = 0 ] && is V4 && [ "$got" = 0 ] && [ ! -e "$S/releases/$V4/manifest.json.gz" ]'
 
 # ------------------------------------------------------------------ a sudden stop at every step
 echo "== killed (SIGKILL, the whole process group) at every outside command from the first to the last, then run again"

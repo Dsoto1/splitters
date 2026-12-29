@@ -383,12 +383,19 @@ def verify(releases):
         print(f"  {d}  " + (f"DAMAGED: {len(bad)} file(s) differ or are missing, {len(more)} don't belong: {', '.join((bad + sorted(more))[:5])}" if bad or more else f'whole ({len(files)} files)'))
     sys.exit(1 if worst else 0)
 
+def whole_build(releases, sha):
+    """One kept build against its manifest; says what is wrong and exits 1."""
+    if not os.path.exists(f'{releases}/{sha}/manifest.json.gz'): return
+    files = load(f'{releases}/{sha}/manifest.json.gz', sha)['files']
+    bad = sorted(damaged(f'{releases}/{sha}/site', files) + [p for p in tree(f'{releases}/{sha}/site') if p not in files])
+    if bad: stop(f"the kept build {sha[:12]} is damaged on this disk: {len(bad)} file(s) ({', '.join(bad[:3])}{', …' if len(bad) > 3 else ''})")
+
 def swap(a, b):
     """Two folders change places in one step (Linux renameat2, RENAME_EXCHANGE): the served one is never absent."""
     import ctypes
     if ctypes.CDLL(None, use_errno=True).renameat2(-100, a.encode(), -100, b.encode(), 2): sys.exit(1)
 
-{'plan': plan, 'build': build, 'verify': verify, 'swap': swap}[sys.argv[1]](*sys.argv[2:])
+{'plan': plan, 'build': build, 'verify': verify, 'check': whole_build, 'swap': swap}[sys.argv[1]](*sys.argv[2:])
 PY
 }
 
@@ -613,6 +620,15 @@ if [ "$AUTO" = 1 ] && [ -e "$RELEASES/$SHA/withdrawn" ] && [ "$FORCE" = 0 ]; the
 fi
 [ "$AUTO" = 1 ] && say "New build on $CHANNEL: ${SHA:0:12}"
 say "Installing ${SHA:0:12} ($SOURCE)"
+
+# A kept build is read again before going back to it (a few seconds).
+if [ "$MODE" = rollback ] && ! packs_py check "$RELEASES" "$SHA"; then
+  [ "$FORCE" = 1 ] || die "not going back to it. $(running_note) Type one of these:
+    sudo tiletrigger-update --force --sha $SHA   (makes that build again from good copies; needs the network)
+    sudo tiletrigger-update --rollback <commit>   (another kept build: --status lists them, --verify checks them)
+    sudo tiletrigger-update --rollback $SHA --force   (goes back to it damaged as it is)"
+  note "going back to it all the same (--force)"
+fi
 
 # 1. The site build: kept on disk (rollback), downloaded and checked, or built here on request.
 if [ "$MODE" != rollback ] && { [ ! -f "$RELEASES/$SHA/site/index.html" ] || [ "$FORCE" = 1 ]; }; then

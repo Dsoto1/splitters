@@ -106,19 +106,30 @@ describe('publishing packs', () => {
   const script = join(root, 'tools/ci/client-release.sh');
   const sha = (c) => c.repeat(40);
   const log = () => (existsSync(join(gh, 'log')) ? readFileSync(join(gh, 'log'), 'utf8').trim().split('\n') : []);
-  const release = () => readdirSync(join(gh, 'main-latest'));
-  // A commit's package as `package` makes it (its own git commit isn't needed: the time is given).
-  const publish = (c, files, env = {}) => {
-    const dir = join(tmp, `pub-${c}`);
-    put(join(dir, 'dist'), files);
+  const release = (tag = 'main-latest') => readdirSync(join(gh, tag));
+  const isPack = (f) => f.startsWith('tiletrigger-pack-');
+  const envFor = (c, env = {}) => {
     const e = { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GH: gh, SHA: sha(c), SOURCE_DATE_EPOCH: '1700000000', GITHUB_REPOSITORY: 'o/r', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha(c), KEEP_MAIN: '2', ...env };
     delete e.GITHUB_STEP_SUMMARY;
-    execFileSync('bash', [script, 'package', join(dir, 'dist'), join(dir, 'out')], { cwd: root, env: e, stdio: 'pipe' });
+    return e;
+  };
+  const run = (c, env, ...args) => execFileSync('bash', [script, ...args], { cwd: root, env: envFor(c, env), stdio: 'pipe' }).toString();
+  // A commit's package as the site job makes it, then the release job's steps (the time is given: no real commit).
+  const packaged = (c, files) => {
+    const dir = join(tmp, `pub-${c}`);
+    put(join(dir, 'dist'), files);
+    run(c, {}, 'package', join(dir, 'dist'), join(dir, 'out'));
     writeFileSync(join(dir, 'out', `tiletrigger-client-${sha(c)}.sigstore.json`), '{}');
+    return join(dir, 'out');
+  };
+  const publish = (c, files, env = {}, packs = true) => {
+    const out = packaged(c, files);
+    if (packs) run(c, env, 'packs', out);
     const before = log().length;
-    const text = execFileSync('bash', [script, 'publish', join(dir, 'out')], { cwd: root, env: e, stdio: 'pipe' }).toString();
+    const text = run(c, env, 'publish', out);
     return { text, sent: log().slice(before).map((l) => l.split(' ')[1]) };
   };
+  const archiveWay = (c) => ['tar.gz', 'json', 'sha256', 'sigstore.json'].map((x) => `tiletrigger-client-${sha(c)}.${x}`);
   const old = (match) => { for (const f of release()) if (match.test(f)) utimesSync(join(gh, 'main-latest', f), new Date(Date.now() - 72 * 36e5), new Date(Date.now() - 72 * 36e5)); };
   beforeAll(() => {
     mkdirSync(bin);
@@ -129,34 +140,65 @@ describe('publishing packs', () => {
     chmodSync(join(bin, 'gh'), 0o755);
   });
 
-  it('sends every pack the first time, then only new ones; the pointer last', () => {
+  it('cuts the packs from the checked archive, and from no other', () => {
+    const out = packaged('9', site);
+    expect(existsSync(join(out, 'packs'))).toBe(false); // the site job's package is the archive alone
+    run('9', {}, 'packs', out);
+    const m = readManifest(join(out, `tiletrigger-client-${sha('9')}.manifest.json.gz`));
+    expect(m.sha).toBe(sha('9'));
+    const inside = execFileSync('tar', ['-tzf', join(out, `tiletrigger-client-${sha('9')}.tar.gz`)]).toString().split('\n').filter((l) => l && !l.endsWith('/')).map((l) => l.slice(2));
+    expect(Object.keys(m.files).sort()).toEqual(inside.sort());
+    const tampered = packaged('8', site);
+    writeFileSync(join(tampered, `tiletrigger-client-${sha('8')}.tar.gz`), 'x', { flag: 'a' });
+    expect(() => run('8', {}, 'packs', tampered)).toThrow(/checksums don't match: no packs/);
+    expect(existsSync(join(tampered, 'packs'))).toBe(false);
+  });
+
+  it("publishes the archive's way first, then every pack, the manifest last; the next time only new packs", () => {
     const a = publish('a', site);
-    const packs = a.sent.filter((f) => f.startsWith('tiletrigger-pack-'));
-    expect(packs).toHaveLength(readManifest(join(gh, 'main-latest', `tiletrigger-client-${sha('a')}.manifest.json.gz`)).packs.length);
-    expect(a.sent.at(-1)).toBe('build.json');
-    expect(a.sent.findIndex((f) => f.includes('manifest'))).toBe(packs.length + 4); // after the packs and with the commit's files
-    const b = publish('b', { ...site, 'index.html': '<p>b</p>' });
-    expect(b.sent.filter((f) => f.startsWith('tiletrigger-pack-'))).toHaveLength(1);
+    const packs = a.sent.filter(isPack);
+    expect(a.sent.slice(0, 6)).toEqual([...archiveWay('a'), 'SHA256SUMS', 'build.json']);
+    expect(a.sent.at(-1)).toBe(`tiletrigger-client-${sha('a')}.manifest.json.gz`);
+    expect(packs).toHaveLength(readManifest(join(gh, 'main-latest', a.sent.at(-1))).packs.length);
+    expect(publish('b', { ...site, 'index.html': '<p>b</p>' }).sent.filter(isPack)).toHaveLength(1);
   });
 
   it('keeps the manifests and packs of commits past the kept ones for the grace time, then drops them', () => {
-    const before = release().filter((f) => f.startsWith('tiletrigger-pack-')).length;
+    const before = release().filter(isPack).length;
     publish('c', { ...site, 'index.html': '<p>c</p>' });
     // Commit a is past the two kept: its archive goes at once, its manifest and packs stay.
     expect(release()).not.toContain(`tiletrigger-client-${sha('a')}.tar.gz`);
     expect(release()).toContain(`tiletrigger-client-${sha('a')}.manifest.json.gz`);
-    expect(release().filter((f) => f.startsWith('tiletrigger-pack-'))).toHaveLength(before + 1);
+    expect(release().filter(isPack)).toHaveLength(before + 1);
     old(/client-a/);
     publish('d', { ...site, 'index.html': '<p>d</p>' });
     expect(release()).not.toContain(`tiletrigger-client-${sha('a')}.manifest.json.gz`);
     expect(release()).toContain(`tiletrigger-client-${sha('b')}.manifest.json.gz`);
     const named = new Set(release().filter((f) => f.includes('manifest')).flatMap((f) => readManifest(join(gh, 'main-latest', f)).packs.map((p) => `tiletrigger-pack-${p.sha256}.tar.gz`)));
-    expect(new Set(release().filter((f) => f.startsWith('tiletrigger-pack-')))).toEqual(named);
+    expect(new Set(release().filter(isPack))).toEqual(named);
   });
 
-  it('refuses before anything goes up when the release would hold too many files', () => {
-    const had = log().length;
-    expect(() => publish('e', { ...site, 'index.html': '<p>e</p>' }, { ASSET_LIMIT: '20' })).toThrow(/over 20 \(GitHub takes 1,000 a release\)/);
-    expect(log()).toHaveLength(had);
+  describe("whatever goes wrong with the packs, the archive's way is whole and the run says so", () => {
+    const wholeArchive = (c, text) => {
+      expect(release()).toEqual(expect.arrayContaining(archiveWay(c)));
+      expect(JSON.parse(readFileSync(join(gh, 'main-latest/build.json'), 'utf8')).sha).toBe(sha(c));
+      expect(release()).not.toContain(`tiletrigger-client-${sha(c)}.manifest.json.gz`);
+      expect(text).toMatch(/::warning title=Site packs not published::main-latest/);
+    };
+    it('too many files for the release', () => wholeArchive('e', publish('e', { ...site, 'index.html': '<p>e</p>' }, { ASSET_LIMIT: '20' }).text));
+    it('a pack upload that fails', () => wholeArchive('f', publish('f', { ...site, 'index.html': '<p>f</p>' }, { FAKE_GH_FAIL: 'pack' }).text));
+    it('a pack upload that hangs', () => wholeArchive('1', publish('1', { ...site, 'index.html': '<p>1</p>' }, { FAKE_GH_HANG: 'pack', PACK_SECONDS: '2' }).text));
+    it('no packs were made', () => wholeArchive('2', publish('2', { ...site, 'index.html': '<p>2</p>' }, {}, false).text));
+    it('run again, the packs go out', () => {
+      run('2', {}, 'packs', join(tmp, 'pub-2/out'));
+      expect(run('2', {}, 'publish', join(tmp, 'pub-2/out'))).not.toMatch(/::warning/);
+      expect(release()).toContain(`tiletrigger-client-${sha('2')}.manifest.json.gz`);
+    });
+  });
+
+  it('check branches publish the archive alone, without a warning', () => {
+    const text = publish('3', site, { GITHUB_REF: 'refs/heads/check/x' }, false).text;
+    expect(text).not.toMatch(/::warning/);
+    expect(release('check-builds').sort()).toEqual(archiveWay('3').sort());
   });
 }, 60_000);

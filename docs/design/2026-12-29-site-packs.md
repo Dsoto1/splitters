@@ -19,7 +19,7 @@ published anything. The owner decides whether it goes on.
 
 ## Rehearsed
 
-`infra/test/update-packs-run.sh` (about two minutes, no network): **44 of 44.** The numbers below are from the two newest
+`infra/test/update-packs-run.sh` (about two minutes, no network): **RESULT_PACKS.** The numbers below are from the two newest
 builds published on 28 and 29 Dec (`1df666afe`, `fd0ea6319`), without the unworn arms, packed by the real packer and
 installed by the real updater over local HTTP on one core:
 
@@ -36,8 +36,8 @@ The result was the published site, file for file. Rollback took 0.1 s and `--ver
 The lead's points for step 2:
 
 1. **Another gzip on GitHub's runner** renames every pack: the box still downloaded one pack, the code, since files
-   decide and not pack names. It costs one full upload. `publish` sends 20 at a time and refuses beyond 900 files.
-   Checked with a stand-in for `gh`, on a small site.
+   decide and not pack names. It costs one full upload. `publish` sends 20 at a time and sends no packs that would take
+   a release past 900 files. Checked with a stand-in for `gh`, on a small site.
 2. **Same base name in several subfolders**, and **a folder's number raised**: a test each.
 3. **A sudden stop at every step.** The updater and everything it started were killed (SIGKILL) at each of its 126
    outside commands in an update and each of 37 when it replaces the running build, and at 40 moments in between. Every
@@ -45,7 +45,9 @@ The lead's points for step 2:
    killed process, not a power cut: against that the build is synced to disk before it is moved into place, which
    wasn't tested. A version pruned while its files are shared leaves the others whole.
 4. **A damaged shared file** is found at the next update, reported as the running build's own damage, and fetched afresh.
-   A kept version that isn't running is only checked by `--verify`; rollback doesn't check first, so that it stays quick.
+   `--rollback` reads the kept version first (a second or two here for the real site) and refuses a damaged one, saying which
+   file and what to type; `--force` goes back all the same. The automatic rollback after a failed health check doesn't
+   wait for that.
 5. **What the owner sees**: above.
 6. **One file:** the packs' code (about 130 lines of Python) sits inside the updater, in one block. In a file of its own it
    would need its own installing, checking and undoing in `self_update`, `host-setup.sh` and the refresh command.
@@ -117,8 +119,15 @@ checks a version on demand. If a kept version turns out damaged, the updater say
 
 ### On GitHub
 
-- `publish` uploads only packs the release doesn't have yet, then the manifest and attestation, then the pointer
-  (`build.json`) last, as today. Pointer and manifests never name a pack that isn't there.
+- **Packs are cut in the release job**, for `main` and version tags only, from the very archive whose sums were just
+  checked, before the attestation is made over archive and manifest together. Check branches make and publish the
+  archive alone, so check runs take as long as now and CI's stored package stays at 1 GB; `--branch` installs the
+  archive.
+- **The archive's way goes first and is whole by itself**: archive, sums, attestation, then the pointer (`build.json`).
+  Only then the packs the release doesn't have yet, and the manifest last. If packing or uploading packs fails, hangs
+  (it gets 5 minutes) or would hold too many files, the build is out as it is today, without a manifest, and the run
+  shows the warning "Site packs not published". Boxes then download the archive. Running the release job again sends the
+  packs. A box that updates in the minutes between pointer and manifest takes the archive too.
 - **Old packs go** when no manifest in the release names them. A commit's manifest stays while it is among the kept
   commits (20 on `main-latest`, 8 on `check-builds`) **or younger than 48 hours**, longer than its single archive. An
   update under way therefore keeps its packs. If one is gone all the same, the update stops with a message and the site
@@ -126,10 +135,12 @@ checks a version on demand. If a kept version turns out damaged, the updater say
 - **Version releases (vX.Y.Z) carry all their packs**, since they must stay installable for good.
 - **Limits:** GitHub's documentation gives 1,000 files a release and under 2 GiB a file, with no limit on a release's
   total size or its bandwidth. `main-latest` has 88 files today. With 8 MB packs it would hold about 156 for the current site,
-  the older ones still named (17 packs changed over the 26 hours measured, some more than once) and 60 small files: under 300. `publish` refuses
-  at 900.
-- **Uploads shrink too.** Main's 1 GB upload on 28 Dec failed once with a time-out (HTTP 408), and publishing took 5
-  minutes when it worked.
+  the older ones still named (17 packs changed over the 26 hours measured, some more than once) and 60 small files: under 300. At
+  900 `publish` sends no more packs.
+- **Time in the release job.** On main it took 6.5 to 8 minutes in five of the last six runs and 10.6 in the slowest. Unpacking
+  and packing today's real archive takes 46 s on two cores here. With the slowest run and all 5 minutes for uploads that is 16.4 minutes
+  of today's 20: 3.6 left. A version's release publishes a second time in the same job, up to 26.5 minutes at the
+  slowest, so this branch raises the job's limit to 30.
 
 ### Changeover
 
@@ -222,17 +233,20 @@ The running version is never touched before step 7. The rehearsal must show each
 ## Not known yet
 
 - The box's download, disk and CPU speed. `sudo tiletrigger-update --status` could print the last update's times.
-- How GitHub behaves with 156 uploads in a row (the first time only). The rehearsal can't show this; the changeover does,
-  while the single archive is still there.
+- How GitHub behaves with 156 uploads in a row (the first time only). The rehearsal can't show this; the first real
+  publication does, while the single archive is still there.
 - The table's history is worked out from folder ratios. The real packer confirmed the last row it could: 3 packs and
   19.0 MB for `fd0ea6319`, where the estimate said 18.9.
 
 ## What is left before it could go live
 
 1. The owner's decision. Then updater revision 2 (`wip/update-size-20261229`) lands first; this branch is on top of it.
-2. A check run. Its `check-builds` upload would be the first time CI makes, signs and uploads real packs, and doubles
-   what that release receives once (about 1 GB more). The site's CI package also grows from 1 GB to 2 GB, kept 14 days.
-3. Look at that real manifest's attestation with the pinned cosign, before landing.
+2. A check run (no packs in it: only `main` and versions make them).
+3. **Watching the first real publication**, right after landing. Nothing before it shows GitHub's side. The lead looks at
+   main's release job: `packs: 156 new`, `published the packs of <sha>`, no "Site packs not published"; how long it took;
+   then, off the box, that the manifest's attestation verifies with the pinned cosign, and that an isolated updater
+   installs that commit by packs. Until all of that is seen the owner isn't told to use it. If the packs failed, the
+   archive is out and nothing is urgent.
 4. The owner's backup and that day's go, as for any hub change.
 
 Sources: [About releases (GitHub Docs)](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases),
