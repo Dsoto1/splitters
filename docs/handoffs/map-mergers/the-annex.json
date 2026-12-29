@@ -1,0 +1,5424 @@
+{
+  "format": "tiletrigger.map",
+  "formatVersion": 82,
+  "metadata": {
+    "id": "map_2lui4no88l",
+    "name": "The Annex — Pump Works",
+    "author": "Tile Trigger",
+    "description": "Private workshop copy. Orange pump floor against blue control gallery, crossing above the shaft and covered approaches through both hangars.",
+    "createdAt": "2026-10-23T00:00:00.000Z",
+    "updatedAt": "2026-10-23T00:00:00.000Z",
+    "parentId": "pump_tower",
+    "recommendedPlayers": {
+      "min": 2,
+      "max": 12
+    },
+    "supportedModes": [
+      "core.deathmatch",
+      "core.tdm",
+      "core.koth"
+    ],
+    "release": {
+      "mapId": "m_u5ngadss5eazcujb",
+      "versionId": "v_y5tcxajnu5hedpmv",
+      "revision": 2,
+      "contentHash": "sha256:619273cc92528066e1c1e273e3887658fd7c3cafa805407a4cf5806f65509f35",
+      "schemaVersion": 82,
+      "releasedAt": "2026-12-29T22:40:11.442Z"
+    },
+    "tier": "experimental",
+    "category": "modern"
+  },
+  "classicStructure": {
+    "cellSize": 8,
+    "levelHeight": 4,
+    "theme": "core.bunker",
+    "tiles": [
+      {
+        "id": "tile_001",
+        "tile": "core.room_large",
+        "x": 1,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#9a9890"
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          },
+          "solids": {
+            "material": "core.pbr_rusted_plate",
+            "tint": null
+          }
+        }
+      },
+      {
+        "id": "tile_002",
+        "tile": "core.room",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "wide"
+        }
+      },
+      {
+        "id": "tile_003",
+        "tile": "core.room",
+        "x": 1,
+        "y": 0,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "open",
+          "0,0,0:N": "wide"
+        }
+      },
+      {
+        "id": "tile_004",
+        "tile": "core.room",
+        "x": 2,
+        "y": 0,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "wide",
+          "0,0,0:N": "arch"
+        }
+      },
+      {
+        "id": "tile_005",
+        "tile": "core.room",
+        "x": 3,
+        "y": 0,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "wide"
+        }
+      },
+      {
+        "id": "tile_006",
+        "tile": "core.room",
+        "x": 3,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:W": "door"
+        }
+      },
+      {
+        "id": "tile_007",
+        "tile": "core.room",
+        "x": 3,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "wide",
+          "0,0,0:W": "wide"
+        }
+      },
+      {
+        "id": "tile_008",
+        "tile": "core.room",
+        "x": 3,
+        "y": 3,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:W": "wide",
+          "0,0,0:N": "bars"
+        }
+      },
+      {
+        "id": "tile_009",
+        "tile": "core.room",
+        "x": 2,
+        "y": 3,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:W": "open",
+          "0,0,0:S": "wide"
+        }
+      },
+      {
+        "id": "tile_010",
+        "tile": "core.room",
+        "x": 1,
+        "y": 3,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:W": "wide",
+          "0,0,0:S": "arch"
+        }
+      },
+      {
+        "id": "tile_011",
+        "tile": "core.room",
+        "x": 0,
+        "y": 3,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:S": "wide"
+        }
+      },
+      {
+        "id": "tile_012",
+        "tile": "core.room",
+        "x": 0,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:S": "open",
+          "0,0,0:E": "door"
+        }
+      },
+      {
+        "id": "tile_013",
+        "tile": "core.room",
+        "x": 0,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:S": "wide",
+          "0,0,0:E": "wide"
+        }
+      },
+      {
+        "id": "tile_014",
+        "tile": "core.room",
+        "x": 0,
+        "y": 0,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:E": "door"
+        }
+      },
+      {
+        "id": "tile_015",
+        "tile": "core.corridor",
+        "x": 1,
+        "y": 0,
+        "z": 1,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_016",
+        "tile": "core.corridor",
+        "x": 2,
+        "y": 0,
+        "z": 1,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "open"
+        }
+      },
+      {
+        "id": "tile_017",
+        "tile": "core.room",
+        "x": 3,
+        "y": 0,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:S": "window"
+        }
+      },
+      {
+        "id": "tile_018",
+        "tile": "core.corridor",
+        "x": 3,
+        "y": 1,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_019",
+        "tile": "core.corridor",
+        "x": 3,
+        "y": 2,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_020",
+        "tile": "core.room",
+        "x": 3,
+        "y": 3,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:W": "door"
+        }
+      },
+      {
+        "id": "tile_021",
+        "tile": "core.corridor",
+        "x": 2,
+        "y": 3,
+        "z": 1,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:S": "open",
+          "0,0,0:E": "windows"
+        }
+      },
+      {
+        "id": "tile_022",
+        "tile": "core.corridor",
+        "x": 1,
+        "y": 3,
+        "z": 1,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:E": "railing"
+        }
+      },
+      {
+        "id": "tile_023",
+        "tile": "core.room",
+        "x": 0,
+        "y": 3,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:N": "window"
+        }
+      },
+      {
+        "id": "tile_024",
+        "tile": "core.corridor",
+        "x": 0,
+        "y": 2,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "open",
+          "0,0,0:E": "open"
+        }
+      },
+      {
+        "id": "tile_025",
+        "tile": "core.corridor",
+        "x": 0,
+        "y": 1,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:E": "windows"
+        }
+      },
+      {
+        "id": "tile_026",
+        "tile": "core.room",
+        "x": 0,
+        "y": 0,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:E": "door"
+        }
+      },
+      {
+        "id": "tile_027",
+        "tile": "core.junction_t",
+        "x": 1,
+        "y": 0,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:E": "open",
+          "0,0,0:N": "wide"
+        }
+      },
+      {
+        "id": "tile_028",
+        "tile": "core.corridor",
+        "x": 2,
+        "y": 0,
+        "z": 2,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_029",
+        "tile": "core.room_columns",
+        "x": 3,
+        "y": 0,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:S": "window"
+        }
+      },
+      {
+        "id": "tile_030",
+        "tile": "core.corridor",
+        "x": 3,
+        "y": 1,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:W": "open"
+        }
+      },
+      {
+        "id": "tile_031",
+        "tile": "core.corridor",
+        "x": 3,
+        "y": 2,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "windows"
+        }
+      },
+      {
+        "id": "tile_032",
+        "tile": "core.room",
+        "x": 3,
+        "y": 3,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:W": "door"
+        }
+      },
+      {
+        "id": "tile_033",
+        "tile": "core.corridor",
+        "x": 2,
+        "y": 3,
+        "z": 2,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:S": "open",
+          "0,0,0:E": "railing"
+        }
+      },
+      {
+        "id": "tile_034",
+        "tile": "core.junction_t",
+        "x": 1,
+        "y": 3,
+        "z": 2,
+        "rotation": 2,
+        "edges": {
+          "0,0,0:E": "door",
+          "0,0,0:N": "wide"
+        }
+      },
+      {
+        "id": "tile_035",
+        "tile": "core.room",
+        "x": 0,
+        "y": 3,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:N": "window"
+        }
+      },
+      {
+        "id": "tile_036",
+        "tile": "core.corridor",
+        "x": 0,
+        "y": 2,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "open",
+          "0,0,0:E": "windows"
+        }
+      },
+      {
+        "id": "tile_037",
+        "tile": "core.corridor",
+        "x": 0,
+        "y": 1,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:E": "railing"
+        }
+      },
+      {
+        "id": "tile_038",
+        "tile": "core.room",
+        "x": 0,
+        "y": 0,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:E": "door"
+        }
+      },
+      {
+        "id": "tile_039",
+        "tile": "core.corridor",
+        "x": 1,
+        "y": 0,
+        "z": 3,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:W": "windows"
+        }
+      },
+      {
+        "id": "tile_040",
+        "tile": "core.corridor",
+        "x": 2,
+        "y": 0,
+        "z": 3,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_041",
+        "tile": "core.room",
+        "x": 3,
+        "y": 0,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:S": "window"
+        }
+      },
+      {
+        "id": "tile_042",
+        "tile": "core.corridor_windows",
+        "x": 3,
+        "y": 1,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:W": "windows"
+        }
+      },
+      {
+        "id": "tile_043",
+        "tile": "core.corridor_windows",
+        "x": 3,
+        "y": 2,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_044",
+        "tile": "core.room",
+        "x": 3,
+        "y": 3,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:W": "door"
+        }
+      },
+      {
+        "id": "tile_045",
+        "tile": "core.corridor",
+        "x": 2,
+        "y": 3,
+        "z": 3,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:S": "open",
+          "0,0,0:E": "open"
+        }
+      },
+      {
+        "id": "tile_046",
+        "tile": "core.corridor",
+        "x": 1,
+        "y": 3,
+        "z": 3,
+        "rotation": 1,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:E": "railing"
+        }
+      },
+      {
+        "id": "tile_047",
+        "tile": "core.room",
+        "x": 0,
+        "y": 3,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:N": "window"
+        }
+      },
+      {
+        "id": "tile_048",
+        "tile": "core.corridor",
+        "x": 0,
+        "y": 2,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "open",
+          "0,0,0:E": "railing"
+        }
+      },
+      {
+        "id": "tile_049",
+        "tile": "core.corridor",
+        "x": 0,
+        "y": 1,
+        "z": 3,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:E": "open"
+        }
+      },
+      {
+        "id": "tile_050",
+        "tile": "core.room",
+        "x": 0,
+        "y": 0,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:E": "door",
+          "0,0,0:S": "window"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_051",
+        "tile": "core.room",
+        "x": 1,
+        "y": 0,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:E": "door",
+          "0,0,0:N": "windows",
+          "0,0,0:S": "windows"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_052",
+        "tile": "core.room",
+        "x": 2,
+        "y": 0,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:E": "door",
+          "0,0,0:N": "open",
+          "0,0,0:S": "windows"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_053",
+        "tile": "core.room",
+        "x": 3,
+        "y": 0,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:S": "window"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_054",
+        "tile": "core.room",
+        "x": 3,
+        "y": 1,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "windows"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_055",
+        "tile": "core.room",
+        "x": 3,
+        "y": 2,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:N": "door",
+          "0,0,0:W": "windows",
+          "0,0,0:E": "windows"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_056",
+        "tile": "core.room",
+        "x": 3,
+        "y": 3,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:W": "door",
+          "0,0,0:E": "window"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_057",
+        "tile": "core.room",
+        "x": 2,
+        "y": 3,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:W": "door",
+          "0,0,0:S": "windows",
+          "0,0,0:N": "windows"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_058",
+        "tile": "core.room",
+        "x": 1,
+        "y": 3,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:W": "door",
+          "0,0,0:S": "railing",
+          "0,0,0:N": "windows"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_059",
+        "tile": "core.room",
+        "x": 0,
+        "y": 3,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:N": "window"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_060",
+        "tile": "core.room",
+        "x": 0,
+        "y": 2,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:E": "railing"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_061",
+        "tile": "core.room",
+        "x": 0,
+        "y": 1,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": "#8c9196"
+          },
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          },
+          "underside": {
+            "material": "core.pbr_concrete",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:S": "door",
+          "0,0,0:E": "windows",
+          "0,0,0:W": "windows"
+        },
+        "options": {
+          "ceiling": "roof"
+        }
+      },
+      {
+        "id": "tile_062",
+        "tile": "core.bridge",
+        "x": 1,
+        "y": 1,
+        "z": 2,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_steel",
+            "tint": null
+          },
+          "solids": {
+            "material": "core.pbr_steel",
+            "tint": null
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open"
+        }
+      },
+      {
+        "id": "tile_063",
+        "tile": "core.bridge",
+        "x": 1,
+        "y": 2,
+        "z": 2,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_steel",
+            "tint": null
+          },
+          "solids": {
+            "material": "core.pbr_steel",
+            "tint": null
+          }
+        }
+      },
+      {
+        "id": "tile_064",
+        "tile": "core.stairwell",
+        "x": -1,
+        "y": 0,
+        "z": 0,
+        "rotation": 2,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        }
+      },
+      {
+        "id": "tile_065",
+        "tile": "core.stairwell",
+        "x": -1,
+        "y": 0,
+        "z": 2,
+        "rotation": 2
+      },
+      {
+        "id": "tile_066",
+        "tile": "core.room",
+        "x": 3,
+        "y": 4,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "floor": {
+            "material": "core.pbr_tread_plate",
+            "tint": null
+          },
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          },
+          "solids": {
+            "material": "core.pbr_rusted_plate",
+            "tint": null
+          }
+        }
+      },
+      {
+        "id": "tile_067",
+        "tile": "core.stairwell",
+        "x": 3,
+        "y": 4,
+        "z": 1,
+        "rotation": 3
+      },
+      {
+        "id": "tile_068",
+        "tile": "core.stairwell",
+        "x": 3,
+        "y": 4,
+        "z": 3,
+        "rotation": 3
+      },
+      {
+        "id": "tile_qwi8w94oom",
+        "tile": "core.hall_tall",
+        "x": -1,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,1:N": "open",
+          "0,0,0:E": "wide",
+          "0,0,1:E": "window"
+        }
+      },
+      {
+        "id": "tile_7z794giww0",
+        "tile": "core.hall_tall",
+        "x": -1,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "door",
+          "0,0,1:E": "window"
+        }
+      },
+      {
+        "id": "tile_a3chxu8ob7",
+        "tile": "core.hall_tall",
+        "x": -2,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:E": "open",
+          "0,0,1:N": "open",
+          "0,0,1:E": "open",
+          "0,0,0:W": "wide"
+        }
+      },
+      {
+        "id": "tile_ehephg4i8i",
+        "tile": "core.hall_tall",
+        "x": -2,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "open",
+          "0,0,1:E": "open",
+          "0,0,0:W": "wide"
+        }
+      },
+      {
+        "id": "tile_vdv1owr44z",
+        "tile": "core.room",
+        "x": -3,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open"
+        }
+      },
+      {
+        "id": "tile_6a61crc8zx",
+        "tile": "core.room",
+        "x": -3,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        }
+      },
+      {
+        "id": "tile_375ldpwcbk",
+        "tile": "core.stairwell",
+        "x": -3,
+        "y": 0,
+        "z": 0,
+        "rotation": 1,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        }
+      },
+      {
+        "id": "tile_t9jqhh4jjf",
+        "tile": "core.room",
+        "x": -3,
+        "y": 1,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:E": "railing"
+        }
+      },
+      {
+        "id": "tile_zdivnq88gr",
+        "tile": "core.room",
+        "x": -3,
+        "y": 2,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:E": "railing"
+        }
+      },
+      {
+        "id": "tile_4awi9vp7e9",
+        "tile": "core.stairwell",
+        "x": -3,
+        "y": 3,
+        "z": 1,
+        "rotation": 3
+      },
+      {
+        "id": "tile_6ge43hisdv",
+        "tile": "core.hall_tall",
+        "x": 4,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:E": "open",
+          "0,0,1:N": "open",
+          "0,0,1:E": "open",
+          "0,0,0:W": "door",
+          "0,0,1:W": "window"
+        }
+      },
+      {
+        "id": "tile_ydhwph7hq8",
+        "tile": "core.hall_tall",
+        "x": 4,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "open",
+          "0,0,1:E": "open",
+          "0,0,0:W": "wide",
+          "0,0,1:W": "window"
+        }
+      },
+      {
+        "id": "tile_shg42nbjl4",
+        "tile": "core.hall_tall",
+        "x": 5,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,1:N": "open",
+          "0,0,0:E": "wide"
+        }
+      },
+      {
+        "id": "tile_2w18lerx4u",
+        "tile": "core.hall_tall",
+        "x": 5,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "wide"
+        }
+      },
+      {
+        "id": "tile_deyvuwp8zd",
+        "tile": "core.room",
+        "x": 6,
+        "y": 1,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        },
+        "edges": {
+          "0,0,0:N": "open"
+        }
+      },
+      {
+        "id": "tile_2i06kebdof",
+        "tile": "core.room",
+        "x": 6,
+        "y": 2,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        }
+      },
+      {
+        "id": "tile_odm1kvqk8x",
+        "tile": "core.stairwell",
+        "x": 6,
+        "y": 3,
+        "z": 0,
+        "rotation": 3,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        }
+      },
+      {
+        "id": "tile_k34k9ub13t",
+        "tile": "core.room",
+        "x": 6,
+        "y": 1,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:N": "open",
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_timo1v0spu",
+        "tile": "core.room",
+        "x": 6,
+        "y": 2,
+        "z": 1,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:W": "railing"
+        }
+      },
+      {
+        "id": "tile_9r3bclxlxt",
+        "tile": "core.stairwell",
+        "x": 6,
+        "y": 0,
+        "z": 1,
+        "rotation": 1
+      },
+      {
+        "id": "tile_rhepgrkjwm",
+        "tile": "core.room",
+        "x": -3,
+        "y": 2,
+        "z": 2,
+        "rotation": 0
+      },
+      {
+        "id": "tile_lc235lwcdj",
+        "tile": "core.room",
+        "x": -3,
+        "y": 1,
+        "z": 2,
+        "rotation": 0
+      },
+      {
+        "id": "tile_14wzhkzix2",
+        "tile": "core.stairwell",
+        "x": -3,
+        "y": 0,
+        "z": 2,
+        "rotation": 1
+      },
+      {
+        "id": "tile_zw4ddozyl7",
+        "tile": "core.corridor_clear",
+        "x": -2,
+        "y": 2,
+        "z": 2,
+        "rotation": 1
+      },
+      {
+        "id": "tile_powc1jdq6p",
+        "tile": "core.room_pillar",
+        "x": -1,
+        "y": 2,
+        "z": 2,
+        "rotation": 0
+      },
+      {
+        "id": "tile_ycq4wa28ta",
+        "tile": "core.room",
+        "x": -1,
+        "y": 3,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:E": "wide"
+        }
+      },
+      {
+        "id": "tile_5t2b2f80e5",
+        "tile": "core.room",
+        "x": -3,
+        "y": 1,
+        "z": 3,
+        "rotation": 0
+      },
+      {
+        "id": "tile_3o64yo739e",
+        "tile": "core.room",
+        "x": -3,
+        "y": 2,
+        "z": 3,
+        "rotation": 0
+      },
+      {
+        "id": "tile_qbl16ubci9",
+        "tile": "core.stairwell",
+        "x": -3,
+        "y": 3,
+        "z": 3,
+        "rotation": 3
+      },
+      {
+        "id": "tile_op7qhetcyd",
+        "tile": "core.room",
+        "x": -3,
+        "y": 2,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        }
+      },
+      {
+        "id": "tile_2887vg65eq",
+        "tile": "core.corridor_windows",
+        "x": -2,
+        "y": 2,
+        "z": 4,
+        "rotation": 1,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        }
+      },
+      {
+        "id": "tile_3zxmth4ka2",
+        "tile": "core.room",
+        "x": -1,
+        "y": 2,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "window"
+        }
+      },
+      {
+        "id": "tile_phx7x94eka",
+        "tile": "core.room",
+        "x": -1,
+        "y": 3,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        },
+        "edges": {
+          "0,0,0:E": "door"
+        }
+      },
+      {
+        "id": "tile_xv6c2mubk4",
+        "tile": "core.room",
+        "x": 6,
+        "y": 1,
+        "z": 2,
+        "rotation": 0
+      },
+      {
+        "id": "tile_yixasnvfm1",
+        "tile": "core.room",
+        "x": 6,
+        "y": 2,
+        "z": 2,
+        "rotation": 0
+      },
+      {
+        "id": "tile_pf8vgp1ulh",
+        "tile": "core.stairwell",
+        "x": 6,
+        "y": 3,
+        "z": 2,
+        "rotation": 3
+      },
+      {
+        "id": "tile_b177n8yikc",
+        "tile": "core.corridor_clear",
+        "x": 5,
+        "y": 1,
+        "z": 2,
+        "rotation": 1
+      },
+      {
+        "id": "tile_0hjf9i1ku4",
+        "tile": "core.room_pillar",
+        "x": 4,
+        "y": 1,
+        "z": 2,
+        "rotation": 0
+      },
+      {
+        "id": "tile_bulnov6jf6",
+        "tile": "core.room",
+        "x": 4,
+        "y": 0,
+        "z": 2,
+        "rotation": 0,
+        "edges": {
+          "0,0,0:W": "wide"
+        }
+      },
+      {
+        "id": "tile_fjfdudf0hu",
+        "tile": "core.room",
+        "x": 6,
+        "y": 2,
+        "z": 3,
+        "rotation": 0
+      },
+      {
+        "id": "tile_gcwzsswskg",
+        "tile": "core.room",
+        "x": 6,
+        "y": 1,
+        "z": 3,
+        "rotation": 0
+      },
+      {
+        "id": "tile_t6cz2ojd82",
+        "tile": "core.stairwell",
+        "x": 6,
+        "y": 0,
+        "z": 3,
+        "rotation": 1
+      },
+      {
+        "id": "tile_s8olzta55k",
+        "tile": "core.room",
+        "x": 6,
+        "y": 1,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        }
+      },
+      {
+        "id": "tile_ez0y3hp2pf",
+        "tile": "core.corridor_windows",
+        "x": 5,
+        "y": 1,
+        "z": 4,
+        "rotation": 1,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        }
+      },
+      {
+        "id": "tile_uswz42rbq7",
+        "tile": "core.room",
+        "x": 4,
+        "y": 1,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        },
+        "edges": {
+          "0,0,0:W": "window"
+        }
+      },
+      {
+        "id": "tile_6q7ofdfky5",
+        "tile": "core.room",
+        "x": 4,
+        "y": 0,
+        "z": 4,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_steel",
+            "tint": "#4978a3"
+          }
+        },
+        "edges": {
+          "0,0,0:W": "door"
+        }
+      },
+      {
+        "id": "tile_c0sxkteeop",
+        "tile": "core.room",
+        "x": -2,
+        "y": 0,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        }
+      },
+      {
+        "id": "tile_cur6g322ov",
+        "tile": "core.room",
+        "x": 5,
+        "y": 0,
+        "z": 0,
+        "rotation": 0,
+        "surfaces": {
+          "walls": {
+            "material": "core.pbr_concrete",
+            "tint": "#ac5e3c"
+          }
+        }
+      },
+      {
+        "id": "tile_o558h3c6x4",
+        "tile": "core.stairwell_basement",
+        "x": -2,
+        "y": -1,
+        "z": -1,
+        "rotation": 1
+      },
+      {
+        "id": "tile_zb1g3p3riu",
+        "tile": "core.stairwell_basement",
+        "x": 5,
+        "y": -1,
+        "z": -1,
+        "rotation": 1
+      },
+      {
+        "id": "tile_lde3ylfcf1",
+        "tile": "core.room_basement",
+        "x": -2,
+        "y": 0,
+        "z": -1,
+        "rotation": 0
+      },
+      {
+        "id": "tile_mk1zffddt2",
+        "tile": "core.room_basement",
+        "x": 5,
+        "y": 0,
+        "z": -1,
+        "rotation": 0
+      }
+    ]
+  },
+  "entities": [
+    {
+      "id": "prop_080",
+      "position": [
+        -2.4,
+        0,
+        26.4
+      ],
+      "kind": "prop",
+      "model": "kit.crate.bin",
+      "yaw": 1.5707963267948966,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_081",
+      "position": [
+        -2.6,
+        0,
+        -2.8
+      ],
+      "kind": "prop",
+      "model": "kit.crate.wood_long",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_082",
+      "position": [
+        -1.2,
+        0,
+        -3
+      ],
+      "kind": "prop",
+      "model": "kit.crate.wood",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_083",
+      "position": [
+        27,
+        0,
+        25.5
+      ],
+      "kind": "prop",
+      "model": "kit.drum.steel",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_085",
+      "position": [
+        16,
+        0,
+        27
+      ],
+      "kind": "prop",
+      "model": "kit.crate.factory_long",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_086",
+      "position": [
+        8,
+        0,
+        -3.3
+      ],
+      "kind": "prop",
+      "model": "kit.sign.warning",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "destructible_088",
+      "position": [
+        14,
+        0,
+        -3
+      ],
+      "kind": "destructible",
+      "model": "crate",
+      "yaw": 0,
+      "health": null,
+      "explosiveOnly": false
+    },
+    {
+      "id": "destructible_089",
+      "position": [
+        -3.2,
+        0,
+        18
+      ],
+      "kind": "destructible",
+      "model": "gas",
+      "yaw": 0,
+      "health": null,
+      "explosiveOnly": false
+    },
+    {
+      "id": "prop_090",
+      "position": [
+        24,
+        0,
+        33
+      ],
+      "kind": "prop",
+      "model": "kit.machine.heavy",
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_092",
+      "position": [
+        26.5,
+        0,
+        34
+      ],
+      "kind": "prop",
+      "model": "kit.hopper.round",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "destructible_093",
+      "position": [
+        18,
+        4,
+        27
+      ],
+      "kind": "destructible",
+      "model": "barrel",
+      "yaw": 0,
+      "health": null,
+      "explosiveOnly": false
+    },
+    {
+      "id": "destructible_094",
+      "position": [
+        -3,
+        8,
+        -3
+      ],
+      "kind": "destructible",
+      "model": "gas",
+      "yaw": 0,
+      "health": null,
+      "explosiveOnly": false
+    },
+    {
+      "id": "destructible_095",
+      "position": [
+        -2.8,
+        12,
+        -2.8
+      ],
+      "kind": "destructible",
+      "model": "crate",
+      "yaw": 0,
+      "health": null,
+      "explosiveOnly": false
+    },
+    {
+      "id": "prop_097",
+      "position": [
+        -3.3,
+        16,
+        0
+      ],
+      "kind": "prop",
+      "model": "kit.console.panel",
+      "yaw": 1.5707963267948966,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_099",
+      "position": [
+        26.4,
+        16,
+        -1.8
+      ],
+      "kind": "prop",
+      "model": "kit.seat.office",
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_100",
+      "position": [
+        27.2,
+        16,
+        2.5
+      ],
+      "kind": "prop",
+      "model": "kit.machine.lever",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_102",
+      "position": [
+        21.6,
+        16,
+        27
+      ],
+      "kind": "prop",
+      "model": "kit.table.desk",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_106",
+      "position": [
+        2.6,
+        16,
+        25.8
+      ],
+      "kind": "prop",
+      "model": "kit.seat.office",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_107",
+      "position": [
+        8,
+        16,
+        -3.4
+      ],
+      "kind": "prop",
+      "model": "kit.console.panel",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_108",
+      "position": [
+        16,
+        16,
+        27.4
+      ],
+      "kind": "prop",
+      "model": "kit.console.panel",
+      "yaw": 3.141592653589793,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_109",
+      "position": [
+        26.6,
+        16,
+        16
+      ],
+      "kind": "prop",
+      "model": "kit.table.desk",
+      "yaw": -1.5707963267948966,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_110",
+      "position": [
+        25.4,
+        16,
+        16
+      ],
+      "kind": "prop",
+      "model": "kit.seat.office",
+      "yaw": 1.5707963267948966,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "spawn_111",
+      "position": [
+        0,
+        0,
+        10.5
+      ],
+      "kind": "spawn",
+      "yaw": 1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_112",
+      "position": [
+        24,
+        0,
+        13.5
+      ],
+      "kind": "spawn",
+      "yaw": -1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_113",
+      "position": [
+        18.5,
+        0,
+        0
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": null
+    },
+    {
+      "id": "spawn_114",
+      "position": [
+        6,
+        0,
+        13
+      ],
+      "kind": "spawn",
+      "yaw": 1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_115",
+      "position": [
+        10,
+        4,
+        0
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": null
+    },
+    {
+      "id": "spawn_116",
+      "position": [
+        22,
+        4,
+        22.5
+      ],
+      "kind": "spawn",
+      "yaw": -1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_117",
+      "position": [
+        0,
+        4,
+        13.5
+      ],
+      "kind": "spawn",
+      "yaw": 1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_118",
+      "position": [
+        1.5,
+        8,
+        2
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": null
+    },
+    {
+      "id": "spawn_119",
+      "position": [
+        18,
+        8,
+        24
+      ],
+      "kind": "spawn",
+      "yaw": 3.141592653589793,
+      "faction": null
+    },
+    {
+      "id": "spawn_120",
+      "position": [
+        24,
+        8,
+        5.5
+      ],
+      "kind": "spawn",
+      "yaw": -1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_121",
+      "position": [
+        6,
+        12,
+        24
+      ],
+      "kind": "spawn",
+      "yaw": 3.141592653589793,
+      "faction": null
+    },
+    {
+      "id": "spawn_122",
+      "position": [
+        22,
+        12,
+        2
+      ],
+      "kind": "spawn",
+      "yaw": 1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_123",
+      "position": [
+        0,
+        12,
+        5.5
+      ],
+      "kind": "spawn",
+      "yaw": 1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_124",
+      "position": [
+        18,
+        16,
+        0
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": null
+    },
+    {
+      "id": "spawn_125",
+      "position": [
+        24,
+        16,
+        13.5
+      ],
+      "kind": "spawn",
+      "yaw": -1.5707963267948966,
+      "faction": null
+    },
+    {
+      "id": "spawn_126",
+      "position": [
+        6,
+        16,
+        24
+      ],
+      "kind": "spawn",
+      "yaw": 3.141592653589793,
+      "faction": null
+    },
+    {
+      "id": "spawn_127",
+      "position": [
+        2,
+        0,
+        2
+      ],
+      "kind": "spawn",
+      "yaw": 1.5707963267948966,
+      "faction": "embers"
+    },
+    {
+      "id": "spawn_128",
+      "position": [
+        22,
+        0,
+        2.5
+      ],
+      "kind": "spawn",
+      "yaw": -1.5707963267948966,
+      "faction": "embers"
+    },
+    {
+      "id": "spawn_129",
+      "position": [
+        8,
+        0,
+        22
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": "embers"
+    },
+    {
+      "id": "spawn_130",
+      "position": [
+        21.5,
+        0,
+        21.5
+      ],
+      "kind": "spawn",
+      "yaw": 3.141592653589793,
+      "faction": "embers"
+    },
+    {
+      "id": "spawn_131",
+      "position": [
+        -8,
+        0,
+        12
+      ],
+      "kind": "spawn",
+      "yaw": 1.5707963267948966,
+      "faction": "embers"
+    },
+    {
+      "id": "spawn_132",
+      "position": [
+        32,
+        0,
+        12
+      ],
+      "kind": "spawn",
+      "yaw": -1.5707963267948966,
+      "faction": "embers"
+    },
+    {
+      "id": "spawn_133",
+      "position": [
+        2,
+        16,
+        2
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": "tide"
+    },
+    {
+      "id": "spawn_134",
+      "position": [
+        22,
+        16,
+        2
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": "tide"
+    },
+    {
+      "id": "spawn_135",
+      "position": [
+        2,
+        16,
+        22
+      ],
+      "kind": "spawn",
+      "yaw": 3.141592653589793,
+      "faction": "tide"
+    },
+    {
+      "id": "spawn_136",
+      "position": [
+        22,
+        16,
+        22
+      ],
+      "kind": "spawn",
+      "yaw": 3.141592653589793,
+      "faction": "tide"
+    },
+    {
+      "id": "spawn_137",
+      "position": [
+        -8,
+        16,
+        16
+      ],
+      "kind": "spawn",
+      "yaw": 0,
+      "faction": "tide"
+    },
+    {
+      "id": "spawn_138",
+      "position": [
+        32,
+        16,
+        8
+      ],
+      "kind": "spawn",
+      "yaw": -1.5707963267948966,
+      "faction": "tide"
+    },
+    {
+      "id": "pickup_139",
+      "position": [
+        8,
+        0,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_smg",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_140",
+      "position": [
+        24,
+        0,
+        17
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_shotgun",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_141",
+      "position": [
+        0,
+        0,
+        7
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_rifle",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_142",
+      "position": [
+        0,
+        0,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.ammo",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_143",
+      "position": [
+        23,
+        0,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.grenades",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_144",
+      "position": [
+        14,
+        0,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.health_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_145",
+      "position": [
+        17,
+        0,
+        17
+      ],
+      "kind": "pickup",
+      "item": "core.armor_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_146",
+      "position": [
+        0,
+        4,
+        17
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_rifle",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_147",
+      "position": [
+        14,
+        4,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_shells",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_148",
+      "position": [
+        24,
+        4,
+        8
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_rifle",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_149",
+      "position": [
+        24,
+        4,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.health_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_150",
+      "position": [
+        8,
+        4,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.grenades",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_151",
+      "position": [
+        0,
+        4,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_light",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_152",
+      "position": [
+        24,
+        8,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_rockets",
+      "respawnSeconds": 60
+    },
+    {
+      "id": "pickup_153",
+      "position": [
+        0,
+        8,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_explosive",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_154",
+      "position": [
+        0,
+        8,
+        8
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_smg",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_155",
+      "position": [
+        14,
+        8,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.health_large",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_156",
+      "position": [
+        8,
+        8,
+        10
+      ],
+      "kind": "pickup",
+      "item": "core.ammo",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_157",
+      "position": [
+        8,
+        8,
+        14
+      ],
+      "kind": "pickup",
+      "item": "core.armor_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_158",
+      "position": [
+        16,
+        8,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_light",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_159",
+      "position": [
+        9,
+        12,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_burst_rifle",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_160",
+      "position": [
+        24,
+        12,
+        16
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_auto_shotgun",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_161",
+      "position": [
+        0,
+        12,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_rifle",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_162",
+      "position": [
+        16,
+        12,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.health_small",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_163",
+      "position": [
+        24,
+        12,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_shells",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_164",
+      "position": [
+        0,
+        12,
+        16
+      ],
+      "kind": "pickup",
+      "item": "core.ammo",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_165",
+      "position": [
+        0,
+        16,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.armor_large",
+      "respawnSeconds": 45
+    },
+    {
+      "id": "pickup_166",
+      "position": [
+        24,
+        16,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.weapon_marksman",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_167",
+      "position": [
+        9,
+        16,
+        0
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_sniper",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_168",
+      "position": [
+        24,
+        16,
+        17
+      ],
+      "kind": "pickup",
+      "item": "core.health_large",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_169",
+      "position": [
+        0,
+        16,
+        8
+      ],
+      "kind": "pickup",
+      "item": "core.ammo",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_170",
+      "position": [
+        16,
+        16,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.grenades",
+      "respawnSeconds": null
+    },
+    {
+      "id": "pickup_171",
+      "position": [
+        24,
+        16,
+        24
+      ],
+      "kind": "pickup",
+      "item": "core.ammo_rifle",
+      "respawnSeconds": null
+    },
+    {
+      "id": "hill_172",
+      "position": [
+        12,
+        0,
+        12
+      ],
+      "kind": "hill",
+      "radius": 5
+    },
+    {
+      "id": "hill_173",
+      "position": [
+        8,
+        8,
+        12
+      ],
+      "kind": "hill",
+      "radius": 3
+    },
+    {
+      "id": "hill_174",
+      "position": [
+        0,
+        16,
+        18
+      ],
+      "kind": "hill",
+      "radius": 4
+    },
+    {
+      "id": "prop_176",
+      "position": [
+        0.89,
+        4,
+        -2.91
+      ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_178",
+      "position": [
+        -3.03,
+        4,
+        -3.03
+      ],
+      "kind": "prop",
+      "model": "kit.crate.wood",
+      "yaw": 0.7361,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_179",
+      "position": [
+        26.64,
+        4,
+        -0.31
+      ],
+      "kind": "prop",
+      "model": "kit.shelf.gondola",
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_180",
+      "position": [
+        26.64,
+        4,
+        2.29
+      ],
+      "kind": "prop",
+      "model": "kit.shelf.gondola",
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_181",
+      "position": [
+        26.44,
+        4,
+        -2.64
+      ],
+      "kind": "prop",
+      "model": "kit.shelf.gondola",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_182",
+      "position": [
+        21.03,
+        4,
+        -2.16
+      ],
+      "kind": "prop",
+      "model": "kit.drum.steel",
+      "yaw": 1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_183",
+      "position": [
+        21.03,
+        4,
+        -2.97
+      ],
+      "kind": "prop",
+      "model": "kit.drum.steel",
+      "yaw": 2.2708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_184",
+      "position": [
+        21.72,
+        4,
+        -2.56
+      ],
+      "kind": "prop",
+      "model": "kit.drum.steel_open",
+      "yaw": 2.9708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_185",
+      "position": [
+        20.97,
+        4,
+        3.03
+      ],
+      "kind": "prop",
+      "model": "kit.crate.wood",
+      "yaw": 2.3808,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_198",
+      "position": [
+        27.23,
+        4,
+        27.23
+      ],
+      "kind": "prop",
+      "model": "kit.bin.waste",
+      "yaw": -2.4271,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_212",
+      "position": [
+        26.91,
+        8,
+        2.7
+      ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_213",
+      "position": [
+        26.91,
+        8,
+        -2.5
+      ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_218",
+      "position": [
+        2.44,
+        8,
+        26.64
+      ],
+      "kind": "prop",
+      "model": "kit.shelf.gondola",
+      "yaw": 3.1416,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_219",
+      "position": [
+        2.17,
+        8,
+        21.85
+      ],
+      "kind": "prop",
+      "model": "kit.crate.wood",
+      "yaw": 1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_221",
+      "position": [
+        2.72,
+        8,
+        21.53
+      ],
+      "kind": "prop",
+      "model": "kit.crate.wood",
+      "yaw": 2.9708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_222",
+      "position": [
+        -3.18,
+        8,
+        27.18
+      ],
+      "kind": "prop",
+      "model": "kit.box.carton",
+      "yaw": 2.3675,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_223",
+      "position": [
+        3.19,
+        8,
+        20.81
+      ],
+      "kind": "prop",
+      "model": "kit.box.carton",
+      "yaw": -0.9397,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_225",
+      "position": [
+        26.91,
+        8,
+        25.89
+      ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_229",
+      "position": [
+        0,
+        12,
+        -2.81
+      ],
+      "kind": "prop",
+      "model": "kit.table.desk",
+      "yaw": 3.1416,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_233",
+      "position": [
+        -3.05,
+        12,
+        2.66
+      ],
+      "kind": "prop",
+      "model": "kit.table.desk",
+      "yaw": 1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_235",
+      "position": [
+        1.89,
+        12,
+        -2.64
+      ],
+      "kind": "prop",
+      "model": "kit.shelf.gondola",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_248",
+      "position": [
+        26.91,
+        12,
+        24.05
+      ],
+      "kind": "prop",
+      "model": "kit.crate.wood_long",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_249",
+      "position": [
+        21.09,
+        12,
+        26.45
+      ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "yaw": 1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_250",
+      "position": [
+        26.91,
+        12,
+        26.5
+      ],
+      "kind": "prop",
+      "model": "kit.crate.framed",
+      "yaw": -1.5708,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_251",
+      "position": [
+        21.84,
+        12,
+        21.62
+      ],
+      "kind": "prop",
+      "model": "kit.drum.steel",
+      "yaw": 3.1416,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_252",
+      "position": [
+        21.03,
+        12,
+        21.62
+      ],
+      "kind": "prop",
+      "model": "kit.drum.steel",
+      "yaw": -2.4416,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_253",
+      "position": [
+        21.44,
+        12,
+        20.94
+      ],
+      "kind": "prop",
+      "model": "kit.drum.steel_open",
+      "yaw": -1.7416,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "light_255",
+      "position": [
+        0,
+        3.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_256",
+      "position": [
+        8,
+        3.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_257",
+      "position": [
+        16,
+        3.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_258",
+      "position": [
+        24,
+        3.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_259",
+      "position": [
+        24,
+        3.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_260",
+      "position": [
+        24,
+        3.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_261",
+      "position": [
+        24,
+        3.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_262",
+      "position": [
+        16,
+        3.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_263",
+      "position": [
+        8,
+        3.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_264",
+      "position": [
+        0,
+        3.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_265",
+      "position": [
+        0,
+        3.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_266",
+      "position": [
+        0,
+        3.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_267",
+      "position": [
+        0,
+        7.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_268",
+      "position": [
+        8,
+        7.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_269",
+      "position": [
+        16,
+        7.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_270",
+      "position": [
+        24,
+        7.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_271",
+      "position": [
+        24,
+        7.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_272",
+      "position": [
+        24,
+        7.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_273",
+      "position": [
+        24,
+        7.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_274",
+      "position": [
+        16,
+        7.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_275",
+      "position": [
+        8,
+        7.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_276",
+      "position": [
+        0,
+        7.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_277",
+      "position": [
+        0,
+        7.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_278",
+      "position": [
+        0,
+        7.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_279",
+      "position": [
+        0,
+        11.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_280",
+      "position": [
+        16,
+        11.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_281",
+      "position": [
+        24,
+        11.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_282",
+      "position": [
+        24,
+        11.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_283",
+      "position": [
+        24,
+        11.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_284",
+      "position": [
+        24,
+        11.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_285",
+      "position": [
+        16,
+        11.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_286",
+      "position": [
+        0,
+        11.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_287",
+      "position": [
+        0,
+        11.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_288",
+      "position": [
+        0,
+        11.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_289",
+      "position": [
+        0,
+        15.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_290",
+      "position": [
+        8,
+        15.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_291",
+      "position": [
+        16,
+        15.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_292",
+      "position": [
+        24,
+        15.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_293",
+      "position": [
+        24,
+        15.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_294",
+      "position": [
+        16,
+        15.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_295",
+      "position": [
+        8,
+        15.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_296",
+      "position": [
+        0,
+        15.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_297",
+      "position": [
+        0,
+        15.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_298",
+      "position": [
+        0,
+        15.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_299",
+      "position": [
+        24,
+        3.45,
+        32
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_300",
+      "position": [
+        0,
+        19.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_301",
+      "position": [
+        8,
+        19.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_302",
+      "position": [
+        16,
+        19.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_303",
+      "position": [
+        24,
+        19.45,
+        0
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_304",
+      "position": [
+        24,
+        19.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_305",
+      "position": [
+        24,
+        19.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_306",
+      "position": [
+        24,
+        19.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_307",
+      "position": [
+        16,
+        19.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_308",
+      "position": [
+        8,
+        19.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_309",
+      "position": [
+        0,
+        19.45,
+        24
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_310",
+      "position": [
+        0,
+        19.45,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_311",
+      "position": [
+        0,
+        19.45,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#d8e6ff",
+      "intensity": 1.05,
+      "range": 9,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_312",
+      "position": [
+        12,
+        6,
+        12
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#c4d6f2",
+      "intensity": 0.9,
+      "range": 16,
+      "fixture": "none"
+    },
+    {
+      "id": "light_313",
+      "position": [
+        12,
+        14,
+        12
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#a1d9ff",
+      "intensity": 0.9,
+      "range": 16,
+      "fixture": "none"
+    },
+    {
+      "id": "light_314",
+      "position": [
+        12,
+        3.6,
+        12
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffd1ac",
+      "intensity": 1.1,
+      "range": 14,
+      "fixture": "none"
+    },
+    {
+      "id": "block_2c2nrbxbtc",
+      "position": [
+        -12,
+        0,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        1.4,
+        7.8,
+        1.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_c12k3ryal5_0",
+      "position": [
+        -18,
+        0,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        1.58,
+        0.2,
+        1.58
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#494745",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_c12k3ryal5_1",
+      "position": [
+        -18,
+        0.1999999999999993,
+        8
+      ],
+      "kind": "prop",
+      "model": "kit.pipe.riser",
+      "yaw": 0,
+      "scale": 0.78,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "sp_setpiece_c12k3ryal5_2",
+      "position": [
+        -18,
+        0.8399999999999999,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        1.74,
+        1.1
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ab3625",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_c12k3ryal5_3",
+      "position": [
+        -18,
+        1.4800000000000004,
+        8.55
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        1.1,
+        1.3
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ab3625",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_c12k3ryal5_4",
+      "position": [
+        -18,
+        1.1899999999999995,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        1.31,
+        0.15,
+        1.31
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#594a41",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_c12k3ryal5_5",
+      "position": [
+        -18,
+        1.3699999999999992,
+        9.09
+      ],
+      "kind": "block",
+      "size": [
+        1.32,
+        1.32,
+        0.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#594a41",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_c12k3ryal5_6",
+      "position": [
+        -18,
+        1.4700000000000006,
+        10.05
+      ],
+      "kind": "prop",
+      "model": "kit.pipe.coolant",
+      "yaw": 0,
+      "scale": 0.8,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "sp_setpiece_npqmib48nn_0",
+      "position": [
+        42,
+        0,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        1.58,
+        0.2,
+        1.58
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#494745",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_npqmib48nn_1",
+      "position": [
+        42,
+        0.1999999999999993,
+        16
+      ],
+      "kind": "prop",
+      "model": "kit.pipe.riser",
+      "yaw": 3.141592653589793,
+      "scale": 0.78,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "sp_setpiece_npqmib48nn_2",
+      "position": [
+        42,
+        0.8399999999999999,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        1.74,
+        1.1
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ab3625",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_npqmib48nn_3",
+      "position": [
+        42,
+        1.4800000000000004,
+        15.45
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        1.1,
+        1.3
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ab3625",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_npqmib48nn_4",
+      "position": [
+        42,
+        1.1899999999999995,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        1.31,
+        0.15,
+        1.31
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#594a41",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_npqmib48nn_5",
+      "position": [
+        42,
+        1.3699999999999992,
+        14.91
+      ],
+      "kind": "block",
+      "size": [
+        1.32,
+        1.32,
+        0.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#594a41",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_npqmib48nn_6",
+      "position": [
+        42,
+        1.4700000000000006,
+        13.95
+      ],
+      "kind": "prop",
+      "model": "kit.pipe.coolant",
+      "yaw": 3.141592653589793,
+      "scale": 0.8,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "block_gg0d91s22h",
+      "position": [
+        -12,
+        0,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        1.4,
+        7.8,
+        1.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_qrh3hfg9bz",
+      "position": [
+        36,
+        0,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        1.4,
+        7.8,
+        1.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ubrolle8am",
+      "position": [
+        36,
+        0,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        1.4,
+        7.8,
+        1.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "light_ulq23x4r0m",
+      "position": [
+        -16,
+        6.7,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffd499",
+      "intensity": 1.3,
+      "range": 10,
+      "fixture": "bulb"
+    },
+    {
+      "id": "block_cezgpmmdon",
+      "position": [
+        -12,
+        7,
+        12
+      ],
+      "kind": "block",
+      "size": [
+        1.55,
+        0.62,
+        15.6
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#df8e23",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_2a68v9nynv",
+      "position": [
+        -12,
+        6.86,
+        12
+      ],
+      "kind": "block",
+      "size": [
+        1.72,
+        0.14,
+        15.6
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#40434c",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_weixnvd13o",
+      "position": [
+        -12,
+        6.34,
+        11.5
+      ],
+      "kind": "block",
+      "size": [
+        1.96,
+        0.52,
+        1.56
+      ],
+      "yaw": 0,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_h2x9zjw8q7",
+      "position": [
+        -12,
+        4.86,
+        11.2
+      ],
+      "kind": "block",
+      "size": [
+        0.08,
+        1.48,
+        0.08
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#252831",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_p9ccijpeod",
+      "position": [
+        -12,
+        4.86,
+        11.8
+      ],
+      "kind": "block",
+      "size": [
+        0.08,
+        1.48,
+        0.08
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#252831",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_nopvuly0xe",
+      "position": [
+        -12,
+        4.3,
+        11.5
+      ],
+      "kind": "block",
+      "size": [
+        0.46,
+        0.56,
+        0.92
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ed6c25",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_nexado7qvj",
+      "position": [
+        -12,
+        3.94,
+        11.64
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.36,
+        0.14
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_2eluu8onmf",
+      "position": [
+        -12,
+        3.8,
+        11.48
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.14,
+        0.46
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_ngp93y6j4f",
+      "position": [
+        -12,
+        3.94,
+        11.32
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.16,
+        0.14
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_sfnky5lijx",
+      "position": [
+        36,
+        7,
+        12
+      ],
+      "kind": "block",
+      "size": [
+        1.55,
+        0.62,
+        15.6
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#df8e23",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_2azmkledu0",
+      "position": [
+        36,
+        6.86,
+        12
+      ],
+      "kind": "block",
+      "size": [
+        1.72,
+        0.14,
+        15.6
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#40434c",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_j74leeomsf",
+      "position": [
+        36,
+        6.34,
+        11.5
+      ],
+      "kind": "block",
+      "size": [
+        1.96,
+        0.52,
+        1.56
+      ],
+      "yaw": 0,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_zi1duihbgn",
+      "position": [
+        36,
+        4.86,
+        11.2
+      ],
+      "kind": "block",
+      "size": [
+        0.08,
+        1.48,
+        0.08
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#252831",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_5lc872rsrm",
+      "position": [
+        36,
+        4.86,
+        11.8
+      ],
+      "kind": "block",
+      "size": [
+        0.08,
+        1.48,
+        0.08
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#252831",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_5cda1y31qw",
+      "position": [
+        36,
+        4.3,
+        11.5
+      ],
+      "kind": "block",
+      "size": [
+        0.46,
+        0.56,
+        0.92
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ed6c25",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_dcoml3wnez",
+      "position": [
+        36,
+        3.94,
+        11.64
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.36,
+        0.14
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_m3odqfjnee",
+      "position": [
+        36,
+        3.8,
+        11.48
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.14,
+        0.46
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_m5vdzr0s18",
+      "position": [
+        36,
+        3.94,
+        11.32
+      ],
+      "kind": "block",
+      "size": [
+        0.14,
+        0.16,
+        0.14
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_0d6evy82w2",
+      "position": [
+        -8,
+        0,
+        17.4
+      ],
+      "kind": "prop",
+      "model": "kit.spool.cable",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_ebhohf4w64",
+      "position": [
+        32,
+        0,
+        6.6
+      ],
+      "kind": "prop",
+      "model": "kit.spool.cable",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_wz2rzae2k1",
+      "position": [
+        -17,
+        0,
+        17.8
+      ],
+      "kind": "prop",
+      "model": "kit.machine.piston",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ymnb2xozj4",
+      "position": [
+        41,
+        0,
+        6.2
+      ],
+      "kind": "prop",
+      "model": "kit.machine.piston",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_y1knpf81nt",
+      "position": [
+        -8,
+        16,
+        19.25
+      ],
+      "kind": "prop",
+      "model": "kit.console.panel",
+      "yaw": 3.142,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_zjpw1y0bml",
+      "position": [
+        32,
+        16,
+        4.75
+      ],
+      "kind": "prop",
+      "model": "kit.console.panel",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "light_c3u6d0kpeu",
+      "position": [
+        40,
+        6.7,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffd499",
+      "intensity": 1.3,
+      "range": 10,
+      "fixture": "bulb"
+    },
+    {
+      "id": "light_g0br7ru7jf",
+      "position": [
+        -8,
+        6.6,
+        16
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffddc2",
+      "intensity": 1.25,
+      "range": 11,
+      "fixture": "bulb"
+    },
+    {
+      "id": "light_oqenq5ledy",
+      "position": [
+        32,
+        6.6,
+        8
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffddc2",
+      "intensity": 1.25,
+      "range": 11,
+      "fixture": "bulb"
+    },
+    {
+      "id": "block_esqrkyy7ps",
+      "position": [
+        5.4,
+        3.05,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        2.76,
+        0.42,
+        5.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_bo77fhw1eu",
+      "position": [
+        6.81,
+        3.08,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        0.08,
+        0.32,
+        5.4
+      ],
+      "yaw": 0,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_9iq0h392z8",
+      "position": [
+        6.42,
+        0,
+        10.27
+      ],
+      "kind": "block",
+      "size": [
+        0.62,
+        3.05,
+        0.8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_9bjg8lbr79",
+      "position": [
+        5.1,
+        0,
+        10.27
+      ],
+      "kind": "block",
+      "size": [
+        2,
+        1.18,
+        0.55
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_c0hgr8f6i3",
+      "position": [
+        5.1,
+        1.18,
+        10.27
+      ],
+      "kind": "block",
+      "size": [
+        2,
+        0.1,
+        0.57
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#bd4621",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_gw2s4s6ogo_0",
+      "position": [
+        18.6,
+        3.0500000000000007,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        2.76,
+        0.42,
+        5.4
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_gw2s4s6ogo_1",
+      "position": [
+        17.19,
+        3.08,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        0.08,
+        0.32,
+        5.4
+      ],
+      "yaw": 0,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_gw2s4s6ogo_2",
+      "position": [
+        17.58,
+        0,
+        13.73
+      ],
+      "kind": "block",
+      "size": [
+        0.62,
+        3.05,
+        0.8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_gw2s4s6ogo_3",
+      "position": [
+        18.9,
+        0,
+        13.73
+      ],
+      "kind": "block",
+      "size": [
+        2,
+        1.18,
+        0.55
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_gw2s4s6ogo_4",
+      "position": [
+        18.9,
+        1.1799999999999997,
+        13.73
+      ],
+      "kind": "block",
+      "size": [
+        2,
+        0.1,
+        0.57
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#bd4621",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_3jemwjixgb",
+      "position": [
+        -5.9,
+        16,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        0.54,
+        1.04,
+        3.8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_3howekjun2",
+      "position": [
+        -5.9,
+        17.04,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        0.68,
+        0.17,
+        3.84
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#2869ae",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_sd8jxktpue",
+      "position": [
+        -5.9,
+        17.21,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.1,
+        3.7
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_wxm59hwu6m",
+      "position": [
+        -5.61,
+        16.24,
+        16
+      ],
+      "kind": "block",
+      "size": [
+        0.06,
+        0.44,
+        3.42
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#2869ae",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_h3v43bh1j5_0",
+      "position": [
+        29.9,
+        16,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        0.54,
+        1.04,
+        3.8
+      ],
+      "yaw": 0,
+      "material": "core.pbr_concrete",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_h3v43bh1j5_1",
+      "position": [
+        29.9,
+        17.04,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        0.68,
+        0.17,
+        3.84
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#2869ae",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_h3v43bh1j5_2",
+      "position": [
+        29.9,
+        17.21,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.1,
+        3.7
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "sp_setpiece_h3v43bh1j5_3",
+      "position": [
+        29.61,
+        16.240000000000002,
+        8
+      ],
+      "kind": "block",
+      "size": [
+        0.06,
+        0.44,
+        3.42
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#2869ae",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    }
+  ],
+  "factions": [],
+  "logic": {
+    "variables": [],
+    "timers": [],
+    "objectives": [],
+    "rules": []
+  },
+  "terrain": null,
+  "bounds": {
+    "min": [
+      -32,
+      -16
+    ],
+    "max": [
+      56,
+      40
+    ],
+    "style": "invisible",
+    "height": 8
+  },
+  "backdrop": {
+    "sky": "overcast",
+    "scenery": "mountains",
+    "ground": "gravel",
+    "haze": 0.6
+  },
+  "physics": null,
+  "blood": null,
+  "teamSetup": {
+    "sizes": [
+      6,
+      6
+    ]
+  },
+  "dependencies": [],
+  "setPieces": [
+    {
+      "id": "setpiece_x073q91sl6",
+      "piece": "setpiece.tunnel_lit_run",
+      "x": -1,
+      "y": 0,
+      "z": -1,
+      "rotation": 1,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_b5l8mnoodb",
+      "piece": "setpiece.tunnel_lit_run",
+      "x": 2,
+      "y": 0,
+      "z": -1,
+      "rotation": 1,
+      "mirror": false
+    }
+  ]
+}
