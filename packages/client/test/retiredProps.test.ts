@@ -103,26 +103,21 @@ describe('retired props', () => {
 });
 
 /**
- * The 14 stock set pieces that still hold old pieces, and which: a known exception until each is rebuilt with pieces of
+ * The nine stock set pieces that still hold an old piece (14 until 29 December 2026), and which: a known exception until each is rebuilt with pieces of
  * ours, when it leaves this list. MapMaker offers these set pieces as before, so placing one, or "Explode to tiles" on it,
  * is one way an old piece still gets onto a map anew. The other: copy, paste and duplicate of what a map has, and a
  * player's own saved set piece that holds some (packages/shared/test/legacyPieces.test.ts).
  */
 const HOLD_OLD_PIECES: Record<string, string[]> = {
-  'setpiece.concrete_frame': ['prop.pallet'],
-  'setpiece.crossroads_plaza': ['prop.yard_lamp'],
   'setpiece.dorm_bay_end': ['prop.hm_shower'],
-  'setpiece.dorm_corner_bay': ['prop.hm_armchair', 'prop.hm_couch_large', 'prop.hm_fireplace', 'prop.hm_houseplant_tall', 'prop.hm_rug_round', 'prop.hm_shower', 'prop.hm_toilet'],
-  'setpiece.dorm_entry_bay': ['prop.hm_houseplant_tall', 'prop.hm_rug'],
   'setpiece.dorm_office_bay': ['prop.hm_shower', 'prop.hm_toilet'],
+  'setpiece.dorm_corner_bay': ['prop.hm_shower', 'prop.hm_toilet'],
+  'setpiece.refectory_bay': ['prop.dg_banner'],
   'setpiece.gym_front': ['prop.hm_toilet'],
-  'setpiece.hall_centre': ['prop.hm_houseplant_tall', 'prop.hm_rug'],
-  'setpiece.loading_dock': ['prop.pallet', 'prop.supply_truck'],
   'setpiece.pool_locker_wing': ['prop.hm_shower', 'prop.hm_toilet'],
-  'setpiece.power_core_hall': ['prop.os_terminal'],
-  'setpiece.reactor_room': ['prop.computer', 'prop.computer_bank', 'prop.computer_wide', 'prop.os_generator'],
-  'setpiece.refectory_bay': ['prop.dg_banner', 'prop.dg_table_long', 'prop.hm_chandelier'],
-  'setpiece.server_vault': ['prop.computer', 'prop.computer_bank'],
+  'setpiece.loading_dock': ['prop.supply_truck'],
+  'setpiece.crossroads_plaza': ['prop.yard_lamp'],
+  'setpiece.reactor_room': ['prop.os_generator'],
 };
 
 /**
@@ -134,7 +129,7 @@ const HOLD_OLD_PIECES: Record<string, string[]> = {
 describe("the two old asset packs' props", () => {
   const old = new Set(LEGACY_PACK_PROPS);
 
-  it('are held by 14 stock set pieces and no other', () => {
+  it('are held by nine stock set pieces and no other', () => {
     const held = [...builtInSetPieces().pieces].flatMap(([id, def]) => {
       const models = [...new Set(def.parts.flatMap((q) => (q.kind === 'prop' && old.has(q.model) ? [q.model] : [])))].sort();
       return models.length ? [[id, models] as const] : [];

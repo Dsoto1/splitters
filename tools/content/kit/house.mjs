@@ -532,21 +532,24 @@ export function rolledSofaMesh(seed, size, g, look, level) {
   return fill(apart(m, layerStep(size, level)), size);
 }
 
-/** A high stool: four slim legs, two hoops round them, a round stuffed seat. `look`: `wood`, `hoop`, `seat`. */
+/** A high stool: four slim legs, two hoops round them, a round stuffed seat. `g.foot`: how far its feet stand out. `look`: `wood`, `hoop`, `seat`. */
 export function barStoolMesh(seed, size, g, look, level) {
   const m = new Mesh();
   const r = rng(seed);
   const h = size[1];
   const R = size[0] / 2;
   const seg = [16, 9, 6][level];
-  const at = (k, y) => { const a = (k / 4) * TAU + TAU / 8; const q = 0.148 - 0.045 * (y / 0.6); return [Math.cos(a) * q, y, Math.sin(a) * q]; };
-  for (let k = 0; k < 4; k++) { const c = woodTone(hex(look.wood), r, WOOD, seed + k); along(m, [0, 1, 0], () => tube(m, [at(k, 0), at(k, 0.6)], [0.011, 0.0145], [7, 4, 3][level], (p) => c(p), { caps: level === 0 })); }
+  // (Drawn for a stool 0.65 m high; a higher one keeps its seat's thickness.)
+  const up = h - 0.65;
+  const foot = g.foot ?? 0.148;
+  const at = (k, y) => { const a = (k / 4) * TAU + TAU / 8; const q = foot - 0.045 * (y / (0.6 + up)); return [Math.cos(a) * q, y, Math.sin(a) * q]; };
+  for (let k = 0; k < 4; k++) { const c = woodTone(hex(look.wood), r, WOOD, seed + k); along(m, [0, 1, 0], () => tube(m, [at(k, 0), at(k, 0.6 + up)], [0.011, 0.0145], [7, 4, 3][level], (p) => c(p), { caps: level === 0 })); }
   bare(m, () => {
     const hoop = hex(look.hoop);
-    for (const y of level < 2 ? [0.23, 0.49] : [0.23]) { const q = Math.hypot(at(0, y)[0], at(0, y)[2]) + 0.004; const S = [14, 8, 6][level]; tube(m, Array.from({ length: S }, (_, k) => { const a = (k / S) * TAU; return [Math.cos(a) * q, y, Math.sin(a) * q]; }), 0.0065, [5, 3, 3][level], (p, n) => scale3(hoop, 0.85 + 0.3 * clamp01(n[1])), { closed: true }); }
+    for (const y of level < 2 ? [0.23, 0.49 + up] : [0.23]) { const q = Math.hypot(at(0, y)[0], at(0, y)[2]) + 0.004; const S = [14, 8, 6][level]; tube(m, Array.from({ length: S }, (_, k) => { const a = (k / S) * TAU; return [Math.cos(a) * q, y, Math.sin(a) * q]; }), 0.0065, [5, 3, 3][level], (p, n) => scale3(hoop, 0.85 + 0.3 * clamp01(n[1])), { closed: true }); }
     const seat = covered(seed, hex(look.seat), 1.1);
     const wood = hex(look.wood);
-    spun(m, [0, 0, 0], [0, 1, 0], level === 0 ? [[0, 0.585], [R - 0.022, 0.585], [R - 0.016, 0.606], [R - 0.004, 0.612], [R, 0.628], [R - 0.012, 0.644], [R - 0.05, h], [0, h - 0.004]] : level === 1 ? [[0, 0.585], [R - 0.018, 0.586], [R, 0.62], [R - 0.03, h], [0, h]] : [[0, 0.585], [R, 0.6], [R - 0.02, h], [0, h]], seg, (p, n, b) => (b < (level === 0 ? 2 : 1) ? scale3(wood, n[1] < -0.5 ? 0.5 : 0.95) : seat(p, n)), { hard: level === 0 ? [1, 2] : [1] });
+    spun(m, [0, 0, 0], [0, 1, 0], level === 0 ? [[0, 0.585 + up], [R - 0.022, 0.585 + up], [R - 0.016, 0.606 + up], [R - 0.004, 0.612 + up], [R, 0.628 + up], [R - 0.012, 0.644 + up], [R - 0.05, h], [0, h - 0.004]] : level === 1 ? [[0, 0.585 + up], [R - 0.018, 0.586 + up], [R, 0.62 + up], [R - 0.03, h], [0, h]] : [[0, 0.585 + up], [R, 0.6 + up], [R - 0.02, h], [0, h]], seg, (p, n, b) => (b < (level === 0 ? 2 : 1) ? scale3(wood, n[1] < -0.5 ? 0.5 : 0.95) : seat(p, n)), { hard: level === 0 ? [1, 2] : [1] });
   });
   return fill(apart(m, layerStep(size, level)), size);
 }
