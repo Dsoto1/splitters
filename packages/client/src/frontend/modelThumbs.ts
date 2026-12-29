@@ -208,7 +208,7 @@ export class ModelThumbnails {
 
   private async renderTile(def: TileDefinition, size: number): Promise<string> {
     // Tile pictures are MapMaker's (weapon icons, on the menu, draw models): the map content is in by then.
-    const [{ MapStyler }, { buildMapGeometry, newMapDocument }] = await Promise.all([import('../mapMeshes.ts'), loadMapContent()]);
+    const [{ MapStyler }, { buildMapGeometry, newMapDocument, tileModels }] = await Promise.all([import('../mapMeshes.ts'), loadMapContent()]);
     const base = newMapDocument('thumb');
     const doc = { ...base, classicStructure: { ...base.classicStructure, tiles: [{ id: 'thumb_tile', tile: def.id, x: 0, y: 0, z: 0, rotation: def.pictured === 'back' ? (2 as const) : (0 as const) }] } };
     this.styler ??= new MapStyler(this.scene);
@@ -217,10 +217,20 @@ export class ModelThumbnails {
     const boxes = buildMapGeometry(doc);
     const shown = def.bore ? boxes.filter((b) => !(b.kind !== 'floor' && b.min[1] >= 3.25 && b.max[1] <= 3.8 && b.max[0] - b.min[0] >= 3.4 && b.max[2] - b.min[2] >= 3.4)) : boxes;
     const meshes = this.styler.build(doc, shown, 'thumbtile');
+    // A tile that is a model (a city building, a Neon tower) is pictured with it, as cityVisuals.ts stands it on its floor.
+    const nodes: TransformNode[] = [];
     try {
-      return await this.renderMeshes(meshes, 'tile', size);
+      for (const t of tileModels(doc)) {
+        const node = await this.models.instantiate(t.file, 'thumbtilemodel');
+        nodes.push(node);
+        node.position.set(...t.at);
+        node.rotation.y = t.yaw;
+        node.getHierarchyBoundingVectors(true);
+      }
+      return await this.renderMeshes([...meshes, ...nodes.flatMap((n) => n.getChildMeshes())], 'tile', size, nodes.length ? 30000 : undefined);
     } finally {
       for (const m of meshes) m.setEnabled(false);
+      for (const n of nodes) n.dispose();
     }
   }
 

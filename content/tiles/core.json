@@ -485,6 +485,7 @@
       "solids": [
         {"box":[-4,0,-4,12,22.7,12],"kind":"prop"}
       ],
+      "pictured": "back",
       "model": {"file":"packs/city_brownstone.glb"},
       "notes": {"design":"Whole city buildings (not enterable): solid blocks you can stand on, their street face toward local +z (north at rotation 0)."}
     },
@@ -500,6 +501,7 @@
       "solids": [
         {"box":[-4,0,-1.7,12,28.6,12],"kind":"prop"}
       ],
+      "pictured": "back",
       "model": {"file":"packs/city_midrise.glb"}
     },
     {
@@ -514,6 +516,7 @@
       "solids": [
         {"box":[-4,0,0.8,20,33.6,20],"kind":"prop"}
       ],
+      "pictured": "back",
       "model": {"file":"packs/city_highrise.glb"}
     },
     {

@@ -7,5 +7,5 @@
  * loaded through loadMapContent() (mapContentLoader.ts) like the maps
  * themselves; a match and MapMaker import the same modules. See docs/LOADING.md.
  */
-export { buildMapGeometry, loadMap, newMapDocument } from '@tiletrigger/shared';
+export { buildMapGeometry, loadMap, newMapDocument, tileModels } from '@tiletrigger/shared';
 export { drawMapPlan } from './frontend/mapPlan.ts';

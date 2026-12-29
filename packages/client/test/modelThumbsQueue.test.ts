@@ -70,6 +70,28 @@ describe('ModelThumbnails', () => {
     expect(started).toEqual(['bad.glb', 'queued.glb', 'tile:wall', 'mount:jeep.glb', 'map', 'later.glb', 'bad.glb']);
   });
 
+  it('a tile that is a model is pictured with it, standing where the game stands it, and leaves nothing behind; one whose file fails has no picture', async () => {
+    const { thumbs, inner } = setup();
+    let broken = false;
+    inner.models.instantiate = async (path: string, name: string) => {
+      if (broken) throw new Error(`${path}: 404`);
+      const root = new TransformNode(name, inner.scene);
+      CreateBox(`${name}:${path}`, { size: 1 }, inner.scene).parent = root;
+      return root;
+    };
+    const drawn: [string, number[]][] = [];
+    vi.spyOn(ModelThumbnails.prototype as unknown as Record<string, (...a: unknown[]) => Promise<string>>, 'renderMeshes' as never).mockImplementation((async (meshes: AbstractMesh[]) => {
+      for (const m of meshes) if (m.name.includes('.glb')) drawn.push([m.name.split(':')[1]!, m.getAbsolutePosition().asArray()]);
+      return 'pic';
+    }) as never);
+    // (Before: the tile's floor alone, a bare slab.)
+    expect(await outcome(thumbs.getTile(coreCatalog.get('city.highrise')!))).toBe('pic');
+    expect(drawn).toEqual([['packs/city_highrise.glb', [8, 0, 8]]]);
+    expect(inner.scene.meshes.filter((m) => m.name.includes('.glb'))).toEqual([]);
+    broken = true;
+    expect(await outcome(thumbs.getTile(coreCatalog.get('city.midrise')!))).toBe('failed: packs/city_midrise.glb: 404');
+  });
+
   it('a model is pictured from its front, lit from that side; one whose front is behind from there; a tile and a set piece as they are laid out', async () => {
     const { thumbs, inner } = setup();
     inner.models.instantiate = async (path: string, name: string) => {
