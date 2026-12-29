@@ -180,33 +180,97 @@ export function boxInto(box: Box3, inverse: ArrayLike<number>): Box3 {
  */
 export function copiesNear(matrices: ArrayLike<number>, count: number, world: ArrayLike<number> | null, c: readonly [number, number, number], r: number, box: Box3, out: number[]): number[] {
   out.length = 0;
-  for (let i = 0; i < count; i++) {
-    const m = i * 16;
-    // How far the ball reaches: by the longest of the copy's three axes, as its mesh stands.
-    let most = 0;
-    for (let k = 0; k < 12; k += 4) {
-      const x = matrices[m + k]!;
-      const y = matrices[m + k + 1]!;
-      const z = matrices[m + k + 2]!;
-      const a = world ? x * world[0]! + y * world[4]! + z * world[8]! : x;
-      const b = world ? x * world[1]! + y * world[5]! + z * world[9]! : y;
-      const d = world ? x * world[2]! + y * world[6]! + z * world[10]! : z;
-      most = Math.max(most, a * a + b * b + d * d);
-    }
-    const far = r * Math.sqrt(most);
-    // Its middle.
-    const px = matrices[m]! * c[0] + matrices[m + 4]! * c[1] + matrices[m + 8]! * c[2] + matrices[m + 12]!;
-    const py = matrices[m + 1]! * c[0] + matrices[m + 5]! * c[1] + matrices[m + 9]! * c[2] + matrices[m + 13]!;
-    const pz = matrices[m + 2]! * c[0] + matrices[m + 6]! * c[1] + matrices[m + 10]! * c[2] + matrices[m + 14]!;
-    const x = world ? px * world[0]! + py * world[4]! + pz * world[8]! + world[12]! : px;
-    if (x + far < box.min[0] || x - far > box.max[0]) continue;
-    const y = world ? px * world[1]! + py * world[5]! + pz * world[9]! + world[13]! : py;
-    if (y + far < box.min[1] || y - far > box.max[1]) continue;
-    const z = world ? px * world[2]! + py * world[6]! + pz * world[10]! + world[14]! : pz;
-    if (z + far < box.min[2] || z - far > box.max[2]) continue;
-    out.push(i);
-  }
+  for (let i = 0; i < count; i++) if (copyMeets(matrices, i, world, c, r, box)) out.push(i);
   return out;
+}
+
+/** One copy's ball: its middle and how far it reaches. */
+const ball = new Float64Array(4);
+function ballOf(matrices: ArrayLike<number>, i: number, world: ArrayLike<number> | null, c: readonly [number, number, number], r: number): void {
+  const m = i * 16;
+  // How far the ball reaches: by the longest of the copy's three axes, as its mesh stands.
+  let most = 0;
+  for (let k = 0; k < 12; k += 4) {
+    const x = matrices[m + k]!;
+    const y = matrices[m + k + 1]!;
+    const z = matrices[m + k + 2]!;
+    const a = world ? x * world[0]! + y * world[4]! + z * world[8]! : x;
+    const b = world ? x * world[1]! + y * world[5]! + z * world[9]! : y;
+    const d = world ? x * world[2]! + y * world[6]! + z * world[10]! : z;
+    most = Math.max(most, a * a + b * b + d * d);
+  }
+  ball[3] = r * Math.sqrt(most);
+  // Its middle.
+  const px = matrices[m]! * c[0] + matrices[m + 4]! * c[1] + matrices[m + 8]! * c[2] + matrices[m + 12]!;
+  const py = matrices[m + 1]! * c[0] + matrices[m + 5]! * c[1] + matrices[m + 9]! * c[2] + matrices[m + 13]!;
+  const pz = matrices[m + 2]! * c[0] + matrices[m + 6]! * c[1] + matrices[m + 10]! * c[2] + matrices[m + 14]!;
+  ball[0] = world ? px * world[0]! + py * world[4]! + pz * world[8]! + world[12]! : px;
+  ball[1] = world ? px * world[1]! + py * world[5]! + pz * world[9]! + world[13]! : py;
+  ball[2] = world ? px * world[2]! + py * world[6]! + pz * world[10]! + world[14]! : pz;
+}
+
+function copyMeets(matrices: ArrayLike<number>, i: number, world: ArrayLike<number> | null, c: readonly [number, number, number], r: number, box: Box3): boolean {
+  ballOf(matrices, i, world, c, r);
+  const far = ball[3]!;
+  for (let k = 0; k < 3; k++) if (ball[k]! + far < box.min[k]! || ball[k]! - far > box.max[k]!) return false;
+  return true;
+}
+
+/** Square of the ground a batch's copies are listed by (m), and the fewest copies worth a list. */
+const COPY_CELL = 8;
+export const COPIES_FROM = 48;
+
+/**
+ * A batch's copies by the squares of ground they reach (as TriangleGrid has a mesh's triangles), for one that stays as
+ * it is: the maker of the list makes it anew once the batch's matrices are written again.
+ */
+export class CopyCells {
+  private readonly cells = new Map<number, number[]>();
+  private readonly seen: Int32Array;
+  private stamp = 0;
+
+  constructor(
+    private readonly matrices: ArrayLike<number>,
+    private readonly count: number,
+    private readonly world: ArrayLike<number> | null,
+    private readonly c: readonly [number, number, number],
+    private readonly r: number,
+  ) {
+    this.seen = new Int32Array(count);
+    for (let i = 0; i < count; i++) {
+      ballOf(matrices, i, world, c, r);
+      const [x, z, far] = [ball[0]!, ball[2]!, ball[3]!];
+      for (let b = Math.floor((z - far) / COPY_CELL); b <= Math.floor((z + far) / COPY_CELL); b++) {
+        for (let a = Math.floor((x - far) / COPY_CELL); a <= Math.floor((x + far) / COPY_CELL); a++) {
+          const k = cellKey(a, b);
+          const list = this.cells.get(k);
+          if (list) list.push(i);
+          else this.cells.set(k, [i]);
+        }
+      }
+    }
+  }
+
+  /** What `copiesNear` finds, in the same order. */
+  near(box: Box3, out: number[]): number[] {
+    out.length = 0;
+    const stamp = ++this.stamp;
+    const [a0, a1] = [Math.floor(box.min[0] / COPY_CELL), Math.floor(box.max[0] / COPY_CELL)];
+    const [b0, b1] = [Math.floor(box.min[2] / COPY_CELL), Math.floor(box.max[2] / COPY_CELL)];
+    for (let b = b0; b <= b1; b++) {
+      for (let a = a0; a <= a1; a++) {
+        const list = this.cells.get(cellKey(a, b));
+        if (!list) continue;
+        for (let q = 0; q < list.length; q++) {
+          const i = list[q]!;
+          if (this.seen[i] === stamp) continue;
+          this.seen[i] = stamp;
+          if (copyMeets(this.matrices, i, this.world, this.c, this.r, box)) out.push(i);
+        }
+      }
+    }
+    return out.length > 1 ? out.sort((x, y) => x - y) : out;
+  }
 }
 
 /**

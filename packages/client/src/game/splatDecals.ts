@@ -22,7 +22,7 @@ import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
 import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid, COPIES_FROM, CopyCells } from './splatSurfaces.ts';
 import { cutMark, type Cut } from './splatClip.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
@@ -762,7 +762,7 @@ export class Splats {
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
       if (thin) {
         const b = this.localBounds(geometry, positions);
-        for (const i of copiesNear(thin, (m as Mesh).thinInstanceCount, meshWorld.isIdentity() ? null : meshWorld.m, b.c, b.r, box, this.copies)) {
+        for (const i of this.copiesOf(m as Mesh, thin, b, box)) {
           if (total >= GATHER_MAX) break;
           const world = Matrix.FromArrayToRef(thin, i * 16, this.placed).multiplyToRef(meshWorld, this.placed);
           total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), room(group.g, total), facing);
@@ -935,6 +935,57 @@ export class Splats {
     let grid = this.grids.get(positions);
     if (grid === undefined) this.grids.set(positions, (grid = indices.length / 3 > GRID_FROM ? triangleGrid(positions, indices) : null));
     return grid;
+  }
+
+  /** `copycells`: a big batch's copies are found by the squares of ground they stand on. */
+  readonly copyCells = perfOn('copycells');
+  /** Each big batch: its list, or how many marks have asked since its matrices were last written. */
+  private readonly batches = new WeakMap<Mesh, { data: Float32Array; count: number; asked: number; cells: CopyCells | null }>();
+
+  /** The copies of batch `m` near `box`, in order. */
+  private copiesOf(m: Mesh, data: Float32Array, b: { c: [number, number, number]; r: number }, box: Box3): number[] {
+    const count = m.thinInstanceCount;
+    const w = m.getWorldMatrix();
+    const world = w.isIdentity() ? null : w.m;
+    if (this.copyCells && count >= COPIES_FROM && m.isWorldMatrixFrozen) {
+      let k = this.batches.get(m);
+      if (!k) {
+        this.batches.set(m, (k = { data, count, asked: 0, cells: null }));
+        this.watchCopies(m);
+      }
+      if (k.data !== data || k.count !== count) Object.assign(k, { data, count, asked: 0, cells: null });
+      // (Not for one written every picture: the list costs a few looks through all of them.)
+      if (!k.cells && k.asked++ >= 3) k.cells = new CopyCells(data, count, world, b.c, b.r);
+      if (k.cells) return k.cells.near(box, this.copies);
+    }
+    return copiesNear(data, count, world, b.c, b.r, box, this.copies);
+  }
+
+  /** A copy that moves, breaks or comes back is written into the batch's matrices and the card told of it, by one of these. */
+  private watchCopies(m: Mesh): void {
+    const stale = (kind?: string) => {
+      const k = this.batches.get(m);
+      if (k && (kind === undefined || kind === 'matrix')) {
+        k.cells = null;
+        k.asked = 0;
+      }
+    };
+    const updated = m.thinInstanceBufferUpdated.bind(m);
+    m.thinInstanceBufferUpdated = (kind) => {
+      stale(kind);
+      updated(kind);
+    };
+    const part = m.thinInstancePartialBufferUpdate.bind(m);
+    m.thinInstancePartialBufferUpdate = (kind, ...rest) => {
+      stale(kind);
+      part(kind, ...rest);
+    };
+    const set = m.thinInstanceSetBuffer.bind(m);
+    m.thinInstanceSetBuffer = (kind, ...rest) => {
+      stale(kind);
+      set(kind, ...rest);
+    };
+    m.onAfterWorldMatrixUpdateObservable.add(() => stale());
   }
 
   /** A geometry's own middle and radius (its thin instances are culled by them). */
