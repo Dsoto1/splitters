@@ -34,7 +34,7 @@ function stoneTone(r, look) {
  * `W(t)` its width at t. `skip(s, t)`: leave a stone out (a niche). Level 0: proud stones with bevels; 1: flat stones;
  * 2: the ground only.
  */
-function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.6], proud = 0.04, level, skip }) {
+function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.6], proud = 0.04, level, skip, behind }) {
   const mortar = scale3(hex(look.mortar ?? '#4a4640'), 1);
   const a = at(-1, 0);
   const b = at(1, 0);
@@ -63,11 +63,13 @@ function fieldFace(m, r, look, { at, n, H, W, row = [0.26, 0.4], wide = [0.3, 0.
         const gs = (2 * gap) / w;
         const gt = gap / H;
         const [sa, sb, ta, tb] = [s0 + gs, s1 - gs, t0 + gt, t1 - gt];
-        const col = stoneTone(r, look);
+        // (A stone behind a plaque draws its tone from a stream of its own: the others stay as they were without it.)
+        const q = behind?.at(sm, tm) ? behind.r : r;
+        const col = stoneTone(q, look);
         if (level === 0) {
           // A pillow: the stone's foot on the ground, its face smaller and proud, the sides sloping between (shared
           // corners, so it shades round).
-          const lift = proud * r.range(0.65, 1);
+          const lift = proud * q.range(0.65, 1);
           const bs = Math.min(0.35 * (sb - sa), (0.07 * 2) / w);
           const bt = Math.min(0.35 * (tb - ta), 0.07 / H);
           const foot = [[sa, ta], [sb, ta], [sb, tb], [sa, tb]].map(([u, t]) => at(u, t));
@@ -117,7 +119,7 @@ function fieldShaft(m, r, look, y0, y1, hw0, hw1, level, opts = {}) {
   ];
   faces.forEach(([at, nn], i) => {
     const L = Math.hypot(...nn);
-    fieldFace(m, r, look, { at, n: nn.map((v) => v / L), H, W: (t) => 2 * hw(t), level, skip: i === 0 ? opts.skipFront : undefined, ...(opts.face ?? {}) });
+    fieldFace(m, r, look, { at, n: nn.map((v) => v / L), H, W: (t) => 2 * hw(t), level, skip: i === 0 ? opts.skipFront : undefined, behind: i === 0 ? opts.behind : undefined, ...(opts.face ?? {}) });
   });
 }
 
@@ -259,15 +261,15 @@ function archCairnMesh(seed, size, g, look, level) {
   box(m, [-w / 2 + 0.08, P * 0.55, -w / 2 + 0.08], [w / 2 - 0.08, P, w / 2 - 0.08], dressed, ['ny']);
   const [pw, ph, py] = g.plaque ?? [0.5, 0.6, 1.3];
   const H = top - P;
-  fieldShaft(m, r, look, P, top, hw0, hw1, level, { skipFront: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
-  // The plaque: a dark slab set in the stones, a cast bronze plate with raised letters on it.
+  fieldShaft(m, r, look, P, top, hw0, hw1, level, { behind: { at: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, r: rng(seed + 77) }, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
+  // The plaque: a dark slab standing before the stones, a cast bronze plate with raised letters on it.
   const slope = (hw0 - hw1) / H;
   // (Upright on a shaft that leans in: far enough out for its foot to stand clear of the stones round it.)
   const zf = hw(py - ph / 2) + 0.05;
   if (level < 2) {
     box(m, [-pw / 2, py - ph / 2, zf - 0.2], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['nz']);
     const y0 = py - ph / 2 + 0.02;
-    bronzePlate(m, [-pw / 2 + 0.02, y0, pw / 2 - 0.02, py + ph / 2 - 0.02], zf, 0.016, [["ST. JASPER'S", 0.048, y0 + 0.455], ['MILITARY', 0.04, y0 + 0.38], ['ACADEMY', 0.04, y0 + 0.315], ['IN MEMORY', 0.056, y0 + 0.185], ['1921   1962', 0.044, y0 + 0.09]], hex(look.plate ?? '#5c4f2c'), level);
+    bronzePlate(m, [-pw / 2 + 0.02, y0, pw / 2 - 0.02, py + ph / 2 - 0.02], zf, 0.016, [["ST. JASPER'S", 0.048, y0 + 0.455], ['MILITARY', 0.04, y0 + 0.38], ['ACADEMY', 0.04, y0 + 0.315], ['IN MEMORY', 0.056, y0 + 0.185], ['1921 - 1962', 0.044, y0 + 0.09]], hex(look.plate ?? '#5c4f2c'), level);
   }
   // A slab over the shaft's head, the arch's bed.
   if (level < 2) box(m, [-hw1 - 0.04, top - 0.08, -hw1 - 0.04], [hw1 + 0.04, top + 0.04, hw1 + 0.04], dressed, ['ny']);

@@ -54,7 +54,7 @@ export function lawnMonumentMesh(seed, size, g, look, level) {
     triN(m, p[1], p[2], p[3], [s, 0, 0], granite(stone, 0.95));
   }
   const ink = hex(look.ink);
-  if (near) engrave('1921   1962', [0, foot + 0.075, zf + 0.0015], READ, 0.1, (a, b, d, e) => quadN(m, a, b, d, e, AHEAD, ink));
+  if (near) engrave('1921 - 1962', [0, foot + 0.075, zf + 0.0015], READ, 0.1, (a, b, d, e) => quadN(m, a, b, d, e, AHEAD, ink));
   else if (level === 1) for (const x of [-0.2, 0.2]) quadN(m, [x - 0.12, foot + 0.09, zf + 0.002], [x + 0.12, foot + 0.09, zf + 0.002], [x + 0.12, foot + 0.15, zf + 0.002], [x - 0.12, foot + 0.15, zf + 0.002], AHEAD, mix3(stone, ink, 0.6));
 
   // What it carries is drawn upright on z = 0, from y = 0 to `long`, and laid on the slant.

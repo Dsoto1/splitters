@@ -39,7 +39,7 @@ the piece's foot, so on the bare lawn it is up to 8 cm less):
 ## B. `kit.monument.lawn_monument`: a new piece, not placed
 
 A slanted granite stone on two steps, 1.3 x 1.2 x 0.9 m, with an open bronze book or a bronze relief (laurel wreath and star).
-One solid for both. 552 / 98 / 62 triangles, 53 kB a look. The campus has no free kind. What it could replace:
+One solid for both. 554 / 98 / 62 triangles, 53 kB a look. The campus has no free kind. What it could replace:
 `kit.monument.obelisk` (two places on main, 140.09, 1.66, -54.43 and 187.74, -1.61, -37.52, in the churchyard, where fourteen
 headstones stay), or `prop.mv_bell` (two places). Without either it stays in the palette.
 
@@ -52,9 +52,9 @@ Size and solid as they were. 936 / 140 / 82 triangles (was 174 / 92 / 90), 87 kB
 ## D. `kit.monument.cairn_arch`, version 3
 
 A cast bronze plate with a rim and raised letters on the dark slab, set 9 cm further out: the stones beside it used to cut
-into its lower corner. Stonework, size and solid as they were. 1,962 / 460 / 60 triangles (was 1,486 / 446 / 60), 128 kB (was
+into its lower corner. The stones now run on behind it; before, they were left out there and the dark core showed. Stonework, size and solid as they were. 1,984 / 464 / 60 triangles (was 1,486 / 446 / 60), 129 kB (was
 94): more than the list said (+250, +10 kB), all of it letters, which only the nearest level draws.
 
 ## The words
 
-"ST. JASPER'S MILITARY ACADEMY", "IN MEMORY" and "1921 1962" (the first and the last class stone). No person.
+"ST. JASPER'S MILITARY ACADEMY", "IN MEMORY" and "1921 - 1962" (the first and the last class stone). No person.
