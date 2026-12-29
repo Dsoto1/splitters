@@ -1,4 +1,20 @@
-# Heritage Court (step 144)
+# Heritage Court (steps 144 and 149)
+
+## In the chapel's wall (step 149, as it stands now)
+
+![Before and after](in-the-wall.jpg)
+
+- Owner, 29 December, with a drawing: "i think it could feel better embedded in this wall, bench angled with path, and the
+  cannons on both sides of path".
+- **The arches** stand in the chapel's low side wall at the altar end, where the barred window was: against the wall without a
+  gap, its gable just under the red roof's edge. The window is gone, inside too: plain stone. The lawn is free again.
+- **The stone of 1958** and its two benches run along the path and face it, about 4 m from its middle.
+- **The field guns** flank the path, 4.6 m from its middle on either side, each turned 10 degrees outward: the path keeps its
+  width, 1.8 m of grass lie between it and each pad. From the brick walk they stand left of the arches.
+- Bots walk every way as before; 243 bodies dropped round the wall, guns and pads: none stuck.
+- Counts: 1,481 props, 120 kinds, 2,932 blocks. A new choice of the chapel bay, Flat-roofed end, closed; off by default.
+
+## As first placed (step 144)
 
 ![Heritage Court, the parade field, the chapel corner, Aldergrove's entrance](court.jpg)
 
