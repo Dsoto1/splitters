@@ -1,0 +1,5 @@
+{"steps": [
+  {"op": "note", "text": "Aldergrove's public entrance in the inside corner: the round oak door that opens by itself (the Dorm Entry Bay's own choice) in place of the round arch with its two still leaves"},
+  {"op": "option", "id": "setpiece_tb0jpttlgd", "name": "wayIn", "value": "round"},
+  {"op": "delete", "id": "prop_4lntah85ij", "what": "the two still leaves"}
+]}
