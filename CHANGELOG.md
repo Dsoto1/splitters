@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Ramming another vehicle in an online match counts every time; about one ram in twelve did nothing when the driver's inputs reached the host two at a time.
+- Online, a loose barrel you walk into moves with you at once instead of holding you up in small jolts.
+- Online, stepping up on a barrel that leans on something no longer throws you back by a metre now and then.
 - St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
 - St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
 - St. Jasper's Military Academy: a stone path crosses the lawn from the junction to the gym, between two low welcome walls.
