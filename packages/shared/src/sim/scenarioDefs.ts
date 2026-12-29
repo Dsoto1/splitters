@@ -177,16 +177,25 @@ export const DOOR = {
 /** The Arched door's height (v52): up to its Arched doorway's crown (content/tiles/edges.json `door_arched`). */
 export const ARCHED_DOOR_HEIGHT = 3.6;
 
-/** How high a door's leaves stand: the Arched door's reach its arch's crown, every other look's DOOR.height. */
-export const doorHeight = (e: Pick<Extract<MapEntity, { kind: 'door' }>, 'style'>): number => (e.style === 'arched' ? ARCHED_DOOR_HEIGHT : DOOR.height);
+/** A door of `room` size (schema DoorEntity `size`): the Room doorway's opening (content/tiles/edges.json `door_room`). */
+export const ROOM_DOOR = { width: 2, height: 2.6 } as const;
+
+type DoorShape = Pick<Extract<MapEntity, { kind: 'door' }>, 'style' | 'size'>;
+/** Whether a door is of `room` size (the Arched door has one size only). */
+export const isRoomDoor = (e: DoorShape): boolean => e.size === 'room' && e.style !== 'arched';
+/** How wide a door is, both leaves together. */
+export const doorWidth = (e: DoorShape): number => (isRoomDoor(e) ? ROOM_DOOR.width : DOOR.width);
+/** How high a door's leaves stand: the Arched door's reach its arch's crown, every other look's DOOR.height (or the room size's). */
+export const doorHeight = (e: DoorShape): number => (e.style === 'arched' ? ARCHED_DOOR_HEIGHT : isRoomDoor(e) ? ROOM_DOOR.height : DOOR.height);
 
 /** The two sliding leaves of a double door; `open` 0..1 slides each leaf into the wall beside the doorway. */
 export function doorLeaves(e: Extract<MapEntity, { kind: 'door' }>, open: number): [OBox, OBox] {
   const o = entityPos(e);
-  const w = DOOR.width / 4;
+  const width = doorWidth(e);
+  const w = width / 4;
   const h = doorHeight(e);
   const half = { x: w, y: h / 2, z: DOOR.thickness / 2 };
-  const shift = open * (DOOR.width / 2);
+  const shift = open * (width / 2);
   return [
     { center: localToWorld(o, e.yaw, -w - shift, h / 2, 0), half, yaw: e.yaw },
     { center: localToWorld(o, e.yaw, w + shift, h / 2, 0), half, yaw: e.yaw },
@@ -196,7 +205,7 @@ export function doorLeaves(e: Extract<MapEntity, { kind: 'door' }>, open: number
 /** The doorway volume; a door won't close on a player standing in it. */
 export function doorway(e: Extract<MapEntity, { kind: 'door' }>): OBox {
   const h = doorHeight(e);
-  return { center: localToWorld(entityPos(e), e.yaw, 0, h / 2, 0), half: { x: DOOR.width / 2, y: h / 2, z: 0.6 }, yaw: e.yaw };
+  return { center: localToWorld(entityPos(e), e.yaw, 0, h / 2, 0), half: { x: doorWidth(e) / 2, y: h / 2, z: 0.6 }, yaw: e.yaw };
 }
 
 // ---------------------------------------------------------------- buttons

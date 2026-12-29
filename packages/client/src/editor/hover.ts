@@ -467,7 +467,7 @@ export class Hover {
       // Spawns, pickups and props stand on the ground where it is nearer than the level plane (not below ground,
       // where the ground is glass and things go on the level being edited).
       // (Tiles and set pieces go on the grid: the level being edited, not the ground.)
-      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain' && this.app.tool.kind !== 'build' && this.app.tool.kind !== 'dressroom') {
+      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain' && this.app.tool.kind !== 'build' && this.app.tool.kind !== 'dressroom' && this.app.tool.kind !== 'breakwalls') {
         const dist = (p: Vec3) => Math.hypot(p.x - ray.origin.x, p.y - ray.origin.y, p.z - ray.origin.z);
         if (!this.app.hoverPoint || dist(hit) < dist(this.app.hoverPoint)) {
           this.app.hoverPoint = hit;
@@ -478,6 +478,7 @@ export class Hover {
     this.app.hoverCell = this.app.hoverPoint ? [Math.round(this.app.hoverPoint.x / cellSize), Math.round(this.app.hoverPoint.z / cellSize), this.app.level] : null;
     if (this.app.tool.kind === 'path') this.app.paths.hover(this.app.hoverPoint);
     if (this.app.tool.kind === 'measure') this.app.measure.setHover(this.app.placing.measurePointAtHover());
+    if (this.app.tool.kind === 'breakwalls') this.app.breakWalls.hover();
     if (this.app.tool.kind === 'paint' || this.app.tool.kind === 'edge') {
       const ray = this.app.view.pointerRay(clientX, clientY);
       // Only what is drawn: the invisible walls round the map (60 m high) would catch the ray first from far out.
@@ -774,6 +775,14 @@ export class Hover {
       if (this.app.tool.kind === 'dressroom') this.app.dress.redraw();
       $('ed-target').textContent = this.app.tool.kind === 'measure' ? this.app.measure.summary() : this.app.dress.says();
       this.app.view.setFaceHighlight(null, null);
+      this.app.view.setHoverCell(this.app.doc, null);
+      this.app.view.setGhost(this.app.doc, null, null, 0, true);
+      return;
+    }
+    if (this.app.tool.kind === 'breakwalls') {
+      const wall = this.app.breakWalls.lit();
+      $('ed-target').textContent = this.app.breakWalls.says();
+      this.app.view.setFaceHighlight(wall?.box ?? null, wall?.normal ?? null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
       return;

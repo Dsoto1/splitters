@@ -339,7 +339,7 @@ export function mirrorCommand(
   if (!check.ok) return { error: `the mirrored copy ${check.reason}` };
   putCopiesDown(doc, sel, items, [{ there: over, copies }], catalog, library);
   const add: EditCommand = { kind: 'batch', commands: [{ kind: 'addTiles', tiles: copies.tiles }, { kind: 'addEntities', entities: copies.entities }, { kind: 'addSetPieces', setPieces: copies.setPieces }] };
-  const groups = addGroupsCommand(applyCommand(doc, add), copiedGroups(doc.groups, copies.idMap));
+  const groups = addGroupsCommand(applyCommand(doc, add), copiedGroups(doc.groups, copies.idMap, doc, copies));
   return {
     command: groups ? { kind: 'batch', commands: [add, groups] } : add,
     selection: { tiles: copies.tiles.map((t) => t.id), entities: copies.entities.map((e) => e.id), ...(copies.setPieces.length ? { setPieces: copies.setPieces.map((p) => p.id) } : {}) },
