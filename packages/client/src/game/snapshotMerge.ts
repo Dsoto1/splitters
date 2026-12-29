@@ -33,7 +33,7 @@ function mergeScenario(a: ScenarioSnapshot | undefined, b: ScenarioSnapshot | un
   if (!b) return a;
   const out: ScenarioSnapshot = {};
   if (a.es || b.es) {
-    const es = new Map<number, [number, number, number]>();
+    const es = new Map<number, NonNullable<ScenarioSnapshot['es']>[number]>();
     for (const e of a.es ?? []) es.set(e[0], e);
     for (const e of b.es ?? []) es.set(e[0], e);
     out.es = [...es.values()];

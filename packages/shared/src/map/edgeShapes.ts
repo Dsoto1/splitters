@@ -140,6 +140,8 @@ export function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: numb
   const rise = crown - spring;
   if (!(c > 0 && rise > 0 && a.count >= 1)) return [];
   const mid = (u0 + u1) / 2;
+  if (a.pointed) return pointedTrim(a, v0, outward, soffit, surface);
+  closed ||= !!a.closed;
   const r = (c * c + rise * rise) / (2 * rise);
   const centre = crown - r;
   const sweep = Math.asin(Math.min(1, c / r));
@@ -181,6 +183,43 @@ export function archTrim(a: EdgeArch, v0: number, outward: boolean, soffit: numb
     const wide = halfLen + tall * Math.tan(step / 2) + ARCH_LAP;
     piece(at, inner, stands(i - 1) ? wide : halfLen + ARCH_LAP, stands(i + 1) ? wide : halfLen + ARCH_LAP, tall, outward || both ? -bed : 0, outward ? soffit : soffit + (soffit === v0 ? bed : 0));
   }
+  return out;
+}
+
+/**
+ * A pointed arch's dressing on one face, as archTrim's: two arcs from the springing points to the point, each about a centre
+ * on the springing line past the middle, a closed ring of stones along both and a keystone standing over the point.
+ */
+function pointedTrim(a: EdgeArch, v0: number, outward: boolean, soffit: number, surface: Pick<SideTrim, 'surface'>): SideTrim[] {
+  const c = (a.u[1] - a.u[0]) / 2;
+  const mid = (a.u[0] + a.u[1]) / 2;
+  const [spring, crown] = a.y;
+  const past = ((crown - spring) ** 2 - c * c) / (2 * c);
+  const r = c + past;
+  const top = Math.asin(past / r);
+  const n = Math.max(1, Math.round(a.count / 2));
+  const step = (Math.PI / 2 - top) / n;
+  const inner = r * Math.cos(step / 2) - ARCH_COVER;
+  const half = inner * Math.tan(step / 2);
+  const depth = a.depth ?? 0.06;
+  const out: SideTrim[] = [];
+  const put = (u: number, y: number, along: number, band: number, d: number, tilt: number) =>
+    out.push({ u0: u - along, u1: u + along, y0: y - band / 2, y1: y + band / 2, v0: outward ? v0 - d : v0, v1: outward ? v0 : v0 + d, ...(tilt ? { tilt } : {}), ...(outward ? {} : { depth: d }), ...surface });
+  for (const side of [-1, 1])
+    for (let k = 0; k < n; k++) {
+      // (From the left springing point over the point to the right one.)
+      const i = side < 0 ? n - 1 - k : k;
+      const at = top + (i + 0.5) * step;
+      const place = (band: number) => [mid + side * ((inner + band / 2) * Math.sin(at) - past), spring + (inner + band / 2) * Math.cos(at)] as const;
+      const [u, y] = place(a.band);
+      put(u, y, half + a.band * Math.tan(step / 2), a.band, (i + (side > 0 ? 1 : 0)) % 2 ? depth - ARCH_STAGGER : depth, -side * at);
+      if (soffit <= 0) continue;
+      const [su, sy] = place(ARCH_SOFFIT);
+      out.push({ u0: su - half - ARCH_LAP, u1: su + half + ARCH_LAP, y0: sy - ARCH_SOFFIT / 2, y1: sy + ARCH_SOFFIT / 2, v0: 0, v1: soffit, tilt: -side * at, ...surface });
+    }
+  // (It closes the wedge the two topmost stones leave between them.)
+  const band = a.band + (a.key ?? 0);
+  put(mid, crown + band / 2, a.band * Math.sin(top) + 0.03, band, depth + (a.keyDepth ?? 0.04), 0);
   return out;
 }
 

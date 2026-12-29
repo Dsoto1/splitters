@@ -44,7 +44,7 @@ import { getProp } from '../content/props.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
 import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
-import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+import { DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
@@ -882,12 +882,13 @@ export class MapActions {
 
   /**
    * (MapMaker 2c) The door in a building's doorway, as the wall's card sets it: its kind, what opens it (`near` walking
-   * up, `press` pressing E, `locked`, or a button's id) and whether it starts open.
+   * up, `press` pressing E, `locked`, or a button's id), whether it starts open and, of one made of parts, what it has other
+   * than its kind comes with.
    */
-  door(edge: MapEdge, level = this.level, opts: { kind?: DoorStyle; opens?: string; startOpen?: boolean } = {}): string | null {
+  door(edge: MapEdge, level = this.level, opts: { kind?: DoorStyle; opens?: string; startOpen?: boolean; parts?: DoorParts } = {}): string | null {
     const opens = opts.opens ?? 'near';
     const button = opens === 'near' || opens === 'press' || opens === 'locked' ? null : opens;
-    const r = doorCommand(this.doc, edge, level, { kind: opts.kind, press: opens === 'press' || undefined, locked: opens === 'locked' || !!button || undefined, startOpen: opts.startOpen || undefined }, this.placeLib);
+    const r = doorCommand(this.doc, edge, level, { kind: opts.kind, press: opens === 'press' || undefined, locked: opens === 'locked' || !!button || undefined, startOpen: opts.startOpen || undefined, parts: opts.parts }, this.placeLib);
     if ('error' in r) throw new Error(`Can't set the door: ${r.error}`);
     const after = applyCommand(this.doc, r.command);
     const logic = r.doorId ? openerLogicCommand(after, r.doorId, button) : null;
@@ -1251,7 +1252,7 @@ export class MapActions {
       }
       case 'door': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        const id = this.door({ bay: [x, y], side }, Number(s.level ?? this.level), { kind: s.kind as DoorStyle | undefined, opens: s.opens as string | undefined, startOpen: !!s.startOpen });
+        const id = this.door({ bay: [x, y], side }, Number(s.level ?? this.level), { kind: s.kind as DoorStyle | undefined, opens: s.opens as string | undefined, startOpen: !!s.startOpen, parts: s.parts === undefined ? undefined : DoorParts.parse(s.parts) });
         return `door ${id ?? ''}`.trim();
       }
       case 'stair': {
