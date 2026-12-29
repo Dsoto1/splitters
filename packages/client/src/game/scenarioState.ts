@@ -154,6 +154,11 @@ export class ScenarioState {
     return { pos: at.pos, rot: at.rot, vel, half: half.y, radius: half.x };
   }
 
+  /** Where a physics barrel's middle is by its newest row, or where it was placed (barrelGive.ts). */
+  barrelStand(i: number): Vec3 | undefined {
+    return (this.barrelSamples.get(i)?.at(-1) ?? this.barrelStart.get(i))?.pos;
+  }
+
   /** Put a physics barrel's collider in the prediction physics somewhere (barrelGive.ts; the caller commits). */
   standBarrel(i: number, pos: Vec3, rot: Rot): void {
     this.bodies.setPose(i, pos, rot);
