@@ -17,6 +17,8 @@ if (process.argv[3] === 'main') m.scenario.liftViews = function (tick = this.hos
 const K = m.modeLogic ?? Object.values(m).find((x: any) => x && x.hills && 'holder' in x) as any;
 const sec = { one: 0, contested: 0, empty: 0 }, on: number[] = [0, 0], lost = { died: 0, fell: 0, left: 0, moved: 0, other: 0 }; const lefts: any[] = [];
 const isOn = (h: any, p: any) => Math.hypot(h.pos.x - p.x, h.pos.z - p.z) <= h.radius && p.y > h.pos.y - 1 && p.y < h.pos.y + 3.5;
+// What falls cost: only what the match itself books as one (a bot shot in the air isn't).
+const cost = { hurt: 0, dead: 0 }, hit = m.damage; m.damage = function (c: any, n: number, by: any, w: string, ...r: any[]) { const hp = c.health, o = hit.call(this, c, n, by, w, ...r); if (w === 'core.fall') { cost.hurt += hp - Math.max(0, c.health); if (!c.alive) cost.dead++; } return o; };
 const S = new Map<number, any>(); let was: any = null, wasOn: any[] = [], act = -1, firstEmpty = 0, since = 0;
 for (let t = 0; t < 300 * TICK_RATE; t++) {
   m.step();
@@ -42,5 +44,5 @@ for (let t = 0; t < 300 * TICK_RATE; t++) {
     else { s.a.y0 = Math.max(s.a.y0, p.y); s.a.hp = f(c.health); }
   }
 }
-console.log(JSON.stringify({ k: 'hill', seed, one: f(sec.one / 60), contested: f(sec.contested / 60), empty: f(sec.empty / 60), emptyStart: f(firstEmpty / 60), onHill: f(on[0]! / on[1]!), lost, lefts: lefts.slice(0, 6) }));
+console.log(JSON.stringify({ k: 'hill', seed, one: f(sec.one / 60), contested: f(sec.contested / 60), empty: f(sec.empty / 60), emptyStart: f(firstEmpty / 60), onHill: f(on[0]! / on[1]!), fell: { hurt: f(cost.hurt), dead: cost.dead }, lost, lefts: lefts.slice(0, 6) }));
 process.exit(0);

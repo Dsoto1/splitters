@@ -49,18 +49,22 @@ coverage map's lifts are measured as before. No other map has lifts (iron_tide h
 | empty | 93 s | 130 s |
 | of that, in the first 20 s after it moved | 61 s | 86 s |
 | the side's last one walks off a hill it holds | 0.25 times | 4.6 times |
-| health lost in falls | 44 | 147 |
-| falls that kill | 1.6 | 3.6 |
+| health lost in falls | 0 | 0.2 |
+| falls that kill | 0 | 0 |
+
+**Corrected 2026-12-29.** The last two rows first read 44 and 147, 1.6 and 3.6. The script took any health lost around a landing for the fall's, so bots shot in the air or as they landed
+counted. It now counts only what the match books as a fall (`core.fall`). The bots open their canopy: about nine in ten of these falls end under one. The number of falls was right. The new
+figures are from the same 20 seeds with `wip/route-start`'s mend in both columns; without it, with the lifts mended, it is 0 as well.
 
 **Empty explains the points, not contested.** Two thirds of the added empty time is the way to the next hill. The rest comes with bots that leave a hill they hold: of 63 such times looked at, all
 had the lift beside it as their next corner, 58 of them with their goal somewhere else, in a retreat, a chase, a look at a noise or a fight.
 
-**The landing at (12, 16, -6): not on purpose, a corner cut.** 16.5 falls a match (8.7 on main), 65 of the 147 health. They stand on the ladder's landing, 1.8 by 1.4 m, and walk straight at the
+**The landing at (12, 16, -6): not on purpose, a corner cut.** 16.5 falls a match (8.7 on main). They stand on the ladder's landing, 1.8 by 1.4 m, and walk straight at the
 walkway's far end, over the landing's west side. Traced on seeds 1 to 6: of 77 falls, 40 go over that side, and 27 of those by `bots/brain.ts:8213`
 (`this.pathIndex = this.path.length > 1 ? 1 : 0;`). A route asked for on the landing starts at the nearest place the bots' map knows, the walkway 1.7 m off behind a rail; that first point is
 skipped as if the bot stood on it, and the next one is the walkway's far end. The other 50 weren't traced. A fight's side step has its look over the edge (`edgeAhead`) already; this step isn't one, so nothing looks.
 
-**The landing at (-12, 16, 6):** 7.1 falls a match (2.6 on main), 45 health. Mostly on their way with no enemy in sight. Not traced; the same cause is likely, as it is the same kind of landing.
+**The landing at (-12, 16, 6):** 7.1 falls a match (2.6 on main). Mostly on their way with no enemy in sight. Not traced; the same cause is likely, as it is the same kind of landing.
 
 ## Again
 From packages/server: `npx tsx ../../docs/bots/2026-12-29-jam-lobby/jam.mts <seed>` (long stands), `play.mts <seed> <map> <mode> <seconds>` (a match's numbers and a
