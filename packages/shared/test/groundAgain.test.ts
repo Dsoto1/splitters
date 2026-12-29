@@ -81,4 +81,19 @@ describe('the ground under floors after an edit', () => {
     expect(terrainUnderFloorsAgain(marked, { ...map, terrain: { ...map.terrain } }, boxes).ground.heights).toEqual(kept.ground.heights);
     expect(terrainUnderFloorsAgain(marked, { ...map, paths: [...(map.paths ?? [])] }, boxes).ground.heights).toEqual(kept.ground.heights);
   });
+
+  it('is the same whatever stands far off, so an edit by Aldergrove Hall is worked out in part and comes out right', () => {
+    // (A floor over 100 m away used to decide whether the ground beside this one gave way to a lower floor.)
+    const { map, boxes } = played('st_johns')!;
+    const { cols, spacing, origin } = map.terrain;
+    const whole = terrainUnderFloors(map, boxes)!.heights;
+    const near = terrainUnderFloors(map, boxes.filter((b) => b.min[0] < 100))!.heights;
+    const off = whole.findIndex((h, i) => origin[0] + (i % cols) * spacing < 80 && h !== near[i]);
+    expect(off).toBe(-1);
+    const kept = terrainUnderFloorsAgain(null, map, boxes);
+    for (const [x, z] of [[8, 40], [15, 49], [29, 58]] as const) {
+      const next = [...boxes, { sourceId: 'new', kind: 'floor', min: [x, -0.5, z], max: [x + 8, 0.3, z + 8] } as WorldBox];
+      expect(terrainUnderFloorsAgain(kept, map, next).ground.heights).toEqual(terrainUnderFloors(map, next)!.heights);
+    }
+  });
 });
