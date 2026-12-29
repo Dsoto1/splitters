@@ -48,3 +48,5 @@ The point inside the house lies 5 cm under its floor where a seam between two fl
 | The other 48 maps | | unchanged |
 
 (Lawn over floors is counted on a grid of 10 cm at the four places.) Not run with it: the unit tests, bots' ways, pictures.
+
+The scripts: `lawn-over-floors.mts <tree> <map.json>` lists the places on one map; `lawn-all-maps.mts <tree> <out.json> <part> <of>` counts every map of a tree; `lawn-compare.py` sets two such runs side by side.

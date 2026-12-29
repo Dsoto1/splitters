@@ -7,6 +7,18 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
+- MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
+- MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
+- Ramming another vehicle in an online match counts every time; about one ram in twelve did nothing when the driver's inputs reached the host two at a time.
+- Online, a loose barrel you walk into moves with you at once instead of holding you up in small jolts.
+- Online, stepping up on a barrel that leans on something no longer throws you back by a metre now and then.
+- St. Jasper's Military Academy: Aldergrove Hall's short wing is one officer's apartment over both floors, with a bay window, a dining room, two bedrooms and two baths.
+- St. Jasper's Military Academy: Aldergrove Hall's north-west corner stands a low storey taller, with battlements and a slate cap; the stair ends in an attic with a door to the roof.
+- St. Jasper's Military Academy: Aldergrove Hall's washrooms lie in the corner on both floors, with one more cadets' room beside each, and brick paving and a planted bed lead to its entrance.
+- St. Jasper's Military Academy: new toilets in every washroom.
+- MapMaker: the Officer's End Bay is a new set piece, the dorm corner bay can hold the washroom (The corner), and a dorm room can be one piece with its open door.
+- MapMaker: two toilets, a basin, a shower, a kitchen sink and two bathtubs of our own, each in three looks.
 - St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
 - St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
 - St. Jasper's Military Academy: a stone path crosses the lawn from the junction to the gym, between two low welcome walls.
@@ -55,6 +67,7 @@ made only on a commit that passed CI on a check branch.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
 - Matches of about 64 players or bots on large maps run a little lighter for whoever hosts them.
+- Driving in an online match on a big map takes far less work from the browser each time the host answers.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
 - **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
 - Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
@@ -85,6 +98,7 @@ made only on a commit that passed CI on a check branch.
 - While you hold the list of players open, the "Downed by" card and the big line step aside for it.
 - On a phone, the line under whom you watch names the buttons on the screen, not keys.
 - In third person and while you watch someone, the marker over that fighter's head no longer stands in the middle of your view. Everyone else still sees it.
+- Express Lobby: bots get on the lifts again. They used to stand at the open doors, sometimes for minutes, while one cab after another left without them.
 - **Bots open doors that are opened by hand,** walk through, and never shut one on anybody. Locked doors and the other team's they still go round.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
@@ -104,6 +118,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a blast beside a vehicle left no scorch on the ground, and shreds of one hung in the air once it had driven off.
 - Fixed: Esc pressed just as a match begins keeps the pause menu open. It could shut again by itself a moment later.
 - A scorch, a pool or blood lying across grass, a path and a road is evenly dark; before, a hard-edged black block could show where they met.
+- MapMaker: edits on big maps take about a quarter less time; the ground under floors is only worked out again round the change.
 
 ## 0.13.0 (2026-12-28)
 **In short:**

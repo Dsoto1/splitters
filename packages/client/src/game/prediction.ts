@@ -1,4 +1,5 @@
 import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
+import type { BarrelGive } from './barrelGive.ts';
 import { perfOn } from './perfSwitches.ts';
 import { usedPicks } from '../opticPrefs.ts';
 import {
@@ -123,6 +124,7 @@ import {
   liquidAt,
   stanceOf,
   stepBreath,
+  wishOf,
 } from '@tiletrigger/shared';
 import { cameraRoom } from './ownBody.ts';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
@@ -286,6 +288,8 @@ export class LocalPlayer {
    * tick and carry feet standing on them, exactly as the server does.
    */
   platforms: { poseAt(tick: number): void; carry(feet: Vec3, tick: number, airborne: boolean): Vec3 | null } | null = null;
+  /** Loose barrels that give way as this player walks into them, ahead of the host (barrelGive.ts); null on a map without any. */
+  barrels: BarrelGive | null = null;
   /** The map's portals, and whether one (entity index) is switched on (replicated scenario state): crossings are predicted like the server's. */
   portals: Portal[] = [];
   portalOn: (entity: number) => boolean = () => true;
@@ -914,6 +918,8 @@ export class LocalPlayer {
     }
     // Frozen solid by chill (the host's status speed 0, not in ice or a seat): no walking, jumping or using (Match.applyInputs).
     if (this.statusSpeed === 0 && !this.mounted) input = { ...input, forward: 0, right: 0, buttons: input.buttons & ~FROZEN_HELD_BUTTONS };
+    this.barrels?.place();
+    const wish = this.barrels && !this.mounted ? wishOf(input) : null;
     const jet = this.jetFuel !== null && this.jetFuel >= JET.burn;
     const before = state;
     // A shield raised (as the host: Match.applyInputs): no sprint, a little slower.
@@ -932,6 +938,8 @@ export class LocalPlayer {
       next = through.state;
       if (live) this.portalTurn += through.turn;
     }
+    // (After the move and any portal, as Match.pushBarrels.)
+    if (wish) this.barrels!.step(next.pos, PLAYER.radius * this.scale, bodyHeightOf(next, this.scale), wish);
     if (this.jetFuel !== null) this.jetFuel = stepJetFuel(this.jetFuel, !!next.jet);
     this.under = this.liquids.length > 0 && !!liquidAt(this.liquids, eyePoint(next.pos, input.yaw, stanceOf(next), next.lean ?? 0, this.scale));
     if (this.breath !== null) this.breath = stepBreath(this.breath, this.under);
@@ -1299,6 +1307,7 @@ export class LocalPlayer {
       // What no snapshot carries (LOCAL_MOVE_FIELDS): as this page had it after the same input.
     }, this.alive && !this.mounted ? this.localMoveAfter.get(ack) : undefined);
     let t = from;
+    this.barrels?.rewind();
     if (this.alive && !this.mounted) {
       // Replayed as the server will apply them: each input's weapon switch first (its raise), then the move with
       // the weapon then in hand, then the raise timer, then a sprint's exit time (Match.applyInputs).

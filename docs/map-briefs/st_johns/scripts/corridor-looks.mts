@@ -1,0 +1,4 @@
+// corridor-looks.mts <map>: does anybody in Aldergrove's corridors see a stall or a shower? Looks at eye height, both floors
+import { readFileSync } from 'node:fs'; const S:any=await import('../../../../packages/shared/src/index.ts'); await S.initPhysics(); const m=S.loadMap(readFileSync(process.argv[2]!,'utf8')).map; const P=new S.PhysicsWorld(S.buildMapGeometry(m),S.mapTerrainMesh(m)); let n=0; const hit:any={};
+for(const y of [0,4]) for(let x=44.5;x<=53;x+=.25) for(let z=20;z<=37;z+=.25){ if(!((z>35&&z<37)||(x>51&&x<53))) continue; for(const [k,tx,tz] of [['stall 1',59.0,42.9],['stall 2',59.0,41.7],['stall 3',59.0,40.5],['showers',57.4,36.9],['showers w',55.9,36.9]] as any) for(const h of [.5,1.2]){ n++; if(P.shotLine({x,y:y+1.65,z},{x:tx,y:y+h,z:tz})) (hit[k]??=[]).push([x,z]); } }
+console.log(n,'looks;',Object.entries(hit).map(([k,v]:any)=>k+': '+v.length+' from e.g. '+v[0]).join(' | ')||'none reaches a stall or shower'); process.exit(0);

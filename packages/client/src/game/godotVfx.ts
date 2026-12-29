@@ -3121,6 +3121,7 @@ export class GodotVfx {
     const gain = dim ? Math.max(0, Math.min(1, opts.gain ?? 1)) : 1;
     const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: (((id - this.phaseFrom) % 6) + 6) % 6, moved: false, smooth: blast };
     if (dim) this.applyGain(p);
+    this.settleNew(p);
     this.playing.push(p);
     return p;
   }
@@ -3133,7 +3134,9 @@ export class GodotVfx {
     p.step = step;
     for (const piece of p.pieces) {
       const m = piece.at(step);
-      if (m) for (const mesh of piece.meshes) mesh.material = m;
+      if (!m) continue;
+      if (this.live) this.settle(m, this.clock(), this.litNow(), frameWay(this.scene));
+      for (const mesh of piece.meshes) mesh.material = m;
     }
   }
 
@@ -3173,26 +3176,58 @@ export class GodotVfx {
     this.updateMs += performance.now() - t0;
   }
 
+  /** The effects' shader time (s). */
+  private clock(): number {
+    return (performance.now() - this.timeFrom) / 1000;
+  }
+
+  /** `?perfoff=fxlive`: every material ever made is brought up to date every frame. */
+  readonly live = perfOn('fxlive');
+  private readonly used = new Set<ShaderMaterial>();
+
+  /** What a material is drawn with in this frame: the way colours are written, the time, the sun and the eye. */
+  private settle(m: ShaderMaterial, now: number, lit: boolean, way: FrameWay): void {
+    // (The graphics level or the sky's grade may have changed since it was made, or last drawn.)
+    if ((framed.get(m) ?? 0) !== way.version) setFrame(m, way);
+    m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
+    if (!lit || !this.lit.has(m)) {
+      m.setVector3('u_sunDir', this.sun.dir);
+      m.setColor3('u_sunColor', this.sun.color);
+      m.setColor3('u_ambient', this.sun.ambient);
+      if (lit) this.lit.add(m);
+    }
+    m.setVector3('eye', this.scene.activeCamera?.globalPosition ?? Vector3.Zero());
+  }
+
+  /** The same for an effect that has just begun: it may be drawn before the next `frame`. */
+  private settleNew(p: Playing): void {
+    if (!this.live) return;
+    const lit = this.litNow();
+    const way = frameWay(this.scene);
+    const now = this.clock();
+    for (const e of p.emitters.values()) this.settle(e.mesh.material as ShaderMaterial, now, lit, way);
+    for (const pr of p.props) this.settle(pr.mesh.material as ShaderMaterial, now, lit, way);
+  }
+
   private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
-    const now = (performance.now() - this.timeFrom) / 1000;
     // The sun's direction and colours are set on a material only when they changed since it last had them (`fxlight`:
     // each set is a lookup through the material's uniform list, five a material a frame for every effect material made;
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.
+    // Only the materials something playing is drawn with (`fxlive`): the loading screen makes some seven hundred, a fight
+    // draws with fifty. One that comes into use later gets all of it there and then (`begin`, `applyGain`).
     const lit = this.litNow();
     const way = frameWay(this.scene);
-    for (const m of this.materials.values()) {
-      // (The graphics level or the sky's grade may have changed since it was made.)
-      if ((framed.get(m) ?? 0) !== way.version) setFrame(m, way);
-      m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
-      if (!lit || !this.lit.has(m)) {
-        m.setVector3('u_sunDir', this.sun.dir);
-        m.setColor3('u_sunColor', this.sun.color);
-        m.setColor3('u_ambient', this.sun.ambient);
-        if (lit) this.lit.add(m);
+    const now = this.clock();
+    if (this.live) {
+      const used = this.used;
+      used.clear();
+      for (const p of this.playing) {
+        for (const e of p.emitters.values()) used.add(e.mesh.material as ShaderMaterial);
+        for (const pr of p.props) used.add(pr.mesh.material as ShaderMaterial);
       }
-      m.setVector3('eye', this.scene.activeCamera?.globalPosition ?? Vector3.Zero());
-    }
+      for (const m of used) this.settle(m, now, lit, way);
+    } else for (const m of this.materials.values()) this.settle(m, now, lit, way);
     const cam = this.scene.activeCamera;
     // While the frame governor cuts (frameGovernor.ts governedStride), effects far off or off screen step every second
     // or third frame, each with the frames' time it missed summed: they keep their timing and end when they would have,
