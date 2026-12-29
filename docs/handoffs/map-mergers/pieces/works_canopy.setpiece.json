@@ -1,0 +1,158 @@
+{
+  "id": "local.works_canopy",
+  "displayName": "Works • Sheltered doorway",
+  "family": "custom",
+  "category": "Works",
+  "packs": [
+    "military"
+  ],
+  "footprint": {
+    "cells": [
+      [
+        0,
+        0
+      ]
+    ],
+    "levels": [
+      0,
+      0
+    ]
+  },
+  "mirror": "free",
+  "ports": [],
+  "parts": [
+    {
+      "position": [
+        -2.6,
+        3.05,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        2.76,
+        0.42,
+        5.4
+      ],
+      "yaw": 0,
+      "material": {
+        "role": "paving"
+      },
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        -1.19,
+        3.08,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        0.08,
+        0.32,
+        5.4
+      ],
+      "yaw": 0,
+      "material": "core.hazard",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        -1.58,
+        0,
+        2.27
+      ],
+      "kind": "block",
+      "size": [
+        0.62,
+        3.05,
+        0.8
+      ],
+      "yaw": 0,
+      "material": {
+        "role": "paving"
+      },
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        -2.9,
+        0,
+        2.27
+      ],
+      "kind": "block",
+      "size": [
+        2,
+        1.18,
+        0.55
+      ],
+      "yaw": 0,
+      "material": {
+        "role": "paving"
+      },
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "when": {
+        "wingWall": "on"
+      }
+    },
+    {
+      "position": [
+        -2.9,
+        1.18,
+        2.27
+      ],
+      "kind": "block",
+      "size": [
+        2,
+        0.1,
+        0.57
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#bd4621",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120,
+      "when": {
+        "wingWall": "on"
+      }
+    }
+  ],
+  "options": [
+    {
+      "name": "wingWall",
+      "label": "Wing wall",
+      "choices": [
+        {
+          "value": "on",
+          "label": "On"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        }
+      ]
+    }
+  ]
+}

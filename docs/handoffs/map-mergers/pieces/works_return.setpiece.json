@@ -1,0 +1,175 @@
+{
+  "id": "local.works_return",
+  "displayName": "Works • Flanged pump return",
+  "family": "custom",
+  "category": "Works",
+  "packs": [],
+  "footprint": {
+    "cells": [
+      [
+        0,
+        0
+      ]
+    ],
+    "levels": [
+      0,
+      0
+    ]
+  },
+  "mirror": "free",
+  "ports": [],
+  "parts": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        1.58,
+        0.2,
+        1.58
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#494745",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        0,
+        0.2,
+        0
+      ],
+      "kind": "prop",
+      "model": "kit.pipe.riser",
+      "yaw": 0,
+      "scale": 0.78,
+      "solid": true,
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "position": [
+        0,
+        0.84,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        1.74,
+        1.1
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ab3625",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        0,
+        1.48,
+        0.55
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        1.1,
+        1.3
+      ],
+      "yaw": 0,
+      "material": "core.paint_gloss",
+      "tint": "#ab3625",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        0,
+        1.19,
+        0
+      ],
+      "kind": "block",
+      "size": [
+        1.31,
+        0.15,
+        1.31
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#594a41",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        0,
+        1.37,
+        1.09
+      ],
+      "kind": "block",
+      "size": [
+        1.32,
+        1.32,
+        0.2
+      ],
+      "yaw": 0,
+      "material": "core.pbr_steel",
+      "tint": "#594a41",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "position": [
+        0,
+        1.47,
+        2.05
+      ],
+      "kind": "prop",
+      "model": "kit.pipe.coolant",
+      "yaw": 0,
+      "scale": 0.8,
+      "solid": true,
+      "variant": 2,
+      "tint": null,
+      "when": {
+        "extension": "on"
+      }
+    }
+  ],
+  "options": [
+    {
+      "name": "extension",
+      "label": "Extension",
+      "choices": [
+        {
+          "value": "on",
+          "label": "On"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        }
+      ]
+    }
+  ]
+}
