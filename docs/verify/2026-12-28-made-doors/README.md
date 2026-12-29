@@ -13,3 +13,7 @@ Not tried: Medium, a phone, a graphics card, two views.
 **round-and-pointed-3.2.jpg**: the Chapel door round (its own Round doorway, crown at 3.2 m) and pointed, both on foot stones, beside the old Arched door, which stays as it is (its topmost stones cut off by the storey). Left High, right Low: outside, inside, open, and each from the side at its hinge. The shipped leaves (fdaf2648e).
 
 **jamb-low-high.jpg**: the white side of a doorway on Low, seen from inside. Above Low, below High; left the old Arched door, right the new round one, from the same side. On Low the sun lights every face that looks its way, behind a shut door or under a roof too, since Low draws no shadow: the old door's jamb, the side wall and the floor as well. On High the shadow covers them. Not the new doors' doing.
+
+**high-medium-phone.jpg**: the six new doors (Dorm, Oak entrance, Chapel round and pointed, Gym, Utility). Columns: High, Medium, a phone (Pixel 7 emulated, its own defaults: Low). Rows: shut, the two Chapel doors close, from inside, open.
+
+**two-views.jpg**: Medium, two players on one screen: shut, from inside, open from inside. Software drawing on this machine, so it says nothing about speed.
