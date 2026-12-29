@@ -217,6 +217,8 @@ export class Splats {
 
   /** A mark spread out rests, on fire too (`refresh`). */
   rests = perfOn('markrest');
+  /** A spreading mark's coordinates go into their buffer alone (putUvs). */
+  uvOnly = perfOn('markspread');
 
   /** Splats lying now (not already going). */
   get count(): number {
@@ -351,6 +353,11 @@ export class Splats {
       p.kind = p.kind.replace(/^[a-z]+\|/, 'scorch|');
     }
     s.last = '';
+  }
+
+  /** Whether this frame's time for laying marks isn't spent yet. */
+  get room(): boolean {
+    return this.budget.room();
   }
 
   /** Spread, dry and fade them (only the ones changing write anything). Call every frame. */
@@ -1071,12 +1078,23 @@ export class Splats {
   private spread(p: Piece, k: number): void {
     const s = 0.3 + 0.7 * k;
     if (s >= 0.999) {
-      p.mesh.updateVerticesData(VertexBuffer.UVKind, p.uv);
+      this.putUvs(p.mesh, p.uv);
       p.scratch = null;
       return;
     }
     const out = (p.scratch ??= new Float32Array(p.uv.length));
     for (let i = 0; i < p.uv.length; i++) out[i] = 0.5 + (p.uv[i]! - 0.5) / s;
-    p.mesh.updateVerticesData(VertexBuffer.UVKind, out);
+    this.putUvs(p.mesh, out);
+  }
+
+  /**
+   * New texture coordinates, as many as before, into the buffer alone. `updateVerticesData` would also mark every mesh that
+   * shares it as one with other attributes: its shader settings gone through and its vertex array made again, in every picture of
+   * its spreading, for a shader that can't differ.
+   */
+  private putUvs(mesh: Mesh, uv: Float32Array): void {
+    const b = this.uvOnly ? mesh.getVertexBuffer(VertexBuffer.UVKind) : null;
+    if (b) b.update(uv);
+    else mesh.updateVerticesData(VertexBuffer.UVKind, uv);
   }
 }
