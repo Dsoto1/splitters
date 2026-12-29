@@ -143,7 +143,7 @@ describe('the bodies of ended shots (spentShots.ts)', () => {
 
   it("are where the view gets its shots, and where it puts the ended ones", () => {
     const view = readFileSync(new URL('../src/game/view.ts', import.meta.url), 'utf8');
-    expect(view).toContain('this.spentShots.take(visual, id) ?? this.createProjectile(id, visual)');
+    expect(view).toContain('this.spentShots.take(visual, id) ?? this.createProjectile(id, visual, pos)');
     expect(view).toMatch(/if \(!this\.spentShots\.keep\([^\n]+p\.node\)\) p\.node\.dispose\(\);/);
   });
 });

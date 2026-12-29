@@ -7525,13 +7525,10 @@ export class GameView {
    * exhaust kept from the shapes drawn in code (steady, no flicker), the coded body until it loads.
    */
   private swarmProjectile(id: number, launched = false): TransformNode {
-    const node = createArsenalProjectile(this.scene, id, 'swarm');
+    const node = createArsenalProjectile(this.scene, id, 'swarm', launched);
     const body = node.getChildMeshes().filter((m) => !m.name.startsWith('swarmFlame_'));
     // (The launcher's own flame and trail are drawn with all the others': swarmFx.ts.)
-    if (launched) {
-      for (const m of node.getChildMeshes()) if (m.name.startsWith('swarmFlame_')) m.dispose();
-      (node.metadata ??= {} as { launched?: boolean }).launched = true;
-    }
+    if (launched) (node.metadata ??= {} as { launched?: boolean }).launched = true;
     void this.models.instantiateWhole(MICRO_ROCKET_MODEL, `swarmModel_${id}`).then((model) => {
       if (node.isDisposed()) return model.dispose();
       model.parent = node;

@@ -3,6 +3,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
+import { createArsenalProjectile } from '../src/game/arsenalVisuals.ts';
 import { SWARM_FX, SwarmFx, tubeBurn } from '../src/game/swarmFx.ts';
 
 describe("the Swarm Launcher's flames and trails", () => {
@@ -23,6 +24,13 @@ describe("the Swarm Launcher's flames and trails", () => {
     };
     return { scene, fx, mesh, draw };
   }
+  // (A volley's four flames made and thrown away again cost up to 72 ms in one picture with six volleys at once.)
+  it("builds no flame of the Bamboo Rockets' kind for the launcher's own rockets", () => {
+    const { scene } = sky();
+    const names = (own: boolean) => createArsenalProjectile(scene, own ? 1 : 2, 'swarm', own).getChildMeshes().map((m) => m.name);
+    expect(names(true)).toEqual(['swarm_1']);
+    expect(names(false)).toEqual(['swarm_2', 'swarmFlame_2']);
+  });
   const EAST = new Vector3(0.3, 0, 0);
   /** `n` rockets flying east for `ms`, a picture every 16 ms. */
   const fly = (s: ReturnType<typeof sky>, n: number, ms: number, z = 0) => {
