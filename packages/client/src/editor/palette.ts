@@ -231,9 +231,14 @@ export class Palette {
     return el.dataset.cardTip ?? '';
   }
 
-  /** Counts on the group heads; called once everything is registered and after filtering. */
-  refresh(): void {
-    for (const sec of this.root.querySelectorAll<HTMLElement>('.ed-group')) {
+  /**
+   * Counts on the group heads; called once everything is registered and after filtering. `grid`: only that list's cards
+   * came or went (the map's own pieces, drawn again after an edit to one), so only its group is counted again.
+   */
+  refresh(grid?: HTMLElement): void {
+    const group = grid?.closest<HTMLElement>('.ed-group');
+    const root = group ?? this.root;
+    for (const sec of group ? [group] : this.root.querySelectorAll<HTMLElement>('.ed-group')) {
       const cards = [...sec.querySelectorAll<HTMLElement>('[data-key]')];
       const shown = cards.filter((c) => !c.hidden).length;
       const small = sec.querySelector(':scope > .ed-group-head small');
@@ -241,7 +246,7 @@ export class Palette {
       // A group with pieces, all filtered out, folds away; groups of controls (no pieces) stay.
       sec.hidden = cards.length > 0 && shown === 0;
     }
-    for (const head of this.root.querySelectorAll<HTMLElement>('.tile-cat, .mat-cat')) {
+    for (const head of root.querySelectorAll<HTMLElement>('.tile-cat, .mat-cat')) {
       let any = false;
       for (let n = head.nextElementSibling; n && !n.classList.contains('tile-cat') && !n.classList.contains('mat-cat'); n = n.nextElementSibling) if (!(n as HTMLElement).hidden) any = true;
       head.hidden = !any;

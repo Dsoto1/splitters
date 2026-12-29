@@ -4,6 +4,7 @@ import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, mirrorWidth, piecesFor, setPieceFootprint, setPieceMirrorProblem, tileDiagonalMirror, tileMirrorAxis, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { BotHint, MapDocument, MapEntity, MapPath, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
+import { doorMake, partsMirrored } from '../map/doorMakes.ts';
 import type { TerrainData } from '../map/terrain.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
@@ -257,6 +258,7 @@ export function mirrorEntity(e: MapEntity, m: MirrorPlane, swap?: (team: string)
   if (out.kind === 'block' && out.roll && m.across !== 'point') out.roll = -out.roll;
   // (With its facing mirrored, a wall along its own x runs the other way, one along its z the same way.)
   if (out.kind === 'block' && out.doorways && m.across !== 'point' && blockRun(out).along === 'x') out.doorways = doorwaysReversed(out.doorways);
+  if (out.kind === 'door' && m.across !== 'point' && doorMake(out.style)) out.parts = partsMirrored(out);
   if (out.kind === 'mover') out.points = out.points.map(([x, y, z]): [number, number, number] => [vx(x), y, vz(z)]);
   if (out.kind === 'airplane') out.route = out.route.map(([x, z]): [number, number] => [vx(x), vz(z)]);
   if (out.kind === 'zipline') out.end = [vx(out.end[0]), out.end[1], vz(out.end[2])];

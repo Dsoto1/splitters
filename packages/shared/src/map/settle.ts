@@ -3,7 +3,7 @@ import { envTilts, envVariant, getEnvSpecies, isEnvModel, type EnvSpeciesData, t
 import type { Vec3 } from '../math.ts';
 import { coreCatalog, type TileCatalog } from './catalog.ts';
 import { environmentPlacements, placementShapes } from './environment.ts';
-import { blockBoxes, boxFootprint, buildMapGeometry, propBoxes, yawXZ, type WorldBox } from './geometry.ts';
+import { blockBoxes, boxFootprint, buildMapGeometry, propBoxes, worldBoxBounds, yawXZ, type WorldBox } from './geometry.ts';
 import { pathLiftNear, withPathsLaid } from './paths.ts';
 import { PLAYER, WALK_SLOPE } from '../sim/constants.ts';
 import type { LightEntity, LightFixture, MapDocument, MapEntity, PropEntity } from './schema.ts';
@@ -648,6 +648,82 @@ export function terrainUnderFloors(map: MapDocument, boxes: readonly WorldBox[] 
   return out;
 }
 
+/** The ground under a map's floors as last worked out, and all it was worked out from (terrainUnderFloorsAgain). */
+export interface GroundUnderFloors {
+  readonly ground: TerrainData;
+  readonly from: TerrainData;
+  readonly paths: MapDocument['paths'];
+  readonly bores: string;
+  readonly parts: readonly WorldBox[];
+}
+/**
+ * How many of the ground's points a changed floor or step can reach: a turn looks one point round itself and there are
+ * four (what gives way beside a lower floor passes a little further). Twice that is worked out again and the outer part
+ * only compared: where anything moved out there after all, everything is worked out.
+ */
+const GROUND_REACH = 10;
+
+/**
+ * terrainUnderFloors after an edit (MapMaker works the ground out with every one): the very same heights, but only the
+ * ground round the floors and steps that changed is worked out again. `was`: the last answer (null: from nothing). All of
+ * it again when the ground as made, the paths or the tunnels changed, or the edit was a wide one.
+ */
+export function terrainUnderFloorsAgain(was: GroundUnderFloors | null, map: MapDocument & { terrain: TerrainData }, boxes: readonly WorldBox[], catalog: TileCatalog = coreCatalog): GroundUnderFloors {
+  const from = map.terrain;
+  const tunnels = mapGroundBores(map, catalog);
+  const bores = tunnels.tiles.size || tunnels.cuts.length ? JSON.stringify({ ...tunnels, tiles: [...tunnels.tiles] }) : '';
+  const parts = boxes.filter((b) => !b.pitch && !b.roll && !tunnels.tiles.has(b.sourceId) && ((b.kind === 'floor' && !b.yaw) || (b.kind === 'solid' && b.max[1] - b.min[1] <= STEP_RISE)));
+  const all = (): GroundUnderFloors => ({ ground: terrainUnderFloors(map, boxes, catalog)!, from, paths: map.paths, bores, parts });
+  if (!was || was.from !== from || was.paths !== map.paths || was.bores !== bores) return all();
+  // The stretch of the list that isn't as it was (an edit changes one piece's boxes, which stand together in it).
+  let a = 0;
+  let b = parts.length;
+  let e = was.parts.length;
+  while (a < b && a < e && samePart(parts[a]!, was.parts[a]!)) a++;
+  while (b > a && e > a && samePart(parts[b - 1]!, was.parts[e - 1]!)) b--, e--;
+  if (a === b && a === e) return { ...was, parts };
+  const { cols, rows, spacing: s, origin } = from;
+  let [c0, c1, r0, r1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const x of [...parts.slice(a, b), ...was.parts.slice(a, e)]) {
+    const w = worldBoxBounds(x);
+    c0 = Math.min(c0, Math.floor((w.min[0]! - origin[0]) / s) - 1);
+    c1 = Math.max(c1, Math.ceil((w.max[0]! - origin[0]) / s) + 1);
+    r0 = Math.min(r0, Math.floor((w.min[2]! - origin[1]) / s) - 1);
+    r1 = Math.max(r1, Math.ceil((w.max[2]! - origin[1]) / s) + 1);
+  }
+  if ((c1 - c0 + 6 * GROUND_REACH) * (r1 - r0 + 6 * GROUND_REACH) > (cols * rows) / 3) return all();
+  // What stands within three reaches of it, so that two reaches come out right.
+  const wide = 3 * GROUND_REACH;
+  const [x0, x1, z0, z1] = [origin[0] + (c0 - wide) * s, origin[0] + (c1 + wide) * s, origin[1] + (r0 - wide) * s, origin[1] + (r1 + wide) * s];
+  const near = parts.filter((x) => {
+    const w = worldBoxBounds(x);
+    return w.max[0]! >= x0 && w.min[0]! <= x1 && w.max[2]! >= z0 && w.min[2]! <= z1;
+  });
+  const again = terrainUnderFloors(map, near, catalog)!.heights;
+  let heights: number[] | null = null;
+  const own = GROUND_REACH;
+  for (let r = Math.max(0, r0 - 2 * own); r <= Math.min(rows - 1, r1 + 2 * own); r++) {
+    for (let c = Math.max(0, c0 - 2 * own); c <= Math.min(cols - 1, c1 + 2 * own); c++) {
+      const i = r * cols + c;
+      if (again[i] === was.ground.heights[i]) continue;
+      if (c < c0 - own || c > c1 + own || r < r0 - own || r > r1 + own) return all();
+      heights ??= [...was.ground.heights];
+      heights[i] = again[i]!;
+    }
+  }
+  if (!heights) return { ...was, parts };
+  // (As terrainUnderFloors: the same terrain as made where nothing differs from it.)
+  const ground = heights.every((h, i) => h === from.heights[i]) ? from : { ...was.ground, heights };
+  rememberTerrainCuts(ground, tunnels.cuts);
+  return { ground, from, paths: map.paths, bores, parts };
+}
+
+function samePart(a: WorldBox, b: WorldBox): boolean {
+  if (a === b) return true;
+  const [p, q, v, w] = [a.min, a.max, b.min, b.max];
+  return a.kind === b.kind && p[0] === v[0] && p[1] === v[1] && p[2] === v[2] && q[0] === w[0] && q[1] === w[1] && q[2] === w[2] && (a.yaw ?? 0) === (b.yaw ?? 0);
+}
+
 /** How far under a floor's top the ground's points under it stay at least (as terrainUnderFloors leaves them). */
 const UNDER_TOP = 0.05;
 /**
@@ -791,9 +867,15 @@ function keepUnder(t: TerrainData, heights: number[], raised: readonly number[],
   const [ox, oz] = t.origin;
   // The ground's squares with a corner that came up.
   const came = new Uint8Array(cols * rows);
+  // (The highest corner of those squares, one that didn't come up too: which floors are looked at hangs on the ground
+  // beside them, never on what came up elsewhere on the map.)
   let highest = -Infinity;
   for (const i of raised) {
-    highest = Math.max(highest, heights[i]!);
+    const c = i % cols;
+    const r = (i - c) / cols;
+    for (let q = Math.max(0, r - 1); q <= Math.min(rows - 1, r + 1); q++) {
+      for (let p = Math.max(0, c - 1); p <= Math.min(cols - 1, c + 1); p++) highest = Math.max(highest, heights[q * cols + p]!);
+    }
     came[i] = 1;
     if (i % cols) came[i - 1] = 1;
     if (i >= cols) came[i - cols] = 1;

@@ -833,7 +833,8 @@ export class EditorApp {
       this.renderedLevel = this.level;
       this.renderedShowAll = this.showAll;
       this.renderedFlags = this.outliner.flagsRev;
-      this.updateSelectionVisuals();
+      // (After an edit it follows below, once the selection is put right: a walk over all the map's things.)
+      if (!docChanged) this.updateSelectionVisuals();
       this.topBar.updateCounts();
       this.renderLevels();
       this.statusBar.update();
