@@ -1,0 +1,237 @@
+== hand seed 1 6 min: doors 26, presses at doors 7 again within 5 s 0 without effect 0, tick mean 5.23 ms over 16.7: 31, wall 116 s, score null
+  door_i95s2rzot8 dorm (-76.3,0,-80) auto false locked false: opened 1 passed 49 by others 47 shut by hand 0 (mates near 0) shut itself 0
+  door_0s4vlqtsu3 dorm (48,0,-28.3) auto false locked false: opened 1 passed 14 by others 13 shut by hand 0 (mates near 0) shut itself 0
+  door_fh1x1omkty dorm (36.3,4,-48) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_n44uloi1to dorm (75.8,0,-88) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_e6a1yjd9pi chapel (-41.6,0,56) auto false locked false: opened 1 passed 64 by others 63 shut by hand 0 (mates near 0) shut itself 0
+  door_g9dci5bne2 dorm (-43.8,0,-72) auto false locked false: opened 1 passed 10 by others 9 shut by hand 0 (mates near 0) shut itself 0
+  door_wy03a3ee6q gym (160,0,20) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_setpiece_tb0jpttlgd_60 chapel (44.3,0,24) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d2 entrance (6.2,-4,56) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto false locked false: opened 1 passed 5 by others 3 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d1 chapel (11.8,0,56) auto false locked false: opened 1 passed 53 by others 47 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d2 entrance (112,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d1 chapel (100.3,2.4,-60) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_d1 gym (-54,0.1,-140.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d1 entrance (-86,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d2 entrance (-76,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d1 gym (144,-7.5,-124.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== asis seed 1 6 min: doors 26, presses at doors 2 again within 5 s 0 without effect 0, tick mean 5.41 ms over 16.7: 49, wall 120 s, score null
+  door_i95s2rzot8 dorm (-76.3,0,-80) auto true locked false: opened 31 passed 54 by others 0 shut by hand 0 (mates near 0) shut itself 31
+  door_0s4vlqtsu3 dorm (48,0,-28.3) auto true locked false: opened 21 passed 36 by others 0 shut by hand 0 (mates near 0) shut itself 21
+  door_fh1x1omkty dorm (36.3,4,-48) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_n44uloi1to dorm (75.8,0,-88) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_e6a1yjd9pi chapel (-41.6,0,56) auto true locked false: opened 4 passed 7 by others 0 shut by hand 0 (mates near 0) shut itself 4
+  door_g9dci5bne2 dorm (-43.8,0,-72) auto false locked false: opened 1 passed 9 by others 7 shut by hand 0 (mates near 0) shut itself 0
+  door_wy03a3ee6q gym (160,0,20) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_setpiece_tb0jpttlgd_60 chapel (44.3,0,24) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d2 entrance (6.2,-4,56) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d1 chapel (11.8,0,56) auto true locked false: opened 15 passed 39 by others 0 shut by hand 0 (mates near 0) shut itself 15
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto true locked false: opened 2 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_y40bpmc73x_d2 entrance (112,2.4,-52.3) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d1 chapel (100.3,2.4,-60) auto true locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_2ybpqiyztm_d1 gym (-54,0.1,-140.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d1 entrance (-86,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d2 entrance (-76,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d1 gym (144,-7.5,-124.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== old seed 1 6 min: doors 18, presses at doors 0 again within 5 s 0 without effect 0, tick mean 5.64 ms over 16.7: 39, wall 124 s, score null
+  sp_bld_fwkzvq3isc_5 oak (6.2,-4,56) auto true locked false: opened 1 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto true locked false: opened 2 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_fwkzvq3isc_54 arched (11.8,0,56) auto true locked false: opened 6 passed 12 by others 0 shut by hand 0 (mates near 0) shut itself 6
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_y40bpmc73x_8 oak (112,2.4,-52.3) auto true locked false: opened 4 passed 10 by others 0 shut by hand 0 (mates near 0) shut itself 4
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto true locked false: opened 2 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_y40bpmc73x_15 arched (100.3,2.4,-60) auto true locked false: opened 3 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 3
+  sp_bld_2ybpqiyztm_8 oak (-54,0.1,-140.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_17 oak (-86,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_20 oak (-76,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d1 oak (144,-7.5,-124.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== hand seed 2 6 min: doors 26, presses at doors 10 again within 5 s 0 without effect 0, tick mean 5.42 ms over 16.7: 57, wall 120 s, score null
+  door_i95s2rzot8 dorm (-76.3,0,-80) auto false locked false: opened 1 passed 43 by others 42 shut by hand 0 (mates near 0) shut itself 0
+  door_0s4vlqtsu3 dorm (48,0,-28.3) auto false locked false: opened 1 passed 18 by others 17 shut by hand 0 (mates near 0) shut itself 0
+  door_fh1x1omkty dorm (36.3,4,-48) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_n44uloi1to dorm (75.8,0,-88) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_e6a1yjd9pi chapel (-41.6,0,56) auto false locked false: opened 1 passed 20 by others 17 shut by hand 0 (mates near 0) shut itself 0
+  door_g9dci5bne2 dorm (-43.8,0,-72) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_wy03a3ee6q gym (160,0,20) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_setpiece_tb0jpttlgd_60 chapel (44.3,0,24) auto false locked false: opened 1 passed 2 by others 1 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d2 entrance (6.2,-4,56) auto false locked false: opened 1 passed 4 by others 2 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d1 chapel (11.8,0,56) auto false locked false: opened 1 passed 53 by others 53 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d2 entrance (112,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d1 chapel (100.3,2.4,-60) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_d1 gym (-54,0.1,-140.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d1 entrance (-86,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d2 entrance (-76,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d1 gym (144,-7.5,-124.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== asis seed 2 6 min: doors 26, presses at doors 2 again within 5 s 0 without effect 0, tick mean 5.78 ms over 16.7: 21, wall 128 s, score null
+  door_i95s2rzot8 dorm (-76.3,0,-80) auto true locked false: opened 36 passed 59 by others 0 shut by hand 0 (mates near 0) shut itself 35
+  door_0s4vlqtsu3 dorm (48,0,-28.3) auto true locked false: opened 7 passed 12 by others 0 shut by hand 0 (mates near 0) shut itself 7
+  door_fh1x1omkty dorm (36.3,4,-48) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_n44uloi1to dorm (75.8,0,-88) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_e6a1yjd9pi chapel (-41.6,0,56) auto true locked false: opened 11 passed 31 by others 0 shut by hand 0 (mates near 0) shut itself 11
+  door_g9dci5bne2 dorm (-43.8,0,-72) auto false locked false: opened 1 passed 7 by others 6 shut by hand 0 (mates near 0) shut itself 0
+  door_wy03a3ee6q gym (160,0,20) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_setpiece_tb0jpttlgd_60 chapel (44.3,0,24) auto true locked false: opened 2 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_fwkzvq3isc_d2 entrance (6.2,-4,56) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto true locked false: opened 2 passed 6 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_fwkzvq3isc_d1 chapel (11.8,0,56) auto true locked false: opened 14 passed 35 by others 0 shut by hand 0 (mates near 0) shut itself 14
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d2 entrance (112,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d1 chapel (100.3,2.4,-60) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_2ybpqiyztm_d1 gym (-54,0.1,-140.3) auto false locked false: opened 1 passed 8 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto true locked false: opened 3 passed 5 by others 0 shut by hand 0 (mates near 0) shut itself 3
+  sp_bld_27nu6xxjdj_d1 entrance (-86,-0.7,-112.3) auto true locked false: opened 3 passed 5 by others 0 shut by hand 0 (mates near 0) shut itself 3
+  sp_bld_27nu6xxjdj_d2 entrance (-76,-0.7,-112.3) auto true locked false: opened 3 passed 6 by others 0 shut by hand 0 (mates near 0) shut itself 3
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_1jmcy81690_d1 gym (144,-7.5,-124.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== old seed 2 6 min: doors 18, presses at doors 0 again within 5 s 0 without effect 0, tick mean 5.54 ms over 16.7: 18, wall 122 s, score null
+  sp_bld_fwkzvq3isc_5 oak (6.2,-4,56) auto true locked false: opened 1 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_54 arched (11.8,0,56) auto true locked false: opened 10 passed 29 by others 0 shut by hand 0 (mates near 0) shut itself 10
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_8 oak (112,2.4,-52.3) auto true locked false: opened 3 passed 4 by others 0 shut by hand 0 (mates near 0) shut itself 3
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto true locked false: opened 2 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_y40bpmc73x_15 arched (100.3,2.4,-60) auto true locked false: opened 2 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_2ybpqiyztm_8 oak (-54,0.1,-140.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_17 oak (-86,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_20 oak (-76,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d1 oak (144,-7.5,-124.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== hand seed 3 6 min: doors 26, presses at doors 11 again within 5 s 0 without effect 0, tick mean 5.38 ms over 16.7: 25, wall 119 s, score null
+  door_i95s2rzot8 dorm (-76.3,0,-80) auto false locked false: opened 1 passed 55 by others 53 shut by hand 0 (mates near 0) shut itself 0
+  door_0s4vlqtsu3 dorm (48,0,-28.3) auto false locked false: opened 1 passed 43 by others 42 shut by hand 0 (mates near 0) shut itself 0
+  door_fh1x1omkty dorm (36.3,4,-48) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_n44uloi1to dorm (75.8,0,-88) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_e6a1yjd9pi chapel (-41.6,0,56) auto false locked false: opened 1 passed 5 by others 4 shut by hand 0 (mates near 0) shut itself 0
+  door_g9dci5bne2 dorm (-43.8,0,-72) auto false locked false: opened 1 passed 2 by others 1 shut by hand 0 (mates near 0) shut itself 0
+  door_wy03a3ee6q gym (160,0,20) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_setpiece_tb0jpttlgd_60 chapel (44.3,0,24) auto false locked false: opened 1 passed 7 by others 3 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d2 entrance (6.2,-4,56) auto false locked false: opened 1 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto false locked false: opened 1 passed 4 by others 2 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_d1 chapel (11.8,0,56) auto false locked false: opened 1 passed 28 by others 25 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto false locked false: opened 1 passed 2 by others 1 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d2 entrance (112,2.4,-52.3) auto false locked false: opened 1 passed 3 by others 1 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d1 chapel (100.3,2.4,-60) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_d1 gym (-54,0.1,-140.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d1 entrance (-86,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d2 entrance (-76,-0.7,-112.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d1 gym (144,-7.5,-124.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== asis seed 3 6 min: doors 26, presses at doors 2 again within 5 s 0 without effect 0, tick mean 5.32 ms over 16.7: 20, wall 118 s, score null
+  door_i95s2rzot8 dorm (-76.3,0,-80) auto true locked false: opened 30 passed 45 by others 0 shut by hand 0 (mates near 0) shut itself 29
+  door_0s4vlqtsu3 dorm (48,0,-28.3) auto true locked false: opened 18 passed 44 by others 0 shut by hand 0 (mates near 0) shut itself 18
+  door_fh1x1omkty dorm (36.3,4,-48) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_n44uloi1to dorm (75.8,0,-88) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  door_e6a1yjd9pi chapel (-41.6,0,56) auto true locked false: opened 7 passed 4 by others 0 shut by hand 0 (mates near 0) shut itself 6
+  door_g9dci5bne2 dorm (-43.8,0,-72) auto false locked false: opened 1 passed 7 by others 6 shut by hand 0 (mates near 0) shut itself 0
+  door_wy03a3ee6q gym (160,0,20) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_setpiece_tb0jpttlgd_60 chapel (44.3,0,24) auto true locked false: opened 1 passed 3 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_fwkzvq3isc_d2 entrance (6.2,-4,56) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto true locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_fwkzvq3isc_d1 chapel (11.8,0,56) auto true locked false: opened 5 passed 8 by others 0 shut by hand 0 (mates near 0) shut itself 5
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d2 entrance (112,2.4,-52.3) auto false locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_d1 chapel (100.3,2.4,-60) auto true locked false: opened 1 passed 1 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_2ybpqiyztm_d1 gym (-54,0.1,-140.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d1 entrance (-86,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_d2 entrance (-76,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_1jmcy81690_d1 gym (144,-7.5,-124.3) auto false locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
+== old seed 3 6 min: doors 18, presses at doors 0 again within 5 s 0 without effect 0, tick mean 5.34 ms over 16.7: 15, wall 118 s, score null
+  sp_bld_fwkzvq3isc_5 oak (6.2,-4,56) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_fwkzvq3isc_46 oak (9.8,0,44.3) auto true locked false: opened 1 passed 4 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_fwkzvq3isc_48 oak (6,0,52) auto true locked false: opened 2 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 2
+  sp_bld_fwkzvq3isc_54 arched (11.8,0,56) auto true locked false: opened 6 passed 14 by others 0 shut by hand 0 (mates near 0) shut itself 6
+  sp_bld_y40bpmc73x_3 oak (112,2.4,-67.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_y40bpmc73x_8 oak (112,2.4,-52.3) auto true locked false: opened 3 passed 11 by others 0 shut by hand 0 (mates near 0) shut itself 3
+  sp_bld_y40bpmc73x_11 oak (128,2.4,-52.3) auto true locked false: opened 3 passed 2 by others 0 shut by hand 0 (mates near 0) shut itself 3
+  sp_bld_y40bpmc73x_15 arched (100.3,2.4,-60) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_8 oak (-54,0.1,-140.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_21 oak (-32.3,0.1,-138) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_2ybpqiyztm_23 oak (-43.8,0.1,-134) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_6 oak (-86,-0.7,-143.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_14 oak (-76,-0.7,-127.8) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_17 oak (-86,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_20 oak (-76,-0.7,-112.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_27nu6xxjdj_27 oak (-91.8,-0.7,-126.1) auto true locked false: opened 1 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 1
+  sp_bld_1jmcy81690_d1 oak (144,-7.5,-124.3) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  sp_bld_1jmcy81690_d2 oak (155.8,-7.5,-130) auto true locked false: opened 0 passed 0 by others 0 shut by hand 0 (mates near 0) shut itself 0
+  still 5 s at a door: 0
+
