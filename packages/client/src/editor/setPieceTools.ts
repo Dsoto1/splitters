@@ -130,7 +130,7 @@ import { CLEAR_OWN, DIFFERS, DIFFERS_SAYS, linkedLine, ownLooksSay } from './cop
 import { afterUnique, type CopyChange, type CopyControl } from './copyScope.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $, button, h2, idLine, numberInput, plural, row, small, text } from './editorDom.ts';
-import { PIECE_PART_KINDS, rolesUsed } from './editorParts.ts';
+import { PIECE_PART_KINDS, isMaterialRole, rolesUsed } from './editorParts.ts';
 import { definitionEditRows } from './setPieceDefEdit.ts';
 import { type PieceOutline } from './editorView.ts';
 import { buildingBays } from './footprintOutline.ts';
@@ -1492,6 +1492,7 @@ export class SetPieceTools {
       head.textContent = 'Materials';
       el.append(head, small(`Each comes from its style (or the theme); pick another here${isBuilding(def) ? '' : ' for this piece only'}: your paint, over the style.`));
       for (const role of roles) el.append(row(ROLE_LABELS[role], this.roleSelect(p, def, role, update)));
+      if (roles.includes('frames')) el.append(small('Frames: round its doorways and windows. Collegiate Rubble frames them in its own stone.'));
     }
     // Options (format v42): a choice that swaps some of its parts (a dorm bay's room doors, wide or slim).
     if (def.options?.length) {
@@ -1807,7 +1808,7 @@ export class SetPieceTools {
     sel.title = now !== undefined ? 'Your paint on this piece (over its style)' : fromLook !== undefined ? 'From its style' : "From the map's Structure theme";
     sel.append(new Option(`From the ${fromLook === undefined ? 'theme' : 'look'} (${label(fromLook)})`, '', false, now === undefined));
     const nowKey = now === undefined ? '' : typeof now === 'object' ? (now as SurfaceStyle).material : String(now);
-    if ((SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role)) {
+    if (isMaterialRole(role)) {
       let group: HTMLOptGroupElement | null = null;
       for (const m of coreMaterials.all()) {
         // Ground materials on the floor, paving and roof roles only (painting plan, 2a).
@@ -1825,7 +1826,7 @@ export class SetPieceTools {
     }
     sel.addEventListener('change', () => {
       if (def.building) {
-        const value = !sel.value ? null : (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;
+        const value = !sel.value ? null : isMaterialRole(role) ? { material: sel.value, tint: null } : sel.value;
         const lib = this.app.placeLib;
         const dress = { roles: { [role]: value } };
         this.app.copyScope.change(p.id, {
@@ -1838,7 +1839,7 @@ export class SetPieceTools {
       }
       const roles: Record<string, unknown> = { ...(p.overrides?.roles ?? {}) };
       if (!sel.value) delete roles[role];
-      else roles[role] = (SET_PIECE_MATERIAL_ROLES as readonly string[]).includes(role) ? { material: sel.value, tint: null } : sel.value;
+      else roles[role] = isMaterialRole(role) ? { material: sel.value, tint: null } : sel.value;
       const overrides: NonNullable<SetPiecePlacement['overrides']> = { ...(p.overrides ?? {}) };
       if (Object.keys(roles).length) overrides.roles = roles as NonNullable<SetPiecePlacement['overrides']>['roles'];
       else delete overrides.roles;

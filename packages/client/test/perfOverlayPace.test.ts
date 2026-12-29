@@ -20,6 +20,7 @@ describe('the performance display', () => {
     const pass = clock();
     let text = '';
     let writes = 0;
+    let asked = 0;
     const perf = {
       hidden: true,
       get textContent() {
@@ -31,7 +32,7 @@ describe('the performance display', () => {
       },
     };
     const hud = { perf, perfAt: -Infinity };
-    const draw = (visible: boolean, n: number) => Hud.prototype.renderPerf.call(hud as unknown as Hud, visible, { n }, null, []);
+    const draw = (visible: boolean, n: number) => Hud.prototype.renderPerf.call(hud as unknown as Hud, visible, { n }, null, () => (asked++, ['  Dunmore        flank']));
     draw(true, 0);
     expect(writes).toBe(1);
     for (let i = 1; i <= 60; i++) {
@@ -43,7 +44,9 @@ describe('the performance display', () => {
     draw(false, 61);
     expect(perf.hidden).toBe(true);
     draw(true, 62);
-    expect(text).toMatch(/62$/);
+    expect(text).toMatch(/62\n\nbots\n  Dunmore        flank$/);
+    // The bots' list is worded for what is written, never beside it.
+    expect(asked).toBe(writes);
   });
 
   it('works its lines out as often as they are shown, and afresh when it is switched on again', () => {

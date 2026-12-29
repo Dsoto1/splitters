@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import { BOT_DIFFICULTIES, BODY_SIZES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode } from '../src/index.ts';
+import type { VantageBoard } from '../src/bots/vantage.ts';
 import { Match, clumpArea, clumpInto, initNavigation, simProfile } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -27,6 +28,20 @@ function riotJunction(seed: number): Match {
 }
 
 /**
+ * Every spot asked what each body size sees from it, before anything is measured. A match does that once for a kind of
+ * post and a body size, when a bot first wants one, at most 150 sight lines a tick (VantageBoard.step). It nearly always
+ * falls in the warm-up; which bot wants one when follows from the seeded looks, so a longer character list can move it
+ * into the measured ticks (seed 45: 113 ticks of it, 96 rays a tick, 61 without). The burst itself is watched in postSearch.test.ts.
+ */
+function askPosts(match: Match): void {
+  const board = (match as unknown as { director: { vantage: VantageBoard | null } | null }).director?.vantage;
+  if (!board) throw new Error('no posts on this map');
+  const all = (['sniper', 'camp'] as const).flatMap((kind) => Object.values(BODY_SIZES).map((b) => [kind, b.scale] as const));
+  for (let i = 0; i < 2000 && all.filter(([kind, size]) => !board.ready(kind, size)).length; i++) board.step();
+  for (const [kind, size] of all) expect(board.ready(kind, size), `${kind} posts for a body of ${size}`).toBe(true);
+}
+
+/**
  * One seed, paired: two copies of the same match, one left spread out and one clumped into a 40 m patch, stepped in
  * turn in short blocks (which goes first alternates), each block timed with this thread's CPU. Both sides see the same
  * machine, the same moment of the match and the same compiled code, so a busy box or a slow second costs both alike.
@@ -44,6 +59,8 @@ function measure(seed: number): { spread: Side; clumped: Side } {
       spreadMatch.step();
       clumpedMatch.step();
     }
+    askPosts(spreadMatch);
+    askPosts(clumpedMatch);
     const area = clumpArea(clumpedMatch, 20);
     clumpInto(clumpedMatch, area, undefined, 7);
     const stepClumped = (): number => {

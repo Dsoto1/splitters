@@ -12,7 +12,10 @@ import { cachedWindowPanes } from './glass.ts';
  * A broken section leaves its remains: stubs at the ends, the part over a hole in a tall wall, ragged teeth round the
  * hole (all colliding), and a little rubble on the floor (drawn only). The server, every predicting client and the
  * renderer build the same list from the map, in the same order, so a section is known everywhere by its place in it:
- * scenario index `map.entities.length + windowPanes(map).length + k` (wallSectionIndex).
+ * scenario index `map.entities.length + windowPanes(map).length + k` (wallSectionIndex). Walls behind a front (a
+ * facade built of boxes) come after all the others, so those keep the places older builds know them by.
+ *
+ * A front goes with its wall: the same hole through both, its own material round it (frontRemains).
  */
 
 export interface WallSection {
@@ -20,9 +23,9 @@ export interface WallSection {
   /** Stable name: `<placement id>:wall:<edge>`. */
   id: string;
   edge: BreakWallEdge;
-  /** Its wall boxes, as the level would have them (they collide while it stands). */
+  /** Its wall boxes, as the level would have them, then what collides of the front before it (they collide while it stands). */
   boxes: WorldBox[];
-  /** Its sides' trim (frames, baseboards): drawn with it, gone with it. */
+  /** Its sides' trim (frames, baseboards): drawn with it, gone with it. Its front too, of which a part stays (`front`). */
   trim: WorldBox[];
   /** Everything it is, as one upright box: where blasts reach it and debris flies from. */
   bounds: OBox;
@@ -30,6 +33,8 @@ export interface WallSection {
   remains: WorldBox[];
   /** Rubble on the floor once broken: drawn only. */
   rubble: WorldBox[];
+  /** What is left of the front before it once broken: drawn only (what collides of that is in `remains`). */
+  front?: WorldBox[];
   /** Scenario indices of the window panes in it: they shatter with it. */
   glass: number[];
 }
@@ -66,8 +71,22 @@ export function wallSections(map: MapDocument, geometry?: readonly WorldBox[], d
       if (edge.glassIds.includes(id) || edge.glassIds.includes(p.id)) glass.push(base + i);
     });
     const id = `${edge.sourceId}:wall:${edge.edge}`;
-    const { remains, rubble } = own.length ? wallRemains(id, edge.edge, own, cellSize) : { remains: [], rubble: [] };
-    return { k, id, edge, boxes: own, trim: trim[k]!, bounds: own.length ? boundsOf(own) : { center: { x: 0, y: -1e4, z: 0 }, half: { x: 0.01, y: 0.01, z: 0.01 }, yaw: 0 }, remains, rubble, glass };
+    const walls = own.filter((b) => b.kind === 'wall');
+    const { remains, rubble, hole } = walls.length ? wallRemains(id, edge.edge, walls, cellSize) : { remains: [], rubble: [], hole: null };
+    const before = trim[k]!.filter((b) => b.front);
+    const front = hole && before.length ? frontRemains(id, hole, before, own.filter((b) => b.front)) : null;
+    return {
+      k,
+      id,
+      edge,
+      boxes: own,
+      trim: trim[k]!,
+      bounds: own.length ? boundsOf(own) : { center: { x: 0, y: -1e4, z: 0 }, half: { x: 0.01, y: 0.01, z: 0.01 }, yaw: 0 },
+      remains: front ? [...remains, ...front.solid] : remains,
+      rubble: front ? [...rubble, ...front.rubble] : rubble,
+      ...(front ? { front: front.drawn } : {}),
+      glass,
+    };
   });
 }
 
@@ -102,12 +121,25 @@ function boundsOf(boxes: readonly WorldBox[]): OBox {
   return boxObox({ min: min as [number, number, number], max: max as [number, number, number], kind: 'wall', sourceId: '' });
 }
 
+/** The hole in a broken section: its span along the wall (axis A; C is across it), up to `top`, and the teeth round it. */
+interface WallHole {
+  A: 0 | 2;
+  C: 0 | 2;
+  from: number;
+  to: number;
+  top: number;
+  /** [from, to, foot, head] of each tooth, the same through every face. */
+  teeth: [number, number, number, number][];
+  /** The wall's thickness, over all its faces: from, to. */
+  across: readonly [number, number];
+}
+
 /**
  * What a broken section leaves: one hole through every face of the wall (the same span for both faces of a wall
  * between two pieces), at the wall's foot, with the wall left at its ends and over the hole in a tall wall, ragged
  * teeth round it, and rubble at its foot. Worked out from the section's name, so it is the same everywhere.
  */
-export function wallRemains(id: string, edge: string, boxes: readonly WorldBox[], cellSize: number): { remains: WorldBox[]; rubble: WorldBox[] } {
+export function wallRemains(id: string, edge: string, boxes: readonly WorldBox[], cellSize: number): { remains: WorldBox[]; rubble: WorldBox[]; hole: WallHole } {
   const rnd = seededRandom(`breakwall:${id}`);
   const r = (lo: number, hi: number) => lo + (hi - lo) * rnd();
   // The wall's line: along x (an S edge) or along z (a W edge); "across" is the other horizontal axis.
@@ -192,5 +224,75 @@ export function wallRemains(id: string, edge: string, boxes: readonly WorldBox[]
       rubble.push(box(a, Math.min(a + w, h1), fy0, fy0 + h, c0 - spill, c1 + spill, from));
     }
   }
-  return { remains, rubble };
+  const head = extent(boxes, 1)[1];
+  return { remains, rubble, hole: { A, C, from: h0, to: h1, top: lintel ? holeTop : head, teeth, across: extent(boxes, C) } };
+}
+
+/** A front's piece no longer than this along the wall stays whole or goes whole, by where its middle is; what is cut off a longer one and is shorter than SLIVER goes. */
+const NARROW = 1;
+const SLIVER = 0.05;
+
+/** A front's box with the hole cut out of it: what stands beside the hole and over it. */
+function cutByHole(b: WorldBox, h: WallHole): WorldBox[] {
+  const { breakWall: _, front: __, ...box } = b;
+  const [a0, a1] = [b.min[h.A], b.max[h.A]];
+  const mid = (a0 + a1) / 2;
+  const tilted = !!(b.pitch || b.roll);
+  const foot = tilted ? (b.min[1] + b.max[1]) / 2 : b.min[1];
+  if (a1 <= h.from || a0 >= h.to || foot >= h.top) return [box];
+  if (a1 - a0 <= NARROW) return mid <= h.from || mid >= h.to ? [box] : [];
+  const part = (lo: number, hi: number, foot: number): WorldBox[] => {
+    if (hi - lo < SLIVER || b.max[1] - foot < Math.min(SLIVER, b.max[1] - b.min[1])) return [];
+    const min: [number, number, number] = [...b.min];
+    const max: [number, number, number] = [...b.max];
+    min[h.A] = lo;
+    max[h.A] = hi;
+    min[1] = foot;
+    return [{ ...box, min, max }];
+  };
+  return [...part(a0, Math.min(a1, h.from), b.min[1]), ...part(Math.max(a0, h.to), a1, b.min[1]), ...(tilted ? [] : part(Math.max(a0, h.from), Math.min(a1, h.to), Math.max(b.min[1], h.top)))];
+}
+
+/**
+ * What is left of the front before a broken section: the wall's own hole cut through all of it, teeth of its cladding
+ * round the hole before the wall's, and rubble of it outside. A short piece (a buttress, a window's jamb) stays whole
+ * beside the hole and goes whole in it. `solid`: its boxes that collide, cut alike.
+ */
+function frontRemains(id: string, h: WallHole, drawn: readonly WorldBox[], solid: readonly WorldBox[]): { drawn: WorldBox[]; solid: WorldBox[]; rubble: WorldBox[] } {
+  const rnd = seededRandom(`breakwall:front:${id}`);
+  const r = (lo: number, hi: number) => lo + (hi - lo) * rnd();
+  const out: WorldBox[] = drawn.filter((b) => b.front !== 'face').flatMap((b) => cutByHole(b, h));
+  const rubble: WorldBox[] = [];
+  const face = drawn.filter((b) => b.front === 'face');
+  // Which way is out, and the outermost cladding (one may lie on another): it is what shows.
+  const outward = drawn.length && (drawn[0]!.min[h.C] + drawn[0]!.max[h.C]) / 2 > (h.across[0] + h.across[1]) / 2 ? 1 : -1;
+  const out0 = (b: WorldBox) => (outward > 0 ? b.max[h.C] : -b.min[h.C]);
+  const own = face.reduce<WorldBox | null>((o, b) => (!o || out0(b) > out0(o) + 1e-6 ? b : o), null);
+  if (own) {
+    const least = (axis: 0 | 1 | 2) => Math.min(...face.map((b) => b.min[axis]));
+    const most = (axis: 0 | 1 | 2) => Math.max(...face.map((b) => b.max[axis]));
+    const [a0, a1, y0, y1, c0, c1] = [least(h.A), most(h.A), least(1), most(1), least(h.C), most(h.C)];
+    const box = (lo: number, hi: number, foot: number, head: number, near: number, far: number): WorldBox => {
+      const min: [number, number, number] = [0, foot, 0];
+      const max: [number, number, number] = [0, head, 0];
+      min[h.A] = lo;
+      max[h.A] = hi;
+      min[h.C] = Math.min(near, far);
+      max[h.C] = Math.max(near, far);
+      return { min, max, kind: 'trim', sourceId: own.sourceId, ...(own.surface ? { surface: own.surface } : {}) };
+    };
+    // Its cladding, whole beside the hole and over it (a window that reached past the hole's end is filled, as in the wall).
+    if (h.from > a0 + 0.02) out.push(box(a0, h.from, y0, y1, c0, c1));
+    if (h.to < a1 - 0.02) out.push(box(h.to, a1, y0, y1, c0, c1));
+    if (h.top < y1 - 0.02) out.push(box(Math.max(a0, h.from), Math.min(a1, h.to), h.top, y1, c0, c1));
+    // The wall's teeth go on through it: shallower at its face, and in to the wall's own behind it.
+    const [near, far] = outward > 0 ? [c0, c1] : [c1, c0];
+    const into = near - outward * (h.across[1] - h.across[0]) * 0.15;
+    for (const [t0, t1, foot, head] of h.teeth) if (head <= y1 + 1e-6 && foot >= y0 - 1e-6) out.push(box(t0, t1, foot, head, into, far - outward * (c1 - c0) * r(0.1, 0.5)));
+    for (let n = 2 + Math.floor(rnd() * 3); n > 0; n--) {
+      const a = r(h.from, h.to - 0.4);
+      rubble.push(box(a, Math.min(a + r(0.2, 0.6), h.to), y0, y0 + r(0.08, 0.26), near + outward * r(0, 0.1), far + outward * r(0.15, 0.6)));
+    }
+  }
+  return { drawn: out, solid: solid.flatMap((b) => cutByHole(b, h)), rubble };
 }

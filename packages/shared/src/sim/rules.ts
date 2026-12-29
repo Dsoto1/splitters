@@ -5,10 +5,10 @@ import { HORDE_MAPS } from './horde.ts';
 import type { CombatRules } from './combatRules.ts';
 import { mapTeams } from './npc.ts';
 
-export type GameMode = 'core.deathmatch' | 'core.coop' | 'core.tdm' | 'core.ctf' | 'core.koth' | 'core.elim' | 'core.bomb' | 'core.hostage' | 'core.breakthrough' | 'core.zombies' | 'core.horde' | 'core.forts' | 'core.discs' | 'core.roulette';
+export type GameMode = 'core.deathmatch' | 'core.coop' | 'core.tdm' | 'core.ctf' | 'core.koth' | 'core.elim' | 'core.bomb' | 'core.hostage' | 'core.breakthrough' | 'core.zombies' | 'core.horde' | 'core.forts' | 'core.discs' | 'core.roulette' | 'core.lastman';
 
 /** Every mode, in menu order. */
-export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulette', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.forts', 'core.coop', 'core.zombies', 'core.horde', 'core.discs'];
+export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulette', 'core.lastman', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.forts', 'core.coop', 'core.zombies', 'core.horde', 'core.discs'];
 
 /**
  * Modes put away until they're reworked (owner, 2026-11-30: Horde "is hardly built out at all, practically unplayable";
@@ -29,6 +29,7 @@ export const MENU_MODES: readonly GameMode[] = GAME_MODES.filter((m) => !isHidde
 export const MODE_LABELS: Record<GameMode, string> = {
   'core.deathmatch': 'Deathmatch',
   'core.roulette': 'Roulette',
+  'core.lastman': 'Last Man Standing',
   'core.tdm': 'Team Deathmatch',
   'core.ctf': 'Capture the Flag',
   'core.koth': 'King of the Hill',
@@ -331,6 +332,17 @@ export const DEFAULT_ROULETTE_RULES: MatchRules = {
   characterStats: true,
 };
 
+/** Last Man Standing (sim/modes/lastMan.ts): free-for-all, one life a round; the score limit counts rounds won. */
+export const DEFAULT_LAST_MAN_RULES: MatchRules = {
+  mode: 'core.lastman',
+  scoreLimit: 2,
+  timeLimitSeconds: 600,
+  respawnDelayTicks: Math.round(TICK_RATE * 2),
+  startingWeapons: ['core.knife', 'core.pistol'],
+  startingGrenades: 1,
+  intermissionTicks: TICK_RATE * 6,
+};
+
 /**
  * Co-op: every player (and Player Bot) is on the players faction against the
  * map's NPCs. No friendly fire, no score or time limit; the mission's logic
@@ -512,6 +524,7 @@ export const DEFAULT_DISCS_RULES: MatchRules = {
 export const DEFAULT_RULES: Record<GameMode, MatchRules> = {
   'core.deathmatch': DEFAULT_DEATHMATCH_RULES,
   'core.roulette': DEFAULT_ROULETTE_RULES,
+  'core.lastman': DEFAULT_LAST_MAN_RULES,
   'core.tdm': DEFAULT_TDM_RULES,
   'core.coop': DEFAULT_COOP_RULES,
   'core.ctf': DEFAULT_CTF_RULES,
@@ -580,6 +593,8 @@ export function playableModes(map: MapDocument): GameMode[] {
   if (hasSectors(map) && !out.includes('core.breakthrough')) out.push('core.breakthrough');
   // Roulette is a free-for-all: it plays wherever Deathmatch or Team Deathmatch does.
   if ((out.includes('core.deathmatch') || out.includes('core.tdm')) && !out.includes('core.roulette')) out.splice(out.indexOf('core.deathmatch') >= 0 ? out.indexOf('core.deathmatch') + 1 : out.length, 0, 'core.roulette');
+  // Last Man Standing likewise.
+  if (out.includes('core.roulette') && !out.includes('core.lastman')) out.splice(out.indexOf('core.roulette') + 1, 0, 'core.lastman');
   // Zombies plays anywhere: the horde rises from the map's spawners, spawn points or open floor.
   if (!out.includes('core.zombies')) out.push('core.zombies');
   // Horde on the maps its data lists (sim/horde.ts HORDE_MAPS): no per-map code, no map edits.

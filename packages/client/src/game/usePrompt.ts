@@ -105,8 +105,9 @@ export function usePrompt(w: UseWorld, p: UsePlayer): UsePromptLine {
   if (local.state.chute) return line(local.state.chute === CHUTE_GLIDER ? `Gliding: ${p.key('forward')} faster, ${p.key('back')} slower, crouch to let go` : `Parachute: steer with ${p.moveKeys()}, crouch to cut away`);
   if (e?.kind === 'button') return line(sc.state(target!)?.[0] === 0 ? 'Not working' : e.label || 'Press', sc.state(target!)?.[0] === 0);
   if (e?.kind === 'door') {
-    const [open, locked] = sc.state(target!) ?? [0, 0];
-    return line(locked ? 'Locked' : open > 50 ? 'Close' : 'Open', locked === 1);
+    const locked = sc.state(target!)?.[1] ?? 0;
+    // (What Use will do: by the way it was set going, not how far it got.)
+    return line(locked ? 'Locked' : sc.doorOpens(target!) ? 'Close' : 'Open', locked === 1);
   }
   return line(null);
 }

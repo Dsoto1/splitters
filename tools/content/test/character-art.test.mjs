@@ -24,7 +24,7 @@ const hash = (data) => createHash('sha256').update(data).digest('hex');
 describe('the painted characters', () => {
   it('are characters in play, each with a backdrop and a tile of the painting the owner chose', () => {
     // (By hand-off: Balam, left of the first five; Ziggy and his ten variants; everyone else, the other four's second versions among them.)
-    expect(Object.keys(manifest.packs).map((pack) => looks.filter((l) => manifest.looks[l].pack === pack).length)).toEqual([1, 11, 214]);
+    expect(Object.keys(manifest.packs).map((pack) => looks.filter((l) => manifest.looks[l].pack === pack).length)).toEqual([1, 10, 213, 7, 1, 1]);
     expect(artProblems(manifest, lock, readManifests())).toEqual([]);
     for (const table of [HOME_ART, CHARACTER_ART]) expect(Object.keys(table).sort()).toEqual([...looks].sort());
     for (const [file, text] of Object.entries(renderTables(manifest, lock))) expect(readFileSync(join(ROOT, 'packages/client/src/frontend/design', file), 'utf8'), file).toBe(text);
@@ -71,14 +71,30 @@ describe('the painted characters', () => {
       for (const kind of ['backdrop', 'tile']) {
         const a = ledger.get(fileOf(look, kind));
         const { pack, sha256 } = manifest.looks[look];
-        const [said, commit] = { 'astra-character-art': ['chosen by the owner, 2026-12-23', '266e8541860514ef26d56ae08dc5eadcc38b3431'], 'astra-ziggy': ['approved by the owner, 2026-12-27', 'd959f46593ddbe86fdcd32f62c0c6b4079a045a3'], 'astra-paintings': ['approved by the owner, 2026-12-27', '0c160b04086a3229ad09b2ea7608e6234bc5b1a1'] }[pack];
+        const [said, commit] = { 'astra-character-art': ['chosen by the owner, 2026-12-23', '266e8541860514ef26d56ae08dc5eadcc38b3431'], 'astra-ziggy': ['approved by the owner, 2026-12-27', 'd959f46593ddbe86fdcd32f62c0c6b4079a045a3'], 'astra-paintings': ['approved by the owner, 2026-12-27', '0c160b04086a3229ad09b2ea7608e6234bc5b1a1'], 'astra-historical': ['approved by the owner, 2026-12-28', '100e749739ccc2c5d9fe8ca930f719a072f1290d'], 'astra-ziggy-eye': ['approved by the owner, 2026-12-28', 'c7de5269ea6b7d38a51ea5aac7e8c77650544ac0'], 'astra-einstein-eye': ['approved by the owner, 2026-12-28', 'f6999b948ed049c3e7ba584f85b5dc502561f6e2'] }[pack];
         expect(a?.creator, look).toBe(`Astra (GPT), for the owner, with OpenAI image generation (${said})`);
-        expect([a.license, a.source, a.sourceSha256]).toEqual(['Owned', `${pack}/${look}.${pack === 'astra-paintings' ? 'webp' : 'png'}`, sha256]);
+        expect([a.license, a.source, a.sourceSha256]).toEqual(['Owned', `${pack}/${look}.${['astra-paintings', 'astra-historical', 'astra-ziggy-eye'].includes(pack) ? 'webp' : 'png'}`, sha256]);
         expect(a.url).toContain(`/tree/${commit}/`);
         // (How to get the painting again stands with its licence.)
         const licence = readFileSync(join(ROOT, manifest.packs[pack].licenseFile), 'utf8');
         expect(licence, pack).toContain(commit);
       }
+  });
+});
+
+describe('behind Home', () => {
+  it('on a desktop the painting is 83 % of the window wide (owner, 28 Dec 2026), or as wide as the height over the footer allows', () => {
+    const sheet = readFileSync(join(ROOT, 'packages/client/src/frontend/design/home.css'), 'utf8');
+    const [, wide, high] = /\.h-art img \{\s+width: [\d.]+%; width: min\(([\d.]+)cqw, ([\d.]+)cqh\); height: auto;/.exec(sheet).map(Number);
+    expect(sheet).toMatch(/\.h-art \{ --h-one: [\d.]+vw; container-type: size; \}/); // (what cqw and cqh are measured by)
+    for (const f of lock.files.filter((g) => !g.file.includes('.tile.')))
+      // The owner's own window, 2400 x 1197, and an ultrawide one: the room over the footer (64 units of 1.33 and 1.6 px) in px. Nothing of the painting's foot is cut off.
+      for (const [w, h] of [[2400, 1112], [3440, 1338], [1920, 1003]]) {
+        const width = Math.min((w * wide) / 100, (h * high) / 100);
+        expect((width * f.height) / f.width, f.file).toBeLessThan(h + 1);
+      }
+    expect(wide).toBe(83);
+    expect(high).toBeCloseTo((100 * 1672) / 941, 1);
   });
 });
 
@@ -90,7 +106,7 @@ describe('behind the live figure', () => {
   const WINDOWS = { '1366 x 768': { s: 1366 / 1600, p: 1366 / 1600, off: 0 }, '1920 x 1080': { s: 1920 / 1600, p: Math.min(1920 / 1600, (1920 * vw) / 100 / 985), off } };
   // The room of a standard body (`.c-stand`), feet to head, and how wide one is in it: head and shoulders.
   const middle = 985 * (1 - number(/\.c-stand \{ position: absolute; left: ([\d.]+)%/) / 100);
-  const [foot, tall] = [number(/\.c-stand \{[^}]* bottom: ([\d.]+)%/), number(/\.c-stand \{[^}]* height: ([\d.]+)%/)].map((v) => (750 * v) / 100);
+  const [foot, tall] = [100 - number(/\.c-stage \{ --c-floor: ([\d.]+)%/), number(/\.c-stand \{[^}]* height: ([\d.]+)%/)].map((v) => (750 * v) / 100);
   const top = 750 - foot - tall;
   const FIGURE = [{ half: 45, from: top, to: top + 60 }, { half: 90, from: top + 60, to: 750 - foot }];
   // Their face: the middle of their tile, whose square has air round the head. (Starfarer looks out of the upper left of his square: his visor.)

@@ -17,7 +17,7 @@ import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
-import { segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
+import { DOOR_USE_REACH, segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
 import { EmpUse, quitsDeadGun, vehicleAhead } from './empUse.ts';
 import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
@@ -309,6 +309,11 @@ export interface BotWorldView {
    * blocks goes and presses one first.
    */
   doorButtons?: readonly { door: Aabb; stand: Vec3; face: Vec3 }[];
+  /**
+   * Doors by hand that stand shut and it may open (Scenario.handDoors; none: absent): the door's plane and where a
+   * hand goes. They stop no route; one on the next metres of its way it opens as it comes (BotBrain.handDoorAhead).
+   */
+  handDoors?: readonly { door: Aabb; at: Vec3 }[];
   /** Lifts (movers going up and down): the ride's two ends (a navmesh link) and where the platform's top is now. */
   lifts?: readonly { start: Vec3; end: Vec3; top: Vec3; half: number }[];
   /**
@@ -331,6 +336,11 @@ export interface BotWorldView {
    * say more: see OrderGoal.
    */
   orderGoal?: OrderGoal | null;
+  /**
+   * One life to lose (Last Man Standing: ModeLogic.lastLife): it counts as hurt sooner, breaks off a fight it is losing
+   * without a teammate to go to, berserkers at last too, and an aggressive bot stays on whom it wounded.
+   */
+  lastLife?: boolean;
   /** Living friendly actors (teammates, squadmates); may include the bot itself. */
   allies?: readonly CombatantView[];
   /**
@@ -1020,6 +1030,23 @@ const FIGHT_REFUGE = 40;
 const FIGHT_BACK_SECONDS = 2;
 const FIGHT_STAND_ODDS = 2;
 const FIGHT_STAND_HEALTH = 0.3;
+/** One life (BotWorldView.lastLife): hurt from this many times the health it otherwise is, but never above LAST_LIFE_HURT_MOST; a berserker under LAST_LIFE_BERSERK. */
+const LAST_LIFE_HURT = 1.5;
+const LAST_LIFE_HURT_MOST = 70;
+const LAST_LIFE_BERSERK = 25;
+/** Doors by hand (BotBrain.handDoorAhead): how far along its way it looks for one, how near its hand must be (m), how much of its body counts, and how soon it presses again. */
+const HAND_AHEAD = 3;
+const HAND_REACH = DOOR_USE_REACH - 0.1;
+const HAND_BODY = 0.2;
+/** Slower than this (m/s) for this long (ticks) with a shut door in reach on its way, the door holds it. */
+const HAND_HELD_SPEED = 1;
+const HAND_HELD_TICKS = Math.round(TICK_RATE * 0.15);
+const HAND_AGAIN_TICKS = Math.round(TICK_RATE / 3);
+/** The ways out it looks at (BotBrain.wayOut): how far off (m), and how far round from straight away. */
+const WAY_OUT_AT = [10, 18] as const;
+const WAY_OUT_TURNS = [0, 0.8, -0.8, 1.4, -1.4] as const;
+const WAY_OUT_RAYS = 4;
+const WAY_OUT_ASK_TICKS = 60;
 const FIGHT_PEEL_CHANCE = 0.5;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
 const TRACK_UNCHECKED_TICKS = TICK_RATE / 2;
@@ -1385,6 +1412,14 @@ export class BotBrain {
   private lastKnown: { pos: Vec3; tick: number } | null = null;
   /** Whose spot `lastKnown` is (-1: nobody known, a squadmate's alert). */
   private lastKnownSlot = -1;
+  /** One life: the enemy it last saw was nearly down. */
+  private lostWounded = false;
+  /** One life: where the next look for a way out begins (WAY_OUT_AT by WAY_OUT_TURNS), and the tick from which it may ask again. */
+  private wayOutNext = 0;
+  private wayOutAsk = 0;
+  private noteLost(view: BotWorldView, t: CombatantView): void {
+    this.lostWounded = !!view.lastLife && t.health + t.armor <= PRESS_WEAK;
+  }
   /** The enemy it has the last place of is in plain view (it may not have taken them in yet: decideNow), so not lost. */
   private get inView(): boolean {
     return this.targetSlot !== null && this.targetSlot === this.lastKnownSlot && this.unseen === null;
@@ -2339,7 +2374,9 @@ export class BotBrain {
 
   /** Low on health by this bot's standards. */
   private hurt(view: BotWorldView): boolean {
-    return view.self.health < (this.profile.selfPreservation / 100) * PLAYER.maxHealth * (this.coward ? 0.8 : 0.6);
+    const low = (this.profile.selfPreservation / 100) * PLAYER.maxHealth * (this.coward ? 0.8 : 0.6);
+    if (view.lastLife) return view.self.health < (this.berserker ? LAST_LIFE_BERSERK : Math.min(LAST_LIFE_HURT_MOST, low * LAST_LIFE_HURT));
+    return view.self.health < low;
   }
 
   /** COWARD: gives up a fight sooner, and won't take on several at once. */
@@ -2418,7 +2455,7 @@ export class BotBrain {
   private backOff(view: BotWorldView, read: BotBrain['fightRead'] | null, target: CombatantView, goal: OrderGoal | null | undefined): boolean {
     const tick = view.tick;
     if (tick < this.backOffUntil) return true;
-    if (!read || read.enemies < 2 || read.odds > FIGHT_BACK_ODDS || this.berserker || hasTag(this.profile, 'RECKLESS') || goal?.push || goal?.run || goal?.order) return false;
+    if (!read || read.enemies < 2 || read.odds > FIGHT_BACK_ODDS || this.berserker || hasTag(this.profile, 'RECKLESS') || (goal?.push && !view.lastLife) || goal?.run || goal?.order) return false;
     const me = view.self;
     if (this.caution < FIGHT_CAUTION || (me.health >= PLAYER.maxHealth && read.lost === 0) || this.posted(me.pos)) return false;
     // The nearest teammate 8..FIGHT_REFUGE m off and no nearer the enemy than it is.
@@ -2432,11 +2469,43 @@ export class BotBrain {
       best = a.pos;
       bestD = d;
     }
+    if (!best && view.lastLife && view.tick >= this.wayOutAsk) {
+      this.wayOutAsk = view.tick + WAY_OUT_ASK_TICKS;
+      best = this.wayOut(view, target.pos);
+    }
     if (!best) return false;
     this.retreatGoal = { pos: { ...best }, until: tick + Math.round(TICK_RATE * (FIGHT_BACK_SECONDS + 1.5)) };
     this.backOffUntil = tick + Math.round(TICK_RATE * FIGHT_BACK_SECONDS);
     this.fightBackOffs++;
     return true;
+  }
+
+  /**
+   * One life, and nobody to go to: a place (WAY_OUT_AT m off) that is out of the enemy's sight and no nearer to them than
+   * it stands, those near and away from them first. Null: none seen; the next ask looks at the next few. WAY_OUT_RAYS
+   * lines of sight at most, and asked for only as a retreat begins (or once a second, while there is none).
+   */
+  private wayOut(view: BotWorldView, threat: Vec3): Vec3 | null {
+    const me = view.self.pos;
+    const away = Math.atan2(me.x - threat.x, me.z - threat.z);
+    const eye = { x: threat.x, y: threat.y + PLAYER.eyeHeight, z: threat.z };
+    const near = horizontalDistance(me, threat);
+    const first = this.wayOutNext;
+    const all = WAY_OUT_AT.length * WAY_OUT_TURNS.length;
+    let rays = 0;
+    for (let i = 0; i < all && rays < WAY_OUT_RAYS; i++) {
+      const n = (first + i) % all;
+      this.wayOutNext = (n + 1) % all;
+      const d = WAY_OUT_AT[Math.floor(n / WAY_OUT_TURNS.length)]!;
+      const yaw = away + WAY_OUT_TURNS[n % WAY_OUT_TURNS.length]!;
+      const p = view.nav.closestPoint({ x: me.x + Math.sin(yaw) * d, y: me.y, z: me.z + Math.cos(yaw) * d }, { x: 2, y: 3, z: 2 });
+      if (!p || horizontalDistance(p, me) < d / 2 || horizontalDistance(p, threat) < near) continue;
+      rays++;
+      if (view.physics.lineOfSight(eye, { x: p.x, y: p.y + PLAYER.eyeHeight, z: p.z })) continue;
+      this.wayOutNext = 0;
+      return p;
+    }
+    return null;
   }
 
   /** Hurt, but with backup (fix 10): odds of FIGHT_STAND_ODDS or better, not a coward, not badly hurt. */
@@ -3082,7 +3151,7 @@ export class BotBrain {
       }
     };
     if (this.mountPlan && (this.mountPlan.ride || (!hurt && dist > 10))) put(OPT_MOUNT, MOUNT_WEIGHT);
-    if (top < HURT_WEIGHT && target && hurt && !this.berserker && !goal?.run && !this.backedUp(view, read)) put(OPT_RETREAT, HURT_WEIGHT);
+    if (top < HURT_WEIGHT && target && hurt && (!this.berserker || view.lastLife) && !goal?.run && !this.backedUp(view, read)) put(OPT_RETREAT, HURT_WEIGHT);
     if (top < BACKOFF_WEIGHT && target && this.backOff(view, read, target, goal)) put(OPT_BACKOFF, BACKOFF_WEIGHT);
     if (top < KEEP_AWAY_WEIGHT && target?.overdrive && dist < OVERDRIVE_KEEP_AWAY) put(OPT_RETREAT, KEEP_AWAY_WEIGHT);
     if (top < LAUNCHER_WEIGHT && !underFire && !armedForVehicles && this.fetchLauncher(view, target)) put(OPT_PICKUP, LAUNCHER_WEIGHT);
@@ -3193,6 +3262,7 @@ export class BotBrain {
     c.retreating = this.state === 'retreat' && !!lk && tick - lk.tick < TICK_RATE * 3;
     c.pickup = this.pickupScore(view, g, underFire, hurt);
     c.lost = lk ? { pos: lk.pos, age: (tick - lk.tick) / TICK_RATE } : null;
+    c.wounded = this.lostWounded;
     c.noise = hd ? { pos: hd.pos, age: (tick - hd.tick) / TICK_RATE } : null;
     c.posted = !!this.post;
     c.post = this.postScore(view, g);
@@ -4140,6 +4210,30 @@ export class BotBrain {
       doing = giveWay.yaw === null ? 'hazard' : 'stepOff';
     }
 
+    // A door by hand on the next metres of its way: it looks at it and opens it as it comes, without stopping. Aiming at
+    // someone it opens it only if it faces it anyway, until the shut door holds it: then it turns to it for that moment
+    // (falling back from them, it stood with its back to the door). A runner looks straight ahead, too, until one holds it.
+    let openDoor = false;
+    const hand = view.handDoors && moveYaw !== null && !this.pressPlan && !this.holdStill && !me.climbing ? this.handDoorAhead(view) : null;
+    const eye = { x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z };
+    // (For a moment, not at once: whoever starts or turns in a fight is slow for a tick or two at any door behind it.)
+    if (!hand || this.speed >= HAND_HELD_SPEED || distance(eye, hand.at) >= HAND_REACH) this.handSlowFrom = null;
+    else this.handSlowFrom ??= tick;
+    if (hand && tick - this.handAt >= HAND_AGAIN_TICKS) {
+      const a = lookAngles(eye, hand.at);
+      const held = this.handSlowFrom !== null && tick - this.handSlowFrom >= HAND_HELD_TICKS;
+      if (held) wantFire = sprint = false;
+      if (held || (!aimedTarget && !sprint)) {
+        this.yaw = yaw0;
+        this.pitch = pitch0;
+        this.turnToward(a.yaw, a.pitch);
+      }
+      if (distance(eye, hand.at) < HAND_REACH && Math.abs(angleDelta(this.yaw, a.yaw)) < 0.5 && Math.abs(this.pitch - a.pitch) < 0.4) {
+        openDoor = true;
+        this.handAt = tick;
+      }
+    }
+
     let forward = 0;
     let right = 0;
     // Pace (docs/BOTS.md, "Moving like people"): the way's own (easing into a stop, slower into a sharp turn) on the
@@ -4175,7 +4269,7 @@ export class BotBrain {
       }
     }
     // On or waiting for a lift: stand still; at a button: stop, aim at it and press.
-    let pressNow = false;
+    let pressNow = openDoor;
     if (this.holdStill) {
       forward = 0;
       right = 0;
@@ -5101,7 +5195,7 @@ export class BotBrain {
     const me = view.self.pos;
     const r = this.retreatGoal;
     if (!r || view.tick >= r.until || horizontalDistance(me, r.pos) < 1.5) {
-      const pos = this.pickupGoal(view, 'health') ?? farthest(view.spawnPoints, threat) ?? me;
+      const pos = this.pickupGoal(view, 'health') ?? (view.lastLife ? this.wayOut(view, threat) : null) ?? farthest(view.spawnPoints, threat) ?? me;
       this.retreatGoal = { pos: { ...pos }, until: view.tick + Math.round(TICK_RATE * (3.5 + this.rng() * 2)) };
     }
     return this.retreatGoal!.pos;
@@ -7319,6 +7413,7 @@ export class BotBrain {
       const t = best.o;
       this.lastKnown = { pos: { ...t.pos }, tick };
       this.lastKnownSlot = t.slot;
+      this.noteLost(view, t);
       // A callout: teammates hear where it is (memory.ts CalloutBoard; once every 2 s per enemy at most).
       view.plan?.callouts?.post(this.slot, t.slot, t.pos, tick);
     } else if (!this.holdTarget(view)) {
@@ -7408,6 +7503,7 @@ export class BotBrain {
     // (Asked twice in a tick, the corner checks and the look: the same answer.)
     if (tick === this.stairTick) return tick < this.stairUntil;
     const dt = tick - this.stairTick;
+    let stepping = false;
     if (dt > 0 && dt <= MAX_THINK_GAP) {
       const dx = me.pos.x - this.stairX;
       const dz = me.pos.z - this.stairZ;
@@ -7415,6 +7511,7 @@ export class BotBrain {
       const rise = Math.abs(me.pos.y - this.stairY);
       // Walking up or down a flight: on the ground, its height changing as steeply as a stair's (not a hillside's).
       if (me.grounded !== false && !me.climbing && rise > STAIR_DY_TICK * dt && h > 0.005 * dt && rise > STAIR_SLOPE * h) {
+        stepping = true;
         this.stairUntil = tick + STAIR_HOLD_TICKS;
         this.stairDown = me.pos.y < this.stairY;
       }
@@ -7428,7 +7525,8 @@ export class BotBrain {
     const dy = Math.abs(corner.y - me.pos.y);
     const hc = horizontalDistance(me.pos, corner);
     if (dy > 0.5 && hc < STAIR_AHEAD && dy > STAIR_SLOPE * Math.max(0.5, hc)) {
-      if (tick >= this.stairUntil) this.stairDown = corner.y < me.pos.y;
+      // (Up one flight and straight down the next: the way it last went is no guide, only a step it takes now is.)
+      if (!stepping) this.stairDown = corner.y < me.pos.y;
       this.stairUntil = Math.max(this.stairUntil, tick + 1);
     }
     return tick < this.stairUntil;
@@ -8934,6 +9032,37 @@ export class BotBrain {
     }
     return null;
   }
+
+  /** The shut door by hand that its way goes through within the next HAND_AHEAD metres, if any (BotWorldView.handDoors). */
+  private handDoorAhead(view: BotWorldView): { door: Aabb; at: Vec3 } | null {
+    const me = view.self.pos;
+    const near = view.handDoors!.filter((d) => horizontalDistance(d.at, me) < HAND_AHEAD + 2 && Math.abs(d.at.y - PLAYER.eyeHeight - me.y) < 2);
+    if (!near.length) return null;
+    const a = this.legA;
+    const b = this.legB;
+    let prev = me;
+    let left = HAND_AHEAD;
+    for (let i = this.pathIndex; i < this.path.length && left > 0; i++) {
+      const c = this.path[i]!;
+      const d = horizontalDistance(prev, c);
+      const t = d > left ? left / d : 1;
+      a.x = prev.x;
+      a.y = prev.y + 1;
+      a.z = prev.z;
+      b.x = prev.x + (c.x - prev.x) * t;
+      b.y = prev.y + (c.y - prev.y) * t + 1;
+      b.z = prev.z + (c.z - prev.z) * t;
+      for (const h of near) if (segmentHitsAabb(a, b, h.door, HAND_BODY)) return h;
+      left -= d;
+      prev = c;
+    }
+    return null;
+  }
+  /** The tick it last pressed at a door by hand. */
+  private handAt = -Infinity;
+  /** Since when it has been slow with a shut door by hand in reach on its way (null: it isn't). */
+  private handSlowFrom: number | null = null;
+
   private readonly legA = { x: 0, y: 0, z: 0 };
   private readonly legB = { x: 0, y: 0, z: 0 };
   private readonly legCorner = { x: 0, y: 0, z: 0 };

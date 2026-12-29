@@ -15,6 +15,7 @@ import {
   emptySelection,
   flipCommand,
   groupCommand,
+  groupThings,
   mirrorSetPieceCommand,
   normalizeYaw,
   pasteCommand,
@@ -145,7 +146,7 @@ export class SelectionEdits {
     if ('error' in r) return this.app.toast(`Can't group: ${r.error}`, true);
     if (this.app.run('Group', r.command)) {
       this.app.inspector.renderInspector();
-      this.app.toast(`Grouped ${r.group.members.length} things · a click on any picks them all (Alt-click: one) · Ctrl+Shift+G ungroups`);
+      this.app.toast(`Grouped ${plural(groupThings(this.app.doc, r.group).length, 'thing')} · a click on any picks them all (Alt-click: one) · Ctrl+Shift+G ungroups`);
     }
   }
 

@@ -22,6 +22,7 @@ import { applyToneMapping } from '../game/graphicsSettings.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { CharacterAnimator, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
 import { testMode } from '../testMode.ts';
+import { plantFeet } from './plantedFeet.ts';
 
 /** Browser tests (?test=1) compare screenshots: the drift and the hero's idle stop this far in, whatever the machine's speed. */
 const STILL_AT = testMode() ? 0.5 : Infinity;
@@ -302,6 +303,7 @@ export class MenuScene {
       // the standard height, so a small goblin stood as tall as a large one (owner, 2026-11-03).
       ch.root.scaling.scaleInPlace((PLAYER.height * lookStats(look).size) / Math.max(0.5, max.y - min.y));
       return this.enter(token, look, ch, () => {
+        plantFeet(this.scene, ch);
         const anim = new CharacterAnimator(this.scene, ch);
         // Shown close (the pistol hold's skin guard between the fingers on, as in first person).
         anim.closeUp = true;

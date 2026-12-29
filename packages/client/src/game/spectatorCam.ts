@@ -276,3 +276,40 @@ export function followable(poses: readonly Watchable[], me: number, rule: Specta
     .filter((p) => p.alive && p.slot !== me && p.slot < npcBase && (!rule.teamOnly || (mine !== undefined && teamOf(p.slot) === mine)))
     .sort((a, b) => a.slot - b.slot);
 }
+
+/** What the line under whom you watch says: `more` players to go to, `freeCam` allowed, `joins`: a spectator by choice. */
+export interface WatchHint {
+  free: boolean;
+  more: boolean;
+  freeCam: boolean;
+  joins: boolean;
+  /** Played by touch: the buttons that are there (touchControls.ts) instead of keys. */
+  touch: boolean;
+  key: (action: string) => string;
+  move: string;
+}
+
+export function watchHint({ free, more, freeCam, joins, touch, key, move }: WatchHint): string {
+  const next = free ? (touch ? '' : `${move} fly · ${key('freeUp')}/${key('freeDown')} up and down · ${key('freeFast')} faster`) : more ? (touch ? '◀ ▶: next player' : `Click or ${key('specPrev')}/${key('specNext')}: next player`) : '';
+  const camera = freeCam ? `${touch ? 'Camera' : key('specCamera')}: ${free ? 'follow players' : 'free camera'}` : '';
+  return [next, camera, joins ? `${touch ? 'Join' : key('joinGame')}: join the game` : ''].filter(Boolean).join(' · ');
+}
+
+/** How long the death card stays once you watch, in a mode where you are out for the rest of the round (s). */
+export const CARD_WATCH_SECONDS = 6;
+
+/** The death card's time: `shown` at each death; `over` is true once, when it has been watched long enough. */
+export class CardStay {
+  private left = 0;
+
+  shown(): void {
+    this.left = CARD_WATCH_SECONDS;
+  }
+
+  /** `watching`: the kill cam is over. */
+  over(dt: number, watching: boolean): boolean {
+    if (this.left <= 0 || !watching) return false;
+    this.left -= dt;
+    return this.left <= 0;
+  }
+}

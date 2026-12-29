@@ -42,6 +42,7 @@ import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { loadingFadeMs, setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 import { awardTag, awardWho } from './awardWho.ts';
+import { writeInPlace } from './writeInPlace.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
@@ -297,7 +298,7 @@ export class Hud {
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
     this.killsCol = killsColumn(mode);
-    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
+    this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : mode === 'core.lastman' ? 'Won' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
 
@@ -563,6 +564,7 @@ export class Hud {
    */
   leaveMatch(): void {
     this.release();
+    this.minimap.forget();
     for (const el of [this.holdEl, this.chargeEl, this.lowEl, this.heavyEl, this.nightCueEl, this.nightIconEl, this.assistEl]) el?.remove();
     this.holdEl = this.chargeEl = this.lowEl = this.heavyEl = this.nightCueEl = this.nightIconEl = this.assistEl = null;
   }
@@ -672,7 +674,7 @@ export class Hud {
     const html = stripHtml(strip);
     if (html === this.lastStrip && el.firstChild) return;
     this.lastStrip = html;
-    el.innerHTML = html;
+    writeInPlace(el, html);
   }
 
   /** Several players on this screen: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
@@ -716,8 +718,10 @@ export class Hud {
   }
 
   /** Several players on this screen: this screen's player in `slot`, for the strip of a mode without teams. */
-  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
-    return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
+  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string, rounds = false): StripSeat {
+    const s = scores.find((e) => e.s === slot);
+    // (`rounds`: the rounds won instead, as the boxes beside the timer with one player.)
+    return { name: this.rosterName(slot), color, kills: (rounds ? s?.o : s?.k) ?? 0, alive: !!this.alive.get(slot) };
   }
 
   setPortrait(src: string): void {
@@ -752,8 +756,10 @@ export class Hud {
       left = box(totals.get(own.id) ?? 0, own.name, own.color, this.teams.indexOf(own), '', own.plate);
       right = box(totals.get(rival.id) ?? 0, rival.name, rival.color, this.teams.indexOf(rival), this.teams.length > 2 ? ' · lead' : '', rival.plate);
     } else if (!coop) {
-      const me = scores.find((s) => s.s === localSlot)?.k ?? 0;
-      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, s.k), 0);
+      // (Last Man Standing of more than one round: the rounds won; in one round the kills, which decide it when time runs out.)
+      const of = (s?: ScoreEntry) => (this.objLabel === 'Won' && limit !== 1 ? s?.o : s?.k) ?? 0;
+      const me = of(scores.find((s) => s.s === localSlot));
+      const best = scores.filter((s) => s.s !== localSlot).reduce((m, s) => Math.max(m, of(s)), 0);
       left = box(me, 'You', '#00d1ff');
       right = box(best, 'Leader', '#ff8a3d');
     }
@@ -1119,7 +1125,7 @@ export class Hud {
     if (power) for (const k of EXTRA_POWERUPS) if (power[k] > 0) parts.push(powerupLine(k, power[k] / TICK_RATE, powerupSeconds(k)));
     for (const l of this.statusLines) parts.push(`<span style="color:${l.color}">${escapeHtml(l.text)}</span>`);
     const html = parts.join('');
-    if (html !== this.powerups.innerHTML) this.powerups.innerHTML = html;
+    if (html !== this.powerups.innerHTML) writeInPlace(this.powerups, html);
   }
 
   pickup(text: string, ms = 1200, readout = false): void {
@@ -1422,7 +1428,7 @@ export class Hud {
     const color = (slot: number | null) => (slot === null ? '#ccc' : this.nameColor(slot, localSlot));
     // With Ranks & badges on, the rank badge and title before the name (feedName; a rank-up redraws it: feedRankUp).
     const name = (slot: number | null) => `<span style="color:${color(slot)}"${slot === null ? '' : ` data-rs="${slot}"`}>${this.feedName(slot)}</span>`;
-    line.innerHTML = killer === null ? `${name(victim)} ${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
+    line.innerHTML = killer === null ? `${name(victim)}\u00a0${HAZARD_DEATHS[weapon] ?? 'blew themselves up'}` : `${name(killer)} <small>${escapeHtml(weaponLabel(weapon))}</small> ${name(victim)}`;
     // Weapon icon between the names (reference board), rendered from the weapon's model.
     const icon = killer !== null ? weaponIcon(weapon) : null;
     const label = line.querySelector('small');
@@ -1506,6 +1512,7 @@ export class Hud {
       el.innerHTML = `<b>Quick message</b><div class="msg-cols">${messages.map((m, i) => `<div><kbd>${keys[i] ?? ''}</kbd> ${escapeHtml(m)}</div>`).join('')}</div><small>1 &amp; 7 also order your team's bots · ${escapeHtml(hintKey('ping'))}: ping · ${escapeHtml(hintKey('dance'))}: dance · ${escapeHtml(hintKey('quickMessage'))}: close · ${escapeHtml(hintKey('chat'))}: type</small>`;
     }
     setHidden(el, !open);
+    this.root.classList.toggle('msg-up', open);
   }
 
   /** Active objectives, plus completed/failed ones while they fade out. */
@@ -1526,6 +1533,8 @@ export class Hud {
     this.linesKey = key;
     this.linesIn = el;
     if (el) el.innerHTML = `${this.scTimers.innerHTML.replaceAll('<div>', '<div class="timer">')}${this.objectives.innerHTML}`;
+    // (Lines at the strip: the feed and the messages make room, style.css. In three players' shared quarter they don't.)
+    this.root.classList.toggle('lines-on', !!el?.firstChild && el.parentElement === this.root);
   }
 
   /**
@@ -2053,7 +2062,7 @@ export class Hud {
         ...(who !== 'bot' ? { hl: who, ...(tag ? { tag } : {}) } : {}),
       };
     };
-    const sorted = [...scores].sort((a, b) => b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
+    const sorted = [...scores].sort((a, b) => (this.objLabel === 'Won' ? (b.o ?? 0) - (a.o ?? 0) : 0) || b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
     const clock = this.timer.textContent ? ` · ${this.timer.textContent} left` : '';
     const watching = [...this.roster.values()].filter((p) => p.sp).map((p) => p.name);
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
@@ -2089,7 +2098,7 @@ export class Hud {
 
   /** (The display is written a few times a second, at once when it comes up: the page lays all its text out again each time.) */
   private perfAt = -Infinity;
-  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
+  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, bots: () => string[]): void {
     const up = visible && !this.perf.hidden;
     setHidden(this.perf, !visible);
     if (!visible) return;
@@ -2108,7 +2117,8 @@ export class Hud {
         `late ticks     ${server.lateTicks}`,
       );
     }
-    if (botStates.length) out.push('', 'bots', ...botStates);
+    const states = bots();
+    if (states.length) out.push('', 'bots', ...states);
     this.perf.textContent = out.join('\n');
   }
 }

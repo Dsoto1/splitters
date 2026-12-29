@@ -22,9 +22,11 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
+- St. Jasper's Military Academy: the gym's west entrance is wider.
 - St. Jasper's Military Academy: pictures, boards, cases and a clock hang and stand clear of the walls and of the doors beside them.
 - St. Jasper's Military Academy: no grass shows any more in the doorway between Lantern Hall's library and its annex.
 - The academy's cups, shields and plaques shine like polished metal, and no wood grain runs over them or over a trophy case's glass shelves.
+- Bots that come up one flight of stairs and go straight down the next look where they walk.
 - MapMaker: a Class Stone in ten shapes, a Mulched Bed, both together with two benches, a Parking Row at a fieldstone wall, a Fountain Corner and an Officer's Desk with its Chair are new pieces.
 - MapMaker: the Stair End Bay's roof stair can come up into a low open well behind the battlements, and the Square Corner Tower can end as a corner of them.
 - MapMaker: the Rounded Hall End with a doorway has a floor in the doorway; the ground showed there.
@@ -42,6 +44,31 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Roof Lookout is a new set piece for a flat roof, three steps up to a shallow platform before pointed arches, with low battlements.
 - St. Jasper's Military Academy: the stair beside Harlan Pryce Hall's lounge reaches the wall, without the empty gap behind it.
 - St. Jasper's Military Academy: six mature trees stand on the green before Brennock Hall, and its north door has a brick threshold between two planted beds.
+- MapMaker: two buildings can stand flush half a cell apart, one wall between the two. MapMaker refused that because they share an 8 m cell.
+- Chapel Lean-to Aisles laid side by side have one closed roof. A gap of 10 cm showed the sky at every joint.
+- MapMaker: a door in a corner bay stands clear of the corner's post on all four sides of a building. On the north and south sides its frame stood in the post. Buildings on saved maps keep their doors where they are until you next change them.
+- MapMaker: room doors, 2 m wide and 2.6 m high like a house's, that open, lock and answer to buttons as every door does. Put a Room doorway in a wall (it is among the openings now) and choose its door on the wall's card, in oak or with the new Painted door.
+- MapMaker: a group can lie in another group. The Outliner lists them one under the other, Ungroup opens one level at a time, and a map holds 1,024 groups instead of 256.
+- MapMaker: Dress room keeps a room's furniture together as a group and remembers what it was dressed as, also after you save and open the map again. Alt-click still picks a single piece.
+- MapMaker: "Keep current look" keeps the frames of doors and windows too when you change a map's theme, and Materials has a row to give them a look of their own.
+- MapMaker: mark single walls breakable, on set pieces too. Press Choose walls… under Breakable walls and click or tap the walls you want; the card counts them against the 64 a map can have.
+- Breakable walls with a stone, concrete, timber or other built facade can be blown open too: one ragged hole goes through the wall and its front. Walls behind City brick, Shopfront, Painted plaster, hull, glass and neon fronts stay solid for now, and MapMaker's check says which.
+- MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
+- MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
+
+- Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
+- Big fights on large maps run a little lighter: flying debris, spent cases and fallen bodies cost less, and a short hitch every ten seconds is gone.
+- Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
+- Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
+- Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
+- Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
+- **Seven famous people join Historical:** Annie Oakley, Amelia Earhart, Cleopatra, Leonardo da Vinci, Harry Houdini, Joan of Arc and Rasputin, each with their own painting in Collection and on Home.
+- Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
+- Characters stand with both feet on the ring in Collection, whatever their size, and so do the ones that hover in a match. Before, their feet dangled.
+- Characters: the info beside a name shows their whole painting next to their stats, loadout and how they play as a bot (on a phone held upright above them).
+- Fewer short stalls in big fights: a fighter's first hold on a rifle no longer measures the whole body and gun in one picture.
+- The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
+- Big fights: walking, dying and coming back throw away far less memory, which makes the short hitches of a full match rarer.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
 - Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
@@ -49,10 +76,22 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: 16 supplies of our own, each in three looks: a potted dracaena, a petrol can, a wheeled bin, a table under a parasol, a gas bottle, a rucksack, a burning torch and a burning camp fire, a sheet of corrugated iron, a fallen trunk, a radio, a powder keg that blows up, a heap of planks, a ring of boulders, a shovel and a cooking pot.
 - The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
+- Ravenscroft Hall: the moving walnut wall and bookcase show their grain in the shade; they were nearly black.
+- Broadleaf trunks and fallen logs wear real bark close up: plates, furrows and cracks where there were a few broad black bands.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
-
+- Split screen on High graphics runs lighter: the shadows of things that stand still are kept for every player, not only the first, and the trees around a map now shade the ground the same in every view.
 - Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.
 - Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
+- **Doors sound like what they are:** oak, saloon and arched doors like wood, a vault and a portcullis like iron. A door you open or shut by hand no longer clicks like a button, and one held open by somebody in it is heard once it really shuts.
+- Fixed: a door that can't shut yet because somebody stands in it said Close, and Use opened it again. It says what Use will do.
+- Big fights: a new line in the kill feed, a power-up's seconds and the strip between several players' views no longer have the page work out its display again.
+- New mode: Last Man Standing. Everyone for themselves with one life a round; the last one alive wins it. Works with bots, every weapon set, split screen and online.
+- **Elimination:** bots take better care of their one life a round: they fall back sooner when hurt and leave a losing fight even with no teammate near. Rounds and scoring are unchanged.
+- Fixed: the kill feed says "Goblina fell" again; it had run the name and the word together.
+- While you hold the list of players open, the "Downed by" card and the big line step aside for it.
+- On a phone, the line under whom you watch names the buttons on the screen, not keys.
+- In third person and while you watch someone, the marker over that fighter's head no longer stands in the middle of your view. Everyone else still sees it.
+- **Bots open doors that are opened by hand,** walk through, and never shut one on anybody. Locked doors and the other team's they still go round.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.
@@ -63,6 +102,7 @@ made only on a commit that passed CI on a check branch.
 - Big matches on maps with parked vehicles take less work, and the performance display (F3) no longer slows the pictures it counts: its numbers change four times a second.
 - A match takes every sight and attachment you picked, also more than 64; your account keeps the 64 newest.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Fixed: on St. Jasper's, grass no longer comes up through the floor in the corner of the Lantern Hall library and at the door to its annex.
 - Stone arches: from below, no more light tabs and dotted lines between their stones.
 - Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
 - A gun new in your hands no longer holds up the picture as its paint comes in.

@@ -1,4 +1,4 @@
-import { buildOccupancy, cellKey, coreCatalog, GLASS_EDGES, placementCells, resolveEdge, selectionGroup, SIDE_DIRS, SIDES, type EdgeTarget, type MapDocument, type MapEntity, type PlanArea, type Selection, type Side, type TileCatalog } from '@tiletrigger/shared';
+import { buildOccupancy, cellKey, coreCatalog, GLASS_EDGES, groupThings, placementCells, resolveEdge, selectionGroup, SIDE_DIRS, SIDES, type EdgeTarget, type MapDocument, type MapEntity, type PlanArea, type Selection, type Side, type TileCatalog } from '@tiletrigger/shared';
 
 /**
  * MapMaker's Tile View (MapMaker UI spec Phase 4a, §4.2; docs/MAPMAKER_UI_AUDIT.md §6): the maths, kept apart from the
@@ -148,7 +148,7 @@ export function buildFocus(doc: MapDocument, ref: FocusRef, level: number, read:
   if (ref.kind === 'group') {
     const g = (doc.groups ?? []).find((x) => x.id === ref.id);
     if (!g) return null;
-    const members = new Set(g.members);
+    const members = new Set(groupThings(doc, g));
     const cells: [number, number][] = [];
     const all: (readonly [number, number, number])[] = [];
     for (const t of doc.classicStructure.tiles) if (members.has(t.id)) all.push(...(placementCells(t, catalog) ?? [[t.x, t.y, t.z]]));
@@ -271,7 +271,8 @@ export interface FocusEdge {
 export function focusEdges(doc: MapDocument, f: TileFocus, catalog: TileCatalog = coreCatalog): FocusEdge[] {
   if (f.kind === 'setpiece') return [];
   const { cellSize } = doc.classicStructure;
-  const members = f.kind === 'group' ? new Set((doc.groups ?? []).find((g) => g.id === f.id)?.members ?? []) : null;
+  const group = f.kind === 'group' ? doc.groups?.find((g) => g.id === f.id) : undefined;
+  const members = f.kind === 'group' ? new Set(group ? groupThings(doc, group) : []) : null;
   const { cells } = buildOccupancy(doc, catalog);
   const out: FocusEdge[] = [];
   const half = cellSize / 2;

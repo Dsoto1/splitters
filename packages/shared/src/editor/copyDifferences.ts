@@ -16,7 +16,7 @@ import { levelName } from './operations.ts';
 import { holding, holdsOwn, isAddress, ownEdgesLost, pieceWith, type OwnEdges } from './ownChanges.ts';
 
 /** A set piece's role, in words. */
-export const ROLE_LABELS: Record<SetPieceRole, string> = { stone: 'Stone', trim: 'Trim', floor: 'Floor', paving: 'Paving', roof: 'Roof', wood: 'Wood', metal: 'Metal', facade: 'Facade', door: 'Doors', glass: 'Glass' };
+export const ROLE_LABELS: Record<SetPieceRole, string> = { stone: 'Stone', trim: 'Trim', floor: 'Floor', paving: 'Paving', roof: 'Roof', wood: 'Wood', metal: 'Metal', facade: 'Facade', door: 'Doors', glass: 'Glass', frames: 'Frames' };
 
 /** One thing a copy has otherwise than the others. */
 export interface CopyDifference {

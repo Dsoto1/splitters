@@ -266,6 +266,8 @@ describe('a slot handed straight on: what a guest of a big match is shown', () =
     const r = new Rig(strip(30, 4), 40, view);
     r.run(90);
     place(r, r.viewer, 4);
+    // They only watch: the bots' own fight (their looks, so the character list, decide how it goes) must not end the case.
+    r.viewer.invulnerable = true;
     return r;
   };
 
