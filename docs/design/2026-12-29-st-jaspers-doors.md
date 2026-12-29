@@ -34,3 +34,11 @@ First on the list in Brennock's place: the pool's street door (168, 0, 4.25), 19
 - 2, 3 and 9 have the Arched doorway, 3.6 m high. The Chapel door brings its own, 3.2 m, so the wall over it changes a little.
 - Room for the leaves: whether a post, a bench or a step stands where they swing was **not** checked.
 - Doors take routes: the bots' ways and the frame times, 32 against 32, before and after.
+
+## What the doors cost to draw (29 December 2026)
+
+Counted by mesh and by pass at four starts, High, one view, all doors shut and resting: **14 to 17 draws a picture**, 8 to 10 for the leaves and 6 or 7 for their ironwork. All of them are in the main pass: the kept shadows (DOOR-SHADOWS) draw nothing for a door that rests.
+
+- Leaves of one kind and finish already share one mesh, drawn as instances, and so does each kind of ironwork. The draws come from the number of kinds on the map (nine leaves, six pieces of ironwork), and one more where a kind is seen at two levels of detail at once.
+- Leaving the ironwork out far off was tried and dropped: 0 to 3 draws.
+- **What fewer would take (not done).** All of them have one of two materials, `kit_wood` or `kit_painted_metal`. Leaves and ironwork that rest could be one batch for each material, which would make about 2 to 4 draws of the 14 to 17. It needs a batch that takes different models at their own levels of detail, that lets a door go as it starts to move and takes it back at rest, in the same picture, without a gap or a doubled leaf; and the kept shadows, the number plates and split screen have to follow it. That is new code beside `madeDoorVisuals.ts`, with checks to the pixel, not a small change in it.
