@@ -251,6 +251,7 @@ import { readBodies, type BodyReadiness } from './bodyReadiness.ts';
 import { nameNewShaders, type ShaderBuilt } from './shaderNames.ts';
 import { decodeBeside, lateImages, spreadImageUploads } from './lateUploads.ts';
 import { handMarksAhead } from './handProbe.ts';
+import { torsoSkinAhead } from './torsoSurface.ts';
 import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { CLIMB_PARTS } from './ladderPose.ts';
 import { onLadder, type ClimbPlace } from './ladderClips.ts';
@@ -6651,6 +6652,7 @@ export class GameView {
       handMarksAhead(ch.meshes, (n) => ch.joints.get(n));
       // Bodies of one look share the first one's torso measurement.
       anim.torsoLook = specKey;
+      torsoSkinAhead(ch.meshes, specKey);
       a.bodyAt = performance.now();
       a.anim = anim;
       if (a.culled) a.anim.setDormant(true);
