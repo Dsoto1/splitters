@@ -76,7 +76,8 @@
     "core.cleopatra": "core.spear",
     "core.joanofarc": "core.spear",
     "core.houdini": "core.pistol",
-    "core.rasputin": "core.revolver"
+    "core.rasputin": "core.revolver",
+    "core.apexscrapper": "core.plasma"
   },
   "groups": {
     "soldiers": "core.rifle",

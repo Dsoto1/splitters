@@ -1,0 +1,5 @@
+{"steps": [
+  {"op": "note", "text": "The 14 entrances, last group: the health center's north door and the post office's north door. The Oak entrance, in oak and weathered, opened by hand"},
+  {"op": "door", "edge": [-13, -35, "N"], "level": 0, "kind": "entrance", "opens": "press", "what": "13. the health center"},
+  {"op": "door", "edge": [36, -31, "N"], "level": -2, "kind": "entrance", "parts": {"finish": "weathered"}, "opens": "press", "what": "14. the post office"}
+]}
