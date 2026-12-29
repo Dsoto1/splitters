@@ -57,7 +57,7 @@
       "lightglobe": 196000,
       "container": 320000,
       "fountaincorner": 170000,
-      "set": 230000,
+      "set": 350000,
       "stainedglass": 280000,
       "tenniscourt": 320000,
       "palm": 170000,
@@ -857,9 +857,9 @@
         110
       ],
       "set": [
-        2050,
-        880,
-        280
+        3200,
+        1400,
+        480
       ],
       "sinkmirror": [
         300,

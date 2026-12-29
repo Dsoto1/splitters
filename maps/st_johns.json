@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 81,
+  "formatVersion": 82,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_fs7j7xbkiwccfx3t",
-      "revision": 202,
-      "contentHash": "sha256:0ceef7994fc16d43e18cecfb42438d1479798cbf52fad57c2934fb66d8f829c2",
-      "schemaVersion": 81,
-      "releasedAt": "2026-12-29T14:24:42.666Z"
+      "versionId": "v_rj2g6svqfyxwzoxk",
+      "revision": 203,
+      "contentHash": "sha256:57f981da8a892d82f55a8e948a7bdda28645be0398e73479ce8184b7108c20c7",
+      "schemaVersion": 82,
+      "releasedAt": "2026-12-29T15:55:16.828Z"
     },
     "category": "modern"
   },
@@ -39329,7 +39329,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39348,7 +39348,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39367,7 +39367,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39386,7 +39386,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39405,7 +39405,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39424,7 +39424,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39443,7 +39443,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39462,7 +39462,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39481,7 +39481,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39500,7 +39500,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39519,7 +39519,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39538,7 +39538,7 @@
         },
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39949,7 +39949,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39981,7 +39981,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -39997,7 +39997,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40282,7 +40282,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40298,7 +40298,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40314,7 +40314,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40330,7 +40330,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40368,7 +40368,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40384,7 +40384,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40404,7 +40404,7 @@
         "options": {
           "roomDoors": "slim_room",
           "wayIn": "open",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40420,7 +40420,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40440,7 +40440,7 @@
         "options": {
           "roomDoors": "slim_room",
           "wayIn": "open",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40605,7 +40605,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40621,7 +40621,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_pair",
           "washstands": "paired"
         }
       }
@@ -40638,7 +40638,8 @@
         "options": {
           "roomDoors": "slim",
           "end": "door",
-          "room": "closed"
+          "room": "closed",
+          "washbasins": "in_one"
         }
       }
     },
@@ -40657,7 +40658,8 @@
         ],
         "options": {
           "roomDoors": "slim",
-          "room": "washroom"
+          "room": "washroom",
+          "washbasins": "in_one"
         }
       }
     },
@@ -40676,7 +40678,8 @@
         ],
         "options": {
           "roomDoors": "slim",
-          "room": "washroom"
+          "room": "washroom",
+          "washbasins": "in_one"
         }
       }
     },
