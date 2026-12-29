@@ -218,7 +218,8 @@ export function railingMesh(seed, size, g, look, level) {
   // The top rail's half thickness and half depth (the handrail is the piece's depth wide and runs over the posts).
   const [topT, topD, topFrom, topTo] = HAND ? [HAND / 2, T / 2, -L / 2, L / 2] : [railT / 2, railT / 2, -L / 2 + pw, null];
   // Collision: the kerb, the posts, the rails and each standing bar (rounds pass between the bars; you don't).
-  m.boxes = f.solids;
+  // (`whole`: as one sheet instead. Bars far apart let a bot's rays through, and it then looks for a way up over the rail.)
+  if (!g.whole) m.boxes = f.solids;
   if (kerb > 0) f.solid(-L / 2, 0, -kd, L / 2, kerb, kd);
   for (const s of [-1, 1]) f.solid(s * (L / 2 - pw), kerb, -pw / 2, (s * L) / 2, h, pw / 2);
   // Where the fence is broken the top rail stops short of one end.

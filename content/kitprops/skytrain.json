@@ -16,7 +16,7 @@
         4.0,
         5.25
       ],
-      "surface": "metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "panes": "#cfe6ea",
       "generator": {

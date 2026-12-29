@@ -691,7 +691,7 @@ export function globeMesh(seed, size, g, look, level) {
 
 /**
  * A worn rug lying on the floor: a pale fringe at its two ends, a dark border, a field with rows of small lozenges
- * and (`medallion`) one large one in the middle; `plain`: a runner, the field alone between two edge stripes. `look`:
+ * and (`medallion`) one large one in the middle; `plain`: a runner, the field alone between two edge stripes; `rows`: how many small lozenges across and along; `flat`: the large lozenge lies in the field's plane at the middle level. `look`:
  * `field`, `border`, `motif`, `fringe`, `wear` (0–1). Lies a hair over y = 0. Collides as nothing.
  */
 export function rugMesh(seed, size, g, look, level) {
@@ -729,9 +729,17 @@ export function rugMesh(seed, size, g, look, level) {
   } else {
     // From further off nobody could tell those 2 mm apart: the same bands lie side by side in one plane, each round the next.
     const bands = level === 1 ? [[0, 0, fringe], [0, 0.08, worn(border)], [0.16, 0.24, worn(motif)], [0.22, 0.3, worn(field)]] : [[0, 0, worn(border)], [0.22, 0.3, worn(field)]];
+    if (g.flat && level === 1) bands.splice(2, 1); // (The thin line round the field: 6 cm.)
     bands.forEach(([a, b, c], i) => {
       const [x0, z0, x1, z1] = [-X + a, -Z + b, X - a, Z - b];
       const next = bands[i + 1];
+      if (!next && g.flat && g.medallion && level === 1) {
+        // (The large lozenge let into the field, in its plane: a layer of its own would fight with it from this level's distances.)
+        const [A, B, C, D] = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+        const [L, N, R, F] = [[-w * 0.2, y, 0], [0, y, -d * 0.17], [w * 0.2, y, 0], [0, y, d * 0.17]];
+        for (const [p, q, r] of [[A, B, N], [B, C, R], [C, D, F], [D, A, L], [A, N, L], [B, R, N], [C, F, R], [D, L, F]]) triN(m, p, q, r, [0, 1, 0], c);
+        return quadN(m, L, N, R, F, [0, 1, 0], border);
+      }
       if (!next) return rect(x0, z0, x1, z1, y, c);
       const [u0, v0, u1, v1] = [-X + next[0], -Z + next[1], X - next[0], Z - next[1]];
       rect(x0, z0, x1, v0, y, c);
@@ -742,8 +750,8 @@ export function rugMesh(seed, size, g, look, level) {
   if (level === 0) {
     y += 0.002;
     const loz = (cx, cz, a, b, c) => quadN(m, [cx - a, y, cz], [cx, y, cz - b], [cx + a, y, cz], [cx, y, cz + b], [0, 1, 0], c);
-    const nx = Math.max(2, Math.round((w - 0.8) / 0.55));
-    const nz = Math.max(3, Math.round((d - 1.0) / 0.55));
+    const nx = g.rows?.[0] ?? Math.max(2, Math.round((w - 0.8) / 0.55));
+    const nz = g.rows?.[1] ?? Math.max(3, Math.round((d - 1.0) / 0.55));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const cx = -X + 0.4 + ((w - 0.8) * (i + 0.5)) / nx;
       const cz = -Z + 0.5 + ((d - 1.0) * (j + 0.5)) / nz;
@@ -757,7 +765,7 @@ export function rugMesh(seed, size, g, look, level) {
       y += 0.002;
       loz(0, 0, w * 0.08, d * 0.065, worn(scale3(field, 0.8)));
     }
-  } else if (g.medallion && level === 1) quadN(m, [-w * 0.2, y + 0.002, 0], [0, y + 0.002, -d * 0.17], [w * 0.2, y + 0.002, 0], [0, y + 0.002, d * 0.17], [0, 1, 0], border);
+  } else if (g.medallion && level === 1 && !g.flat) quadN(m, [-w * 0.2, y + 0.002, 0], [0, y + 0.002, -d * 0.17], [w * 0.2, y + 0.002, 0], [0, y + 0.002, d * 0.17], [0, 1, 0], border);
   return m;
 }
 

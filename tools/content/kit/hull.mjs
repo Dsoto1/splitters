@@ -341,12 +341,14 @@ export function pipeColumnMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- full-height walls
 
 /** The rows of a wall, drawn: `rows` [[height, front, rear, the front's colour up to the next row, the rear's] …] (metres along z), from `x0` to `x1`; its boxes with it. */
-function rowsWall(m, level, c, rows, x0, x1, { ends = true, top = true, solid = true } = {}) {
+function rowsWall(m, level, c, rows, x0, x1, { ends = true, top = true, solid = true, sunk = null } = {}) {
+  // (`sunk`: from and to which height the faces are drawn a hair behind the wall's own, for the lattice that lies on it. What it collides as stays.)
+  const back = (y) => (sunk && level < 2 && y >= sunk[0] - 1e-6 && y <= sunk[1] + 1e-6 ? 0.004 : 0);
   for (let i = 0; i + 1 < rows.length; i++) {
     const [[y0, f0, r0, tf, tr], [y1, f1, r1]] = [rows[i], rows[i + 1]];
     const face = (z0, z1, s, tone) => { if (tone) quadN(m, [x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1], [0, (z0 - z1) * s, (y1 - y0) * s || (z1 - z0 ? 0 : s)], c[tone](1)); };
-    if (y1 - y0 > 1e-6 || Math.abs(f1 - f0) > 1e-6) face(f0, f1, 1, tf);
-    if (y1 - y0 > 1e-6 || Math.abs(r1 - r0) > 1e-6) face(r0, r1, -1, tr ?? tf);
+    if (y1 - y0 > 1e-6 || Math.abs(f1 - f0) > 1e-6) face(f0 - back(y0), f1 - back(y1), 1, tf);
+    if (y1 - y0 > 1e-6 || Math.abs(r1 - r0) > 1e-6) face(r0 + back(y0), r1 + back(y1), -1, tr ?? tf);
     if (y1 - y0 < 1e-6) continue;
     if (ends) for (const [x, s] of [[x0, -1], [x1, 1]]) quadN(m, [x, y0, r0], [x, y0, f0], [x, y1, f1], [x, y1, r1], [s, 0, 0], c.iron(1));
     if (!solid) continue;
@@ -362,11 +364,40 @@ function rowsWall(m, level, c, rows, x0, x1, { ends = true, top = true, solid = 
   if (top) quadN(m, [x0, y, r], [x1, y, r], [x1, y, f], [x0, y, f], [0, 1, 0], c.iron(1));
 }
 
+/** The lattice on a wall's foot (`hullWallMesh`, `braces`): strips that lie on the faces of `rows`, cut where a face bends. */
+function braces(m, level, rows, [y0, y1, bays], X, colour) {
+  const at = (y, k) => { const i = Math.max(0, rows.findIndex((r, j) => j + 1 < rows.length && y <= rows[j + 1][0] + 1e-9)); const [a, b] = [rows[i], rows[i + 1]]; return a[k] + (b[k] - a[k]) * ((y - a[0]) / Math.max(1e-6, b[0] - a[0])); };
+  const cuts = [y0, ...rows.map((r) => r[0]).filter((y) => y > y0 + 1e-6 && y < y1 - 1e-6), y1];
+  const [half, rail, wide] = [X - 0.06, 0.035, 0.032];
+  for (const [k, s] of [[1, 1], [2, -1]]) {
+    // A strip from (xa, ya) to (xb, yb), `t` to either side along x, `o` off the face.
+    const strip = (xa, ya, xb, yb, t, o, c) => {
+      const ys = [ya, ...cuts.filter((y) => y > ya + 1e-6 && y < yb - 1e-6), yb];
+      const x = (y) => xa + ((xb - xa) * (y - ya)) / (yb - ya);
+      for (let i = 0; i + 1 < ys.length; i++) { const [p, q] = [ys[i], ys[i + 1]]; const [zp, zq] = [at(p, k) + s * o, at(q, k) + s * o]; quadN(m, [x(p) - t, p, zp], [x(p) + t, p, zp], [x(q) + t, q, zq], [x(q) - t, q, zq], [0, 0, s], c); }
+    };
+    const shade = scale3(colour, 0.12);
+    for (const [a, b] of [[y0, y0 + rail], [y1 - rail, y1]]) strip(0, a, 0, b, half, 0, colour);
+    if (level === 0) strip(0, y1 - rail - 0.02, 0, y1 - rail, half, -0.002, shade);
+    for (let i = 0; i < bays; i++) {
+      const [a, b] = [-half + (2 * half * i) / bays, -half + (2 * half * (i + 1)) / bays];
+      const c = (a + b) / 2;
+      const lo = y0 + rail, hi = y1 - rail;
+      for (const [p, q] of [[a + wide, c - wide * 0.6], [b - wide, c + wide * 0.6]]) {
+        if (level === 0) strip(p + 0.022, lo, q + 0.022, hi, wide, -0.002, shade);
+        strip(p, lo, q, hi, wide, 0, scale3(colour, 0.92));
+      }
+    }
+  }
+}
+
 /**
  * A wall of plates from floor to ceiling, 4 m wide; sections stand side by side. `g`: `rows` (its cross-section, as `rowsWall` takes it), `joints` ([[x …], from, to,
  * front, rear]: dark seams between the plates), `bands` ([[from, to, at z, the side it looks to, 'trim' | 'iron' | 'light', half its length] …]), `ribs` ([[x …],
  * half its width, [[[z, y] …] …], the level from which on they are left out]: convex outlines), `duct` ([from, to, at z, the side it is open to]: an open tray with three cables in it), `window` ([from, to, z0, z1, [the bars' x …], a
- * cross-bar's height]: an opening with bars, too narrow for a body), `marks` (rows of short bars on the plates). `look` as the airlock's.
+ * cross-bar's height]: an opening with bars, too narrow for a body), `marks` (rows of short bars on the plates), `braces` ([from, to, how many bays]: a lattice
+ * drawn on the wall's foot, front and rear, flat on its face: a rail along its top and its bottom, crossing bars with a shadow under each). `look` as the
+ * airlock's; `brace`: the lattice's colour.
  */
 export function hullWallMesh(seed, size, g, look, level) {
   const [w] = size;
@@ -374,11 +405,11 @@ export function hullWallMesh(seed, size, g, look, level) {
   const X = w / 2;
   if (g.window) {
     const [y0, y1] = g.window;
-    rowsWall(m, level, c, g.rows.filter((r) => r[0] <= y0 + 1e-6), -X, X);
+    rowsWall(m, level, c, g.rows.filter((r) => r[0] <= y0 + 1e-6), -X, X, { sunk: g.braces });
     const head = g.rows.filter((r) => r[0] >= y1 - 1e-6);
     rowsWall(m, level, c, head, -X, X);
     quadN(m, [-X, y1, head[0][2]], [X, y1, head[0][2]], [X, y1, head[0][1]], [-X, y1, head[0][1]], [0, -1, 0], c.iron(0.9));
-  } else rowsWall(m, level, c, g.rows, -X, X);
+  } else rowsWall(m, level, c, g.rows, -X, X, { sunk: g.braces });
   if (g.window) {
     const [y0, y1, z0, z1, bars, cross] = g.window;
     for (const x of bars) part(m, level, [Math.max(-X, x - 0.05), y0, z0], [Math.min(X, x + 0.05), y1, z1], c.iron(1.1), { b: 0.018, skip: ['ny', 'py'] });
@@ -398,6 +429,7 @@ export function hullWallMesh(seed, size, g, look, level) {
     const q = [[-half, y0, z], [half, y0, z], [half, y1, z], [-half, y1, z]];
     if (tone === 'light') { if (level < 2) quadN(m, ...q.map(([x, y, a], i) => [x + (i === 1 || i === 2 ? 0.02 : -0.02), y + (i > 1 ? 0.02 : -0.02), a]), [0, 0, s], dark); glow(m, q.map(([x, y, a]) => [x, y, a + s * 0.002]), [0, 0, s], ink); } else quadN(m, ...q, [0, 0, s], c[tone](1));
   }
+  if (g.braces && level < 2) braces(m, level, g.rows, g.braces, X, hex(look.brace ?? '#8b9094'));
   if (level === 2) return done(apart(m, layerStep(size, level)), size);
   if (g.duct) {
     const [y0, y1, z, s] = g.duct;

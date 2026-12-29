@@ -36,7 +36,7 @@ const QUARTERS: readonly (readonly number[])[] = [
 ];
 
 /** Poles with a flag on them, and how high up it flies (m, at scale 1). */
-const FLAGS: Readonly<Record<string, number>> = { 'kit.monument.flagpole': 12.6, 'prop.flag': 3.2, 'prop.so_flagpole': 7.2 };
+const FLAGS: Readonly<Record<string, number>> = { 'kit.monument.flagpole': 12.6, 'prop.flag': 3.2, 'kit.oddments.flag': 3.2, 'prop.so_flagpole': 7.2 };
 export const FLAG = { sound: 'loop.flag', reach: 34, most: 2 } as const;
 
 /** Birds: on a map with the campus's bed, by day, in fair weather. */

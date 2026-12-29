@@ -89,7 +89,8 @@ describe('a map with one of each piece of the two old packs', () => {
     // As played each is itself, where nothing of ours took its place before (kit families, species of the environment).
     const host = read(text);
     const own = LEGACY_PACK_PROPS.filter((m) => !propAlias(m) && !NATURE_PLAYED_AS.has(m));
-    expect(own.length).toBeGreaterThan(400);
+    // (251 since 29 December 2026, when 192 more played as ours: docs/coordination/2026-12-29-kit-swap.md.)
+    expect(own.length).toBeGreaterThan(200);
     const playedAs = new Map(props(host).map((e) => [e.id, e.model]));
     LEGACY_PACK_PROPS.forEach((m, i) => expect(playedAs.get(`old_${i}`), m).toBe(propAlias(m)?.model ?? (NATURE_PLAYED_AS.has(m) ? playedAs.get(`old_${i}`) : m)));
   });

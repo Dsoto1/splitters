@@ -254,6 +254,46 @@ export const FX_MAP = {
       "chip": "#a07a4a",
       "accent": null
     },
+    "metal_as_concrete": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
+    "metal_as_wood": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
+    "metal_as_thin_wood": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
+    "metal_as_glass": {
+      "sparks": 8,
+      "dust": "#8e8a84",
+      "dustSize": 0.5,
+      "accent": {
+        "pack": "hit_fx",
+        "effect": "vfx_strike_01",
+        "scale": 0.1
+      }
+    },
     "energy": {
       "sparks": 4,
       "accent": null
