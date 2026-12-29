@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Home on a computer shows more of your character's painting: it is a little smaller, and the footer no longer cuts off its foot. In Cyber Commando Ziggy's painting the stray mark under his right eye is gone, and Albert Einstein no longer squints in his.
 - Characters stand with both feet on the ring in Collection, whatever their size, and so do the ones that hover in a match. Before, their feet dangled.
 - Characters: the info beside a name shows their whole painting next to their stats, loadout and how they play as a bot (on a phone held upright above them).
+- Fewer short stalls in big fights: a fighter's first hold on a rifle no longer measures the whole body and gun in one picture.
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Big fights: walking, dying and coming back throw away far less memory, which makes the short hitches of a full match rarer.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
