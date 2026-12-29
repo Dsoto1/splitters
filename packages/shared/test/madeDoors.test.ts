@@ -300,6 +300,19 @@ describe('a door made of parts', () => {
     expect(() => m.step({ op: 'set', id, door: { kind: 'gym', size: 'room' } })).toThrow('one size');
   });
 
+  it('comes with the Dorm Entry Bay where that is chosen (St. Jasper\'s, Aldergrove): a round oak door in its own doorway; the arch stays what the bay is without a choice', () => {
+    const bay = (wayIn?: string) => expandSetPieces({ ...blank(), setPieces: [{ id: 'bay', piece: 'setpiece.dorm_entry_bay', x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(wayIn ? { overrides: { options: { wayIn } } } : {}) }] } as unknown as MapDocument, builtInSetPieces()).map;
+    const doors = (m: MapDocument) => m.entities.filter((e): e is Door => e.kind === 'door');
+    const sides = (m: MapDocument) => m.classicStructure.tiles.flatMap((t) => Object.values(t.edges ?? {}));
+    expect(doors(bay())).toEqual([]);
+    expect(sides(bay())).toContain('arch_round');
+    expect(bay('arch').entities.map((e) => [e.kind, e.position])).toEqual(bay().entities.map((e) => [e.kind, e.position]));
+    const round = bay('round');
+    expect(doors(round).map((d) => [d.style, d.parts, d.auto, d.position])).toEqual([['chapel', { finish: 'oak' }, true, [0, 0, -3.75]]]);
+    expect(sides(round)).toContain('door_round');
+    expect(sides(round)).not.toContain('arch_round');
+  });
+
   it('is laid by a step list too, with its parts; one it has not is refused', () => {
     const m = new MapActions(blank());
     m.step({ op: 'room', rect: [1, 1, 3, 3] });
