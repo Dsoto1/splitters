@@ -673,7 +673,7 @@ export class Hud {
     const html = stripHtml(strip);
     if (html === this.lastStrip && el.firstChild) return;
     this.lastStrip = html;
-    el.innerHTML = html;
+    writeInPlace(el, html);
   }
 
   /** Several players on this screen: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */

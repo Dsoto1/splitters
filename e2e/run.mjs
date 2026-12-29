@@ -31229,6 +31229,22 @@ async function couchHuds(browser, n, looks) {
   await until(() => /SPEED/i.test(document.querySelector('.hud-seat #powerups').innerText));
   const own = await lines();
   check([/STREAK 4/, /JETPACK/, /SPEED/i, /FREEZE DISCS ×3/].every((r) => r.test(own[1])) && own.every((t, i) => i === 1 || !/STREAK|JETPACK|SPEED|DISCS/i.test(t)), `${who} players: player 2 reads their own streak, jetpack, power-up and power disc, and nobody else does (${JSON.stringify(own)})`);
+  // The strip between the views: its clock and its scores change in the words that are there. (Put in anew, they had the page look over its styles again, four times a second.)
+  const strip = await page.evaluate(() => {
+    const el = document.getElementById('four-strip');
+    const words = () => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = [];
+      while (w.nextNode()) out.push(w.currentNode);
+      return out;
+    };
+    const now = (clock, score) => ({ left: `<div class="fs-side"><b>${score}</b></div>`, right: '<div class="fs-side"><b>4</b></div>', clock, line: 'Round 1', urgent: false, last: false, goal: '' });
+    window.__cs.hud.setStrip(now('1:30', 9));
+    const was = words(), said = was.map((n) => n.data).join(' ');
+    window.__cs.hud.setStrip(now('1:29', 10));
+    const is = words();
+    return { kept: was.length === is.length && was.every((n, i) => n === is[i]), said, now: is.map((n) => n.data).join(' ') };
+  });
+  check(strip.kept && strip.said === '9 1:30 Round 1 4' && strip.now === '10 1:29 Round 1 4', `${who} players: the strip's clock and scores count on in place (${JSON.stringify(strip)})`);
   // Classes: each one's class with its ability, in the word of their own controller (the longest there is, put in their hands here).
   const classed = await page.evaluate(() => new Promise((done) => {
     for (const o of window.__couch.seats) Object.defineProperty(o, 'myClass', { configurable: true, get: () => window.__classes ?? null, set() {} });
