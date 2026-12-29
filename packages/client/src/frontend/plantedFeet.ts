@@ -36,14 +36,20 @@ interface Leg {
 /** A leg stretches to this share of its length: a knee quite straight looks locked. */
 const REACH = 0.985;
 /** At ease, in shares of a leg's length: how far the left foot is ahead of the hips and the right behind them, and the room between the boots. */
-const STEP = { l: 0.1, r: -0.07 };
-const ROOM = 0.08;
+const STEP = { l: 0.13, r: -0.08 };
+const ROOM = 0.13;
 /** The left foot makes this share of the room, so the body stands more over the right leg. */
 const FREE = 0.65;
 /** How far (rad) the toes turn out. */
-const TOES_OUT = { l: 0.16, r: 0.1 };
+const TOES_OUT = { l: 0.24, r: 0.14 };
 /** Some bodies were bound with one foot up to this much (m) higher than the other. */
 const EVEN = 0.05;
+
+/**
+ * Models made with their left foot on its outer edge (owner, 29 Dec 2026: the T-350's ankle), and how far (rad) it is turned in to lie flat:
+ * measured on all 238 looks with feet, each left foot laid over its right one's mirror image. The T-350's other four looks are straight.
+ */
+const CROOKED: Readonly<Record<string, number>> = { 'core.t350': 0.32, 'core.t350_disco': 0.67 };
 
 const up = Vector3.UpReadOnly;
 
@@ -103,6 +109,25 @@ function turned(turn: Quaternion, from: Vector3, to: Vector3): Quaternion {
 /** Straight up in the skeleton's space, as long as a metre is there. */
 const metre = (space: SkeletonSpace) => space.point(up).subtractInPlace(space.point(Vector3.ZeroReadOnly));
 
+/** Both legs as the body stands now, their soles on the floor (`ahead`: the way of each foot's toes); null: it lacks a joint. */
+function bodyLegs(ch: CharacterInstance, space: SkeletonSpace, high: Vector3, low: Record<Side, number>): Leg[] | null {
+  const legs: Leg[] = [];
+  for (const side of ['l', 'r'] as const) {
+    const [thigh, calf, foot, ball] = ['thigh', 'calf', 'foot', 'ball'].map((n) => ch.joints.get(`${n}_${side}`));
+    if (!thigh || !calf || !foot || !ball?.rotationQuaternion) return null;
+    const [hip, knee, ankle, toe] = [thigh, calf, foot, ball].map((n) => space.pos(n)) as [Vector3, Vector3, Vector3, Vector3];
+    legs.push({
+      thigh, calf, foot, ball, hip, knee,
+      ankle: ankle.subtract(high.scale(low[side])),
+      shin: way(knee, ankle),
+      turns: [space.rot(thigh), space.rot(calf), space.rot(foot)],
+      toes: ball.rotationQuaternion.clone(),
+      ahead: way(ankle, toe),
+    });
+  }
+  return legs;
+}
+
 /**
  * Puts a body on its feet, from its first pose on (call it before its animator is made: the body still stands as it was bound). One that
  * hovers in play stands here like everyone else; one without feet (a sheet, a wheel, a ball of snow) moves as it does in play.
@@ -110,29 +135,26 @@ const metre = (space: SkeletonSpace) => space.point(up).subtractInPlace(space.po
 export function plantFeet(scene: Scene, ch: CharacterInstance): void {
   const [root, left, right] = ['root', 'thigh_l', 'thigh_r'].map((n) => ch.joints.get(n));
   if (ch.locomotion === 'roll' || !root || !left || !right) return;
-  const low = soles(ch, way(freshWorld(left).getTranslation(), freshWorld(right).getTranslation()).normalize());
-  if (!low) return;
+  const across = way(freshWorld(left).getTranslation(), freshWorld(right).getTranslation()).normalize();
   const space = new SkeletonSpace(root);
   const high = metre(space);
-  const legs: Leg[] = [];
-  const toes = new Vector3();
-  for (const side of ['l', 'r'] as const) {
-    const [thigh, calf, foot, ball] = ['thigh', 'calf', 'foot', 'ball'].map((n) => ch.joints.get(`${n}_${side}`));
-    if (!thigh || !calf || !foot || !ball?.rotationQuaternion) return;
-    const [hip, knee, ankle, toe] = [thigh, calf, foot, ball].map((n) => space.pos(n)) as [Vector3, Vector3, Vector3, Vector3];
-    toes.addInPlace(way(ankle, toe));
-    legs.push({
-      thigh, calf, foot, ball, hip, knee,
-      ankle: ankle.subtract(high.scale(low[side])),
-      shin: way(knee, ankle),
-      turns: [space.rot(thigh), space.rot(calf), space.rot(foot)],
-      toes: ball.rotationQuaternion.clone(),
-      ahead: Vector3.Zero(),
-    });
+  // (A crooked foot is straightened while the body is measured; the animator then finds the body as it was bound.)
+  const [crooked, bound] = [CROOKED[ch.look ?? ''], ch.joints.get('foot_l')?.rotationQuaternion?.clone()];
+  if (crooked && bound) {
+    const foot = ch.joints.get('foot_l')!;
+    const turn = turned(space.rot(foot), high, space.point(across.scale(Math.sin(crooked)).addInPlace(up.scale(Math.cos(crooked)))).subtractInPlace(space.point(Vector3.ZeroReadOnly)));
+    space.setRot(foot, turn, 1);
   }
+  const low = soles(ch, across);
+  const legs = low && bodyLegs(ch, space, high, low);
+  if (crooked && bound) {
+    ch.joints.get('foot_l')!.rotationQuaternion!.copyFrom(bound);
+    freshWorld(ch.joints.get('foot_l')!);
+  }
+  if (!low || !legs) return;
   // The knees bend the way the body faces: across its hips, to the toes' side.
   const ahead = Vector3.Cross(high, way(legs[0]!.hip, legs[1]!.hip)).normalize();
-  if (Vector3.Dot(ahead, toes) < 0) ahead.scaleInPlace(-1);
+  if (Vector3.Dot(ahead, legs[0]!.ahead.add(legs[1]!.ahead)) < 0) ahead.scaleInPlace(-1);
   // At ease: worked out once, for this body's legs and boots.
   const long = Math.min(...legs.map((l) => Vector3.Distance(l.hip, l.knee) + l.shin.length()));
   const sideways = way(legs[0]!.hip, legs[1]!.hip);
