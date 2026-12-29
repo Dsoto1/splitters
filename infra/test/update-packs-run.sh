@@ -211,7 +211,9 @@ if [ "$(id -u)" = 0 ] && mkdir "$T/small" && mount -t tmpfs -o size=300m tmpfs "
 else echo "  SKIPPED: a small disk needs root and mount"; fi
 
 echo "== two at once; rollback with the network down"
-BASE="$base/slow" on 0 "$T/box0/bin/tiletrigger-update" --sha "$V6" > "$T/two.log" 2>&1 & two=$!; sleep 1; up --sha "$V7" --force
+BASE="$base/slow" on 0 "$T/box0/bin/tiletrigger-update" --sha "$V6" > "$T/two.log" 2>&1 & two=$!
+for _ in $(seq 100); do grep -q "downloading" "$T/two.log" && break; sleep 0.1; done # it has the lock and is at its packs
+up --sha "$V7" --force
 check "the second is refused, the first goes through" '[ $rc = 1 ] && grep -q "another update is running" <<<"$out" && wait $two && is V6'
 BASE=http://127.0.0.1:9 up --rollback; check "rollback: no network, no packs kept" '[ $rc = 0 ] && is V8 && tidy "$S" && whole'
 gone "$V7"; up --sha "$V1"; check "back to a commit with packs that left the box: comes in packs again" '[ $rc = 0 ] && is V1'
