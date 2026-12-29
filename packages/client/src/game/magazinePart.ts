@@ -10,6 +10,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import type { Scene } from '@babylonjs/core/scene';
 import { WEAPON_ATTACHMENTS } from '@tiletrigger/shared/attachments';
 import { ownPart } from './attachments.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 /** A gun's own magazine, free to come out of it (RELOAD-FEEL): the triangles of its model that are the magazine alone. */
 export interface LooseMagazine {
@@ -225,5 +226,6 @@ function finish(scene: Scene, what: Carried): StandardMaterial {
   const [color, shine] = COLORS[what];
   made.diffuseColor = Color3.FromHexString(color);
   made.specularColor = new Color3(shine, shine, shine);
+  cloudReady(made); // (Made at the first reload, mid-match: with the clouds' shadow at once, or it compiles twice.)
   return made;
 }
