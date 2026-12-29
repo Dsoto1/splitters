@@ -24,6 +24,11 @@ test.each(marks.flatMap((p) => p.variants.flatMap((v) => p.lods.map((_, level) =
   // As much paint and patch as the patch is large: nothing twice, no hole. (Two outlines over each other would be more.)
   // (The patch ends 12 mm inside its edge, where the slope begins.)
   expect(Math.abs(area / ((w - 0.024) * (d - 0.024)) - 1)).toBeLessThan(0.002);
+  // Every edge inside the patch belongs to two triangles, corner on corner: no speck of the floor shows between two of them.
+  const edges = new Map();
+  const key = (i) => V(m.I[i]).map((q) => q.toFixed(5)).join();
+  for (let i = 0; i < m.I.length; i += 3) for (let k = 0; k < 3; k++) { const e = [key(i + k), key(i + ((k + 1) % 3))].sort().join('|'); edges.set(e, (edges.get(e) ?? 0) + 1); }
+  expect([...edges].filter(([, n]) => n !== 2).length, 'edges with one side only: the outline').toBe(4);
   expect(onePlane(m)).toEqual([]);
   expect(closeLayers(m, high * 0.95)).toEqual([]);
   expect(high).toBeGreaterThan(depthStep(180));

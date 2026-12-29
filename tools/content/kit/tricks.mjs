@@ -7,7 +7,7 @@ import { clamp01, groundShade, hex, lathe, mix3, quadN, scale3, triN } from './g
 import { sheet, skin, tube } from './vessel.mjs';
 import { paint, piece } from './oddments.mjs';
 import { prism } from './depot.mjs';
-import { within, without } from './flatwork.mjs';
+import { triangles, within } from './flatwork.mjs';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -167,7 +167,7 @@ export const postPennantMesh = piece((m, seed, size, g, look, level) => {
 });
 
 /**
- * A mark painted on a dark patch of floor, 2 cm high with a slope round it: its shapes are cut into the patch, side by side in one plane, so it can't
+ * A mark painted on a dark patch of floor, 2 cm high with a slope round it: its shapes are cut into the patch, side by side in one plane and corner on corner, so it can't
  * flicker against itself, and it lies as far over the floor as the marks before it. `g.mark`: 'warning' (a triangle in a triangle), 'dashes', 'cross',
  * 'round' (a ring round a disc between two bars). `look`: `patch`, `paint`.
  */
@@ -182,16 +182,18 @@ export const floorMarkMesh = piece((m, seed, size, g, look, level) => {
   const ring = (r, k = n) => Array.from({ length: k }, (_, i) => { const a = ((i + 0.5) / k) * TAU; return [Math.cos(a) * r, Math.sin(a) * r]; });
   const tri = (r, c = V * 0.2) => [90, 210, 330].map((a) => [Math.cos((a * Math.PI) / 180) * r, c - Math.sin((a * Math.PI) / 180) * r]);
   const slant = (x, half, lean, v) => [[x - half - lean, -v], [x + half - lean, -v], [x + half + lean, v], [x - half + lean, v]];
-  let paintOn = []; // convex outlines of paint, none over another
-  let outer = []; // what is cut from the patch, when that is simpler
-  if (g.mark === 'warning') { const [a, b, c] = [tri(V * 1.12), tri(V * 0.68), tri(V * 0.34)]; paintOn = [...without([a], [b]), c]; outer = [[a], [c, b]]; }
-  else if (g.mark === 'dashes') paintOn = [-2, -1, 0, 1, 2].map((i) => slant(i * U * 0.37, U * 0.085, U * 0.1, V * 0.74));
-  else if (g.mark === 'cross') { const k = V * 0.74; const t = V * 0.17; const bar = (s) => [[-k - t, s * (-k + t)], [-k + t, s * (-k - t)], [k + t, s * (k - t)], [k - t, s * (k + t)]]; paintOn = [bar(1), ...without([bar(-1)], [bar(1)])]; }
-  else { const [R, r, q] = [V * 0.88, V * 0.7, V * 0.36]; paintOn = [...without([ring(R)], [ring(r)]), ring(q)]; for (const s of [-1, 1]) paintOn.push([[s * (R + 0.08), -0.07], [s * (U - 0.1), -0.07], [s * (U - 0.1), 0.07], [s * (R + 0.08), 0.07]]); outer = [[ring(R), paintOn.at(-1), paintOn.at(-2)], [ring(q), ring(r)]]; }
-  const bare = outer.length ? [...without([base], outer[0]), ...without([outer[1][1]], [outer[1][0]])] : without([base], paintOn);
-  const lay = (poly, c, keep) => sheet(m, poly.map(([u, v]) => [u, y, v]), [0, 1, 0], (p) => mix3(c, dark, keep * clamp01(0.1 + 0.55 * wear(p[0] * 6, 1, p[2] * 6))));
-  for (const poly of bare) lay(poly, dark, 0);
-  for (const poly of paintOn) lay(poly, light, 0.45);
+  const lay = (outline, holes, c, keep) => { for (const t of triangles(outline, holes)) sheet(m, t.map(([u, v]) => [u, y, v]), [0, 1, 0], (p) => mix3(c, dark, keep * clamp01(0.1 + 0.55 * wear(p[0] * 6, 1, p[2] * 6)))); };
+  const painted = (outline, holes = []) => lay(outline, holes, light, 0.45);
+  let cut = []; // what the paint takes from the patch
+  if (g.mark === 'warning') { const [a, b, c] = [tri(V * 1.12), tri(V * 0.68), tri(V * 0.34)]; painted(a, [b]); lay(b, [c], dark, 0); painted(c); cut = [a]; }
+  else if (g.mark === 'dashes') { cut = [-2, -1, 0, 1, 2].map((i) => slant(i * U * 0.37, U * 0.085, U * 0.1, V * 0.74)); cut.forEach((o) => painted(o)); }
+  else if (g.mark === 'cross') { const k = V * 0.74; const t = V * 0.17; cut = [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([a, b]) => { const tip = [[a * (k + t), b * (k - t)], [a * (k - t), b * (k + t)]]; return a === b ? [...tip, [0, b * 2 * t]] : [...tip.reverse(), [a * 2 * t, 0]]; }); cut = [cut]; painted(cut[0]); }
+  else {
+    const [a, b, c] = [ring(V * 0.88), ring(V * 0.7), ring(V * 0.36)];
+    const bars = [-1, 1].map((s) => [[s * (V * 0.88 + 0.08), -0.07], [s * (U - 0.1), -0.07], [s * (U - 0.1), 0.07], [s * (V * 0.88 + 0.08), 0.07]]);
+    painted(a, [b]); lay(b, [c], dark, 0); painted(c); bars.forEach((o) => painted(o)); cut = [a, ...bars];
+  }
+  lay(base, cut, dark, 0);
   if (level > 0) return;
   // The slope down to the floor.
   const out = [[-X, -Z], [X, -Z], [X, Z], [-X, Z]];

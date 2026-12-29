@@ -457,7 +457,7 @@ export function hungBannerMesh(seed, size, g, look, level) {
   const up = level === 0 ? [0, 0.05, 0.12, 0.42, 0.75, 1.1, 1.5, 1.9] : level === 1 ? [0, 0.05, 0.12] : [0];
   const ys = (z) => [...up.map((u) => foot(z) + u), y1];
   const seams = level === 0 ? [1, 2, 6, 7] : g.band ? [1, 3] : [];
-  const side = (strip) => (level === 0 ? strip === 1 || strip === 6 : !!g.band && (strip === 0 || strip === 3));
+  const side = (strip) => (level === 0 ? strip === 1 || strip === 6 : !!g.band && (strip === 0 || strip > 2));
   for (const s of [1, -1]) {
     const P = Array.from({ length: up.length + 1 }, (_, k) => zs.map((z) => { const y = ys(z)[k]; return [wave(z, y) + s * thick, y, z]; }));
     skin(m, s > 0 ? P.map((q) => [...q].reverse()) : P, (p, n, band, strip) => scale3((level < 2 && band === 1) || ((band > 1 || (g.band && level)) && side(strip)) ? border : cloth, (0.9 + 0.12 * n1(p[0], p[1] * 2, p[2] * 5)) * (0.86 + 0.14 * clamp01(p[1] / 2))), { seam: (c) => seams.includes(c) });
