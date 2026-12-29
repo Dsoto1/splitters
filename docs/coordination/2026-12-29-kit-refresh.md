@@ -60,7 +60,7 @@ Drawn by `kit/roomtables.mjs`, `kit/roomcases.mjs` and `kit/roombeds.mjs` (the c
 - Bin: a pedal bin (steel), open with pressed rings (green, rusty), a liner over the rim (black), a push flap (blue, red).
 - Double bed: panelled, arched or slatted head, turned or squared posts, or stuffed all round. Bunk: panelled or boarded ends.
 
-Far shapes that can't follow: level 2 of both cabinets stays a plain 10-triangle block. Dining table, console and workbench got 8 triangles more there, so a
+Far shapes that can't follow: level 2 of both cabinets stays a plain 10-triangle block. Dining table and console have 18 there (some looks had 10), so a
 top stands over a set-in block. The bunk's far shapes are the first version's; they fit the new near one. `kit.bed.bunk_chest` (St. Jasper's) keeps the old
 bunk, as do the rooms built from it.
 All these tables and cabinets still collide as before: dining table, console and workbench as their whole box, open legs or not.

@@ -7,9 +7,10 @@
       "displayName": "Pipe Valve",
       "category": "Industrial",
       "pictured": "back",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a section of large pipe along x, open through both ends, a bolted flange on a foot at each end, a valve body round its middle with a hand wheel at −z and a blind boss at +z, the size of the Kenney large pipe valve (1.6 × 1.6 × 1.625 m), its axis where that one's was; collides as sixteen boxes for its twenty-five, the bore open from end to end as it was; explodes as it did."
+        "1": "First version: a section of large pipe along x, open through both ends, a bolted flange on a foot at each end, a valve body round its middle with a hand wheel at −z and a blind boss at +z, the size of the Kenney large pipe valve (1.6 × 1.6 × 1.625 m), its axis where that one's was; collides as sixteen boxes for its twenty-five, the bore open from end to end as it was; explodes as it did.",
+        "2": "Drawn again (look only): one turned body between necked flanges with six-sided nuts, a bolted cover, a round hand wheel on its bonnet. Size, solid, looks and breaking as before."
       },
       "size": [
         1.6,
@@ -55,7 +56,7 @@
             "pipe": "#7a8088",
             "flange": "#6a7078",
             "body": "#8b9197",
-            "wheel": "#a8261e",
+            "wheel": "#8e3129",
             "grime": 0.25
           }
         },
@@ -70,7 +71,7 @@
             "pipe": "#4f6b52",
             "flange": "#44604a",
             "body": "#5a7a5e",
-            "wheel": "#c9a227",
+            "wheel": "#bd9a34",
             "grime": 0.3
           }
         },
@@ -99,10 +100,10 @@
             "spokes": 3
           },
           "look": {
-            "pipe": "#2f5f8a",
+            "pipe": "#3c5f7e",
             "flange": "#8b9094",
-            "body": "#3a6a96",
-            "wheel": "#a8261e",
+            "body": "#46708f",
+            "wheel": "#8e3129",
             "grime": 0.25
           }
         },
@@ -111,8 +112,8 @@
           "name": "yellow",
           "seed": 9775,
           "look": {
-            "pipe": "#c9a227",
-            "flange": "#b08c1f",
+            "pipe": "#bd9a34",
+            "flange": "#a38438",
             "body": "#3a3d42",
             "wheel": "#1e2124",
             "grime": 0.3
@@ -124,9 +125,10 @@
       "id": "kit.pipe.glass",
       "displayName": "Glass Pipe",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a section of glass pipe along x between two bolted flanges, open through both ends, the size of the Kenney large glass pipe (1.6 × 1.6 × 1.6 m), its axis where that one's was; collides as sixteen boxes for its twenty-four, the bore open from end to end as it was; plays as glass, as that did; its glass is pale paint, nothing lit."
+        "1": "First version: a section of glass pipe along x between two bolted flanges, open through both ends, the size of the Kenney large glass pipe (1.6 × 1.6 × 1.6 m), its axis where that one's was; collides as sixteen boxes for its twenty-four, the bore open from end to end as it was; plays as glass, as that did; its glass is pale paint, nothing lit.",
+        "2": "Drawn again (look only): round glass between clamped flanges, the liquid's level straight across it, tie rods and rolled hoops. Size, solid, looks and breaking as before."
       },
       "size": [
         1.6,
@@ -223,9 +225,10 @@
       "id": "kit.pipe.riser",
       "displayName": "Big Pipe",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a wide pipe standing out of the ground under a taller collar, capped a little below its rim, the size of the Kenney pipe (2.127 × 1.2 × 2.127 m); collides as six boxes for its twenty-two, solid across (that bore was a pit); plays as metal, as that did."
+        "1": "First version: a wide pipe standing out of the ground under a taller collar, capped a little below its rim, the size of the Kenney pipe (2.127 × 1.2 × 2.127 m); collides as six boxes for its twenty-two, solid across (that bore was a pit); plays as metal, as that did.",
+        "2": "Drawn again (look only): a waisted collar of two flanges, a grate of bars on edge, a dished lid with dogs or still water in its mouth. Size, solid, looks and breaking as before."
       },
       "size": [
         2.127,
@@ -259,7 +262,7 @@
           "look": {
             "paint": "#7a8088",
             "collar": "#6a7078",
-            "band": "#c9a227",
+            "band": "#bd9a34",
             "grime": 0.3
           }
         },
@@ -305,8 +308,8 @@
             "band": 0.2
           },
           "look": {
-            "paint": "#2f5f8a",
-            "collar": "#3a6a96",
+            "paint": "#3c5f7e",
+            "collar": "#46708f",
             "band": "#d8d4c8",
             "cap": "#8b9094",
             "grime": 0.25
@@ -418,9 +421,10 @@
       "id": "kit.pipe.junction",
       "displayName": "Pipe Junction",
       "category": "Orbital Station",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a pipe along z, off the ground and open through both ends, through a deep collar that stands on the floor, a blanked branch port on a block each side of the collar, the size of the Kenney space kit's pipe ring (1.963 × 1.7 × 2.125 m), its axis where that one's was; collides as sixteen boxes, as that did, the bore open from end to end and the space under the pipe open each side of the collar, as they were; plays as metal, as that did."
+        "1": "First version: a pipe along z, off the ground and open through both ends, through a deep collar that stands on the floor, a blanked branch port on a block each side of the collar, the size of the Kenney space kit's pipe ring (1.963 × 1.7 × 2.125 m), its axis where that one's was; collides as sixteen boxes, as that did, the bore open from end to end and the space under the pipe open each side of the collar, as they were; plays as metal, as that did.",
+        "2": "Drawn again (look only): a turned collar on a necked pipe, rounded branch flanges closed by a bolted plate, a dial or a cap. Size, solid, looks and breaking as before."
       },
       "size": [
         1.963,
@@ -454,7 +458,7 @@
           "seed": 9941,
           "look": {
             "paint": "#c9ced6",
-            "collar": "#d98a2b",
+            "collar": "#c08140",
             "block": "#9aa3ad",
             "port": "#8b9094",
             "grime": 0.2
@@ -490,7 +494,7 @@
             "paint": "#3f7a80",
             "collar": "#356a70",
             "block": "#c9ced6",
-            "port": "#c9a227",
+            "port": "#bd9a34",
             "grime": 0.25
           }
         },

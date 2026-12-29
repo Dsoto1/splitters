@@ -176,7 +176,7 @@ export function ovalTableMesh(seed, size, g, look, level) {
   const ring = (k, y) => oval(X * k, Z * k, y, n, phase);
   if (level > 1) {
     const col = (p, q) => scale3(cloth ?? (q[1] > 0.5 ? topC : wood), q[1] > 0.5 ? 0.95 : 0.7);
-    skin(m, [ring(1, h - (cloth ? 0.16 : 0.1)), ring(1, h)], col, { wrap: true });
+    skin(m, [ring(cloth ? 1 : 0.92, h - (cloth ? 0.16 : 0.1)), ring(1, h)], col, { wrap: true });
     sheet(m, ring(1, h), [0, 1, 0], col);
     slab(m, [-R * 0.9, -R * 0.9, R * 0.9, R * 0.9, 0], [-c * 0.7, -c * 0.7, c * 0.7, c * 0.7, h - 0.1], scale3(wood, 0.6), ['py']);
     return fill(m, size);
@@ -187,9 +187,9 @@ export function ovalTableMesh(seed, size, g, look, level) {
   if (level) {
     const topT = cloth ? covered(seed, cloth, 0.95) : tone(topC, 20);
     const y = cloth ? h - 0.16 : y0;
-    skin(m, [ring(0.985, y), ring(1, h)], topT, { wrap: true });
+    skin(m, [ring(cloth ? 0.985 : 0.92, y), ring(1, h)], topT, { wrap: true });
     sheet(m, ring(1, h), [0, 1, 0], topT);
-    sheet(m, ring(0.985, y), [0, -1, 0], scale3(wood, 0.4));
+    sheet(m, ring(cloth ? 0.985 : 0.92, y), [0, -1, 0], scale3(wood, 0.4));
     slab(m, [-R, -R, R, R, 0], [-c * 0.75, -c * 0.75, c * 0.75, c * 0.75, g.baseH], col, ['py']);
     slab(m, [-c * 0.75, -c * 0.75, c * 0.75, c * 0.75, g.baseH], [-c * 0.6, -c * 0.6, c * 0.6, c * 0.6, y0], col, ['py']);
     return fill(apart(m, layerStep(size, level)), size);
@@ -199,9 +199,9 @@ export function ovalTableMesh(seed, size, g, look, level) {
   const lap = cloth ? 0.006 : 0;
   const dull = scale3(wood, 0.4);
   along(m, [1, 0, 0], () => {
-    const rows = [[0.965, y0], [0.985, y0 + T * 0.28], [1, y0 + T * 0.4], [1, h - T * 0.25], [0.994, h - 0.004], [0.982, h]].map(([k, y]) => ring(k - lap, y - lap));
+    const rows = [[0.9, y0], [0.955, h - T * 0.48], [0.99, h - T * 0.42], [1, h - T * 0.32], [1, h - T * 0.14], [0.986, h]].map(([k, y]) => ring(k - lap, y - lap));
     if (!cloth) {
-      skin(m, rows, topT, { wrap: true, hard: [2] });
+      skin(m, rows, topT, { wrap: true, hard: [1] });
       sheet(m, rows[5], [0, 1, 0], topT);
     }
     sheet(m, rows[0], [0, -1, 0], dull);
@@ -420,10 +420,12 @@ export function taskChairMesh(seed, size, g, look, level) {
       quadN(m, ...arm(0.045), [0, -1, 0], scale3(frame, 0.6));
       continue;
     }
-    tube(m, [at(0.03, 0.082), at(R * 0.55, 0.074), at(R - 0.006, 0.058)], [[0.03, 0.022], [0.024, 0.017], [0.015, 0.012]], 4, base, { caps: true, up: side });
+    tube(m, [at(0.03, 0.08), at(R * 0.55, 0.074), at(R - 0.006, 0.058)], [[0.034, 0.024], [0.027, 0.019], [0.016, 0.014]], 3, base, { up: side, phase: Math.PI / 2 });
     // A castor: two wheels as one, set across the foot.
     const p = at(R - 0.022, 0.024);
-    spun(m, [p[0] - side[0] * 0.02, p[1], p[2] - side[2] * 0.02], side, [[0, 0], [0.0238, 0], [0.0238, 0.04], [0, 0.04]], 6, stiff(scale3(frame, 0.55)), { hard: [1, 2] });
+    const tread = stiff(scale3(frame, 0.55));
+    const W = spun(m, [p[0] - side[0] * 0.02, p[1], p[2] - side[2] * 0.02], side, [[0.0238, 0], [0.0238, 0.04]], 6, tread);
+    W.forEach((rim, i) => sheet(m, rim, scale3(side, i ? 1 : -1), tread));
   }
   if (level) {
     slab(m, [-0.03, cz - 0.03, 0.03, cz + 0.03, 0.05], [-0.03, cz - 0.03, 0.03, cz + 0.03, panY], metal, ['py']);
@@ -433,14 +435,13 @@ export function taskChairMesh(seed, size, g, look, level) {
     sheet(m, P[2], [0, 1, 0], cloth);
     box(m, [-0.03, panY, -Z + 0.03], [0.03, by0 + 0.03, -Z + 0.05], base, ['ny', 'py']);
   } else {
-    spun(m, [0, 0, cz], [0, 1, 0], [[0.045, 0.05], [0.045, 0.092], [0.03, 0.105], [0.028, 0.25], [0.017, 0.255], [0.017, panY - 0.03]], 9, (p, n, row) => (row < 2 ? base(p, n) : metal(p, n)), { hard: [2, 3] });
-    slab(m, [-0.07, cz - 0.09, 0.07, cz + 0.09, panY - 0.045], [-0.11, cz - 0.13, 0.11, cz + 0.13, panY], scale3(frame, 0.7), ['py']);
+    spun(m, [0, 0, cz], [0, 1, 0], [[0.047, 0.06], [0.043, 0.1], [0.027, 0.104], [0.025, panY - 0.03]], 7, (p, n, row) => (row < 2 ? base(p, n) : metal(p, n)), { hard: [1, 2] });
     // The seat: a shell, a cushion that rolls over in front.
     const roll = ([x, y, z]) => [x * (z < 0 ? 0.92 : 1), y - 0.03 * clamp01((z - Z + 0.13) / 0.13) ** 2, z];
     slab(m, [-sw + 0.05, zs + 0.05, sw - 0.05, Z - 0.09, panY - 0.004], [-sw * 0.92 + 0.014, zs + 0.03, sw * 0.92 - 0.014, Z - 0.05, panY + 0.03], base, ['py']);
     quadN(m, ...ringOf(-sw + 0.05, zs + 0.05, sw - 0.05, Z - 0.09, 0).map(([x, z]) => [x, panY - 0.004, z]), [0, -1, 0], scale3(frame, 0.6));
-    const P = soft(m, [-sw, panY + 0.026, zs], [sw, seat, Z], 0.05, cloth, { high: 0.032, foot: 0.008, bend: roll, under: true });
-    tube(m, P[2].map(([x, y, z]) => [x * 1.002, y + 0.002, z]), 0.0035, 3, () => scale3(fabric, 0.5), { closed: true });
+    const P = soft(m, [-sw, panY + 0.026, zs], [sw, seat, Z], 0.05, cloth, { high: 0.032, bend: roll });
+    if (!g.channels) tube(m, P[1].map(([x, y, z]) => [x * 1.002, y + 0.002, z]), 0.0035, 3, () => scale3(fabric, 0.5), { closed: true });
     // The back: a shell behind, the stuffing before it, bent round the sitter.
     const half = (t) => xb * (0.9 + 0.1 * Math.sin(Math.PI * clamp01(0.15 + t * 0.8)));
     const back = (ya, yb, hw, n) => {
@@ -449,24 +450,20 @@ export function taskChairMesh(seed, size, g, look, level) {
       skin(m, F.map((row) => [...row].reverse()), cloth);
       const B = [ya, lerp(ya, yb, 0.5), yb].map((y) => { const q = at(y, 0.97); return [[-q, y, zAt(y) + 0.028], ...[-0.5, 0, 0.5].map((u) => [u * q, y, zAt(y) - 0.012 + 0.022 * u * u]), [q, y, zAt(y) + 0.028]]; });
       skin(m, B, base);
-      return F;
     };
-    const F = back(by0, by1, half, 3);
+    back(by0, by1, half, 2);
     const seamC = () => scale3(fabric, 0.45);
-    for (let k = 1; k < (g.channels ?? 0); k++) {
-      const y = lerp(by0, by1, k / g.channels);
+    // Its seams: across the small of the back, or a row of channels.
+    for (const t of g.channels ? Array.from({ length: g.channels - 1 }, (_, k) => (k + 1) / g.channels) : [0.42]) {
+      const y = lerp(by0, by1, t);
       tube(m, padAt(y, 0.0475, half((y - by0) / (by1 - by0)) - 0.024, 0.022), 0.004, 3, seamC);
-    }
-    if (!g.channels) {
-      const S = F.slice(1, -1);
-      tube(m, [...S.map((row) => row[1]), ...S[S.length - 1].slice(2, 5), ...[...S].reverse().map((row) => row[5]), ...S[0].slice(2, 5).reverse()], 0.0032, 3, seamC, { closed: true, up: [0, 0, 1] });
     }
     if (g.headrest) {
       back(h - 0.19, h - 0.004, () => 0.15, 1);
       box(m, [-0.03, by1 - 0.06, zAt(by1) - 0.006], [0.03, h - 0.15, zAt(by1) + 0.008], scale3(frame, 0.8), ['ny', 'py']);
     }
     // The spine from under the seat up the back.
-    tube(m, [[0, panY - 0.02, cz - 0.08], [0, panY - 0.015, -Z + 0.09], [0, by0 - 0.03, -Z + 0.045], [0, by0 + 0.12, zAt(by0 + 0.12) - 0.016]], [[0.035, 0.01], [0.035, 0.01], [0.032, 0.01], [0.024, 0.006]], 6, base, { caps: true, up: [1, 0, 0] });
+    tube(m, [[0, panY - 0.02, cz - 0.08], [0, panY - 0.015, -Z + 0.09], [0, by0 - 0.03, -Z + 0.045], [0, by0 + 0.12, zAt(by0 + 0.12) - 0.016]], [[0.035, 0.01], [0.035, 0.01], [0.032, 0.01], [0.024, 0.006]], 4, base, { up: [1, 0, 0] });
   }
   const top = g.armY[1] - 0.03;
   const [za, zb] = [-Z + g.armZ[0] + 0.11, Z - g.armZ[1] - 0.09];
@@ -476,9 +473,9 @@ export function taskChairMesh(seed, size, g, look, level) {
     if (level) { box(m, [x - 0.034, top - 0.035, za], [x + 0.034, top, zb], pad); box(m, [x - 0.012, panY, -0.025], [x + 0.012, top - 0.03, 0.025], base, ['ny', 'py']); continue; }
     if (g.arms === 'loop') {
       const q = x - s * 0.004;
-      tube(m, [[s * (sw - 0.05), panY - 0.01, zb - 0.09], [q, panY + 0.004, zb - 0.07], [q, panY + 0.09, zb - 0.03], [q, top - 0.02, zb - 0.06], [q, top - 0.02, za + 0.05], [q, panY + 0.09, za + 0.05], [q, panY + 0.004, za + 0.09], [s * (sw - 0.05), panY - 0.01, za + 0.11]], 0.011, 6, metal);
-    } else tube(m, [[s * (sw - 0.06), panY - 0.012, 0], [x, panY - 0.006, 0], [x, panY + 0.05, 0], [x, top - 0.026, 0]], [[0.026, 0.01], [0.026, 0.01], [0.026, 0.011], [0.03, 0.012]], 6, base, { up: [0, 0, 1] });
-    soft(m, [x - 0.034, top - 0.03, za], [x + 0.034, top, zb], 0.013, pad, { high: 0.012, foot: 0.006, under: true });
+      tube(m, [[s * (sw - 0.05), panY - 0.01, zb - 0.09], [q, panY + 0.004, zb - 0.07], [q, panY + 0.09, zb - 0.03], [q, top - 0.02, zb - 0.06], [q, top - 0.02, za + 0.05], [q, panY + 0.09, za + 0.05], [q, panY + 0.004, za + 0.09], [s * (sw - 0.05), panY - 0.01, za + 0.11]], 0.0115, 4, metal);
+    } else tube(m, [[s * (sw - 0.06), panY - 0.012, 0], [x, panY - 0.006, 0], [x, panY + 0.05, 0], [x, top - 0.026, 0]], [[0.026, 0.01], [0.026, 0.01], [0.026, 0.011], [0.03, 0.012]], 4, base, { up: [0, 0, 1] });
+    soft(m, [x - 0.034, top - 0.03, za], [x + 0.034, top, zb], 0.013, pad, { high: 0.012, under: true });
   }
   return fill(apart(m, layerStep(size, level)), size);
 }
