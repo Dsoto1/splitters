@@ -88,22 +88,33 @@ export const brickRubbleMesh = piece((m, seed, size, g, look, level) => {
   const [brick, dark, mortar] = [look.brick, look.dark, look.mortar].map(hex);
   const tone = (t = r(0, 1), k = r(0.85, 1.15)) => (p) => scale3(mix3(mix3(brick, dark, t * t), mortar, 0.45 * clamp01(1.5 * n(p[0] * 9, p[1] * 9, p[2] * 9) - 0.15)), k * groundShade(p[1], 0.14, 0.72));
   const [L, H, D] = [0.125, 0.0425, 0.06];
-  // (Farther off the loose bricks are a mound of their colour.)
-  if (level === 0) crumbs(m, [size[0] * 0.37, size[2] * 0.38], 0.06, 11, (p) => scale3(mix3(mortar, brick, 0.45), 0.62 * groundShade(p[1], 0.1, 0.8)), rng(seed + 1));
-  else crumbs(m, [size[0] * 0.5, size[2] * 0.5], 0.24, level === 1 ? 9 : 7, (p) => scale3(mix3(mix3(brick, dark, 0.3), mortar, 0.12 + 0.12 * n(p[0] * 7, 1, p[2] * 7)), groundShade(p[1], 0.14, 0.6)), rng(seed + 1));
+  /** A block from `lo` to `hi`, put where `place` says; what lies on the ground is left out, farther off its underside too. */
+  const block = (place, lo, hi, c) => {
+    const at = Array.from({ length: 8 }, (_, i) => place([i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]]));
+    const mid = place([0, 1, 2].map((k) => (lo[k] + hi[k]) / 2));
+    for (const f of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5], [2, 3, 7, 6], [0, 1, 5, 4]].slice(0, level ? 5 : 6)) {
+      const q = f.map((i) => at[i]);
+      if (Math.max(...q.map((p) => p[1])) > 0.002) quadN(m, ...q, sub([0, 1, 2].map((k) => (q[0][k] + q[2][k]) / 2), mid), c);
+    }
+  };
+  const bed = (p) => scale3(mix3(mortar, brick, 0.45), 0.62 * groundShade(p[1], 0.1, 0.8));
+  if (level === 0) crumbs(m, [size[0] * 0.37, size[2] * 0.38], 0.06, 11, bed, rng(seed + 1));
+  else {
+    // Farther off: a flat cone of crumbs, and a few of the loose bricks, a little larger and without their undersides.
+    const rim = Array.from({ length: 5 }, (_, i) => { const a = (-i / 5) * Math.PI * 2; return [Math.cos(a) * size[0] * 0.4, 0, Math.sin(a) * size[2] * 0.42]; });
+    for (let i = 0; i < 5; i++) triN(m, rim[i], rim[(i + 1) % 5], [0, 0.09, 0], [0, 1, 0], bed);
+    for (const i of g.far.slice(0, level === 1 ? 6 : 4)) {
+      const [x, y, z, ...turn] = g.bricks[i];
+      const put = turner(...turn);
+      block((p) => { const q = put(p); return [q[0] + x, Math.max(0, q[1] + y), q[2] + z]; }, [-L * 1.2, -H * 1.2, -D * 1.2], [L * 1.2, H * 1.2, D * 1.2], tone(r(0.1, 0.6), r(0.9, 1.15)));
+    }
+  }
   g.walls.forEach(([x, y, z, courses, across, ...turn], w) => {
     const put = turner(...turn);
     const place = (p) => { const q = put(p); return [q[0] + x, Math.max(0, q[1] + y), q[2] + z]; };
     const [hw, hh] = [across * (L + 0.006), courses * (H + 0.006)];
     // (Farther off the lump is one block.)
-    const slab = (lo, hi, c) => {
-      const at = Array.from({ length: 8 }, (_, i) => place([i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]]));
-      const mid = place([0, 1, 2].map((k) => (lo[k] + hi[k]) / 2));
-      for (const f of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5], [2, 3, 7, 6], [0, 1, 5, 4]]) {
-        const q = f.map((i) => at[i]);
-        if (Math.max(...q.map((p) => p[1])) > 0.002) quadN(m, ...q, sub([0, 1, 2].map((k) => (q[0][k] + q[2][k]) / 2), mid), c);
-      }
-    };
+    const slab = (lo, hi, c) => block(place, lo, hi, c);
     if (level > 0) return slab([-hw, -hh, -D], [hw, hh, D], tone(0.35, 1));
     slab([-hw + 0.02, -hh + 0.008, -D + 0.008], [hw - 0.05, hh - 0.008, D - 0.008], (p) => scale3(mortar, groundShade(p[1], 0.14, 0.72)));
     for (let c = 0; c < courses; c++) for (let i = 0; i < across; i++) {
@@ -113,12 +124,11 @@ export const brickRubbleMesh = piece((m, seed, size, g, look, level) => {
       slab([Math.max(-hw - L * 0.3, x0), y0, -D - r(0, 0.004)], [Math.min(hw + L * 0.3, x0 + 2 * L), y0 + 2 * H, D + r(0, 0.004)], tone());
     }
   });
-  g.bricks.forEach(([x, y, z, ...turn], i) => {
+  if (level === 0) g.bricks.forEach(([x, y, z, ...turn], i) => {
     const c = tone();
     const own = rng(seed + 90 + i);
-    if (i > [99, 2, 1][level]) return;
     const half = i % 4 === 3 ? 0.55 : 1;
-    lump(m, [x, y, z], [L * half, H, D], turn, c, own, { rough: 0.05, chips: level === 0 && i % 3 === 0 ? 1 : 0 });
+    lump(m, [x, y, z], [L * half, H, D], turn, c, own, { rough: 0.05, chips: i % 3 === 0 ? 1 : 0 });
   });
 });
 
