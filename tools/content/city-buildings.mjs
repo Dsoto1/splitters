@@ -62,9 +62,31 @@ const behind = {
 };
 
 /**
+ * An office behind a wide window: `lamp` (0 off to 1) under its ceiling, a door and a cupboard on the back wall, and in
+ * each pane a blind let down to its own height (1 up, 0 down to the sill), a little askew where somebody pulled at it.
+ */
+const office = (lamp, blinds, { door = 0.4, floor = '#8d8472', askew = 0 } = {}) => (u, v) => {
+  const n = blinds.length;
+  const i = clamp(Math.floor(u * n), 0, n - 1);
+  const a = u * n - i;
+  const glow = lamp * Math.exp(-(((u - 0.5) / 0.55) ** 2 + ((v - 0.85) / 0.6) ** 2));
+  const wall = mix(hex('#35332f'), hex('#a8a08a'), glow);
+  let c = wall;
+  if (v < 0.2) c = mul(hex(floor), 0.32 + 0.78 * lamp - 0.5 * v);
+  else if (Math.abs(u - door) < 0.075 && v < 0.72) c = mix(wall, hex('#d2cab4'), 0.12 + 0.6 * lamp);
+  else if (Math.abs(u - door - 0.33) < 0.07 && v < 0.42) c = mix(wall, hex('#6d8084'), 0.15 + 0.55 * lamp);
+  const down = blinds[i] + (i === 1 ? askew * (a - 0.5) : 0);
+  if (v > down) {
+    const slat = mod((v - down) * 24, 1);
+    c = mul(hex('#a39a86'), (0.64 + 0.42 * lamp) * (v < down + 0.02 ? 1.12 : slat < 0.3 ? 0.78 : 1));
+  }
+  return mix(c, glassy(a, v), 0.2);
+};
+
+/**
  * A window as a picture, `w` by `h` metres: `frame` wide round it, bars at `xs` and `ys` ([middle, width]), all in `paint`,
  * lit from the upper left; the opening's shade lies on the glass under its upper and left edge. `over`: a colour of its
- * own for a place, or null.
+ * own for a place, or null. `room`: what stands behind it, by name or as a picture of its own.
  */
 const windowPicture = (w, h, { paint, frame, xs = [], ys = [], room = 'dark', over = () => null }) => (x, y) => {
   const own = over(x, y);
@@ -83,7 +105,7 @@ const windowPicture = (w, h, { paint, frame, xs = [], ys = [], room = 'dark', ov
     }
   }
   const shade = 1 - 0.4 * Math.exp(-Math.max(0, h - frame - y) / 0.09) - 0.2 * Math.exp(-Math.max(0, x - frame) / 0.07);
-  return mul(behind[room]((x - frame) / (w - 2 * frame), (y - frame) / (h - 2 * frame)), shade);
+  return mul((typeof room === 'function' ? room : behind[room])((x - frame) / (w - 2 * frame), (y - frame) / (h - 2 * frame)), shade);
 };
 /** Asphalt sheets a metre wide, on a roof. */
 const roofing = (w, h) => (x, y) => {
@@ -176,6 +198,9 @@ class Side extends Piece {
     return this;
   }
 }
+
+/** Which of `pictures` a window shows, and the place it is laid over: a negative number is the same one the other way round. */
+const turned = (pictures, which, [x0, x1, y0, y1]) => [pictures[Math.abs(which)], which < 0 ? [x1, x0, y0, y1] : [x0, x1, y0, y1]];
 
 /** Puts a side on a building: turned by quarter turns (0 the street, then +x, the back, -x), moved along its depth. */
 function put(to, side, quarter, back = 0) {
@@ -273,20 +298,27 @@ function steps(p, x0, x1, top, z, S) {
 function brownstone() {
   const S = common(PALE_BRICK);
   const { sheet } = S;
-  // A wide window under a low arch, an iron plate in the arch.
+  // A wide window under a low arch, an iron plate in the arch: an office, one with its blinds down, the dark.
   const [AW, AH, SPRING] = [3.2, 2.72, 2.26];
-  S.arch = sheet.patch([544, 394], AW, AH, 104, windowPicture(AW, SPRING, {
+  const arched = (room) => windowPicture(AW, SPRING, {
     paint: IRON,
     frame: 0.06,
     xs: [[0.56, 0.06], [1.08, 0.06], [1.6, 0.2], [2.12, 0.06], [2.64, 0.06]],
     ys: [[0.75, 0.06], [1.5, 0.06]],
+    room,
     over: (x, y) => (y > SPRING ? mul(hex(IRON), y < SPRING + 0.03 ? 0.6 : 0.96 + 0.1 * (noise(x, y, AW, AH, 14, 12, 77) - 0.5)) : null),
-  }));
+  });
+  S.arches = [
+    sheet.patch([544, 394], AW, AH, 68, arched('dark')),
+    sheet.patch([780, 394], AW, AH, 68, arched(office(0.55, [1, 0.74], { door: 0.3, floor: '#87664d' }))),
+    sheet.patch([544, 596], AW, AH, 68, arched(office(0.3, [0.42, 0.6], { door: 0.7 }))),
+  ];
+  const arches = [[1, 0, -2], [0, -1, 2], [2, 1, 0]];
   // The attic's small window with its stone frame, the frame's top a low arch.
   const [TW, TH] = [1.36, 1.78];
   const attic = windowPicture(1.02, 1.6, { paint: '#5d5846', frame: 0.05, xs: [[0.51, 0.09]], ys: [[0.78, 0.07]] });
   const oliveStone = stone(hex(OLIVE), TW, TH, 45);
-  S.attic = sheet.patch([896, 394], TW, TH, 80, (x, y) => {
+  S.attic = sheet.patch([780, 596], TW, TH, 80, (x, y) => {
     const [u, v] = [x - 0.17, y - 0.02];
     const inside = u >= 0 && u <= 1.02 && v >= 0 && v <= 1.6 - 0.12 * ((u - 0.51) / 0.51) ** 2;
     return inside ? attic(u, v) : oliveStone(x, y);
@@ -324,7 +356,7 @@ function brownstone() {
       for (const [x, n] of [[c - AW / 2, 1], [c + AW / 2, -1]]) if (Math.abs(x) < PIER) front.face([[x, y, W], [x, y, deep], [x, y + SPRING, deep], [x, y + SPRING, W]], [n, 0, 0], [at(c, y), at(c + 0.21, y), at(c + 0.21, y + SPRING), at(c, y + SPRING)]);
       const [l, r] = [Math.max(-PIER, c - AW / 2), Math.min(PIER, c + AW / 2)];
       front.box(l, r, y - 0.05, y + 0.04, deep, W + 0.05, S.iron, k ? 'flrtu' : 't');
-      front.picture([l, r, y, crown], deep + 0.01, S.arch, [c - AW / 2, c + AW / 2, y, crown]);
+      front.picture([l, r, y, crown], deep + 0.01, ...turned(S.arches, arches[k][windows.indexOf(c)], [c - AW / 2, c + AW / 2, y, crown]));
     }
   }
   // The attic: small windows in stone frames, flat strips of brick between them, a stone frieze under the cornice.
@@ -384,7 +416,7 @@ function brownstone() {
     for (const [a, b] of [[-3.733, -1.6], [1.6, 3.733]]) flat.picture([a, b, y, top], W, S.far);
     for (const c of windows) {
       const [l, r] = [Math.max(-PIER, c - AW / 2), Math.min(PIER, c + AW / 2)];
-      flat.picture([l, r, y, top], W, S.arch, [c - AW / 2, c + AW / 2, y, top]);
+      flat.picture([l, r, y, top], W, ...turned(S.arches, arches[k][windows.indexOf(c)], [c - AW / 2, c + AW / 2, y, top]));
     }
     flat.picture([-PIER, PIER, top, k === 2 ? 17.15 : y + STOREY], W, S.far);
   }
@@ -630,13 +662,23 @@ function highrise() {
   const { sheet } = S;
   // A storey of an office: three panes wide, a low row and a high one; on the top storey pairs of tall panes.
   const [OW, OH] = [3.6, 2.86];
-  S.office = sheet.patch([544, 0], OW, OH, 104, windowPicture(OW, OH, { paint: IRON, frame: 0.07, xs: [[1.2, 0.06], [2.4, 0.06]], ys: [[1.14, 0.06]] }));
-  S.panel = sheet.patch([544, 316], OW, 0.74, 104, (x, y) => mul(ironBand(OW, 0.74)(x, y), Math.abs(y - 0.1) < 0.012 || Math.abs(y - 0.62) < 0.012 ? 0.6 : y > 0.72 ? 1.2 : 1));
+  const glazed = (room) => windowPicture(OW, OH, { paint: IRON, frame: 0.07, xs: [[1.2, 0.06], [2.4, 0.06]], ys: [[1.14, 0.06]], room });
+  S.offices = [
+    sheet.patch([544, 0], OW, OH, 61, glazed(office(0, [1, 1, 0.55]))),
+    sheet.patch([782, 0], OW, OH, 61, glazed(office(1, [1, 0.8, 1], { door: 0.36, floor: '#8b664c' }))),
+    sheet.patch([544, 194], OW, OH, 61, glazed(office(0.8, [0.62, 1, 0.34], { door: 0.5, floor: '#a59d8c' }))),
+    sheet.patch([782, 194], OW, OH, 61, glazed(office(0.45, [0.12, 0.3, 0.72], { door: 0.8, askew: 0.05 }))),
+  ];
   const [GW, GH] = [2.4, 2.95];
-  S.top = sheet.patch([544, 410], GW, GH, 88, windowPicture(GW, 2.6, { paint: IRON, frame: 0.1, xs: [[1.2, 0.06]], over: (x, y) => (y > 2.6 ? ironBand(GW, GH)(x, y) : null) }));
-  S.sheets = sheet.patch([776, 410], 2 * HALF, 3.37, 80, ironSheets(2 * HALF, 3.37));
+  const high = (room) => windowPicture(GW, 2.6, { paint: IRON, frame: 0.1, xs: [[1.2, 0.06]], room, over: (x, y) => (y > 2.6 ? ironBand(GW, GH)(x, y) : null) });
+  S.tops = [sheet.patch([776, 394], GW, GH, 42, high('dark')), sheet.patch([894, 394], GW, GH, 42, high(office(0.85, [1, 0.66], { door: 0.3 })))];
+  S.panel = sheet.patch([776, 536], OW, 0.74, 62, (x, y) => mul(ironBand(OW, 0.74)(x, y), Math.abs(y - 0.1) < 0.012 || Math.abs(y - 0.62) < 0.012 ? 0.6 : y > 0.72 ? 1.2 : 1));
+  S.sheets = sheet.patch([544, 394], 2 * HALF, 3.37, 80, ironSheets(2 * HALF, 3.37));
   S.olive = sheet.patch([864, 800], 1.2, 0.9, 96, stone(hex(OLIVE), 1.2, 0.9, 43));
   S.shop = sheet.patch([544, 698], 2.2, 0.9, 96, (x, y) => glassy(x / 2.2, 0.55 + y / 2));
+  // Which office a bay shows, storey by storey, and which pair of panes stands at the top: no two neighbours alike.
+  const seen = [[1, 2, 0, -3, 1], [-2, 3, 1, 1, 0], [0, -1, 2, 1, -2], [1, 0, -3, -2, 1], [3, 1, 1, 0, -1], [-1, 2, 0, -1, 3]];
+  const tops = [1, -1, 1, 0, 1, 0, -1, 1, -1, 1];
 
   const [X, D, BACK] = [12, 9.6, 2.4];
   const [BAND, FIRST, STEP, TOP] = [6, 7.2, 3.6, 28.8];
@@ -657,11 +699,11 @@ function highrise() {
     for (let i = 0; i < bays; i++) {
       for (let k = 0; k < 6; k++) {
         const [l, r, y] = [middle(i) - hole, middle(i) + hole, FIRST + STEP * k];
-        side.picture([l, r, y, y + OH], z - 0.17, S.office).picture([l, r, y + OH, y + STEP], z - 0.06, S.panel);
+        side.picture([l, r, y, y + OH], z - 0.17, ...turned(S.offices, seen[k][i], [l, r, y, y + OH])).picture([l, r, y + OH, y + STEP], z - 0.06, S.panel);
         side.box(l, r, y + OH, y + STEP, z - 0.17, z - 0.06, S.iron, k < 5 ? 'tu' : 'u');
       }
     }
-    for (let i = 0; i < bays * 2; i++) side.picture([-half + 2.4 * i, -half + 2.4 * (i + 1), 29.45, 32.4], z - 0.06, S.top);
+    for (let i = 0; i < bays * 2; i++) side.picture([-half + 2.4 * i, -half + 2.4 * (i + 1), 29.45, 32.4], z - 0.06, ...turned(S.tops, tops[i], [-half + 2.4 * i, -half + 2.4 * (i + 1), 29.45, 32.4]));
   };
   /** Panes on the ground floor, in pairs, with a light over them. */
   const panes = (side, x0, x1, y0, y1, z, light) => {
@@ -756,9 +798,9 @@ function highrise() {
       for (let i = 0; i < edge.length - 1; i++) {
         const [l, r] = [edge[i], edge[i + 1]];
         if (i % 2 === 0) side.picture([l, r, FIRST, TOP], deep, S.far);
-        else for (let k = 0; k < 6; k++) side.picture([l, r, FIRST + STEP * k, FIRST + STEP * k + OH], deep, S.office).picture([l, r, FIRST + STEP * k + OH, FIRST + STEP * (k + 1)], deep, S.panel);
+        else for (let k = 0; k < 6; k++) side.picture([l, r, FIRST + STEP * k, FIRST + STEP * k + OH], deep, ...turned(S.offices, seen[k][(i - 1) / 2], [l, r, FIRST + STEP * k, FIRST + STEP * k + OH])).picture([l, r, FIRST + STEP * k + OH, FIRST + STEP * (k + 1)], deep, S.panel);
       }
-      for (let i = 0; i < bays * 2; i++) side.picture([-half + 2.4 * i, -half + 2.4 * (i + 1), 29.45, 32.4], deep, S.top);
+      for (let i = 0; i < bays * 2; i++) side.picture([-half + 2.4 * i, -half + 2.4 * (i + 1), 29.45, 32.4], deep, ...turned(S.tops, tops[i], [-half + 2.4 * i, -half + 2.4 * (i + 1), 29.45, 32.4]));
     } else side.picture([-half, half, 0, BAND], deep, S.far).picture([-half, half, FIRST, TOP], deep, S.far).picture([-half, half, 29.45, 32.4], deep, S.far);
     if (q === 0) {
       const cut = [-half, ...groups.flat(), half];
