@@ -256,7 +256,7 @@ import { CharacterAnimator, useClimbPose, useShieldArm3p, type OneShot } from '.
 import { CLIMB_PARTS } from './ladderPose.ts';
 import { onLadder, type ClimbPlace } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
-import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, rankIn, seatsShare, splitAnimOn, type SeatEye } from './animLod.ts';
+import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, EVERY_FRAME, animStep, animStepByShare, byNumber, crowdStep, hiddenStep, onAimLine, poseTurns, FIRST_GRIP_TURNS, rankIn, seatsShare, splitAnimOn, ANIM_SHARE_FULL, type AimEye, type SeatEye } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal, bodyToDrop } from './bodyPool.ts';
 import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type PoseSample } from './poseCheck.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -995,6 +995,9 @@ class SeatView {
 
 /** The EMP's code: whoever holds one has its ring before its muzzle (empFx.ts). */
 const EMP_CODE = weaponCode(getWeapon('core.emp'));
+
+/** Every view's eye and line of sight (animLod.ts onAimLine), written over in every picture (GameView.lookAlong). */
+const aimEyes: AimEye[] = [];
 
 /** First-person match scene: map, viewmodel, remote avatars, pickups, projectiles and effects. */
 export class GameView {
@@ -5468,6 +5471,25 @@ export class GameView {
 
   // ---------------------------------------------------------------- avatars
 
+  /** Every view's eye and line of sight, for whom it aims at (`aimEyes`): once a picture. */
+  private lookAlong(split: boolean): void {
+    const active = this.scene.activeCamera;
+    aimEyes.length = split ? this.seats.length : active ? 1 : 0;
+    for (let i = 0; i < aimEyes.length; i++) {
+      const camera = split ? this.seats[i]!.camera : active!;
+      const e = (aimEyes[i] ??= { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 1 });
+      const at = camera.globalPosition;
+      const m = camera.getWorldMatrix().m;
+      const k = Math.hypot(m[8]!, m[9]!, m[10]!) || 1;
+      e.x = at.x;
+      e.y = at.y;
+      e.z = at.z;
+      e.fx = m[8]! / k;
+      e.fy = m[9]! / k;
+      e.fz = m[10]! / k;
+    }
+  }
+
   /**
    * Update remote player and NPC avatars from interpolated poses. Each one is
    * a capsule until its character model has loaded, then an animated character.
@@ -5504,6 +5526,7 @@ export class GameView {
     // Distances are from the camera (split screen: from the nearest seat's).
     const eyes = split ? this.eyesNow() : null;
     const eye = eyes ? eyes[0] : this.scene.activeCamera?.globalPosition;
+    this.lookAlong(split);
     const flat2 = (x: number, z: number): number => (eyes ? nearestFlat2(eyes, x, z) : eye ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : 0);
     let shadowCut = Infinity;
     // The living characters in view, nearest first (squared distances): the shadow cut and the animation crowd rule's
@@ -5791,8 +5814,16 @@ export class GameView {
           // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once.
           const behind = !!this.bodyCull?.behind.has(a.root);
           const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
-          a.behind = behind;
+          // At most so many a picture (poseTurns): near enough for every picture, aimed at or dying, at once; the rest by
+          // how late they are for their size. A gun not yet in the hands is switched off until they have closed on it
+          // (CharacterAnimator.hold): its first grip takes more turns, and soon, as a body never posed yet does.
+          const gunless = !!a.muzzle && !a.muzzle.node.isEnabled(false);
+          const must = !p.alive || (!behind && (share >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z)));
+          poseTurns.ask(must, d2, !behind && (gunless || !a.anim.posed) ? Math.min(2, open.frames) : open.frames, gunless ? FIRST_GRIP_TURNS : 1);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
+          poseTurns.done();
+          // Out from behind it and without a turn: still to be posed at once.
+          a.behind = behind || (!!a.behind && !run);
           stepped = step.frames > 1;
           if (run && perfProbe.on) perfProbe.n[COUNT.animated]!++;
           // A crowd come into view together is posed over a few frames (StepClock's spread); one never posed yet stays
@@ -5806,7 +5837,9 @@ export class GameView {
           // Creatures: their clips and bones step by distance as characters' do (round 2; they were evaluated every
           // frame and only the state machine stepped), and not at all out of view; the state machine runs with them.
           const step = animStep(far);
+          poseTurns.ask(!p.alive || screenShare(far, fov) >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z), d2, step.frames);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100, !!a.culled);
+          poseTurns.done();
           stepped = step.frames > 1 || !!a.culled;
           if (a.culled) {
             // Out of view: the state machine every 8th frame, as before; the clips wait until it is seen again.
