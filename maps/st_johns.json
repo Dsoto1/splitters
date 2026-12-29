@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_kklbwylcls7yeqxb",
-      "revision": 213,
-      "contentHash": "sha256:797556aba9461af4da7cd27d72348fa7c4cdf28075519e31162c7ddecc6b5f17",
+      "versionId": "v_uz4lw4imdgjbgxwt",
+      "revision": 214,
+      "contentHash": "sha256:a7f151784dafd0970f698dfc8276fdf2cd7200575e772a3d15dbd8962c9f64bf",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T20:31:15.281Z"
+      "releasedAt": "2026-12-29T20:54:06.893Z"
     },
     "category": "modern"
   },
@@ -36410,6 +36410,57 @@
       "startOpen": false,
       "locked": false,
       "auto": false
+    },
+    {
+      "id": "door_xjyq3gequa",
+      "kind": "door",
+      "position": [
+        61.5,
+        -0.5,
+        -89.356
+      ],
+      "yaw": 0,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
+      "style": "utility",
+      "parts": {
+        "into": "front"
+      }
+    },
+    {
+      "id": "door_xdqdp2fota",
+      "kind": "door",
+      "position": [
+        63.9,
+        -0.5,
+        -89.356
+      ],
+      "yaw": 0,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
+      "style": "utility",
+      "parts": {
+        "into": "front"
+      }
+    },
+    {
+      "id": "door_rysbvgwl4j",
+      "kind": "door",
+      "position": [
+        66.3,
+        -0.5,
+        -89.356
+      ],
+      "yaw": 0,
+      "startOpen": false,
+      "locked": false,
+      "auto": true,
+      "style": "utility",
+      "parts": {
+        "into": "front"
+      }
     }
   ],
   "factions": [],

@@ -255,7 +255,7 @@ export const prepThingsMesh = piece((m, seed, size, g, look, level) => {
 
 /**
  * A walk-in cold room: insulated panels round a room one steps into, open to the front (+z) for a door 2 m wide and 2.6 m high
- * (a door of the map's own, or none), a steel frame round the opening, a fan housing under the ceiling, a wire rack with frozen goods along the back.
+ * (a door of the map's own, or none), a steel casing round the opening, as deep as a door's own frame, a fan housing under the ceiling, a wire rack with frozen goods along the back.
  * `look`: `panel`, `seam`, `steel`, `floor`. Collides as its walls, its roof and the rack.
  */
 export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
@@ -277,11 +277,13 @@ export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
     quadN(m, [s * (X - T), 0.02, -Z + T], [s * (X - T), 0.02, Z - T], [s * (X - T), h - T, Z - T], [s * (X - T), h - T, -Z + T], [-s, 0, 0], inside);
     quadN(m, [s * O, 0, F], [s * X, 0, F], [s * X, h, F], [s * O, h, F], [0, 0, 1], out);
     quadN(m, [s * O, 0, Z - T], [s * (X - T), 0, Z - T], [s * (X - T), h - T, Z - T], [s * O, h - T, Z - T], [0, 0, -1], inside);
-    quadN(m, [s * O, 0, Z - T], [s * O, 0, Z], [s * O, oh, Z], [s * O, oh, Z - T], [-s, 0, 0], () => scale3(steel, 0.9));
   }
   quadN(m, [-O, oh, F], [O, oh, F], [O, h, F], [-O, h, F], [0, 0, 1], out);
   quadN(m, [-O, oh, Z - T], [O, oh, Z - T], [O, h - T, Z - T], [-O, h - T, Z - T], [0, 0, -1], inside);
-  quadN(m, [-O, oh, Z - T], [O, oh, Z - T], [O, oh, Z], [-O, oh, Z], [0, -1, 0], () => scale3(steel, 0.7));
+  // The opening's steel casing, 0.51 m deep and mostly inside the room: the wooden frame of a Room door hung 0.256 m behind the front is all in it.
+  const [cz, ci, co] = [Z - 0.512, 0.0625, 0.09];
+  for (const s of [-1, 1]) box(m, [Math.min(s * (O - ci), s * (O + co)), 0.021, cz], [Math.max(s * (O - ci), s * (O + co)), oh + co, Z], lit(steel), ['ny']);
+  box(m, [ci - O, oh - ci, cz], [O - ci, oh + co, Z], lit(steel), ['px', 'nx']);
   quadN(m, [-X, h, -Z], [X, h, -Z], [X, h, F], [-X, h, F], [0, 1, 0], scale3(panel, 0.8));
   quadN(m, [-X, 0, -Z], [X, 0, -Z], [X, h, -Z], [-X, h, -Z], [0, 0, -1], out);
   quadN(m, [-X + T, 0.02, -Z + T], [X - T, 0.02, -Z + T], [X - T, h - T, -Z + T], [-X + T, h - T, -Z + T], [0, 0, 1], inside);
@@ -298,12 +300,6 @@ export const coldRoomMesh = piece((m, seed, size, g, look, level) => {
       line([s * (X - T - P / 4), 0.05, z - 0.006], [s * (X - T - P / 4), h - T - 0.02, z + 0.006], [-s, 0, 0]);
     }
     for (const x of [-0.72, 0, 0.72]) line([x - 0.006, 0.05, -Z + T + P / 4], [x + 0.006, h - T - 0.02, -Z + T + P / 4], [0, 0, 1]);
-    // Kick plates and the frame round the opening.
-    for (const s of [-1, 1]) {
-      const [a, b] = [Math.min(s * O, s * (O + 0.09)), Math.max(s * O, s * (O + 0.09))];
-      box(m, [a, 0, Z - 0.03], [b, oh + 0.09, Z + 0], lit(steel), ['nz', 'ny', s > 0 ? 'nx' : 'px']);
-    }
-    box(m, [-O, oh, Z - 0.03], [O, oh + 0.09, Z], lit(steel), ['nz', 'ny', 'px', 'nx']);
   }
   // The fan housing under the ceiling at the back: a steel box, two dark rounds with their guards.
   const [fy0, fy1, fz] = [h - T - 0.46, h - T - 0.04, -Z + T + 0.42];
