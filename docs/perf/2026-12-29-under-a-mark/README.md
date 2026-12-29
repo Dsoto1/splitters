@@ -33,3 +33,24 @@ Where the time goes in the fight (a profile of 50 s, 400 marks, 354 ms in all):
 2. **A batch's copies found by cell**, as a big mesh's triangles are: most of the 22 %. The trees' farthest level, cards of four triangles over the whole map, is asked for every third mark or so and could be left out altogether, if we agree that a card in the distance takes no mark.
 
 The same marks before and after would be compared triangle by triangle.
+
+## The page's 44 to 46 MB a second, by its biggest sources
+
+The same fight, on `wip/bodies-cost` 3f684d4f1, two samples of 30 s (`a / b`). The parts before that branch: docs/perf/2026-12-29-garbage-2.
+
+| part | MB a second | where, and whose |
+| --- | --- | --- |
+| drawing the meshes | 7.8 / 8.1 | Babylon's own render loop: lights, shadows and matrices bound for each mesh |
+| **hands and guns posed on the bodies** | **6.5 / 5.9** | `characterAnimator.ts` 2761 `pose`, most of it in 2847 `placeHands`: lane A |
+| **clips playing and starting** | **5.3 / 4.6** | Babylon's `_interpolate` and `beginDirectAnimation`, asked for by `characterAnimator.ts` (1631 `driveClipGait`, `play`): lane A, `wip/clips-kept-20261229` |
+| many small ones in the frame | 5.7 / 5.5 | none over 0.35 |
+| bodies, `updateAvatars` | 3.9 / 3.4 | `view.ts`, 1.2 of it in the function itself: lane A |
+| the rest of the effects (fires, blood) | 2.6 / 3.1 | ours |
+| impacts and blasts as they begin | 2.2 / 1.7 | mixed |
+| choosing what to draw | 2.2 / 2.1 | Babylon's walk over the meshes: lane A |
+| the packs' effects | 1.3 / 1.7 | ours (4.4 / 5.4 before) |
+| marks | 1.2 / 1.2 | ours |
+| messages from the match | 1.0 / 0.8 | core-feel |
+| the rest | 6.8 / 5.9 | |
+
+Outside our files two sources are over 4 MB a second, the two in bold, both lane A's. By single function the largest is 2.3 (Babylon's loops over lists), so there is no one line that makes it.
