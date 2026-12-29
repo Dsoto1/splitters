@@ -351,7 +351,7 @@ import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
-import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
+import { CardStay, KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, watchHint, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 
 /** Small splashes drawn as their own impacts (`?perfoff=streamfx`: every splash a blast, as before). */
 const STREAM_FX = perfOn('streamfx');
@@ -971,6 +971,8 @@ export class GameSession {
     const mode = this.rules?.mode;
     if (!mode || mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde') return;
     a.clock(timeLeft, now);
+    // (Rounds win it: the most kills are no lead.)
+    if (mode === 'core.lastman') return;
     const totals = this.hud.teamTotals(this.scores);
     const team = this.hud.team(this.slot)?.id;
     let leader: number;
@@ -3441,7 +3443,8 @@ export class GameSession {
           this.prizes = this.opts.career?.find ? loaded.map.entities.flatMap((e) => (e.kind === 'prize' && e.unlock && !found.has(e.unlock) ? [{ at: e.position, key: e.unlock }] : [])) : [];
           this.matchFinds = [];
         }
-        if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
+        if (msg.rules.mode === 'core.lastman') this.modeHud = new ModeHud(this.hud, this.view, loaded.map, [], msg.rules.mode, () => this.slot, null, () => this.rules?.scoreLimit ?? 0);
+        else if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
         if (this.modeHud) this.modeHud.onHillHeld = (ours) => this.sfx.hillHeld(ours);
         for (const o of this.others) o.setModeHud(this.modeHud?.forSeat(o.seat.hud, () => o.slot) ?? null);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
@@ -3475,6 +3478,7 @@ export class GameSession {
         this.voteHud = new MapVoteHud((i) => this.opts.transport.sendVote?.(i), (id) => this.opts.mapPicture?.(id) ?? null);
         this.showInvite();
         // The pose check's reports (poseCheck.ts) name the player, the match and whether the spectator camera follows them.
+        this.view.fightersSeen = () => this.fightersSeen();
         this.view.poseCheckName = (slot) => this.hud.name(slot);
         this.view.poseCheckWatched = () => (this.outOfPlay && !this.specCam.free ? this.specCam.following : -1);
         this.view.poseCheckCamera = () => (!this.outOfPlay ? (this.thirdPerson ? 'third person' : 'first person') : this.specCam.free ? 'free camera' : this.specCam.killCam() ? 'kill cam' : 'following');
@@ -5181,7 +5185,7 @@ export class GameSession {
       limit: rules.scoreLimit,
       md: this.modeHud?.state ?? (this.lastWaves ? { ts: [], zb: this.lastWaves } : undefined),
       teams: this.allied ? null : hud.stripTeams(scores),
-      seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!)),
+      seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!, rules.mode === 'core.lastman' && rules.scoreLimit !== 1)),
       leader: best && { name: hud.rosterName(best.s), kills: best.k },
       allied: this.allied,
       up: hud.stripUp(),
@@ -5356,8 +5360,8 @@ export class GameSession {
     }
     this.hud.setKillCam(null);
     const list = followable(poses, this.slot, rule, (s) => this.hud.team(s)?.id, NPC_ID_BASE);
-    const hint = (free: boolean) =>
-      [free ? `${moveKeys()} fly · ${hintKey('freeUp')}/${hintKey('freeDown')} up and down · ${hintKey('freeFast')} faster` : list.length > 1 ? `Click or ${hintKey('specPrev')}/${hintKey('specNext')}: next player` : '', rule.freeCam ? `${hintKey('specCamera')}: ${free ? 'follow players' : 'free camera'}` : '', this.spectator ? `${hintKey('joinGame')}: join the game` : ''].filter(Boolean).join(' · ');
+    const touch = isTouchDevice() && hintMode() !== 'pad';
+    const hint = (free: boolean) => watchHint({ free, more: list.length > 1, freeCam: rule.freeCam, joins: this.spectator, touch, key: hintKey, move: moveKeys() });
     if (picks.toggle && rule.freeCam) {
       const from = this.view.cameraPosition();
       if (!this.specCam.free) {
@@ -5602,11 +5606,14 @@ export class GameSession {
 
   /** The death recap shown (deathRecap.ts, its own chunk), and a count so a late load doesn't show an old one. */
   private recapShown = 0;
+  /** Last Man Standing: it goes after a few seconds of watching (you are out for the rest of the round). */
+  private readonly cardStay = new CardStay();
   private recapModule: typeof import('./deathRecap.ts') | null = null;
 
   /** Your death recap (the `recap` event): who downed you, with what, and the damage you took by source. */
   private showRecap(ev: Extract<GameEvent, { e: 'recap' }>): void {
     const n = ++this.recapShown;
+    this.cardStay.shown();
     const color = (slot: number) => (slot >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(slot)?.color ?? slotColor(slot)));
     const killer = ev.k >= 0 ? { name: this.hud.name(ev.k), color: color(ev.k), weapon: ev.w, weaponName: weaponLabel(ev.w), hp: ev.hp ?? null } : null;
     const view = {
@@ -5628,6 +5635,13 @@ export class GameSession {
   private hideRecap(): void {
     this.recapShown++;
     this.recapModule?.showDeathRecap($('hud'), null);
+  }
+
+  /** Whose fighter each view of this screen plays, or watches while its player is out (-1: the free camera, or a kill cam). */
+  private fightersSeen(): number[] {
+    const of = (slot: number, s: { out: boolean; free: boolean; killCam: number | null; following: number }) => (!s.out ? slot : s.free || s.killCam !== null ? -1 : s.following);
+    const mine = { out: this.outOfPlay, free: this.specCam.free, killCam: this.specCam.killCam()?.killer ?? null, following: this.specCam.following };
+    return [of(this.slot, mine), ...this.others.map((o) => of(o.slot, o.spec()))];
   }
 
   /** Open the chat box (`team`: on your team's channel), when the host relays chat and someone else is here. */
@@ -5989,6 +6003,7 @@ export class GameSession {
         this.hideRecap();
         this.hud.setSpectating(null);
       }
+      if (out && this.rules?.mode === 'core.lastman' && this.cardStay.over(dt, !this.specCam.killCam())) this.hideRecap();
       this.outOfPlay = out;
       this.input.spectating = out;
       this.input.spectatingFree = out && this.specCam.free;

@@ -19,6 +19,8 @@ made only on a commit that passed CI on a check branch.
 - MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
 - MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
 
+
+- The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
 - Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
@@ -27,9 +29,13 @@ made only on a commit that passed CI on a check branch.
 - The old camp fires burn about a metre high now; their flame stood nearly three metres tall over logs of thirty centimetres.
 - Broadleaf trees from 30 m on cost the graphics card a third less to draw and keep their shape: a birch no longer turns into a ball at that distance.
 - Tents, carts, logs, stumps, barrels, urns, coffins, chests, lanterns, camp fires, banners and other old camp and ruin pieces are drawn as our own new ones, on every map that has them: same places, same cover.
-
 - Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.
 - Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
+- New mode: Last Man Standing. Everyone for themselves with one life a round; the last one alive wins it. Works with bots, every weapon set, split screen and online.
+- Fixed: the kill feed says "Goblina fell" again; it had run the name and the word together.
+- While you hold the list of players open, the "Downed by" card and the big line step aside for it.
+- On a phone, the line under whom you watch names the buttons on the screen, not keys.
+- In third person and while you watch someone, the marker over that fighter's head no longer stands in the middle of your view. Everyone else still sees it.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.

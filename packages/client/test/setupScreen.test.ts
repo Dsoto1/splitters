@@ -328,9 +328,9 @@ it('the modes the map plays are one press each under the one picked, in the same
     unlockLock: (_: string, id: string) => (id === 'core.forts' ? 'Win 3 Capture the Flag matches to unlock Fort Wars.' : null),
   };
   const row = (modes: GameMode[], mode: GameMode) => firstTab(worded(1, mode, {}, { modes, kit: parts.DESIGN_KIT, menu })).querySelector('#setup-modes');
-  const all: GameMode[] = ['core.discs', 'core.roulette', 'core.zombies', 'core.coop', 'core.breakthrough', 'core.hostage', 'core.bomb', 'core.elim', 'core.forts', 'core.koth', 'core.ctf', 'core.tdm', 'core.deathmatch'];
+  const all: GameMode[] = ['core.discs', 'core.roulette', 'core.zombies', 'core.coop', 'core.breakthrough', 'core.hostage', 'core.bomb', 'core.lastman', 'core.elim', 'core.forts', 'core.koth', 'core.ctf', 'core.tdm', 'core.deathmatch'];
   const whole = row(all, 'core.tdm')!;
-  expect(whole.children.map((b) => (b as El).textContent)).toEqual(['DM', 'TDM', 'CTF', 'King', 'Forts', 'Elim', 'Bomb', 'Hostage', 'Break', 'Co-op', 'Zombies', 'Roulette', 'Discs']);
+  expect(whole.children.map((b) => (b as El).textContent)).toEqual(['DM', 'TDM', 'CTF', 'King', 'Forts', 'Elim', 'Last', 'Bomb', 'Hostage', 'Break', 'Co-op', 'Zombies', 'Roulette', 'Discs']);
   // (The order of Change Mode's page, whatever order the map's file has them in.)
   expect(whole.children.map((b) => (b as El).dataset.mode)).toEqual(MODES.map((m) => m.mode));
   expect(whole.children.map((b) => (b as El).getAttribute('aria-pressed')).indexOf('true')).toBe(1);

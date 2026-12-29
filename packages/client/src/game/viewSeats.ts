@@ -40,6 +40,20 @@ export function cameraMask(i: number, n: number): number {
   return n <= 1 ? DEFAULT_MASK : (DEFAULT_MASK & ~hideMask(i)) | ownMask(i);
 }
 
+/**
+ * The layer mask of `slot`'s marker with `n` seats, `seen` the fighter each of them plays or watches (view.ts
+ * fightersSeen): every view but theirs. The default where that is all of them, 0 where none is left.
+ */
+export function markerMask(n: number, slot: number, seen: readonly number[]): number {
+  let mask = 0;
+  let out = false;
+  for (let i = 0; i < n; i++) {
+    if (seen[i] === slot) out = true;
+    else mask |= ownMask(i);
+  }
+  return out ? mask : DEFAULT_MASK;
+}
+
 /** Whether a camera with layer mask `camera` draws a mesh with layer mask `mesh` (Babylon's own test). */
 export function drawnBy(mesh: number, camera: number): boolean {
   return (mesh & camera) !== 0;
