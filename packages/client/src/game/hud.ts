@@ -1583,7 +1583,7 @@ export class Hud {
     if (!at) return;
     this.marker.style.left = `${at.x}px`;
     this.marker.style.top = `${at.y}px`;
-    this.marker.querySelector('span')!.textContent = `${Math.round(at.dist)} m`;
+    setText(this.marker.querySelector('span')!, `${Math.round(at.dist)} m`);
   }
 
   /** This player's hits, killings and broken armour, from the match's events (hitMarks.ts); drawn when their message is read (settleHits). */
@@ -2161,8 +2161,8 @@ export function drawMarkers(layer: HTMLElement, list: readonly ScreenMarker[]): 
       s.el.classList.toggle('edge', edge !== null);
       s.arrow.style.transform = edge !== null ? `rotate(${edge}rad)` : '';
     }
-    if (s.iconText !== m.icon) s.icon.textContent = s.iconText = m.icon;
-    if (s.labelText !== m.label) s.label.textContent = s.labelText = m.label;
+    if (s.iconText !== m.icon) setText(s.icon, (s.iconText = m.icon));
+    if (s.labelText !== m.label) setText(s.label, (s.labelText = m.label));
   }
   for (const [id, s] of shown) {
     if (seen.has(id)) continue;

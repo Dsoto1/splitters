@@ -283,7 +283,7 @@ describe('pickups roll within the set', () => {
   it('Chaos deals its Gravity Inverter once in every eight, and the others evenly between (owner, 2026-12-27)', () => {
     const pool = setThrowablePool(set('chaos'))!;
     const rare = set('chaos').rare;
-    expect(rare).toEqual({ kind: 'inverter', every: 8 });
+    expect(rare).toEqual({ kind: 'inverter', every: 8, fuseSeconds: 30 });
     for (const slot of [0, 3, 11]) {
       const lives = Array.from({ length: 48 }, (_, i) => throwableFor(set('chaos'), 7, slot, i + 1) as string);
       const deals = Array.from({ length: 48 }, (_, n) => dealPickup(4, `pickup_${slot}`, n, pool, rare).id);

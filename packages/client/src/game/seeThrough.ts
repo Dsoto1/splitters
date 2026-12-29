@@ -38,3 +38,10 @@ export function seeThrough(m: Worn, on: boolean): void {
   }
   m.material = g;
 }
+
+/** Give a mesh another material of its own, see-through or not as it is now. */
+export function wear(m: Worn, mat: Material): void {
+  const ghost = !!m.material && solids.has(m.material);
+  m.material = mat;
+  if (ghost) seeThrough(m, true);
+}

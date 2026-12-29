@@ -3501,6 +3501,12 @@ weapon sets' "all" grenades skip it), `botValue` 0. A floor mine: two new projec
   one carried, one set per player, two per team, four in the match, bots alike, those in the air counted. At a limit the
   throw is refused: it stays in the hand and a message for that player alone says which limit ("Your Gravity Inverter is
   still set: one at a time (shoot it to set another)").
+- **How long, in Chaos** (owner, 28 December 2026; `inverterFuse.test.ts`): 30 s instead of 90 (`rare.fuseSeconds` in
+  content/weapon-sets.json, from the throw, kept by one already out if the set changes). A foot sets it off at any time as
+  ever. Its time up, armed and untripped, it looks once at all it would lift: an enemy it can lift anywhere in there, off
+  the trigger, behind a wall or a level up or down, and it goes off as if stepped on, else it is gone without a sign, its
+  layer and their side in there or not. Either way there is room for another. An EMP stops its clock as before. Every other
+  set keeps the 90 s and the silent end.
 - **The lift** (sim `match.ts` `lift`): each floats: up the whole height over the first 45 % of the time (easing out), a slow hover, then
   gravity again (shared `movement.ts` `floatVelY`, MoveEnv `float`). A ceiling stops the rise. Jump and sprint do
   nothing while floating; guns, throws and everything else work. The rise doesn't count as a fall. Not in a vehicle or held in ice. The float counts the floater's own inputs, so the host sends the floater

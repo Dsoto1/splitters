@@ -51,7 +51,7 @@ export function build(content) {
     return { problems, out: { sets: [] } };
   }
   // ("weapons" and "throwables" are a list or the word "all": checked by hand below.)
-  const setShape = obj({ id: str, name: str, blurb: str, 'spawn?': arr(str, 1), 'randomGun?': bool, 'sniper?': str, 'rare?': obj({ kind: str, every: int }), 'notes?': notes });
+  const setShape = obj({ id: str, name: str, blurb: str, 'spawn?': arr(str, 1), 'randomGun?': bool, 'sniper?': str, 'rare?': obj({ kind: str, every: int, 'fuseSeconds?': int }), 'notes?': notes });
   // Weapon pickups by weapon (drops and the match find a weapon's pickup as core.weapon_<name>), grenade pickups by kind.
   const weaponPickup = new Set(content.pickups.filter((p) => p.effect?.kind === 'weapon' && p.id === `core.weapon_${p.effect.weapon.replace(/^core\./, '')}`).map((p) => p.effect.weapon));
   const throwablePickup = new Set(content.pickups.filter((p) => p.effect?.kind === 'throwable').map((p) => p.effect.throwable));
