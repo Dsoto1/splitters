@@ -5580,7 +5580,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     family: 'campus_roof',
     category: 'Towers',
     blurb: 'Low brick arches over the paired sash windows of a two-floor hall. Place it on the roof over a Dorm Bay, turned like the bay: it dresses both floors under it.',
-    packs: ['collegiate'],
+    packs: ['collegiate', 'gothic'],
     footprint: { cells: [[0, 0], [0, 1]], levels: [0, 1] },
     mirror: 'none',
     options: [{ name: 'sides', label: 'Sides', choices: [{ value: 'both', label: 'Both sides, both floors', blurb: 'Over all four pairs of windows under it.' }, { value: 'lower_south', label: 'North both, south the lower floor', blurb: 'The upper floor\'s south side left out: for a bay with a wide arched window there.' }, { value: 'north', label: 'North only', blurb: 'Both floors on the north side: for a bay with a way in on its south side.' }] }],
