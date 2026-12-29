@@ -165,7 +165,8 @@ describe('an old save (format v79) means the same props and lights', () => {
   });
 
   it('a map whose structures have no things of their own is as it was: its release stamp still describes it', () => {
-    const raw = JSON.parse(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+    // (Jungle Steps, fifteen structures, saved in v79. St. Jasper's stood here until it was saved anew in v80.)
+    const raw = JSON.parse(readFileSync(new URL('../../../maps/jungle_steps.json', import.meta.url), 'utf8')) as Record<string, unknown>;
     expect(raw.formatVersion).toBe(79);
     const { doc } = migrateMapDocument(raw);
     expect(doc).toEqual({ ...raw, formatVersion: MAP_FORMAT_VERSION });
