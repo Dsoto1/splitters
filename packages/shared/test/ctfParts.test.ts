@@ -282,21 +282,31 @@ describe('in a match', () => {
     ctf.destroy();
   });
 
-  it('St. Jasper\'s, 32 v 32, a flag taken by the crowd at its base: ten seconds on the side is spread along the way, not one heap', () => {
+  // (Measured without the enemy, and with the attackers standing at the flag as it is taken. In a fight the crowd says little
+  // about the plan: from seed to seed it was 0.5 to 1.25 of the one without it. This way: 0.25 to 0.36 on seeds 1 to 12, 7 to
+  // 10 bots with the plan and 28 to 29 without. docs/bots/2026-12-29-escort-measure.)
+  it('St. Jasper\'s, a side of 32 takes the flag as a crowd at its base: ten seconds on it is spread along the way, not one heap', () => {
     const crowdAfter = (parts: boolean): number => {
       const match = start('st_johns', 'core.ctf', [32, 32]);
       const mode = match.mode as CtfMode;
       if (!parts) mode.botPlan.parts = null;
-      const enemy = mode.flags[1]!;
-      for (let i = 0; i < TICK_RATE * 40; i++) match.step();
+      const [own, enemy] = mode.flags as [FlagRt, FlagRt];
+      for (let i = 0; i < TICK_RATE * 2; i++) match.step();
       const side = () => match.combatants().filter((c) => c.alive && c.faction !== enemy.team);
-      const who = side().filter((c) => mode.botPlan.roles.get(c.slot) === 'attack').sort((a, b) => dist(a.move.pos, enemy.base) - dist(b.move.pos, enemy.base))[4]!;
+      const attackers = side().filter((c) => mode.botPlan.roles.get(c.slot) === 'attack');
+      const far = dist(own.base, enemy.base);
+      const [ux, uz] = [(own.base.x - enemy.base.x) / far, (own.base.z - enemy.base.z) / far];
+      attackers.forEach((c, i) => {
+        const [along, across] = [3 + (i % 6) * 2.5, (Math.floor(i / 6) - 2) * 2.5];
+        const p = match.nav!.closestPoint({ x: enemy.base.x + ux * along - uz * across, y: enemy.base.y, z: enemy.base.z + uz * along + ux * across }, { x: 6, y: 4, z: 6 })!;
+        c.move = { ...c.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, grounded: true };
+      });
+      const who = attackers.sort((a, b) => dist(a.move.pos, enemy.base) - dist(b.move.pos, enemy.base))[4]!;
       (mode as unknown as { take(f: FlagRt, c: Combatant): void }).take(enemy, who);
+      for (const c of match.combatants()) if (c.faction === enemy.team) match.remove(c.slot);
       let sum = 0;
       let n = 0;
       for (let i = 0; i < TICK_RATE * 20 && enemy.state === FLAG_CARRIED; i++) {
-        // (It lives: a carry shot down after three seconds shows nothing.)
-        who.health = 100;
         match.step();
         if (i < TICK_RATE * 6 || i % 30) continue;
         const ps = side().map((c) => c.move.pos);
@@ -304,11 +314,13 @@ describe('in a match', () => {
         n++;
       }
       match.destroy();
-      return n ? sum / n : NaN;
+      // (The whole time it was carried, or nothing was shown.)
+      expect(n).toBeGreaterThan(20);
+      return sum / n;
     };
     const old = crowdAfter(false);
     const now = crowdAfter(true);
     console.log('largest crowd', old.toFixed(1), '->', now.toFixed(1));
-    expect(now).toBeLessThan(old * 0.75);
+    expect(now).toBeLessThan(old * 0.5);
   }, 300_000);
 });
