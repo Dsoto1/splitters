@@ -996,6 +996,9 @@ class SeatView {
 /** The EMP's code: whoever holds one has its ring before its muzzle (empFx.ts). */
 const EMP_CODE = weaponCode(getWeapon('core.emp'));
 
+/** Every view's eye and line of sight (animLod.ts onAimLine), written over in every picture (GameView.lookAlong). */
+const aimEyes: AimEye[] = [];
+
 /** First-person match scene: map, viewmodel, remote avatars, pickups, projectiles and effects. */
 export class GameView {
   readonly scene: Scene;
@@ -5467,14 +5470,13 @@ export class GameView {
 
   // ---------------------------------------------------------------- avatars
 
-  /** Every view's eye and line of sight, for whom it aims at (animLod.ts onAimLine): written over in every picture. */
-  private readonly aimEyes: AimEye[] = [];
+  /** Every view's eye and line of sight, for whom it aims at (`aimEyes`): once a picture. */
   private lookAlong(split: boolean): void {
     const active = this.scene.activeCamera;
-    this.aimEyes.length = split ? this.seats.length : active ? 1 : 0;
-    for (let i = 0; i < this.aimEyes.length; i++) {
+    aimEyes.length = split ? this.seats.length : active ? 1 : 0;
+    for (let i = 0; i < aimEyes.length; i++) {
       const camera = split ? this.seats[i]!.camera : active!;
-      const e = (this.aimEyes[i] ??= { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 1 });
+      const e = (aimEyes[i] ??= { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 1 });
       const at = camera.globalPosition;
       const m = camera.getWorldMatrix().m;
       const k = Math.hypot(m[8]!, m[9]!, m[10]!) || 1;
@@ -5815,7 +5817,7 @@ export class GameView {
           // how late they are for their size. A gun not yet in the hands is switched off until they have closed on it
           // (CharacterAnimator.hold): its first grip takes more turns, and soon, as a body never posed yet does.
           const gunless = !!a.muzzle && !a.muzzle.node.isEnabled(false);
-          const must = !p.alive || (!behind && (share >= ANIM_SHARE_FULL || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z)));
+          const must = !p.alive || (!behind && (share >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z)));
           poseTurns.ask(must, d2, !behind && (gunless || !a.anim.posed) ? Math.min(2, open.frames) : open.frames, gunless ? FIRST_GRIP_TURNS : 1);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           poseTurns.done();
@@ -5834,7 +5836,7 @@ export class GameView {
           // Creatures: their clips and bones step by distance as characters' do (round 2; they were evaluated every
           // frame and only the state machine stepped), and not at all out of view; the state machine runs with them.
           const step = animStep(far);
-          poseTurns.ask(!p.alive || screenShare(far, fov) >= ANIM_SHARE_FULL || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, step.frames);
+          poseTurns.ask(!p.alive || screenShare(far, fov) >= ANIM_SHARE_FULL || onAimLine(aimEyes, p.x, p.y + 0.9, p.z), d2, step.frames);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100, !!a.culled);
           poseTurns.done();
           stepped = step.frames > 1 || !!a.culled;
