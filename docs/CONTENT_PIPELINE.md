@@ -371,7 +371,8 @@ interim fix. Every character body built from its download now ships:
   | metal-roughness 512 | ETC1S | | |
 
   `--testrun` keeps the bytes the same for the same picture (no tool version or date), so a rebuild is reproducible.
-- **The first-person arms** (`<id>_fparms.glb`, unused by the game since the universal arms) keep their JPEGs.
+- **The first-person arms** (`<id>_fparms.glb`, unused by the game since the universal arms) keep their JPEGs. The built site leaves them out
+  (packages/client/unwornArmsPlugin.ts) unless the manifest says `firstPerson.arms: own`.
 - **Characters without a download here** (the Meshy rig tasks, downloads no longer on the owner's Drive):
   `node tools/content/ktx2-built.mjs` turns the built maps to KTX2 at their size (1024), for the memory.
 - Tools that read a built character's pictures go through `readPicture` (ktx2.mjs decodes KTX2 with `ktx extract`):

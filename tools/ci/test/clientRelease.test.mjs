@@ -1,6 +1,6 @@
 // The site package CI publishes and the Lightsail box installs (tools/ci/client-release.sh package).
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -55,5 +55,36 @@ describe('client release package', () => {
       expect(line).toMatch(/ 0\/0 /);
       expect(line).toMatch(/ \.\/\S*$/);
     }
+  });
+
+  it('refuses a package larger than the box installs, and leaves none behind', () => {
+    const out = join(tmp, 'over');
+    const run = () => execFileSync('bash', [script, 'package', join(tmp, 'dist1'), out], { cwd: root, stdio: 'pipe', env: { ...process.env, SHA: sha, CLIENT_SIZE_LIMIT: '100' } });
+    expect(run).toThrow(/over the 100 the box's updater takes/);
+    expect(existsSync(join(out, `${name}.tar.gz`))).toBe(false);
+  });
+
+  it('publishes none either: refused before anything reaches GitHub', () => {
+    const out = join(tmp, 'publish');
+    const bin = join(tmp, 'bin');
+    mkdirSync(bin, { recursive: true });
+    // A stand-in for gh that only notes it was called, then fails.
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh\necho called >> "${join(tmp, 'gh-calls')}"\nexit 1\n`, { mode: 0o755 });
+    execFileSync('bash', [script, 'package', join(tmp, 'dist1'), out], { cwd: root, stdio: 'pipe', env: { ...process.env, SHA: sha } });
+    writeFileSync(join(out, `${name}.sigstore.json`), '{}');
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha };
+    const publish = (limit) => () => execFileSync('bash', [script, 'publish', out], { cwd: root, stdio: 'pipe', env: { ...env, ...limit } });
+    expect(publish({ CLIENT_SIZE_LIMIT: '100' })).toThrow(/not publishing: .* over the 100 the box's updater takes/);
+    expect(existsSync(join(tmp, 'gh-calls'))).toBe(false);
+    // Within the limit it goes on to GitHub.
+    expect(publish({})).toThrow();
+    expect(existsSync(join(tmp, 'gh-calls'))).toBe(true);
+  });
+
+  it('holds packages to the size the updater downloads and verifies', () => {
+    const limit = Number(/^BOX_LIMIT=(\d+)$/m.exec(readFileSync(script, 'utf8'))[1]);
+    const updater = readFileSync(join(root, 'infra/tiletrigger-update.sh'), 'utf8');
+    expect(Number(/--max-filesize (\d+)/.exec(updater)[1])).toBeGreaterThanOrEqual(limit);
+    expect(Number(/COSIGN_MAX_ATTACHMENT_SIZE:-(\d+)GiB/.exec(updater)[1]) * 2 ** 30).toBeGreaterThanOrEqual(limit);
   });
 });

@@ -313,6 +313,20 @@ the release job publishes that check run's package (kept 14 days), so `main`
 ships the very bytes the check run tested (it builds again only if that
 package has expired).
 
+**The package's size.** The box's updater downloads and verifies up to 1 GiB
+(1,073,741,824 bytes: curl's `--max-filesize` and cosign's limit in
+`infra/tiletrigger-update.sh`). `client-release.sh package` refuses a larger
+one, so a change that would outgrow the box goes red on its check branch;
+`publish` asks again before anything is uploaded (main publishes its check
+run's package without packing it again). It warns from 999 MiB on. On 2026-12-29 main's package (`fd0ea6319`) was
+1,073,957,396 bytes, 216 kB over, and the page could not be updated: the
+installer stopped at the download (curl error 63) and the old page stayed.
+What cured it: the build leaves out the 234 characters' own first-person arms
+(94 MB), which the game stopped asking for when everyone got the universal
+arms (`packages/client/unwornArmsPlugin.ts`). Raising the box's limit is a
+change to `infra/`, under the hub rule: raise both numbers there first, let
+the box take that updater, then raise `BOX_LIMIT`.
+
 **On the box** (`sudo tiletrigger-update`, from `infra/tiletrigger-update.sh`):
 
 1. Which commit: `main-latest`'s `build.json` (default), `--release vX.Y.Z`,
