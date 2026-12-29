@@ -1,6 +1,6 @@
 # MODULAR-DOORS, core-feel's first part: doors by hand
 
-`wip/doors-hand` 6fdad4a93, three commits on main 1758f7774. No swing size, shot collision, default, map format or message changed.
+`wip/doors-hand` 928a2095c, two commits on main 1758f7774. (A third, 6fdad4a93, the vehicles, waits for the owner's choice and does not land with them.) No swing size, shot collision, default, map format or message changed.
 
 **What was already right** (now held by tests): one press leaves the door as set, with nobody near; a door never shuts on a player or NPC in its doorway, it waits and shuts once they are out.
 
@@ -30,6 +30,6 @@
 - I cannot listen here: the sounds are chosen by name, length, onset and level. Somebody should hear oak, saloon, arched, vault and portcullis once; swapping one is a word in `game/doorSounds.ts`.
 - Pressing Use again on a door held open plays its opening sound, though it never moved: kept as the answer to the press.
 - **Vehicles, 6fdad4a93 (22:50 UTC):** a door, by hand or automatic, waits for a vehicle standing where its leaves go. Before, it shut through one at rest and threw one that had just stopped into the wall. One beside the doorway, or a wreck, holds nothing. The vehicles are asked for only while a door shuts. Nine tests, eight fail without it.
-- **Open with the owner (VEHICLE-DOOR, QUEUE, choices of 22 December, number 5):** with this, one empty buggy holds a gate open for as long as it stands. The pick put to the owner then was to roll an empty one out and wait only with somebody aboard or both sides blocked. Not answered.
+- **Open with the owner (VEHICLE-DOOR, QUEUE, choices of 22 December, number 5):** with this, one empty buggy holds a gate open for as long as it stands. The pick put to the owner then was to roll an empty one out and wait only with somebody aboard or both sides blocked. Not answered; the lead asks now (23:37 UTC).
 
 **Files:** `sim/scenario.ts` (`pickUsable`), `game/{doorSounds,scenarioState,usePrompt,sessionAudio}.ts`, `session.ts` (three lines and an import), tests, SCENARIO.md, AUDIO.md, CHANGELOG.
