@@ -13,7 +13,6 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { doorHardware, doorLeafModel, doorMotion, kitModelFile, type LeafMotion, type MapEntity } from '@tiletrigger/shared';
 import { madeLater } from '../content/retryLoad.ts';
-import { ifChanged } from './atRest.ts';
 
 type Door = Extract<MapEntity, { kind: 'door' }>;
 /** Where the leaves' models come from: a static model's shared meshes, parked out of sight (ModelLibrary.staticSources). */
@@ -39,8 +38,8 @@ export class MadeDoors {
     this.plates = new NumberPlates(scene);
   }
 
-  /** A door's leaves under `root`, shut or open as it starts. Returns how to set them: 0 shut, 1 open. */
-  door(name: string, root: TransformNode, e: Door): (open: number) => void {
+  /** A door's leaves under `root`, shut or open as it starts. Returns how to set them: 0 shut, 1 open, and the side one that opens away from people goes to (leafBox's `side`). */
+  door(name: string, root: TransformNode, e: Door): (open: number, side: 1 | -1) => void {
     const [model, variant] = doorLeafModel(e)!;
     const hardware = doorHardware(e);
     const leaves = doorMotion(e).map((m, k) => {
@@ -68,13 +67,19 @@ export class MadeDoors {
       const plate = e.parts?.number && k === 0 ? this.plates.add(e.parts.number, hung) : null;
       return { hinge, m, plate };
     });
-    const place = ifChanged((open: number) => {
+    let at = NaN;
+    let to = 0;
+    const place = (open: number, side: 1 | -1): void => {
+      // (Only what differs is set again: atRest.ts. Shut, the side is the same place.)
+      if (open === at && (side === to || open === 0)) return;
+      at = open;
+      to = side;
       for (const { hinge, m, plate } of leaves) {
-        placeLeaf(hinge, m, open);
+        placeLeaf(hinge, m, open, side);
         plate?.();
       }
-    });
-    place(e.startOpen ? 1 : 0);
+    };
+    place(e.startOpen ? 1 : 0, 1);
     return place;
   }
 
@@ -150,12 +155,12 @@ export class MadeDoors {
 }
 
 /** The node on a leaf's hinge or track, as its body stands at `open` (sim/scenarioDefs.ts leafBox). */
-function placeLeaf(hinge: TransformNode, m: LeafMotion, open: number): void {
+function placeLeaf(hinge: TransformNode, m: LeafMotion, open: number, side: 1 | -1): void {
   const go = open * m.travel;
   hinge.position.set(m.kind === 'slide' ? m.at - m.way * go : m.at, m.kind === 'rise' ? go : 0, 0);
   // (Gone up, it would stand over the roof of a low house.)
   if (m.kind === 'rise') hinge.setEnabled(open < 0.999);
-  hinge.rotation.y = m.kind === 'swing' ? -m.way * (m.into === -1 ? -1 : 1) * go : 0;
+  hinge.rotation.y = m.kind === 'swing' ? -m.way * (m.into === 'away' ? side : (m.into ?? 1)) * go : 0;
 }
 
 const GLYPHS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';

@@ -9,7 +9,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { MADE_DOORS, doorLeafModel, doorLeaves, getProp, kitModelFile, localToWorld, newMapDocument, type DoorParts, type MadeDoor, type MapEntity, type OBox } from '@tiletrigger/shared';
+import { MADE_DOORS, doorLeafModel, doorLeaves, doorMotion, getProp, kitModelFile, leafBox, localToWorld, newMapDocument, type DoorParts, type MadeDoor, type MapEntity, type OBox } from '@tiletrigger/shared';
 import { stillCopies } from '../src/game/stillCasters.ts';
 import { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
 
@@ -59,13 +59,13 @@ async function drawn(doors: Door[], missing = false) {
   await new Promise((r) => setTimeout(r, 0));
   const moved = new Set<string>();
   for (const n of [...scene.meshes, ...scene.transformNodes] as TransformNode[]) n.onAfterWorldMatrixUpdateObservable.add(() => moved.add(n.name));
-  const run = (open: number, pictures: number) => {
+  const run = (open: number, pictures: number, side: 1 | -1 = 1) => {
     const states = new Map(doors.map((_, i) => [first + i, [open, 0]] as const));
     for (let k = 0; k < pictures; k++) {
       clock += 1000 / 60;
       scene.incrementRenderId();
       moved.clear();
-      sv.apply(states as never);
+      sv.apply(states as never, { doorSide: () => side });
       for (const n of [...scene.transformNodes, ...scene.meshes]) if (!n.isDisposed()) n.computeWorldMatrix();
     }
     return [...moved];
@@ -98,6 +98,20 @@ describe('the leaves of doors made of parts', () => {
         expect(drawnLeaves, d.id).toHaveLength(bodies.length);
         bodies.forEach((b, k) => expect(apart(drawnCorners(drawnLeaves[k]!), corners(b)), `${d.id} ${JSON.stringify(d.parts)} at ${open}, leaf ${k}`).toBeLessThan(1e-4));
       }
+    }
+  });
+
+  it('that open away from people go to the side the match says; the others to their own', async () => {
+    const doors = [door('entrance', 1), door('gym', 2), door('dorm', 3), door('dorm', 4, { into: 'away' }), door('chapel', 5, { top: 'pointed' })];
+    const { run, leavesOf } = await drawn(doors);
+    for (const side of [-1, 1] as const) {
+      run(100, 200, side);
+      for (const d of doors)
+        doorMotion(d).forEach((m, k) => expect(apart(drawnCorners(leavesOf(d)[k]!), corners(leafBox(m, { x: d.position[0], y: d.position[1], z: d.position[2] }, d.yaw, 1, side))), `${d.id} side ${side}`).toBeLessThan(1e-4));
+      // (Measuring worked every place out anew; the picture after the next is one at rest.)
+      run(100, 1, side);
+      expect(run(100, 1, side)).toEqual([]);
+      run(0, 200, side);
     }
   });
 

@@ -6295,7 +6295,7 @@ export class GameSession {
       this.opts.audio.setEars(this.others.map((o) => o.ear()).filter((e): e is Ear => !!e));
     } else this.padsFrame(now);
     if (this.scenario) {
-      this.view.scenario.apply(this.scenario.entities);
+      this.view.scenario.apply(this.scenario.entities, this.scenario);
       // Physics barrels drawn on the remote players' clock (between snapshots, as everyone else is).
       if (this.scenario.barrelVersion) this.view.scenario.applyBarrels(this.scenario.barrelPoses(this.interp.renderTick(), this.barrelPoses));
       // Platforms are drawn where you are in time (your predicted tick), so what you stand on stays under your feet.
