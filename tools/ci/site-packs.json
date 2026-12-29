@@ -1,0 +1,21 @@
+{
+  "about": "How many packs each folder of the built site is cut into (docs/design/2026-12-29-site-packs.md): about 8 MB each. Folders not named here share one pack; the built code (assets/, files at the root) is one of its own. Changing a number renames that folder's packs: uploaded again once, and boxes that have the files download nothing.",
+  "groups": {
+    "characters": 67,
+    "models/guns": 51,
+    "models/vehicles": 3,
+    "models/pickups": 1,
+    "models/weapons": 1,
+    "kit": 10,
+    "props": 10,
+    "art": 5,
+    "music": 2,
+    "env": 1,
+    "sounds": 1,
+    "textures": 1,
+    "city": 1,
+    "maps": 1,
+    "portraits": 1,
+    "thumbs": 1
+  }
+}

@@ -10,6 +10,7 @@
 #   sudo tiletrigger-update --branch check/x   the head of a check branch (its green CI build; testing)
 #   sudo tiletrigger-update --rollback         back to the build before this one (kept on disk: instant)
 #   sudo tiletrigger-update --status           what runs now, what is kept, the timer
+#   sudo tiletrigger-update --verify           reads every kept build again and says if a file is damaged
 #   tiletrigger-update --auto                  for the timer: update when main-latest names a new commit
 #
 #   --build-here    no CI build: build the site on this box (slow: ~5 min at full CPU and ~1.5 GB of memory on
@@ -17,10 +18,11 @@
 #   --force         install even when it is already the current build (or one rolled back from)
 #   --no-provenance skip the build-provenance check (emergencies only; the SHA-256 check still runs)
 #
-# Each update: resolve the commit → download tiletrigger-client-<sha>.tar.gz, its .sha256 and its
-# .sigstore.json → check the SHA-256 sums and the Sigstore build-provenance attestation (made by this
-# repository's CI workflow on main, a v* tag or, with --branch, a check/** branch, for this commit) →
-# unpack into releases/<sha>/site → git reset the hub's code to <sha> (production dependencies only when
+# Each update: resolve the commit → download its manifest (every pack and file of the site with its SHA-256) and check
+# the manifest's Sigstore build-provenance attestation (made by this repository's CI workflow on main, a v* tag or,
+# with --branch, a check/** branch, for this commit) → download only the packs with files no kept build has → build
+# releases/<sha>/site from them and the kept builds' files (hard links), every file checked (a commit without a
+# manifest: the whole tiletrigger-client-<sha>.tar.gz, checked and unpacked) → git reset the hub's code to <sha> (production dependencies only when
 # they changed) → switch the `current` link → restart the hub only if its code changed → health check
 # (hub, page, an asset) → on failure, switch the link and the code back. The last KEEP builds stay on disk.
 # Too little disk space, a build over ARCHIVE_LIMIT or a failed transfer: refused, the running site untouched.
@@ -59,11 +61,12 @@ cosign_sha256() {
 # This updater's revision. After an install the box takes the updater of the commit it installed, but never one of a
 # lower revision (self_update): an older build or a rollback must not bring an old limit back. Raise it with any change
 # here that a rollback must not undo. (Updaters without the line count as 1: they took 1 GiB.)
-UPDATER_REV=2
+UPDATER_REV=3
 # The largest site archive this box takes: 1.5 GiB. tools/ci/client-release.sh (BOX_LIMIT) must never publish more.
 ARCHIVE_LIMIT=1610612736
 # The small files beside it (build.json, sums, attestation: a few KB each).
 META_LIMIT=1048576
+MANIFEST_LIMIT=8388608
 # Disk space left alone by an update: the hub's state, logs, git and dependencies, cosign (156 MB).
 DISK_RESERVE=536870912
 # What the hub runs (a change here restarts it) and what its dependencies are installed from.
@@ -77,7 +80,7 @@ CURRENT="$SITE_ROOT/current"
 say() { printf '== %s\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
 die() { printf 'tiletrigger-update: %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,27p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,29p' "$0"; exit "${1:-0}"; }
 
 MODE=channel CHANNEL='' RELEASE='' WANT_SHA='' BRANCH='' BUILD_HERE=0 FORCE=0 AUTO=0
 while [ $# -gt 0 ]; do
@@ -88,6 +91,7 @@ while [ $# -gt 0 ]; do
     --branch) BRANCH="${2:?}"; MODE=branch; shift ;;
     --rollback) MODE=rollback; if [[ "${2:-}" =~ ^[0-9a-f]{7,40}$ ]]; then WANT_SHA="$2"; shift; fi ;;
     --status) MODE=status ;;
+    --verify) MODE=verify ;;
     --auto) AUTO=1; MODE=channel; CHANNEL="$AUTO_CHANNEL" ;;
     --build-here) BUILD_HERE=1 ;;
     --force) FORCE=1 ;;
@@ -239,8 +243,8 @@ ensure_cosign() {
   COSIGN="$bin"
 }
 
-verify_provenance() { # dir sha: the attestation was made by this repository's CI, for this commit, on an allowed ref
-  local dir="$1" sha="$2" name="tiletrigger-client-$2" refs='heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+.*'
+verify_provenance() { # dir sha check? file: the attestation was made by this repository's CI, for this commit, on an allowed ref
+  local dir="$1" sha="$2" name="tiletrigger-client-$2" file="$4" refs='heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+.*'
   [ "$MODE" = branch ] || [ "${3:-}" = check ] && refs="$refs|heads/check/.+"
   [ -s "$dir/$name.sigstore.json" ] || die "no build-provenance attestation for $sha ($name.sigstore.json): refusing it (--no-provenance to skip, emergencies only)"
   ensure_cosign
@@ -249,8 +253,8 @@ verify_provenance() { # dir sha: the attestation was made by this repository's C
   # into memory (measured with v3.0.2: 2 GB for a 1 GiB archive, 3.4 GB for 1.5 GiB; this box has 2 GB), handed the
   # digest it needs 70 MB. The check is the same one: the signed statement must name this digest. It also means cosign's
   # own file size limit (COSIGN_MAX_ATTACHMENT_SIZE) doesn't come into it: ARCHIVE_LIMIT is the one limit.
-  local digest; digest="$(sha256sum "$dir/$name.tar.gz" | cut -d' ' -f1)"
-  [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || die "couldn't read $name.tar.gz to check it. $(running_note)"
+  local digest; digest="$(sha256sum "$dir/$file" | cut -d' ' -f1)"
+  [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || die "couldn't read $file to check it. $(running_note)"
   local args=(verify-blob-attestation --new-bundle-format --bundle "$dir/$name.sigstore.json" --type slsaprovenance1
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
     --certificate-identity-regexp "^https://github\\.com/$slug_re/\\.github/workflows/ci\\.yml@refs/($refs)\$"
@@ -264,10 +268,177 @@ verify_provenance() { # dir sha: the attestation was made by this repository's C
   note "provenance: built by $SLUG's CI workflow for commit ${sha:0:12} (Sigstore attestation verified)"
 }
 
+# ------------------------------------------------------------------ packs (docs/design/2026-12-29-site-packs.md)
+# The part that reads and builds files, in Python (on the box already), kept in this one file so the updater always
+# arrives whole. It believes only the manifest, whose signature was checked before.
+packs_py() {
+  python3 -I - "$@" <<'PY'
+import gzip, hashlib, json, os, re, stat, sys, tarfile, zlib
+
+def stop(why): sys.exit(f'tiletrigger-update: {why}')
+def once(pairs):
+    d = dict(pairs)
+    if len(d) != len(pairs): stop('the manifest names something twice: refusing it')
+    return d
+def whole(v, top): return type(v) is int and 0 <= v <= top
+HEX = re.compile(r'[0-9a-f]{64}\Z')
+
+def load(path, sha=None):
+    try:
+        with gzip.open(path) as f: raw = f.read((64 << 20) + 1)
+        m = json.loads(raw, object_pairs_hook=once) if len(raw) <= 64 << 20 else None
+        packs, files = m['packs'], m['files']
+        ok = m['format'] == 1 and (sha is None or m['sha'] == sha) and type(packs) is list and type(files) is dict
+    except (OSError, EOFError, ValueError, KeyError, TypeError, zlib.error) as e: stop(f"the manifest can't be read ({type(e).__name__}): refusing it")
+    if not ok: stop('the manifest is for another commit, or of a kind this updater does not know: refusing it')
+    for p in packs:
+        if type(p) is not dict or not HEX.match(str(p.get('sha256'))) or not whole(p.get('size'), 1 << 31): stop('the manifest has a bad pack: refusing it')
+    folders, used = set(), set()
+    for name, v in files.items():
+        parts = name.split('/')
+        if not name or len(name) > 400 or '\\' in name or not name.isprintable() or any(x in ('', '.', '..') for x in parts): stop(f'the manifest has a path outside the site: {name!r}: refusing it')
+        if type(v) is not list or len(v) != 3 or not HEX.match(str(v[0])) or not whole(v[1], 1 << 31) or not whole(v[2], len(packs) - 1): stop(f'the manifest has a bad entry: {name!r}: refusing it')
+        folders.update('/'.join(parts[:i]) for i in range(1, len(parts))); used.add(v[2])
+    if folders & files.keys(): stop('the manifest has a file where a folder is: refusing it')
+    if 'index.html' not in files: stop('the manifest has no index.html: refusing it')
+    if len(used) != len(packs): stop('the manifest has an empty pack: refusing it')
+    return m
+
+def digest(path, size=None):
+    """The SHA-256 of a plain file (of that size), or None."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError: return None
+    with open(fd, 'rb') as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or (size is not None and st.st_size != size): return None
+        h = hashlib.sha256()
+        try:
+            while b := f.read(1 << 20): h.update(b)
+        except OSError: return None # an unreadable disk block
+    return h.hexdigest()
+
+def tree(site):
+    """Every path in a site folder that isn't a folder."""
+    out = set()
+    for at, dirs, files in os.walk(site):
+        for n in files + [d for d in dirs if os.path.islink(os.path.join(at, d))]: out.add(os.path.relpath(os.path.join(at, n), site))
+    return out
+
+def damaged(site, files): return sorted(p for p, v in files.items() if digest(os.path.join(site, p), v[1]) != v[0])
+
+def plan(manifest, sha, releases, cur, out):
+    m = load(manifest, sha); files = m['files']
+    if cur and os.path.exists(f'{releases}/{cur}/manifest.json.gz'):
+        bad = damaged(f'{releases}/{cur}/site', load(f'{releases}/{cur}/manifest.json.gz', cur)['files'])
+        if bad: print(f"   WARNING: {len(bad)} file(s) of the running build {cur[:12]} are damaged on this disk ({', '.join(bad[:3])}{', …' if len(bad) > 3 else ''}).\n   This update fetches fresh copies of what it needs. If it happens again, the disk may be failing.", file=sys.stderr)
+    kept = [d for d in os.listdir(releases) if re.fullmatch(r'[0-9a-f]{40}', d) and os.path.isdir(f'{releases}/{d}/site')]
+    kept.sort(key=lambda d: (d != cur, d))
+    have = {p: d for p, v in files.items() for d in [next((d for d in kept if digest(f'{releases}/{d}/site/{p}', v[1]) == v[0]), None)] if d}
+    need = sorted({v[2] for p, v in files.items() if p not in have})
+    with open(out + '/plan.json', 'w') as f: json.dump({'have': have, 'need': need}, f)
+    with open(out + '/packs', 'w') as f: f.writelines(f"{m['packs'][i]['sha256']} {m['packs'][i]['size']}\n" for i in need)
+    print(sum(m['packs'][i]['size'] for i in need), sum(v[1] + 4096 for p, v in files.items() if p not in have), len(need), len(m['packs']), len(files) - len(have), len(files))
+
+def build(manifest, sha, releases, out, packs):
+    m = load(manifest, sha); files = m['files']
+    with open(out + '/plan.json') as f: q = json.load(f)
+    have, site = q['have'], out + '/site'
+    os.mkdir(site)
+    def place(p):
+        os.makedirs(os.path.dirname(f'{site}/{p}'), exist_ok=True)
+        return f'{site}/{p}'
+    try:
+        for i in q['need']:
+            left = {p for p, v in files.items() if v[2] == i}
+            with tarfile.open(f"{packs}/{m['packs'][i]['sha256']}", 'r|gz') as t:
+                for e in t:
+                    p = e.name[2:] if e.name.startswith('./') else e.name
+                    if not e.isreg() or p not in left or e.size != files[p][1]: stop(f"a pack holds something its manifest doesn't list ({e.name!r}): refusing it")
+                    left.remove(p)
+                    if p in have: continue # a kept build's copy is linked below
+                    src = t.extractfile(e)
+                    with open(os.open(place(p), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o444), 'wb') as f:
+                        while b := src.read(1 << 20): f.write(b)
+            if left: stop(f'a pack lacks {len(left)} of its files ({min(left)!r}): refusing it')
+        for p, d in have.items(): os.link(f'{releases}/{d}/site/{p}', place(p), follow_symlinks=False)
+        for p in files: os.chmod(f'{site}/{p}', 0o444)
+    except (OSError, EOFError, tarfile.TarError, zlib.error) as e: stop(f'building the site failed: {e}')
+    # The finished folder against the manifest: the same files, no more and no fewer, each read again.
+    if tree(site) != files.keys(): stop("the built site isn't the manifest's: refusing it")
+    bad = damaged(site, files)
+    if bad: stop(f'{len(bad)} file(s) of the built site are damaged ({bad[0]}): refusing it. Run this again')
+    info = {k: m.get(k) for k in ('name', 'sha', 'version', 'commitTime', 'builtAt', 'hub', 'run')}
+    with open(out + '/build.json', 'w') as f: json.dump({**info, 'packs': len(m['packs']), 'files': len(files)}, f, indent=2)
+
+def verify(releases):
+    worst = 0
+    for d in sorted(os.listdir(releases)):
+        r = f'{releases}/{d}'
+        if not os.path.isdir(r + '/site'): continue
+        if not os.path.exists(r + '/manifest.json.gz'): print(f'  {d}  no list of its files (it came as one archive)'); continue
+        files = load(r + '/manifest.json.gz', d)['files']
+        bad, more = damaged(r + '/site', files), tree(r + '/site') - files.keys()
+        worst |= bool(bad or more)
+        print(f"  {d}  " + (f"DAMAGED: {len(bad)} file(s) differ or are missing, {len(more)} don't belong: {', '.join((bad + sorted(more))[:5])}" if bad or more else f'whole ({len(files)} files)'))
+    sys.exit(1 if worst else 0)
+
+def swap(a, b):
+    """Two folders change places in one step (Linux renameat2, RENAME_EXCHANGE): the served one is never absent."""
+    import ctypes
+    if ctypes.CDLL(None, use_errno=True).renameat2(-100, a.encode(), -100, b.encode(), 2): sys.exit(1)
+
+{'plan': plan, 'build': build, 'verify': verify, 'swap': swap}[sys.argv[1]](*sys.argv[2:])
+PY
+}
+
+download_packs() { # sha release: the site from its packs and the kept builds, into $STAGE (its manifest is there already)
+  # Runs with `set -e` off, like download_build.
+  local sha="$1" from="$2" name="tiletrigger-client-$1" sums hash size bytes room n all fresh total store got left=0 try d
+  store="${STATE:?}/packs-${sha:?}"
+  if ! fetch "$(asset_url "$from" "$name.sigstore.json")" "$STAGE/$name.sigstore.json" "$META_LIMIT" 120; then
+    [ "$FETCH_HTTP" = 404 ] || fetch_failed "$name.sigstore.json" "$META_LIMIT"
+  fi
+  if [ "$PROVENANCE" = required ]; then verify_provenance "$STAGE" "$sha" "$( [ "$from" = check-builds ] && echo check )" "$name.manifest.json.gz"
+  else note "WARNING: build-provenance check skipped (--no-provenance)"; fi
+  sums="$(packs_py plan "$STAGE/$name.manifest.json.gz" "$sha" "$RELEASES" "$CUR" "$STAGE")" || die "couldn't work out what to download. $(running_note)"
+  read -r bytes room n all fresh total <<<"$sums"
+  # Verified packs of an update to this commit that didn't finish are used; another commit's go.
+  for d in "${STATE:?}"/packs-*; do [ "$d" = "$store" ] || rm -rf "${d:?}"; done
+  mkdir -p "$store" || die "couldn't make $store. $(running_note)"
+  while read -r hash size; do
+    if [ -f "$store/$hash" ] && [ "$(sha256sum < "$store/$hash" | cut -d' ' -f1)" = "$hash" ]; then left=$((left + 1)); bytes=$((bytes - size))
+    else rm -f "${store:?}/${hash:?}"; fi
+  done < "$STAGE/packs"
+  need_room $((bytes + room + DISK_RESERVE)) "downloading and unpacking what changed beside the kept builds"
+  note "$fresh of $total files changed: downloading $((n - left)) of $all packs, $(human "$bytes") (release $from)$( [ "$left" = 0 ] || echo "; $left are here from an unfinished update" )"
+  while read -r hash size; do
+    [ -f "$store/$hash" ] && continue
+    for try in 1 2; do
+      fetch "$(asset_url "$from" "tiletrigger-pack-$hash.tar.gz")" "$store/$hash.part" "$size" 2700 \
+        || { note "the packs already here are kept: running this again goes on from them"; fetch_failed "a pack of the site (${hash:0:12})" "$size"; }
+      got="$(sha256sum < "$store/$hash.part" | cut -d' ' -f1)"
+      [ "$got" = "$hash" ] && break
+      note "pack ${hash:0:12} came damaged (try $try of 2)"
+      rm -f "${store:?}/${hash:?}.part"
+    done
+    [ "$got" = "$hash" ] || die "SHA-256 mismatch for pack ${hash:0:12}, twice: refusing it (download corrupted or tampered with). $(running_note)"
+    mv "$store/$hash.part" "$store/$hash" || die "couldn't keep a pack. $(running_note)"
+  done < "$STAGE/packs"
+  packs_py build "$STAGE/$name.manifest.json.gz" "$sha" "$RELEASES" "$STAGE" "$store" || die "the site couldn't be built from its packs. $(running_note)"
+  cp "$STAGE/$name.manifest.json.gz" "$STAGE/manifest.json.gz" || die "couldn't write the manifest. $(running_note)"
+  note "every file checked: $fresh new, $((total - fresh)) shared with the kept builds"
+}
+
 # (Called with `||`, so `set -e` is off in here: every step that can fail says what happens then.)
 download_build() { # sha release(s)...: fetch and check into $STAGE; prints nothing on a missing build
   local sha="$1" name="tiletrigger-client-$1" from='' rel size unpacked
   shift
+  for rel in "$@"; do
+    if fetch "$(asset_url "$rel" "$name.manifest.json.gz")" "$STAGE/$name.manifest.json.gz" "$MANIFEST_LIMIT" 120; then download_packs "$sha" "$rel"; return 0; fi
+    [ "$FETCH_HTTP" = 404 ] || fetch_failed "$name.manifest.json.gz" "$MANIFEST_LIMIT"
+  done
+  # A commit from before the packs: the whole site as one archive.
   for rel in "$@"; do
     if fetch "$(asset_url "$rel" "$name.sha256")" "$STAGE/$name.sha256" "$META_LIMIT" 120; then from="$rel"; break; fi
     [ "$FETCH_HTTP" = 404 ] || fetch_failed "$name.sha256" "$META_LIMIT"
@@ -292,7 +463,7 @@ download_build() { # sha release(s)...: fetch and check into $STAGE; prints noth
   (cd "$STAGE" && sha256sum --quiet --strict -c "$name.sha256") || die "SHA-256 mismatch for $name: refusing it (download corrupted or tampered with)"
   note "SHA-256 sums match"
   [ "$(json_get "$STAGE/$name.json" sha)" = "$sha" ] || die "$name.json is for another commit"
-  if [ "$PROVENANCE" = required ]; then verify_provenance "$STAGE" "$sha" "$( [ "$from" = check-builds ] && echo check )"
+  if [ "$PROVENANCE" = required ]; then verify_provenance "$STAGE" "$sha" "$( [ "$from" = check-builds ] && echo check )" "$name.tar.gz"
   else note "WARNING: build-provenance check skipped (--no-provenance)"; fi
   # A site is files and folders only, all inside it.
   tar --numeric-owner -tvzf "$STAGE/$name.tar.gz" > "$STAGE/types" && tar -tzf "$STAGE/$name.tar.gz" > "$STAGE/names" \
@@ -357,7 +528,7 @@ prune() { # keep the KEEP most recently installed builds (and always the current
     sha="$(basename "$d")"
     grep -q " $sha " "$STATE/history" 2>/dev/null || [ "$sha" = "$cur" ] || rm -rf "$d"
   done
-  rm -rf "$SITE_ROOT"/.stage-*
+  rm -rf "${SITE_ROOT:?}"/.stage-* "${STATE:?}"/packs-*
 }
 
 self_update() { # the updater from the checkout (takes effect on the next run)
@@ -388,6 +559,7 @@ status() {
 # ------------------------------------------------------------------ main
 mkdir -p "$STATE" "$RELEASES"
 [ "$MODE" = status ] && { status; exit 0; }
+[ "$MODE" = verify ] && { packs_py verify "$RELEASES" && exit 0; echo "A damaged build: 'sudo tiletrigger-update --force --sha <its commit>' makes it again from good copies." >&2; exit 1; }
 exec 9>"$STATE/lock"
 flock -n 9 || die "another update is running"
 trap cleanup EXIT
@@ -459,10 +631,16 @@ if [ "$MODE" != rollback ] && { [ ! -f "$RELEASES/$SHA/site/index.html" ] || [ "
     esac
     download_build "$SHA" "${rels[@]}" || no_build "$SHA" "looked in: ${rels[*]} at $RELEASE_BASE"
   fi
-  rm -rf "${RELEASES:?}/$SHA"
-  mkdir -p "$RELEASES/$SHA"
-  mv "$STAGE/site" "$RELEASES/$SHA/site"
-  mv "$STAGE/build.json" "$RELEASES/$SHA/build.json"
+  # The finished build goes into its place in one step, written to the disk first: a build in releases/ is always whole,
+  # however suddenly this run or the box stops.
+  mkdir "$STAGE/release"
+  mv "$STAGE/site" "$STAGE/build.json" "$STAGE/release/"
+  if [ -f "$STAGE/manifest.json.gz" ]; then mv "$STAGE/manifest.json.gz" "$STAGE/release/"; fi
+  sync -f "$STAGE/release"
+  if [ ! -e "$RELEASES/$SHA" ]; then mv -T "$STAGE/release" "$RELEASES/$SHA"
+  elif ! packs_py swap "$STAGE/release" "$RELEASES/$SHA"; then # (a filesystem without the exchange)
+    mv -T "$RELEASES/$SHA" "$STAGE/before"; mv -T "$STAGE/release" "$RELEASES/$SHA"
+  fi
 fi
 [ -f "$RELEASES/$SHA/site/index.html" ] || die "build ${SHA:0:12} is not on this box"
 rm -f "$RELEASES/$SHA/withdrawn"

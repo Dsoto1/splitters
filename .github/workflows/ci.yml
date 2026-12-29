@@ -847,6 +847,7 @@ jobs:
           subject-path: |
             client-release/tiletrigger-client-${{ github.sha }}.tar.gz
             client-release/tiletrigger-client-${{ github.sha }}.json
+            client-release/tiletrigger-client-${{ github.sha }}.manifest.json.gz
       - name: Publish
         run: |
           cp "$BUNDLE" "client-release/tiletrigger-client-$GITHUB_SHA.sigstore.json"

@@ -8,6 +8,9 @@
 #         tiletrigger-client-<sha>.tar.gz   the site (contents of packages/client/dist)
 #         tiletrigger-client-<sha>.json     build.json: sha, version, times, Node/pnpm versions, CI run
 #         tiletrigger-client-<sha>.sha256   SHA256SUMS of the two (sha256sum format)
+#       and the same site in packs, for updates that download only what changed (tools/ci/sitePacks.mjs):
+#         tiletrigger-client-<sha>.manifest.json.gz   every pack and file with its SHA-256 (attested like the tarball)
+#         packs/tiletrigger-pack-<sha256>.tar.gz      the packs, named after their content
 #       SHA (default: git HEAD) names another commit (the local dry run).
 #
 #   tools/ci/client-release.sh publish <out dir>
@@ -24,6 +27,13 @@ set -euo pipefail
 
 die() { printf 'client-release: %s\n' "$*" >&2; exit 1; }
 json_field() { node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]])' "$1" "$2"; }
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# A release holds at most 1,000 files (GitHub); stop well before.
+ASSET_LIMIT="${ASSET_LIMIT:-900}"
+# A commit's manifest (and so its packs) stays this long after publishing, even past the KEEP newest commits: an update
+# under way keeps what it is downloading.
+PACK_GRACE_HOURS="${PACK_GRACE_HOURS:-48}"
 
 # The largest tarball the live box takes: its updater downloads and verifies up to 1 GiB until the owner has it on
 # revision 2 (infra/tiletrigger-update.sh, ARCHIVE_LIMIT: 1.5 GiB); only then may this go up, in a commit of its own
@@ -69,6 +79,7 @@ package() {
     ' > "$out/$name.json"
   (cd "$out" && sha256sum "$name.tar.gz" "$name.json" > "$name.sha256")
   printf 'packaged %s (%s bytes, %s files, sha256 %s)\n' "$name.tar.gz" "$size" "$files" "$hash"
+  node "$HERE/sitePacks.mjs" pack "$dist" "$out" "$out/$name.json"
 }
 
 # The per-commit names of a release's assets, newest commit first.
@@ -83,16 +94,65 @@ prune() { # release keep
     n=$((n + 1))
     [ "$n" -le "$keep" ] && continue
     for name in $(gh release view "$tag" --json assets --jq '.assets[].name' | grep -F "tiletrigger-client-$sha."); do
+      case "$name" in *.manifest.json.gz | *.sigstore.json) continue ;; esac # with the packs, below
       gh release delete-asset "$tag" "$name" --yes >/dev/null && echo "pruned $tag/$name"
     done
   done
+  prune_packs "$tag" "$keep"
+}
+
+prune_packs() { # release keep: manifests past both the KEEP newest and the grace time, then the packs none left names
+  local tag="$1" keep="$2" n=0 sha name dir
+  dir="$(mktemp -d)"
+  gh release view "$tag" --json assets > "$dir/assets.json"
+  for sha in $(commits_in "$tag"); do
+    n=$((n + 1))
+    [ "$n" -le "$keep" ] && continue
+    # Written so that a file it can't date stays.
+    node -e '
+      const [file, sha, hours] = process.argv.slice(1);
+      const mine = JSON.parse(require("fs").readFileSync(file, "utf8")).assets.filter((a) => a.name.startsWith(`tiletrigger-client-${sha}.`));
+      process.exit(mine.length && mine.every((a) => Date.now() - Date.parse(a.createdAt) > Number(hours) * 36e5) ? 0 : 1);
+    ' "$dir/assets.json" "$sha" "$PACK_GRACE_HOURS" || continue
+    for name in "tiletrigger-client-$sha.manifest.json.gz" "tiletrigger-client-$sha.sigstore.json"; do
+      gh release delete-asset "$tag" "$name" --yes >/dev/null 2>&1 && echo "pruned $tag/$name"
+    done
+  done
+  gh release view "$tag" --json assets > "$dir/assets.json"
+  if grep -q 'manifest\.json\.gz' "$dir/assets.json"; then
+    # Every manifest left must be read before a pack may go: one that doesn't come down stops the pruning.
+    mkdir "$dir/m" && gh release download "$tag" --pattern '*.manifest.json.gz' --dir "$dir/m" || { echo "note: couldn't read the manifests of $tag: no pack pruned"; rm -rf "$dir"; return 0; }
+    if [ "$(find "$dir/m" -name '*.manifest.json.gz' | wc -l)" != "$(grep -o '"name":"[^"]*manifest\.json\.gz"' "$dir/assets.json" | wc -l)" ]; then
+      echo "note: not every manifest of $tag came down: no pack pruned"; rm -rf "$dir"; return 0
+    fi
+    for name in $(node "$HERE/sitePacks.mjs" stale "$dir/assets.json" "$dir"/m/*.manifest.json.gz); do
+      gh release delete-asset "$tag" "$name" --yes >/dev/null && echo "pruned $tag/$name"
+    done
+  fi
+  rm -rf "$dir"
+}
+
+upload_packs() { # release out: the packs this release doesn't hold yet (before the manifest that names them)
+  local tag="$1" out="$2" name="tiletrigger-client-$GITHUB_SHA" dir have list
+  dir="$(mktemp -d)"
+  gh release view "$tag" --json assets > "$dir/assets.json"
+  node "$HERE/sitePacks.mjs" upload "$out/$name.manifest.json.gz" "$out/packs" "$dir/assets.json" > "$dir/list"
+  mapfile -t list < "$dir/list"
+  have="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).assets.length' "$dir/assets.json")"
+  rm -rf "$dir"
+  if [ $((have + ${#list[@]} + 8)) -gt "$ASSET_LIMIT" ]; then
+    die "$tag holds $have files and this build adds ${#list[@]} packs: over $ASSET_LIMIT (GitHub takes 1,000 a release). Nothing was published."
+  fi
+  echo "packs: ${#list[@]} new, the others are in $tag already"
+  local i
+  for ((i = 0; i < ${#list[@]}; i += 20)); do gh release upload "$tag" "${list[@]:i:20}" --clobber; done
 }
 
 publish() {
   local out="${1:?out dir}"
   : "${GITHUB_REPOSITORY:?}" "${GITHUB_REF:?}" "${GITHUB_SHA:?}"
   local sha="$GITHUB_SHA" name="tiletrigger-client-$GITHUB_SHA"
-  local files=("$out/$name.tar.gz" "$out/$name.json" "$out/$name.sha256" "$out/$name.sigstore.json")
+  local files=("$out/$name.tar.gz" "$out/$name.json" "$out/$name.sha256" "$out/$name.sigstore.json" "$out/$name.manifest.json.gz")
   for f in "${files[@]}"; do [ -s "$f" ] || die "missing $f"; done
   # Asked again here: main publishes its check run's package without packing it again.
   local limit="${CLIENT_SIZE_LIMIT:-$BOX_LIMIT}" size
@@ -136,7 +196,8 @@ publish() {
   else
     gh release create "$tag" --title "$title" --notes-file "$notes" --target "$sha" "${flags[@]}" >/dev/null
   fi
-  # The commit's own files first; the rolling pointer last, so it never names a commit whose files aren't there.
+  # The packs, then the commit's own files; the rolling pointer last, so it never names a commit whose files aren't there.
+  upload_packs "$tag" "$out"
   gh release upload "$tag" "${files[@]}" --clobber
   if [ "$rolling" = 1 ]; then
     local roll; roll="$(mktemp -d)"
@@ -171,5 +232,5 @@ publish() {
 case "${1:-}" in
   package) shift; package "$@" ;;
   publish) shift; publish "$@" ;;
-  *) sed -n '2,21p' "$0"; exit 2 ;;
+  *) sed -n '2,24p' "$0"; exit 2 ;;
 esac

@@ -269,7 +269,7 @@ if [ "$(id -u)" = 0 ]; then
   sleep 4
   refresh "$D" "$want"
   check "refresh: the new updater in place, 0755 root, old one kept, digest and status printed" \
-    '[ $rc = 0 ] && bin_is "$ROOT/infra/tiletrigger-update.sh" && [ "$(stat -c "%a %U:%G" "$BIN")" = "755 root:root" ] && cmp -s "$T/root/tiletrigger-update.before-refresh" "$OLD_UPD" && grep -q "now:    $want" <<<"$out" && grep -q "^updater:  revision 2" <<<"$out"'
+    '[ $rc = 0 ] && bin_is "$ROOT/infra/tiletrigger-update.sh" && [ "$(stat -c "%a %U:%G" "$BIN")" = "755 root:root" ] && cmp -s "$T/root/tiletrigger-update.before-refresh" "$OLD_UPD" && grep -q "now:    $want" <<<"$out" && grep -q "^updater:  revision 3" <<<"$out"'
   check "refresh: no site installed, hub not restarted" '[ "$(cur)" = "$was" ] && [ "$(restarts)" = "$n" ] && [ "$(cat "$T/hub.pid")" = "$pid" ]'
   refresh "$D" "$want"; check "refresh again: nothing changes, the kept copy is still the old updater" '[ $rc = 0 ] && cmp -s "$T/root/tiletrigger-update.before-refresh" "$OLD_UPD"'
   local_paths < "$T/undo.txt" | sed 's/^sudo //' > "$T/undo.sh"; try bash "$T/undo.sh"
