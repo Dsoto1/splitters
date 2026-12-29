@@ -67,7 +67,7 @@
       "storagetank": 200000, "watertower": 200000, "armytruck": 200000
     },
     "triangles": {
-      "rangehood": [1400, 60, 60], "washstation": [900, 420, 200], "prepthings": [900, 300, 300], "coldroom": [1500, 800, 200], "deliverycorner": [480, 250, 120],
+      "rangehood": [1400, 60], "washstation": [900, 420, 200], "prepthings": [900, 300], "coldroom": [1500, 800, 200], "deliverycorner": [480, 250, 120],
       "rubble": [340, 170, 80], "brickrubble": [420, 88, 80], "castblock": [220, 12], "brokenbarrier": [440, 40, 32], "stonealtar": [800, 166, 90], "stoutcolumn": [600, 104], "hangingmoss": [820, 52, 14],
       "television": [700, 200, 90], "widerug": [700, 200, 60], "pail": [700, 260, 80], "cornerdesk": [500, 200, 160], "taverntable": [900, 320, 160],
       "piperack": [1200, 640, 200], "oldbookcase": [1500, 520, 260], "fusiongenerator": [700, 220, 110], "slopedskip": [560, 170, 60], "townskip": [420, 260, 90], "canisterrack": [1500, 290, 205], "stationtable": [300, 180, 130], "poleflag": [520, 200, 100], "gravemound": [420, 190, 50], "pumpkin": [900, 240, 90], "roundshield": [1100, 200, 130],

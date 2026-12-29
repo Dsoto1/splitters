@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.
 - MapMaker: 11 oddments of our own (a flag on a pole, a round shield, a pipe rack, a grave mound, two skips, an old bookcase, a generator, a canister rack, a station table and a carved pumpkin), each in three looks or more.
 - MapMaker: two sturdy chairs, a washing machine, a tall open carton, a dungeon crate, a small wood fire, a station railing and a stone urn with a lid are new pieces, and two shelves have a grey look.
+- Field Medic Automaton has a new body: the red crosses are gone, its crosses are blue and white.
 - MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
 - MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
 - MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
@@ -34,7 +35,10 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: DeVarne Hall's third-floor landing is a study lounge, with a sofa, class photographs and a desk by the window.
 - St. Jasper's Military Academy: the mounted machine gun on DeVarne Hall's roof is gone; the sniper rifle stays.
 - St. Jasper's Military Academy: DeVarne Hall's gate tower is a whole tower on the roof too, with a room you can walk through.
+- St. Jasper's Military Academy: Wexcombe Hall's mess hall serves a meal: trays, a roast with potatoes and vegetables, bread and fruit, a menu on the wall; its kitchen has a hood, a wash sink and a walk-in freezer.
+- MapMaker: a mess hall's kitchen pieces (range hood, wash sink, prep things, walk-in freezer, delivery corner), a menu board, and serving lines with a beginning and an end.
 - MapMaker: a new set piece, Roof Tower Room, makes a tower of a front that stands before a flat-roofed hall.
+- MapMaker: a Dorm Bay's Furniture has One piece for two rooms, half as many props for the same rooms, and a Dorm Bay End's washroom can take sinks with a mirror cabinet.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
 - St. Jasper's Military Academy: the gym's west entrance is wider.

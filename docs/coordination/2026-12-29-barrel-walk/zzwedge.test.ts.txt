@@ -1,0 +1,69 @@
+import { appendFileSync, readFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { DEFAULT_DEATHMATCH_RULES, PhysicsWorld, buildMapGeometry, environmentShapes, initPhysics, loadMap, mapLadders, mapLiquids, mapPads, mapTerrainMesh, mapZiplines } from '@tiletrigger/shared';
+import { Match, initNavigation } from '@tiletrigger/shared/match';
+import { LocalPlayer } from '../src/game/prediction.ts';
+import { BarrelGive } from '../src/game/barrelGive.ts';
+import { ScenarioState } from '../src/game/scenarioState.ts';
+const OUT = process.env.OUT!;
+
+const seg = (b: any) => { const { x, y, z, w } = b.rot; const h = b.half - b.radius; const a = { x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) }; return [a, h] as const; };
+// How deep a standing body is in a cylinder (the middle line of the body against the solid cylinder, sampled).
+function depth(feet: any, h: number, r: number, b: any) {
+  const [a] = seg(b); let best = Infinity;
+  for (let k = 0; k <= 24; k++) {
+    const y = feet.y + r + (h - 2 * r) * k / 24; const d = { x: feet.x - b.pos.x, y: y - b.pos.y, z: feet.z - b.pos.z };
+    const al = d.x * a.x + d.y * a.y + d.z * a.z; const ra = Math.sqrt(Math.max(0, d.x * d.x + d.y * d.y + d.z * d.z - al * al));
+    const ex = Math.max(0, Math.abs(al) - b.half), er = Math.max(0, ra - b.radius);
+    best = Math.min(best, Math.hypot(ex, er) - r);
+  }
+  return -best;
+}
+it('x', async () => {
+  await Promise.all([initPhysics(), initNavigation()]);
+  const maps = (process.env.MAPS ?? 'm4_outpost,cinder_foundry').split(',');
+  for (const id of maps) for (const how of ['push', 'give']) for (const late of [0, 4, 8]) {
+    const r: any = loadMap(readFileSync(`maps/${id}.json`, 'utf8'));
+    r.map.entities = r.map.entities.filter((e: any) => e.kind !== 'pickup' && e.kind !== 'encounter');
+    let walks = 0, corr = 0, big = 0, worst = 0, hostDeep = -9, pageDeep = -9, stuck = 0, endPage = -9, endHost = -9; const bad: string[] = []; let ms = 0, steps = 0;
+    const m: any = new Match(r.map, { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, 5);
+    const me = m.addHuman('me')!;
+    const w = new PhysicsWorld(buildMapGeometry(r.map), mapTerrainMesh(r.map), environmentShapes(r.map));
+    const sc: any = new ScenarioState(r.map, w);
+    for (const id0 of m.scenario.barrels.list.map((b: any) => b.i)) for (let k = 0; k < 8; k++) {
+      m.scenario.barrels.reset(); m.step(); m.step();
+      const b = m.scenario.barrels.get(id0); const p0 = { ...b.pos };
+      const a = (k * Math.PI) / 4 + 0.05; const at = { x: p0.x + Math.sin(a) * 2, y: p0.y - b.half + 0.05, z: p0.z + Math.cos(a) * 2 };
+      // only from a place with room and a clear look at the barrel
+      if (w.lineOfSight && !w.lineOfSight({ x: at.x, y: at.y + 0.9, z: at.z }, { x: p0.x + Math.sin(a) * 0.6, y: at.y + 0.9, z: p0.z + Math.cos(a) * 0.6 })) continue;
+      const l: any = new LocalPlayer(w); l.pads = mapPads(r.map.entities, 1); l.ladders = mapLadders(r.map.entities); l.liquids = mapLiquids(r.map.entities, r.map.terrain, r.map.paths);
+      if (how === 'give') l.barrels = new BarrelGive(sc, w);
+      if (!me.alive) continue; me.health = 100; me.lastSeq = 0; me.queue.length = 0;
+      me.move = { ...me.move, pos: at, velY: 0 }; m.step();
+      const own = () => m.playerSnapshots().find((p: any) => p.s === me.slot)!;
+      sc.apply(m.scenario.fullState()); { const s = m.snapshot([]); sc.applyBarrels(s.bp, s.tick); }
+      l.reconcile(own(), 0, m.privateState(me.slot)); if (Math.hypot(me.move.pos.x - at.x, me.move.pos.z - at.z) > 0.3) continue;
+      const h: any[] = [], pg: any[] = []; const yaw0 = Math.PI + a + (k % 2 ? 0.08 : 0); walks++;
+      for (let t = 0; t < 150; t++) {
+        const yaw = yaw0 + (t > 70 ? Math.sin((t - 70) / 12) * 0.9 : 0);
+        const t0 = performance.now();
+        h.push({ at: t + late, input: l.tick({ forward: 1, right: 0, buttons: 0 }, yaw, 0, 0, 0).input }); steps++;
+        ms += performance.now() - t0;
+        while (h.length && h[0].at <= t) m.queueInputs(me.slot, [h.shift().input]);
+        m.step(); me.health = 100;
+        for (const bb of m.scenario.barrels.list) if (bb.alive) hostDeep = Math.max(hostDeep, depth(me.move.pos, 1.8, 0.35, bb));
+        if (t % 2 === 0) { const s = m.snapshot([]); pg.push({ at: t + late, snap: own(), ack: me.lastSeq, priv: m.privateState(me.slot), sc: s.sc, bp: s.bp, tick: s.tick }); }
+        while (pg.length && pg[0].at <= t) {
+          const s = pg.shift(); sc.apply(s.sc); sc.applyBarrels(s.bp, s.tick); const c = l.corrections; const t1 = performance.now(); l.reconcile(s.snap, s.ack, s.priv); ms += performance.now() - t1;
+          if (l.corrections > c) { corr++; worst = Math.max(worst, l.lastCorrection); if (l.lastCorrection > 0.1) big++; }
+        }
+        let d = -9; for (const i of sc.barrelIds) { const row = l.barrels?.given.get(i) ?? sc.barrelRow(i); if (row) d = Math.max(d, depth(l.state.pos, 1.8, 0.35, row)); }
+        if (d > 0.1) bad.push(`${id0}/${k}/t${t}:${d.toFixed(2)}`);
+        pageDeep = Math.max(pageDeep, d); if (t === 149) endPage = Math.max(endPage, d);
+      }
+      endHost = Math.max(endHost, ...m.scenario.barrels.list.map((bb: any) => depth(me.move.pos, 1.8, 0.35, bb)));
+    }
+    appendFileSync(OUT, `${id} ${how} late ${late}: walks ${walks} corrections ${corr} (>0.1 m: ${big}) worst ${worst.toFixed(2)} deepest page ${pageDeep.toFixed(3)} host ${hostDeep.toFixed(3)} at end page ${endPage.toFixed(3)} host ${endHost.toFixed(3)} ms/tick ${(ms / steps).toFixed(4)} deep>0.1: ${bad.length} ${bad.slice(0, 5).join(' ')}\n`);
+    m.destroy(); w.free();
+  }
+}, 900000);

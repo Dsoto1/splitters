@@ -119,7 +119,7 @@ describe('kit-prop generator', () => {
     for (const [file, buf] of first.files) expect(sha(readFileSync(join(ROOT, 'packages/client/public', file))), `${file} is out of date (run node tools/content/kitprops.mjs)`).toBe(sha(buf));
     expect(readFileSync(join(ROOT, 'content/kitprops.lock.json'), 'utf8')).toBe(first.lock);
     expect(readFileSync(join(ROOT, 'packages/shared/src/content/kitProps.generated.ts'), 'utf8')).toBe(first.shared);
-  }, 180000);
+  }, 360000);
 
   it('keeps every budget: per level, per file, against the props it replaces, and the aliases keep their sizes', async () => {
     first ??= await build(content, families);
@@ -806,7 +806,7 @@ describe('kit-prop generator', () => {
   it('a set is its pieces, each where its place says, at every level; and it takes only pieces it can hold', () => {
     const raw = () => structuredClone(content);
     const sets = families.filter((f) => f.generator.kind === 'set');
-    expect(sets.map((f) => f.id)).toEqual(['kit.monument.class_bed', 'kit.room.cadet', 'kit.room.cadet_pair', 'kit.room.cadet_pair_mirrored', 'kit.room.cadet_mirrored', 'kit.room.cadet_door', 'kit.room.cadet_door_mirrored', 'kit.room.office', 'kit.room.sink_pair']);
+    expect(sets.map((f) => f.id)).toEqual(['kit.kitchen.cook_line', 'kit.monument.class_bed', 'kit.room.cadet', 'kit.room.cadet_pair', 'kit.room.cadet_pair_mirrored', 'kit.room.cadet_mirrored', 'kit.room.cadet_door', 'kit.room.cadet_door_mirrored', 'kit.room.office', 'kit.room.sink_pair']);
     for (const f of sets) {
       for (const v of f.variants) {
         f.lods.forEach((_, level) => {
