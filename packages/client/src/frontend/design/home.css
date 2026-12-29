@@ -8,11 +8,12 @@
 #menu .tt-design .h-page::before { content: none; }
 #menu .tt-design .h-page > .h-art { position: absolute; inset: 0 0 calc(var(--u) * 64 + env(safe-area-inset-bottom)); overflow: hidden; }
 #menu .tt-design .h-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: min(50%, var(--h-right)) 7.6%; }
-/* Wide windows: the painting a tenth smaller, from the top right corner, so the figure has some air round it; its left and its foot fade into the page. */
+/* Wide windows: the painting 83 % of the window's width (owner, 28 Dec 2026), from the top right corner; its left and its foot fade into the page.
+   Never higher than the place over the footer: in a wider window it is as wide as that height allows (1672 x 941), so nothing of its foot is cut off. */
 @media (min-width: 1024px) and (min-height: 560px) and (min-aspect-ratio: 1001/1000) {
-  #menu .tt-design .h-art { --h-one: 0.9091vw; }
+  #menu .tt-design .h-art { --h-one: 0.83vw; container-type: size; }
   #menu .tt-design .h-art img {
-    width: 90.91%; height: auto; min-height: 90.91%; margin-left: auto;
+    width: 83%; width: min(83cqw, 177.68cqh); height: auto; min-height: 90.91%; margin-left: auto;
     --h-side: linear-gradient(90deg, transparent, #000 14%); --h-foot: linear-gradient(0deg, transparent, #000 9%);
     -webkit-mask: var(--h-side), var(--h-foot); -webkit-mask-composite: source-in; mask: var(--h-side), var(--h-foot); mask-composite: intersect;
   }
@@ -24,7 +25,7 @@
   background:
     linear-gradient(180deg, rgb(3 13 24 / var(--h-top, 0.55)) calc(var(--u) * var(--h-to, 40)), rgb(3 13 24 / 0.1) calc(var(--u) * 125), transparent calc(var(--u) * 200)),
     linear-gradient(0deg, rgb(3 13 24 / 0.85) 0, rgb(3 13 24 / 0.8) calc(var(--u) * 42), rgb(3 13 24 / 0.47) calc(var(--u) * 126), rgb(3 13 24 / 0.2) calc(var(--u) * 206), transparent calc(var(--u) * 330)),
-    linear-gradient(90deg, rgb(3 17 30 / 0.97) calc(var(--x) + var(--u) * 50), rgb(3 17 30 / 0.95) calc(var(--x) + var(--u) * 150), rgb(3 17 30 / 0.9) calc(var(--x) + var(--u) * 250), rgb(3 17 30 / 0.8) calc(var(--x) + var(--u) * 350), rgb(3 17 30 / 0.66) calc(var(--x) + var(--u) * 450), rgb(3 17 30 / 0.42) calc(var(--x) + var(--u) * 550), rgb(3 17 30 / 0.2) calc(var(--x) + var(--u) * 650), rgb(3 17 30 / 0.05) calc(var(--x) + var(--u) * 750), transparent calc(var(--x) + var(--u) * 850));
+    linear-gradient(90deg, rgb(3 17 30 / 0.97) calc(var(--x) + var(--u) * 50), rgb(3 17 30 / 0.95) calc(var(--x) + var(--u) * 150), rgb(3 17 30 / 0.9) calc(var(--x) + var(--u) * 250), rgb(3 17 30 / 0.82) calc(var(--x) + var(--u) * 350), rgb(3 17 30 / 0.69) calc(var(--x) + var(--u) * 450), rgb(3 17 30 / 0.43) calc(var(--x) + var(--u) * 550), rgb(3 17 30 / 0.2) calc(var(--x) + var(--u) * 650), rgb(3 17 30 / 0.05) calc(var(--x) + var(--u) * 750), transparent calc(var(--x) + var(--u) * 850));
 }
 #menu .tt-design .h-head { background: none; border-bottom-color: transparent; }
 #menu .tt-design .h-corner { margin-left: auto; display: flex; align-items: center; gap: calc(var(--u) * 24); min-width: 0; }

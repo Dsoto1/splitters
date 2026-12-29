@@ -183,10 +183,11 @@ describe('investigate, do not know', () => {
     const results: string[] = [];
     let checked = 0;
     let firedEarly = 0;
-    for (const seed of [1, 2, 3]) {
+    // Looks by name: a random one comes from the seed over the character list, and its size decides how far the bot gets.
+    for (const [seed, look] of [[1, 'core.boglurker'], [2, 'core.abe'], [3, 'core.resolvesoldier']] as const) {
       const match = new Match(street(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, timeLimitSeconds: 0 }, seed);
       const me = match.addHuman('roof')! as Combatant;
-      const bot = match.addBot('looker', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false)! as Combatant;
+      const bot = match.addBot('looker', { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, false, { look })! as Combatant;
       const brain = bot.bot! as unknown as { yaw: number; pitch: number; notice: NoticeMeter; state: string; heard: unknown; checkHeard: unknown };
       let seq = 0;
       let held = true;

@@ -238,4 +238,11 @@ export const WHOLE_BODY_BLOOD: Readonly<Record<string, BloodKind>> = {
   'core.crystalalien': 'blue',
   'core.hoopsafro': 'red',
   'core.coachtortoise_future': 'red',
+  'core.joanofarc': 'red',
+  'core.ameliaearhart': 'red',
+  'core.annieoakley': 'red',
+  'core.cleopatra': 'red',
+  'core.davinci': 'red',
+  'core.houdini': 'red',
+  'core.rasputin': 'red',
 };
