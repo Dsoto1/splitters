@@ -21,6 +21,13 @@ made only on a commit that passed CI on a check branch.
 - Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
 - **Doors sound like what they are:** oak, saloon and arched doors like wood, a vault and a portcullis like iron. A door you open or shut by hand no longer clicks like a button, and one held open by somebody in it is heard once it really shuts.
 - Fixed: a door that can't shut yet because somebody stands in it said Close, and Use opened it again. It says what Use will do.
+- Chaos: a Gravity Inverter waits 30 seconds, not 90. If nobody has stepped on it by then, it goes off for any enemy in its square, a floor up or down too; with none there it just goes.
+- Capture the Flag, and every mode with signs on the minimap, takes less work: a marker's changing distance no longer has the page work out the whole display again.
+- New mode: Last Man Standing. Everyone for themselves with one life a round; the last one alive wins it. Works with bots, every weapon set, split screen and online.
+- Fixed: the kill feed says "Goblina fell" again; it had run the name and the word together.
+- While you hold the list of players open, the "Downed by" card and the big line step aside for it.
+- On a phone, the line under whom you watch names the buttons on the screen, not keys.
+- In third person and while you watch someone, the marker over that fighter's head no longer stands in the middle of your view. Everyone else still sees it.
 - Big fights: many fighters starting, stopping or changing their movement at the same moment ask less of the computer.
 - **Fires:** on Medium and High a torch, camp fire or fire bowl burns with its real flame alone again. A stiff painted one stood inside it.
 - A fighter killed in the very moment they came into view could lie there unseen on a slow computer. Every fallen body shows now.

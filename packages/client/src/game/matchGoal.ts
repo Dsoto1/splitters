@@ -13,6 +13,8 @@ export function matchGoal(rules: Pick<MatchRules, 'mode' | 'scoreLimit' | 'timeL
       return n > 0 ? `First to ${n} kills` : most('kills');
     case 'core.roulette':
       return n > 0 ? `First to ${n} points` : most('points');
+    case 'core.lastman':
+      return n > 1 ? `Last one alive: first to ${n} rounds` : 'Last one alive wins';
     case 'core.discs':
       return n > 0 ? `First to ${n} knock-offs` : most('knock-offs');
     case 'core.tdm':

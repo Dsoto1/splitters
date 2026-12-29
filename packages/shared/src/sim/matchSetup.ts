@@ -2,6 +2,7 @@ import type { MapDocument, SpawnEntity } from '../map/schema.ts';
 import { BROWSER_MAX_PLAYERS, MAX_PLAYER_SLOTS, TICK_RATE } from './constants.ts';
 import { ZOMBIES_MAX_PLAYERS } from './zombies.ts';
 import { HORDE_MAX_PLAYERS } from './horde.ts';
+import { lastManRounds } from './modes/lastMan.ts';
 import { MAX_TEAMS, mapTeams } from './npc.ts';
 import { COMBAT_RULE_KEYS } from './combatKeys.ts';
 import type { CombatRules } from './combatRules.ts';
@@ -645,8 +646,8 @@ export interface MatchLimits {
 export const limitsScale = (mode: GameMode): boolean =>
   mode === 'core.tdm' || mode === 'core.deathmatch' || mode === 'core.roulette' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.breakthrough' || mode === 'core.discs' || isRoundMode(mode);
 
-/** The round modes: Elimination, Bomb, Hostage Rescue (the score counts rounds won). */
-export const isRoundMode = (mode: GameMode): boolean => mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
+/** The round modes: Last Man Standing, Elimination, Bomb, Hostage Rescue (the score counts rounds won). */
+export const isRoundMode = (mode: GameMode): boolean => mode === 'core.lastman' || mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
 
 /**
  * Bomb and Hostage Rescue: rounds to win a match as suggested (the modes' own standard stays 7 with 25 minutes). The
@@ -750,6 +751,8 @@ export function suggestedLimits(mode: GameMode, players: number, teams?: readonl
     case 'core.bomb':
     case 'core.hostage':
       return { scoreLimit: OBJECTIVE_ROUNDS_TO_WIN, minutes: teamMinutes(perTeam) };
+    case 'core.lastman':
+      return { scoreLimit: lastManRounds(all), minutes: 10 };
     case 'core.elim':
       return { scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: teamMinutes(perTeam) };
     default:
