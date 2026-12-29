@@ -9,3 +9,5 @@ The list: docs/design/2026-12-29-st-jaspers-doors.md. Placed with MapMaker's own
 **3-student-hall** (step 129): the north front, west and east way in.
 
 **4-red-church** (step 130): the front from outside and from inside, the north side.
+
+**5-brennock** (step 131): the west end.
