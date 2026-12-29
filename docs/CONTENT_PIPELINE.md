@@ -990,7 +990,7 @@ barrels and boxes first; fences and walls, then containers, come next.
 - **Sources:** `content/kitprops.json` (generator version, pack provenance, budgets by generator kind, `aliases`) and
   `content/kitprops/<type>.json` (families: id `kit.<type>.<name>`, display name, palette `category` (an existing prop
   category), `assetVersion` with a note per version, `size` (the box it fills), `surface` (a surface type: impacts and
-  ballistics), `detail` (the content/surfaces.json picture drawn on it), optional `breakable` (`health`, `debris`, and
+  ballistics), `detail` (the content/surfaces.json picture drawn on it; a variant's `grain`, 0 to under 1, says how much of its colour a coat of paint leaves, its relief stays), optional `breakable` (`health`, `debris`, and
   `blast` for a piece that explodes: the pipe valve), optional `collide: "none"` (a family that replaces a prop
   nothing collided with: the traffic cones; every other family collides), optional `bounds: "within"` (a part of a
   larger build drawn where it stands in it: the dome kit, below), the generator's kind and

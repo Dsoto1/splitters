@@ -126,12 +126,12 @@ export function validate(content, root = ROOT) {
       'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }), 'unbreakable?': bool,
       generator: obj({ kind: en(Object.keys(KINDS)) }),
       lods: arr(obj({ distance: num }), 1),
-      variants: arr(obj({ index: int, name: str, seed: int, look: map(str), 'set?': map(str) }), 1),
+      variants: arr(obj({ index: int, name: str, seed: int, look: map(str), 'set?': map(str), 'grain?': num }), 1),
     });
     for (const [i, p] of (data.props ?? []).entries()) {
       const where = `${file}: props[${i}] (${p?.id})`;
       // Generator settings are the generator's own (checked by what it reads); the rest is strict.
-      const bad = check({ ...p, generator: { kind: p?.generator?.kind }, variants: (p?.variants ?? []).map((v) => ({ index: v?.index, name: v?.name, seed: v?.seed, look: {}, ...(v?.set ? { set: {} } : {}) })) }, spec, where);
+      const bad = check({ ...p, generator: { kind: p?.generator?.kind }, variants: (p?.variants ?? []).map((v) => ({ index: v?.index, name: v?.name, seed: v?.seed, look: {}, ...(v?.set ? { set: {} } : {}), ...(v?.grain === undefined ? {} : { grain: v.grain }) })) }, spec, where);
       problems.push(...bad);
       if (bad.length) continue;
       if (!ID.test(p.id) || p.id.split('.')[1] !== data.type) problems.push(`${where}: id must be kit.${data.type}.<name> (lower case, digits, _)`);
@@ -149,6 +149,7 @@ export function validate(content, root = ROOT) {
       const idx = p.variants.map((v) => v.index);
       if (new Set(idx).size !== idx.length || idx.some((v) => v < 0 || v > 255)) problems.push(`${where}: variant indices must be distinct, 0–255`);
       if (p.variants[0]?.index !== 0) problems.push(`${where}: the first variant must be index 0 (the default)`);
+      if (p.variants.some((v) => v.grain !== undefined && (!(v.grain >= 0 && v.grain < 1) || !details.get(p.detail)?.detail))) problems.push(`${where}: a variant's grain (how much of its detail's colour a coat of paint leaves) must be 0 or more and under 1, on a detail with a picture`);
       const names = p.variants.map((v) => v.name);
       if (new Set(names).size !== names.length || names.some((n) => !/^[a-z][a-z0-9_]*$/.test(n))) problems.push(`${where}: variant names must be distinct lower-case words`);
       if (p.lods[0].distance !== 0 || p.lods.some((l, j) => j && l.distance <= p.lods[j - 1].distance)) problems.push(`${where}: lods must start at 0 m and increase`);
@@ -195,6 +196,13 @@ export function validate(content, root = ROOT) {
     if (a.ownSize && (was?.collide !== 'none' || f?.collide !== 'none')) problems.push(`${MANIFEST}: aliases.${from}: ownSize only for a prop and a family that both collide as nothing (collide: "none")`);
   }
   return { problems, families };
+}
+
+/** A variant's detail: under paint (`grain`) most of the picture's colour is covered, its relief stays. */
+function detailOf(f, v) {
+  if (v.grain === undefined) return f.detailSpec;
+  const d = f.detailSpec.detail;
+  return { ...f.detailSpec, detail: { ...d, albedo: +(d.albedo * v.grain).toFixed(3), roughness: +(d.roughness * v.grain).toFixed(3) } };
 }
 
 /** Build every output in memory: { files, lock, lockFiles, shared, families, report }. */
@@ -261,7 +269,7 @@ export async function build(content, families) {
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
         const most = m.budgets.triangles[f.generator.kind] ?? [];
-        const over = async () => levels.some((l, i) => l.mesh.triangles > (most[i] ?? Infinity)) || (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear, f.panes)).length > maxBytesOf(m.budgets, f.generator.kind);
+        const over = async () => levels.some((l, i) => l.mesh.triangles > (most[i] ?? Infinity)) || (await writeKitModel(`${type}_${name}_${v.name}`, levels, detailOf(f, v), wear, f.panes)).length > maxBytesOf(m.budgets, f.generator.kind);
         if (!was[0]?.tight && was[0]?.key !== 'own' && (await over())) far = bake([], true);
         // Still over: the generator's own levels as they were.
         if (far.some((p) => p.how !== 'own') && (await over())) {
@@ -303,7 +311,7 @@ export async function build(content, families) {
       tris ??= t.map(() => 0);
       t.forEach((n, i) => (tris[i] = Math.max(tris[i], n)));
       const file = `kit/${type}.${name}.${v.name}.glb`;
-      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear, f.panes);
+      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, detailOf(f, v), wear, f.panes);
       files.set(file, glb);
       lockFiles.push({ file, sha256: sha(glb), bytes: glb.length, triangles: t[0], lodTriangles: t, source: m.pack.id, ...(m.budgets.maxBytesByKind?.[f.generator.kind] ? { budget: f.generator.kind } : {}), src: `${f.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: f.assetVersion, bounds: boundsOf(levels[0].mesh), ...(far ? { far } : {}) });
       variants.push({ index: v.index, name: v.name, file });
