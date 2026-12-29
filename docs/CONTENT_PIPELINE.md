@@ -1224,7 +1224,10 @@ farthest only the ground. Flat-shaded triangles cost about 90 bytes each in a GL
 1,500 triangles: the stones are kept large. Families: `kit.monument.cairn` (a 5.5 m cairn on a dressed plinth with a
 pointed-arched niche on its +z face; collides as the plinth and three steps), `kit.monument.island_bed` (an oval kerbed
 bed 6 × 9 m with a fieldstone wall 0.4 m high, mulch and flower clumps; three stepped boxes, a step up),
-`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.monument.headstones` (three
+`kit.monument.marker` (a dark marker stone, a border and a plain star cut in it), `kit.monument.class_stone` (a school class's
+stone: ten outlines, each with its year and six made-up names in engraved letters, `tools/content/kit/classstones.mjs` and
+`kit/lettering.mjs`), `kit.monument.mulch_bed` (a low bed in a stone edge), `kit.monument.class_bed` (a set: the stone
+between two stone benches in the bed), `kit.monument.headstones` (three
 weathered headstones in a row, 4.2 m, one prop for three graves: `tools/content/kit/graves.mjs`, five outlines, three
 looks, plain cut lines and no words; everybody walks between them. On a slope let it into the lawn by its lower end, or
 turn the row along the hill), `kit.monument.obelisk` (3.2 m on two steps, in the same weathered stone), `kit.wall.fieldstone` (4 m) and

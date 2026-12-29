@@ -15,7 +15,8 @@ import { coverage } from '../env/leafFill.mjs';
 import { crossedImpostor } from '../env/impostor.mjs';
 import { Mesh } from '../env/mesh.mjs';
 import { cliffMesh } from '../env/rock.mjs';
-import { leafAtlas } from '../env/textures.mjs';
+import { BARK_STRIPS, barkTextures, leafAtlas } from '../env/textures.mjs';
+import { logMesh, logSkeleton } from '../env/deadwood.mjs';
 
 /** Environment Phase 4, more variety (2026-11-17): species added through the existing generators. */
 const PHASE4 = [
@@ -221,6 +222,55 @@ describe('environment generator', () => {
     first ??= await build(content, species);
     for (const [k, c] of Object.entries(first.atlas.cards)) expect(c.coverage, k).toBeGreaterThanOrEqual(0.55);
   }, 60000);
+
+  it('oak bark reads as bark: narrow furrows, as many across the trunk as along it would need, no seam (it was a net of blurred black bands)', async () => {
+    const { raw } = await barkTextures(content.manifest.textures.barkSeed);
+    const at = (x, y) => raw.data[(y * raw.width + x) * 3];
+    const [w, h] = [raw.width / 4, raw.height];
+    // The longest dark stretch of each column: a furrow that runs across the trunk is no wider than one along it.
+    const dark = (v) => v < 140;
+    let blot = 0;
+    let furrows = 0;
+    let sum = 0;
+    let seam = 0;
+    let step = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        sum += (at(x, y) / 255) ** 2.2;
+        if (dark(at(x, y)) && !dark(at((x + w - 1) % w, y))) furrows++;
+        if (x) step += Math.abs(at(x, y) - at(x - 1, y)) / (w - 1);
+        // Dark all round, eight pixels each way: the middle of a blurred band.
+        if (y >= 8 && y < h - 8 && x >= 8 && x < w - 8 && [[8, 0], [-8, 0], [0, 8], [0, -8], [6, 6], [-6, 6], [6, -6], [-6, -6]].every(([i, j]) => dark(at(x + i, y + j)))) blot++;
+      }
+      seam += Math.abs(at(0, y) - at(w - 1, y));
+    }
+    expect(furrows / h).toBeGreaterThan(12);
+    expect(blot / (w * h)).toBeLessThan(0.005);
+    expect(seam).toBeLessThan(step * 1.5);
+    // As bright on the whole as the trunks have always been: a tree looks the same from afar.
+    expect(sum / (w * h)).toBeGreaterThan(0.42);
+    expect(sum / (w * h)).toBeLessThan(0.5);
+  });
+
+  it("the fallen log wears its bark twice round, at one scale both ways, and no triangle runs across the strip's edge", () => {
+    const s = species.find((x) => x.id === 'env.deadwood.log');
+    const g = s.generator;
+    const { u0, u1 } = BARK_STRIPS.oak;
+    for (const lod of s.lods) {
+      const { bark } = logMesh(g.seed, logSkeleton(g.seed, g), g, lod, s.variants[0].look);
+      let round = 0;
+      for (let i = 0; i < bark.I.length; i += 3) {
+        const us = [0, 1, 2].map((k) => bark.UV[bark.I[i + k] * 2]);
+        for (const u of us) expect(u >= u0 - 1e-6 && u <= u1 + 1e-6).toBe(true);
+        expect(Math.max(...us) - Math.min(...us)).toBeLessThan((u1 - u0) * 0.5);
+        round += 1;
+      }
+      expect(round).toBeGreaterThan(0);
+      // Along: one metre of log takes as much of the picture as one metre round it (the strip is half as wide as high).
+      const v = Math.max(...Array.from({ length: bark.UV.length / 2 }, (_, i) => bark.UV[i * 2 + 1]).slice(0, (lod.sides + 2) * (lod.segments + 1)));
+      expect(v).toBeCloseTo((g.length * 2) / (2 * 2 * Math.PI * g.radius[0]), 5);
+    }
+  });
 
   it('cliff panels butt seamlessly: the left edge of one is the right edge of the next, in every family, variant and level', () => {
     const cliffs = species.filter((s) => s.category === 'cliff');

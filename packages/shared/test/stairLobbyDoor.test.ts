@@ -145,3 +145,18 @@ describe("a hall's second front door: the lobby's end door under an arch, the St
     }
   });
 });
+
+describe("the top floor's open passage (St. Jasper's, DeVarne to Wexcombe)", () => {
+  it('takes the door away: 6 m wide and 2.6 m high between two wall ends, as the Dorm Entry Bay\'s vestibule beyond it, and every size walks through its middle and both sides', () => {
+    const [door, open] = [hallEnd({ topDoor: 'end' }), hallEnd({ topDoor: 'open' })];
+    expect(models(door, 'end_w')).toContain('kit.door.oak_open');
+    expect(models(open, 'end_w').filter((m) => m.startsWith('kit.door'))).toHaveLength(models(door, 'end_w').filter((m) => m.startsWith('kit.door')).length - 1);
+    const physics = physicsOf(open);
+    // The bay's cell (1, 0): its west wall at x 4, the landing room's middle at z 0, the floor at y 8.
+    const solid = (y: number, z: number) => physics.raycastWorld(v(6, y, z), v(-1, 0, 0), 2.3) !== null;
+    for (const y of [8.3, 9.2, 10.5]) for (let z = -3.9; z <= 3.9; z += 0.2) expect(solid(y, z), `${y} ${z.toFixed(1)}`).toBe(Math.abs(z) > 3);
+    for (let z = -3.9; z <= 3.9; z += 0.2) expect(solid(10.8, z), `over it ${z.toFixed(1)}`).toBe(true);
+    for (const size of SIZES) for (const z of [-2.2, 0, 2.2]) expect(walk(physics, size, v(7, 8.03, z), -EAST, 60).pos.x, `${size} ${z}`).toBeLessThan(4.4);
+    for (const size of SIZES) expect(walk(physicsOf(door), size, v(7, 8.03, 2.2), -EAST, 60).pos.x, `${size} at today's wall`).toBeGreaterThan(4.4);
+  });
+});

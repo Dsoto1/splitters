@@ -7503,6 +7503,7 @@ export class BotBrain {
     // (Asked twice in a tick, the corner checks and the look: the same answer.)
     if (tick === this.stairTick) return tick < this.stairUntil;
     const dt = tick - this.stairTick;
+    let stepping = false;
     if (dt > 0 && dt <= MAX_THINK_GAP) {
       const dx = me.pos.x - this.stairX;
       const dz = me.pos.z - this.stairZ;
@@ -7510,6 +7511,7 @@ export class BotBrain {
       const rise = Math.abs(me.pos.y - this.stairY);
       // Walking up or down a flight: on the ground, its height changing as steeply as a stair's (not a hillside's).
       if (me.grounded !== false && !me.climbing && rise > STAIR_DY_TICK * dt && h > 0.005 * dt && rise > STAIR_SLOPE * h) {
+        stepping = true;
         this.stairUntil = tick + STAIR_HOLD_TICKS;
         this.stairDown = me.pos.y < this.stairY;
       }
@@ -7523,7 +7525,8 @@ export class BotBrain {
     const dy = Math.abs(corner.y - me.pos.y);
     const hc = horizontalDistance(me.pos, corner);
     if (dy > 0.5 && hc < STAIR_AHEAD && dy > STAIR_SLOPE * Math.max(0.5, hc)) {
-      if (tick >= this.stairUntil) this.stairDown = corner.y < me.pos.y;
+      // (Up one flight and straight down the next: the way it last went is no guide, only a step it takes now is.)
+      if (!stepping) this.stairDown = corner.y < me.pos.y;
       this.stairUntil = Math.max(this.stairUntil, tick + 1);
     }
     return tick < this.stairUntil;
