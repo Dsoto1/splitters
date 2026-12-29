@@ -17,6 +17,8 @@ export const DOOR_SOUNDS: Readonly<Record<DoorStyle, DoorSound>> = {
   saloon: { open: 'door.alt.7', close: 'door.alt.17' },
   // Planks on iron: a latch and its knock.
   oak: { open: 'door.alt.3', close: 'door.alt.2' },
+  // Panelled wood with a latch: as the oak one's.
+  painted: { open: 'door.alt.3', close: 'door.alt.2' },
   // The same, tall and heavy.
   arched: { open: 'door.alt.4', close: 'door.alt.26' },
   // Steel: its bolt drawn, then the weight of it.
