@@ -44,7 +44,7 @@ import { getProp } from '../content/props.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
 import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
-import { BUILDING_EDGE_STYLES, DOOR_STYLES, STAIR_KINDS, DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
+import { BUILDING_EDGE_STYLES, DOOR_STYLES, SET_PIECE_MATERIAL_ROLES, STAIR_KINDS, DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
@@ -73,6 +73,9 @@ import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
+import type { TrimLook } from './buildingTrim.ts';
+import { DAMP_SHADES, dampLook, updateLookCommand, withLookTrim, type DampShade } from './lookTrim.ts';
+import { lookIdFor, saveLookCommand } from './myLooks.ts';
 import { WALL_SIDES, WALL_SIDES_LABELS, markWallsCommand, type WallSides } from './setPieceAuthor.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
@@ -1299,6 +1302,34 @@ export class MapActions {
         if (typeof name !== 'string' || name.trim().length > 60) throw new Error('`name` takes text, 60 letters at most');
         this.run('Rename building', renameBuildingCommand(this.doc, id, name, this.placeLib));
         return `${id}: ${name.trim()}`;
+      }
+      case 'savestyle': {
+        // The card's Save as my style…: what the piece or building shows now, named, and worn by it at once.
+        const id = target();
+        const name = String(need(s.name, 'name'));
+        const r = saveLookCommand(this.doc, id, name, lookIdFor(name, (x) => !!this.doc.lookDefs?.some((l) => l.id === x) || this.placeLib.packs.has(x)), this.placeLib);
+        if ('error' in r) throw new Error(r.error);
+        this.run(`Save style ${r.look.displayName}`, r.command);
+        return `saved ${r.look.id} ("${r.look.displayName}")`;
+      }
+      case 'styletrim': {
+        // My styles → Trim…: `band` and `cornice` a material's id or name, or one of the style's own (`role:trim`), `damp` light, medium or strong; null takes one out, what isn't named stays.
+        const name = String(need(s.style, 'style'));
+        const look = this.doc.lookDefs?.find((l) => l.id === name || l.displayName === name);
+        if (!look) throw new Error(`no style of your own "${name}" on this map: ${(this.doc.lookDefs ?? []).map((l) => l.id).join(', ') || 'none saved yet (savestyle)'}`);
+        const made = (v: unknown): TrimLook | null | undefined => {
+          if (v === undefined || v === null) return v as null | undefined;
+          if (typeof v === 'string' && v.startsWith('role:')) return { role: oneOf('role', v.slice(5), SET_PIECE_MATERIAL_ROLES) };
+          const m = coreMaterials.get(String(v)) ?? coreMaterials.all().find((x) => x.displayName === v);
+          if (!m) throw new Error(`no material ${String(v)}`);
+          return { material: m.id };
+        };
+        const damp = s.damp === undefined || s.damp === null ? (s.damp as null | undefined) : dampLook(oneOf('damp', s.damp, Object.keys(DAMP_SHADES) as DampShade[]));
+        const next = withLookTrim(look, { frieze: made(s.band), damp, cornice: made(s.cornice) });
+        const cmd = updateLookCommand(this.doc, next);
+        if (!cmd) throw new Error(`"${look.displayName}" has that trim already`);
+        this.run(`Trim of ${look.displayName}`, cmd);
+        return `trim of ${look.id}: ${Object.keys(next.building?.trim ?? {}).join(', ') || 'none'}`;
       }
       case 'dress': {
         // Its style, its materials by role, its paint and its hidden parts, as `dressBuilding` takes them.

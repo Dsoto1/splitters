@@ -934,6 +934,21 @@ describe('a step that names what doesn’t exist', () => {
     }
   });
 
+  it('Save as my style and its Trim…, as steps: the building wears it, and what is misnamed is refused', () => {
+    const m = house();
+    const id = m.doc.setPieces![0]!.id;
+    m.step({ op: 'dress', id, dress: { style: 'imperial' } });
+    expect(() => m.step({ op: 'styletrim', style: 'my_hall', damp: 'light' })).toThrow('none saved yet');
+    expect(m.step({ op: 'savestyle', id, name: 'Jade hall' })).toBe('saved my_jade_hall ("Jade hall")');
+    expect(m.step({ op: 'styletrim', style: 'Jade hall', band: 'Jade Stepped Band', damp: 'medium', cornice: 'role:trim' })).toContain('frieze');
+    const trim = m.doc.lookDefs![0]!.building!.trim!;
+    expect([trim.frieze, trim.damp, trim.cornice, !!trim.sills]).toEqual([{ material: 'core.jade_band' }, { role: 'stone' }, { role: 'trim' }, true]);
+    m.step({ op: 'styletrim', style: 'my_jade_hall', damp: null });
+    expect(m.doc.lookDefs![0]!.building!.trim).not.toHaveProperty('damp');
+    for (const [step, says] of [[{ damp: 'soaked' }, 'no damp "soaked": light, medium, strong'], [{ band: 'gold leaf' }, 'no material gold leaf'], [{ cornice: 'role:glass' }, 'no role "glass"'], [{ damp: null }, 'has that trim already']] as const) expect(() => m.step({ op: 'styletrim', style: 'my_jade_hall', ...step })).toThrow(says);
+    expect(loadMap(serializeMap(m.doc), undefined, { forEditing: true }).ok).toBe(true);
+  });
+
   it('every opening there is still goes in, and the map opens again', () => {
     for (const style of OPENING_STYLES) {
       const m = house();
