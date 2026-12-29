@@ -38,7 +38,12 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: DeVarne Hall's gate tower is a whole tower on the roof too, with a room you can walk through.
 - St. Jasper's Military Academy: Wexcombe Hall's mess hall serves a meal: trays, a roast with potatoes and vegetables, bread and fruit, a menu on the wall; its kitchen has a hood, a wash sink and a walk-in freezer.
 - MapMaker: a mess hall's kitchen pieces (range hood, wash sink, prep things, walk-in freezer, delivery corner), a menu board, and serving lines with a beginning and an end.
+- St. Jasper's Military Academy: Brennock Hall's stair to the roof has a low stone cover with battlements, and the empty square corner beside it is gone.
+- St. Jasper's Military Academy: ten bare rooms and landings have a use, among them a small museum over Coldbrook Gate, a trunk room and a porter's room.
+- St. Jasper's Military Academy: on Harlan Pryce Hall's second and third floor the arch is the one way from the hall to the middle landing.
+- St. Jasper's Military Academy: Heritage Court, three stone arches with the crest and two bronze plaques on the chapel lawn, a ceremonial field gun at either side; the two old cannons are gone.
 - MapMaker: a new set piece, Roof Tower Room, makes a tower of a front that stands before a flat-roofed hall.
+- MapMaker: a new set piece, Honors Wall, and two more stair heads for the Stair End Bay with a roof stair: under battlements, plain or with blind slits.
 - MapMaker: a Dorm Bay's Furniture has One piece for two rooms, half as many props for the same rooms, and a Dorm Bay End's washroom can take sinks with a mirror cabinet.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.

@@ -2,7 +2,7 @@
  "steps": [
   {
    "op": "note",
-   "text": "SEED=1144. Heritage Court (owner, 29 December): on the lawn north of the brick walk, behind the stones of 1921 and 1931, the honors wall faces the walk: a crest between two bronze plaques over two shallow steps, a ceremonial field gun on a chained pad before either end, turned outward. The two old display cannons at the parade field and by the chapel go with their bases. The maple, both paths, the stone of 1958, its benches and every start stay. Where the cannon at the parade field stood a low fieldstone wall with a bench keeps the only cover on that side"
+   "text": "SEED=1144. Heritage Court (owner, 29 December): on the lawn north of the brick walk, behind the stones of 1921 and 1931, the honors wall faces the walk: a crest between two bronze plaques over two shallow steps, a ceremonial field gun on a chained pad before either end, turned outward. The two old display cannons at the parade field and by the chapel go with their bases. The maple, both paths, the stone of 1958, its benches and every start stay. Where the cannon at the parade field stood a low fieldstone wall with a bench keeps the only cover on that side. By Aldergrove's entrance low clipped hedges stand in the place of two runs of posts and chains, one kind of piece fewer (the lead, 29 December)"
   },
   {
    "op": "flatten",
@@ -121,7 +121,10 @@
     0.0,
     18.6
    ],
-   "facing": 0
+   "facing": 0,
+   "fields": {
+    "Scale": 0.5
+   }
   },
   {
    "op": "place",
@@ -134,7 +137,10 @@
     0.0,
     18.6
    ],
-   "facing": 0
+   "facing": 0,
+   "fields": {
+    "Scale": 0.5
+   }
   },
   {
    "op": "delete",
@@ -186,6 +192,94 @@
    "facing": 90,
    "rowSelects": {
     "Variant": 0
+   }
+  },
+  {
+   "op": "delete",
+   "what": "Aldergrove's entrance: the posts with chains",
+   "find": {
+    "model": "kit.monument.chain_posts",
+    "near": [
+     42.6,
+     -4.4
+    ],
+    "r": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low clipped hedge in their place",
+   "pick": "prop:env.hedge.privet",
+   "x": 41.34,
+   "z": -4.06,
+   "pos": [
+    41.34,
+    -0.1,
+    -4.06
+   ],
+   "facing": 105,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low clipped hedge in their place",
+   "pick": "prop:env.hedge.privet",
+   "x": 43.86,
+   "z": -4.74,
+   "pos": [
+    43.86,
+    -0.1,
+    -4.74
+   ],
+   "facing": 105,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "delete",
+   "what": "Aldergrove's entrance: the posts with chains",
+   "find": {
+    "model": "kit.monument.chain_posts",
+    "near": [
+     55.5,
+     -5.2
+    ],
+    "r": 1
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low clipped hedge in their place",
+   "pick": "prop:env.hedge.privet",
+   "x": 54.2,
+   "z": -5.2,
+   "pos": [
+    54.2,
+    -0.1,
+    -5.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.5
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low clipped hedge in their place",
+   "pick": "prop:env.hedge.privet",
+   "x": 56.8,
+   "z": -5.2,
+   "pos": [
+    56.8,
+    -0.1,
+    -5.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 0.5
    }
   }
  ]
