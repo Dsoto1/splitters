@@ -9,7 +9,8 @@ import {
   FREE_MEASURE_KEYS,
   getItem,
   getProp,
-  groupOf,
+  groupThings,
+  outerGroupOf,
   selectionOf,
   ghostRefuses,
   levelName,
@@ -27,6 +28,7 @@ import {
   SCENARIO_PALETTE,
   bedsOn,
   snapMeasurePoint,
+  sizedToWall,
   snapDoorToBlockWall,
   snapsToDoorway,
   snapToDoorway,
@@ -119,7 +121,8 @@ export class Placing {
       const entity = placed[placed.length - 1]!;
       const label = SCENARIO_PALETTE.find((x) => x.key === (this.app.tool as { key: string }).key)?.label ?? 'object';
       // Doors that fit themselves: a door cuts the wall it goes in to its own doorway and hangs in the wall's middle.
-      const fit = entity.kind === 'door' ? fitDoor(this.app.doc, entity) : null;
+      // One put into a Room doorway takes that size.
+      const fit = entity.kind === 'door' ? fitDoor(this.app.doc, sizedToWall(this.app.doc, entity)) : null;
       if (fit) placed = placed.map((e) => (e.id === fit.door.id ? fit.door : e));
       const add = { kind: 'addEntities' as const, entities: placed };
       if (this.app.run(`Place ${label}`, fit?.commands.length ? { kind: 'batch', commands: [add, ...fit.commands] } : add)) {
@@ -176,9 +179,9 @@ export class Placing {
     const hit = this.app.hover.pick();
     if (!hit) return this.app.toast(`Nothing to erase here on ${levelName(this.app.level)}`, true);
     // (With a prop group in hand, right-click takes a whole group back, as it went in.)
-    const together = this.app.tool.kind === 'propgroup' ? groupOf(this.app.doc, hit.id)?.members : undefined;
-    if (together && !single) {
-      const sel = selectionOf(this.app.doc, together);
+    const together = this.app.tool.kind === 'propgroup' && !single ? outerGroupOf(this.app.doc, hit.id) : null;
+    if (together) {
+      const sel = selectionOf(this.app.doc, groupThings(this.app.doc, together));
       if (this.app.run('Erase group', deleteCommand(this.app.doc, sel))) this.app.toast('Erased the group · Ctrl+Z to undo');
       return;
     }

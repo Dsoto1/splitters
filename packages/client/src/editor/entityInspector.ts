@@ -15,6 +15,7 @@ import {
   type ItemDefinition,
   CORE_WEAPONS,
   coreMaterials,
+  dressingOf,
   DESTRUCTIBLE_MODELS,
   DESTRUCTIBLE_SPECS,
   PHYSICAL_MODELS,
@@ -105,6 +106,7 @@ import { button, fillWhenOpened, h2, idLine, numberInput, row, small, type Choic
 import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
+import { botsMiss, sizeRow } from './wallCardPanel.ts';
 
 /** The inspector for one entity: spawns, pickups, props, doors, lights, movers, triggers, traps, NPC squads, vehicles, objectives and the rest (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class EntityInspector {
@@ -270,8 +272,8 @@ export class EntityInspector {
           const sel = document.createElement('select');
           sel.id = 'ed-door-look';
           for (const s of DOOR_STYLES) sel.append(new Option(DOOR_STYLE_LABELS[s], s, false, s === (e.style ?? 'sliding')));
-          sel.addEventListener('change', () => refit('Set look', { ...e, style: sel.value === 'sliding' ? undefined : (sel.value as DoorStyle) }));
-          el.append(row('Look', sel));
+          sel.addEventListener('change', () => refit('Set look', { ...e, style: sel.value === 'sliding' ? undefined : (sel.value as DoorStyle), size: sel.value === 'arched' ? undefined : e.size }));
+          el.append(row('Look', sel), sizeRow(e, 'ed-door-size', (size) => refit('Door size', { ...e, size })));
         }
         {
           const fit = fitDoor(doc, e);
@@ -281,10 +283,11 @@ export class EntityInspector {
           b.disabled = !fit.wall || (!fit.commands.length && fit.door.position.every((v, i) => v === e.position[i]));
           b.addEventListener('click', () => refit('Fit doorway', e));
           el.append(row('Doorway', b));
-          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched' : 'A square'} doorway in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
+          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched doorway' : fit.doorway === 'door_room' ? 'A Room doorway' : 'A square doorway'} in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
         }
         toggle('Opens by itself', e.auto, (v) => ({ auto: v }));
         toggle('Locked', e.locked, (v) => ({ locked: v }));
+        if (e.locked) el.append(...botsMiss(this.app, e.id));
         toggle('Starts open', e.startOpen, (v) => ({ startOpen: v }));
         el.append(small(e.auto ? 'Slides open when a player comes close (unless locked).' : `Players press ${keyFor('use')} to open it, or logic opens it.`));
         teamFilter(e.team, `opens it by walking up or pressing ${keyFor('use')} (logic still opens it for everyone); bots of other teams path round it`);
@@ -326,7 +329,7 @@ export class EntityInspector {
           const fill = document.createElement('button');
           fill.id = 'ed-block-fill';
           fill.textContent = e.doorways.length === 1 ? 'Fill in its doorway' : `Fill in its ${e.doorways.length} doorways`;
-          fill.addEventListener('click', () => update('Fill in doorways', { doorways: undefined }));
+          fill.addEventListener('click', () => update('Fill in doorways', { doorways: undefined, frames: undefined }));
           el.append(row('Doorways', fill));
           if (!blockTakesDoorways(e)) el.append(small('Its doorways show only on a plain solid block standing level.'));
         }
@@ -338,6 +341,15 @@ export class EntityInspector {
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
         mats.addEventListener('change', () => update('Block material', mats.value === '@solids' ? { material: null, paint: 'solids' } : { material: mats.value || null, paint: undefined }));
         el.append(row('Material', mats));
+        if (e.doorways?.length && blockTakesDoorways(e) && !dressingOf(e.material)) {
+          // What frames its openings: the theme's trim, or a material of their own ("Keep current look" gives them the old theme's).
+          const frames = document.createElement('select');
+          frames.id = 'ed-block-frames';
+          frames.append(new Option("The theme's trim", '', false, !e.frames));
+          for (const m of coreMaterials.all()) if (m.category !== 'Ground' || m.id === e.frames?.material) frames.append(new Option(m.displayName, m.id, false, m.id === e.frames?.material));
+          frames.addEventListener('change', () => update('Frames', { frames: frames.value ? { material: frames.value, tint: null } : undefined }));
+          el.append(row('Frames', frames));
+        }
         if (e.material && coreMaterials.get(e.material)?.emissive && e.behaviour === 'solid' && !e.field && !e.glass) glowLight(e.glowLight);
         if (e.behaviour === 'crumble' || e.behaviour === 'trapdoor') {
           choose('Set off by', [['step', 'someone standing on it'], ['logic', 'logic only (destroy action)']], e.trigger, (v) => ({ trigger: v as typeof e.trigger }));

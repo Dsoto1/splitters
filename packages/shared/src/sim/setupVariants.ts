@@ -47,7 +47,7 @@ export interface SetupVariant {
 }
 
 /** Modes with players fighting players and the weapons they pick up. */
-const ARMED_PVP: readonly GameMode[] = ['core.deathmatch', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage'];
+const ARMED_PVP: readonly GameMode[] = ['core.deathmatch', 'core.lastman', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage'];
 
 /** Every variant, in the order its chips are drawn. */
 export const SETUP_VARIANTS: readonly SetupVariant[] = [

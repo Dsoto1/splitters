@@ -873,7 +873,7 @@ By choice:
 By choice:
 
 - **The painting is the one of the character you play as**, where they have one, else Balam's.
-- **It is a tenth smaller than drawn** (90.91 %) in windows 1024 px wide or more that are wider than high: from the top right corner, its left and its foot fading into the page.
+- **It is 83 % of the window's width** in windows 1024 px wide or more that are wider than high (owner, 28 Dec 2026; before, 90.91 %): from the top right corner, its left and its foot fading into the page. Where the window is so wide that the painting's foot would lie under the footer, it is as wide as the height over the footer allows (at 2400 x 1197 9 % of Kringleton's foot was cut off).
 - **Options** stands left of the player; the footer has the version, News and Privacy; signed out, where one can sign in, Sign in stands left of Options.
 - **Split Screen** is listed only where two can play.
 - **FEATURED MAP becomes PLAY AGAIN** once there is a match to play again, and the line under it says how good the bots are where that isn't the usual.

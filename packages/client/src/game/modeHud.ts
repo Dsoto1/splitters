@@ -57,6 +57,9 @@ export const HOSTAGE_SLOT_BASE = 900_000;
 /** Seconds as 1:07. */
 const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+/** Last Man Standing, one round to the match. */
+const OUT_THIS_MATCH = 'Out until the next match';
+
 export class ModeHud {
   private md: ModeSnapshot | undefined;
   private readonly visuals: ModeVisuals;
@@ -75,6 +78,8 @@ export class ModeHud {
     private readonly slot: () => number,
     /** Split screen: another seat's mode HUD, whose world visuals (drawn once for everyone) this one reads. */
     private readonly first: ModeHud | null = null,
+    /** Last Man Standing: the rounds that win the match (1: it is over with the round). */
+    private readonly roundsToWin: () => number = () => 0,
   ) {
     this.teams = hudTeams(teams);
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
@@ -91,7 +96,7 @@ export class ModeHud {
 
   /** Split screen: the mode's HUD for another seat on this screen (same match, same world visuals). */
   forSeat(hud: Hud, slot: () => number): ModeHud {
-    return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this);
+    return new ModeHud(hud, this.view, this.map, this.teams, this.mode, slot, this, this.roundsToWin);
   }
 
   /**
@@ -214,6 +219,9 @@ export class ModeHud {
     // (Read before what happened in the same message: event() goes on from the pool as it was.)
     this.btLeft = this.md?.bt?.[7] === BT_ROUND_PLAYING ? this.md.bt[4]! : null;
     this.md = md;
+    // Last Man Standing: back in the next round, or (one round is the match) not in this match. Between rounds the line
+    // under the clock counts to the next one, and who won stands where this would (over it on a phone).
+    if (md.lm) this.hud.waitLabel = md.lm[1] ? '' : this.roundsToWin() === 1 ? OUT_THIS_MATCH : OUT_THIS_ROUND;
     // Whoever only watches starts afresh when they join a side again: their last death says nothing about that wait. On a
     // side with reinforcements there: a refill goes to the fallen first, and joining takes one, so one of them was yours.
     if (md.bt && !this.myTeam) this.btPaid = null;
@@ -327,11 +335,31 @@ export class ModeHud {
         const line = ev.team === null ? `Round ${ev.round} drawn` : ev.team === mine ? `Your team wins round ${ev.round}!` : `${this.teamName(ev.team)} win round ${ev.round}`;
         this.hud.showMessage(why ? `${why}: ${ev.team === null || ev.team === mine ? line.charAt(0).toLowerCase() + line.slice(1) : line}` : line, why ? 4 : 3);
       }
+    } else if (ev.e === 'last') {
+      const line = this.lastLine(ev);
+      if (line && !this.once(line.all, line.secs)) this.hud.showMessage(line.own, line.secs);
     } else if (ev.e === 'bt') {
       if ((ev.a === 'round' || ev.a === 'start') && this.once(this.btWatcherLine(ev, null), 4)) return void (ev.a === 'start' && mine && this.hud.showMessage(`You are now ${ev.team === mine ? 'attacking' : 'defending'}`, 4));
       const text = this.btLine(ev, mine);
       if (text) this.hud.showMessage(text, ev.a === 'round' || ev.a === 'sector' ? 4 : 3);
     }
+  }
+
+  /** Last Man Standing: a round begins, or whose it was (null: a match of one round, whose end says it). */
+  private lastLine(ev: Extract<GameEvent, { e: 'last' }>): { own: string; all: string; secs: number } | null {
+    if (ev.a === 'start') return { own: `Round ${ev.round}: fight!`, all: `Round ${ev.round}: fight!`, secs: 2 };
+    const time = ev.why === 'time';
+    if (ev.s === null) {
+      const drawn = `${time ? "Time's up, level" : 'Nobody left'}: round ${ev.round} is drawn`;
+      return { own: drawn, all: drawn, secs: 4 };
+    }
+    const one = this.roundsToWin() === 1;
+    if (one && !time) return null;
+    const what = one ? '' : ` round ${ev.round}`;
+    const who = this.hud.name(ev.s);
+    const all = time ? `Time's up: ${who} wins${what} with the most kills` : `${who} is the last one alive and wins${what}`;
+    if (ev.s !== this.slot()) return { own: all, all, secs: 4 };
+    return { own: time ? `Time's up: you win${what} with the most kills!` : `You are the last one alive:${what} is yours!`, all, secs: 4 };
   }
 
   /**
@@ -552,6 +580,11 @@ export class ModeHud {
         const tell = `${md.rs} seconds left: the side with more standing wins the round`;
         if (!this.once(tell, 4)) this.hud.showMessage(tell, 4);
       }
+    }
+    if (md.lm) {
+      const [round, next, left] = md.lm;
+      const clock = md.rs === undefined ? '' : ` · ${clockText(md.rs)}`;
+      parts.push(`<span class="ms" data-left="${left}" style="color:#f2f2f2"><em>${next ? `Next round in ${next}s` : `${left} left${this.roundsToWin() === 1 ? '' : ` · round ${round}`}${clock}`}</em></span>`);
     }
     if (md.hg) {
       const rescuer = mine === this.attackTeam;

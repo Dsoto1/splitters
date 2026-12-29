@@ -174,6 +174,11 @@ describe('the focus', () => {
   it('comes from the selection: a group first, then a tile or set piece, then an area round things', () => {
     const doc = testMap();
     expect(focusRefFor(doc, { tiles: ['room'], entities: ['crate'] })).toEqual({ kind: 'group', id: 'g1' });
+    // One inside another opens as itself; the outer one shows what is in both.
+    const nested: MapDocument = { ...doc, groups: [{ id: 'g1', members: ['crate', 'shelf'], in: 'g2' }, { id: 'g2', members: ['room'] }] };
+    expect(focusRefFor(nested, { tiles: [], entities: ['crate', 'shelf'] })).toEqual({ kind: 'group', id: 'g1' });
+    expect(buildFocus(nested, { kind: 'group', id: 'g2' }, 0, reader(nested))!.cells).toEqual(buildFocus(nested, { kind: 'tile', id: 'room' }, 0, reader(nested))!.cells);
+    expect(buildFocus({ ...nested, groups: [{ id: 'g3', members: ['room'], in: 'g4' }, { id: 'g4', members: ['crate'] }] }, { kind: 'group', id: 'g4' }, 0, reader(nested))!.cells).toHaveLength(1);
     expect(focusRefFor(doc, { tiles: ['shop'], entities: [] })).toEqual({ kind: 'tile', id: 'shop' });
     expect(focusRefFor(doc, { tiles: [], entities: [], setPieces: ['sp1'] })).toEqual({ kind: 'setpiece', id: 'sp1' });
     expect(focusRefFor(doc, { tiles: [], entities: ['field', 'field2'] })).toEqual({ kind: 'region', cells: { x0: 8, y0: 8, x1: 8, y1: 8 } });

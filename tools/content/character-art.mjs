@@ -18,6 +18,12 @@
 //   git archive d959f46593 docs/handoffs/ziggy | tar -x --strip-components=3 -C <a folder>
 //   git fetch origin 0c160b04086a3229ad09b2ea7608e6234bc5b1a1     everyone else: full-size WebP copies (quality 94), read as they are; the sha256 is the copy's
 //   git archive dce263d574 docs/handoffs/character-portraits | tar -x --strip-components=3 -C <a folder>
+//   git fetch origin 100e749739ccc2c5d9fe8ca930f719a072f1290d     seven famous people, WebP copies too
+//   git archive 100e749739 docs/handoffs/character-portraits/historical-seven | tar -x --strip-components=4 -C <a folder>
+//   git fetch origin c7de5269ea6b7d38a51ea5aac7e8c77650544ac0     Cyber Commando Ziggy, his eye corrected: a WebP copy, in a folder of its own (in one with Ziggy's eleven the old .png would be read)
+//   git archive c7de5269ea docs/handoffs/character-portraits/cyber-commando-ziggy | tar -x --strip-components=4 -C <a folder of its own>
+//   git fetch origin f6999b948ed049c3e7ba584f85b5dc502561f6e2     Albert Einstein, his eyes straightened: a PNG
+//   git archive f6999b948e docs/handoffs/einstein | tar -x --strip-components=3 -C <a folder of its own>
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

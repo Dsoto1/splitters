@@ -54,6 +54,7 @@ import {
   GLASS,
   DOOR,
   doorHeight,
+  doorWidth,
   ELECTRIC_FENCE,
   TRAP_ACTIVE,
   TRAP_ENABLED,
@@ -2105,11 +2106,12 @@ export class ScenarioVisuals {
 
   private door(name: string, e: Extract<MapEntity, { kind: 'door' }>): Visual {
     const style = e.style ?? 'sliding';
-    if (style === 'saloon' || style === 'vault' || style === 'oak') return this.swingDoor(name, e, style);
+    if (style === 'saloon' || style === 'vault' || style === 'oak' || style === 'painted') return this.swingDoor(name, e, style);
     if (style === 'portcullis') return this.portcullis(name, e);
     if (style === 'arched') return this.archedDoor(name, e);
     const root = new TransformNode(name, this.scene);
-    const w = DOOR.width / 2;
+    const w = doorWidth(e) / 2;
+    const H = doorHeight(e);
     const blast = style === 'blast';
     // Blast doors (Style Pack 01): thicker, darker, chevroned, in a heavy frame, and slower to move.
     const steel = blast ? this.mat('blastDoor', '#4c535b', { spec: 0.5 }) : this.mat('door', '#6f7884', { spec: 0.4 });
@@ -2119,16 +2121,16 @@ export class ScenarioVisuals {
     const leaves = [-1, 1].map((side) => {
       const leaf = new TransformNode(`${name}_leaf${side}`, this.scene);
       leaf.parent = root;
-      this.box(`${name}_panel${side}`, leaf, [w, DOOR.height, thick], [0, DOOR.height / 2, 0], steel);
+      this.box(`${name}_panel${side}`, leaf, [w, H, thick], [0, H / 2, 0], steel);
       if (blast) {
-        for (const y of [0.35, DOOR.height - 0.35]) {
+        for (const y of [0.35, H - 0.35]) {
           this.box(`${name}_band${side}${y}`, leaf, [w - 0.06, 0.4, thick + 0.02], [0, y, 0], stripe);
-          for (let k = 0; k < 3; k++) this.box(`${name}_chev${side}${y}${k}`, leaf, [0.12, 0.56, thick + 0.04], [-w / 2 + 0.3 + k * 0.45, y, 0], dark).rotation.z = 0.7 * side;
+          for (let k = 0; k < 3; k++) this.box(`${name}_chev${side}${y}${k}`, leaf, [0.12, 0.56, thick + 0.04], [-w / 2 + 0.3 + k * 0.3 * w, y, 0], dark).rotation.z = 0.7 * side;
         }
         for (const y of [1.1, 1.9]) this.box(`${name}_bolt${side}${y}`, leaf, [0.22, 0.22, thick + 0.08], [side * -(w / 2 - 0.2), y, 0], dark);
       } else {
         this.box(`${name}_stripe${side}`, leaf, [w - 0.1, 0.18, DOOR.thickness + 0.02], [0, 1.1, 0], stripe);
-        this.box(`${name}_rib${side}`, leaf, [0.08, DOOR.height - 0.3, DOOR.thickness + 0.03], [side * -(w / 2 - 0.1), DOOR.height / 2, 0], dark);
+        this.box(`${name}_rib${side}`, leaf, [0.08, H - 0.3, DOOR.thickness + 0.03], [side * -(w / 2 - 0.1), H / 2, 0], dark);
       }
       return { leaf, side };
     });
@@ -2136,14 +2138,14 @@ export class ScenarioVisuals {
       // The frame: posts either side and a lintel, hazard-striped.
       const frame = this.mat('blastFrame', '#3a3f45', { spec: 0.3 });
       for (const side of [-1, 1]) {
-        this.box(`${name}_post${side}`, root, [0.35, DOOR.height + 0.4, thick + 0.3], [side * (w + 0.17), (DOOR.height + 0.4) / 2, 0], frame);
+        this.box(`${name}_post${side}`, root, [0.35, H + 0.4, thick + 0.3], [side * (w + 0.17), (H + 0.4) / 2, 0], frame);
         this.box(`${name}_postStripe${side}`, root, [0.37, 0.25, thick + 0.32], [side * (w + 0.17), 0.8, 0], stripe);
       }
-      this.box(`${name}_lintel`, root, [DOOR.width + 0.7, 0.4, thick + 0.3], [0, DOOR.height + 0.2, 0], frame);
+      this.box(`${name}_lintel`, root, [2 * w + 0.7, 0.4, thick + 0.3], [0, H + 0.2, 0], frame);
     }
     const lamp = CreateSphere(`${name}_lamp`, { diameter: 0.22, segments: 8 }, this.scene);
     lamp.parent = root;
-    lamp.position.set(0, DOOR.height + 0.25, 0);
+    lamp.position.set(0, H + 0.25, 0);
     const lampMat = this.ownMat(e.locked ? '#e0412f' : '#3fd26b', 0.9);
     lamp.material = lampMat;
     // Shut, the leaves meet each other and the walls (no light between them); open, they stand 1 cm inside the wall.
@@ -2231,8 +2233,8 @@ export class ScenarioVisuals {
    */
   private portcullis(name: string, e: Extract<MapEntity, { kind: 'door' }>): Visual {
     const root = new TransformNode(name, this.scene);
-    const w = DOOR.width;
-    const H = DOOR.height;
+    const w = doorWidth(e);
+    const H = doorHeight(e);
     const iron = this.mat('portcullisIron', '#4a4440', { spec: 0.4 });
     const stone = this.mat('portcullisStone', '#cbb48a', { spec: 0.1 });
     const grille = new TransformNode(`${name}_grille`, this.scene);
@@ -2267,9 +2269,11 @@ export class ScenarioVisuals {
    * hinged at both posts, or a round `vault` door hinged on one side. The
    * collider is the same as any door's; only the look differs.
    */
-  private swingDoor(name: string, e: Extract<MapEntity, { kind: 'door' }>, style: 'saloon' | 'vault' | 'oak'): Visual {
+  private swingDoor(name: string, e: Extract<MapEntity, { kind: 'door' }>, style: 'saloon' | 'vault' | 'oak' | 'painted'): Visual {
     const root = new TransformNode(name, this.scene);
-    const w = DOOR.width / 2;
+    const W = doorWidth(e);
+    const w = W / 2;
+    const H = doorHeight(e);
     const hinges: { node: TransformNode; dir: number }[] = [];
     let lampMat: StandardMaterial | null = null;
     if (style === 'oak') {
@@ -2277,21 +2281,24 @@ export class ScenarioVisuals {
       const oak = this.mat('oakDoor', '#7a5232');
       const dark = this.mat('oakDoorDark', '#4e3420');
       const iron = this.mat('oakDoorIron', '#3a3634', { spec: 0.4 });
-      for (const side of [-1, 1]) this.box(`${name}_post${side}`, root, [0.25, DOOR.height + 0.25, 0.4], [side * (w + 0.12), (DOOR.height + 0.25) / 2, 0], dark);
-      this.box(`${name}_lintel`, root, [DOOR.width + 0.5, 0.25, 0.4], [0, DOOR.height + 0.12, 0], dark);
+      for (const side of [-1, 1]) this.box(`${name}_post${side}`, root, [0.25, H + 0.25, 0.4], [side * (w + 0.12), (H + 0.25) / 2, 0], dark);
+      this.box(`${name}_lintel`, root, [W + 0.5, 0.25, 0.4], [0, H + 0.12, 0], dark);
       const hinge = new TransformNode(`${name}_hinge`, this.scene);
       hinge.parent = root;
       hinge.position.set(w, 0, 0);
-      const leafW = DOOR.width - 0.06;
+      const leafW = W - 0.06;
       // (The boards touch each other, the posts and the lintel: no light through a shut door.)
-      for (let k = 0; k < 6; k++) this.box(`${name}_plank${k}`, hinge, [DOOR.width / 6, DOOR.height, 0.12], [(-(k + 0.5) * DOOR.width) / 6, DOOR.height / 2, 0], k % 2 ? oak : dark);
-      for (const y of [0.45, DOOR.height / 2, DOOR.height - 0.45]) this.box(`${name}_strap${y}`, hinge, [leafW * 0.8, 0.12, 0.15], [-leafW * 0.4 - 0.03, y, 0], iron);
+      const planks = Math.round(W * 2);
+      for (let k = 0; k < planks; k++) this.box(`${name}_plank${k}`, hinge, [W / planks, H, 0.12], [(-(k + 0.5) * W) / planks, H / 2, 0], k % 2 ? oak : dark);
+      for (const y of [0.45, H / 2, H - 0.45]) this.box(`${name}_strap${y}`, hinge, [leafW * 0.8, 0.12, 0.15], [-leafW * 0.4 - 0.03, y, 0], iron);
       const ring = CreateCylinder(`${name}_ringHandle`, { diameter: 0.18, height: 0.04, tessellation: 10 }, this.scene);
       ring.parent = hinge;
       ring.rotation.x = Math.PI / 2;
       ring.position.set(-leafW + 0.3, 1.1, -0.1);
       ring.material = iron;
       hinges.push({ node: hinge, dir: 1 });
+    } else if (style === 'painted') {
+      this.paintedLeaves(name, root, W, H, hinges);
     } else if (style === 'saloon') {
       const wood = this.mat('saloonDoor', '#8a5a32');
       const slat = this.mat('saloonSlat', '#5e3c20');
@@ -2313,36 +2320,36 @@ export class ScenarioVisuals {
       const steel = this.mat('vaultDoor', '#8c939b', { spec: 0.7 });
       const dark = this.mat('vaultDark', '#41464c', { spec: 0.5 });
       const brass = this.mat('vaultBrass', '#b08d3a', { spec: 0.6 });
-      for (const side of [-1, 1]) this.box(`${name}_post${side}`, root, [0.3, DOOR.height + 0.3, 0.7], [side * (w + 0.15), (DOOR.height + 0.3) / 2, 0], dark);
-      this.box(`${name}_lintel`, root, [DOOR.width + 0.6, 0.3, 0.7], [0, DOOR.height + 0.15, 0], dark);
+      for (const side of [-1, 1]) this.box(`${name}_post${side}`, root, [0.3, H + 0.3, 0.7], [side * (w + 0.15), (H + 0.3) / 2, 0], dark);
+      this.box(`${name}_lintel`, root, [W + 0.6, 0.3, 0.7], [0, H + 0.15, 0], dark);
       const hinge = new TransformNode(`${name}_hinge`, this.scene);
       hinge.parent = root;
       hinge.position.set(w, 0, 0);
-      const slab = CreateCylinder(`${name}_slab`, { diameter: DOOR.height - 0.05, height: 0.55, tessellation: 28 }, this.scene);
+      const slab = CreateCylinder(`${name}_slab`, { diameter: H - 0.05, height: 0.55, tessellation: 28 }, this.scene);
       slab.parent = hinge;
       slab.rotation.x = Math.PI / 2;
-      slab.position.set(-w, DOOR.height / 2, 0);
-      slab.scaling.x = (DOOR.width - 0.05) / (DOOR.height - 0.05);
+      slab.position.set(-w, H / 2, 0);
+      slab.scaling.x = (W - 0.05) / (H - 0.05);
       slab.material = steel;
-      const ring = CreateCylinder(`${name}_ring`, { diameter: DOOR.height * 0.62, height: 0.12, tessellation: 24 }, this.scene);
+      const ring = CreateCylinder(`${name}_ring`, { diameter: H * 0.62, height: 0.12, tessellation: 24 }, this.scene);
       ring.parent = hinge;
       ring.rotation.x = Math.PI / 2;
-      ring.position.set(-w, DOOR.height / 2, -0.33);
+      ring.position.set(-w, H / 2, -0.33);
       ring.material = dark;
-      for (let k = 0; k < 3; k++) this.box(`${name}_spoke${k}`, hinge, [1.5, 0.09, 0.09], [-w, DOOR.height / 2, -0.42], brass).rotation.z = (k * Math.PI) / 3;
+      for (let k = 0; k < 3; k++) this.box(`${name}_spoke${k}`, hinge, [W / 2, 0.09, 0.09], [-w, H / 2, -0.42], brass).rotation.z = (k * Math.PI) / 3;
       for (let k = 0; k < 8; k++) {
         const a = (k * Math.PI) / 4;
-        this.box(`${name}_bolt${k}`, hinge, [0.14, 0.14, 0.62], [-w + Math.cos(a) * 1.25, DOOR.height / 2 + Math.sin(a) * 1.25, 0], brass);
+        this.box(`${name}_bolt${k}`, hinge, [0.14, 0.14, 0.62], [-w + (Math.cos(a) * 1.25 * W) / DOOR.width, H / 2 + (Math.sin(a) * 1.25 * H) / DOOR.height, 0], brass);
       }
       hinges.push({ node: hinge, dir: 1 });
       const lamp = CreateSphere(`${name}_lamp`, { diameter: 0.22, segments: 8 }, this.scene);
       lamp.parent = root;
-      lamp.position.set(0, DOOR.height + 0.45, 0);
+      lamp.position.set(0, H + 0.45, 0);
       lampMat = this.ownMat(e.locked ? '#e0412f' : '#3fd26b', 0.9);
       lamp.material = lampMat;
     }
     // Saloon doors swing both halves out; the vault and oak doors swing wide on their one hinge.
-    const swing = style === 'saloon' ? Math.PI / 2 : style === 'oak' ? Math.PI * 0.55 : Math.PI * 0.6;
+    const swing = style === 'saloon' || style === 'painted' ? Math.PI / 2 : style === 'oak' ? Math.PI * 0.55 : Math.PI * 0.6;
     const place = ifChanged((open: number) => {
       for (const h of hinges) h.node.rotation.y = h.dir * open * swing;
     });
@@ -2363,6 +2370,52 @@ export class ScenarioVisuals {
         lit(b ? 1 : 0);
       },
     };
+  }
+
+  /**
+   * A house's painted door (the kit's Painted Door as one that opens: content/kitprops/door.json `kit.door.painted`): a
+   * framed leaf with two panels, a brass knob each side and a letter plate, in a white lining as deep as a thin wall. One
+   * leaf at the `room` size, two at the full one.
+   */
+  private paintedLeaves(name: string, root: TransformNode, W: number, H: number, hinges: { node: TransformNode; dir: number }[]): void {
+    const paint = this.mat('paintedDoor', '#4d8a72', { spec: 0.35 });
+    const panel = this.mat('paintedDoorPanel', '#417662', { spec: 0.35 });
+    const white = this.mat('paintedDoorFrame', '#e6e2d6', { spec: 0.2 });
+    const brass = this.mat('paintedDoorBrass', '#b08d3c', { spec: 0.6 });
+    const f = 0.06;
+    for (const side of [-1, 1]) this.box(`${name}_jamb${side}`, root, [f, H, 0.2], [side * (W / 2 - f / 2), H / 2, 0], white);
+    this.box(`${name}_head`, root, [W, f, 0.2], [0, H - f / 2, 0], white);
+    const leaves = W > 2.5 ? [-1, 1] : [1];
+    const lw = (W - 2 * f) / leaves.length;
+    const lh = H - f;
+    for (const side of leaves) {
+      const hinge = new TransformNode(`${name}_hinge${side}`, this.scene);
+      hinge.parent = root;
+      hinge.position.set(side * (W / 2 - f), 0, 0);
+      const part = (id: string, w: number, h: number, d: number, from: number, y: number, m: StandardMaterial) => this.box(`${name}_${id}${side}`, hinge, [w, h, d], [-side * (from + w / 2), y + h / 2, 0], m);
+      // The leaf's middle set back, its stiles and rails standing round two panels.
+      part('panel', lw, lh, 0.05, 0, 0, panel);
+      const stile = 0.16;
+      const [low, lock, high] = [0.26, 0.2, 0.16];
+      const mid = lh * 0.4;
+      part('stileA', stile, lh, 0.09, 0, 0, paint);
+      part('stileB', stile, lh, 0.09, lw - stile, 0, paint);
+      part('railA', lw - 2 * stile, low, 0.09, stile, 0, paint);
+      part('railB', lw - 2 * stile, lock, 0.09, stile, mid, paint);
+      part('railC', lw - 2 * stile, high, 0.09, stile, lh - high, paint);
+      part('fieldA', lw - 2 * stile - 0.16, mid - low - 0.16, 0.07, stile + 0.08, low + 0.08, paint);
+      part('fieldB', lw - 2 * stile - 0.16, lh - high - mid - lock - 0.16, 0.07, stile + 0.08, mid + lock + 0.08, paint);
+      part('plate', 0.3, 0.07, 0.1, lw / 2 - 0.15, mid + lock / 2 - 0.035, brass);
+      part('rose', 0.09, 0.09, 0.1, lw - stile / 2 - 0.045, mid + lock / 2 - 0.045, brass);
+      for (const face of [-1, 1]) {
+        const knob = CreateSphere(`${name}_knob${side}${face}`, { diameter: 0.075, segments: 8 }, this.scene);
+        knob.parent = hinge;
+        knob.position.set(-side * (lw - stile / 2), mid + lock / 2, face * 0.1);
+        knob.material = brass;
+      }
+      // (To the side the oak door swings to, both leaves.)
+      hinges.push({ node: hinge, dir: side });
+    }
   }
 
   private button(name: string): Visual {

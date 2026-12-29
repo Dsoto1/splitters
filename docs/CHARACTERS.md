@@ -225,7 +225,7 @@ The sections as Character Select lists them (2026-11-29: the owner's Character M
 | Toys (`toys`) | Bricksby, Clangers, Cpl. Tinwhistle, Pvt. Plastic, Jolly Springjack, Patchwork Polly, Teddy, Tik Winderly |
 | Holiday (`holiday`) | Hopsworth Eggleton, Cousin Spangle, Hazel Hexley, Punkin, Gobbles Plymouth, Chilly Flakesworth, Jingle Tinsel, Kris Kringleton |
 | Machines (`machines`) | Baseball Robot, Slugger Boltsworth, Botboy, CRT Robot, Emerald Robot, Field Medic Automaton, Fuse Hollister, Inspector Bigotes, Mummy Bot, T-TreeFitty |
-| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Winston Churchill, George S. Patton, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
+| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, Cleopatra, Joan of Arc, Leonardo da Vinci, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Annie Oakley, Rasputin, Harry Houdini, Winston Churchill, George S. Patton, Amelia Earhart, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
 | Legends (`legends`) | Tetl Stonewarden, Dredge Marrow, Ser Castor Brightmoor, Ignatius Slagg, Madame Zephyrine, Sigrun Frostmane, Aurelio Dawnmantle |
 | Otherworldly (`space`) | Ryker Voss, Dusty Orebeck, Space Marine, Spacewalker, Starfarer, The Veiled Vanguard, The Visitor, Blix Orrin, Zorp Gleebix, Ricochet, Cool Hands Rex, Iron Knight, Ser Aurelian Dawnshield, Astor Moonvale |
 | Horrors & Creatures (`horror`) | Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped, Count Bonesworth, Dez Kickley, Dog Tag Doyle, Fearsome Undead (MapMaker only), Freaky Frida, Goblina, Gorgle, Grimspire, Groaner (MapMaker only), Mujina, Scary Larry, Shambler (MapMaker only), The Pale Stranger, Wisp Linenwick |
@@ -412,13 +412,17 @@ manifests. No character is special-cased in code.
 | Abraham Lincoln (`core.abe`) | Heavy Revolver, Lever-Action |
 | Zorp Gleebix (`core.abnormalalien`) | Laser Blaster |
 | The Visitor (`core.visitor`) | Laser Blaster |
+| Amelia Earhart (`core.ameliaearhart`) | Flare Gun |
+| Annie Oakley (`core.annieoakley`) | Heavy Revolver, Lever-Action |
 | Spacewalker (`core.astronaut`) | Laser Rifle |
 | Balam Nightclaw (`core.aztecjaguar`) | Spear |
 | Julius Caesar (`core.caesar`) | Gladiator Shield, Gladius |
 | Winston Churchill (`core.churchill`) | Submachine Gun |
+| Cleopatra (`core.cleopatra`) | Scimitar |
 | Dusty Ranger (`core.dustycolt`) | Heavy Revolver, Lever-Action |
 | Dex Calloway (`core.crewgunslinger`) | Heavy Revolver |
 | Starfarer (`core.darkastronaut`) | Laser Rifle |
+| Leonardo da Vinci (`core.davinci`) | Crossbow |
 | Talon Skycrest (`core.eagleclan`) | Spear |
 | Elder Tomo (`core.elder`) | Katana |
 | Emir Tariq Falconsword (`core.emir`) | Scimitar |
@@ -427,7 +431,9 @@ manifests. No character is special-cased in code.
 | Benjamin Franklin (`core.franklin`) | Flintlock Pistol |
 | Decimus Stonejaw (`core.gladiator`) | Gladiator Shield, Gladius |
 | Valeria Sandstorm (`core.gladiatrix`) | Gladiator Shield, Spear |
+| Harry Houdini (`core.houdini`) | Covert Pistol |
 | Imperial Guard (`core.imperialguard`) | Spear |
+| Joan of Arc (`core.joanofarc`) | Gladiator Shield, Gladius |
 | Kato Emberline (`core.kato`) | Battle Axe |
 | Genghis Khan (`core.khan`) | Scimitar, Crossbow |
 | Lancer Mei (`core.mei`) | Spear |
@@ -436,6 +442,7 @@ manifests. No character is special-cased in code.
 | Cap'n Ezra Blackwake (`core.piratecaptain`) | Scimitar, Flintlock Pistol |
 | Sgt. Mackie (`core.pruitt`) | Riot Shield, Pistol |
 | Col. Josiah Beaumont (`core.rebelcommander`) | Heavy Revolver, Lever-Action |
+| Rasputin (`core.rasputin`) | Heavy Revolver |
 | Theodore Roosevelt (`core.roosevelt`) | Heavy Revolver, Lever-Action |
 | Shaka Mpande (`core.shaka`) | Zulu Shield, Spear |
 | Space Marine (`core.spacemarine`) | Plasma Rifle |
@@ -2145,6 +2152,18 @@ pose. So only a build from the download applies it; `rehand-built.mjs` keeps wha
   `except` the legs, arms, hips and lower spine, with `smooth` over the spine, hips and head. The head sphere is then
   the face (0.30 m, was 0.55 m round the whole fish) and the fish is body; no stretched edges standing, aiming or running.
 
+Two layers of cloth lying on each other (a cape over a dress) are made to move as one with `near` (`evenNear` and
+`cutCovered` in skinfix.mjs; 2026-12-28, Cleopatra's), in the same pose and with the same boxes as `rigid`. The
+download's rig weighted each layer by itself, so the dress's back came through the cape whenever she ran or crouched;
+`smooth` can't mend that, since it evens along the surface and the two layers share no edge there.
+- `near`: `[{ box, reach, cover }]` (1–4 regions). Every vertex in the box takes the mean weights of all those within
+  `reach` (0.01–0.1 of the height, 0.04 unless set) of it, nearer ones counting more and a distance front to back only a
+  quarter, so layers behind one another bend together; the box's edge eases back to the vertex's own weights. `cover`
+  (0–0.2 of the height, off unless set) then cuts the faces of the inner layer that face back and have the outer one that
+  close behind them, but for a rim: nothing is left to come through where both fold behind a bent knee. What faces front
+  (the cape's lining, the dress's inside between the legs) stays. A build from the download only, as `rigid`.
+  Cleopatra: her back from the ankles to the waist, `reach 0.06`, `cover 0.12` (860 of the download's triangles cut).
+
 `rehand-built.mjs` applies `fixes.skin` to a built file (`ONLY=<ids>`); `SIDES=r` (or `l`) refits only that hand,
 the other kept as built (a refit from the built file measures a hand a little differently from the download, so a
 fix for one hand needn't move the other: Zombie Soldier A).
@@ -2730,7 +2749,7 @@ the character's portrait (`packages/client/public/portraits/<look>.webp`, captur
 **Floaters hover.** A manifest's `"locomotion": "hover"` with `"hover"` (metres at a 1.8 m body; 0.3 left out, at
 most 0.8) floats the body clear of the ground as if flying: it glides as a rolling body does (no walk cycle, leaning
 into its motion), drawn `hover` × its size up with a calm bob (2.5 cm up and down over 3.2 s: a slow sine, no flicker),
-in the menu, idle, walking and running (`CharacterAnimator.hover`, `hoverScaleOf`). Seated or seen from its own eyes
+idle, walking and running (`CharacterAnimator.hover`, `hoverScaleOf`); in the menu those with feet stand (below). Seated or seen from its own eyes
 (full-body first person) it eases down; dead it drops to the ground. Its hit shapes are measured that far up
 (tools/content/hitboxes.mjs; `hover` on its entry) and are the standing ones in every stance, since a hovering body is
 drawn upright crouched or prone (it hunches): shots land on what is seen. Its movement, eye and collider are a
@@ -2754,6 +2773,15 @@ moved); now only a roller's and a `hoverPose: clips` body's are (prepare-meshy-c
 was rebuilt from her download so her legs can hang (grips refitted, portrait captured). Mujina's model already had
 its legs; Botboy (built before he hovered) has his, and takes `thrusters`. A body whose legs ride the pelvis
 (Wisp Linenwick: a sheet below the waist, `fixes.cloth`) shows no change.
+
+**In the menu everyone with feet stands** (owner, 2026-12-28: the feet dangled in Character Select; `frontend/plantedFeet.ts`).
+The standing clips are a rifleman's: one foot before the other, toes down. Of the 225 looks that stand in play 194 had their lower
+sole more than 1 cm over the ring and 15 sank in, by up to 4 cm; the five that hover hung 17 to 28 cm up. In the menu both feet now
+stay where the body was bound, a relaxed stance with flat soles; the clips move everything from the hips up, and the knees follow.
+The soles are looked at once, as a look comes in (3 to 13 ms), not every picture. Of all 230 looks with feet, 219 have their lowest
+point within 5 mm of the floor and all within 1.7 cm (a boot's cuff or a coat's hem that hangs on the shin), and none slides through
+the idle or a turn. Wisp Linenwick has no feet and still floats; the rolling bodies are as they were. The ring, its shadow and the
+figure share one floor in the page (`--c-floor` in `design/collection.css`). Matches don't use any of it.
 
 **Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
 nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the
@@ -2899,3 +2927,42 @@ of a quarter), grip fitted, hitboxes measured, portrait captured with the base's
 - Unlocks: a variant like the others (each look its own unlock through `characterUnlocked`); `wip/unlocks-up-front`
   makes a variant follow its base.
 - The name and bio are ours, for the owner to confirm or rename.
+
+### Seven famous people (owner, 2026-12-28)
+
+The owner made seven real people in Meshy (Meshy, owned) and asked for them in Historical by their real names. Built from
+the owner's Drive downloads (rigged and animated on Meshy, Mixamo joint names; 11,000 triangles, a far copy of a
+quarter), grips fitted, hit shapes measured, portraits captured; their paintings are Astra's for the owner. Every file in
+the Drive has the same name, so each was saved by its manifest's id (`meshy_<word>.glb`).
+
+| Character (look) | In the row | Starts with | Roulette signature | Set by hand in the manifest |
+|---|---|---|---|---|
+| Cleopatra (`core.cleopatra`) | after Julius Caesar | Scimitar | Spear | `heels`; `skin.near`: her dress and the cape over it bend together, the dress cut where the cape hides it |
+| Joan of Arc (`core.joanofarc`) | after Cleopatra | Gladiator Shield, Gladius | Spear | steel sleeves in first person (`firstPerson.cloth`) |
+| Leonardo da Vinci (`core.davinci`) | after Joan of Arc | Crossbow | Crossbow (the row's) | nothing |
+| Annie Oakley (`core.annieoakley`) | after Theodore Roosevelt | Heavy Revolver, Lever-Action | Marksman Rifle | `heels`; `skin.rigid`: her long hair rides the chest, not the head |
+| Rasputin (`core.rasputin`, large) | after Annie Oakley | Heavy Revolver | Heavy Revolver | `surface: rebake` |
+| Harry Houdini (`core.houdini`) | after Rasputin | Covert Pistol | Pistol | `surface: rebake`; white sleeves in first person |
+| Amelia Earhart (`core.ameliaearhart`) | after George S. Patton | Flare Gun | Flare Gun | `skin.rigid`: the scarf's end rides the chest, not the arm |
+
+- **Extra bones.** Five downloads carry more bones than a body (hair, scarf, wings, chain, beard). The importer gives each
+  one's skin to its nearest ancestor among the body's joints. Two of those were wrong in play and are set by hand: Annie
+  Oakley's hair hung from her head like a board and made her head shape 25 cm across its radius (now 16 cm), and Amelia
+  Earhart's scarf followed her left arm into her own view.
+- **Annie Oakley's hands** have a middle finger and a thumb only, two joints each, and her rig has no toe joints. The
+  importer shares the glove over four fingers as for any hand without finger joints, and levels a foot without toe joints
+  on its sole.
+- **Heels.** Annie Oakley's boots and Cleopatra's sandals keep the download's foot pitch (`heels`); without it their ankles
+  sat 6 to 8 cm down in the heel.
+- **Grips.** The rifle's fit is within 0.5 cm for the shooting hand and 1.9 cm for the support hand. The pistol's fit
+  could not move the hands (3.3 to 8.1 cm from the reference, outliers, "none" kept), as on Coach Hank 3000; in the
+  pictures both hands sit on the grip. The audit flags two holds, Cleopatra's open palm on the rifle and Joan of Arc's
+  elbow on the shotgun, and nothing on the pistol, the Spin Gun or the Spear.
+- **Known left.** Close up, a few small specks of Cleopatra's dress still show through her cape when she crouches, and in
+  a fast stride her back foot swings through it. Leonardo da Vinci's folded wings count as body, as other looks' back
+  packs do, and so does the start of Amelia Earhart's scarf.
+- **Swimming and ladders** have no motion of their own in the animator: the body keeps its walk or its pose in the air.
+- Pictures (`docs/verify/2026-12-28-historical-seven/`): `grips.jpg` (rifle, pistol, Spin Gun, shotgun, Spear),
+  `moves-1.jpg` and `moves-2.jpg` (standing, walking, running, crouching, prone, in the air, sliding), `close.jpg` (Annie
+  Oakley's hands, Leonardo da Vinci's wings, Harry Houdini's chain, Cleopatra crouching), `first-person.jpg`, `far.jpg`
+  (17 m, the full model, over 19 m, the far one), `match.jpg` (a match on Low over High).

@@ -84,9 +84,10 @@ describe('the navmesh flag bits', () => {
     expect(match.nav.goneFlag & LIFT_FLAG).toBe(0);
   });
 
-  it('a map whose openings take every bit is as before: doors keep theirs, gone ground untracked (Iron Coast)', () => {
-    // Ten maps have 14 or more openings (QUEUE GR-B2): no bit is spare, so nothing about their routing changes.
-    const match = new Match(map('iron_coast'), undefined, 1, {});
+  it('a map whose openings take every bit is as before: doors keep theirs, gone ground untracked (Neon Galleria)', () => {
+    // (Forty-two of its doors can shut. Iron Coast was the case here until doors that open for everyone took no bit.)
+    // Some maps have 14 or more openings (QUEUE GR-B2): no bit is spare, so nothing about their routing changes.
+    const match = new Match(map('neon_galleria'), undefined, 1, {});
     const sc = (match as Any).scenario;
     expect(sc.openings().length).toBeGreaterThanOrEqual(OPENING_BITS);
     expect(sc.surfaces().length).toBeGreaterThan(0);

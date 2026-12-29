@@ -894,4 +894,20 @@ describe('MapActions: bot hints (the Bot hints tool, Y)', () => {
       expect(JSON.stringify(m.doc)).toBe(before);
     });
   }
+
+  it('breakwalls: every wall of a set piece or a tile breakable, and solid again', () => {
+    const maker = new MapActions(open(readFileSync(join(__dirname, '../../../maps/test_coverage.json'), 'utf8')));
+    const bay = { piece: 'setpiece.classroom_bay', at: [-1, -51, 0] as const };
+    const now = () => maker.doc.setPieces!.find((p) => p.piece === bay.piece && p.x === -1)!.breakWalls;
+    expect(maker.step({ op: 'breakwalls', find: bay, health: 400, shots: true })).toContain('walls breakable');
+    expect(now()).toEqual({ health: 400, shots: true });
+    expect(maker.step({ op: 'breakwalls', find: bay, off: true })).toContain('walls solid');
+    expect(now()).toBeUndefined();
+    maker.step({ op: 'breakwalls', find: bay, sides: ['0,0,0:S'] });
+    expect(now()).toEqual({ sides: ['0,0,0:S'] });
+    const tile = maker.doc.classicStructure.tiles[0]!.id;
+    maker.step({ op: 'breakwalls', id: tile });
+    expect(maker.doc.classicStructure.tiles[0]!.breakWalls).toEqual({});
+    expect(() => maker.step({ op: 'breakwalls', id: maker.doc.entities[0]!.id })).toThrow('tiles and set pieces');
+  });
 });

@@ -1,11 +1,11 @@
 import type { Mesh, Scene } from '@babylonjs/core';
-import { boxBounds, cachedWallSections, visibleFaces, wallSectionIndex, type EffectsWorld, type MapDocument, type RenderFace, type WallSection, type WorldBox } from '@tiletrigger/shared';
+import { boxBounds, cachedWallSections, coreMaterials, visibleFaces, wallSectionIndex, type EffectsWorld, type MapDocument, type RenderFace, type WallSection, type WorldBox } from '@tiletrigger/shared';
 import { MapStyler } from '../mapMeshes.ts';
 
 /**
  * Breakable walls in play (shared sim/breakWalls.ts). The level is drawn without them (view.ts buildMap); here the
  * standing ones are drawn as one set of meshes by style, and the broken ones' remains (stubs, the part over the
- * hole, ragged teeth, rubble) as another. A break rebuilds both from faces worked out once at the start, so a map's
+ * hole, ragged teeth, rubble, and what is left of a front before it) as another. A break rebuilds both from faces worked out once at the start, so a map's
  * walls cost a few draws whatever their number. The faces are clipped against the level round them, as the level's
  * own are (no flicker where a wall meets the floor or the next wall), and the level round a wall is drawn whole, so
  * the hole shows the ends of the walls beside it.
@@ -30,7 +30,7 @@ export class BreakWallVisuals {
     this.sections = cachedWallSections(doc);
     this.base = this.sections.length ? wallSectionIndex(doc, 0) : 0;
     this.up = this.sections.map(() => true);
-    this.faces = this.sections.map((s) => ({ wall: clipped([...s.boxes, ...s.trim], level), rest: clipped([...s.remains, ...s.rubble], level) }));
+    this.faces = this.sections.map((s) => ({ wall: clipped([...s.boxes, ...s.trim], level), rest: clipped([...s.remains, ...(s.front ?? []), ...s.rubble], level) }));
     this.redraw();
   }
 
@@ -71,6 +71,16 @@ export class BreakWallVisuals {
     this.sections = [];
     this.faces = [];
   }
+}
+
+/** The colour of the front that goes with a wall, for its share of the chunks: its cladding's as drawn (the tint laid on the material); undefined without one. */
+export function frontColour(wall: WallSection): string | undefined {
+  const look = wall.trim.find((b) => b.front === 'face')?.surface;
+  const base = look && coreMaterials.get(look.material)?.base;
+  const tint = look?.tint;
+  if (!base || !tint) return base;
+  const part = (i: number) => Math.round((parseInt(base.slice(i, i + 2), 16) * parseInt(tint.slice(i, i + 2), 16)) / 255).toString(16).padStart(2, '0');
+  return `#${part(1)}${part(3)}${part(5)}`;
 }
 
 /** The faces of `own`, clipped against the level boxes near them. */

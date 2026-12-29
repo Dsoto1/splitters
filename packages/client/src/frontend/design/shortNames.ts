@@ -6,6 +6,7 @@ const OWN: Readonly<Record<string, string>> = {
   // By what they are known by: the second word, or both.
   'core.abe': 'Lincoln', 'core.franklin': 'Franklin', 'core.washington': 'Washington', 'core.roosevelt': 'Roosevelt', 'core.einstein': 'Einstein',
   'core.caesar': 'Caesar', 'core.tesla': 'Tesla', 'core.churchill': 'Churchill', 'core.patton': 'Patton', 'core.khan': 'Genghis Khan',
+  'core.joanofarc': 'Joan of Arc', 'core.davinci': 'da Vinci', 'core.annieoakley': 'Annie Oakley', 'core.houdini': 'Houdini', 'core.ameliaearhart': 'Amelia Earhart',
   'core.knight': 'Iron Knight', 'core.dapper': 'Dapper Dan', 'core.mei': 'Lancer Mei', 'core.grandpachains': 'Grandpa Chains', 'core.hazmat': 'Hazmat Joe',
   'core.basile': 'Chef Basile', 'core.dustycolt': 'Dusty Ranger', 'core.ansel': 'Silencio', 'core.frida': 'Freaky Frida', 'core.larry': 'Scary Larry',
   'core.undeadsoldier': 'Dog Tag Doyle', 'core.unclesam': 'Cousin Spangle', 'core.synthwaveeel': 'DJ L-Voltage', 'core.whitetiger': 'El Gato',
