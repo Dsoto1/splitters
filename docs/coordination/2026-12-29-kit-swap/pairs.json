@@ -180,12 +180,6 @@
   "scale": 1
  },
  {
-  "from": "prop.sv_propane",
-  "model": "kit.supply.gas_bottle",
-  "variant": 0,
-  "scale": 1
- },
- {
   "from": "prop.nc_streetlight",
   "model": "kit.street.light",
   "variant": 0,
@@ -528,12 +522,6 @@
   "scale": 1
  },
  {
-  "from": "prop.metal_panel",
-  "model": "kit.supply.iron_sheet",
-  "variant": 0,
-  "scale": 1
- },
- {
   "from": "prop.rn_statue_fox",
   "model": "kit.garden.statue_fox",
   "variant": 0,
@@ -542,12 +530,6 @@
  {
   "from": "prop.sf_wall_astra_tall",
   "model": "kit.hull.wall_ribbed",
-  "variant": 2,
-  "scale": 1
- },
- {
-  "from": "prop.sf_wall_window_tall",
-  "model": "kit.hull.wall_window",
   "variant": 2,
   "scale": 1
  },
@@ -1142,6 +1124,12 @@
  {
   "from": "prop.sf_low_wall_band",
   "model": "kit.hull.wall_half",
+  "variant": 0,
+  "scale": 1
+ },
+ {
+  "from": "prop.sv_propane",
+  "model": "kit.supply.gas_bottle",
   "variant": 0,
   "scale": 1
  }

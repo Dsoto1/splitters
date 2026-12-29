@@ -265,6 +265,14 @@ describe('kit aliases', () => {
     }
   });
 
+  it('point at pieces the last version has: a page of that version can join a map played with them', () => {
+    // A family ships one version before an old id points at it, or an older page meets a piece it doesn't know (docs/CONTENT_PIPELINE.md, "Aliases"). The
+    // fixture names the aliased families version 0.13.0 has. A new alias: once its family is in a released version, add it there.
+    const has = JSON.parse(readFileSync(new URL('./fixtures/aliased-in-0.13.0.json', import.meta.url), 'utf8')) as Record<string, string[]>;
+    const known = new Set(Object.entries(has).flatMap(([type, names]) => names.map((n) => `kit.${type}.${n}`)));
+    expect(KIT_ALIASES.filter((a) => !known.has(a.model)).map((a) => `${a.from} -> ${a.model}`)).toEqual([]);
+  });
+
   it('give a placement the family and variant, keeping its id, place, facing, scale, solid flag and tint', () => {
     for (const a of KIT_ALIASES) {
       const e = prop({ model: a.from, scale: 1.3, tint: '#aabbcc', solid: false });
