@@ -21,7 +21,9 @@ any commit that has it brings the new updater by itself. The one-time refresh is
 ## What B changes in the updater (revision 2)
 
 - **1.5 GiB (1,610,612,736 bytes)** for the archive, 1 MiB for each small file.
-- **cosign gets the archive's SHA-256, not the file.** It is worked out on the box from the downloaded file. cosign
+- **cosign gets the archive's SHA-256, not the file.** The owner asked for cosign's own limit to go to 1.5 GiB. That
+  number alone would let cosign start, but on more memory than the box has; by digest the same check needs almost none,
+  and no limit has to be raised. The digest is worked out on the box from the downloaded file. cosign
   v3.0.2 reads a file it is given whole into memory. Measured here on fd0ea6319's real archive and real attestation:
 
   | | Peak memory | Result |
@@ -70,14 +72,22 @@ docs/HOSTING.md refused with nothing filled in, on a wrong digest, a missing fil
 ran, then put the new updater in place with the site and the hub's process unchanged; undo; refresh again; the same
 archive installed with its signature verified; the next normal update; rollback; an older target.
 
-Stood in for: Sigstore's trust root came from sigstore-go v1.1.3's published copy (its own server isn't reachable from
-here); `systemctl` is a stand-in that runs the real hub; the rehearsal's refresh fetches over local HTTP, but the block
-was also run against the real GitHub HTTPS address at `d00ce53d`, only its local paths substituted. Not
-rehearsed: a real Lightsail box, its memory and its download speed.
+### Where the rehearsal differs from the box, and what follows
+
+| | In the rehearsal | On the box | So |
+|---|---|---|---|
+| Sigstore's trust root | sigstore-go v1.1.3's published copy, given as a file | cosign fetches it from Sigstore and keeps it under `state/sigstore`, as today | fetching it isn't rehearsed; nothing in B changes it, and a failure there refuses the update |
+| Service control | a stand-in for `systemctl` that runs the real hub | systemd | restarts are counted and the hub answers; systemd's own behaviour isn't shown. B doesn't change those lines |
+| Downloads | a local web server over HTTP | GitHub over HTTPS, with redirects | limits, messages and clean-up are shown; the box's speed isn't. If it were under 0.6 MB/s, 1.5 GiB would run out of time, and the site would stay as it is. The refresh block alone was also run against the real HTTPS address (at `d00ce53d`, only its local paths substituted) |
+| Memory | 16 GB | 2 GB | cosign's peak was measured (70 MB); the whole update was not run in 2 GB |
 
 ## Left to do
 
 - A: its check, then landing (the lead). Then the owner's backup and go for that day, and `sudo tiletrigger-update`.
 - B: its check on the latest main, after A. Lands only when the hold comes off with the owner's go.
+- The refresh (docs/HOSTING.md) is needed **only if a package over 1 GiB must go on first**: a normal signed update under
+  today's limit to a commit with B brings the new updater by itself. The owner asked for the command, so it is there.
 - After B lands: the lead fills `SHA` and `WANT` into the refresh block (docs/HOSTING.md) from the commit on main.
 - `BOX_LIMIT` goes to 1.5 GiB in a commit of its own, only when the live box's `--status` shows updater revision 2.
+- A later option for more room (lane B's measurement): libdeflate level 12 instead of `gzip -9` packs about 1.3 % smaller
+  (14 MB) and still reads as plain gzip. Not in A or B.
