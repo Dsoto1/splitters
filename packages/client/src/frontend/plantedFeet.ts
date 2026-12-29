@@ -42,6 +42,8 @@ const ROOM = 0.13;
 const FREE = 0.65;
 /** How far (rad) the toes turn out. */
 const TOES_OUT = { l: 0.24, r: 0.14 };
+/** The most a foot made with its toes far out is turned in (rad). */
+const MOST_IN = 0.9;
 /** Some bodies were bound with one foot up to this much (m) higher than the other. */
 const EVEN = 0.05;
 
@@ -156,19 +158,21 @@ export function plantFeet(scene: Scene, ch: CharacterInstance): void {
   const ahead = Vector3.Cross(high, way(legs[0]!.hip, legs[1]!.hip)).normalize();
   if (Vector3.Dot(ahead, legs[0]!.ahead.add(legs[1]!.ahead)) < 0) ahead.scaleInPlace(-1);
   // At ease: worked out once, for this body's legs and boots.
-  const long = Math.min(...legs.map((l) => Vector3.Distance(l.hip, l.knee) + l.shin.length()));
+  const long = Math.min(...legs.map(reachOf));
   const sideways = way(legs[0]!.hip, legs[1]!.hip);
   sideways.subtractInPlace(ahead.scale(Vector3.Dot(sideways, ahead))).normalize();
   const wider = Math.max(0, ROOM * long - low.room * high.length());
   legs.forEach((l, i) => {
-    const side = i ? 'r' : 'l';
-    l.ankle.addInPlace(ahead.scale(STEP[side] * long)).addInPlace(sideways.scale(wider * (i ? 1 - FREE : -FREE)));
-    // About the vertical alone: the sole stays flat. (Which way round is out depends on the skeleton's own space: from ahead to its side.)
-    const out = Quaternion.Identity();
-    const toward = ahead.scale(Math.cos(TOES_OUT[side])).addInPlace(sideways.scale((i ? 1 : -1) * Math.sin(TOES_OUT[side])));
-    Quaternion.FromUnitVectorsToRef(ahead, toward.normalize(), out);
-    l.turns[2] = out.multiply(l.turns[2]);
-    l.ahead = toward;
+    l.ankle.addInPlace(ahead.scale(STEP[i ? 'r' : 'l'] * long)).addInPlace(sideways.scale(wider * (i ? 1 - FREE : -FREE)));
+    const out = sideways.scale(i ? 1 : -1);
+    const to = (angle: number) => ahead.scale(Math.cos(angle)).addInPlace(out.scale(Math.sin(angle)));
+    // About the vertical alone: the sole stays flat. (One made with its toes far out is turned in.)
+    const made = Math.atan2(Vector3.Dot(l.ahead, out), Vector3.Dot(l.ahead, ahead));
+    const turn = Math.max(-MOST_IN, Math.min(TOES_OUT[i ? 'r' : 'l'], TOES_OUT[i ? 'r' : 'l'] - made));
+    const q = new Quaternion();
+    Quaternion.FromUnitVectorsToRef(ahead, to(turn), q);
+    l.turns[2] = q.multiply(l.turns[2]);
+    l.ahead = to(TOES_OUT[i ? 'r' : 'l']);
   });
   delete ch.locomotion;
   delete ch.hover;
@@ -196,6 +200,9 @@ export function plantFeet(scene: Scene, ch: CharacterInstance): void {
   });
 }
 
+/** A leg's length. */
+const reachOf = (l: Leg) => Vector3.Distance(l.hip, l.knee) + l.shin.length();
+
 /** Sets the legs for a body that comes up by the height (m) it gives back: as high as both legs reach. */
 function stand(space: SkeletonSpace, legs: readonly Leg[]): number {
   const high = metre(space);
@@ -205,7 +212,7 @@ function stand(space: SkeletonSpace, legs: readonly Leg[]): number {
   for (const l of legs) {
     const to = way(space.pos(l.thigh), l.ankle);
     const drop = -Vector3.Dot(to, high);
-    const long = (Vector3.Distance(l.hip, l.knee) + l.shin.length()) * REACH;
+    const long = reachOf(l) * REACH;
     lift = Math.min(lift, Math.sqrt(Math.max(0, long * long - to.lengthSquared() + drop * drop)) - drop);
   }
   const down = high.scale(lift);
