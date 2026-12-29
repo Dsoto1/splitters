@@ -2172,7 +2172,7 @@
     {
      "index": 0,
      "name": "red_brown",
-     "seed": 68601,
+     "seed": 69001,
      "look": {
       "wood": "#a8623f",
       "dark": "#7a4430",
@@ -2182,7 +2182,7 @@
     {
      "index": 1,
      "name": "oak",
-     "seed": 68602,
+     "seed": 69002,
      "look": {
       "wood": "#a5784a",
       "dark": "#7d5836",
@@ -2192,7 +2192,7 @@
     {
      "index": 2,
      "name": "grey",
-     "seed": 68603,
+     "seed": 69003,
      "look": {
       "wood": "#847868",
       "dark": "#6d6457",

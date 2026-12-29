@@ -160,7 +160,7 @@ export const tavernTableMesh = piece((m, seed, size, g, look, level) => {
     slab([[fx, -fz + fc], [fx, fz - fc], [fx - fc, fz], [-fx + fc, fz], [-fx, fz - fc], [-fx, -fz + fc], [-fx + fc, -fz], [fx - fc, -fz]], 0.5, y + 0.002, (p) => scale3(dark(p), 1), { top: false });
   });
   // Boards between the legs, set back a little.
-  along(m, [1, 0, 0], () => box(m, [-0.82, 0.26, -0.6], [0.82, 0.5, 0.6], wood(0.86), ['py']));
+  along(m, [1, 0, 0], () => box(m, [-0.82, 0.26, -0.6], [0.82, 0.5, 0.6], wood(0.86), level < 2 ? ['py'] : ['ny', 'py']));
   // The legs, wider at the floor.
   along(m, [0, 1, 0], () => {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {

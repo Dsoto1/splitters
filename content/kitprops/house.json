@@ -1879,6 +1879,11 @@
    "detail": "fabric",
    "generator": {
     "kind": "widerug",
+    "flat": true,
+    "rows": [
+     4,
+     7
+    ],
     "medallion": true
    },
    "lods": [
