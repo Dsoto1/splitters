@@ -1,11 +1,10 @@
 # Swarm Launcher look: today and new (29 Dec 2026)
 
-Branch `wip/swarm-look`. Pictures from Mercy Ward, the page's clock frozen and stepped by 1/60 s; "today" is the same build with `?perfoff=swarmlook`. Drawing only.
+Branch `wip/swarm-look`. The page's clock frozen and stepped by 1/60 s; "today" is the same build with `?perfoff=swarmlook`. Mercy Ward, the bend on St. Jasper's grass. Drawing only.
 
-- `sheet.jpg`: left today, right new. In flight, the volley leaving, the impact, High and Low. The two sides are separate shots, so the moments and the camera differ a little.
+- `sheet.jpg` (second round): in flight; bending to a target; your volley at ticks 1, 2, 3 and 5; another player's volley up close; Reduce flashing; Low. Today above, new below. They are separate shots, so moment and camera differ a little.
 - `bamboo-unchanged.jpg`: the Bamboo Rockets, above with the new look off, below with it on: the same yellow exhaust and flash; the new effect draws nothing for them.
-- `reduce-flashing.jpg`: the volley at tick 2 with the setting off, then on at ticks 2, 4 and 8: it eases in and stays faint.
 
-Known: at an impact the added sparks are hard to see beside the blast that is there today, which is unchanged. In first person three of the four flames show; the launcher hides the fourth.
+Changed since the first round (lead's review): flames and trails fade to nothing at every edge; the tubes' flames are half as long and lean 10 degrees at most (tested), with a full glow at each tube; nothing reaches the crosshair. Found on the way: a rocket is drawn leaving the muzzle and eases onto its path, and its flame stood on the path ahead of it; now it is behind the rocket as drawn.
 
-Not done yet: the cost (St. Jasper's, 32v32), the flicker moment, two-player split screen, another player's volley seen up close.
+In first person the launcher hides the tubes themselves: what shows is the glow round its front edge. The blast at an impact is shared with other weapons and unchanged; the few sparks added are hard to see beside it.
