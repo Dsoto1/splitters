@@ -28,6 +28,8 @@ const HUNT_AFTER_SECONDS = 30;
  * normal (warm-up).
  */
 export class ElimMode implements ModeLogic {
+  /** One life a round: its bots take better care of theirs (BotWorldView.lastLife), as Last Man Standing's do. */
+  readonly lastLife: boolean = true;
   round = 1;
   private readonly wins = new Map<string, number>();
   /** Tick the next round starts (between rounds), else null. */
