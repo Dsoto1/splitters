@@ -1,6 +1,7 @@
 import { FX_MAP } from './fxMap.generated.ts';
 import { perfOn } from './perfSwitches.ts';
 import { seeded } from './splatShapes.ts';
+import { storeyOf, type Storey } from './splatStorey.ts';
 
 /**
  * What a blast leaves behind (owner, 2026-12-05, "Blast pass"; docs/LOOK.md, "Blasts"), all cosmetic on this machine
@@ -76,7 +77,8 @@ export interface BlastHost {
    * `when` optional: skipped when this frame already built a few splats (a wall's scorch; Splats.land); later: laid a picture
    * or a few on when this one's splat time is spent (the ground's: it spreads in under the fireball anyway), giving 0.
    */
-  scorch(at: V3, normal: V3, size: number, from: V3, when?: 'optional' | 'later'): number;
+  /** `within`: how far up and down a wall's scorch may go (splatStorey.ts), asked if it is laid at all. */
+  scorch(at: V3, normal: V3, size: number, from: V3, when?: 'optional' | 'later', within?: () => Storey | null): number;
   burn(key: string, splat: number, middle: V3, radius: number, from: { x: number; z: number }, seconds: number): void;
   drift(key: string, o: Parameters<import('./patchFire.ts').PatchFires['drift']>[1]): void;
   debris(at: V3, color: string, size: number, count: number, speed: number): void;
@@ -152,7 +154,8 @@ export class BlastMarks {
       if (!hit || Math.abs(hit.normal.y) > 0.6) continue;
       const p = { x: mid.x + d.x * hit.dist, y: mid.y, z: mid.z + d.z * hit.dist };
       const near = 1 - hit.dist / Math.max(0.1, reach);
-      if (h.scorch(p, hit.normal, scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near), at, 'optional')) walls++;
+      const size = scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near);
+      if (h.scorch(p, hit.normal, size, at, 'optional', () => storeyOf((f, w, m) => h.raycast(f, w, m), p, hit.normal, size, mid))) walls++;
     }
     // Small burning patches: an incendiary's, or by oil or a fire.
     const n = ground ? patchCount(o.incendiary, h.oilNear(at, radius + 1.5)) : 0;

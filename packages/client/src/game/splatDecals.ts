@@ -24,7 +24,8 @@ import { governor } from './frameGovernor.ts';
 import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
 import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid, COPIES_FROM, CopyCells } from './splatSurfaces.ts';
-import { cutMark, type Cut } from './splatClip.ts';
+import { cutMark, type Cut, storeyed } from './splatClip.ts';
+import type { Storey } from './splatStorey.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -81,6 +82,8 @@ export interface LandOptions {
    * already spent, it is built in a later frame (`update`), a third of those waiting a frame or more, oldest first. Never skipped.
    */
   later?: boolean;
+  /** How far up and down a mark on a wall may go: not through a floor (splatStorey.ts), asked as it is laid; null: as far as it is tall. */
+  within?: (() => Storey | null) | null;
 }
 
 /** Splats put off to a later frame (`later`), at most this many waiting; past it the oldest is built at once. */
@@ -273,7 +276,7 @@ export class Splats {
     const wall = o.wall !== false && physics ? wallSplash(main, (f, d, m) => physics.raycast(f, d, m), o.from ?? null) : null;
     const data = SPLATS.looks[look];
     const color = hexColor(o.color ?? data.color ?? '#6a0a0a').scale(data.shade ?? 1);
-    const pieces = [...this.build(main, look, color, data, true), ...(wall ? this.build(wall, look, color, data, false) : [])];
+    const pieces = [...this.build(main, look, color, data, true, o.within?.() ?? null), ...(wall ? this.build(wall, look, color, data, false) : [])];
     const ms = performance.now() - t0;
     this.budget.spent(ms, !!o.optional);
     if (!pieces.length) return 0;
@@ -588,10 +591,15 @@ export class Splats {
   }
 
   /** The decal pieces of one placement: one (`?perfoff=markone`: one per depth offset among what it lies on). */
-  private build(pl: Placement, look: SplatLook, color: Color3, data: LookData, main: boolean): Piece[] {
+  private build(pl: Placement, look: SplatLook, color: Color3, data: LookData, main: boolean, within: Storey | null = null): Piece[] {
     const depth = splatDepth(pl.size);
     let t = performance.now();
     const groups = this.gather(pl, depth);
+    if (within) for (const [i, group] of groups.entries()) {
+      const cut = (this.cutSoups[i] ??= new Soup());
+      storeyed(group.g, cut, pl.at, within);
+      group.g = cut;
+    }
     this.stats.gatherMs += performance.now() - t;
     const variant = Math.floor(Math.random() * SPLATS.variants);
     // A pool turns any way; a drip hangs down (its runs go down the wall).
@@ -726,6 +734,8 @@ export class Splats {
   /** (gather's own, used again from mark to mark: what it found, by depth offset, and the arrays that is in.) */
   private readonly groups: Group[] = [];
   private readonly soups: Soup[] = [];
+  /** (build's own: what of them is in the mark's storey.) */
+  private readonly cutSoups: Soup[] = [];
   /** (gather's own: a batch's copies near the mark, and one copy's placement and its inverse.) */
   private readonly copies: number[] = [];
   private readonly placed = new Matrix();
