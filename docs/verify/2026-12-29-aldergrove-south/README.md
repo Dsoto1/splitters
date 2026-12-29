@@ -1,0 +1,59 @@
+# Aldergrove Hall's south front by the cairn: the plan
+
+29 December 2026. GPT's list, `aldergrove-south` (owner approved). **Nothing here is built.** It starts once the campus
+doors are merged into the rooms branch.
+
+![The front straight on, and a section through the tower's top](plan.png)
+
+## What changes
+
+| | Today | Planned |
+|---|---|---|
+| **Entrance** | 2 m opening at x 48, flat against the porch wall | same width, on one axis with the round window (x 49.2, so 1.2 m further east); doors set back 0.6 m in a red brick round arch; everything parallel to the front, one low step 4 m wide before it |
+| **Doors** | an old oak door standing open | the campus doors' Oak entrance, dark, a pair in the Room size (2 x 2.6 m); above it a dark oak head in the arch |
+| **Turret** | round, 2.9 m, from the porch's roof up | round and slimmer, 2.4 m, from the ground up at the porch's left: with the tower it frames the porch |
+| **Porch** | 8 m wide, overhung by the floor above | 5.6 m wide between turret and tower, 4 m high, low battlements |
+| **Round window** | the quatrefoil rose, off the door's axis | the same piece, moved 0.4 m onto the axis; red brick ring round it |
+| **Lanterns** | none | two iron lanterns beside the arch, on brackets |
+| **Tower's top** | an open well, 2 m deep behind the walls; coping in front only, thin merlons 12 cm above the wall on three sides | closed by a shallow metal cap, 9.55 to 9.90 m; one coping 0.2 m thick round all four sides at one height; five broad stones a side, 1.1 m wide, each with a cap |
+| **Stone** | grey-brown rubble | warm buff limestone, pale bands at the same heights on turret, porch and tower |
+| **Long wing** | paired sash windows with flat heads, buttresses of the facade | pale arched heads over each pair, stepped buttresses between the bays |
+| **Approach** | hedges since step 144 | brick walk square to the step; low hedges, short iron posts with chains on both sides, 2.5 m clear between them; the cairn stays, its plate is refreshed |
+
+**Kept:** the stair and both floors behind it, the hall's length, the dorm rooms, the apartment and its way to the roof, the
+entrance in the inside corner, the main roof (8 m, walkable; the tower's coping is 2 m above it, out of reach), all starts.
+
+## Pieces
+
+| Part | Is there | Missing |
+|---|---|---|
+| Turret, porch, tower, cap, coping | the stair behind it; the same way of building as DeVarne's roof tower | **one tile, Hall Tower Front**, and a choice of the set piece Stair End Bay with Tower, off by default. Mine |
+| Arched heads for paired windows | windows, facade | **one tile, Window Heads**, a choice of the dorm bays, off by default. Mine |
+| Doors | the campus doors | nothing |
+| Lanterns | `kit.lamp.lantern_hanging`, 18 on the map; the brackets are in the tile | nothing |
+| Rose window, hedges, cairn | on the map | nothing |
+| **Iron posts and chains** | `kit.monument.chain_posts`, in oak and white only | **a third look, iron**: three slim round posts, 0.6 m, ball caps, one sagging chain, 5 m as now. For Helper 2 |
+
+I took that posts piece off the map with step 144 to save a kind. It comes back here in iron, in the same two places.
+
+## Counts
+
+| | Rooms branch now | With the doors (about) | With this front (about) | Limit |
+|---|--:|--:|--:|--:|
+| Props | 1,495 | 1,487 | 1,493 | 1,500 |
+| Kinds | 120 | 119 | 120 | 120 |
+| Blocks | 2,932 | 2,932 | 2,790 | 3,000 |
+
+- Props: two lanterns, four runs of posts and chains.
+- Blocks: today's front is 174 single blocks, about 145 of them outside; they become one tile, which counts as none. The new
+  figure is an estimate until it is built.
+- If more room is wanted: the stone benches in pairs beside four class stones could be one piece each with their stone's
+  setting (8 props fewer). Nothing of the owner's is taken out for this.
+
+## Open
+
+- **The door's axis.** Moving it 1.2 m puts door and window in one line. If the hall's way in should stay exactly where it is
+  (x 48), the turret has to be slimmer than 2 m or the window stays off the axis. I recommend moving it.
+- **The other user of the set piece** is the coverage map only; both choices are off by default.
+- To check when built: bots both ways through the door and up the stair, headroom, the way on the main roof, no place to get
+  caught between turret, porch and tower, straight, oblique and roof views on High and Low, draw calls.
