@@ -56,8 +56,8 @@ Looked at one by one, with each bot's state every 0.2 s, in six of the matches a
 One rule mends both: a bot that a shut door on its way holds (slower than 1 m/s, the door in reach) turns to it and opens it,
 and doesn't fire or run for that moment. Without doors by hand on the map nothing of it runs.
 
-In the matches it is a small thing. The first arm below has the mend for falling back already; eleven of the 18 came out the same but
-for a bot or two:
+In the matches it is a small thing. The first arm below has the mend for falling back already; twelve of the 18 came out with
+the same numbers:
 
 | 18 matches, 180 s | falling back only | both |
 |---|---|---|
