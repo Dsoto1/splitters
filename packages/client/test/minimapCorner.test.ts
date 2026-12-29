@@ -1,7 +1,7 @@
 // HU06 (docs/audits/gpt/HUD.md, docs/perf/2026-12-15-hu06-profile.md): the corner minimap redraws only when what it
 // shows changes. Dots wholly outside its circle draw nothing there, so their moving doesn't redraw it; a dot coming
 // in or going out, a dot moving inside, and an objective held at the rim (pointing the way) still do.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Minimap, inCorner, type MinimapBlip } from '../src/game/minimap.ts';
 
 const SIZE = 180;
@@ -24,6 +24,12 @@ function corner() {
 const ally = (x: number, z: number): MinimapBlip => ({ x, z, color: '#3fa9ff', sym: 0 });
 
 describe('the corner minimap (HU06)', () => {
+  // (A sign is drawn once on a canvas of its own: signStamps.ts.)
+  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillText: () => undefined }) }) }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("doesn't redraw for dots moving wholly outside its circle", () => {
     const { map, clears } = corner();
     // 64 allies 60-124 m away, every one moving a metre a frame (GPT's case: all beyond the 26 m corner radius).

@@ -564,6 +564,7 @@ export class Hud {
    */
   leaveMatch(): void {
     this.release();
+    this.minimap.forget();
     for (const el of [this.holdEl, this.chargeEl, this.lowEl, this.heavyEl, this.nightCueEl, this.nightIconEl, this.assistEl]) el?.remove();
     this.holdEl = this.chargeEl = this.lowEl = this.heavyEl = this.nightCueEl = this.nightIconEl = this.assistEl = null;
   }

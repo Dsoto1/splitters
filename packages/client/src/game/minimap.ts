@@ -1,7 +1,9 @@
 import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
 import { plateInk } from './teamInk.ts';
 import { drawTeamSymbol } from './teamSymbols.ts';
+import { perfOn } from './perfSwitches.ts';
 import { clearOf, spreadApart } from './sharedMap.ts';
+import { SignStamps, writeSign, type SignStyle } from './signStamps.ts';
 import { buriedTiles, drawBuriedPassages, drawTerrainPlan, fillBox } from '../frontend/mapPlan.ts';
 
 /** Pixels per metre on the minimap's backing image. */
@@ -66,17 +68,6 @@ function arrowPath(g: CanvasRenderingContext2D, w: number, tip: number, foot: nu
   g.stroke();
 }
 
-/** An objective on a whole map: a square in its colour, its sign in the ink that reads on it (teamInk.ts). */
-function markSquare(g: CanvasRenderingContext2D, x: number, y: number, label: string, text: number, color: string): void {
-  g.fillStyle = color;
-  g.fillRect(x - 9, y - 9, 18, 18);
-  g.fillStyle = plateInk(color);
-  g.font = `bold ${text}px sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(label.slice(0, 2), x, y + 0.5);
-}
-
 /**
  * Circular, player-centred minimap (reference board: top left of the HUD).
  * The map's ground floor is drawn once from its real geometry; each frame the
@@ -100,8 +91,27 @@ export class Minimap {
   /** The ring's colour (two players on one screen: each their own, seatPlayer.ts; the arrow stays cyan, clear of an orange team's). */
   ring = RING;
 
+  /** Every letter the maps draw, drawn once (signStamps.ts). */
+  private readonly signs = new SignStamps();
+  /** The shared map's pixels to a CSS px when its letters were drawn: another ratio, and they are drawn anew. */
+  private signScale = 1;
+
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.g = canvas.getContext('2d');
+  }
+
+  /** Letters at (x, y) on a map drawn at `k` pixels to its px. */
+  private sign(g: CanvasRenderingContext2D, text: string, x: number, y: number, s: SignStyle, k = 1): void {
+    if (!perfOn('hudsign')) writeSign(g, text, x, y, s);
+    else if (k === 1) this.signs.put(g, text, x, y, s);
+    else this.signs.put(g, text, x * k, y * k, { ...s, px: s.px * k, ...(s.outline ? { outline: { ...s.outline, width: s.outline.width * k } } : {}) });
+  }
+
+  /** An objective on a whole map: a square in its colour, its sign in the ink that reads on it (teamInk.ts). */
+  private markSquare(g: CanvasRenderingContext2D, x: number, y: number, label: string, text: number, color: string, k = 1): void {
+    g.fillStyle = color;
+    g.fillRect(x - 9, y - 9, 18, 18);
+    this.sign(g, label.slice(0, 2), x, y + 0.5, { weight: 'bold', px: text, color: plateInk(color), align: 'center' }, k);
   }
 
   setMap(map: MapDocument): void {
@@ -136,6 +146,7 @@ export class Minimap {
     for (const b of boxes) if (b.kind === 'wall' && b.min[1] < 1 && seen(b)) fillBox(g, b, px, py);
     drawBuriedPassages(g, map, px, py, Math.max(1, PX_PER_M * 0.25));
     this.plan = plan;
+    this.signs.clear();
     this.planImage?.close();
     this.planImage = null;
     this.last = '';
@@ -187,7 +198,7 @@ export class Minimap {
       const [bx, by] = at(b.x, b.z);
       g.fillStyle = b.color;
       if (b.label !== undefined) {
-        markSquare(g, bx, by, b.label, 11, b.color);
+        this.markSquare(g, bx, by, b.label, 11, b.color);
         continue;
       }
       if (b.sym !== undefined && b.sym >= 0 && !b.ring) {
@@ -242,6 +253,8 @@ export class Minimap {
     marks.forEach((b, i) => (key += `|${squares[i]!.join()},${b.color},${b.label}`));
     if (key === this.lastWhole.get(canvas)) return;
     this.lastWhole.set(canvas, key);
+    if (k !== this.signScale) this.signs.clear();
+    this.signScale = k;
     g.imageSmoothingQuality = 'high';
     this.drawPlan(g, canvas, src, scale, ox, oy, 0);
     g.save();
@@ -252,7 +265,7 @@ export class Minimap {
     // (A mark under an arrow, as the flag someone carries: beside it.)
     marks.forEach((b, i) => {
       const m = clearOf({ x: squares[i]![0] / k, y: squares[i]![1] / k }, placed, SHARED.gap);
-      markSquare(g, Math.max(11, Math.min(w - 11, m.x)), Math.max(11, Math.min(h - 11, m.y)), b.label ?? '', 12, b.color);
+      this.markSquare(g, Math.max(11, Math.min(w - 11, m.x)), Math.max(11, Math.min(h - 11, m.y)), b.label ?? '', 12, b.color, k);
     });
     arrows.forEach((a, i) => {
       const x = Math.max(16, Math.min(w - 16, placed[i]!.x));
@@ -265,22 +278,13 @@ export class Minimap {
       g.lineWidth = 2;
       arrowPath(g, 14, 19, 13, 8);
       g.restore();
-      g.fillStyle = '#0b0f1a';
-      g.font = `800 ${SHARED.text}px sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(a.label, x, y + 0.5);
+      this.sign(g, a.label, x, y + 0.5, { weight: '800', px: SHARED.text, color: '#0b0f1a', align: 'center' }, k);
     });
+    this.sign(g, 'N', 9, 14, { weight: '700', px: SHARED.text, color: '#e6f0ff', align: 'left', outline: { color: '#0b0f1a', width: 3 } }, k);
+    // (Its arrow is drawn: a font's own differs from system to system.)
     g.fillStyle = '#e6f0ff';
     g.strokeStyle = '#0b0f1a';
-    g.lineWidth = 3;
-    g.font = `700 ${SHARED.text}px sans-serif`;
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
     g.lineJoin = 'round';
-    g.strokeText('N', 9, 14);
-    g.fillText('N', 9, 14);
-    // (Its arrow is drawn: a font's own differs from system to system.)
     g.translate(28, 14);
     g.lineWidth = 1.5;
     arrowPath(g, 5, 7, 6, 3);
@@ -313,6 +317,11 @@ export class Minimap {
     g.clip();
     g.drawImage(src, ox, oy, src.width * scale, src.height * scale);
     g.restore();
+  }
+
+  /** The match is left: its letters go. */
+  forget(): void {
+    this.signs.clear();
   }
 
   /** Shown in the corner, or hidden (a quarter view starts without it: mapToggle.ts); nothing is drawn while hidden. */
@@ -426,11 +435,7 @@ export class Minimap {
       }
       g.fillStyle = b.color;
       g.fillRect(r + sx - 7, r + sy - 7, 14, 14);
-      g.fillStyle = plateInk(b.color);
-      g.font = 'bold 9px sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(b.label.slice(0, 2), r + sx, r + sy + 0.5);
+      this.sign(g, b.label.slice(0, 2), r + sx, r + sy + 0.5, { weight: 'bold', px: 9, color: plateInk(b.color), align: 'center' });
     }
     // You: an arrow pointing up (the view turns with you).
     g.fillStyle = '#00d1ff';

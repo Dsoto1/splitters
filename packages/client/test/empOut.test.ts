@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WEAPONS_BY_SLOT, weaponCode } from '@tiletrigger/shared';
 import { EmpOut, mapBlips } from '../src/game/empOut.ts';
 import { Hud } from '../src/game/hud.ts';
@@ -158,6 +158,9 @@ describe('the maps', () => {
     (m as unknown as { plan: unknown }).plan = { width: 1000, height: 1000 };
     return { m, take };
   }
+  // (A sign is drawn once on a canvas of its own and put down as a picture: signStamps.ts.)
+  let sheet = '';
+  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillText: (t: string) => void (sheet = t) }) }) }));
   const mate: MinimapBlip = { x: 5, z: 5, color: '#3fa9ff', live: true };
   const hill: MinimapBlip = { x: 9, z: 9, color: '#fff', label: '▲' };
 
@@ -200,7 +203,7 @@ describe('the maps', () => {
     };
     const you = (c: string[]) => c.some((x) => x.includes('#00d1ff'));
     const them = (c: string[]) => c.some((x) => x.includes('#3fa9ff'));
-    const plan = (c: string[]) => c.some((x) => x.startsWith('drawImage')) && c.some((x) => x.startsWith('fillText(▲'));
+    const plan = (c: string[]) => c.filter((x) => x.startsWith('drawImage')).length === 2 && sheet === '▲';
     let c = draw(false);
     expect([you(c), them(c), plan(c)]).toEqual([true, true, true]);
     c = draw(true);
