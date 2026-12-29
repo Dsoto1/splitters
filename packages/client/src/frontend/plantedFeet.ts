@@ -5,6 +5,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { CharacterInstance } from '../content/characters.ts';
 import { SkeletonSpace } from '../game/characterAnimator.ts';
 import { freshWorld } from '../game/freshWorld.ts';
+import { shareWristTwist } from '../game/standLegs.ts';
 
 /**
  * The menu's figure stands on its floor (owner, 28 Dec 2026: the feet dangled). The standing clips are a rifleman's, made for other
@@ -29,6 +30,8 @@ interface Leg {
   shin: Vector3;
   turns: [thigh: Quaternion, calf: Quaternion, foot: Quaternion];
   toes: Quaternion;
+  /** The calf's turn on the thigh and the foot's on the calf, bound. */
+  rests: [calf: Quaternion, foot: Quaternion] | null;
   /** Where its knee points, in the skeleton's space: over the toes. */
   ahead: Vector3;
 }
@@ -118,7 +121,7 @@ function bodyLegs(ch: CharacterInstance, space: SkeletonSpace, high: Vector3, lo
   const legs: Leg[] = [];
   for (const side of ['l', 'r'] as const) {
     const [thigh, calf, foot, ball] = ['thigh', 'calf', 'foot', 'ball'].map((n) => ch.joints.get(`${n}_${side}`));
-    if (!thigh || !calf || !foot || !ball?.rotationQuaternion) return null;
+    if (!thigh || !calf?.rotationQuaternion || !foot?.rotationQuaternion || !ball?.rotationQuaternion) return null;
     const [hip, knee, ankle, toe] = [thigh, calf, foot, ball].map((n) => space.pos(n)) as [Vector3, Vector3, Vector3, Vector3];
     legs.push({
       thigh, calf, foot, ball, hip, knee,
@@ -126,6 +129,7 @@ function bodyLegs(ch: CharacterInstance, space: SkeletonSpace, high: Vector3, lo
       shin: way(knee, ankle),
       turns: [space.rot(thigh), space.rot(calf), space.rot(foot)],
       toes: ball.rotationQuaternion.clone(),
+      rests: [calf.rotationQuaternion.clone(), foot.rotationQuaternion.clone()],
       ahead: way(ankle, toe),
     });
   }
@@ -166,6 +170,8 @@ export function plantFeet(scene: Scene, ch: CharacterInstance): void {
   const splayed = SPLAYED[ch.look ?? ''];
   const wider = Math.max(0, ROOM * long - low.room * high.length()) + (splayed?.room ?? 0) * long;
   legs.forEach((l, i) => {
+    // (Boots drawn splayed are straightened at the ankle itself: her greaves are drawn straight, and the whole leg turned in brings the boots together.)
+    if (splayed) l.rests = null;
     l.ankle.addInPlace(ahead.scale(STEP[i ? 'r' : 'l'] * long)).addInPlace(sideways.scale(wider * (i ? 1 - FREE : -FREE)));
     const out = sideways.scale(i ? 1 : -1);
     const to = (angle: number) => ahead.scale(Math.cos(angle)).addInPlace(out.scale(Math.sin(angle)));
@@ -231,6 +237,11 @@ function stand(space: SkeletonSpace, legs: readonly Leg[]): number {
     space.setRot(l.thigh, turned(l.turns[0], way(l.hip, l.knee), knee), 1);
     space.setRot(l.calf, turned(l.turns[1], l.shin, to.scale(far).subtractInPlace(knee)), 1);
     space.setRot(l.foot, l.turns[2], 1);
+    // The whole leg turns out with its toes, not the ankle alone: that wrings the shin (docs/CHARACTER_LIMBS.md, "Wrung shins"). No joint moves.
+    if (l.rests) {
+      shareWristTwist(l.calf, l.foot, l.rests[1], 1);
+      shareWristTwist(l.thigh, l.calf, l.rests[0], 1);
+    }
     l.ball.rotationQuaternion!.copyFrom(l.toes);
   }
   return lift / size;
