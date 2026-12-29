@@ -62,6 +62,8 @@ const LATTICE_COLLIDER_GROUPS = groups(GROUP_LATTICE, 0xffff);
 const WORLD_COLLIDER_GROUPS = groups(GROUP_WORLD, 0xffff);
 const TERRAIN_COLLIDER_GROUPS = groups(GROUP_TERRAIN, 0xffff);
 const PLAYER_COLLIDER_GROUPS = groups(GROUP_PLAYER, 0xffff);
+/** A player's capsule that stays switched on (createPlayerCollider `standing`): nothing meets it. */
+const PLAYER_STANDING_GROUPS = groups(GROUP_PLAYER, 0);
 /** Queries that should only see static map geometry (movement, line of sight, shot occlusion). */
 const WORLD_ONLY_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_LATTICE);
 const FIELD_COLLIDER_GROUPS = groups(GROUP_FIELD, 0xffff);
@@ -346,12 +348,12 @@ export class PhysicsWorld {
   }
 
   /**
-   * `standing` (a page's prediction, one capsule a player on it): switched on, in a group that nothing meets and no query
-   * asks for. A capsule that is off and has moved since the last update costs that update 0.7 ms on a map of 18,000
-   * colliders (Rapier 0.21 takes it out anew), one that is on nothing (docs/coordination/2026-12-29-messages).
+   * `standing` (the match's players and a page's own): switched on, in a group that nothing meets and no query
+   * asks for (stepLoose lets barrels meet it for its own step). A capsule that is off and has moved since the last update costs that update 0.7 ms on a map of 18,000
+   * colliders (Rapier 0.21 takes it out anew), one that is on nothing (docs/coordination/2026-12-29-messages, -match-capsules).
    */
   createPlayerCollider(standing = false): RAPIER.Collider {
-    if (standing) return this.world.createCollider(RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius).setCollisionGroups(groups(GROUP_PLAYER, 0)));
+    if (standing) return this.world.createCollider(RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius).setCollisionGroups(PLAYER_STANDING_GROUPS));
     // Disabled: nothing queries player capsules (shots test players on their own), and the character
     // controller moves a disabled collider just the same.
     const desc = RAPIER.ColliderDesc.capsule(CAPSULE_HALF_HEIGHT, PLAYER.radius).setCollisionGroups(PLAYER_COLLIDER_GROUPS).setEnabled(false);
@@ -457,14 +459,29 @@ export class PhysicsWorld {
     this.dirty = true;
   }
 
-  /** Move and turn a box to any orientation (movers carrying tilted or hinged blocks). */
+  /** What setBoxTransform was last asked for a body (place, turning), and what the engine made of it (it rounds, and brings the turning to length 1). */
+  private readonly placed = new WeakMap<RAPIER.Collider, Float64Array>();
+
+  /**
+   * Move and turn a box to any orientation (movers carrying tilted or hinged blocks, rigid vehicles). Asked again for
+   * where it already is, nothing happens: a vehicle at rest is set down every tick, and each time the whole world was
+   * brought up to date for it.
+   */
   setBoxTransform(collider: RAPIER.Collider, center: Vec3, rotation: Rot): void {
-    const t = collider.translation();
-    const r = collider.rotation();
-    if (t.x === center.x && t.y === center.y && t.z === center.z && r.x === rotation.x && r.y === rotation.y && r.z === rotation.z && r.w === rotation.w) return;
+    let was = this.placed.get(collider);
+    if (was && was[0] === center.x && was[1] === center.y && was[2] === center.z && was[3] === rotation.x && was[4] === rotation.y && was[5] === rotation.z && was[6] === rotation.w) {
+      // (Something else may have moved it since: setBoxPose, moveBox.)
+      const t = collider.translation();
+      const r = collider.rotation();
+      if (was[7] === t.x && was[8] === t.y && was[9] === t.z && was[10] === r.x && was[11] === r.y && was[12] === r.z && was[13] === r.w) return;
+    }
     collider.setTranslation(center);
     collider.setRotation(rotation);
     this.dirty = true;
+    if (!was) this.placed.set(collider, (was = new Float64Array(14)));
+    const t = collider.translation();
+    const r = collider.rotation();
+    was.set([center.x, center.y, center.z, rotation.x, rotation.y, rotation.z, rotation.w, t.x, t.y, t.z, r.x, r.y, r.z, r.w]);
   }
 
   /** A probe capsule that carries a vehicle over the ground (it collides with the world only, never players). */
@@ -1091,7 +1108,12 @@ export class PhysicsWorld {
       s.proxy.setEnabled(false);
       s.body.setEnabled(true);
     }
-    for (const p of players) p.setEnabled(true);
+    // (One that is always on only comes into the barrels' reach.)
+    const standing = players.map((p) => p.isEnabled());
+    for (const p of players) {
+      p.setCollisionGroups(PLAYER_COLLIDER_GROUPS);
+      p.setEnabled(true);
+    }
     const w = this.world as unknown as Record<string, unknown> & { physicsPipeline: { step: (...a: unknown[]) => void }; integrationParameters: RAPIER.IntegrationParameters };
     const ip = w.integrationParameters;
     const dt0 = ip.dt;
@@ -1111,7 +1133,10 @@ export class PhysicsWorld {
         });
       });
     }
-    for (const p of players) p.setEnabled(false);
+    players.forEach((p, i) => {
+      if (standing[i]) p.setCollisionGroups(PLAYER_STANDING_GROUPS);
+      else p.setEnabled(false);
+    });
     for (const s of step) {
       s.body.setEnabled(false);
       s.proxy.setEnabled(true);

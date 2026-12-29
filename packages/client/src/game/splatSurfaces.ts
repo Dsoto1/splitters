@@ -180,33 +180,97 @@ export function boxInto(box: Box3, inverse: ArrayLike<number>): Box3 {
  */
 export function copiesNear(matrices: ArrayLike<number>, count: number, world: ArrayLike<number> | null, c: readonly [number, number, number], r: number, box: Box3, out: number[]): number[] {
   out.length = 0;
-  for (let i = 0; i < count; i++) {
-    const m = i * 16;
-    // How far the ball reaches: by the longest of the copy's three axes, as its mesh stands.
-    let most = 0;
-    for (let k = 0; k < 12; k += 4) {
-      const x = matrices[m + k]!;
-      const y = matrices[m + k + 1]!;
-      const z = matrices[m + k + 2]!;
-      const a = world ? x * world[0]! + y * world[4]! + z * world[8]! : x;
-      const b = world ? x * world[1]! + y * world[5]! + z * world[9]! : y;
-      const d = world ? x * world[2]! + y * world[6]! + z * world[10]! : z;
-      most = Math.max(most, a * a + b * b + d * d);
-    }
-    const far = r * Math.sqrt(most);
-    // Its middle.
-    const px = matrices[m]! * c[0] + matrices[m + 4]! * c[1] + matrices[m + 8]! * c[2] + matrices[m + 12]!;
-    const py = matrices[m + 1]! * c[0] + matrices[m + 5]! * c[1] + matrices[m + 9]! * c[2] + matrices[m + 13]!;
-    const pz = matrices[m + 2]! * c[0] + matrices[m + 6]! * c[1] + matrices[m + 10]! * c[2] + matrices[m + 14]!;
-    const x = world ? px * world[0]! + py * world[4]! + pz * world[8]! + world[12]! : px;
-    if (x + far < box.min[0] || x - far > box.max[0]) continue;
-    const y = world ? px * world[1]! + py * world[5]! + pz * world[9]! + world[13]! : py;
-    if (y + far < box.min[1] || y - far > box.max[1]) continue;
-    const z = world ? px * world[2]! + py * world[6]! + pz * world[10]! + world[14]! : pz;
-    if (z + far < box.min[2] || z - far > box.max[2]) continue;
-    out.push(i);
-  }
+  for (let i = 0; i < count; i++) if (copyMeets(matrices, i, world, c, r, box)) out.push(i);
   return out;
+}
+
+/** One copy's ball: its middle and how far it reaches. */
+const ball = new Float64Array(4);
+function ballOf(matrices: ArrayLike<number>, i: number, world: ArrayLike<number> | null, c: readonly [number, number, number], r: number): void {
+  const m = i * 16;
+  // How far the ball reaches: by the longest of the copy's three axes, as its mesh stands.
+  let most = 0;
+  for (let k = 0; k < 12; k += 4) {
+    const x = matrices[m + k]!;
+    const y = matrices[m + k + 1]!;
+    const z = matrices[m + k + 2]!;
+    const a = world ? x * world[0]! + y * world[4]! + z * world[8]! : x;
+    const b = world ? x * world[1]! + y * world[5]! + z * world[9]! : y;
+    const d = world ? x * world[2]! + y * world[6]! + z * world[10]! : z;
+    most = Math.max(most, a * a + b * b + d * d);
+  }
+  ball[3] = r * Math.sqrt(most);
+  // Its middle.
+  const px = matrices[m]! * c[0] + matrices[m + 4]! * c[1] + matrices[m + 8]! * c[2] + matrices[m + 12]!;
+  const py = matrices[m + 1]! * c[0] + matrices[m + 5]! * c[1] + matrices[m + 9]! * c[2] + matrices[m + 13]!;
+  const pz = matrices[m + 2]! * c[0] + matrices[m + 6]! * c[1] + matrices[m + 10]! * c[2] + matrices[m + 14]!;
+  ball[0] = world ? px * world[0]! + py * world[4]! + pz * world[8]! + world[12]! : px;
+  ball[1] = world ? px * world[1]! + py * world[5]! + pz * world[9]! + world[13]! : py;
+  ball[2] = world ? px * world[2]! + py * world[6]! + pz * world[10]! + world[14]! : pz;
+}
+
+function copyMeets(matrices: ArrayLike<number>, i: number, world: ArrayLike<number> | null, c: readonly [number, number, number], r: number, box: Box3): boolean {
+  ballOf(matrices, i, world, c, r);
+  const far = ball[3]!;
+  for (let k = 0; k < 3; k++) if (ball[k]! + far < box.min[k]! || ball[k]! - far > box.max[k]!) return false;
+  return true;
+}
+
+/** Square of the ground a batch's copies are listed by (m), and the fewest copies worth a list. */
+const COPY_CELL = 8;
+export const COPIES_FROM = 48;
+
+/**
+ * A batch's copies by the squares of ground they reach (as TriangleGrid has a mesh's triangles), for one that stays as
+ * it is: the maker of the list makes it anew once the batch's matrices are written again.
+ */
+export class CopyCells {
+  private readonly cells = new Map<number, number[]>();
+  private readonly seen: Int32Array;
+  private stamp = 0;
+
+  constructor(
+    private readonly matrices: ArrayLike<number>,
+    private readonly count: number,
+    private readonly world: ArrayLike<number> | null,
+    private readonly c: readonly [number, number, number],
+    private readonly r: number,
+  ) {
+    this.seen = new Int32Array(count);
+    for (let i = 0; i < count; i++) {
+      ballOf(matrices, i, world, c, r);
+      const [x, z, far] = [ball[0]!, ball[2]!, ball[3]!];
+      for (let b = Math.floor((z - far) / COPY_CELL); b <= Math.floor((z + far) / COPY_CELL); b++) {
+        for (let a = Math.floor((x - far) / COPY_CELL); a <= Math.floor((x + far) / COPY_CELL); a++) {
+          const k = cellKey(a, b);
+          const list = this.cells.get(k);
+          if (list) list.push(i);
+          else this.cells.set(k, [i]);
+        }
+      }
+    }
+  }
+
+  /** What `copiesNear` finds, in the same order. */
+  near(box: Box3, out: number[]): number[] {
+    out.length = 0;
+    const stamp = ++this.stamp;
+    const [a0, a1] = [Math.floor(box.min[0] / COPY_CELL), Math.floor(box.max[0] / COPY_CELL)];
+    const [b0, b1] = [Math.floor(box.min[2] / COPY_CELL), Math.floor(box.max[2] / COPY_CELL)];
+    for (let b = b0; b <= b1; b++) {
+      for (let a = a0; a <= a1; a++) {
+        const list = this.cells.get(cellKey(a, b));
+        if (!list) continue;
+        for (let q = 0; q < list.length; q++) {
+          const i = list[q]!;
+          if (this.seen[i] === stamp) continue;
+          this.seen[i] = stamp;
+          if (copyMeets(this.matrices, i, this.world, this.c, this.r, box)) out.push(i);
+        }
+      }
+    }
+    return out.length > 1 ? out.sort((x, y) => x - y) : out;
+  }
 }
 
 /**
@@ -368,6 +432,8 @@ export class ReceiverIndex<T> {
   private readonly loose: T[] = [];
   private readonly picked = new Set<T>();
   private readonly out: T[] = [];
+  /** What stands for good (FixedBoxes). */
+  readonly fixed = new FixedBoxes<T>();
 
   /** Make it from `items`, each still (with its world box) or not. */
   constructor(items: Iterable<{ item: T; still: Box3 | null }>) {
@@ -376,7 +442,8 @@ export class ReceiverIndex<T> {
 
   /** One more, still (with its world box) or not. */
   put(item: T, still: Box3 | null): void {
-    if (!still || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
+    // (An empty batch's box is turned inside out: it stands in no square, and is looked at whole too.)
+    if (!still || !(still.max[0] >= still.min[0]) || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
       this.loose.push(item);
       return;
     }
@@ -413,6 +480,7 @@ export class ReceiverIndex<T> {
         }
       }
     }
+    this.fixed.near(box, out);
     for (const m of this.loose) out.push(m);
     return out;
   }
@@ -422,6 +490,88 @@ export class ReceiverIndex<T> {
     const still = new Set<T>();
     for (const list of this.cells.values()) for (const m of list) still.add(m);
     return { still: still.size, loose: this.loose.length };
+  }
+}
+
+/**
+ * What stands for good (a frozen world matrix: the level, props), its world boxes side by side in one array: a mark's
+ * box is held against numbers, and only what it meets is asked anything. Asking hundreds of meshes scattered over
+ * memory for their boxes was a third of what a mark cost to lay (docs/perf/2026-12-29-under-a-mark).
+ */
+export class FixedBoxes<T> {
+  private readonly items: T[] = [];
+  private boxes = new Float64Array(6 * 256);
+  private seen = new Int32Array(256);
+  private stamp = 0;
+  private readonly cells = new Map<number, number[]>();
+  /** Those too wide for cells. */
+  private readonly wide: number[] = [];
+  private readonly at = new Map<T, number>();
+
+  put(item: T, b: Box3): void {
+    const n = this.items.length;
+    if (n * 6 >= this.boxes.length) {
+      const [boxes, seen] = [new Float64Array(this.boxes.length * 2), new Int32Array(this.seen.length * 2)];
+      boxes.set(this.boxes);
+      seen.set(this.seen);
+      this.boxes = boxes;
+      this.seen = seen;
+    }
+    this.items.push(item);
+    this.at.set(item, n);
+    this.boxes.set(b.min, n * 6);
+    this.boxes.set(b.max, n * 6 + 3);
+    if (!(b.max[0] - b.min[0] <= RECEIVER_SPAN) || !(b.max[2] - b.min[2] <= RECEIVER_SPAN)) {
+      this.wide.push(n);
+      return;
+    }
+    const [i0, i1, j0, j1] = cellSpan(b);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = cellKey(i, j);
+        const list = this.cells.get(k);
+        if (list) list.push(n);
+        else this.cells.set(k, [n]);
+      }
+    }
+  }
+
+  /** It moves after all: no longer found here. False when it wasn't (any more). */
+  drop(item: T): boolean {
+    const n = this.at.get(item);
+    if (n === undefined) return false;
+    this.at.delete(item);
+    this.boxes.fill(NaN, n * 6, n * 6 + 6);
+    return true;
+  }
+
+  private meets(n: number, box: Box3): boolean {
+    const b = this.boxes;
+    const k = n * 6;
+    return b[k]! <= box.max[0] && b[k + 3]! >= box.min[0] && b[k + 1]! <= box.max[1] && b[k + 4]! >= box.min[1] && b[k + 2]! <= box.max[2] && b[k + 5]! >= box.min[2];
+  }
+
+  /** Those whose boxes meet `box`, each once, added to `out`. */
+  near(box: Box3, out: T[]): void {
+    const stamp = ++this.stamp;
+    const [i0, i1, j0, j1] = cellSpan(box);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const list = this.cells.get(cellKey(i, j));
+        if (!list) continue;
+        for (let q = 0; q < list.length; q++) {
+          const n = list[q]!;
+          if (this.seen[n] === stamp) continue;
+          this.seen[n] = stamp;
+          if (this.meets(n, box)) out.push(this.items[n]!);
+        }
+      }
+    }
+    for (let q = 0; q < this.wide.length; q++) if (this.meets(this.wide[q]!, box)) out.push(this.items[this.wide[q]!]!);
+  }
+
+  get size(): number {
+    return this.at.size;
   }
 }
 
