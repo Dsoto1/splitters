@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_jbkea3buxfcoce7m",
-      "revision": 93,
-      "contentHash": "sha256:ca217b200a93309ae94b8dbd2a5b0dbd2f2e873e45703f766f553e89de08d3ec",
+      "versionId": "v_pmc4t6soejmnkrap",
+      "revision": 94,
+      "contentHash": "sha256:5f4d0c3d011ed2376ca8dc9e1697c17832add5b1e108c4a6aa443a004af57d95",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-29T07:36:57.734Z"
+      "releasedAt": "2026-12-29T08:33:14.031Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -3017,7 +3017,7 @@
       ],
       "yaw": 1.5707963267948966,
       "material": "core.pbr_walnut",
-      "tint": "#6a4a34",
+      "tint": "#c29d7c",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -3087,7 +3087,7 @@
       ],
       "yaw": 0,
       "material": "core.pbr_walnut",
-      "tint": "#6a4a34",
+      "tint": "#c29d7c",
       "behaviour": "solid",
       "trigger": "step",
       "delaySeconds": 0.8,
@@ -8543,6 +8543,15 @@
       "x": 5,
       "y": -35,
       "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_1wzvjxi09b",
+      "piece": "setpiece.roof_lookout",
+      "x": 18,
+      "y": -23,
+      "z": 1,
       "rotation": 0,
       "mirror": false
     }

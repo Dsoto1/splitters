@@ -353,6 +353,25 @@
             "edge": "#8d9096",
             "latch": "#c9ccd1"
           }
+        },
+        {
+          "index": 2,
+          "name": "cadet_kept",
+          "seed": 10403,
+          "look": {
+            "wood": "#a67c4e",
+            "jitter": 0.08,
+            "grime": 0.25,
+            "blanket": "#27324a",
+            "fold": "#3a4662",
+            "sheet": "#d8d6ce",
+            "chest": "#1c1d20",
+            "edge": "#8d9096",
+            "latch": "#c9ccd1"
+          },
+          "set": {
+            "kept": true
+          }
         }
       ]
     }

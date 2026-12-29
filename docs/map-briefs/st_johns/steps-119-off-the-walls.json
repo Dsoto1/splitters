@@ -1,0 +1,8 @@
+{"steps": [
+  {"op": "note", "text": "Pieces on walls (lane A's lead, 28 Dec 18:58), moves only: the trophy case in the chapel stands free of the wall again; the roll of honour hangs over the piano, where the door beside it no longer sweeps through it at any angle (at -89.3 it cleared the leaf at rest, not the swing); the bookcase behind the trophy case comes 3 cm out of the same wall; the small clock by the course comes down out of the ceiling; the serving line steps out of the way of the hall's inner door. Found with scripts/onwalls.mts"},
+  {"op": "move", "id": "prop_f07ewypp1i", "to": [null, null, 52.53]},
+  {"op": "move", "id": "prop_qygz9k6y9v", "to": [-87.3, 0.75, null]},
+  {"op": "move", "id": "prop_45aq4vsue8", "to": [null, null, 51.42]},
+  {"op": "move", "id": "prop_e53me57ysd", "to": [null, -5.0, null]},
+  {"op": "move", "id": "prop_swwfpk5izw", "to": [-78.05, null, -124.7]}
+]}

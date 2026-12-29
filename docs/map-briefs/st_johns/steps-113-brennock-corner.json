@@ -1,0 +1,4 @@
+{"steps":[
+{"op": "option", "id": "setpiece_2nh2c4huvp", "name": "top", "value": "corner", "what": "Brennock's corner tower ends as a corner of the hall's battlements; the stair beside it goes to the roof now, so its ladder and lookout go"},
+{"op": "role", "id": "setpiece_2nh2c4huvp", "role": "stone", "value": {"material": "core.pbr_collegiate_rubble", "tint": "#fffaed"}, "what": "and it wears the hall's own stone"}
+]}

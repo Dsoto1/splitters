@@ -32,6 +32,8 @@ names (`packages/shared/src/content/botNames.ts`).
 Kept as they are: the layout and ground credits in the map's description (map data © OpenStreetMap contributors,
 ODbL; USGS 3D Elevation Program, public domain).
 
-Where the names show: only in the map's description (MapMaker → Map properties → Description; Match Setup's map
-card). No sign, set piece, prop or label on the map carries a name or lettering (the crest, plaques and honours boards
-are our own designs with no words).
+Where the names show: in the map's description (MapMaker → Map properties → Description; Match Setup's map card), and since
+27 December on five cast plates by the main doors of Brennock, DeVarne, Harlan Pryce, Aldergrove and Wexcombe halls
+(`kit.sign.crest_wall`). Other lettering on the map: PARADE FIELD over the gate, the pool's depths in its deck, ACADEMY
+TROPHIES and CO B, the years under the class photographs, and the honor roll with ten names made up for it
+(`tools/content/kit/keepsakes.mjs`): no school's, no person's, no bot's. The crest and the bronze plaques have no words.

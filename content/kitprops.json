@@ -56,6 +56,7 @@
     "maxBytesByKind": {
       "lightglobe": 196000,
       "container": 320000,
+      "fountaincorner": 170000,
       "set": 200000,
       "stainedglass": 280000,
       "tenniscourt": 320000,
@@ -183,11 +184,7 @@
         124,
         54
       ],
-      "bed": [
-        420,
-        240,
-        90
-      ],
+      "bed": [560, 240, 110],
       "cornersofa": [
         240,
         100,
@@ -418,6 +415,16 @@
         300,
         116
       ],
+      "fountaincorner": [
+        2400,
+        790,
+        200
+      ],
+      "parkingrow": [
+        2700,
+        780,
+        72
+      ],
       "bannerpost": [
         360,
         280,
@@ -634,6 +641,16 @@
         300,
         120
       ],
+      "classstone": [
+        1150,
+        180,
+        110
+      ],
+      "mulchbed": [
+        360,
+        100,
+        48
+      ],
       "chalkboard": [
         220,
         90,
@@ -697,13 +714,9 @@
       "trophycase": [
         1600,
         600,
-        40
+        120
       ],
-      "honours": [
-        300,
-        120,
-        40
-      ],
+      "honours": [2200, 160, 40],
       "vaultbay": [
         1400,
         500,
