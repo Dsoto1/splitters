@@ -73,7 +73,7 @@ import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
-import type { TrimLook } from './buildingTrim.ts';
+import { TRIM_KINDS, type TrimLook } from './buildingTrim.ts';
 import { DAMP_SHADES, dampLook, updateLookCommand, withLookTrim, type DampShade } from './lookTrim.ts';
 import { lookIdFor, saveLookCommand } from './myLooks.ts';
 import { WALL_SIDES, WALL_SIDES_LABELS, markWallsCommand, type WallSides } from './setPieceAuthor.ts';
@@ -1313,7 +1313,7 @@ export class MapActions {
         return `saved ${r.look.id} ("${r.look.displayName}")`;
       }
       case 'styletrim': {
-        // My styles → Trim…: `band` and `cornice` a material's id or name, or one of the style's own (`role:trim`), `damp` light, medium or strong; null takes one out, what isn't named stays.
+        // My styles → Trim…: `band` and `cornice` a material's id or name, or one of the style's own (`role:trim`), `damp` light, medium or strong; null takes one out, what isn't named stays; `drop`: other kinds unticked.
         const name = String(need(s.style, 'style'));
         const look = this.doc.lookDefs?.find((l) => l.id === name || l.displayName === name);
         if (!look) throw new Error(`no style of your own "${name}" on this map: ${(this.doc.lookDefs ?? []).map((l) => l.id).join(', ') || 'none saved yet (savestyle)'}`);
@@ -1325,7 +1325,7 @@ export class MapActions {
           return { material: m.id };
         };
         const damp = s.damp === undefined || s.damp === null ? (s.damp as null | undefined) : dampLook(oneOf('damp', s.damp, Object.keys(DAMP_SHADES) as DampShade[]));
-        const next = withLookTrim(look, { frieze: made(s.band), damp, cornice: made(s.cornice) });
+        const next = withLookTrim(look, { frieze: made(s.band), damp, cornice: made(s.cornice) }, ((s.drop as unknown[] | undefined) ?? []).map((k) => oneOf('trim', k, TRIM_KINDS)));
         const cmd = updateLookCommand(this.doc, next);
         if (!cmd) throw new Error(`"${look.displayName}" has that trim already`);
         this.run(`Trim of ${look.displayName}`, cmd);

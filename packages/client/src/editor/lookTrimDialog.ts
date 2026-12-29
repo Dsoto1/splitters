@@ -6,6 +6,7 @@
 import {
   DAMP_SHADES,
   ROLE_LABELS,
+  TRIM_LABELS,
   coreMaterials,
   dampLook,
   dampShadeOf,
@@ -63,12 +64,24 @@ export function openLookTrimDialog(app: EditorApp, look: SetPieceLookDef): void 
   const shade = dampShadeOf(look);
   damp.replaceChildren(new Option('None', ''), ...(Object.keys(DAMP_SHADES) as DampShade[]).map((k) => new Option(k[0]!.toUpperCase() + k.slice(1), k)), ...(shade === 'own' ? [new Option('As it is (its own)', 'own')] : []));
   damp.value = shade ?? '';
-  const others = otherTrim(look);
-  $('ed-trim-others').textContent = others ? `It also keeps, as it was saved: ${others}.` : '';
-  $('ed-trim-others').hidden = !others;
+  // What else it was saved with, each a tick: off takes it out.
+  const others = otherTrim(look).map((kind) => {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = true;
+    box.dataset.trim = kind;
+    const label = document.createElement('label');
+    label.className = 'ed-dialog-check';
+    const words = document.createElement('span');
+    words.textContent = `${TRIM_LABELS[kind]}${kind === 'plinth' ? ' (stands before a damp base and hides most of it)' : ''}`;
+    label.append(box, words);
+    return { kind, box, label };
+  });
+  $('ed-trim-others').replaceChildren(...others.map((o) => o.label));
+  $('ed-trim-others').hidden = !others.length;
   $<HTMLButtonElement>('ed-trim-cancel').onclick = () => dialog.close();
   $<HTMLButtonElement>('ed-trim-ok').onclick = () => {
-    const next = withLookTrim(look, { frieze: chosen(band.value, was?.frieze), cornice: chosen(cornice.value, was?.cornice), ...(damp.value === 'own' ? {} : { damp: damp.value ? (damp.value === shade ? was!.damp! : dampLook(damp.value as DampShade)) : null }) });
+    const next = withLookTrim(look, { frieze: chosen(band.value, was?.frieze), cornice: chosen(cornice.value, was?.cornice), ...(damp.value === 'own' ? {} : { damp: damp.value ? (damp.value === shade ? was!.damp! : dampLook(damp.value as DampShade)) : null }) }, others.filter((o) => !o.box.checked).map((o) => o.kind));
     // Kept in your library where it is one of yours; one that came with the map changes there alone.
     if (app.pieces.myLooks.has(look.id)) {
       if (!lookLibraryHasRoom(look.id)) return app.toast(LOOKS_FULL, true);

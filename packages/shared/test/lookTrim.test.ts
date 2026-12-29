@@ -11,9 +11,11 @@ describe('the trim of a style of your own', () => {
     expect(d.building).toEqual({ trim: { frieze: BAND, damp: { role: 'stone', shade: DAMP_SHADES.strong }, cornice: { role: 'trim' } } });
     expect(withLookTrim(d, { damp: null }).building!.trim).toEqual({ frieze: BAND, cornice: { role: 'trim' } });
     const rich = SetPieceLookDef.parse({ ...PLAIN, building: { trim: { sills: { role: 'trim' }, skirting: { role: 'wood' } } } });
-    expect(otherTrim(rich)).toBe('skirting, window sills');
+    expect(otherTrim(rich)).toEqual(['skirting', 'sills']);
     expect(withLookTrim(rich, { frieze: BAND }).building!.trim).toEqual({ sills: { role: 'trim' }, skirting: { role: 'wood' }, frieze: BAND });
     expect(withLookTrim(rich, {})).toEqual(rich);
+    expect(withLookTrim(rich, {}, ['skirting']).building!.trim).toEqual({ sills: { role: 'trim' } });
+    expect(withLookTrim(rich, {}, ['skirting', 'sills'])).toEqual(PLAIN);
   });
 
   it('with none left it says nothing of trim, so older builds go on reading the style', () => {

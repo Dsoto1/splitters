@@ -39,7 +39,7 @@ describe('Trim… on a style of your own', () => {
   it('opens with what the style has, and names the rest it keeps', () => {
     open();
     expect([el('ed-trim-band').value, el('ed-trim-damp').value, el('ed-trim-cornice').value]).toEqual(['', '', 'core.pbr_limestone']);
-    expect(el('ed-trim-others').textContent).toBe('It also keeps, as it was saved: window sills.');
+    expect(el('ed-trim-others').querySelectorAll('input').map((b) => [b.dataset.trim, b.checked])).toEqual([['sills', true]]);
     const groups = el('ed-trim-band').children.filter((c) => (c as unknown as { label?: string }).label);
     expect((groups[0] as unknown as { label: string }).label).toBe('Patterned');
     expect(groups[0]!.children.map((o) => o.textContent)).toEqual(['Jade Stepped Band', 'Lapis Fan Tile']);
@@ -58,7 +58,15 @@ describe('Trim… on a style of your own', () => {
     expect(o.trim()).toEqual(JADE.building!.trim);
   });
 
-  it('all taken out: only what it doesn’t set stays; a style that came with the map changes there alone', () => {
+  it('unticked, what else it was saved with goes; with nothing left the style says nothing of trim', () => {
+    const o = open();
+    el('ed-trim-cornice').value = '';
+    el('ed-trim-others').querySelectorAll('input')[0]!.checked = false;
+    el('ed-trim-ok').onclick();
+    expect(o.history.doc.lookDefs![0]).not.toHaveProperty('building');
+  });
+
+  it('all three taken out, the rest ticked: the rest stays; a style that came with the map changes there alone', () => {
     const o = open(JADE, false);
     el('ed-trim-cornice').value = '';
     el('ed-trim-ok').onclick();

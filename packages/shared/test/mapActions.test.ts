@@ -943,7 +943,9 @@ describe('a step that names what doesn’t exist', () => {
     expect(m.step({ op: 'styletrim', style: 'Jade hall', band: 'Jade Stepped Band', damp: 'medium', cornice: 'role:trim' })).toContain('frieze');
     const trim = m.doc.lookDefs![0]!.building!.trim!;
     expect([trim.frieze, trim.damp, trim.cornice, !!trim.sills]).toEqual([{ material: 'core.jade_band' }, { role: 'stone' }, { role: 'trim' }, true]);
-    m.step({ op: 'styletrim', style: 'my_jade_hall', damp: null });
+    m.step({ op: 'styletrim', style: 'my_jade_hall', damp: null, drop: ['plinth'] });
+    expect(m.doc.lookDefs![0]!.building!.trim).not.toHaveProperty('plinth');
+    expect(() => m.step({ op: 'styletrim', style: 'my_jade_hall', drop: ['crown'] })).toThrow('no trim "crown": course');
     expect(m.doc.lookDefs![0]!.building!.trim).not.toHaveProperty('damp');
     for (const [step, says] of [[{ damp: 'soaked' }, 'no damp "soaked": light, medium, strong'], [{ band: 'gold leaf' }, 'no material gold leaf'], [{ cornice: 'role:glass' }, 'no role "glass"'], [{ damp: null }, 'has that trim already']] as const) expect(() => m.step({ op: 'styletrim', style: 'my_jade_hall', ...step })).toThrow(says);
     expect(loadMap(serializeMap(m.doc), undefined, { forEditing: true }).ok).toBe(true);
