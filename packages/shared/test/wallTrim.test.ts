@@ -53,7 +53,7 @@ const round = (b: WorldBox) => [...b.min, ...b.max].map((v) => Math.round(v * 10
 describe('a block marked as a wall', () => {
   it('wears band, damp and cornice on the faces chosen, in the same sizes as a building, and never what needs rooms', () => {
     expect(kinds([wall({ faces: ['front'] })])).toEqual({ damp: 4, frieze: 1, cornice: 2 });
-    expect(kinds([wall()])).toEqual({ damp: 8, frieze: 2, cornice: 4 });
+    expect(kinds([wall()])).toEqual({ damp: 8, frieze: 2, cornice: 5 });
     expect(kinds([wall({ faces: [] })])).toEqual({});
     const all = Object.fromEntries(['course', 'plinth', 'skirting', 'sills', 'lintels', 'cornice', 'pilasters', 'damp', 'salt', 'frieze'].map((k) => [k, { role: 'trim' }])) as BuildingTrimStyle;
     expect(Object.keys(kinds([wall({ faces: ['front'] })], all)).sort()).toEqual(['cornice', 'damp', 'frieze', 'plinth', 'salt']);
@@ -79,7 +79,7 @@ describe('a block marked as a wall', () => {
     const def = piece([wall()]);
     expect(trimOf(map(def, { pack: 'suburban' }))).toEqual([]);
     const imperial = trimOf(map(def, { pack: 'imperial' }));
-    expect(imperial.length).toBe(6); // plinth and a cornice of two, both faces
+    expect(imperial.length).toBe(7); // plinth and a cornice of two, both faces, and the coping between them
     // Its band is in the style's material; the damp in the wall's own, darkened.
     const own = map(piece([wall({ material: 'core.pbr_brick_red', tint: '#ffffff' })]));
     const stuff = new Set(trimOf(own).map((b) => b.surface?.material));
@@ -124,6 +124,20 @@ describe('a block marked as a wall', () => {
     expect(stacked.filter((t) => t.kind === 'cornice').every((t) => t.part === 1)).toBe(true);
   });
 
+  it('a coping right across the top where both long faces are chosen, level with the caps; none under a block on all of it', () => {
+    const top = (parts: SetPiecePart[]) => dressed(parts, D, 99).filter((t) => t.kind === 'cornice' && t.part === 0 && t.block.size[1] < 0.03).map((t) => [...t.block.position, ...t.block.size].map((v) => Math.round(v * 1000) / 1000 + 0));
+    expect(top([wall()])).toEqual([[0, 3.99, 0, 5.996, 0.02, 0.48]]);
+    expect(top([wall({ faces: ['front', 'back', 'left', 'right'] })])).toEqual([[0, 3.99, 0, 5.98, 0.02, 0.48]]);
+    expect(top([wall({ faces: ['left', 'right'], size: [0.5, 4, 6] })])).toEqual([[0, 3.99, 0, 0.48, 0.02, 5.996]]);
+    for (const faces of [['front'], ['left', 'right'], ['front', 'left']] as WallFace[][]) expect(top([wall({ faces })])).toEqual([]);
+    const over = (size: [number, number, number]) => wall({ faces: [], position: [0, 4, 0], size });
+    expect(top([wall(), over([6, 0.5, 2])])).toEqual([]);
+    expect(top([wall(), over([1, 0.5, 0.5])])).toHaveLength(1);
+    // Under a roof, 3.5 m high: no cornice, so no coping. On into the next wall without a gap.
+    expect(top([wall({ size: [6, 3.5, 0.5] })])).toEqual([]);
+    expect(top([wall({ position: [-3, 0, 0] }), wall({ position: [3, 0, 0] })])).toEqual([[-2.999, 3.99, 0, 5.998, 0.02, 0.48]]);
+  });
+
   it('by its height: no band under 3.5 m, the band before the cornice at 3.5 m, nothing under 1.5 m', () => {
     const of = (h: number) => Object.keys(kinds([wall({ faces: ['front'], size: [6, h, 0.5] })])).sort();
     expect([1.4, 1.5, 3, 3.5, 4].map(of)).toEqual([[], ['cornice', 'damp'], ['cornice', 'damp'], ['damp', 'frieze'], ['cornice', 'damp', 'frieze']]);
@@ -144,7 +158,7 @@ describe('a block marked as a wall', () => {
     expect(trimOf(map(piece([wall(), wall({ position: [0, 0, 2] })]), { overrides: { hide: [0] } })).every((b) => b.sourceId === 'sp_copy_1')).toBe(true);
     const opt = piece([wall({ when: { side: 'b' } } as never)], { options: [{ name: 'side', label: 'Side', choices: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }] });
     expect(trimOf(map(opt))).toEqual([]);
-    expect(trimOf(map(opt, { overrides: { options: { side: 'b' } } })).length).toBe(14);
+    expect(trimOf(map(opt, { overrides: { options: { side: 'b' } } })).length).toBe(15);
     const many = Array.from({ length: 200 }, (_, i) => wall({ position: [0, 0, i * 0.01], faces: ['front', 'back', 'left', 'right'] }));
     expect(dressed(many, D, MAX_TRIM_PIECES).length).toBe(MAX_TRIM_PIECES);
   });

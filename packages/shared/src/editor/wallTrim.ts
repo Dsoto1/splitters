@@ -9,6 +9,8 @@
  * - Damp is the wall itself, wet: the block's own material darkened, whatever role the style names.
  * - At a corner where both faces are chosen the band goes round it. Where a marked wall goes on in the next one, so does
  *   the band; where one stands on another, no foot is drawn between them and no cornice.
+ * - A wall with both its long faces chosen has the cornice's cap right across its top (a coping): a building has its roof
+ *   there. Not where a block of the piece stands on all of it.
  */
 import type { SetPieceBlockPart, SetPiecePart, WallFace } from '../map/schema.ts';
 import type { z } from 'zod';
@@ -53,6 +55,7 @@ const SIDES_OF: Readonly<Record<WallFace, readonly [WallFace, WallFace]>> = { fr
 
 /** The trim of every marked wall of a piece as `trim` gives it, `max` boxes at most. `shown`: whether a part is in this copy (its options, left-out parts). */
 export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle, max: number, shown: (part: number) => boolean = () => true): WallTrimPiece[] {
+  const blocks = parts.flatMap((q, part) => (q.kind === 'block' && shown(part) && !q.pitch && !q.roll ? [{ part, q }] : []));
   const walls = parts.flatMap((q, part) => (q.kind === 'block' && q.wall && shown(part) && wallMarkIdle(q) === null ? [{ part, q }] : []));
   const out: WallTrimPiece[] = [];
   for (const { part, q } of walls) {
@@ -61,10 +64,10 @@ export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle
     const [c, s] = [Math.cos(q.yaw), Math.sin(q.yaw)];
     /** A place of the block's own frame, in the piece's. */
     const at = (x: number, z: number): [number, number] => [px + x * c + z * s, pz - x * s + z * c];
-    /** Whether another marked wall of the piece is there. */
-    const joined = (x: number, y: number, z: number): boolean => {
+    /** Whether another marked wall of the piece is there (`among`: any of these blocks). */
+    const joined = (x: number, y: number, z: number, among: typeof walls = walls): boolean => {
       const [gx, gz] = at(x, z);
-      return walls.some(({ part: o, q: b }) => {
+      return among.some(({ part: o, q: b }) => {
         if (o === part || y < b.position[1] || y > b.position[1] + b.size[1]) return false;
         const [dx, dz] = [gx - b.position[0], gz - b.position[2]];
         const [bc, bs] = [Math.cos(b.yaw), Math.sin(b.yaw)];
@@ -72,6 +75,7 @@ export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle
       });
     };
     const faces = new Set(q.wall!.faces);
+    let capped = false;
     for (const f of q.wall!.faces) {
       const { n, alongX } = FACES[f];
       const half = (alongX ? w : d) / 2;
@@ -122,7 +126,26 @@ export function wallTrim(parts: readonly SetPiecePart[], trim: BuildingTrimStyle
       if (top && trim.cornice && !(band && h - CORNICE < F.to - 1e-3)) {
         push('cornice', trim.cornice, K.proud, h - CORNICE, h - K.capFrom);
         push('cornice', trim.cornice, K.cap, h - K.capFrom, h + LIP);
+        capped = true;
       }
+    }
+    // The coping, between the caps of the two long faces (and of an end that is chosen), level with them.
+    const alongX = w >= d;
+    const long: [WallFace, WallFace] = alongX ? ['front', 'back'] : ['right', 'left'];
+    const [len, thick] = alongX ? [w, d] : [d, w];
+    const over = (u: number) => (alongX ? joined(u, y0 + h + 0.02, 0, blocks) : joined(0, y0 + h + 0.02, u, blocks));
+    if (capped && trim.cornice && out.length < max && long.every((f) => faces.has(f)) && ![-len / 2 + 0.02, 0, len / 2 - 0.02].every(over)) {
+      const [e0, e1] = ([-1, 1] as const).map((e) => {
+        const end: WallFace = alongX ? (e === 1 ? 'right' : 'left') : e === 1 ? 'front' : 'back';
+        const u = e * (len / 2 + 0.02);
+        if (alongX ? joined(u, y0 + h - 0.02, 0) : joined(0, y0 + h - 0.02, u)) return (e * len) / 2;
+        return e * (len / 2 - (faces.has(end) ? EMBED : SHORT));
+      }) as [number, number];
+      const m = (e0 + e1) / 2;
+      const [x, z] = alongX ? at(m, 0) : at(0, m);
+      const look = trim.cornice;
+      const across = thick - 2 * EMBED;
+      out.push({ kind: 'cornice', part, block: { kind: 'block', position: [x, y0 + h - EMBED, z], size: alongX ? [e1 - e0, EMBED + LIP, across] : [across, EMBED + LIP, e1 - e0], yaw: q.yaw, material: 'role' in look ? { role: look.role } : look.material, tint: 'role' in look ? null : (look.tint ?? null) } as Block, ...(look.shade ? { shade: look.shade } : {}) });
     }
   }
   return out;
