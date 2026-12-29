@@ -5270,8 +5270,8 @@ export class Match {
       if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
     }
     for (const p of this.projectiles) {
-      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player.
-      if (p.muzzle || p.stuckTo !== undefined || p.walking) continue;
+      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player, nor fire falling.
+      if (p.muzzle || p.stuckTo !== undefined || p.walking || p.ember) continue;
       const to = sub(p.pos, eye);
       const k = reach(to);
       if (k === null || !this.physics.lineOfSight(eye, p.pos)) continue;

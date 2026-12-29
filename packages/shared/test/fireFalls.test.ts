@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_DEATHMATCH_RULES, PROJECTILE_VISUALS, THROWABLE_DEFS, getWeapon, initPhysics, type ProjectileSpec } from '../src/index.ts';
+import { CORE_WEAPONS, DEFAULT_DEATHMATCH_RULES, PROJECTILE_VISUALS, THROWABLE_DEFS, getWeapon, initPhysics, type ProjectileSpec } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 import { inner, squads, type FireZone, type Shot } from './bt04pScene.ts';
@@ -123,6 +123,26 @@ describe('fire from a burst in the air', () => {
     }
     expect(b.zones().length).toBeGreaterThan(20);
     expect(most).toBeLessThanOrEqual(48);
+  });
+
+  it('a blast of air that throws grenades back leaves it alone: straight down, at its own pace', () => {
+    const cone = Object.values(CORE_WEAPONS).find((w) => w.cone)!;
+    const fall = (blown: boolean) => {
+      const b = burst(FLARE, { x: 3, y: 9, z: 0 });
+      b.run(40);
+      if (blown) {
+        b.ann.yaw = Math.PI / 2;
+        b.ann.pitch = 0.9;
+        (b.match as unknown as { fire(c: unknown, w: unknown, t: number): void }).fire(b.ann, cone, b.match.tick);
+      }
+      const ys: number[] = [];
+      for (let i = 0; i < 200 && !b.zones().length; i++) {
+        b.run(1);
+        if (b.m.projectiles[0]) ys.push(b.m.projectiles[0].pos.y);
+      }
+      return { ys, at: b.zones()[0]!.pos };
+    };
+    expect(fall(true)).toEqual(fall(false));
   });
 
   it('stuck up a wall: as before, 9.5 m up its patch stays there, 5 m up it lies on the floor below', () => {
