@@ -13,3 +13,5 @@ The list: docs/design/2026-12-29-st-jaspers-doors.md. Placed with MapMaker's own
 **5-brennock** (step 131): the west end.
 
 **6-outside** (step 132): the health center's north door, the post office's.
+
+**7-aldergrove** (step 133), from the top: the public entrance from the way, the same from inside.
