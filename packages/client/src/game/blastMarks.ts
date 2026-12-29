@@ -1,4 +1,5 @@
 import { FX_MAP } from './fxMap.generated.ts';
+import { perfOn } from './perfSwitches.ts';
 import { seeded } from './splatShapes.ts';
 
 /**
@@ -83,6 +84,16 @@ export interface BlastHost {
   grass(x: number, z: number, reach: number, strength: number): void;
   /** Oil or a fire within `reach` of `at`. */
   oilNear(at: V3, reach: number): boolean;
+  /** Whether this picture's time for laying marks isn't spent yet (SplatBudget.room). */
+  room(): boolean;
+}
+
+/**
+ * How many of `waiting` burning patches are laid in a picture at least: a sixth of them. One blast's three lie within three
+ * pictures, seven blasts' within a dozen, under the fireballs still.
+ */
+export function patchesNow(waiting: number): number {
+  return Math.ceil(waiting / 6);
 }
 
 /** One machine's blast marks (the view makes one). */
@@ -93,7 +104,26 @@ export class BlastMarks {
   /** What blasts cost here (JS ms laying their marks; the perf note). */
   readonly stats = { blasts: 0, ms: 0, maxMs: 0 };
 
+  /**
+   * Burning patches still to be laid, oldest first. Each is a mark of its own on the ground, the dearest thing a blast
+   * leaves, and an incendiary leaves several: a few blasts at once laid a dozen in one picture (EFFECTS-SPIKE,
+   * docs/perf/2026-12-29-effects-reuse).
+   */
+  private readonly patches: (() => void)[] = [];
+  private readonly spread = perfOn('patchspread');
+
   constructor(private readonly host: BlastHost) {}
+
+  /** Every picture, once the marks that waited are laid (Splats.update): the patches that wait, a few of them. */
+  update(): void {
+    const least = patchesNow(this.patches.length);
+    for (let n = 0; this.patches.length && (n < least || this.host.room()); n++) this.patches.shift()!();
+  }
+
+  /** The map goes: nothing more is laid. */
+  clear(): void {
+    this.patches.length = 0;
+  }
 
   blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
     const t0 = performance.now();
@@ -131,9 +161,13 @@ export class BlastMarks {
       const r = h.raycast({ x: s.x, y: at.y + 1.2, z: s.z }, { x: 0, y: -1, z: 0 }, 3.5);
       if (!r) continue;
       const p = { x: s.x, y: at.y + 1.2 - r.dist, z: s.z };
-      // (On time, whatever the picture has cost: it burns who stands in it, and the fire stands on this splat.)
-      const splat = h.scorch(p, r.normal, s.radius * 3.4, at);
-      h.burn(`${key}p${i}`, splat, p, s.radius, { x: at.x, z: at.z }, s.seconds);
+      const lay = () => {
+        // (Its flames stand on this splat: both at once.)
+        const splat = h.scorch(p, r.normal, s.radius * 3.4, at);
+        h.burn(`${key}p${i}`, splat, p, s.radius, { x: at.x, z: at.z }, s.seconds);
+      };
+      if (this.spread) this.patches.push(lay);
+      else lay();
     }
     // The smoke plume, warm from below while its fire lasts; the dust ring rolling out low.
     const base = ground ?? at;

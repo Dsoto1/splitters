@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 
+- Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.

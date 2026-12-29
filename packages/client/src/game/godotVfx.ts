@@ -431,8 +431,8 @@ interface Piece {
 export class PiecePool {
   /** Parts kept at most, of every kind together: past it the one ended longest ago goes. */
   static readonly MAX = 256;
-  /** Every part of a kind there was lately, so the count stays with what a fight has: at most this many of one kind. */
-  static readonly PER_KIND = 8;
+  /** And of one kind (many parts of many effects are the same quad). */
+  static readonly PER_KIND = 32;
   readonly on = perfOn('fxreuse');
   made = 0;
   reused = 0;
@@ -3114,15 +3114,23 @@ export class GodotVfx {
     for (const pr of p.props) this.pieces.give(pr.piece);
   }
 
+  /** Base meshes by what they are made from (`baseMesh`). */
+  private readonly shapes = new Map<string, Mesh>();
+
   private baseMesh(key: string, spec: Json): Mesh {
     let m = this.meshes.get(key);
+    if (m) return m;
+    // (Many parts are the same quad: one base for all of a shape, so that any of them can use an ended one's again.)
+    const shape = this.pieces.on ? JSON.stringify(spec, (k, v: unknown) => (k === 'material' ? undefined : v)) : key;
+    m = this.shapes.get(shape);
     if (!m) {
-      m = godotMesh(this.scene, spec, `gvBase_${this.meshes.size}`);
+      m = godotMesh(this.scene, spec, `gvBase_${this.shapes.size}`);
       // (No caster of shadows either: a fight's 319 of them stood in the shadow map's list, atmosphere.ts worldly.)
       m.metadata = EFFECT;
       m.setEnabled(false);
-      this.meshes.set(key, m);
+      this.shapes.set(shape, m);
     }
+    this.meshes.set(key, m);
     return m;
   }
 
@@ -3322,6 +3330,6 @@ export class GodotVfx {
     this.playing = [];
     this.pieces.dispose();
     for (const m of this.materials.values()) m.dispose();
-    for (const m of this.meshes.values()) m.dispose();
+    for (const m of this.shapes.values()) m.dispose();
   }
 }

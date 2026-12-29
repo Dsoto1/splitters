@@ -1735,6 +1735,7 @@ export class GameView {
       puff: (at, color, size) => this.impacts.puff(at, color, size, 1.4, 0.5),
       grass: (x, z, reach, strength) => this.environment?.materials.blast(x, z, reach, strength),
       oilNear: (at, reach) => this.zoneVisuals.oilNear(at, reach),
+      room: () => this.splats.room,
     });
     this.blood = new BloodVisuals(this.scene, () => this.physics, this.splats);
     this.chemBurst = new ChemBursts({
@@ -2432,6 +2433,7 @@ export class GameView {
     this.fires.clear();
     this.flashLights.clear();
     this.splats.clear();
+    this.blastMarks?.clear();
     try {
       this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
       for (const w of walls) this.physics.addWallRemains(w.k, w.remains);
@@ -4162,6 +4164,7 @@ export class GameView {
     this.flashLights.update(this.camera.globalPosition);
     this.glowLights.update(this.camera.globalPosition);
     this.splats.update();
+    this.blastMarks.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
       perfProbe.n[COUNT.lasting] = this.lasting.count;

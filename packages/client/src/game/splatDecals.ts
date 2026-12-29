@@ -355,6 +355,11 @@ export class Splats {
     s.last = '';
   }
 
+  /** Whether this frame's time for laying marks isn't spent yet. */
+  get room(): boolean {
+    return this.budget.room();
+  }
+
   /** Spread, dry and fade them (only the ones changing write anything). Call every frame. */
   update(): void {
     const now = performance.now();
