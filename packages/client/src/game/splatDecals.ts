@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { cloudReady } from './cloudShadows.ts';
+import { EmberPlugin, type Embers } from './emberGlow.ts';
 import type { Geometry } from '@babylonjs/core/Meshes/geometry';
 import type { FloatArray } from '@babylonjs/core/types';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -22,7 +23,7 @@ import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
 import { perfOn } from './perfSwitches.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, copiesNear, gatherTriangles, markBox, splatBox, triangleGrid, triangleGridSteps, Soup, type Box3, type TriangleGrid, COPIES_FROM, CopyCells } from './splatSurfaces.ts';
 import { cutMark, type Cut } from './splatClip.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
@@ -110,6 +111,8 @@ export interface SplatBurn {
   glow: number;
   /** 0 as it was .. 1 charred dark and matte. */
   char: number;
+  /** The mask is the patch's own picture and the card works the glow out from these (emberGlow.ts); none: the mask is the glow. */
+  embers?: Embers | null;
 }
 
 interface Splat {
@@ -174,6 +177,12 @@ function mayReceive(m: AbstractMesh): boolean {
   if (m.skeleton || m.infiniteDistance || m.name.startsWith('foliage') || m.name.startsWith('backdrop_')) return false;
   const md = m.metadata as Record<string, unknown> | null;
   return !(md && (md.effect || md.splat || md.shadowProxy || md.envShadow));
+}
+
+/** Will never take a mark, whatever happens: carried or moving (NO_SPLAT), or drawn without light (a tracer, a spark, a stand-in). */
+function neverTakes(m: AbstractMesh): boolean {
+  const mat = m.material as { disableLighting?: boolean; disableColorWrite?: boolean } | null;
+  return !!(mat?.disableLighting || mat?.disableColorWrite) || underNoSplat(m);
 }
 
 /** The splats a view draws: one for the whole match, shared by blood and the hazards. */
@@ -484,7 +493,7 @@ export class Splats {
       mask = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, this.scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
       mask.wrapU = mask.wrapV = Texture.CLAMP_ADDRESSMODE;
       const piece: Piece = { mesh, mat, kind: '', uv, scratch: null, form: 'pool', variant: 0, main: true };
-      this.glowOver(piece, { mask, glow: 0, char: 0 }, 0.01);
+      this.glowOver(piece, { mask, glow: 0, char: 0, embers: perfOn('embershader') ? { age: 0, spread: 1, from: { u: 0.5, v: 0.5 }, far: 1, mix: 0, dying: 0, color: [0, 0, 0] } : null }, 0.01);
       const glow = piece.glow!;
       glow.parent = parent;
       // (It moves with the stage.)
@@ -756,7 +765,7 @@ export class Splats {
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
       if (thin) {
         const b = this.localBounds(geometry, positions);
-        for (const i of copiesNear(thin, (m as Mesh).thinInstanceCount, meshWorld.isIdentity() ? null : meshWorld.m, b.c, b.r, box, this.copies)) {
+        for (const i of this.copiesOf(m as Mesh, thin, b, box)) {
           if (total >= GATHER_MAX) break;
           const world = Matrix.FromArrayToRef(thin, i * 16, this.placed).multiplyToRef(meshWorld, this.placed);
           total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, world.invertToRef(this.inverse).m), room(group.g, total), facing);
@@ -810,14 +819,14 @@ export class Splats {
       this.receiverIndex = new ReceiverIndex<AbstractMesh>([]);
       for (const m of this.scene.meshes) this.index(m, this.receiverIndex);
     }
-    for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverIndex.add(m);
+    for (const m of this.added) if (!m.isDisposed() && mayReceive(m) && !(this.keptBoxes && neverTakes(m))) this.receiverIndex.add(m);
     this.added.length = 0;
     return this.receiverIndex.near(box);
   }
 
   /** Put `m` into `index`, if it could ever take a mark. */
   private index(m: AbstractMesh, index: ReceiverIndex<AbstractMesh>): void {
-    if (m.isDisposed() || !mayReceive(m) || (this.noMovers && underNoSplat(m))) return;
+    if (m.isDisposed() || !mayReceive(m) || (this.noMovers && underNoSplat(m)) || (this.keptBoxes && neverTakes(m))) return;
     const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
     let box = this.lastBoxes.get(m);
     // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
@@ -830,7 +839,25 @@ export class Splats {
     box.max[0] = hi.x;
     box.max[1] = hi.y;
     box.max[2] = hi.z;
-    index.put(m, still ? box : null);
+    // (A batch's box follows its copies, frozen as it is: it is asked itself, also while it has none, as a tree's or a
+    // prop's level nobody is near enough for.)
+    if (this.keptBoxes && m.isWorldMatrixFrozen && !(m as unknown as { _thinInstanceDataStorage?: { matrixData: unknown } })._thinInstanceDataStorage?.matrixData) {
+      index.fixed.put(m, box);
+      this.watchFixed(m);
+    } else index.put(m, still ? box : null);
+  }
+
+  /** `markboxes`: what stands for good is found by its kept box (splatSurfaces.ts FixedBoxes), and what never takes a mark isn't listed. */
+  readonly keptBoxes = perfOn('markboxes');
+  private readonly watchedFixed = new WeakSet<AbstractMesh>();
+  /** Should it move after all, or its shape change, it is asked itself from that moment on. (A frozen mesh tells nothing: it costs nothing.) */
+  private watchFixed(m: AbstractMesh): void {
+    if (this.watchedFixed.has(m)) return;
+    this.watchedFixed.add(m);
+    m.onAfterWorldMatrixUpdateObservable.add(() => {
+      if (this.receiverIndex?.fixed.drop(m)) this.receiverIndex.add(m);
+      if (this.remaking?.index.fixed.drop(m)) this.remaking.index.add(m);
+    });
   }
 
   /**
@@ -912,6 +939,57 @@ export class Splats {
     let grid = this.grids.get(positions);
     if (grid === undefined) this.grids.set(positions, (grid = indices.length / 3 > GRID_FROM ? triangleGrid(positions, indices) : null));
     return grid;
+  }
+
+  /** `copycells`: a big batch's copies are found by the squares of ground they stand on. */
+  readonly copyCells = perfOn('copycells');
+  /** Each big batch: its list, or how many marks have asked since its matrices were last written. */
+  private readonly batches = new WeakMap<Mesh, { data: Float32Array; count: number; asked: number; cells: CopyCells | null }>();
+
+  /** The copies of batch `m` near `box`, in order. */
+  private copiesOf(m: Mesh, data: Float32Array, b: { c: [number, number, number]; r: number }, box: Box3): number[] {
+    const count = m.thinInstanceCount;
+    const w = m.getWorldMatrix();
+    const world = w.isIdentity() ? null : w.m;
+    if (this.copyCells && count >= COPIES_FROM && m.isWorldMatrixFrozen) {
+      let k = this.batches.get(m);
+      if (!k) {
+        this.batches.set(m, (k = { data, count, asked: 0, cells: null }));
+        this.watchCopies(m);
+      }
+      if (k.data !== data || k.count !== count) Object.assign(k, { data, count, asked: 0, cells: null });
+      // (Not for one written every picture: the list costs a few looks through all of them.)
+      if (!k.cells && k.asked++ >= 3) k.cells = new CopyCells(data, count, world, b.c, b.r);
+      if (k.cells) return k.cells.near(box, this.copies);
+    }
+    return copiesNear(data, count, world, b.c, b.r, box, this.copies);
+  }
+
+  /** A copy that moves, breaks or comes back is written into the batch's matrices and the card told of it, by one of these. */
+  private watchCopies(m: Mesh): void {
+    const stale = (kind?: string) => {
+      const k = this.batches.get(m);
+      if (k && (kind === undefined || kind === 'matrix')) {
+        k.cells = null;
+        k.asked = 0;
+      }
+    };
+    const updated = m.thinInstanceBufferUpdated.bind(m);
+    m.thinInstanceBufferUpdated = (kind) => {
+      stale(kind);
+      updated(kind);
+    };
+    const part = m.thinInstancePartialBufferUpdate.bind(m);
+    m.thinInstancePartialBufferUpdate = (kind, ...rest) => {
+      stale(kind);
+      part(kind, ...rest);
+    };
+    const set = m.thinInstanceSetBuffer.bind(m);
+    m.thinInstanceSetBuffer = (kind, ...rest) => {
+      stale(kind);
+      set(kind, ...rest);
+    };
+    m.onAfterWorldMatrixUpdateObservable.add(() => stale());
   }
 
   /** A geometry's own middle and radius (its thin instances are culled by them). */
@@ -1022,8 +1100,9 @@ export class Splats {
   }
 
   /** A glow's material: unlit, added over what is under it, in the shape's own alpha (its colour texture's). */
-  private glowMaterial(shapeTex: Texture, bias: { factor: number; units: number }): StandardMaterial {
+  private glowMaterial(shapeTex: Texture, bias: { factor: number; units: number }, embers: boolean): StandardMaterial {
     const m = new StandardMaterial('splatGlow', this.scene);
+    if (embers) this.emberPlugins.set(m, new EmberPlugin(m));
     m.disableLighting = true;
     m.emissiveColor = Color3.Black();
     m.ambientColor = Color3.Black();
@@ -1043,6 +1122,8 @@ export class Splats {
     return m;
   }
 
+  private readonly emberPlugins = new WeakMap<StandardMaterial, EmberPlugin>();
+
   /** A burning piece's glow over it: an additive copy (its triangles shared), the glow's mask and colour. */
   private glowOver(p: Piece, b: SplatBurn, alpha: number): void {
     if (!b.mask) return;
@@ -1053,7 +1134,7 @@ export class Splats {
       g.receiveShadows = false;
       g.metadata = { splat: true, castsNoShadow: true, effect: true };
       g.alphaIndex = 1;
-      const m = freshMaterials(() => this.glowMaterial(p.mat.diffuseTexture as Texture, { factor: p.mat.zOffset, units: p.mat.zOffsetUnits }));
+      const m = freshMaterials(() => this.glowMaterial(p.mat.diffuseTexture as Texture, { factor: p.mat.zOffset, units: p.mat.zOffsetUnits }, !!b.embers));
       this.once(m, p.mat.stencil.enabled);
       g.material = m;
       g.freezeWorldMatrix();
@@ -1061,6 +1142,8 @@ export class Splats {
     }
     const m = g.material as StandardMaterial;
     if (m.emissiveTexture !== b.mask) m.emissiveTexture = b.mask;
+    const plugin = this.emberPlugins.get(m);
+    if (plugin) plugin.embers = b.embers ?? null;
     // (A material's emissive colour is added to its texture's, not multiplied: black, the mask carries it all.)
     b.mask.level = b.glow;
     g.visibility = alpha;

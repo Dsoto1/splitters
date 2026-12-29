@@ -1,7 +1,8 @@
 // Bots off their map (the navmesh) with it near all the same: over what they stand on, or under it. A route can't start
 // there, and the way straight down leads through the floor they stand on (NAV-ESCAPE-BELOW).
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { initPhysics, rulesForMode, type MapDocument } from '../src/index.ts';
+import { initPhysics, loadMap, rulesForMode, type MapDocument } from '../src/index.ts';
 import { Match, dropOptions, fallsFrom, initNavigation, mapNavigation, validateMapNavigation } from '../src/match.ts';
 import { crossable } from '../src/nav/crossable.ts';
 import { CORE_BOT_PROFILES } from '../src/bots/profile.ts';
@@ -482,6 +483,40 @@ describe('a lift that is somewhere else', () => {
       expect(c.health).toBe(100);
       m.destroy();
     }
+  }, 60000);
+
+  it('is boarded when it comes, whichever of its blocks comes first: a cab whose sill does', () => {
+    // Express Lobby's cabs: a sill 0.6 m wide on the landing's side is the first block, the floor the second. Their bots
+    // took the sill for the platform, and the landing's edge for a place on it: they stood there while cab after cab left.
+    const map = highLift();
+    map.entities = map.entities.filter((e) => e.id !== 'cage');
+    map.entities.push(block('sill', [8.3, 0, 8], [0.6, 0.3, 3]), block('cage', [9.8, 0, 8], [2.4, 0.3, 3]));
+    (map.entities.find((e) => e.kind === 'mover') as unknown as { blocks: string[] }).blocks = ['sill', 'cage'];
+    for (const wait of [60, 180, 300, 420]) {
+      const { m, c, step, held } = one(map, deck, ground);
+      const until = m.tick + wait;
+      held(deck, () => m.tick < until);
+      for (let k = 0; k < 60 * 30 && c.move.pos.y > 1; k++) step();
+      expect(c.move.pos.y).toBeLessThan(1);
+      expect(c.health).toBe(100);
+      m.destroy();
+    }
+  }, 60000);
+
+  it('is as wide as its floor on Express Lobby, and ends before the landings', () => {
+    const r = loadMap(readFileSync(new URL('../../../maps/express_lobby.json', import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error('express_lobby');
+    const { map } = r;
+    const m = new Match(map, { ...rulesForMode(map, 'core.koth'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+    const lifts = m.scenario.liftViews();
+    expect(lifts.length).toBe(12);
+    for (const l of lifts) {
+      // The cabs' shafts are round x -6, 0 and 6, z 3 and -3; a cab is 3.2 m square, sill and floor together.
+      expect(Math.min(...[-6, 0, 6].map((x) => Math.abs(l.top.x - x)))).toBeLessThan(0.05);
+      expect(Math.abs(Math.abs(l.top.z) - 3)).toBeLessThan(0.05);
+      expect(l.half).toBeCloseTo(1.6, 5);
+    }
+    m.destroy();
   }, 60000);
 
   it('is passed by whoever isn\'t going with it', () => {
