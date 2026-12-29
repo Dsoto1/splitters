@@ -132,8 +132,8 @@ import type { VehiclePrediction } from './vehiclePrediction.ts';
 
 const MAX_PENDING = 120;
 
-/** One thing an input did to the gun in hand (LocalPlayer.gunLog): a switch to, a reload step, start or stop, rounds spent from an ammo slot, a magazine fed or filled. */
-type GunOp = ['held', number] | ['advance'] | ['start'] | ['cancel', 0 | 1 | 2] | ['spend', 0 | 2, number] | ['feed'] | ['fill'];
+/** One thing an input did to the gun in hand (LocalPlayer.gunLog): a switch to, a reload step, start or stop, rounds spent from an ammo slot, a magazine fed or filled; of a pair's second gun: put away or out, its reload started, a round spent. */
+type GunOp = ['held', number] | ['advance'] | ['start'] | ['cancel', 0 | 1 | 2] | ['spend', 0 | 2, number] | ['feed'] | ['fill'] | ['away', boolean] | ['start2'] | ['spend2'];
 const ORDER = new Map(WEAPONS_BY_SLOT.map((w) => [w.id, weaponCode(w)]));
 
 export interface PredictedShot {
@@ -386,12 +386,6 @@ export class LocalPlayer {
   reloadTicks2 = 0;
   private fireCooldown2 = 0;
   private semiLatch2 = false;
-  /**
-   * Rounds a pair fired in inputs the host may not have seen yet ([input seq, weapon code, first gun's, second
-   * gun's]): taken off the host's magazines on each snapshot, so the two counts don't jump back up between a shot
-   * and its acknowledgement and neither gun fires rounds it doesn't have.
-   */
-  private pairShots: [number, number, number, number][] = [];
 
   /** The pair in hand's trade, or null: the weapon `code` has its second gun and it is out. */
   pairOf(code: number = this.held): AkimboSpec | null {
@@ -742,7 +736,6 @@ export class LocalPlayer {
       if (rapidSteps(rapidLeft, RAPID_RELOAD) && this.reloadTicks > 0) this.advanceReload();
       this.stepCameraReach(input);
       [shot, shot2] = this.predictFire(applied);
-      if ((shot || shot2) && this.paired) this.pairShots.push([input.seq, this.held, shot && !shot.alt ? 1 : 0, shot2 ? 1 : 0]);
       this.logSeq = 0;
     } else this.stepCameraReach(input);
     // (On a mount, out of play or halted nothing rises on foot: what is held back just runs out.)
@@ -763,6 +756,7 @@ export class LocalPlayer {
     if (input.fireMode !== undefined && o.away !== (input.fireMode === 1)) {
       o.away = input.fireMode === 1;
       if (live) {
+        this.logGun(['away', o.away]);
         this.cancelReload();
         this.semiLatch2 = false;
         if (!o.away) this.pairOut(code);
@@ -816,7 +810,8 @@ export class LocalPlayer {
 
   /**
    * The gun in hand as the host will have it after the inputs it hasn't seen: its reload and magazines from the host's
-   * (acknowledged) state, then each pending input's logged ops (gunLog) in the host's order (Match.applyInputs).
+   * (acknowledged) state, then each pending input's logged ops (gunLog) in the host's order (Match.applyInputs). A pair's
+   * second gun goes the same way (its state from reconcilePair), whether it is in hand or on the back.
    */
   private replayGun(me: PrivateState, serverHeld: number): void {
     this.held = serverHeld;
@@ -826,16 +821,23 @@ export class LocalPlayer {
       for (const op of this.gunLog.get(input.seq) ?? []) {
         const def = this.weapon;
         const ammo = this.inventory.get(this.held);
+        const o = this.offs.get(this.held);
+        const off = this.pairOf() ? o : undefined;
         if (op[0] === 'held') {
           if (this.inventory.has(op[1])) this.held = op[1];
         } else if (op[0] === 'advance') this.advanceReload();
         else if (op[0] === 'start') this.startReload();
+        else if (op[0] === 'start2') this.startReloadOff();
         else if (op[0] === 'cancel') this.cancelReload(op[1]);
-        else if (op[0] === 'spend') {
+        else if (op[0] === 'away') {
+          if (o) o.away = op[1];
+        } else if (op[0] === 'spend2') {
+          if (o) o.mag = Math.max(0, o.mag - 1);
+        } else if (op[0] === 'spend') {
           if (ammo) ammo[op[1]] = Math.max(0, ammo[op[1]] - op[2]);
         } else if (def && ammo) {
-          if (op[0] === 'feed') this.feedHeld(def, ammo, undefined);
-          else this.fillHeld(def, ammo, undefined);
+          if (op[0] === 'feed') this.feedHeld(def, ammo, off);
+          else this.fillHeld(def, ammo, off);
         }
       }
     }
@@ -899,6 +901,7 @@ export class LocalPlayer {
 
   /** The second gun's reload (Match.startReloadOff). */
   private startReloadOff(): void {
+    this.logGun(['start2']);
     const def = this.weapon;
     const ammo = this.inventory.get(this.held);
     const o = this.offs.get(this.held);
@@ -1047,6 +1050,7 @@ export class LocalPlayer {
         if (rounds === 0) this.startReloadOff();
         else {
           off.mag--;
+          this.logGun(['spend2']);
           this.fireCooldown2 = firing.interval;
           this.semiLatch2 = firing.mode !== 'auto';
           shot2 = this.primaryShot(def, input, [off.mag, ammo[1], 0, 0], firing, paired, true);
@@ -1300,9 +1304,9 @@ export class LocalPlayer {
       this.unchambered = new Set(me.uc ?? []);
       // The reload as the server has it, moved on by the inputs it hasn't seen yet (their stages land on the next tick).
       this.reload = me.rd && this.reloadTicks > 0 ? { kind: RELOAD_KINDS[me.rd[0]] ?? 'tactical', t: me.rd[1] + this.pending.length, total: me.rd[2], stage: me.rd[3] } : null;
-      this.reconcilePair(me, server.w, ack);
+      this.reconcilePair(me, server.w);
       for (const seq of this.gunLog.keys()) if (seq <= ack) this.gunLog.delete(seq);
-      if (!this.offs.size && this.alive && !this.mounted) this.replayGun(me, server.w);
+      if (this.alive && !this.mounted) this.replayGun(me, server.w);
     }
     // A fresh life: no recoil left over.
     if (!wasAlive && this.alive) {
@@ -1411,66 +1415,24 @@ export class LocalPlayer {
   }
 
   /**
-   * The second guns and the second gun's reload from the host (PrivateState.ow, rl2, rd2). Magazines are the host's,
-   * as the inventory's are; a second gun put away or brought out by inputs the host hasn't seen stays as predicted.
+   * The second guns and the second gun's reload from the host (PrivateState.ow, rl2, rd2), as it has them: what the
+   * inputs it hasn't seen did to them is played over that (replayGun).
    */
-  private reconcilePair(me: PrivateState, serverHeld: number, ack: number): void {
+  private reconcilePair(me: PrivateState, serverHeld: number): void {
     const before = this.offs;
-    if (this.pairShots.length) this.pairShots = this.pairShots.filter((p) => p[0] > ack);
     this.offs = new Map();
     this.replayOffs = new Map();
     for (const [code, mag, flags] of me.ow ?? []) {
       const away = ((flags ?? 0) & 2) !== 0;
       this.replayOffs.set(code, { away });
-      // The host's, then every pending input's fire mode for the weapon it was held with (the held one's is enough).
-      let now = away;
-      let held = serverHeld;
-      for (const i of this.pending) {
-        if (i.weapon && i.weapon !== held && this.inventory.has(i.weapon)) held = i.weapon;
-        if (held === code && i.fireMode !== undefined) now = i.fireMode === 1;
-      }
-      this.offs.set(code, { mag, unchambered: ((flags ?? 0) & 1) !== 0, away: now });
+      this.offs.set(code, { mag, unchambered: ((flags ?? 0) & 1) !== 0, away });
       // A pair just made with the gun in hand: its second gun is coming up (Match.makePair).
-      if (!before.has(code) && code === this.held && !now) this.pairOut(code, this.pending.length);
+      if (!before.has(code) && code === this.held && !away) this.pairOut(code, this.pending.length);
     }
-    if (!this.offs.size) {
-      this.pairShots.length = 0;
-      this.reload2 = null;
-      this.reloadTicks2 = 0;
-      return;
-    }
-    // Rounds fired since the acknowledged input come off the host's magazines (not off a gun the host is reloading:
-    // its magazine is changing hands there).
-    for (const [, code, first, second] of this.pairShots) {
-      const ammo = this.inventory.get(code);
-      const o = this.offs.get(code);
-      if (!ammo || !o || code !== serverHeld) continue;
-      if (first && me.rl === 0) ammo[0] = Math.max(0, ammo[0] - first);
-      if (second && !me.rl2) o.mag = Math.max(0, o.mag - second);
-    }
-    // The reloads as the host has them; the inputs it hasn't seen move on the one whose turn it is (pairReloadTurn).
-    const rd2 = me.rd2 && (me.rl2 ?? 0) > 0 ? me.rd2 : null;
-    const second: ReloadRun | null = rd2 ? { kind: RELOAD_KINDS[rd2[0]] ?? 'tactical', t: rd2[1], total: rd2[2], stage: rd2[3] } : null;
-    if (!second) {
-      this.reload2 = null;
-      this.reloadTicks2 = 0;
-      return;
-    }
-    const first: ReloadRun | null = me.rd && me.rl > 0 ? { kind: RELOAD_KINDS[me.rd[0]] ?? 'tactical', t: me.rd[1], total: me.rd[2], stage: me.rd[3] } : null;
-    const main = this.inventory.get(serverHeld)?.[0] ?? 0;
-    const turn = pairReloadTurn(first, second, main, this.offs.get(serverHeld)?.mag ?? 0);
-    const n = this.pending.length;
-    if (turn === 2) {
-      second.t += n;
-      this.reloadTicks2 = Math.max(0, me.rl2! - n);
-      this.reload2 = this.reloadTicks2 > 0 ? second : null;
-      // The first gun's waits where it is.
-      this.reload = first;
-      this.reloadTicks = first ? me.rl : 0;
-    } else {
-      this.reload2 = second;
-      this.reloadTicks2 = me.rl2!;
-    }
+    // Its reload as the host has it (the inputs the host hasn't seen are played over it: replayGun).
+    const rd2 = this.offs.has(serverHeld) && me.rd2 && (me.rl2 ?? 0) > 0 ? me.rd2 : null;
+    this.reload2 = rd2 ? { kind: RELOAD_KINDS[rd2[0]] ?? 'tactical', t: rd2[1], total: rd2[2], stage: rd2[3] } : null;
+    this.reloadTicks2 = rd2 ? me.rl2! : 0;
   }
 
   get pendingCount(): number {

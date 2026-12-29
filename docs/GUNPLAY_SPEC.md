@@ -1419,6 +1419,8 @@ the network. On the client: `LocalPlayer.reloadNow(part)`, null the moment a rel
 - A magazine: `out`, `in`, then `settle` (tactical) or `chamber` (empty). Shells: `open`, `shell` for each, `close`.
 - Broken off with the new magazine in and nothing chambered, a reload has only its chambering left: Auto-reload
   finishes it once the gun is up, also with an empty reserve; without it, the key or an empty trigger pull does.
+- The host's word arrives late, so the prediction plays the inputs it hasn't seen over it (`replayGun`), a pair's second gun
+  too (put away or out, its reload, its rounds): bar, count and sounds are the same at any distance, each sound once.
 - Touch's Reload button shows when the key would load something (`LocalPlayer.canReload`: the weapon as it is fitted,
   either hand, the chambering too).
 - Sounds follow the stages (docs/AUDIO.md, "A reload, stage by stage"): the start when a hand begins on a gun, the load

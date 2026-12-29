@@ -256,3 +256,69 @@ describe('what the ammo panel shows of it', () => {
     expect(reloadShown(p.local)).toMatchObject({ main: false, off: true, mark: 1 });
   });
 });
+
+describe('with the host some way off, a reload runs as it does beside it', () => {
+  /** What is heard and shown, the host's word `lag` ticks late each way, and a snapshot every third tick. */
+  const far = (id: string, mags: number[], lag: number, o: { carriesPair?: boolean; at?: Record<number, { buttons?: number; weapon?: number; forward?: number }> } = {}) => {
+    const match = new Match(makeMap([{ id: 'room', tile: 'core.room_large', x: 0, y: 0, z: 0, rotation: 0 }], [[0, 0, 0]]), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 });
+    const me = match.addHuman('me')!;
+    match.step();
+    const def = getWeapon(id);
+    const w = { def, mag: mags[0]!, reserve: 60, alt: 0 };
+    me.weapons.set(weaponCode(def), w);
+    me.current = weaponCode(def);
+    me.raiseTicks = 0;
+    const pair = (match as unknown as { makePair(c: Combatant, w: unknown, mag: number): void }).makePair.bind(match);
+    if (mags[1] !== undefined) pair(me, w, mags[1]);
+    if (o.carriesPair) pair(me, me.weapons.get(weaponCode(getWeapon(PISTOL))), 5);
+    me.fireCooldown2 = 0;
+    match.step();
+    const local = new LocalPlayer(new PhysicsWorld(match.geometry));
+    const snap = () => structuredClone({ p: match.playerSnapshots().find((p) => p.s === me.slot)!, ack: me.lastSeq, me: match.privateState(me.slot) });
+    const first = snap();
+    local.reconcile(first.p, first.ack, first.me);
+    (local as unknown as { fireCooldown2: number }).fireCooldown2 = 0;
+    const heard: string[] = [];
+    const seen: string[] = [];
+    let t = 0;
+    const audio = new SessionAudio({ play: (s: string) => void heard.push(`${t} ${s}`) } as unknown as AudioSystem, () => me.slot);
+    audio.localWeapon(local);
+    heard.length = 0;
+    const up: [number, Parameters<Match['queueInputs']>[1][number]][] = [];
+    const down: [number, ReturnType<typeof snap>][] = [];
+    for (; t < 260; t++) {
+      const a = o.at?.[t];
+      up.push([t + lag, local.tick({ forward: a?.forward ?? 0, right: 0, buttons: t === 30 ? BUTTON_RELOAD : (a?.buttons ?? 0) }, 0, 0, a?.weapon ?? 0, 0).input]);
+      while (up.length && up[0]![0] <= t) match.queueInputs(me.slot, [up.shift()![1]]);
+      match.step();
+      if (t % 3 === 0) down.push([t + lag, snap()]);
+      while (down.length && down[0]![0] <= t) {
+        const s = down.shift()![1];
+        local.reconcile(s.p, s.ack, s.me);
+      }
+      audio.localWeapon(local);
+      const s = reloadShown(local);
+      const [mag, reserve] = local.inventory.get(local.held)!;
+      seen.push(`${local.held} ${local.offs.get(local.held)?.mag ?? '-'}|${mag}/${reserve} ${s ? `${s.off ? 'off' : 'main'} ${s.fill.toFixed(3)}` : '-'}`);
+    }
+    return { heard: heard.filter((s) => !s.includes('fire.pistol')), seen };
+  };
+  const pistol = weaponCode(getWeapon(PISTOL));
+  for (const [name, id, mags, o] of [
+    ['a rifle', RIFLE, [0], {}],
+    ['a rifle, a pair on the back', RIFLE, [0], { carriesPair: true }],
+    ['a shotgun, a pair on the back', 'core.shotgun', [3], { carriesPair: true }],
+    ['a pair', PISTOL, [5, 2], {}],
+    ['a pair from empty', PISTOL, [0, 0], {}],
+    ['a pair, its second gun fired out of its reload', PISTOL, [5, 4], { at: { 40: { buttons: BUTTON_ALT } } }],
+    ['a pair, broken off by a sprint', PISTOL, [5, 2], { at: { 60: { buttons: BUTTON_SPRINT, forward: 1 } } }],
+    ['a rifle, swapped for a pair', RIFLE, [0], { carriesPair: true, at: { 60: { weapon: pistol } } }],
+  ] as const) it(name, () => {
+    const near = far(id, [...mags], 0, o);
+    for (const lag of [3, 7]) {
+      const away = far(id, [...mags], lag, o);
+      expect(away.heard, `heard, ${lag} ticks away`).toEqual(near.heard);
+      expect(away.seen, `shown, ${lag} ticks away`).toEqual(near.seen);
+    }
+  });
+});
