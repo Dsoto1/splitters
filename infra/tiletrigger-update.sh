@@ -379,7 +379,7 @@ status() {
   echo "checkout: $(git_app log -1 --format='%H %s' 2>/dev/null || echo none)"
   echo "kept:"
   for d in "$RELEASES"/*; do [ -d "$d" ] && echo "  $(basename "$d")$( [ -e "$d/withdrawn" ] && echo ' (rolled back from)')"; done
-  echo "history (newest last):"; tail -n 5 "$STATE/history" 2>/dev/null | sed 's/^/  /'
+  echo "history (newest last):"; { tail -n 5 "$STATE/history" 2>/dev/null || true; } | sed 's/^/  /'
   local timer; timer="$("$SYSTEMCTL" is-enabled tiletrigger-update.timer 2>/dev/null || true)"
   echo "updater:  revision $UPDATER_REV, takes site archives up to $(human "$ARCHIVE_LIMIT"); $(human "$(free_bytes)") free on the disk"
   echo "auto-update timer: ${timer:-not installed} (systemctl enable --now tiletrigger-update.timer to turn it on)"

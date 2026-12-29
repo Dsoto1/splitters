@@ -447,7 +447,7 @@ fi
 echo "Updater refreshed. No site was installed and the hub was not restarted."
 echo "before: $OLD (kept as $KEPT)"
 echo "now:    $(sha256sum < "$BIN" | cut -d' ' -f1)"
-"$BIN" --status </dev/null
+"$BIN" --status </dev/null || echo "(The refresh is done; only the status above could not be read in full.)"
 }
 REFRESH
 ```
