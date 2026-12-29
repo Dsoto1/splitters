@@ -79,8 +79,54 @@ The expected savings overlap: marks hold a fifth of the main picture's texture c
 2. **The seven shared textures in places of their own, and the filter for textures** (`glStateCache.ts` and one hook where a shader is made). **About 520 calls less** (268 binds and about 250 `activeTexture`), 18 % of the main picture's. Nothing seen changes. All materials gain, lane A's too, without their files being touched. Perhaps 0.3 to 0.5 ms here.
 3. **One buffer for each part of an effect instead of two or three** (`godotVfx.ts`). **About 250 calls less** (83 uploads), a fifth of those outside the main picture. Perhaps 0.2 ms here.
 
-I would begin with a count for 1 and build 2 meanwhile: it is safe and small.
+I would begin with a count for 1 and build 2 meanwhile: it is safe and small. **(Counted since: 1 falls away, see the end.)**
 
 ## One question besides: uniform buffers on the owner's Mac
 
 They save no calls (2,840 against 2,872) but spare Babylon work. Babylon turns them off for every Chrome on a Mac. By its forum that was because large models loaded slowly, some years ago, not because drawing was slow (https://forum.babylonjs.com/t/ubo-support-is-false-on-chrome-with-m1-mac/35503; users' posts, not documentation). An address option (`?ubo=1`) would let one recording on the Mac answer it, loading time included. Only that Mac can.
+
+# Whose the time is (14:10 UTC 12-29)
+
+New runs (the kept profile had no names of meshes): each mesh drawn under its group's name. Two runs without uniform buffers, averaged; ms a picture on this machine, draw calls left out.
+
+| | draws | all | settings (`bindForSubMesh`) | asking if ready | the rest |
+| --- | --- | --- | --- | --- | --- |
+| **all** | **264** | **10.0** | **4.8** | **1.5** | **3.7** |
+| effects | 44 | 1.67 | 0.63 | 0.35 | 0.68 |
+| props | 47 | 1.64 | 0.82 | 0.19 | 0.62 |
+| characters | 25 | 1.09 | 0.59 | 0.19 | 0.32 |
+| level | 42 | 1.09 | 0.58 | 0.08 | 0.42 |
+| plants | 41 | 0.91 | 0.48 | 0.04 | 0.39 |
+| marks | 16 | 0.86 | 0.37 | 0.22 | 0.27 |
+| sky, ground, water | 16 | 0.85 | 0.47 | 0.13 | 0.25 |
+| held guns | 8 | 0.55 | 0.22 | 0.07 | 0.26 |
+| pickups | 11 | 0.51 | 0.28 | 0.08 | 0.16 |
+| the rest | 15 | 0.81 | 0.35 | 0.17 | 0.30 |
+
+**No group stands out.** The time follows the number of draws: 20 to 40 µs each here, 50 to 70 for marks, held guns and the hands.
+
+## What freezing more materials would give
+
+About 0.5 ms of the 10, on the Mac's path only the "asking if ready" part: without uniform buffers a frozen material's settings are still sent whenever the material changes from one draw to the next (docs/perf/2026-12-12-frozen-materials.md says so too).
+
+Drawn unfrozen though nothing in them changed in 40 s of fight (draws a picture; colours, textures, gloss and offsets compared):
+
+| | draws | mostly | could it be frozen? |
+| --- | --- | --- | --- |
+| props | 32 | set pieces' planks and fixtures, city bricks and columns, mounts, cover walls | yes, but for fixtures that switch their light; about 0.2 ms |
+| characters | 25 | bodies | no: hit flashes and fades |
+| level | 14 | glass panes (8), merged walls (3) | walls yes; panes while whole; 0.07 |
+| pickups | 11 | batches | yes; 0.08 |
+| held guns | 8 | | only with care: they fade; 0.07 |
+| sky, ground | 6 | ground, sky, ridge | ground and ridge; 0.1 |
+
+Those are lane A's files. Worth telling them, not worth a round by itself.
+
+## Uniform buffers: the gain didn't come back
+
+In this third pair of runs the drawing took 10.0 ms both with and without. The tenth I named above is within the noise. The recording on the owner's Mac is still the only answer; I expect less from it now.
+
+## Marks drawn together: falls away
+
+Counted every seventh picture. Of 10 to 18 pieces of marks in view, **1 or 2 rest and carry no stencil number**; the others are spreading, drying, fading, burning or on a road. My 28 draws less were wrong: in a fight marks are always drying.
+
