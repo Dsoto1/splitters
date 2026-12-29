@@ -192,5 +192,11 @@ export function laidWallMesh(seed, size, g, look, level) {
       quad(...B, [0, 1, 0], col);
     }
   }
-  return fine ? fill(apart(m, layerStep(size, level)), size) : fill(m, size);
+  const done = fine ? fill(apart(m, layerStep(size, level)), size) : fill(m, size);
+  // From afar the joints are a shade darker than the stones, not black: the lighter levels take their colours from this.
+  if (fine) {
+    const joint = scale3(stone, 0.62);
+    done.farC = Array.from(done.C, (x, i) => { const v = i - (i % 3); return [0, 1, 2].every((k) => Math.abs(done.C[v + k] - dark[k]) < 1e-6) ? joint[i % 3] : x; });
+  }
+  return done;
 }

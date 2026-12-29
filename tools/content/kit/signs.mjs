@@ -44,13 +44,12 @@ function flat(m, poly, P, want, colour) {
 }
 
 /** Hazard stripes at 45° over a convex polygon: bands `pitch` wide, colours `a` and `b` in turn. */
-function stripes(m, poly, P, want, a, b, pitch) {
+function stripes(m, poly, P, want, a, b, pitch, from = Math.min(...poly.map((p) => p[0] + p[1]))) {
   const at = (p) => p[0] + p[1];
-  const from = Math.min(...poly.map(at));
   const n = Math.ceil((Math.max(...poly.map(at)) - from) / pitch);
-  for (let k = 0; k < n; k++) {
+  for (let k = Math.floor((Math.min(...poly.map(at)) - from) / pitch + 1e-6); k < n; k++) {
     const part = clip(clip(poly, (p) => at(p) - from - k * pitch), (p) => from + (k + 1) * pitch - at(p));
-    if (part.length >= 3) flat(m, part, P, want, k % 2 ? b : a);
+    if (part.length >= 3) flat(m, part, P, want, k & 1 ? b : a);
   }
 }
 
@@ -203,7 +202,7 @@ export function signMesh(seed, size, g, look, level) {
   const postP = shade(postC);
   if (level > 1) {
     box(m, [-X, 0, -Z], [X, bh, Z], shade(footC), ['ny']);
-    box(m, [-X, y0, -pt / 2], [X, h, pt / 2], shade(mix3(aC, bC, 0.4)), ['ny', 'py']);
+    box(m, [-X + 0.014, y0, -pt / 2], [X - 0.014, h - 0.014, pt / 2], shade(mix3(aC, bC, 0.4)), ['ny', 'py']);
     for (const s of [-1, 1]) quadN(m, [-post, bh, 0], [post, bh, 0], [post, y0, 0], [-post, y0, 0], [0, 0, s], postP);
     return m;
   }
@@ -219,16 +218,17 @@ export function signMesh(seed, size, g, look, level) {
   const outer = fine ? cutRect([-X, y0, X, h], 0.028) : [[-X, y0], [X, y0], [X, h], [-X, h]];
   const rimC = shade(hex(look.rim ?? look.post ?? '#8b8d8f'), 0.85);
   for (let k = 0; k < outer.length; k++) { const [[u0, v0], [u1, v1]] = [outer[k], outer[(k + 1) % outer.length]]; quadN(m, [u0, v0, -pt / 2], [u1, v1, -pt / 2], [u1, v1, pt / 2], [u0, v0, pt / 2], [v1 - v0, u0 - u1, 0], rimC); }
-  const e = fine ? 0.011 : 0;
-  const field = fine ? cutRect([-X + e, y0 + e, X - e, h - e], 0.024) : outer;
+  const e = 0.011;
+  const field = fine ? cutRect([-X + e, y0 + e, X - e, h - e], 0.024) : [[-X + e, y0 + e], [X - e, y0 + e], [X - e, h - e], [-X + e, h - e]];
   for (const s of [-1, 1]) {
     const want = [0, 0, s];
     // (The rim stands 3 mm proud of the sheet.)
     const zf = pt / 2 - (fine ? 0.003 : 0);
     const P = (u, v) => [s * u, v, s * zf];
     const lift = (p, k) => [p[0], p[1], p[2] + s * 0.0015 * k];
-    if (fine) for (let k = 0; k < 8; k++) { const [p, q, i, j] = [outer[k], outer[(k + 1) % 8], field[(k + 1) % 8], field[k]]; quadN(m, [s * p[0], p[1], (s * pt) / 2], [s * q[0], q[1], (s * pt) / 2], [s * i[0], i[1], s * zf], [s * j[0], j[1], s * zf], want, shade(hex(look.rim ?? look.post ?? '#8b8d8f'), 1)); }
-    if ((g.mark ?? 'stripes') === 'stripes') stripes(m, field, P, want, a, b, g.pitch ?? 0.07);
+    const n = outer.length;
+    for (let k = 0; k < n; k++) { const [p, q, i, j] = [outer[k], outer[(k + 1) % n], field[(k + 1) % n], field[k]]; quadN(m, [s * p[0], p[1], (s * pt) / 2], [s * q[0], q[1], (s * pt) / 2], [s * i[0], i[1], s * zf], [s * j[0], j[1], s * zf], want, shade(hex(look.rim ?? look.post ?? '#8b8d8f'), 1)); }
+    if ((g.mark ?? 'stripes') === 'stripes') stripes(m, field, P, want, a, b, g.pitch ?? 0.07, -X + e + y0 + e + 0.024);
     else {
       flat(m, field, P, want, b);
       triangleMark(m, 0, y0 + ph * 0.3, w * 0.84, P, lift, want, a, ink, fine);
@@ -261,7 +261,10 @@ export function coneMesh(seed, size, g, look, level) {
   const all = [-X, -X, X, X];
   if (level > 1) {
     slab(m, [...all, 0], [...all, 0.05], scale3(footC, 0.9));
-    slab(m, [-rb, -rb, rb, rb, 0.05], [-rt, -rt, rt, rt, h], (p, n) => scale3((g.bands ?? 1) && p[1] > 0.1 ? mix3(bodyC, bandC, 0.2) : bodyC, 0.92));
+    // (One broad band for its sleeves.)
+    const cuts = (g.bands ?? 1) > 0 ? [0, 0.46, 0.76, 1] : [0, 1];
+    const q = (f) => { const e = lerp(rb, rt, f); return [-e, -e, e, e, lerp(0.05, h, f)]; };
+    for (let k = 0; k + 1 < cuts.length; k++) slab(m, q(cuts[k]), q(cuts[k + 1]), scale3(k === 1 ? bandC : bodyC, 0.92), k + 2 < cuts.length ? ['py'] : []);
     return fill(m, size);
   }
   const r = rng(seed);
@@ -275,12 +278,12 @@ export function coneMesh(seed, size, g, look, level) {
   else box(m, [-X, 0, -X], [X, 0.045, X], tone(kf, grime, 0.95), ['ny']);
   // The cone: a flared skirt, a slim body with its sleeves a little proud, a lip round the open top.
   const t = 0.045;
-  const y1 = fine ? 0.12 : t;
-  const at = (f, o = 0) => [lerp(rb * (fine ? 0.86 : 1), rt, f) + o, lerp(y1, h, f)];
+  const y1 = 0.12;
+  const at = (f, o = 0) => [lerp(rb * 0.86, rt, f) + o, lerp(y1, h, f)];
   const nb = Math.max(0, Math.min(2, g.bands ?? 1));
   const marks = nb === 2 ? [[0.36, 0.52], [0.66, 0.8]] : nb === 1 ? [[0.45, 0.72]] : [];
   const [body, band] = [round(bodyC, grime, 1.04), round(bandC, grime * 0.5, 1.04)];
-  const rows = fine ? [[rb + 0.03, t, body], [rb + 0.03, t + 0.012, body], [rb * 0.95, t + 0.03, body], [...at(0), body]] : [[...at(0), body]];
+  const rows = fine ? [[rb + 0.03, t, body], [rb + 0.03, t + 0.012, body], [rb * 0.95, t + 0.03, body], [...at(0), body]] : [[rb, t, body]];
   const o = fine ? 0.004 : 0;
   for (const [a, b] of marks) rows.push(...(fine ? [[...at(a), band], [...at(a, o), band], [...at(b, o), band], [...at(b), body]] : [[...at(a), band], [...at(b), body]]));
   if (fine) rows.push([...at(0.955), body], [at(0.955)[0] + 0.007, at(0.96)[1], body], [rt + 0.006, h - 0.006, body], [rt, h, body], [rt - 0.012, h - 0.004, body], [rt - 0.016, h - 0.06, body]);

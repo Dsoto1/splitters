@@ -4,7 +4,7 @@
 
 import { rng } from '../env/rng.mjs';
 import { apart, layerStep } from './coplanar.mjs';
-import { Mesh, board, box, hex, quadN, scale3, standIn } from './geom.mjs';
+import { Mesh, bare, board, box, hex, quadN, scale3, standIn } from './geom.mjs';
 import { crateMesh, woodTone } from './crate.mjs';
 import { DARK, faceX, faceY, faceZ, lerp, nut, patch, round, tone } from './plantwork.mjs';
 import { slab } from './roomseats.mjs';
@@ -104,6 +104,8 @@ export function exportCaseMesh(seed, size, g, look, level) {
       }
     });
     if (!g.yoke) return done(m, size, level);
+    // (A steel saddle without the wood's grain.)
+    (look.yokeSteel ? bare : (_, f) => f())(m, () => {
     // The saddle's top and long sides; each cheek's outer face and its two edges.
     const c = steelT(scale3(yokeC, 0.97));
     box(m, [-w / 2, yb, -half], [w / 2, h, half], c, ['ny', 'px', 'nx']);
@@ -111,6 +113,7 @@ export function exportCaseMesh(seed, size, g, look, level) {
       quadN(m, [(s * w) / 2, from, -half], [(s * w) / 2, from, half], [(s * w) / 2, h, half], [(s * w) / 2, h, -half], [s, 0, 0], c);
       for (const z of [-half, half]) quadN(m, [s * xq, from, z], [(s * w) / 2, from, z], [(s * w) / 2, yb, z], [s * xq, yb, z], [0, 0, z], c);
     }
+    });
     m.boxes = boxes;
     return done(m, size, level);
   }
@@ -155,7 +158,7 @@ export function exportCaseMesh(seed, size, g, look, level) {
   for (const s of [-1, 1]) lath(m, lid, [s > 0 ? lx - b : -lx, -lz + b, s > 0 ? lx : -lx + b, lz - b], t - 0.0015, batten(93 + s), { e, flush: ['v0', 'v1', s > 0 ? 'u1' : 'u0'], run: 'v' });
   if (!g.yoke) { const cross = acrossX ? [-lx + b, -b / 2, lx - b, b / 2] : [-b / 2, -lz + b, b / 2, lz - b]; lath(m, lid, cross, t * 0.9, batten(96), { e, flush: acrossX ? ['u0', 'u1'] : ['v0', 'v1'], run: acrossX ? 'u' : 'v' }); }
   // Bent plates over the corners, a screw's head in each face of them.
-  if (g.irons) {
+  if (g.irons) bare(m, () => {
     const ironC = hex(look.iron ?? '#4a4e53');
     const [q, o, c] = [b * 1.25, 0.003, steelT(ironC)];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const top of [0, 1]) {
@@ -165,9 +168,9 @@ export function exportCaseMesh(seed, size, g, look, level) {
       const y = top ? yb - q * 0.55 : sk + q * 0.55;
       for (const [f, u] of [[faceZ(sz * (Z + o), sz), sx * (xb - q * 0.45)], [faceX(sx * (xb + o), sx), sz * (Z - q * 0.45)]]) patch(m, f, u - 0.011, y - 0.011, u + 0.011, y + 0.011, scale3(ironC, 0.45), 0.0015);
     }
-  }
+  });
   // A shipping label on two sides: this way up.
-  if (g.mark) for (const s of [-1, 1]) {
+  if (g.mark) bare(m, () => { for (const s of [-1, 1]) {
     const place = faceZ(s * (Z - t), s);
     // (Between the braces: in the outer bay, over the one brace or in the X's upper corner.)
     const k = Math.min(1, yb - sk) * (g.brace === 'x' ? 0.72 : 0.95);
@@ -180,11 +183,11 @@ export function exportCaseMesh(seed, size, g, look, level) {
       patch(m, place, u - 0.012 * k, cv - 0.045 * k, u + 0.012 * k, cv + 0.015 * k, ink, o);
     }
     patch(m, place, cu - 0.1 * k, cv - 0.072 * k, cu + 0.1 * k, cv - 0.06 * k, ink, 0.0055);
-  }
+  } });
   if (!g.yoke) return done(m, size, level);
   // The saddle: over the top and down both sides.
   const over = faceY(yb);
-  if (look.yokeSteel) {
+  if (look.yokeSteel) bare(m, () => {
     // A channel of steel plate: its edges folded up, two lifting eyes lying in it, bolts down the cheeks.
     const c = steelT(yokeC);
     const f = 0.045;
@@ -202,7 +205,8 @@ export function exportCaseMesh(seed, size, g, look, level) {
       lath(m, faceY(h - 0.035), [u - 0.12, -0.075, u + 0.12, 0.075], 0.024, steelT(scale3(yokeC, 0.8)), { e: 0.012 });
       patch(m, faceY(h - 0.011), u - 0.06, -0.026, u + 0.06, 0.026, scale3(hex(DARK), 1), 0.002);
     }
-  } else {
+  });
+  else {
     const yoke = (k, f = 1) => woodTone(scale3(yokeC, f), r, look, seed + 700 + k);
     // Three beams side by side; under each end two uprights with a board between, bolted through.
     for (let i = 0; i < 3; i++) lath(m, over, [-w / 2, lerp(-half, half, i / 3), w / 2, lerp(-half, half, (i + 1) / 3)], up * (i === 1 ? 0.95 : 1), yoke(i, i === 1 ? 0.95 : 1), { e: 0.012 });
