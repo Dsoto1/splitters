@@ -1654,6 +1654,7 @@ export class GameView {
     this.models = new ModelLibrary(this.scene);
     this.city = new CityVisuals(this.models);
     this.scenario = new ScenarioVisuals(this.scene);
+    this.scenario.models = this.models;
     this.zoneVisuals = new ZoneVisuals(this.scene);
     this.characters = new CharacterLibrary(this.scene, { atlas: true });
     // A body's fresh materials skip Babylon's scene-wide dirty walk (content/freshMaterials.ts; `?perfoff=freshmats`).

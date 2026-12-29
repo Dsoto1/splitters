@@ -109,6 +109,11 @@ label.inline-row { flex-direction: row; align-items: center; justify-content: sp
 .surface-row .ed-use-brush { padding: 2px 8px; font-size: 12px; justify-self: start; }
 .ed-wall-pick { display: flex; gap: 4px; min-width: 0; }
 .ed-wall-pick select { flex: 1 1 0; min-width: 0; }
+.ed-door-makes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin: 2px 0 4px; }
+.ed-door-makes button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 44px; padding: 3px 2px; font-size: 10px; line-height: 1.1; }
+.ed-door-makes img { width: 100%; max-width: 44px; aspect-ratio: 1; object-fit: contain; }
+.ed-door-makes button[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); }
+.ed-door-parts > summary { cursor: pointer; padding: 4px 0; }
 #ed-target { color: var(--fg); }
 
 /* Logic panel */

@@ -1,6 +1,8 @@
 import { GLOW_LIGHT } from '../game/glowLightPlan.ts';
 import {
+  doorwayOf,
   isBreakableProp,
+  oneSize,
   propHealth,
   AIR_CRAFT_LABELS,
   AIR_CRAFTS,
@@ -22,7 +24,6 @@ import {
   DOOR_STYLE_LABELS,
   blockTakesDoorways,
   fitDoor,
-  DOOR_STYLES,
   ELECTRIC_FENCE,
   ENCOUNTER_ENTRANCES,
   entityLabel,
@@ -106,6 +107,7 @@ import { button, fillWhenOpened, h2, idLine, numberInput, row, small, type Choic
 import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
+import { doorKinds, doorPartsRows, doorPictures, partsKept } from './doorCard.ts';
 import { botsMiss, sizeRow } from './wallCardPanel.ts';
 
 /** The inspector for one entity: spawns, pickups, props, doors, lights, movers, triggers, traps, NPC squads, vehicles, objectives and the rest (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -271,9 +273,14 @@ export class EntityInspector {
         {
           const sel = document.createElement('select');
           sel.id = 'ed-door-look';
-          for (const s of DOOR_STYLES) sel.append(new Option(DOOR_STYLE_LABELS[s], s, false, s === (e.style ?? 'sliding')));
-          sel.addEventListener('change', () => refit('Set look', { ...e, style: sel.value === 'sliding' ? undefined : (sel.value as DoorStyle), size: sel.value === 'arched' ? undefined : e.size }));
+          doorKinds(sel);
+          sel.value = e.style ?? 'sliding';
+          const look = (s: DoorStyle) => refit('Set look', { ...e, style: s === 'sliding' ? undefined : s, size: oneSize(s) ? undefined : e.size, parts: partsKept(e.parts, s) });
+          sel.addEventListener('change', () => look(sel.value as DoorStyle));
+          el.append(doorPictures(this.app, e.style, doorwayOf(e.style, e.size, e.parts), look));
           el.append(row('Look', sel), sizeRow(e, 'ed-door-size', (size) => refit('Door size', { ...e, size })));
+          const parts = doorPartsRows(e, e.yaw, (next) => refit('Door parts', { ...e, parts: next }));
+          if (parts) el.append(parts);
         }
         {
           const fit = fitDoor(doc, e);
@@ -283,13 +290,13 @@ export class EntityInspector {
           b.disabled = !fit.wall || (!fit.commands.length && fit.door.position.every((v, i) => v === e.position[i]));
           b.addEventListener('click', () => refit('Fit doorway', e));
           el.append(row('Doorway', b));
-          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched doorway' : fit.doorway === 'door_room' ? 'A Room doorway' : 'A square doorway'} in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
+          el.append(small(!fit.wall ? 'Stands in no wall: put it in a cell side or a wall of blocks to cut its doorway.' : `${fit.doorway === 'door_arched' ? 'An arched doorway' : fit.doorway === 'door_gothic' ? 'A pointed doorway' : fit.doorway === 'door_round' ? 'A round doorway' : fit.doorway === 'door_room' ? 'A Room doorway' : 'A square doorway'} in ${fit.wall === 'side' ? 'the wall side' : 'the blocks'}${b.disabled ? ', fitted.' : ': not yet cut to this door.'} Removing the door leaves the doorway.`));
         }
         toggle('Opens by itself', e.auto, (v) => ({ auto: v }));
         toggle('Locked', e.locked, (v) => ({ locked: v }));
         if (e.locked) el.append(...botsMiss(this.app, e.id));
         toggle('Starts open', e.startOpen, (v) => ({ startOpen: v }));
-        el.append(small(e.auto ? 'Slides open when a player comes close (unless locked).' : `Players press ${keyFor('use')} to open it, or logic opens it.`));
+        el.append(small(e.auto ? 'Opens when a player comes close (unless locked).' : `Players press ${keyFor('use')} to open it, or logic opens it.`));
         teamFilter(e.team, `opens it by walking up or pressing ${keyFor('use')} (logic still opens it for everyone); bots of other teams path round it`);
         break;
       }

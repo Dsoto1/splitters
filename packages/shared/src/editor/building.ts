@@ -21,6 +21,7 @@ import { SET_PIECE_PACKS } from '../content/setPieces.generated.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes, shapeOf } from '../map/edgeShapes.ts';
 import { FLOOR_QUARTERS, type FloorQuarter } from '../map/schema.ts';
+import { oneSize } from '../map/doorMakes.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, blockLengths, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
@@ -649,7 +650,7 @@ function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: 
  * door, Frontier's saloon doors), given its kind as the piece is placed (map/setPieces.ts setPieceParts).
  * (A Room doorway is an opening without one, as it always was; where its edge has a `door`, one of its own size hangs in it.)
  */
-const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched' };
+const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, NonNullable<DoorPart['style']>>> = { door: { role: 'door' }, door_arched: 'arched', door_gothic: 'chapel', door_round: 'chapel' };
 /** The door of a Room doorway while no kind is chosen. */
 export const ROOM_LEAF = 'oak' as const;
 /** (v68) Porch steps under a raised ground floor: riser and tread (m), and how far the base and steps go into the ground. */
@@ -663,6 +664,8 @@ export const PLINTH_HEIGHTS = [0.25, 0.5, 0.75, 1, 1.25, 1.5] as const;
 const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>> = {
   door: 'door',
   door_arched: 'door',
+  door_gothic: 'door',
+  door_round: 'door',
   door_room: 'door',
   wide: 'opening',
   arch: 'opening',
@@ -1161,6 +1164,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         // (v66) The door set on the wall's card: its kind, how it opens, its lock, its ref (its id in play).
         const o = opening.door;
         const style = o?.kind ?? (inRoom ? ROOM_LEAF : DOOR_LEAF[opening.style]);
+        // (The doorway says which top a door made of parts has.)
+        const parts = opening.style === 'door_gothic' ? { ...o?.parts, top: 'pointed' as const } : o?.parts;
         const door = {
           kind: 'door',
           position: [r3(dx), r3(r.y), r3(dz)],
@@ -1170,7 +1175,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
           auto: !o?.press,
           ...(o?.team ? { team: o.team } : {}),
           ...(style ? { style } : {}),
-          ...(inRoom ? { size: 'room' as const } : {}),
+          ...(inRoom && !(typeof style === 'string' && oneSize(style)) ? { size: 'room' as const } : {}),
+          ...(parts ? { parts } : {}),
           ...(o?.ref ? { ref: o.ref } : {}),
         } as DoorPart;
         add('door', `${st.z}:door:${r.gk}`, door);
