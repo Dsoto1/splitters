@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Chairs, shelves, lamps, consoles, crates, wagons and other furniture on 57 maps are pieces of our own now, 105 kinds of them; cover, ways and health are as before.
+- Chairs, shelves, lamps, consoles, crates, wagons and other furniture on 57 maps are pieces of our own now, 106 kinds of them; cover, ways and health are as before.
 - MapMaker: 11 oddments of our own (a flag on a pole, a round shield, a pipe rack, a grave mound, two skips, an old bookcase, a generator, a canister rack, a station table and a carved pumpkin), each in three looks or more.
 - MapMaker: two sturdy chairs, a washing machine, a tall open carton, a dungeon crate, a small wood fire, a station railing and a stone urn with a lid are new pieces, and two shelves have a grey look.
 - St. Jasper's Military Academy: Aldergrove Hall's short wing is one officer's apartment over both floors, with a bay window, a dining room, two bedrooms and two baths.

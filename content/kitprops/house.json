@@ -1585,7 +1585,7 @@
       "detail": "wood",
       "generator": {"kind": "seat", "seat": 0.5, "seatT": 0.035, "leg": 0.04, "back": 0.17, "slats": 0, "rails": 3},
       "lods": [{"distance": 0}, {"distance": 10}, {"distance": 28}],
-      "variants": [{"index": 0, "name": "dark", "seed": 67401, "look": {"wood": "#40362e", "jitter": 0.08, "grime": 0.25}}, {"index": 1, "name": "oak", "seed": 67402, "look": {"wood": "#a67c4e", "jitter": 0.08, "grime": 0.25}}, {"index": 2, "name": "painted", "seed": 67403, "set": {"rails": 2}, "look": {"wood": "#d9d4c6", "jitter": 0.08, "grime": 0.25}}]
+      "variants": [{"index": 0, "name": "dark", "seed": 67401, "look": {"wood": "#625646", "jitter": 0.08, "grime": 0.25}}, {"index": 1, "name": "oak", "seed": 67402, "look": {"wood": "#a67c4e", "jitter": 0.08, "grime": 0.25}}, {"index": 2, "name": "painted", "seed": 67403, "set": {"rails": 2}, "look": {"wood": "#d9d4c6", "jitter": 0.08, "grime": 0.25}}]
     },
     {
       "id": "kit.house.chair_padded",
@@ -1598,7 +1598,7 @@
       "detail": "wood",
       "generator": {"kind": "seat", "seat": 0.518, "seatT": 0.07, "leg": 0.04, "back": 0.17, "slats": 3},
       "lods": [{"distance": 0}, {"distance": 10}, {"distance": 28}],
-      "variants": [{"index": 0, "name": "taupe", "seed": 67411, "look": {"wood": "#33291f", "jitter": 0.08, "grime": 0.25, "seat": "#8d847a"}}, {"index": 1, "name": "green", "seed": 67412, "look": {"wood": "#6b4a30", "jitter": 0.08, "grime": 0.25, "seat": "#4f6b4a"}}, {"index": 2, "name": "blue", "seed": 67413, "look": {"wood": "#a67c4e", "jitter": 0.08, "grime": 0.25, "seat": "#46607c"}}]
+      "variants": [{"index": 0, "name": "taupe", "seed": 67411, "look": {"wood": "#4c3f33", "jitter": 0.08, "grime": 0.25, "seat": "#8d847a"}}, {"index": 1, "name": "green", "seed": 67412, "look": {"wood": "#6b4a30", "jitter": 0.08, "grime": 0.25, "seat": "#4f6b4a"}}, {"index": 2, "name": "blue", "seed": 67413, "look": {"wood": "#a67c4e", "jitter": 0.08, "grime": 0.25, "seat": "#46607c"}}]
     },
     {
       "id": "kit.house.washer",
