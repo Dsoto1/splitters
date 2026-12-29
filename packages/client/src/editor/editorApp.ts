@@ -129,6 +129,7 @@ import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
 import { PropGroupTools } from './propGroupTools.ts';
+import { BreakWallTool } from './breakWallTool.ts';
 import { DressTool } from './dressTool.ts';
 import { SetPieceTools } from './setPieceTools.ts';
 import { StyleTools } from './styleTools.ts';
@@ -209,6 +210,7 @@ export class EditorApp {
   readonly propGroups: PropGroupTools;
   /** Dress room: its card, and the tool that picks or draws a room (dressTool.ts). */
   readonly dress: DressTool;
+  readonly breakWalls: BreakWallTool;
   /** (MapMaker 3.2) Dress → Styles: the style cards and Change style. */
   readonly styles: StyleTools;
   /** The palette's contents and pictures (paletteBuilder.ts). */
@@ -418,6 +420,7 @@ export class EditorApp {
     this.pieces = new SetPieceTools(this);
     this.propGroups = new PropGroupTools(this);
     this.dress = new DressTool(this);
+    this.breakWalls = new BreakWallTool(this);
     this.styles = new StyleTools(this);
     this.palettes = new PaletteBuilder(this);
     this.inspector = new Inspector(this);
@@ -943,6 +946,7 @@ export class EditorApp {
     this.routes.setActive(tool.kind === 'route');
     this.measure.setActive(tool.kind === 'measure');
     this.dress.setActive(tool.kind === 'dressroom');
+    this.breakWalls.setActive(tool.kind === 'breakwalls');
     this.hints.setActive(tool.kind === 'bothint');
     if (tool.kind === 'bothint') this.lastHint = tool.hint;
     // The pane holding the tool's card (props sit in Props, Nature or Vehicles; scenario pieces in several tabs).
@@ -1011,6 +1015,7 @@ export class EditorApp {
       bothint: ['Bot hints', "Click the map to mark a spot for bots (a jump link: its start, then its landing) · it faces the way you look · click a pin to edit it in the inspector · drag a pin to move it · R turns the selected one · Del deletes · What bots know shows bots' own spots"],
       build: ['Build', 'Room and Floor: drag a rectangle of bays · Wall: drag along bay edges · Opening: click a wall (near a bay corner: on the corner) · Stair: click a bay, R turns it · Shift+click or right-click takes it out · PgUp/PgDn storey'],
       dressroom: ['Dress a room', 'Click a room, or drag a rectangle on any floor · its card in Properties furnishes it (Dress room, Re-roll, Clear) · right-click clears a room · Esc lets it go'],
+      breakwalls: ['Breakable walls', 'Click or tap a wall: a blast opens it (orange), click again: solid · its windows and doorways count as the wall · right-click: solid again · Esc when done'],
       measure: ['Measure', "Click two points: distance, height and slope · a third click chains a path with its total · snaps to the grid, surfaces and objects' tops (Ctrl or Alt: no snap) · right-click takes a point back · Esc clears"],
     };
     // A zipline's ends go where you click (the Route tool's hands, two points only).
@@ -1175,11 +1180,13 @@ export class EditorApp {
   }
 
   updateSelectionVisuals(offset?: [number, number, number], bad = false): void {
-    this.view.setOutlines(this.doc, this.selection.tiles, offset, bad, this.selectedPieceOutlines());
+    // (Choosing breakable walls, the wall under the pointer and the orange marks are what one looks at: no glow, arrows or ring over them.)
+    const choosing = this.tool.kind === 'breakwalls';
+    this.view.setOutlines(this.doc, choosing ? [] : this.selection.tiles, offset, bad, choosing ? [] : this.selectedPieceOutlines());
     this.view.setEntities(this.viewDoc, this.level, this.showAll, new Set(this.selection.entities));
     const parts = !!this.partPick || this.boxParts.length > 0;
-    this.view.setGizmo(offset || parts ? null : this.selectionCenter());
-    if (offset || parts) this.view.setRing(null, null);
+    this.view.setGizmo(offset || parts || choosing ? null : this.selectionCenter());
+    if (offset || parts || choosing) this.view.setRing(null, null);
     else this.ring.redraw();
   }
 

@@ -7,6 +7,18 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: two buildings can stand flush half a cell apart, one wall between the two. MapMaker refused that because they share an 8 m cell.
+- Chapel Lean-to Aisles laid side by side have one closed roof. A gap of 10 cm showed the sky at every joint.
+- MapMaker: a door in a corner bay stands clear of the corner's post on all four sides of a building. On the north and south sides its frame stood in the post. Buildings on saved maps keep their doors where they are until you next change them.
+- MapMaker: room doors, 2 m wide and 2.6 m high like a house's, that open, lock and answer to buttons as every door does. Put a Room doorway in a wall (it is among the openings now) and choose its door on the wall's card, in oak or with the new Painted door.
+- MapMaker: a group can lie in another group. The Outliner lists them one under the other, Ungroup opens one level at a time, and a map holds 1,024 groups instead of 256.
+- MapMaker: Dress room keeps a room's furniture together as a group and remembers what it was dressed as, also after you save and open the map again. Alt-click still picks a single piece.
+- MapMaker: "Keep current look" keeps the frames of doors and windows too when you change a map's theme, and Materials has a row to give them a look of their own.
+- MapMaker: mark single walls breakable, on set pieces too. Press Choose walls… under Breakable walls and click or tap the walls you want; the card counts them against the 64 a map can have.
+- Breakable walls with a stone, concrete, timber or other built facade can be blown open too: one ragged hole goes through the wall and its front. Walls behind City brick, Shopfront, Painted plaster, hull, glass and neon fronts stay solid for now, and MapMaker's check says which.
+- MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
+- MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
+
 - Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 - Big fights on large maps run a little lighter: flying debris, spent cases and fallen bodies cost less, and a short hitch every ten seconds is gone.
 - Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
@@ -51,6 +63,7 @@ made only on a commit that passed CI on a check branch.
 - Big matches on maps with parked vehicles take less work, and the performance display (F3) no longer slows the pictures it counts: its numbers change four times a second.
 - A match takes every sight and attachment you picked, also more than 64; your account keeps the 64 newest.
 - Players and bots climb ladders and vines hand over hand, their hands and feet on the rungs and the gun on the back until they use it. Before, they hung in the air beside them.
+- Fixed: on St. Jasper's, grass no longer comes up through the floor in the corner of the Lantern Hall library and at the door to its annex.
 - Stone arches: from below, no more light tabs and dotted lines between their stones.
 - Fixed: a menu opened in the Bots window right as it comes up keeps the keys; they could jump to Add bot.
 - A gun new in your hands no longer holds up the picture as its paint comes in.

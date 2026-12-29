@@ -8,6 +8,7 @@ import {
   groupOf,
   isPropGroup,
   loadMap,
+  MAX_MAP_GROUPS,
   MapActions,
   newMapDocument,
   newTerrain,
@@ -265,10 +266,10 @@ describe('placing a group', () => {
     expect(propGroupFrame(odd).w).toBeGreaterThan(1);
   });
 
-  it('refuses the group that would be the map’s 257th: the map couldn’t be opened again', () => {
+  it('refuses the group past the most a map holds: the map couldn’t be opened again', () => {
     const doc = room();
-    const full: MapDocument = { ...doc, groups: Array.from({ length: 256 }, (_, i) => ({ id: `group_${i}`, members: [`a${i}aa`, `b${i}bb`] })) };
-    expect(placePropGroupCommand(full, SINK_ROW, { position: [0, 0, 0], yaw: 0 })).toEqual({ error: expect.stringMatching(/256 groups/) });
+    const full: MapDocument = { ...doc, groups: Array.from({ length: MAX_MAP_GROUPS }, (_, i) => ({ id: `group_${i}`, members: [`a${i}aa`, `b${i}bb`] })) };
+    expect(placePropGroupCommand(full, SINK_ROW, { position: [0, 0, 0], yaw: 0 })).toEqual({ error: expect.stringMatching(/1,024 groups/) });
   });
 
   it('on a slope what stands on the floor stands on the ground there, and what hangs over it goes along', () => {

@@ -20,6 +20,8 @@ const at = (x: number) => ({ position: [x, 0, 0] as [number, number, number], ya
 const thing = (id: string, e: object): MapEntity => ({ id, ...e }) as unknown as MapEntity;
 const THINGS: MapEntity[] = [
   ...[undefined, ...DOOR_STYLES].map((style, k) => thing(`door_${style ?? 'plain'}`, { ...at(k * 6), kind: 'door', ...(style ? { style } : {}), startOpen: false, locked: false, auto: true })),
+  // (And of room size, one of each way of moving.)
+  ...(['oak', 'painted', 'blast', 'portcullis'] as const).map((style, k) => thing(`door_room_${style}`, { ...at(-24 - k * 6), kind: 'door', style, size: 'room', startOpen: false, locked: false, auto: true })),
   thing('button', { ...at(-6), kind: 'button', label: 'Press', once: false, cooldownSeconds: 1, startEnabled: true }),
   thing('target', { ...at(-12), kind: 'target', style: 'silhouette', resetSeconds: 2 }),
   thing('block', { ...at(-18), kind: 'block', size: [2, 2, 1], material: 'core.crate_wood', tint: null, behaviour: 'breakable', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 4, health: 100 }),
@@ -67,7 +69,7 @@ describe('parts at rest', () => {
     lamps().forEach((c, i) => c.forEach((x, k) => expect(x).toBe(colours[i]![k])));
     // On the way every kind of door moves its own parts.
     const opening = run([100, 0], 3);
-    for (const style of ['plain', ...DOOR_STYLES]) expect(opening.some((n) => n.includes(`door_${style}`)), style).toBe(true);
+    for (const style of ['plain', ...DOOR_STYLES, 'room_oak', 'room_painted', 'room_blast', 'room_portcullis']) expect(opening.some((n) => n.includes(`door_${style}`)), style).toBe(true);
     run([100, 0], 600);
     expect(run([100, 0], 1)).toEqual([]);
     expect(run([0, 0], 3).length).toBeGreaterThan(10);
