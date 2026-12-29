@@ -7607,7 +7607,7 @@
    }
   },
   "meshy_nobunaga": {
-   "hash": "9aaf84603c61098f",
+   "hash": "0123c8768279716a",
    "arms": {
     "skin": "#84635a",
     "cloth": "#412524",
@@ -7623,16 +7623,6 @@
      0.002,
      0.01,
      0
-    ],
-    "gripPistol": [
-     -0.065,
-     -0.09,
-     0.09
-    ],
-    "supportPistol": [
-     0.09,
-     -0.09,
-     -0.09
     ]
    },
    "keep": [],
@@ -7640,20 +7630,20 @@
     "long": {
      "pick": "auto",
      "eR": 0.25,
-     "eL": 0.4,
+     "eL": 0.5,
      "flags": [],
      "outlier": false,
-     "auto": 0.49,
+     "auto": 0.55,
      "none": 1.897
     },
     "pistol": {
-     "pick": "auto",
+     "pick": "none",
      "eR": 5.376,
-     "eL": 5.707,
+     "eL": 5.769,
      "flags": [],
      "outlier": true,
-     "auto": 8.8,
-     "none": 8.86
+     "auto": 8.837,
+     "none": 8.837
     }
    }
   },
@@ -11661,7 +11651,7 @@
      "eL": 5.021,
      "flags": [],
      "outlier": true,
-     "auto": 9.189,
+     "auto": 9.111,
      "none": 9.111
     }
    }

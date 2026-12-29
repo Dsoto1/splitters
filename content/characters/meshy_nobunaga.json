@@ -13,7 +13,7 @@
   "nameTheme": "knight",
   "bio": "Set out to unite Japan and got a third of the way. Danced before every battle, and will not be rushed.",
   "body": "male",
-  "notes": "New 2026-12-29 (owner, 2026-12-29: one of three more real people for Historical, by their real names; after Leonardo da Vinci, by birth). From the owner's Drive (\"Meshy_AI_OdaNobunagaRigged_20261229_animate.glb\"): save it as meshy_nobunaga.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used. Bio is ours. Licence: Meshy, owned: the owner made it in Meshy (owner, 2026-12-29).",
+  "notes": "New 2026-12-29 (owner, 2026-12-29: one of three more real people for Historical, by their real names; after Leonardo da Vinci, by birth). From the owner's Drive (\"Meshy_AI_OdaNobunagaRigged_20261229_animate.glb\"): save it as meshy_nobunaga.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used. His left thumb stays on the hand (its skin was read as half the hand). Bio is ours. Licence: Meshy, owned: the owner made it in Meshy (owner, 2026-12-29).",
   "source": {
     "license": "owned",
     "author": "The owner (Meshy, owner's account)",
@@ -27,9 +27,14 @@
   "fixes": {
     "triangles": 11000,
     "headShare": 0.16,
-    "handsShare": 0.1,
+    "handsShare": 0.16,
     "normalSize": 1024,
     "lod": 0.25,
-    "feet": true
+    "feet": true,
+    "hands": {
+      "l": {
+        "thumb": false
+      }
+    }
   }
 }
