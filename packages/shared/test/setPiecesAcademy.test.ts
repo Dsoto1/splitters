@@ -1375,7 +1375,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
   });
 
   it('every floor-standing part stands on its floor, every hung part hangs from the ceiling, whatever the choices', () => {
-    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'kit.house.chandelier_glass': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45 };
+    const HUNG: Record<string, number> = { 'kit.roof.timber_bay': 2.8, 'kit.lamp.chandelier_bowl': 1.9, 'kit.board.flags': 1.78, 'kit.house.chandelier_glass': 2.5, 'prop.dg_banner': 0.9, 'kit.wall.arcade': -0.45, 'kit.board.chalk': 1.3 };
     for (const id of [BAY, 'setpiece.refectory_servery', 'setpiece.refectory_kitchen']) {
       const def = library.pieces.get(id)!;
       expect(checkSetPieceDefinition(def, { packs: library.packs })).toEqual([]);
@@ -1756,7 +1756,7 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   });
 
   it("the roof stair's low head (St. Jasper's step 108): with every front no room on the roof, a wall 1.1 m high round the well, bots and players still get up to the roof", { timeout: 120_000 }, () => {
-    expect(choicesOf(ROOF, 'head')).toEqual(['house', 'open', 'cover']);
+    expect(choicesOf(ROOF, 'head')).toEqual(['house', 'open', 'cover', 'cover_slits']);
     const { chains, climbs } = WALKS[ROOF]!;
     const W = mirrorWidth(library.pieces.get(ROOF)!);
     choicesOf(ROOF, 'front').forEach((front, i) => {
@@ -1785,6 +1785,11 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
     });
     // Two blocks more than the room it leaves out (four of wall and coping for a ceiling and a roof).
     expect(blocksOf(ROOF, { head: 'open' })).toHaveLength(blocksOf(ROOF, { head: 'house' }).length + 2);
+  });
+
+  it("the blind slits under the roof stair's cover are looks only: every solid box is the plain cover's", () => {
+    const solid = (head: string) => buildMapGeometry(withPiece(ROOF, 0, false, { front: 'over_door', head })).map((b) => [...b.min, ...b.max].map((n) => n.toFixed(3)).join(' ')).sort();
+    expect(solid('cover_slits')).toEqual(solid('cover'));
   });
 
   it("the roof stair's low head under battlements (St. Jasper's step 142): roofed over, lower than the room, no way up onto it; bots and players get to the roof and back", { timeout: 120_000 }, () => {

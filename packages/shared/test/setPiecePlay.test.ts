@@ -127,6 +127,8 @@ const OPEN_SIDED = [
   'setpiece.gate_tower_front',
   'setpiece.dorm_office_bay', 'setpiece.gable_wing', 'setpiece.gable_annex',
   'setpiece.hall_centre',
+  // The Honors Wall (setPieceRoofLookout.test.ts walks it): two steps up to a wall, open on three sides.
+  'setpiece.honors_wall',
   'setpiece.landing_craft_beached',
   'setpiece.loading_dock',
   // The officer's apartment (setPiecesAcademy.test.ts): open to the hall beside it, its arch between blocks.
