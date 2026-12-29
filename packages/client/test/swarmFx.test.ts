@@ -61,7 +61,7 @@ describe("the Swarm Launcher's flames and trails", () => {
   it('far rockets and Low have the flame alone', () => {
     const near = sky();
     fly(near, 1, 200);
-    const flame = 10;
+    const flame = 16;
     expect(near.fx.counts().triangles).toBeGreaterThan(flame);
     const far = sky();
     fly(far, 1, 200, SWARM_FX.trailFar + 5);
@@ -76,7 +76,7 @@ describe("the Swarm Launcher's flames and trails", () => {
     let x = 0;
     const tubes = [[-1, 0, 0], [1, 0, 0], [-1, 1, 0], [1, 1, 0]] as const;
     s.fx.leave(() => Matrix.Translation(x, 0, 0), tubes, 0, false);
-    expect(s.draw(10)).toMatchObject({ volleys: 1, triangles: 40 });
+    expect(s.draw(10)).toMatchObject({ volleys: 1, triangles: 64 });
     const first = s.mesh.getVerticesData('position')![0]!;
     x = 3;
     s.draw(20);

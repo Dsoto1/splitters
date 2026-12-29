@@ -36,6 +36,10 @@ export const SWARM_FX = {
 /** The four tubes that fire, across and up from the muzzle (m; the launcher's own model). */
 export const SWARM_TUBES = [[-0.045, 0.035], [0.045, 0.035], [-0.045, -0.035], [0.045, -0.035]] as const;
 
+/** How far out the tubes' flames lean, for each metre their tube is off the middle, and how long they are (m): others', and your own, seen from behind the launcher. */
+const SPLAY = [5, 9.5] as const;
+const LONG = [0.3, 0.56] as const;
+
 const TRAIL_POINTS = 8;
 /** The nozzle, behind the rocket's middle (m). */
 const NOZZLE = 0.15;
@@ -64,6 +68,10 @@ interface Volley {
   /** The gun's own frame in the world as it is drawn now, or null while it isn't. */
   frame: () => Matrix | null;
   tubes: readonly (readonly [number, number, number])[];
+  /** The middle of the tubes. */
+  mid: readonly [number, number];
+  /** On your own gun, seen from behind it: a little longer. */
+  own: boolean;
   start: number;
   calm: boolean;
 }
@@ -78,8 +86,11 @@ export function tubeBurn(ms: number, calm: boolean): number {
   return 1 - t * t;
 }
 
-const VERTS = SWARM_FX.flames * (ROUND + 1 + 6) + SWARM_FX.trails * (TRAIL_POINTS + 1) * 2 + SWARM_FX.volleys * 4 * (ROUND + 1 + 6);
-const TRIS = SWARM_FX.flames * (ROUND + 4) + SWARM_FX.trails * TRAIL_POINTS * 2 + SWARM_FX.volleys * 4 * (ROUND + 4);
+/** A flame's points and triangles: two blades of three and four rows, and the round glow. */
+const FLAME = [ROUND + 1 + 14, ROUND + 10] as const;
+const FLAMES = SWARM_FX.flames + SWARM_FX.volleys * SWARM_TUBES.length;
+const VERTS = FLAMES * FLAME[0] + SWARM_FX.trails * (TRAIL_POINTS + 1) * 2;
+const TRIS = FLAMES * FLAME[1] + SWARM_FX.trails * TRAIL_POINTS * 2;
 
 export class SwarmFx {
   private readonly mesh: Mesh;
@@ -160,9 +171,10 @@ export class SwarmFx {
   }
 
   /** A volley leaves: a flame at each tube, on the gun as it is drawn for as long as they burn. */
-  leave(frame: () => Matrix | null, tubes: Volley['tubes'], now: number, calm: boolean): void {
+  leave(frame: () => Matrix | null, tubes: Volley['tubes'], now: number, calm: boolean, own = false): void {
     if (this.volleys.length >= SWARM_FX.volleys) this.volleys.shift();
-    this.volleys.push({ frame, tubes, start: now, calm });
+    const mid = [tubes.reduce((n, t) => n + t[0], 0) / tubes.length, tubes.reduce((n, t) => n + t[1], 0) / tubes.length] as const;
+    this.volleys.push({ frame, tubes, mid, own, start: now, calm });
   }
 
   /** Once a picture, after the rockets have been placed (`trails` false, on Low: flames alone). */
@@ -223,11 +235,13 @@ export class SwarmFx {
       const m = s.frame();
       const burn = tubeBurn(this.now - s.start, s.calm);
       if (!m || burn <= 0) continue;
-      Vector3.TransformNormalToRef(Z, m, BACK);
-      BACK.normalize();
       for (const t of s.tubes) {
         Vector3.TransformCoordinatesFromFloatsToRef(t[0], t[1], t[2], m, AT);
-        this.flame(AT, BACK, eye, 0.12 + 0.1 * burn, 0.02, s.calm ? burn : 0.35 + 0.65 * burn);
+        // (Each a little outward, away from the others: four, and past the launcher's own edge for who holds it.)
+        const lean = SPLAY[s.own ? 1 : 0];
+        Vector3.TransformNormalFromFloatsToRef((t[0] - s.mid[0]) * lean, (t[1] - s.mid[1]) * lean, 1, m, WAY);
+        WAY.normalize();
+        this.flame(AT, WAY, eye, LONG[s.own ? 1 : 0] * (0.55 + 0.45 * burn), s.own ? 0.036 : 0.028, s.calm ? burn : 0.35 + 0.65 * burn);
       }
     }
     // (What is left of the last picture's: nothing, in triangles of no size.)
@@ -262,19 +276,21 @@ export class SwarmFx {
     const s = SIDE.length();
     if (s > 1e-4) {
       SIDE.scaleInPlace(1 / s);
-      let l = -1;
-      for (const [t, w, c, o] of BLADE) {
-        const x = at.x + way.x * long * t;
-        const y = at.y + way.y * long * t;
-        const z = at.z + way.z * long * t;
-        const k = wide * w;
-        const p = this.point(x + SIDE.x * k, y + SIDE.y * k, z + SIDE.z * k, c, a * o);
-        this.point(x - SIDE.x * k, y - SIDE.y * k, z - SIDE.z * k, c, a * o);
-        if (l >= 0) {
-          this.tri(l, l + 1, p);
-          this.tri(l + 1, p + 1, p);
+      for (const blade of BLADES) {
+        let l = -1;
+        for (const [t, w, c, o] of blade) {
+          const x = at.x + way.x * long * t;
+          const y = at.y + way.y * long * t;
+          const z = at.z + way.z * long * t;
+          const k = wide * w;
+          const p = this.point(x + SIDE.x * k, y + SIDE.y * k, z + SIDE.z * k, c, a * o);
+          this.point(x - SIDE.x * k, y - SIDE.y * k, z - SIDE.z * k, c, a * o);
+          if (l >= 0) {
+            this.tri(l, l + 1, p);
+            this.tri(l + 1, p + 1, p);
+          }
+          l = p;
         }
-        l = p;
       }
     }
     // The glow, square to the eye.
@@ -324,17 +340,24 @@ export class SwarmFx {
   }
 }
 
-/** The blade: how far along, how wide, its colour and how solid. */
-const BLADE: readonly (readonly [number, number, Rgb, number])[] = [
-  [0, 1, HOT, 1],
-  [0.4, 0.72, WARM, 0.85],
-  [1, 0.05, TIP, 0],
+/** A flame's two blades, the orange one and the white-hot core over it: how far along, how wide, its colour and how solid. */
+const BLADES: readonly (readonly (readonly [number, number, Rgb, number])[])[] = [
+  [
+    [0, 0.5, WARM, 0.9],
+    [0.16, 1, WARM, 0.9],
+    [0.5, 0.6, TIP, 0.7],
+    [1, 0.04, TIP, 0],
+  ],
+  [
+    [0, 0.36, HOT, 1],
+    [0.18, 0.5, HOT, 1],
+    [0.55, 0.05, HOT, 0],
+  ],
 ];
 const COS = Array.from({ length: ROUND }, (_, k) => Math.cos((k / ROUND) * 2 * Math.PI));
 const SIN = Array.from({ length: ROUND }, (_, k) => Math.sin((k / ROUND) * 2 * Math.PI));
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
-const Z = new Vector3(0, 0, 1);
 const AT = new Vector3();
 const BACK = new Vector3();
 const SEE = new Vector3();

@@ -4978,7 +4978,7 @@ export class GameView {
       }
       // (The Swarm Launcher: a flame at each tube, no flash of its own.)
       if (this.swarmFx && def.id === SWARM_LAUNCHER) {
-        if (!others && !thirdPerson) this.swarmLeaves(this.viewRoot, new Vector3(this.muzzleX, this.muzzleY, this.muzzleZ));
+        if (!others && !thirdPerson) this.swarmLeaves(this.viewRoot, new Vector3(this.muzzleX, this.muzzleY, this.muzzleZ), true);
         return;
       }
       const fx = muzzleEffectFor(def);
@@ -7565,9 +7565,9 @@ export class GameView {
   }
 
   /** A volley leaves the Swarm Launcher whose muzzle is at `at` in `node`'s space: a flame at each of its four tubes. */
-  private swarmLeaves(node: TransformNode, at: Vector3): void {
+  private swarmLeaves(node: TransformNode, at: Vector3, own = false): void {
     const tubes = SWARM_TUBES.map(([x, y]) => [at.x + x, at.y + y, at.z] as const);
-    this.swarmFx!.leave(() => (node.isDisposed() || !node.isEnabled() ? null : node.computeWorldMatrix(true)), tubes, performance.now(), reduceFlashing());
+    this.swarmFx!.leave(() => (node.isDisposed() || !node.isEnabled() ? null : node.computeWorldMatrix(true)), tubes, performance.now(), reduceFlashing(), own);
   }
 
   /** How many thrown spears are drawn with their model (tests). */
