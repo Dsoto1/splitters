@@ -1,7 +1,9 @@
 import type { DiveCue } from './dive.ts';
 import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, STANCES, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, SHIELD_ZONE, weaponByCode } from '@tiletrigger/shared';
 import { attachmentModsFor } from './attachments.ts';
+import { doorSound } from './doorSounds.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
+import { RELOAD_SOUNDS, ReloadEars } from './reloadSounds.ts';
 import { gunPan } from './pairView.ts';
 import { SOUNDS, type AudioSystem, type LoopHandle, type PlayOptions, type SoundId } from '../audio/audio.ts';
 import { Announcer, loadVoiceLines, type AnnouncerOut } from '../audio/announcer.ts';
@@ -101,6 +103,7 @@ export function weaponSoundIds(): Set<string> {
   // The Gravity Inverter's lift and its pop (the `float` event).
   for (const id of Object.values(FLOAT_SOUNDS)) out.add(id);
   for (const id of Object.values(FOAM_SOUNDS)) out.add(id);
+  for (const id of Object.values(RELOAD_SOUNDS)) out.add(id);
   for (const id of Object.values(REWIND_SOUNDS)) out.add(id);
   for (const id of Object.values(EMP_SOUNDS)) out.add(id);
   // A firearm heard from afar (audio/farShots.ts).
@@ -162,9 +165,8 @@ class OwnSounds {
   stride = 0;
   wasGrounded = true;
   fallSpeed = 0;
-  prevReload = 0;
-  /** The second gun's reload (a pair), as `prevReload`. */
-  prevReload2 = 0;
+  /** Their reload, stage by stage (reloadSounds.ts). */
+  readonly reload = new ReloadEars();
   prevHeld = 0;
   dryFireAt = 0;
   recentKills: number[] = [];
@@ -538,7 +540,6 @@ export class SessionAudio {
     if (s.zip !== undefined) {
       this.whirr(who.whirr, undefined, Math.abs(s.zv ?? 0), who.from());
       who.fallSpeed = 0;
-      who.prevReload = local.reloadTicks;
       return;
     }
     if (s.grounded) {
@@ -594,19 +595,14 @@ export class SessionAudio {
     if (local.alive) {
       const from = who.from();
       if (local.held !== who.prevHeld && who.prevHeld !== 0) this.audio.play('weapon.raise', from);
-      // A pair's reloads sound from their own hands (the second gun's a little left, the first's a little right).
-      const pan = local.paired ? { pan: gunPan(true, 'right'), ...from } : { ...from };
-      // A weapon's own reload sound (its `view.reloadSound`, the Weapon Manager), else every weapon's.
-      const reload = (weaponByCode(local.held)?.view.reloadSound ?? 'reload.start') as SoundId;
-      if (local.reloadTicks > 0 && who.prevReload === 0) this.audio.play(reload, pan);
-      if (local.reloadTicks === 0 && who.prevReload > 0 && local.held === who.prevHeld) this.audio.play('reload.end', pan);
-      const second = local.paired ? local.reloadTicks2 : 0;
-      if (second > 0 && who.prevReload2 === 0) this.audio.play(reload, { pan: gunPan(true, 'left'), ...from });
-      if (second === 0 && who.prevReload2 > 0 && local.paired && local.held === who.prevHeld) this.audio.play('reload.end', { pan: gunPan(true, 'left'), ...from });
-    }
+      // A reload's stages (a pair's from their own hands: the second gun's a little left, the first's a little right).
+      // Each takes over from the last one's ring, so a quick reload never runs them into each other.
+      for (const cue of who.reload.step(local.weapon, local.reloadNow(), local.reloadsDone)) {
+        const { id, hand, ...how } = cue;
+        this.audio.play(id, { ...how, caption: 'reload.', chain: hand === 'main' ? -1 - 2 * who.slot() : -2 - 2 * who.slot(), ...(local.paired ? { pan: gunPan(true, hand === 'main' ? 'right' : 'left') } : {}), ...from });
+      }
+    } else who.reload.clear(local.reloadsDone);
     who.prevHeld = local.alive ? local.held : 0;
-    who.prevReload = local.alive ? local.reloadTicks : 0;
-    who.prevReload2 = local.alive && local.paired ? local.reloadTicks2 : 0;
   }
 
   /**
@@ -1053,9 +1049,11 @@ export class SessionAudio {
         if (ev.a === 'jackpot' && ev.s === me) this.announcer.jackpot(now / 1000);
         break;
       case 'door':
-        this.audio.play(ev.open ? 'door.open' : 'door.close', { at: this.entityAt(ev.i, 1.5) });
+        if (ev.open) this.door(ev.i, 'open');
         break;
       case 'use':
+        // (A door opened or shut by hand is heard itself: no button's click.)
+        if (ev.ok && this.entities[ev.i]?.kind === 'door') break;
         if (local(ev.s)) this.audio.play(ev.ok ? 'button.press' : 'use.denied', local(ev.s)!.from());
         else if (ev.ok) this.audio.play('button.press', { at: this.entityAt(ev.i, 1.2) });
         break;
@@ -1237,6 +1235,12 @@ export class SessionAudio {
       { killer: ev.killer, victim: ev.victim, tk: !!ev.tk, headshot: !!ev.hs, distance, melee, explosive: blast !== null, blast, victimAnimal: mine && lookGroup(this.lookOf(ev.victim)) === 'animals' },
       now / 1000,
     );
+  }
+
+  /** Door `i` starts to open or to shut (ScenarioState.onDoorShuts), by what it is made of. */
+  door(i: number, way: 'open' | 'close'): void {
+    const e = this.entities[i];
+    this.audio.play(doorSound(e?.kind === 'door' ? e.style : undefined)[way], { at: this.entityAt(i, 1.5) });
   }
 
   private entityAt(i: number, lift: number): Vec3 | undefined {

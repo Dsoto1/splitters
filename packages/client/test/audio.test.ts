@@ -73,10 +73,12 @@ describe('sound manifest', () => {
     // Loops (sound pass 2) are lazy and loaded by the match that plays them (game/loopAudio.ts: the active sounds with every
     // weapon's, the engines with a map that has vehicles, the map's own ambience bed): those may be named. So may what a
     // match asks for with every weapon's sounds (weaponSoundIds: a Stormvolt bolt's leap, the Gravity Inverter's lift), and
-    // what the map's own things play (game/mapSounds.ts: its clock, its flags, its birds).
+    // what the map's own things play (game/mapSounds.ts: its clock, its flags, its birds), and its doors by what they are made of (game/doorSounds.ts).
     const { activeSoundIds, ENGINE_SOUNDS } = await import('../src/game/loopAudio.ts');
     const { MAP_SOUND_IDS } = await import('../src/game/mapSounds.ts');
-    const loaded = new Set<string>([...activeSoundIds(), ...ENGINE_SOUNDS, ...MAP_SOUND_IDS, ...wanted]);
+    const { DOOR_SOUNDS } = await import('../src/game/doorSounds.ts');
+    const doors = Object.values(DOOR_SOUNDS).flatMap((s) => Object.values(s));
+    const loaded = new Set<string>([...activeSoundIds(), ...ENGINE_SOUNDS, ...MAP_SOUND_IDS, ...doors, ...wanted]);
     for (const id of lazy) if (!loaded.has(id) && !id.startsWith('ambience.')) expect(code.includes(`'${id}'`), `${id} is played by name in the code but lazy`).toBe(false);
   });
 });

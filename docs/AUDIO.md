@@ -96,6 +96,7 @@ The owner's request ("3" = both): every usable gunshot, handling, sci-fi, laser,
 - **Recorded defaults (10):** plasma, pulse, railgun, arc, vortex, disc, goo, nail, launcher, rockets. Their recipes stay in the picker as `<id>.synth` ("Plasma: synthesised (the old default)"). **Synth kept (7):** laser, freeze and flame (fired 20-30 times a second: a recording rings over itself and the voice cap cuts it), bubble (nothing in the folder bloops), flare (no flare or pop; the grapple shares it), swarm (no small-rocket fizz), flak (not on the list; a launcher alternate fits it in the picker).
 - **Picker names and groups:** each weapon sound has a `label` in `content/sounds.json` ("Rifle: HK416 close"), which the picker shows (and searches) instead of the id; groups: Guns, Sci-fi and energy, Launchers and rockets, Synthesised weapon sounds, Reload and handling, then the rest.
 - **Lazy loading:** sounds marked `lazy` (every picker alternate, the old synth recipes and pass 1's `.b`/`.c` alternates: 84) are not loaded with the game's sounds. Before this pass the game fetched and decoded every sound in the manifest on the first click (`AudioSystem.load`), picker alternates included. Now a match loads the rest plus any lazy sound a weapon uses (`SessionAudio` calls `audio.want` with every weapon's fire, second-trigger, reload and pump sounds, so an applied Weapon Manager pick is heard), and the picker loads one when its play button is pressed (`audio.ensure`). `test/audio.test.ts` holds that no weapon's default is lazy and no code plays a lazy sound by name; the weapon manager's e2e flow checks an alternate loads only when played.
+- **Doors by material (`game/doorSounds.ts`):** sliding and blast doors keep `door.open` and `door.close`; saloon, oak, arched, vault and portcullis doors use `door.alt.*` picks already here (household creak, wood; door open 004, close 003; medieval open, dungeon door; metal gate latch; metal gate rattle), loaded only for a map that has such a door. Chosen by name, length, onset and level; swap one there.
 - **Size:** `public/sounds` went from 812 KB (125 files) to 1,057 KB (191 files): 792 KB load with the game (it was all 812 before), 265 KB of picker-only alternates load only when used. Every file is under the 128 KB budget (the largest new one 9 KB).
 - **The Laser Blaster recorded (pass 3b, owner 2026-11-23: "try recordings"):** the Laser Blaster fires `fire.laser.b` (Async Audio: Blast Laser 2, no longer lazy) and the Laser Rifle keeps the synthesised `fire.laser` (it fires 30 times a second). The Arc Caster already fires the recorded `fire.arc` since pass 3 (with the arc sentry); the synth stays in the picker as `fire.arc.synth`.
 - **Gaps** (for a later upload): no pistol, sniper or shotgun takes beyond pass 1's (the Five-seveN is clipped, the M1911 and other pistols far), no flare gun or small rockets, no bubble or goo gun sound proper, no continuous laser or flame loop, nothing for a railgun's charge.
@@ -618,6 +619,25 @@ Seven are synthesised by the game (`audio/synth.ts`), one is recorded. **Made by
 | Picked up | `pickup.emp` | (recorded) | Sonniss 2016, SoundMorph: Future Weapons 2 - Source - ammunition_elements_13, 0.52 s + 0.70, fade 0.15 |
 
 A stopped vehicle's engine loop fades out and starts again with its power (`EngineSounds`). A thing already off when you come, or destroyed while off, makes no sound (`MountState.takePower`). The two loops are the first synthesised ones: whole turns over one second, so the end runs on into the start (`SYNTH_LOOPS`; client/test/audio.test.ts measures the join). On a shared screen each player has their own whine and chime. Tests: client/test/empSounds.test.ts.
+
+## A reload, stage by stage (2026-12-29)
+
+Your own guns only (`game/reloadSounds.ts`, read off `LocalPlayer.reloadNow`; others' reloads make no sound). All are
+recordings the game had; nothing is sent. The start stays the weapon's own (`view.reloadSound`), at the key press.
+
+| Moment | Sound |
+|---|---|
+| Magazine in | `reload.end` |
+| Finish, rounds were left (nothing is chambered) | `foley.25`, a cloth rustle, gain 0.45 |
+| Chambering (empty), a little after it begins, so it doesn't meet "magazine in" | `reload.bolt`; pistols, machine pistols and SMGs `reload.tt33` (a slide) |
+| Finish, chambered | `reload.end.b`, gain 0.85 |
+| Each shell in | `reload.shell`, one take at four slightly different pitches |
+| Finish of a shell reload | `reload.end` |
+
+Each gun's sounds share a chain (a new one fades the last out over 0.12 s), a pair's are panned to their hand. Guns
+without a magazine or shells of that kind (launchers, energy, belts, bows, single shots) keep the start and one finish:
+`reloadVoice`, and `NO_BOLT` for three whose sounds would be wrong. The table by weapon and a recording of before and
+after: docs/verify/2026-12-29-reload-feel/. Tests: `packages/client/test/reloadFeel.test.ts`.
 
 ## Sound captions (2026-11-24)
 

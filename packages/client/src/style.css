@@ -1505,6 +1505,16 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 #ammo-reserve { font-size: 18px; color: var(--muted); }
 #ammo-reserve:not(:empty)::before { content: '/ '; }
 #ammo-count.reloading { color: var(--orange); font-size: 20px; }
+/* A reload (reloadShown.ts): the count in orange until the gun can fire what is in it, and a thin bar along the panel's
+   bottom: orange, then after a notch the chambering, brighter. Its word is for screen readers. */
+#ammo-count.busy { color: var(--orange); }
+#reload-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.16); }
+#reload-bar[hidden] { display: none; }
+#reload-bar > i { position: absolute; inset: 0; background: var(--orange); transform: scaleX(0); transform-origin: left; }
+#reload-bar > b { display: none; position: absolute; inset: 0; border-left: 3px solid #0b0f1a; box-sizing: border-box; }
+#reload-bar.chambers > b { display: block; }
+#reload-bar > b::before { content: ''; position: absolute; inset: 0; background: #fff; transform: scaleX(var(--at, 0)); transform-origin: left; }
+#reload-bar > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Dual wielding: two magazine counts, "L | R", each with its own low and reload states. */
 #ammo-count.pair .pair-bar { font-style: normal; font-weight: 400; color: var(--muted); margin: 0 0.22em; }
 #ammo-count.pair .low { color: var(--error); }
@@ -1519,7 +1529,7 @@ html.touch .away-line { max-width: 196px; white-space: pre-line; padding: 4px 8p
 /* An enemy's EMP (empOut.ts): hit markers and rounds go and return with this one class, in the frame that draws the still
    JAMMED tag in the rounds' place (the corner map's empty frame is minimap.ts's). Nothing blinks or fades, Reduce flashing or not. */
 .emp-tag { display: none; }
-#hud.emp :is(#hitmarker, #killmarker, #armor-break, #ammo-count, #ammo-reserve, #ammo-alt) { display: none; }
+#hud.emp :is(#hitmarker, #killmarker, #armor-break, #ammo-count, #ammo-reserve, #ammo-alt, #reload-bar) { display: none; }
 #hud.emp .emp-tag { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 4px 7px; margin: 3px 0; color: #c6d4ea; font: 700 17px/1 var(--font-display); letter-spacing: 0.08em; }
 .emp-sign, .emp-sign svg { display: block; width: 18px; height: 18px; }
 .emp-left { min-width: 0.7em; text-align: right; }
@@ -1602,10 +1612,13 @@ img.wicon.large { height: 26px; margin: 0 6px 0 0; }
 /* Fireteams' squad HUD (Part 2, squadHud.ts): the order line over your squadmates' cards, above your vitals. */
 #squad-hud { position: absolute; left: 18px; bottom: 112px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
 #squad-hud[hidden] { display: none; }
+/* (What the HUD's state decides for other parts of the page goes by classes on #hud and what stands inside or after it,
+   not by `:root:has(…) …` or `#hud:has(…) …`: with those the browser looks over 200 elements again, 1.5 ms and more,
+   for every text put in or taken out anywhere, the kill feed's lines above all. test/hasRules.test.ts holds the list.) */
 /* The scoreboard up (Tab, the end of the match): the squad panel gives way, so it never covers your squad's rows. */
 #hud.sb-up #squad-hud { display: none; }
 /* The list held open: the death card and your own big line ("Out until the next round") step aside until it closes, in every view it lies over. */
-:root:has(#hud.sb-up) :is(#banner.own, #death-recap) { visibility: hidden; }
+:root #hud.sb-up :is(#banner.own, #death-recap), :root #hud.sb-up ~ #hud :is(#banner.own, #death-recap) { visibility: hidden; }
 #squad-order { display: flex; gap: 8px; align-items: baseline; padding: 4px 12px 4px 10px; background: linear-gradient(90deg, rgba(11, 15, 26, 0.9), rgba(11, 15, 26, 0.45)); border-left: 3px solid var(--orange); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; }
 #squad-order small { font: 600 11px var(--font-display); color: var(--muted); }
 #squad-order b { font: 700 14px var(--font-display); color: var(--orange); }
@@ -1627,7 +1640,7 @@ img.wicon.large { height: 26px; margin: 0 6px 0 0; }
 /* (A phone: beside your vitals, clear of the move stick below them.) */
 html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: auto; top: 118px; transform: scale(0.62); transform-origin: top left; }
 /* The quick-message menu open: the closed chat log steps aside (bottom left, under the menu on a small screen). */
-#hud:has(#msg-menu:not([hidden])) #chat:not(.open) { visibility: hidden; }
+#hud.msg-up #chat:not(.open) { visibility: hidden; }
 #msg-menu .msg-cols { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); column-gap: 18px; }
 #msg-menu { position: absolute; left: 24px; top: 34%; padding: 10px 14px; background: rgba(12, 16, 26, 0.85); border-left: 3px solid var(--cyan, #00d1ff); font: 500 14px var(--font-display); color: var(--text); }
 #msg-menu b { display: block; margin-bottom: 6px; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -2442,8 +2455,8 @@ html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; 
 #touch-ui .tc-chat[hidden] { display: none; }
 /* After the match on a short screen: beside the final board (top right), not on its title; away for the results card, which is as wide as the screen. */
 @media (max-height: 520px) {
-  :root:has(#hud.sb-final) #touch-ui .tc-chat { left: auto; right: calc(8px + env(safe-area-inset-right)); }
-  :root:has(#hud.progress-on) #touch-ui .tc-chat { visibility: hidden; }
+  :root #hud.sb-final #touch-ui .tc-chat { left: auto; right: calc(8px + env(safe-area-inset-right)); }
+  :root #hud.progress-on #touch-ui .tc-chat { visibility: hidden; }
 }
 /* Ping (the ping wheel), under the pause button: team and co-op matches only. */
 #touch-ui .tc-ping { left: calc(8px + env(safe-area-inset-left)); top: 60px; width: 44px; height: 44px; border-radius: 8px; font-size: 11px; }
@@ -2469,18 +2482,18 @@ html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { left: auto; right: ca
 /* Split screen on a narrow phone: the badge, its name and the score fill the top, so Chat stands under them, beside the
    minimap (left-handed: beside Ping). */
 @media (max-width: 760px) {
-  html:not(.tc-left):has(#hud.hud-compact) #touch-ui .tc-chat { left: calc(136px + env(safe-area-inset-left)); top: 60px; }
-  html.tc-left:has(#hud.hud-compact) #touch-ui .tc-chat { right: calc(152px + env(safe-area-inset-right)); top: 60px; }
+  html:not(.tc-left) #hud.hud-compact #touch-ui .tc-chat { left: calc(136px + env(safe-area-inset-left)); top: 60px; }
+  html.tc-left #hud.hud-compact #touch-ui .tc-chat { right: calc(152px + env(safe-area-inset-right)); top: 60px; }
 }
 /* (A phone, side by side: Weapons stood on the crosshair of the view under the buttons, a quarter of the screen in from
    their edge. It goes on past it, over Dodge, and Orders beside it.) */
 @media (max-height: 699px) {
-  html:has(#hud.hud-side) #touch-ui .tc-wheel { --x: calc(25vw / var(--tc-scale, 1) + 24px); bottom: 175px; }
-  html:has(#hud.hud-side) #touch-ui .tc-orders { --x: calc(25vw / var(--tc-scale, 1) + 96px); bottom: 122px; }
+  html #hud.hud-side #touch-ui .tc-wheel { --x: calc(25vw / var(--tc-scale, 1) + 24px); bottom: 175px; }
+  html #hud.hud-side #touch-ui .tc-orders { --x: calc(25vw / var(--tc-scale, 1) + 96px); bottom: 122px; }
 }
 /* (A tablet, left-handed, side by side: its larger minimap is in the second view's upper corner.) */
 @media (min-height: 700px) {
-  html.tc-left:has(#hud.hud-side) #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(180px + env(safe-area-inset-right)); }
+  html.tc-left #hud.hud-side #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(180px + env(safe-area-inset-right)); }
 }
 /* Held upright: ask for landscape (the controls are laid out for it). */
 #touch-rotate { display: none; }
@@ -2646,7 +2659,7 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #match-progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 14px 18px 16px; background: rgba(12, 16, 26, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--cyan); font: 500 14px var(--font-display); color: #e8eef7; box-shadow: 0 0 0 0 rgba(255, 201, 60, 0); transition: box-shadow 0.9s ease-in, border-color 0.9s ease-in; }
 #hud.progress-on #match-awards, #hud.progress-on #banner, #hud.sb-final :is(#banner, #death-recap) { visibility: hidden; }
 /* The card has the final score itself: the one at the top was cut by it, or shone through behind it. */
-#hud:has(#match-progress:not([hidden]) .mp-result) #scorebar { visibility: hidden; }
+#hud.result-on #scorebar { visibility: hidden; }
 #match-progress .mp-result { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 18px; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
 #match-progress .mp-result h2 { margin: 0; font: 700 26px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: #e8eef7; }
 #match-progress .mp-result.win h2 { color: #ffc93c; }
@@ -2856,7 +2869,7 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #hud.hud-quads:not(.hud-seat) #feed { position: fixed; z-index: 6; top: calc(50% + 36px); right: auto; left: 50%; transform: translateX(-50%); align-items: center; font-size: 12px; }
 #hud.hud-quads:not(.hud-seat) #feed div:nth-child(n + 4) { display: none; }
 /* (The final board lies where they are, and carries the scores itself.) */
-#hud.hud-quads.sb-final #feed, :root:has(#hud.sb-final) #couch-panel > *, #hud.sb-final .fight-hint, :root:has(#hud.sb-final) #message, #hud.hud-quads.progress-on #feed, :root:has(#hud.hud-compact.progress-on) :is(#couch-panel > *, #message) { visibility: hidden; }
+#hud.hud-quads.sb-final #feed, :root #hud.sb-final ~ #couch-panel > *, #hud.sb-final .fight-hint, :root #hud.sb-final #message, :root #hud.sb-final ~ #hud #message, #hud.hud-quads.progress-on #feed, :root #hud.hud-compact.progress-on ~ #couch-panel > *, :root #hud.hud-compact.progress-on #message, :root #hud.hud-compact.progress-on ~ #hud #message { visibility: hidden; }
 /* A view's minimap is smaller: the view is half the screen's height or less. */
 #hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
 /* Each player's whole map fits their own view, and their chat log is short (a few lines above their health). */
@@ -3003,8 +3016,8 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 /* (The third view's message under the feed, which hangs in its corner: three lines of it.) */
 #hud.hud-quads[data-seat='2'] #message { top: max(calc(var(--below) + 70px), calc(var(--under, 0px) + 8px)); }
 /* (With a map's lines at the strip: two lines of the feed, and that message as much higher, over the crosshair.) */
-#hud.hud-quads:has(> #four-lines:not(:empty)) #feed div:nth-child(n + 3) { display: none; }
-:root:has(#hud > #four-lines:not(:empty)) #hud.hud-quads[data-seat='2'] #message { top: max(calc(var(--below) + 48px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-quads.lines-on #feed div:nth-child(n + 3) { display: none; }
+#hud.lines-on ~ #hud.hud-quads[data-seat='2'] #message { top: max(calc(var(--below) + 48px), calc(var(--under, 0px) + 8px)); }
 #hud.hud-quads[data-seat='3'] #message { top: max(calc(var(--below) + 34px), calc(var(--under, 0px) + 8px)); }
 /* What runs out for a player and their streak: over the rounds, at the side (on the left the minimap, the squad and the
    health have the height). Over a ride's health and a gun's full panel while those show. */
@@ -3059,6 +3072,8 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #hud.hud-compact #ammo-count { font-size: 28px; }
 #hud.hud-compact #ammo-count.reloading { font-size: 17px; }
 #hud.hud-compact #ammo-reserve { font-size: 15px; }
+/* (Inside the panel's slanted ends.) */
+#hud.hud-compact #reload-bar { left: 6px; right: 17px; bottom: 2px; height: 3px; background: rgba(255, 255, 255, 0.34); }
 #hud.hud-compact #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
 #hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
 #hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }
@@ -3278,8 +3293,8 @@ html.touch.tc-left #hud.hud-side.hud-seat > .seat-role { max-width: 87px; paddin
   #hud.hud-side { --under-feed: calc(var(--under-strip) + 46px); }
   #hud.hud-side > #four-lines { max-width: calc(100vw - 180px); }
   /* (With a map's lines at the strip: one line of the feed, and the messages as much higher, over the crosshair.) */
-  :root:has(#hud > #four-lines:not(:empty)) #hud.hud-side { --under-feed: calc(var(--under-strip) + 24px); }
-  :root:has(#hud > #four-lines:not(:empty)) #hud.hud-side #feed div:nth-child(n + 2) { display: none; }
+  #hud.hud-side.lines-on, #hud.lines-on ~ #hud.hud-side { --under-feed: calc(var(--under-strip) + 24px); }
+  #hud.hud-side.lines-on #feed div:nth-child(n + 2), #hud.lines-on ~ #hud.hud-side #feed div:nth-child(n + 2) { display: none; }
   #hud.hud-side #message { top: max(var(--under-feed), calc(var(--under, 0px) + 4px)); padding: 2px 10px; font-size: 14px; line-height: 1.2; }
   #hud.hud-side > #class-menu .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 50px; }
   #hud.hud-side > #class-menu { padding: 6px; }

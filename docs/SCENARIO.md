@@ -18,6 +18,10 @@ Try it: main menu → **Play The Vault**, or MapMaker → Open… → **The Vaul
 | **Trigger Zone** | Invisible box (drawn in MapMaker only). Fires "Players enter zone" / "Player leaves zone". | Size; fires for any player, once N players are inside, or once every living player is inside; team only |
 | **Lift / Sliding Wall / Drawbridge** | A **mover** with the block it carries (v20): see *Movers* below. | Mode, speed, turn speed, wait, points, carried blocks |
 
+A door by hand (its own opening off): one press of Use opens it and it stays open, one more shuts it. It never shuts on
+somebody in its doorway: it waits, and shuts once they are out; pressed again meanwhile, it stays open. The prompt says what
+Use will do. Each look sounds like its material (`game/doorSounds.ts`).
+
 Buttons, doors and zones take an optional **Team only** (v20): only that team
 (or NPC faction, or `players` in co-op) can press the button, opens the door by
 walking up or pressing Use (F), or counts in the zone ("every living player" then

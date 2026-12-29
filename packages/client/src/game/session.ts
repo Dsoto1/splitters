@@ -204,6 +204,7 @@ import { BULLET_SPEED } from './impactVisuals.ts';
 import { bindFullscreenButton, browserTookEscape, dropLateMouse, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
+import { doorSoundIds } from './doorSounds.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { PAD, hintMode, lastPadIndex, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
@@ -225,6 +226,7 @@ import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName, seatSecond, unseatSecond } from '../couchSeats.ts';
 import { couchLineOf, couchLineShown } from './couchJoin.ts';
 import { type HeldChange, HeldPicture, type Programs } from './heldPicture.ts';
+import { reloadShown } from './reloadShown.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { noticedCueOn } from './combatReadoutPrefs.ts';
 import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
@@ -769,7 +771,8 @@ export class GameSession {
     // Roulette's tiny roll: smaller still, as the match plays it.
     return this.rlTiny.has(slot) ? size * TINY_SIZE : size;
   }
-  private botStates: string[] = [];
+  /** The newest message's players, for the display's list of what the bots are at (F3), worded only as it is written. */
+  private newest: readonly PlayerSnapshot[] = [];
   /** The bot debug view (`?botdebug=1`, host or offline: botDebugView.ts), when asked for. */
   private botDebug: BotDebugView | null = null;
   private outbox: PlayerInput[] = [];
@@ -3409,6 +3412,7 @@ export class GameSession {
             if (id) this.opts.audio.want([id]);
           }
           if (loaded.map.entities.some((e) => e.kind === 'mount')) this.opts.audio.want(ENGINE_SOUNDS);
+          this.opts.audio.want(doorSoundIds(loaded.map));
         }
         // The characters' files first, from here (the map asks for its props and every gun as it builds): prepareMatch.
         // The match's own guns (what everyone starts with, the set's, the pickups') go with the map's props, ahead of
@@ -3526,6 +3530,7 @@ export class GameSession {
           this.sfx.gameplayMoment(key, at);
         });
         this.scenario = new ScenarioState(loaded.map, physics);
+        this.scenario.onDoorShuts = (i) => void (document.hidden || this.sfx.door(i, 'close'));
         if (this.scenario.movers.defs.length) this.local.platforms = this.scenario;
         if (this.local.portals.length) this.local.portalOn = this.scenario.portalOn;
         this.mounts = new MountState(loaded.map, physics);
@@ -3756,7 +3761,7 @@ export class GameSession {
           // weapon you had, which may be the one asked for when you step out and straight back.)
           this.weaponAsk.snapshot(me.w, msg.ack);
         }
-        this.botStates = msg.players.filter((p) => p.st).map((p) => `  ${this.hud.name(p.s).padEnd(14)} ${p.st}`);
+        this.newest = msg.players;
         let poses: ReturnType<Interpolator['sample']> | undefined;
         const posesNow = () => (poses ??= this.interp.sample());
         // Dual wielding: the shooters whose two guns both fired in this message (their flashes take turns: remoteFlash).
@@ -3765,6 +3770,7 @@ export class GameSession {
         const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
           if (ev.e === 'spawn') this.riderPlacement.forget(ev.s);
+          if (ev.e === 'door') this.scenario?.doorSet(ev.i, !!ev.open);
           // (Back in play: the box about your death goes here too. Down and back between two pictures, the page behind another
           // tab, the loop below never saw you out of play, and the box stayed up for the whole new life.)
           if (ev.e === 'spawn' && ev.s === this.slot) this.hideRecap();
@@ -5228,18 +5234,13 @@ export class GameSession {
   private touchContext(local: LocalPlayer): TouchContext {
     const alive = local.alive && !this.outOfPlay;
     const def = this.seat ? undefined : weaponByCode(local.held);
-    const ammo = local.inventory.get(local.held);
-    const second = local.paired ? local.offs.get(local.held) : undefined;
-    const notFull = !!def && !!ammo && def.magazine > 0 && (ammo[0] < def.magazine || (!!second && second.mag < def.magazine));
-    // A melee weapon's barrel loaded from a reserve (the Battle Axe) reloads too.
-    const barrel = !!def && def.magazine === 0 && !!def.alt?.reload;
     // A shield that plants, with another weapon to hold (the match's plantShield): Reload sets it down.
     const plant = alive && !!def?.deploy && local.inventory.size > 1;
     // Its second trigger (a pair in hand: Fire pulls both guns), and its fire modes.
     const trigger2 = alive && !this.seat && !local.paired ? local.altState() : null;
     const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2, ...(this.hud.emp.out ? { left: null } : {}) } : null;
     const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
-    const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
+    const reload = plant || (alive && !!def && (local.reloadTicks > 0 || local.canReload));
     return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
   }
 
@@ -6251,8 +6252,8 @@ export class GameSession {
       if (seatGun && this.seat) this.hud.setMountedGun(seatGun.displayName, this.seat[2], this.seat[3], gunSeat === null ? undefined : ride?.def.seats[gunSeat]?.ammo?.max);
       else {
         const second = local.paired ? local.offs.get(local.held) : undefined;
-        const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
-        this.hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+        const load = reloadShown(local);
+        this.hud.setWeapons(local.inventory, local.held, !!load?.main, local.alive, handsBusy, second ? { mag: second.mag, reloading: !!load?.off } : null, load);
         if (local.weapon?.projectile?.emp) this.view.empCharge(local.windNow ?? 0);
         if (local.weapon?.projectile?.cover) this.view.foamCharges(this.hud.emp.out ? null : (local.inventory.get(local.held)?.[0] ?? 0));
       }
@@ -6503,7 +6504,7 @@ export class GameSession {
         position: local ? `${local.state.pos.x.toFixed(1)}, ${local.state.pos.y.toFixed(1)}, ${local.state.pos.z.toFixed(1)}` : '-',
       },
       this.serverStats,
-      this.botStates,
+      () => this.newest.filter((p) => p.st).map((p) => `  ${this.hud.name(p.s).padEnd(14)} ${p.st}`),
     );
     this.perf.visible = this.showStats;
     if (tHud && perfProbe.on) perfProbe.add(SYS.hud, tHud);

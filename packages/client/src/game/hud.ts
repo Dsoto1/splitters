@@ -42,6 +42,7 @@ import { ranksOn } from './ranksSetting.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { loadingFadeMs, setLoadingCard, setLoadingDetail, setLoadingProgress, showLoadingScreen, type LoadingCard } from '../loadingScreen.ts';
 import { awardTag, awardWho } from './awardWho.ts';
+import { writeInPlace } from './writeInPlace.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The root the next `new Hud()` looks its elements up in (Hud.within sets it for one construction). */
@@ -672,7 +673,7 @@ export class Hud {
     const html = stripHtml(strip);
     if (html === this.lastStrip && el.firstChild) return;
     this.lastStrip = html;
-    el.innerHTML = html;
+    writeInPlace(el, html);
   }
 
   /** Several players on this screen: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
@@ -965,6 +966,8 @@ export class Hud {
    * most it carries, low under a quarter and "Empty" at none (they come back slowly, or all at an ammo pickup).
    */
   setMountedGun(name: string, heat: number, shells?: number, max?: number): void {
+    this.reloadBar(null);
+    this.ammoCount.classList.remove('busy');
     this.nameWeapon(name);
     if (shells !== undefined) {
       this.ammoReserve.textContent = max !== undefined ? String(max) : '';
@@ -1010,9 +1013,11 @@ export class Hud {
   /**
    * `pair`: dual wielding, a pair in hand: the second gun's magazine and whether it is reloading. The count then
    * reads "L | R" (the second gun is the left hand's, the one you already held the right's) over the one reserve,
-   * and each side shows its own reload.
+   * and each side shows its own reload. `reloading`: the gun can't fire what is in it yet (reloadShown.ts): its count
+   * is orange. `bar`: the reload's bar.
    */
-  setWeapons(owned: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, reloading: boolean, alive: boolean, driving = false, pair: { mag: number; reloading: boolean } | null = null): void {
+  setWeapons(owned: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, reloading: boolean, alive: boolean, driving = false, pair: { mag: number; reloading: boolean } | null = null, bar: { fill: number; mark: number } | null = null): void {
+    this.reloadBar(alive && !driving ? bar : null);
     if (driving) {
       this.nameWeapon('Driving');
       this.ammoCount.textContent = '';
@@ -1035,9 +1040,9 @@ export class Hud {
     if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
     const ammo = owned.get(held);
     this.nameWeapon(alive && def ? def.displayName : '');
-    setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) && !reloading ? String(ammo[1]) : '');
+    setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) ? String(ammo[1]) : '');
     if (!alive || !def || !ammo) setText(this.ammoCount, '');
-    else if (barrel) setText(this.ammoCount, reloading ? 'Loading…' : String(ammo[2]));
+    else if (barrel) setText(this.ammoCount, String(ammo[2]));
     else if (def.heat) setText(this.ammoCount, ammo[3] >= 100 ? 'OVERHEAT' : `${Math.round(ammo[3])}°`);
     else if (def.magazine === 0) setText(this.ammoCount, '∞');
     else if (def.recharge) {
@@ -1046,18 +1051,20 @@ export class Hud {
       const html = `<span class="charges">${'<i class="on"></i>'.repeat(Math.min(def.magazine, ammo[0]))}${'<i></i>'.repeat(Math.max(0, def.magazine - ammo[0]))}</span>`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
     } else if (pair) {
-      // Two magazines over the one reserve; a gun that is reloading shows the cue in its place (the reserve stays up).
+      // Two magazines over the one reserve; a gun that is reloading has its count in orange.
       setText(this.ammoReserve, String(ammo[1]));
       const low = Math.ceil(def.magazine / 4);
-      const side = (mag: number, busy: boolean, hand: string) => `<span class="pair-${hand}${busy ? ' reloading' : mag <= low ? ' low' : ''}">${busy ? '↻' : mag}</span>`;
+      const side = (mag: number, busy: boolean, hand: string) => `<span class="pair-${hand}${busy ? ' reloading' : mag <= low ? ' low' : ''}">${mag}</span>`;
       const html = `${side(pair.mag, pair.reloading, 'l')}<i class="pair-bar">|</i>${side(ammo[0], reloading, 'r')}`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
-    } else setText(this.ammoCount, reloading ? 'Reloading…' : String(ammo[0]));
+    } else setText(this.ammoCount, String(ammo[0]));
     const title = alive && def?.recharge ? `One charge comes back every ${def.recharge.every} s` : '';
     if (this.ammoCount.title !== title) this.ammoCount.title = title;
     this.ammoCount.classList.toggle('pair', !!pair && alive && !!def && !!ammo);
-    this.ammoCount.classList.toggle('reloading', !pair && (reloading || (!!def?.heat && !!ammo && ammo[3] >= 100)));
-    this.ammoCount.classList.toggle('low', !pair && !!def && !def.recharge && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
+    this.ammoCount.classList.toggle('reloading', !pair && !!def?.heat && !!ammo && ammo[3] >= 100);
+    this.ammoCount.classList.toggle('busy', !pair && reloading);
+    // (Orange wins: few rounds is said again once the reload is over.)
+    this.ammoCount.classList.toggle('low', !pair && !reloading && !!def && !def.recharge && !!ammo && (barrel ? ammo[2] === 0 : def.magazine > 0 && ammo[0] <= Math.ceil(def.magazine / 4)));
     const key = `${alive}|${held}|${[...owned.keys()].join(',')}`;
     if (key === this.lastWeaponBar) return;
     this.lastWeaponBar = key;
@@ -1123,7 +1130,7 @@ export class Hud {
     if (power) for (const k of EXTRA_POWERUPS) if (power[k] > 0) parts.push(powerupLine(k, power[k] / TICK_RATE, powerupSeconds(k)));
     for (const l of this.statusLines) parts.push(`<span style="color:${l.color}">${escapeHtml(l.text)}</span>`);
     const html = parts.join('');
-    if (html !== this.powerups.innerHTML) this.powerups.innerHTML = html;
+    if (html !== this.powerups.innerHTML) writeInPlace(this.powerups, html);
   }
 
   pickup(text: string, ms = 1200, readout = false): void {
@@ -1510,6 +1517,7 @@ export class Hud {
       el.innerHTML = `<b>Quick message</b><div class="msg-cols">${messages.map((m, i) => `<div><kbd>${keys[i] ?? ''}</kbd> ${escapeHtml(m)}</div>`).join('')}</div><small>1 &amp; 7 also order your team's bots · ${escapeHtml(hintKey('ping'))}: ping · ${escapeHtml(hintKey('dance'))}: dance · ${escapeHtml(hintKey('quickMessage'))}: close · ${escapeHtml(hintKey('chat'))}: type</small>`;
     }
     setHidden(el, !open);
+    this.root.classList.toggle('msg-up', open);
   }
 
   /** Active objectives, plus completed/failed ones while they fade out. */
@@ -1530,6 +1538,8 @@ export class Hud {
     this.linesKey = key;
     this.linesIn = el;
     if (el) el.innerHTML = `${this.scTimers.innerHTML.replaceAll('<div>', '<div class="timer">')}${this.objectives.innerHTML}`;
+    // (Lines at the strip: the feed and the messages make room, style.css. In three players' shared quarter they don't.)
+    this.root.classList.toggle('lines-on', !!el?.firstChild && el.parentElement === this.root);
   }
 
   /**
@@ -1731,6 +1741,43 @@ export class Hud {
     if (fill.getAttribute('stroke-dashoffset') !== left) fill.setAttribute('stroke-dashoffset', left);
   }
   private holdEl: HTMLElement | null = null;
+
+  private readonly reloadEl = this.$('reload-bar');
+  private readonly reloadWord = this.reloadEl?.querySelector('small');
+  private readonly reloadLoad = this.reloadEl?.querySelector('i');
+  private readonly reloadChamber = this.reloadEl?.querySelector('b');
+  private barLoad = -1;
+  private barChamber = -1;
+  private barMark = -1;
+
+  /**
+   * The reload's thin bar along the ammo panel's bottom (reloadShown.ts): filled orange up to `mark`, where a notch
+   * stands and the chambering's brighter part begins. Null hides it. Only transforms change with it, and only by a
+   * step that shows; "Reloading…" stays for a screen reader.
+   */
+  private reloadBar(bar: { fill: number; mark: number } | null): void {
+    const el = this.reloadEl;
+    if (!el) return;
+    setHidden(el, !bar);
+    if (this.reloadWord) setText(this.reloadWord, bar ? 'Reloading…' : '');
+    if (!bar) return;
+    const mark = Math.round(bar.mark * 1000) / 1000;
+    if (mark !== this.barMark) {
+      this.barMark = mark;
+      el.classList.toggle('chambers', mark < 1);
+      this.reloadChamber!.style.left = `${mark * 100}%`;
+    }
+    const load = Math.round(Math.min(bar.fill, mark) * 250) / 250;
+    if (load !== this.barLoad) {
+      this.barLoad = load;
+      this.reloadLoad!.style.transform = `scaleX(${load})`;
+    }
+    const chamber = mark < 1 ? Math.round(Math.max(0, (bar.fill - mark) / (1 - mark)) * 100) / 100 : 0;
+    if (chamber !== this.barChamber) {
+      this.barChamber = chamber;
+      this.reloadChamber!.style.setProperty('--at', String(chamber));
+    }
+  }
 
   /**
    * A charge weapon's charge (the Hyper Lumen; 0..1, null hides it): a thin bar under the crosshair that fills as the
@@ -2093,7 +2140,7 @@ export class Hud {
 
   /** (The display is written a few times a second, at once when it comes up: the page lays all its text out again each time.) */
   private perfAt = -Infinity;
-  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, botStates: string[]): void {
+  renderPerf(visible: boolean, lines: Record<string, string | number>, server: ServerStats | null, bots: () => string[]): void {
     const up = visible && !this.perf.hidden;
     setHidden(this.perf, !visible);
     if (!visible) return;
@@ -2112,7 +2159,8 @@ export class Hud {
         `late ticks     ${server.lateTicks}`,
       );
     }
-    if (botStates.length) out.push('', 'bots', ...botStates);
+    const states = bots();
+    if (states.length) out.push('', 'bots', ...states);
     this.perf.textContent = out.join('\n');
   }
 }
