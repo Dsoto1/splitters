@@ -1,6 +1,7 @@
 // "Save as my style…" on a building whose style gives it more than materials (docs/MAPMAKER_DRESS.md): a style of your
-// own can't hold the trim, the posts' look or the upper storeys' own materials, and the building wears it as soon as it
-// is saved, so they go. The dialog says so before you save. Until 2026-12-22 they went without a word.
+// own can't hold the upper storeys' own materials, and the building wears it as soon as it is saved, so they go. The dialog
+// says so before you save. Until 2026-12-22 they went without a word, and the trim and the posts' look with them; those two
+// stay since STYLE-TRIM (the trim in the style, the posts' look with the building).
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -132,7 +133,7 @@ const gone = (before: MapDocument, after: MapDocument) => {
 };
 
 describe('"Save as my style…" names what a style of your own can\'t hold, before you save', () => {
-  it('in every shipped style: the trim, the posts\' look and the upper storeys\' materials, where they go, and nothing else goes', () => {
+  it('in every shipped style: the upper storeys\' materials where they go; trim, posts and all else stay', () => {
     const said: Record<string, string | null> = {};
     for (const style of lib.packs.keys()) {
       const start = house(style);
@@ -146,11 +147,11 @@ describe('"Save as my style…" names what a style of your own can\'t hold, befo
     const name = piecesFor(house(), lib).get(house().setPieces![0]!.piece)!.displayName;
     const says = (what: string, them = 'them') => `Not kept in a style of your own: ${what}. ${name} loses ${them} when you save; Undo brings ${them} back.`;
     expect(said).toMatchObject({
-      imperial: says(TRIM, 'it'),
-      urban: says(TRIM, 'it'),
-      collegiate: says(`${TRIM} and its posts' look (quoins)`),
-      medieval: says(`${TRIM}, its posts' look (timber post) and ${UPPER}`),
-      frontier: says("its posts' look (timber post)", 'it'),
+      imperial: null,
+      urban: null,
+      collegiate: null,
+      medieval: says(UPPER, 'it'),
+      frontier: null,
       gothic: null,
       suburban: null,
     });
@@ -160,15 +161,15 @@ describe('"Save as my style…" names what a style of your own can\'t hold, befo
     const start = house(undefined, 'core.medieval');
     const m = maker(start);
     // (Posts follow a style of the building's own, never the theme's.)
-    expect(m.asks()).toContain(`: ${TRIM} and ${UPPER}. `);
+    expect(m.asks()).toContain(`: ${UPPER}. `);
     m.save();
-    expect(gone(start, m.history.doc)).toEqual({ trim: true, posts: false, upper: true, else: [] });
+    expect(gone(start, m.history.doc)).toEqual({ trim: false, posts: false, upper: true, else: [] });
     m.history.undo();
     expect(shows(m.history.doc)).toEqual(shows(start));
   });
 
   it('with the number of linked copies it goes from', () => {
-    const one = house('imperial');
+    const one = house('medieval');
     const p: SetPiecePlacement = one.setPieces![0]!;
     const start = { ...one, setPieces: [p, { ...p, id: 'b', x: p.x + 8 }, { ...p, id: 'c', x: p.x + 16 }] };
     expect(maker(start).asks()).toContain(' (3 copies) loses it ');
@@ -185,15 +186,15 @@ describe('"Save as my style…" names what a style of your own can\'t hold, befo
     expect(storey.asks()).toBeNull();
     storey.save();
     expect(shows(storey.history.doc).trim).toBe(trim);
-    // Both: only the storeys in the building's style lose theirs.
+    // Both: the storey above is in a style of its own, so nothing upstairs came from the building's.
     const medieval = house('medieval');
     const both = maker(run(medieval, dressBuildingCommand(medieval, HOUSE, { storeys: { 1: 'imperial' } }, lib)));
-    expect(both.asks()).toContain(`: ${TRIM} and its posts' look (timber post). `);
+    expect(both.asks()).toBeNull();
     // Quoins picked by hand and brick across the building are its own.
     const frontier = house('frontier');
     expect(maker(run(frontier, setPostsCommand(frontier, HOUSE, 'quoin', lib))).asks()).toBeNull();
     const brick = maker(run(medieval, dressBuildingCommand(medieval, HOUSE, { roles: { stone: { material: 'core.pbr_brick_old', tint: null } } }, lib)));
-    expect(brick.asks()).toContain(`: ${TRIM} and its posts' look (timber post). `);
+    expect(brick.asks()).toBeNull();
     // Saved once, there is nothing left to lose; a kit piece never takes any of it.
     const again = maker(medieval);
     again.asks();
@@ -204,7 +205,7 @@ describe('"Save as my style…" names what a style of your own can\'t hold, befo
   });
 
   it('and not when the same dialog renames a style', () => {
-    const m = maker(house('collegiate'));
+    const m = maker(house('medieval'));
     expect(m.asks()).not.toBeNull();
     m.save();
     const mine = m.history.doc.lookDefs![0]!;

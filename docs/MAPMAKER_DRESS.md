@@ -115,6 +115,11 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     turned and mirrored, one Undo, paint kept, My styles saved before 3.3, the roof over a styled top storey) and the `editordress` e2e flow (section 8). Pictures:
     `docs/pictures/dress-33-*.jpg` (the storey mix in MapMaker from above and top-down, as played from the street near and far; the Styles tab with the scope on One storey; the workspace).
 
+- **STYLE-TRIM F2a** (built apart, on a map format number still to be given; docs/design/art/2026-12-29-style-trim/FORMAT.md):
+  "Save as my style…" keeps the trim that is worn, in the style (`lookDefs[].building.trim`), and the posts' look, with the
+  building (its own `posts`). Of what a shipped style gives beyond materials, only the upper storeys' own still go, and the
+  dialog says so. A piece or a style that uses the new fields is wrapped where it is kept outside a map (`map/needs.ts`).
+
 - **3b** (`wip/mapmaker-dress-3b`, no map format change, no protocol change, 2026-12-18): the Trim pass.
   - **In the style file:** `building.trim` (content/styles/<id>.json; README there) names the kinds a style gives, each
     in a material role (`{ "role": "trim" }`, through the building's ladder: Materials, a storey's style, the upper

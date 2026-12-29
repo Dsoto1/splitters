@@ -48,7 +48,7 @@ import {
 } from './schema.ts';
 import { doorMake, doorwayOf, partsMirrored } from './doorMakes.ts';
 import { RESOURCE_BUDGETS } from './budgets.ts';
-import { DEFAULT_METAL, coreThemes } from './materials.ts';
+import { DEFAULT_METAL, coreMaterials, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
 import { shapesGround, structureIssues, withStructureGround } from './structureGround.ts';
 import type { StructureGroundCuts } from './terrainCuts.ts';
@@ -82,7 +82,7 @@ export interface SetPieceLibrary {
 }
 
 /** A look of the player's own (a map's `lookDefs`, or their browser library) as a role pack: the default for no theme. */
-export const lookAsPack = (look: SetPieceLookDef): SetPieceRolePack => ({ id: look.id, displayName: look.displayName, themes: [], roles: look.roles });
+export const lookAsPack = (look: SetPieceLookDef): SetPieceRolePack => ({ id: look.id, displayName: look.displayName, themes: [], roles: look.roles, ...(look.building ? { building: look.building } : {}) });
 
 const lookCache = new WeakMap<readonly SetPieceLookDef[], { library: SetPieceLibrary; out: SetPieceLibrary }>();
 
@@ -719,6 +719,8 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
   const out: WorldBox[] = [];
   for (const t of buildingTrim(b, d, trimOf, shared).slice(0, MAX_TRIM_PIECES)) {
     if (same && hidden.has(t.part)) continue;
+    // (A style of a player's own may name a material this build hasn't got: validate.ts says so.)
+    if (typeof t.block.material === 'string' && !coreMaterials.get(t.block.material)) continue;
     const id = setPiecePartId(p.id, same ? t.part : 0);
     const e = placeEntityPart(p, def, t.block, id, material, () => undefined, () => undefined);
     if (e.kind !== 'block') continue;
