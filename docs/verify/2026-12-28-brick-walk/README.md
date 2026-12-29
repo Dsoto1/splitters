@@ -121,3 +121,11 @@ Step 120b is placed. On the whole avenue a bot going north no longer follows the
 ## Not tried
 
 A match, a phone.
+
+## 29 December: with the new oak bark and today's main
+
+Noon, High at the left, Low at the right: along the walk to the west, one trunk close by, from above.
+
+![Along the walk](bark-along-the-walk.jpg)
+![A trunk close by](bark-close.jpg)
+![From above](bark-from-above.jpg)
