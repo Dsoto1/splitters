@@ -41,7 +41,9 @@ export async function openAssetViewer(engine: AbstractEngine, canvas: HTMLCanvas
   const params = new URLSearchParams(location.search);
   const set = params.get('set') ?? 'models';
   const filter = params.get('filter') ?? '';
-  const assets = provenance.assets.filter((a) => a.file.startsWith(`${set}/`) && a.file.includes(filter));
+  // (The built site leaves out the characters' own first-person arms, which nobody wears: unwornArmsPlugin.ts.)
+  const unshipped = import.meta.env.PROD ? /^characters\/meshy_.+_fparms\.glb$/ : null;
+  const assets = provenance.assets.filter((a) => a.file.startsWith(`${set}/`) && a.file.includes(filter) && !unshipped?.test(a.file));
   const big = set !== 'models';
   const cols = big ? Math.ceil(Math.sqrt(assets.length)) : 3;
   // Props and creatures are metres across: space them out and pull the camera back.
