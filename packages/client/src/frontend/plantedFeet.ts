@@ -44,6 +44,8 @@ const FREE = 0.65;
 const TOES_OUT = { l: 0.24, r: 0.14 };
 /** The most a foot made with its toes far out is turned in (rad). */
 const MOST_IN = 0.9;
+/** Boots drawn with their toes far further out than their bones say: how far (rad), and the room the toes need once turned in (share of a leg). */
+const SPLAYED: Readonly<Record<string, { out: number; room: number }>> = { 'core.frostvalkyrie': { out: 0.55, room: 0.14 } };
 /** Some bodies were bound with one foot up to this much (m) higher than the other. */
 const EVEN = 0.05;
 
@@ -161,13 +163,14 @@ export function plantFeet(scene: Scene, ch: CharacterInstance): void {
   const long = Math.min(...legs.map(reachOf));
   const sideways = way(legs[0]!.hip, legs[1]!.hip);
   sideways.subtractInPlace(ahead.scale(Vector3.Dot(sideways, ahead))).normalize();
-  const wider = Math.max(0, ROOM * long - low.room * high.length());
+  const splayed = SPLAYED[ch.look ?? ''];
+  const wider = Math.max(0, ROOM * long - low.room * high.length()) + (splayed?.room ?? 0) * long;
   legs.forEach((l, i) => {
     l.ankle.addInPlace(ahead.scale(STEP[i ? 'r' : 'l'] * long)).addInPlace(sideways.scale(wider * (i ? 1 - FREE : -FREE)));
     const out = sideways.scale(i ? 1 : -1);
     const to = (angle: number) => ahead.scale(Math.cos(angle)).addInPlace(out.scale(Math.sin(angle)));
     // About the vertical alone: the sole stays flat. (One made with its toes far out is turned in.)
-    const made = Math.atan2(Vector3.Dot(l.ahead, out), Vector3.Dot(l.ahead, ahead));
+    const made = splayed?.out ?? Math.atan2(Vector3.Dot(l.ahead, out), Vector3.Dot(l.ahead, ahead));
     const turn = Math.max(-MOST_IN, Math.min(TOES_OUT[i ? 'r' : 'l'], TOES_OUT[i ? 'r' : 'l'] - made));
     const q = new Quaternion();
     Quaternion.FromUnitVectorsToRef(ahead, to(turn), q);
