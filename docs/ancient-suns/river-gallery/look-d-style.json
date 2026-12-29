@@ -1,0 +1,46 @@
+{
+  "order": 981,
+  "id": "proto_rg_d",
+  "displayName": "PROTO River Gallery: look D",
+  "themes": [],
+  "roles": {
+    "stone": {
+      "material": "core.pbr_limestone"
+    },
+    "trim": {
+      "material": "core.pbr_white_marble"
+    },
+    "floor": {
+      "material": "core.pbr_travertine"
+    },
+    "paving": {
+      "material": "core.pbr_travertine",
+      "tint": "#d8c8b0"
+    },
+    "roof": {
+      "material": "core.pbr_roof"
+    },
+    "wood": {
+      "material": "core.pbr_walnut"
+    },
+    "metal": {
+      "material": "core.brass"
+    },
+    "facade": "roman",
+    "door": "oak",
+    "glass": "none"
+  },
+  "building": {
+    "trim": {
+      "frieze": {
+        "material": "core.jade_band"
+      },
+      "damp": {
+        "role": "stone"
+      },
+      "cornice": {
+        "role": "trim"
+      }
+    }
+  }
+}
