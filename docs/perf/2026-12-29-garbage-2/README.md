@@ -53,3 +53,7 @@ So all the garbage gone would give 0.2 ms a picture and take away about one long
 3. The marks' object a picture: 0.6. Only along with other work there.
 
 None of it for the 45 pictures a second by itself; STJ-BODIES gives more.
+
+## Built (12-29, `wip/bodies-cost`): 1, and 2 with STJ-BODIES
+
+The same measurement after it, on the round with the seven new characters: `step` and its curves 3.0 / 4.0 MB a second before, 0.3 / 0.4 now; the packs' effects as a whole 3.6 / 4.7 before, 0.8 / 1.1 now. The page as a whole makes 46.5 / 44.1 MB a second: what is saved hardly shows in it, as other parts differ by as much from fight to fight. Every effect gives the same buffers as before, to the last digit.
