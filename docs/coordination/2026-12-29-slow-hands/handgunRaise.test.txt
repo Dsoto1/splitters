@@ -1,0 +1,69 @@
+// Repro for lane A (measuring only): how often the fingers of a two-handed handgun are searched for afresh, and what that takes.
+// Put into packages/client/test and run by itself. Body and hold as in pistolHold3p.test.ts.
+import { it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CORE_WEAPONS, type WeaponHold } from '@tiletrigger/shared';
+import { CharacterAnimator, SkeletonSpace, palmAnchor, palmWorld } from '../src/game/characterAnimator.ts';
+
+function body() {
+  const scene = new Scene(new NullEngine());
+  new FreeCamera('cam', new Vector3(0, 1.5, 3), scene);
+  const joints = new Map<string, TransformNode>();
+  const joint = (name: string, parent: TransformNode | null, at: [number, number, number]) => {
+    const n = new TransformNode(name, scene);
+    n.parent = parent;
+    n.position.set(...at);
+    n.rotationQuaternion = Quaternion.Identity();
+    joints.set(name, n);
+    return n;
+  };
+  const root = joint('root', null, [0, 0, 0]);
+  const spine = joint('spine_03', root, [0, 1.4, 0]);
+  for (const side of ['r', 'l'] as const) {
+    const s = side === 'r' ? 1 : -1;
+    const upper = joint(`upperarm_${side}`, joint(`clavicle_${side}`, spine, [s * 0.03, 0.05, 0]), [s * 0.15, 0, 0]);
+    const hand = joint(`hand_${side}`, joint(`lowerarm_${side}`, upper, [-s * 0.05, -0.08, 0.26]), [-s * 0.05, 0, 0.24]);
+    const knuckles: Record<string, [number, number, number]> = { index: [-s * 0.03, 0, 0.09], middle: [-s * 0.01, 0, 0.095], ring: [s * 0.01, 0, 0.09], pinky: [s * 0.03, 0, 0.08] };
+    for (const [f, k] of Object.entries(knuckles)) joint(`${f}_03_${side}`, joint(`${f}_02_${side}`, joint(`${f}_01_${side}`, hand, k), [0, 0, 0.04]), [0, 0, 0.025]);
+    joint(`thumb_03_${side}`, joint(`thumb_02_${side}`, joint(`thumb_01_${side}`, hand, [-s * 0.025, -0.02, 0.03]), [-s * 0.01, -0.012, 0.03]), [0, 0, 0.025]);
+  }
+  return { root, anim: new CharacterAnimator(scene, { root, joints, clips: new Map(), meshes: [], body: 'male', hands: {}, dispose: () => scene.dispose() } as never) as any };
+}
+
+it('a handgun raised, held and lowered', () => {
+  const grip: WeaponHold = CORE_WEAPONS['core.pistol']!.view.hold;
+  const { anim, root } = body();
+  let searched = 0;
+  const ck = anim.closeKept;
+  anim.closeKept = function (...a: unknown[]) {
+    const f = ck.apply(this, a);
+    if (f) searched++;
+    return f;
+  };
+  anim.grip = grip;
+  const anchor = palmAnchor(grip);
+  const pose = (w: number) => {
+    const gripped = { rot: Quaternion.Identity(), pos: palmWorld(anim.arms.r).subtract(new Vector3(...anchor)) };
+    anim.holdPistol3p(new SkeletonSpace(root), anim.arms, grip, gripped, anchor, grip.support, 1, w, 1);
+  };
+  const ways: [string, number[]][] = [['raised', Array.from({ length: 10 }, (_, i) => (i + 1) / 10)], ['held', Array(10).fill(1)], ['lowered', Array.from({ length: 10 }, (_, i) => 1 - (i + 1) / 10 + 0.01)]];
+  const out: Record<string, [number, number]> = {};
+  for (let warm = 0; warm < 60; warm++)
+    for (const [detail] of [['coarse'], ['full']] as const)
+      for (const [name, ws] of ways) {
+        anim.detail = detail;
+        searched = 0;
+        const t = performance.now();
+        for (const w of ws) pose(w);
+        if (warm >= 40) {
+          const e = (out[`${detail} ${name}`] ??= [0, 0]);
+          e[0] = searched;
+          e[1] += (performance.now() - t) / 20;
+        }
+      }
+  for (const [k, [n, ms]] of Object.entries(out)) process.stderr.write("\n" + `${k}: 10 poses, ${n} hands searched afresh, ${ms.toFixed(2)} ms\n`);
+});
