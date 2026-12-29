@@ -12,7 +12,7 @@ import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/M
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
 import { frameWay, type FrameWay } from './frameFit.ts';
-import { sampleCurve } from './muzzleFlash.ts';
+import { AT, GAVE, curveAt, curveNumbers } from './muzzleFlash.ts';
 import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, governor } from './frameGovernor.ts';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
@@ -142,6 +142,13 @@ const gradientOf = (v: unknown): Gradient | null => {
   return { offsets: offsets.length ? offsets : [0, 1], colors: colors.length ? colors : [0, 0, 0, 1, 1, 1, 1, 1] };
 };
 function sampleGradient(g: Gradient, x: number, out: number[]): number[] {
+  curveNumbers[AT] = x;
+  return gradientAt(g, out);
+}
+
+/** The same at `curveNumbers[AT]`. */
+function gradientAt(g: Gradient, out: number[]): number[] {
+  const x = curveNumbers[AT]!;
   const { offsets, colors } = g;
   const n = offsets.length;
   if (x <= offsets[0]!) {
@@ -2233,6 +2240,8 @@ const sZ = new Vector3();
 const sR = new Vector3();
 const sTrail = new Vector3();
 const sCol: number[] = [1, 1, 1, 1];
+/** The time and the seconds since the last picture, for Emitter.step (muzzleFlash.ts curveNumbers says why not passed). */
+const stepNumbers = new Float64Array(2);
 
 /** Where an emitter's particles put out a sub-emitter's (Godot's sub_emitter_mode: 1 constant, 4 at start). */
 interface SubEmit {
@@ -2436,7 +2445,9 @@ class Emitter {
     let keep = 0;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]!;
-      if (this.step(p, t, dt, pr, g, n, m, q, tmp, col, camView, root)) {
+      stepNumbers[0] = t;
+      stepNumbers[1] = dt;
+      if (this.step(p, pr, g, n, m, q, tmp, col, camView, root)) {
         parts[keep++] = p;
         const age = t - p.born;
         if (age >= 0 && n < this.cap) n++;
@@ -2460,25 +2471,34 @@ class Emitter {
    * One particle's frame: moved, and written at slot `n` of the buffers when there is room. False: it has finished.
    * (Whether it took a slot the caller works out the same way: born, and `n` under the cap.)
    */
-  private step(p: Particle, t: number, dt: number, pr: Proc, g: readonly [number, number, number], n: number, m: Matrix, q: Quaternion, tmp: Matrix, col: number[], camView: Matrix | undefined, root: Matrix): boolean {
+  private step(p: Particle, pr: Proc, g: readonly [number, number, number], n: number, m: Matrix, q: Quaternion, tmp: Matrix, col: number[], camView: Matrix | undefined, root: Matrix): boolean {
     {
+      const t = stepNumbers[0]!;
+      const dt = stepNumbers[1]!;
       const age = t - p.born;
       const x = age / p.life;
       if (x >= 1 || age < 0) return age < 0;
+      // (Asked of every curve below.)
+      const num = curveNumbers;
+      num[AT] = x;
       // Motion.
       p.vel.x += g[0] * dt;
       p.vel.y += g[1] * dt;
       p.vel.z += g[2] * dt;
       if (p.radial) {
         const r = sR.copyFrom(p.pos);
-        if (r.lengthSquared() > 1e-8) p.vel.addInPlace(r.normalize().scaleInPlace(p.radial * sampleCurve(pr.radialCurve, x, 1) * dt));
+        if (r.lengthSquared() > 1e-8) {
+          curveAt(pr.radialCurve, 1);
+          p.vel.addInPlace(r.normalize().scaleInPlace(p.radial * num[GAVE]! * dt));
+        }
       }
       if (p.damp) {
         const s = p.vel.length();
         if (s > 0) p.vel.scaleInPlace(Math.max(0, s - p.damp * dt) / s);
       }
       if (pr.orbit && p.orbit) {
-        const w = sampleCurve(pr.orbit, x, 0) * p.orbit * Math.PI * 2 * dt;
+        curveAt(pr.orbit, 0);
+        const w = num[GAVE]! * p.orbit * Math.PI * 2 * dt;
         const c = Math.cos(w);
         const s = Math.sin(w);
         const px = p.pos.x;
@@ -2487,7 +2507,8 @@ class Emitter {
       }
       if (pr.velLimit) {
         // Godot's velocity limit: speed held under the curve over the particle's life.
-        const lim = sampleCurve(pr.velLimit, x, Infinity);
+        curveAt(pr.velLimit, Infinity);
+        const lim = num[GAVE]!;
         const sp = p.vel.length();
         if (sp > lim && sp > 0) p.vel.scaleInPlace(lim / sp);
       }
@@ -2500,13 +2521,23 @@ class Emitter {
       if (this.sub && this.sub.mode === 1 && t >= p.nextSub) {
         p.nextSub = t + 1 / Math.max(1, this.sub.freq);
         this.sub.emitter.spawnAt(t, p.pos);
+        // (One born asks its own colour there.)
+        num[AT] = x;
       }
       if (n >= this.cap) return true;
       // Size.
       const sc = pr.scaleCurve;
-      const sx = p.scale * (sc ? sampleCurve(sc[0], x, 1) : 1);
-      const sy = p.scale * (sc ? sampleCurve(sc[1], x, 1) : 1);
-      const sz = p.scale * (sc ? sampleCurve(sc[2], x, 1) : 1);
+      let sx = p.scale;
+      let sy = p.scale;
+      let sz = p.scale;
+      if (sc) {
+        curveAt(sc[0], 1);
+        sx *= num[GAVE]!;
+        curveAt(sc[1], 1);
+        sy *= num[GAVE]!;
+        curveAt(sc[2], 1);
+        sz *= num[GAVE]!;
+      }
       // Turn: Y along the motion (align_y), about Y (rotate_y), else about Z (camera-facing quads turn in the shader).
       let angle = 0;
       if (pr.alignY || this.align === 2 || this.trail) {
@@ -2544,12 +2575,13 @@ class Emitter {
       }
       m.copyToArray(this.matrices, n * 16);
       // Colour: initial ramp × ramp over life, alpha × the alpha curve (what the shaders read as COLOR).
-      if (pr.ramp) sampleGradient(pr.ramp, x, col);
+      if (pr.ramp) gradientAt(pr.ramp, col);
       else col[0] = col[1] = col[2] = col[3] = 1;
       this.colors[n * 4] = col[0]! * p.init[0]!;
       this.colors[n * 4 + 1] = col[1]! * p.init[1]!;
       this.colors[n * 4 + 2] = col[2]! * p.init[2]!;
-      this.colors[n * 4 + 3] = col[3]! * p.init[3]! * sampleCurve(pr.alpha, x, 1);
+      curveAt(pr.alpha, 1);
+      this.colors[n * 4 + 3] = col[3]! * p.init[3]! * num[GAVE]!;
       this.extras[n * 4] = p.id;
       this.extras[n * 4 + 1] = 0;
       this.extras[n * 4 + 2] = angle;
