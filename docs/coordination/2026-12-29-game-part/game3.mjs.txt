@@ -1,0 +1,51 @@
+// game1.mjs <dist> <name> <seconds>: 64 in Chaos CTF on St. Jasper's, High, 34 pictures a second: the page's work by function (time, then memory).
+import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import { writeFileSync } from 'node:fs'; import { setTimeout as sleep } from 'node:timers/promises';
+const { chromium } = createRequire('/home/user/wt/belt/package.json')('playwright');
+const [DIST, NAME, SECS_] = process.argv.slice(2), SECS = Number(SECS_ ?? 60), PORT = '4893', C = `http://127.0.0.1:${PORT}`, OUT = '/tmp/claude-0/s/944716166288/scratchpad/walk/game';
+if (await fetch(C).then(() => true, () => false)) { console.log('PORT TAKEN'); process.exit(3); }
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { cwd: '/home/user/wt/belt', stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(9));
+for (let i = 0; i < 240 && !(await fetch(C).then((r) => r.ok, () => false)); i++) await sleep(250);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'], executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await ctx.addInitScript((l) => { localStorage.setItem('tiletrigger.graphics', l); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0');
+  const P = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'blitFramebuffer', 'clear', 'clearBufferfv', 'clearBufferfi', 'clearBufferuiv', 'clearBufferiv', 'generateMipmap']) { const o = P[k]; P[k] = function (...a) { return window.__noDraw ? undefined : o.apply(this, a); }; } }, process.env.LEVEL ?? 'high');
+const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('PAGE ERROR', e.message.slice(0, 200))); const cdp = await ctx.newCDPSession(page);
+await page.goto(`${C}/?offline=st_johns&gamemode=core.ctf&bots=64&weapons=chaos${process.env.OFF ? `&perfoff=${process.env.OFF}` : ''}`);
+await page.waitForFunction(() => window.__cs?.view?.prewarmed && window.__cs.phase() === 'playing' && window.__cs.local?.alive, null, { timeout: 900000, polling: 300 });
+await page.mouse.click(640, 360).catch(() => {});
+await page.evaluate(() => {
+  window.__noDraw = true;
+  let k = 0, aside = 0, was = null; setInterval(() => { k++; const cs = window.__cs, me = cs.local?.state?.pos, S = cs.session; if (me && S) {
+    const mine = cs.hud.team(cs.slot)?.id; let best = null, bd = 1e9; for (const p of S.newest ?? []) { if (p.s === cs.slot || !p.alive || cs.hud.team(p.s)?.id === mine) continue; const d = Math.hypot(p.p[0] - me.x, p.p[2] - me.z); if (d < bd) { bd = d; best = p; } }
+    if (best) { if (k % 10 === 0) { if (was && Math.hypot(me.x - was.x, me.z - was.z) < 0.6) aside = aside > 0 ? aside : 24; was = { ...me }; } let y = Math.atan2(best.p[0] - me.x, best.p[2] - me.z); if (aside > 0) { aside--; y += k % 400 < 200 ? 1.6 : -1.6; } const c = cs.input.yaw; cs.input.yaw = c + Math.atan2(Math.sin(y - c), Math.cos(y - c)) * 0.25; window.__near = (window.__near ?? []); window.__near.push(bd); } } window.__autoInput = { forward: 1, buttons: k % 20 < 12 ? 1 : 0 }; }, 50);
+  const raf = window.requestAnimationFrame.bind(window), GAP = 29.4; let due = 0, q = [], asked = false;
+  const ask = () => { if (!asked) { asked = true; raf(turn); } };
+  const turn = (t) => { asked = false; if (t >= due - 1) { due = Math.max(due + GAP, t); const now = q; q = []; for (const f of now) f(t); } if (q.length) ask(); };
+  window.requestAnimationFrame = (f) => { q.push(f); ask(); return 0; };
+  const p = window.__perf; p.keep = 0; p.use('gamepart', true);
+});
+await sleep(20000);
+const stretch = async (what, start, stop) => {
+  await page.evaluate(() => { window.__perf.reset(); window.__al = [0, 0]; clearInterval(window.__ai); window.__ai = setInterval(() => { window.__al[0]++; if (window.__cs.local?.alive) window.__al[1]++; }, 100); });
+  await start?.(); await sleep(SECS * 1000); const got = await stop?.();
+  const s = await page.evaluate(() => { const f = window.__perf.frames.slice(), S = f.map((x) => ({ ...x, game: x.js - [0, 3, 4, 5, 6].reduce((a, i) => a + x.sys[i], 0) })), avg = (g) => +(S.reduce((a, x) => a + g(x), 0) / S.length).toFixed(3); const g = S.map((x) => x.game).sort((a, b) => a - b); return { frames: f.length, dt: avg((x) => x.dt), msg: avg((x) => x.msg), js: avg((x) => x.js), render: avg((x) => x.render), game: avg((x) => x.game), gameMedian: +g[g.length >> 1].toFixed(3), gameP95: +g[Math.floor(g.length * 0.95)].toFixed(3), sys: S[0].sys.map((_, i) => avg((x) => x.sys[i])), alive: +(window.__al[1] / window.__al[0]).toFixed(2), audio: window.__cs.sfx?.audio?.ctx?.state ?? null, hidden: document.hidden }; });
+  console.log(what, JSON.stringify(s)); return { got, s };
+};
+await page.evaluate(() => {
+  const S = window.__cs.session, G = (window.__g = { by: {}, plays: {}, n: 0, ms: 0 }); let depth = 0, inside = false, tail = false;
+  const wrap = (o, k, name) => { let f; try { const d = Object.getOwnPropertyDescriptor(o, k) ?? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(o), k); if (!d || d.get || d.set || typeof d.value !== 'function') return; f = d.value; } catch { return; } if (k === 'constructor' || /^class /.test(Function.prototype.toString.call(f).slice(0, 6))) return;
+    o[k] = function (...a) { if (!inside || depth) return f.apply(this, a); depth++; if (name === 'hud.renderScoreboard') tail = true; const t = performance.now(); try { return f.apply(this, a); } finally { depth--; const key = (tail ? 'TAIL ' : '') + name, r = (G.by[key] ??= [0, 0]); r[0]++; r[1] += performance.now() - t; } }; };
+  const names = (o) => { const out = new Set(); for (let p = o; p && p !== Object.prototype && p !== Function.prototype; p = Object.getPrototypeOf(p)) for (const k of Object.getOwnPropertyNames(p)) out.add(k); return out; };
+  const skip = new Set(['frame', 'drawFrame', 'closed']);
+  for (const k of Object.getOwnPropertyNames(Object.getPrototypeOf(S))) if (!skip.has(k)) wrap(S, k, k);
+  for (const [f, o] of Object.entries(S)) { if (!o || typeof o !== 'object' || Array.isArray(o) || o instanceof Map || o instanceof Set || o instanceof Node || f === 'opts' || f === 'map') continue; const c = Object.getPrototypeOf(o); if (!c || c === Object.prototype) continue; for (const k of Object.getOwnPropertyNames(c)) wrap(o, k, `${f}.${k}`); }
+  for (const f of ['transport', 'audio']) for (const k of names(S.opts[f])) { const o = S.opts[f]; const p = [o, Object.getPrototypeOf(o), Object.getPrototypeOf(Object.getPrototypeOf(o))].find((x) => x && Object.getOwnPropertyDescriptor(x, k)); if (p && p !== Object.prototype) wrap(o, k, `${f}.${k}`); }
+  const A = S.opts.audio, p = A.play; A.play = function (id, o) { const n = A.stats.played, t = performance.now(); p.call(this, id, o); const ms = performance.now() - t; const r = (G.plays[A.stats.played > n ? 'played' : 'not'] ??= [0, 0]); r[0]++; r[1] += ms; if (inside) { G.n++; G.ms += ms; } };
+  const d = S.drawFrame; S.drawFrame = function (t) { inside = true; tail = false; try { return d.call(this, t); } finally { inside = false; } };
+});
+const zero = () => page.evaluate(() => { const g = window.__g; g.by = {}; g.plays = {}; g.n = g.ms = 0; window.__near = []; });
+const read = () => page.evaluate(() => { const g = window.__g, n = window.__perf.frames.length, q = (window.__near ?? []).sort((a, b) => a - b); return { nearestFoe: [q[q.length >> 2], q[q.length >> 1]].map((x) => Math.round(x ?? -1)), plays: Object.fromEntries(Object.entries(g.plays).map(([k, [c, ms]]) => [k, [+(c / n).toFixed(2), +(ms / n).toFixed(3)]])), inFrame: [+(g.n / n).toFixed(2), +(g.ms / n).toFixed(3)], pieces: Object.entries(g.by).map(([k, [c, ms]]) => [k, +(c / n).toFixed(2), +(ms / n).toFixed(4)]).sort((a, b) => b[2] - a[2]) }; });
+const all = []; for (let i = 0; i < 3; i++) { const r = await stretch(`stretch ${i}`, zero, read); all.push(r); console.log(JSON.stringify({ ...r.got, pieces: r.got.pieces.slice(0, 60) })); }
+writeFileSync(`${OUT}/${NAME}.pieces.json`, JSON.stringify(all));
+await browser.close(); console.log('DONE'); process.exit(0);

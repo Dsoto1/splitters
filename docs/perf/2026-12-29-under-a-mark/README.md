@@ -34,6 +34,26 @@ Where the time goes in the fight (a profile of 50 s, 400 marks, 354 ms in all):
 
 The same marks before and after would be compared triangle by triangle.
 
+## Built (08:05 UTC 12-29, `wip/marks-boxes` 2fa178a23, on 3f684d4f1): both
+
+1. **`markboxes`**: the boxes of what has a frozen place (819 meshes here) lie side by side. Batches, whose box follows their copies, are still asked themselves. More than half of the list were things that never take a mark: held guns, dropped ones, tracers, sparks, stand-ins of bodies. They are no longer listed.
+2. **`copycells`**: a batch of 48 copies or more is listed by squares of 8 m. Built anew when its matrices are written.
+
+In the fight, switched every 15 s in one page, twelve stretches:
+
+| | before | with 1 | with both |
+| --- | --- | --- | --- |
+| things asked for each mark | 347 to 358 | 67 | 77 |
+| a search, mean ms | 0.82 | 0.61 | **0.48** |
+| median ms | 0.6 | 0.5 | **0.3** |
+| laying marks, ms a picture (about 20 pictures a second here) | 1.0 to 1.3 | 1.0 | **0.6** |
+
+The column "with 1" is from a run of its own (before: 1.3 there; 1.0 in the run with both). At 40 pictures a second, half as many marks fall on each, so expect about 0.1 to 0.2 ms a picture; not measured at that pace.
+
+**The same marks:** 1,200 marks of the fight laid both ways at the same moment, 199,439 triangles, not one different.
+
+**In the same picture** gone from the kept boxes and lists, each with a test (`splatsBoxes.test.ts`): a frozen mesh that is moved, hidden, shown again or thrown away; a copy that breaks, comes back, moves, or a batch with fewer copies. One that moves is found at its new place too, which before took up to two and a half seconds beyond its 16 m square. Not covered: a frozen mesh whose shape is changed where it stands (nothing in the game does that in play, as far as I found); it is seen when the list is next made, within two and a half seconds.
+
 ## The page's 44 to 46 MB a second, by its biggest sources
 
 The same fight, on `wip/bodies-cost` 3f684d4f1, two samples of 30 s (`a / b`). The parts before that branch: docs/perf/2026-12-29-garbage-2.
