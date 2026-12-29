@@ -13,6 +13,7 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { doorHardware, doorLeafModel, doorMotion, kitModelFile, type LeafMotion, type MapEntity } from '@tiletrigger/shared';
 import { madeLater } from '../content/retryLoad.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 type Door = Extract<MapEntity, { kind: 'door' }>;
 /** Where the leaves' models come from: a static model's shared meshes, parked out of sight (ModelLibrary.staticSources). */
@@ -124,7 +125,14 @@ export class MadeDoors {
   }
 
   private standIns(nodes: readonly TransformNode[]): void {
-    this.spare ??= Object.assign(new StandardMaterial('madeDoorPlain', this.scene), { diffuseColor: Color3.FromHexString('#6f5a44'), specularColor: new Color3(0.1, 0.1, 0.1) });
+    if (!this.spare) {
+      const plain = new StandardMaterial('madeDoorPlain', this.scene);
+      plain.diffuseColor = Color3.FromHexString('#6f5a44');
+      plain.specularColor = new Color3(0.1, 0.1, 0.1);
+      // (A model may fail to come in the middle of a match.)
+      cloudReady(plain);
+      this.spare = plain;
+    }
     for (const n of nodes) {
       if (n.isDisposed()) continue;
       // (Hardware that doesn't come is left off.)
@@ -275,6 +283,7 @@ class NumberPlates {
       sheet.update(true);
       m.diffuseTexture = sheet;
     }
+    cloudReady(m);
     return (this.material = m);
   }
 

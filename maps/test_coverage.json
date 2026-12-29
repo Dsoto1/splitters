@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_blbaend3qwvuw36g",
-      "revision": 92,
-      "contentHash": "sha256:9c4ea2bde7904a9367fab69fd4d93226621a487ef2c8864dcae31a814ed841fc",
+      "versionId": "v_jbkea3buxfcoce7m",
+      "revision": 93,
+      "contentHash": "sha256:ca217b200a93309ae94b8dbd2a5b0dbd2f2e873e45703f766f553e89de08d3ec",
       "schemaVersion": 82,
-      "releasedAt": "2026-12-28T23:43:37.342Z"
+      "releasedAt": "2026-12-29T07:36:57.734Z"
     },
     "testOnly": true,
     "category": "weird"

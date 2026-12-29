@@ -3,8 +3,8 @@ import { EDGE_SHAPES } from '../src/content/edgeStyles.generated.ts';
 import { blockDoorwayPieces } from '../src/map/blockDoorways.ts';
 import { archTrim, edgeArches, edgeTrimBoxes, type ResolvedEdge, type SideTrim } from '../src/map/edgeShapes.ts';
 
-/** The styles with an arch, and how high a wall each is looked at in. */
-const ARCHED = (Object.keys(EDGE_SHAPES) as ResolvedEdge[]).filter((s) => edgeArches(s).length);
+/** The styles with an arch. (A `closed` ring has no joints: test/madeDoors.test.ts looks at the Chapel door's two for gaps.) */
+const ARCHED = (Object.keys(EDGE_SHAPES) as ResolvedEdge[]).filter((s) => edgeArches(s).some((a) => !a.closed));
 
 /** Whether a trim box covers the point (u, y) of the side's plane. */
 function covers(b: SideTrim, u: number, y: number): boolean {
