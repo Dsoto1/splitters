@@ -19033,7 +19033,7 @@ async function breakthroughFlow(browser) {
   await page.evaluate(() => document.getElementById('modes-back').click());
   await page.waitForFunction(() => !document.getElementById('mode-browser'), null, { timeout: T(5000) });
   const left = await page.evaluate(() => ({ mode: window.__front.setup.mode, map: window.__front.setup.map }));
-  check(shown.tiles === 13 && / doesn’t play it\. The match moves to Iron Coast/.test(shown.words) && shown.take === 'Match setup with Breakthrough on Iron Coast' && left.map === shown.map && left.mode === 'core.tdm', `Change mode says when the map can't play a mode, and which map the match would move to: Breakthrough on a map without sectors (${JSON.stringify({ shown, left })})`);
+  check(shown.tiles === 14 && / doesn’t play it\. The match moves to Iron Coast/.test(shown.words) && shown.take === 'Match setup with Breakthrough on Iron Coast' && left.map === shown.map && left.mode === 'core.tdm', `Change mode says when the map can't play a mode, and which map the match would move to: Breakthrough on a map without sectors (${JSON.stringify({ shown, left })})`);
   // With ?testmap= the Range joins Match Setup's map list, by its name.
   const listed = await page.evaluate(() => document.querySelector('#map-cards [data-map="test_breakthrough"] b')?.textContent ?? null);
   check(/Breakthrough Range/.test(listed ?? ''), `with ?testmap= Match Setup lists the Breakthrough Range (${listed})`);
