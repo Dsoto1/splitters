@@ -190,6 +190,7 @@ import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
 import { frontColour } from './breakWallVisuals.ts';
 import { badMapExit, welcomeRefusal } from './rejoinPolicy.ts';
+import { cleanStart } from './cleanStart.ts';
 import { loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
@@ -4596,6 +4597,8 @@ export class GameSession {
       void this.view.characters.preload({ look });
     }
     this.rlLater = null;
+    // What loading left behind goes now, not in the fight (cleanStart.ts; nothing waits for it).
+    cleanStart();
     this.endLoading();
     this.opts.transport.sendReady();
   }

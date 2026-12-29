@@ -46,6 +46,8 @@ import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
 import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
 import { BUILDING_EDGE_STYLES, DOOR_STYLES, SET_PIECE_MATERIAL_ROLES, STAIR_KINDS, DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
+import { doorMake, oneSize } from '../map/doorMakes.ts';
+import { fitDoor } from './doorFit.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
@@ -555,7 +557,7 @@ export class MapActions {
   placeObject(key: string, x: number, z: number, yaw = 0): string {
     const card = SCENARIO_PALETTE.find((c) => c.key === key);
     if (!card) throw new Error(`unknown object ${key}`);
-    if (!/^(light|block|mover):/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks and movers only)`);
+    if (!/^(light|block|mover):|^door$/.test(key)) throw new Error(`${card.label}: no headless placing (lights, blocks, movers and doors only)`);
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error(`${card.label}: no place ${x}, ${z}`);
     const y = this.level * this.doc.classicStructure.levelHeight;
     const made = newScenarioEntities(key as ScenarioPaletteKey, [snapTo(x, 0.5), y, snapTo(z, 0.5)], yaw, this.doc);
@@ -568,6 +570,25 @@ export class MapActions {
     const e = this.doc.entities.find((x) => x.id === id);
     if (!e) throw new Error(`no thing ${id}`);
     this.run(label, { kind: 'updateEntities', before: [e], after: [{ ...e, ...patch } as MapEntity] });
+  }
+
+  /**
+   * A loose door's rows in its inspector (one not of a building's wall: `door` sets those): its look, its parts, how it
+   * opens. The wall it stands in is cut to fit it, as there.
+   */
+  looseDoor(id: string, set: { kind?: string; size?: 'room'; parts?: unknown; opens?: string; startOpen?: boolean }): void {
+    const e = this.doc.entities.find((x) => x.id === id);
+    if (e?.kind !== 'door') throw new Error(`${id} is no door`);
+    const kind = set.kind === undefined ? (e.style ?? 'sliding') : DOOR_STYLES.find((s) => s === set.kind);
+    if (!kind) throw new Error(`no door ${set.kind}`);
+    if (set.size && oneSize(kind)) throw new Error(`a door of that look has one size (${kind})`);
+    if (set.parts !== undefined && !doorMake(kind)) throw new Error(`a door of that look has no parts to choose (${kind})`);
+    const opens = set.opens ?? (e.locked ? 'locked' : e.auto ? 'near' : 'press');
+    if (!['near', 'press', 'locked'].includes(opens)) throw new Error(`opens ${opens}: near, press or locked`);
+    const door = { ...e, style: kind === 'sliding' ? undefined : kind, size: set.size ?? (oneSize(kind) ? undefined : e.size), parts: set.parts === undefined ? (kind === (e.style ?? 'sliding') ? e.parts : undefined) : DoorParts.parse(set.parts), auto: opens === 'near', locked: opens === 'locked', startOpen: set.startOpen ?? e.startOpen };
+    const fit = fitDoor(this.doc, door);
+    const change: EditCommand = { kind: 'updateEntities', before: [e], after: [fit.door] };
+    this.run('Set look', fit.commands.length ? { kind: 'batch', commands: [change, ...fit.commands] } : change);
   }
 
   /** The prop inspector's Scale field (0.25 to 4). */
@@ -1050,7 +1071,8 @@ export class MapActions {
         // An inspector's rows typed or picked, nothing moved: a block resized, a light's brightness.
         const id = target();
         this.fields(id, s);
-        return `${id}: ${Object.keys({ ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
+        if (s.door) this.looseDoor(id, s.door as Parameters<MapActions['looseDoor']>[1]);
+        return `${id}: ${Object.keys({ ...(s.door ? { door: 1 } : {}), ...((s.fields ?? {}) as object), ...((s.rowSelects ?? {}) as object), ...((s.selects ?? {}) as object) }).join(', ') || 'nothing'} set`;
       }
       case 'move':
       case 'prop': {
@@ -1500,6 +1522,7 @@ export class MapActions {
     if (f !== null && !laid) this.face(id, f);
     if (pos) this.setPosition(id, pos, 'Move object');
     this.fields(id, s);
+    if (key === 'door') this.looseDoor(id, (s.door ?? {}) as Parameters<MapActions['looseDoor']>[1]);
     const e = this.doc.entities.find((x) => x.id === id)!;
     return `placed ${id} (${key}) at ${e.position.map(r2).join(', ')}`;
   }

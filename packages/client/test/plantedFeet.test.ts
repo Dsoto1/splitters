@@ -13,10 +13,12 @@ import type { CharacterInstance, CharacterLibrary } from '../src/content/charact
 import type { CharacterAnimator as Animator } from '../src/game/characterAnimator.ts';
 import { freshWorld } from '../src/game/freshWorld.ts';
 import { plantFeet } from '../src/frontend/plantedFeet.ts';
+import { wristTwist } from '../src/game/standLegs.ts';
 
 /**
  * The menu's figure stands with both soles on the stage's floor through its whole idle, small, tall or hovering in play (owner,
- * 28 Dec 2026: the feet dangled). Measured on the skin as it is drawn, not at the figure's origin.
+ * 28 Dec 2026: the feet dangled), at ease: the feet apart, one ahead, the knees soft (owner, 29 Dec 2026: Kringleton stood to attention).
+ * Measured on the skin as it is drawn, not at the figure's origin.
  */
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
@@ -73,9 +75,51 @@ describe("the menu's figure on its feet", () => {
     return [low.l, low.r, low.all];
   };
 
+  /** How it stands (cm, degrees): the room between the boots, how far the left one is ahead, each knee's bend, and each shin's turn against its foot. */
+  const stance = (ch: CharacterInstance) => {
+    const inv = freshWorld(ch.root).clone().invert();
+    const boot = { l: { x: [] as number[], y: [] as number[], z: [] as number[] }, r: { x: [] as number[], y: [] as number[], z: [] as number[] } };
+    for (const m of ch.meshes) {
+      const bones = m.skeleton?.bones;
+      if (!bones || !m.isEnabled() || /_lod/.test(m.name)) continue;
+      const [points, of, share] = [VertexBuffer.PositionKind, VertexBuffer.MatricesIndicesKind, VertexBuffer.MatricesWeightsKind].map((k) => m.getVerticesData(k)!) as [number[], number[], number[]];
+      const parts = bones.map((b) => ({ side: /^(?:foot|ball)\w*_([lr])$/.exec(b.getTransformNode()!.name)?.[1] as 'l' | 'r' | undefined, world: b.getAbsoluteInverseBindMatrix().multiply(freshWorld(b.getTransformNode()!)).multiply(inv) }));
+      for (let v = 0; v < points.length / 3; v++) {
+        const k = [1, 2, 3].reduce((a, b) => (share[v * 4 + b]! > share[a]! ? v * 4 + b : a), v * 4);
+        const { side, world } = parts[of[k]!]!;
+        if (!side) continue;
+        const at = Vector3.TransformCoordinates(Vector3.FromArray(points, v * 3), world).scale(100);
+        boot[side].x.push(at.x);
+        boot[side].y.push(at.y);
+        boot[side].z.push(at.z);
+      }
+    }
+    const ends = (a: number[]) => [a.reduce((x, y) => Math.min(x, y), Infinity), a.reduce((x, y) => Math.max(x, y), -Infinity)] as const;
+    const [l, r] = [boot.l, boot.r].map((b) => ({ x: ends(b.x), z: ends(b.z) })) as [{ x: readonly [number, number]; z: readonly [number, number] }, { x: readonly [number, number]; z: readonly [number, number] }];
+    const angle = (a: Vector3, b: Vector3) => (Math.acos(Math.min(1, Vector3.Dot(a, b))) * 180) / Math.PI;
+    const legs = (['l', 'r'] as const).map((side) => {
+      const [hip, knee, ankle] = ['thigh', 'calf', 'foot'].map((n) => freshWorld(ch.joints.get(`${n}_${side}`)!).getTranslation().clone()) as [Vector3, Vector3, Vector3];
+      const shin = ankle.subtract(knee).normalize();
+      const foot = Quaternion.FromRotationMatrix(freshWorld(ch.joints.get(`foot_${side}`)!).getRotationMatrix());
+      return { bend: angle(knee.subtract(hip).normalize(), shin), shin: shin.applyRotationQuaternion(Quaternion.Inverse(foot)) };
+    });
+    // How far (cm) the two halves of a boot's underside, the inner and the outer one, are from one height.
+    const edges = [boot.l, boot.r].map((b) => {
+      const mid = (ends(b.x)[0] + ends(b.x)[1]) / 2;
+      const half = (keep: (x: number) => boolean) => ends(b.y.filter((_, i) => keep(b.x[i]! - mid)))[0];
+      return Math.abs(half((x) => x < -1.5) - half((x) => x > 1.5));
+    });
+    return { edges, room: Math.max(l.x[0] - r.x[1], r.x[0] - l.x[1]), ahead: (l.z[0] + l.z[1] - r.z[0] - r.z[1]) / 2, middle: (l.x[0] + l.x[1] + r.x[0] + r.x[1]) / 4, legs };
+  };
+  const ankles = (now: ReturnType<typeof stance>, bound: ReturnType<typeof stance>) => now.legs.map((l, i) => (Math.acos(Math.min(1, Vector3.Dot(l.shin, bound.legs[i]!.shin))) * 180) / Math.PI);
+
+  const JOINTS = [['thigh_l', 'calf_l'], ['calf_l', 'foot_l'], ['thigh_r', 'calf_r'], ['calf_r', 'foot_r']] as const;
+
   /** Twelve seconds of the idle, turned about all the while, looked at once a second; with a rifle: where the hands are on it at the end (cm). */
   const stand = async (look: string, planted: boolean, armed = false) => {
     const ch = await lib.create({ look }, 'menu');
+    const bound = ch.locomotion === 'roll' || !planted ? null : stance(ch);
+    const rests = JOINTS.map(([, n]) => ch.joints.get(n)?.rotationQuaternion?.clone());
     if (planted) plantFeet(scene, ch);
     const anim = new CharacterAnimator(scene, ch);
     anim.closeUp = true;
@@ -97,12 +141,15 @@ describe("the menu's figure on its feet", () => {
     }
     now.mockRestore();
     chance.mockRestore();
+    const end = bound && stance(ch);
+    /** How far (degrees) each knee and ankle is twisted about its own bone from how it was bound: left calf, left foot, right calf, right foot. */
+    const twists = JOINTS.map(([of, n], i) => (Math.abs(wristTwist(ch.joints.get(of)!, ch.joints.get(n)!, rests[i]) ?? 0) * 180) / Math.PI);
     const hands = ['hand_r', 'hand_l'].map((n) => Vector3.TransformCoordinates(freshWorld(ch.joints.get(n)!).getTranslation(), freshWorld(gun).clone().invert()).scale(100));
     anim.dispose();
     ch.dispose();
     gun.dispose();
     const middle = head.reduce((a, b) => a.add(b)).scale(1 / head.length);
-    return { seen, hands, sway: 100 * Math.max(...head.map((h) => Vector3.Distance(h, middle))) };
+    return { seen, hands, stood: end && { ...end, ankles: ankles(end, bound!), twists }, sway: 100 * Math.max(...head.map((h) => Vector3.Distance(h, middle))) };
   };
   const listeners = () => [scene.onBeforeAnimationsObservable, scene.onBeforeRenderObservable].map((o) => o.observers.filter((x) => !x._willBeUnregistered).length);
 
@@ -113,18 +160,41 @@ describe("the menu's figure on its feet", () => {
     ['core.vanguard', 'hovers in play'],
     ['core.botboy', 'hovers in play, small'],
     ['core.cleopatra', 'one of the seven'],
+    ['core.elder', 'his wrapped shins show a twist first'],
+    ['core.santa', 'bound with his boots side by side'],
+    ['core.t350', 'a robot, its shins stiff'],
+    ['core.t350_disco', 'its variant, whose shins bend like skin'],
   ])('%s (%s): both soles on the floor all the while', async (look) => {
     const before = listeners();
-    const { seen, sway } = await stand(look, true);
+    const { seen, sway, stood } = await stand(look, true);
     for (const [left, right, all] of seen) {
       // (Within a centimetre, 3 pixels of the stage at 1600 × 900: a boot's cuff or a coat's hem hangs on the shin, which leans.)
-      expect(Math.abs(Math.min(left, right))).toBeLessThan(1);
-      expect(all).toBeGreaterThan(-1);
+      // (Frost Valkyrie's boots are made with their toes up and stand wider: 1.4 cm, looked at on the stage, 29 Dec 2026.)
+      const off = look === 'core.frostvalkyrie' ? 1.5 : 1;
+      expect(Math.abs(left)).toBeLessThan(off);
+      expect(Math.abs(right)).toBeLessThan(off);
+      expect(all).toBeGreaterThan(-off);
     }
     // They keep still while the body above them breathes as it does in play.
     for (const side of [0, 1] as const) expect(Math.max(...seen.map((s) => s[side])) - Math.min(...seen.map((s) => s[side]))).toBeLessThan(0.1);
     expect(sway).toBeGreaterThan(0.5 * (await stand(look, false)).sway);
     expect(sway).toBeGreaterThan(0.2);
+    // At ease: room between the boots, the left one ahead, both knees soft, no ankle bent far from how it was made.
+    expect(stood!.room).toBeGreaterThan(6);
+    expect(stood!.room).toBeLessThan(25);
+    expect(stood!.ahead).toBeGreaterThan(8);
+    expect(stood!.ahead).toBeLessThan(28);
+    for (const l of stood!.legs) expect(l.bend).toBeGreaterThan(12);
+    for (const l of stood!.legs) expect(l.bend).toBeLessThan(45);
+    // (Two were made with the left foot on its edge: that one is laid flat.)
+    const crooked = ['core.t350', 'core.t350_disco'].includes(look);
+    stood!.ankles.forEach((a, i) => !(crooked && i === 0) && expect(a).toBeLessThan(22));
+    if (crooked) for (const e of stood!.edges) expect(e).toBeLessThan(1.8);
+    // No shin is wrung: the toes turn out with the whole leg, the knees and ankles stay plain hinges (e2e `characters` asks it of Elder Tomo).
+    // (Not Frost Valkyrie's: her boots are drawn splayed on straight greaves, so they turn at the ankle; looked at on the stage, 29 Dec 2026.)
+    if (look !== 'core.frostvalkyrie') stood!.twists.forEach((t, i) => !(crooked && i === 1) && expect(t).toBeLessThan(3));
+    // Over the middle of its ring and shadow.
+    expect(Math.abs(stood!.middle)).toBeLessThan(6);
     // Nothing of a figure stays behind when the next one comes.
     expect(listeners()).toEqual(before);
   }, 120000);
