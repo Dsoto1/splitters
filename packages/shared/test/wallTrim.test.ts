@@ -3,12 +3,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_TRIM_PIECES,
+  MapActions,
   SetPieceBlockPart,
   SetPieceDefinition,
+  applyCommand,
   builtInSetPieces,
   buildMapGeometry,
   expandSetPieces,
+  invertCommand,
   loadMap,
+  markWallsCommand,
   newMapDocument,
   serializeMap,
   setPieceTrim,
@@ -150,5 +154,47 @@ describe('a block marked as a wall', () => {
     const r = loadMap(serializeMap(doc), undefined, { forEditing: true });
     expect(r.ok && trimOf(r.map)).toEqual(trimOf(doc));
     expect(trimOf(doc).every((b) => Math.abs(Math.abs(b.yaw ?? 0) - Math.PI / 4) < 1e-6)).toBe(true);
+  });
+});
+
+describe('Mark as walls, on the piece’s card and in a step list', () => {
+  const faces = (doc: MapDocument) => doc.setPieceDefs![0]!.parts.map((q) => (q.kind === 'block' ? (q.wall?.faces ?? null) : undefined));
+  const def = () => piece([wall({ faces: [] }), wall({ faces: [], size: [0.5, 4, 6], position: [2.75, 0, 0] }), wall({ faces: [], size: [6, 0.5, 6], position: [0, 4, 0] }), { kind: 'prop', model: 'kit.crate.wood', position: [0, 0, 1], yaw: 0, scale: 1 } as SetPiecePart]);
+  const ok = <T,>(r: T | { error: string }): T => {
+    if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
+    return r as T;
+  };
+
+  it('marks every block that can be a wall, or the ticked ones, by their long sides; one step back takes it all', () => {
+    const doc = map(def());
+    const r = ok(markWallsCommand(doc, 'local.wall', 'both'));
+    expect([r.marked, r.left]).toEqual([2, []]);
+    const after = applyCommand(doc, r.command);
+    expect(faces(after)).toEqual([['front', 'back'], ['right', 'left'], null, undefined]);
+    expect(serializeMap(applyCommand(after, invertCommand(r.command)))).toBe(serializeMap(doc));
+    // Again: nothing to do. The other side of one; then the mark off.
+    expect(markWallsCommand(after, 'local.wall', 'both')).toEqual({ error: 'no block here to mark that isn’t already' });
+    const one = applyCommand(after, ok(markWallsCommand(after, 'local.wall', 'other', [1])).command);
+    expect(faces(one)).toEqual([['front', 'back'], ['left'], null, undefined]);
+    const off = applyCommand(one, ok(markWallsCommand(one, 'local.wall', null)).command);
+    expect(serializeMap(off)).toBe(serializeMap(doc));
+  });
+
+  it('says why a ticked block can’t be one, and refuses a shipped piece', () => {
+    const doc = map(def());
+    expect(markWallsCommand(doc, 'local.wall', 'all', [2])).toEqual({ error: "it can't be a wall: it is under 1.5 m high" });
+    const r = ok(markWallsCommand(doc, 'local.wall', 'all', [0, 2]));
+    expect([r.marked, r.left]).toEqual([1, ['it is under 1.5 m high']]);
+    expect(markWallsCommand(doc, 'local.wall', null)).toEqual({ error: 'nothing here is marked as a wall' });
+    expect(markWallsCommand(doc, 'setpiece.cage_block', 'all')).toHaveProperty('error');
+  });
+
+  it('in a step list, with the same refusals', () => {
+    const m = new MapActions(map(def()));
+    expect(m.step({ op: 'walls', id: 'copy' })).toBe('2 walls marked, both long sides');
+    expect(m.step({ op: 'walls', id: 'copy', parts: [0], sides: 'all' })).toBe('1 wall marked, all round');
+    expect(m.step({ op: 'walls', id: 'copy', sides: 'off' })).toBe('2 walls unmarked');
+    expect(() => m.step({ op: 'walls', id: 'copy', sides: 'north' })).toThrow('no sides north (both, one, other, all, off)');
+    expect(() => m.step({ op: 'walls', id: 'copy', sides: 'off' })).toThrow('nothing here is marked');
   });
 });

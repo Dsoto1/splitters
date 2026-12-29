@@ -73,6 +73,7 @@ import { isLegacyTile } from './tileVariants.ts';
 import { transformCommand, type Transform } from './transform.ts';
 import { coreMaterials, groundThemes, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import { plateauCommand, rampCommand, rampVehicleVerdict, type PlateauInfo, type PlateauSpec, type RampInfo, type RampSpec } from './groundFit.ts';
+import { WALL_SIDES, WALL_SIDES_LABELS, markWallsCommand, type WallSides } from './setPieceAuthor.ts';
 
 /** How a step names a set piece or a thing in the map being edited. */
 export type StepFind =
@@ -1245,6 +1246,17 @@ export class MapActions {
       case 'wall':
         this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall', !!s.only);
         return 'walls';
+      case 'walls': {
+        // The piece's card, "Walls that wear the style's trim": a copy of an own piece, its parts ticked (none: every block that can be), the sides (`off`: the mark taken off).
+        const id = target();
+        const piece = this.doc.setPieces?.find((p) => p.id === id)?.piece;
+        const sides = (s.sides as string | undefined) ?? 'both';
+        if (sides !== 'off' && !(WALL_SIDES as readonly string[]).includes(sides)) throw new Error(`no sides ${sides} (${[...WALL_SIDES, 'off'].join(', ')})`);
+        const r = markWallsCommand(this.doc, piece ?? '', sides === 'off' ? null : (sides as WallSides), s.parts as number[] | undefined);
+        if ('error' in r) throw new Error(r.error);
+        this.run(sides === 'off' ? 'Take the wall mark off' : 'Mark as walls', r.command);
+        return `${r.marked} wall${r.marked === 1 ? '' : 's'} ${sides === 'off' ? 'unmarked' : `marked, ${WALL_SIDES_LABELS[sides as WallSides].toLowerCase()}`}`;
+      }
       case 'opening': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
         this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner, !!s.only);
