@@ -48,3 +48,9 @@ So about 0.15 ms a sound, **about 0.55 ms a picture here, by the same halving 0.
    inverters' chunks only near you. Not proposed unless someone is in those lines anyway.
 
 Left alone: your own walking (it is the prediction, and 0.19 ms for 2.3 moves is what the physics engine takes), pickups (already copied less often far away).
+
+## The three small ones: under the line (12-29, later)
+
+Breakable props looked through only when the match changed one was built and measured: `wip/view-small` 9b836f6cc, switch `propstates`, 4 tests. St. Jasper's, 64 fighters, 24 stretches of 5 s in turns in one page: **0.096 → 0.007 ms a picture**, every prop drawn as the match has it. That is 0.09 here, **0.045 for the owner: under the 0.05 set as the limit**, so it is not proposed. The branch stays, it does not land.
+
+The other two are smaller by the table above and were not built: rays under vehicles at most 0.08 here (0.04 for the owner, and only the standing ones would be saved), inverters' chunks at most 0.07 (0.03).

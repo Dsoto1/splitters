@@ -1,6 +1,6 @@
 # A driven vehicle's body, and sounds' parts used again (12-29)
 
-## 1. HULL-AWAY: built, `wip/hull-parked` de24c6693 (on `wip/match-capsules` c6ad138448)
+## 1. HULL-AWAY: built, `wip/hull-parked` 8cf280b37 (de24c6693 and one more test, on `wip/match-capsules` c6ad138448)
 
 **What it cost.** A driven vehicle's hull is a physics body that was switched on for its own step and off after it. The next step of the world then costs as if every shape in it were new: 0.84 ms on St. Jasper's, against 0.01 ms when only the vehicle's box has moved.
 
@@ -24,14 +24,30 @@ The first two columns are the saving to trust, 0.4 to 0.65 ms. The whole tick sw
 | St. Jasper's | 13.7, 13.6 | 1.07, 1.05 |
 | Canyon | 1.92, 1.05 | 1.14, 1.05 |
 
-So it matters on big maps and does nothing on small ones. Measured on the prediction code in Node, not in a running page; eight steps is my choice (about 130 ms there and back).
+So it matters on big maps and does nothing on small ones. Measured on the prediction code in Node (a running page: below); eight steps is my choice (about 130 ms there and back).
 
 **Does it drive the same?**
 - Whole matches of 32 bots, 3,000 ticks, before and after: St. Jasper's (seeds 5, 11, 23), Canyon, Norman Shores, Frost Basin. Every vehicle's place and every bot's place and health are the same to the last bit.
 - One thing differs. When one tick holds two steps and both touch something, the old way kept the first step's contacts, though its own comment says it doesn't: of 618 repeated steps 12 came out different (by up to 0.00007). Now all 620 are the same. On my test course that begins as 0.0008 mm on a ramp's edge and ends 1 m apart, because the buggy lands otherwise. Against the old way made to forget too, the whole course stays within 1 cm.
 - The driver's page against the host, 0 to 150 ms: as close as before (worst without lost packets 3.6 mm both ways; on one course at 150 ms the worst went from 0.3 to 1.7 mm). With 2 % lost packets 0.20 m both ways.
 
-**Tests.** `packages/shared/test/hullAway.test.ts`, 3; two fail without the change. 377 neighbouring tests pass (vehicles, prediction, barrels, capsules), types clean. No check, no prepush, not driven in a browser.
+**In a running page, online** (St. Jasper's with 40 bots, the real server, 65 ms each way; before and after in turns in one page load; `online.mjs.txt`, `zz-online.mts.txt`). The course stands on a deck I hung 60 m over the map: kerb, ramp's edge, barrel, a second buggy.
+
+| Drive | catching up at each answer, ms | page's work a picture, ms | pictures a second | worst correction | host, ms a tick |
+|---|---|---|---|---|---|
+| Circles at 11 m/s | 7.47 → 0.57 | 10.0 → 4.2 | 49.8 → 59.3 | none, none | 7.5 → 5.5 |
+| Kerb and ramp's edge, rolling over | 12.24 → 0.76 | 15.0 → 3.4 | 46.8 → 59.9 | 4 cm → 3 mm | 6.0 → 4.6 |
+| Into the barrel, then the parked buggy | 13.65 → 0.81 | 18.8 → 3.8 | 39.5 → 59.8 | 0.76 → 0.42 m | – |
+
+The page gains what Node said, so the changelog's line stands. Pictures were not drawn at full cost here (software drawing), so the pictures a second are this machine's, not a promise.
+
+**Two that behave as before, and are not this change's:**
+- Pushing the parked buggy along, the page is corrected about 26 times a second, before and after.
+- **Ramming a parked vehicle sometimes does nothing** (bug candidate, RAM-IN-BUNCHES). In the page the old way stopped dead at the parked buggy in 3 of 4 runs, the new way pushed it in 4 of 4. In Node with the same inputs both ways are the same: inputs arriving by 1, 3 or 9 at a time push it (41 of 41 each), by 2, 4 or 6 they never do (0 of 41 each). So how the inputs arrive decides it. Likely, not proven: the match takes several steps in one tick, and by the time `ramMounts` looks, the other's box has already stopped the hull. `zzram.test.ts.txt`.
+
+**Two hulls side by side**: two buggies wall to wall, one blown up and set up again: no step of the world of its own, nothing pushed.
+
+**Tests.** `packages/shared/test/hullAway.test.ts`, 4; two fail without the change. 377 neighbouring tests passed before the fourth was added, types clean. Browser flows on a page of 8cf280b37, all pass: `vehicles`, `vehiclekinds`, `passengers`, `traffic`, `splitdrive`, `splitscreen6`, `splitscreen7`, `spliteyes`. No check, no prepush.
 
 ## 2. SOUND-REUSE: tried in the game and stopped
 
