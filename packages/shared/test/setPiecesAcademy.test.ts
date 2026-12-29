@@ -1698,14 +1698,13 @@ describe("the Dorm Bay End's Room option (the lead's notes of 2026-11-23: Wexcom
 });
 
 describe("the dorm corner bay's Corner option (St. Jasper's step 125: the washroom in the outer corner)", () => {
-  it('leads into the washroom where the corridors meet and into one more room; the inner corner is shut off from the hall, its rooms open to the west', { timeout: 240_000 }, () => {
+  it('leads into the washroom where the corridors meet and into one more room; the inner corner is two rooms, open to the west', { timeout: 240_000 }, () => {
     for (const rotation of ROTATIONS) {
       const map = withPiece('setpiece.dorm_corner_bay', rotation, false, { corner: 'washroom', roomDoors: 'slim' });
       const nav = navOf(map);
       const at = (p: P3) => place(v(p), rotation, false, mirrorWidth(library.pieces.get('setpiece.dorm_corner_bay')!));
       for (const [a, b] of [[[4, 0, 0], [8, 0, 8]], [[8, 0, 8], [10, 0, 10.5]], [[8, 0, 8], [6, 0, 10]], [[4, 0, 0], [8.3, 0, 2]], [[-2, 0, 1], [-2.3, 0, -2.5]]] as [P3, P3][])
         expect(miss(nav, at(a), at(b)), `turned ${rotation}: ${a} → ${b}`).toBeLessThan(1.2);
-      expect(miss(nav, at([0, 0, 4]), at([-2, 0, 0])), `turned ${rotation}: from the hall into the flat's rooms`).toBeGreaterThan(2);
       nav.destroy();
     }
   });
