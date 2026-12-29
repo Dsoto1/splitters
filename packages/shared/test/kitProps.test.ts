@@ -110,6 +110,8 @@ const NO_COLLISION = new Set([
   // Supplies one walks through, as through the old ones.
   'kit.supply.rucksack', 'kit.supply.radio', 'kit.supply.fire_ring', 'kit.supply.shovel', 'kit.supply.cook_pot',
   'kit.hall.wall_torch', 'kit.hall.sword_rack',
+  // Oddments (2026-12-29): walked through, as the old mound, pumpkin and shield were.
+  'kit.oddments.grave_mound', 'kit.oddments.pumpkin', 'kit.oddments.round_shield',
 ]);
 
 describe('kit families', () => {

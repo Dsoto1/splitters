@@ -6,10 +6,10 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  applyCommand, buildMapDecor, buildMapGeometry, builtInSetPieces, coreCatalog, expandSetPieces, faceSlot, getKitFamily, getProp, initPhysics, isListedTile, loadMap, newTerrain, propBoxes, resolveSurface, serializeMap, structurePaintCommand, structurePaintTarget, visibleFaces,
+  applyCommand, buildMapDecor, buildMapGeometry, builtInSetPieces, coreCatalog, expandSetPieces, faceSlot, getKitFamily, getProp, initPhysics, isListedTile, loadMap, mapTerrainMesh, navLinks, newTerrain, passageLinks, PhysicsWorld, propBoxes, resolveSurface, serializeMap, structurePaintCommand, structurePaintTarget, visibleFaces,
   type MapDocument, type Rotation, type StructureTarget, type Vec3, type WorldBox,
 } from '../src/index.ts';
-import { Match, initNavigation } from '../src/match.ts';
+import { Match, NavWorld, initNavigation } from '../src/match.ts';
 import { propMaterial } from '../src/sim/gunplay.ts';
 import { glbShotMesh } from '../src/sim/propShotShapes.ts';
 import { makeMap } from './helpers.ts';
@@ -128,7 +128,8 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
       // Every part from before stands at its number, and the new ones come after them.
       const def = library.pieces.get(piece)!;
       // (The bedroom for four, a look of the south room, is furnished with the same set: it isn't one of the lighter choices.)
-      const lighter = def.parts.map((p) => (p.when?.south === 'cadets_four' ? false : p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
+      // (Nor is what One piece a room, its open door with it brings: tested below; nor the corner bay's other layout.)
+      const lighter = def.parts.map((p) => (p.when?.south === 'cadets_four' || p.when?.furniture === 'set_door' || p.when?.corner === 'washroom' ? false : p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
       const added = lighter.filter(Boolean).length;
       expect(added).toBeGreaterThan(0);
       // (What a later choice brings stands behind those.)
@@ -139,6 +140,49 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
       expect(props(first).some((p) => p.model === 'kit.room.cadet')).toBe(false);
       expect(first.classicStructure.tiles.some((t) => t.tile === 'core.room_pair')).toBe(false);
     });
+  });
+}
+
+/** The rooms whose door stands open: with One piece a room, its open door with it, that door is part of the room's piece. */
+const OPEN_ROOMS = { 'setpiece.dorm_bay': 4, 'setpiece.dorm_bay_closed': 2, 'setpiece.dorm_corner_bay': 3, 'setpiece.dorm_entry_bay': 2 } as const;
+
+for (const [piece, rooms] of Object.entries(OPEN_ROOMS)) {
+  it(`${piece}: a room and its open door as one piece stop everything where the two did, keep the bots' links, and cost a prop less a room`, () => {
+    const links = (map: MapDocument) => passageLinks(map.entities).map((l) => [l.start, l.end].map((q) => [q.x, q.y, q.z].map((v) => (Math.round(v * 100) / 100 || 0).toFixed(2)).join(' ')).join(' to ')).sort();
+    const def = library.pieces.get(piece)!;
+    const south = def.options!.find((o) => o.name === 'south')?.choices.map((c) => c.value) ?? [null];
+    const slim = PIECES[piece as keyof typeof PIECES].walls ? ['slim', 'slim_room'] : ['slim'];
+    for (const mirror of [false, true]) {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        for (const roomDoors of rotation === 0 ? [...slim, 'wide'] : slim.slice(-1)) {
+          for (const room of rotation === 0 ? south : south.slice(0, 1)) {
+            const o = { roomDoors, ...(room ? { south: room } : {}) };
+            const [two, one] = [bay(piece, { ...o, furniture: 'set' }, rotation, mirror), bay(piece, { ...o, furniture: 'set_door' }, rotation, mirror)];
+            const where = `${JSON.stringify(o)}, turn ${rotation}${mirror ? ', mirrored' : ''}`;
+            // (One thing differs, for bots only: a prop with a passage is cut out of their ground with 0.5 m round it, not kept off 0.8 m
+            // like a wall (WorldBox.navThrough), and here that is the whole room's furniture, not the door's leaf alone.)
+            const [a, b] = [solid(two), solid(one)].map((boxes) => boxes.map((q) => ({ ...q, what: q.what.replace('|walk through|', '||') })));
+            expect([missing(a!, b!), missing(b!, a!)], where).toEqual([[], []]);
+            expect(links(one), where).toEqual(links(two));
+            // Bots get into every such room, from the hall to the floor between the desks and the bunk (the piece's own middle).
+            if (rotation === 0 && roomDoors !== 'wide') {
+              const nav = NavWorld.build(buildMapGeometry(one), mapTerrainMesh(one), navLinks(one.entities, new PhysicsWorld(buildMapGeometry(one), mapTerrainMesh(one))));
+              for (const q of props(one).filter((e) => e.model.startsWith('kit.room.cadet_door'))) {
+                const [x, y, z] = q.position;
+                const hall = passageLinks([q])[0]!;
+                const out = Math.hypot(hall.start.x - x, hall.start.z - z) > Math.hypot(hall.end.x - x, hall.end.z - z) ? hall.start : hall.end;
+                const path = nav.findPath(out, { x, y, z });
+                expect(path && Math.hypot(path.at(-1)!.x - x, path.at(-1)!.z - z), `${where}: into the room at ${x}, ${z}`).toBeLessThan(0.6);
+              }
+              nav.destroy();
+            }
+            const kept = room && !['cadets', 'cadets_four'].includes(room) ? rooms - 2 : rooms;
+            expect(props(two).length - props(one).length, where).toBe(roomDoors === 'wide' ? 0 : kept);
+            expect(props(one).filter((q) => q.model.startsWith('kit.room.cadet_door')).map((q) => q.model), where).toEqual(Array(roomDoors === 'wide' ? 0 : kept).fill(mirror ? 'kit.room.cadet_door_mirrored' : 'kit.room.cadet_door'));
+          }
+        }
+      }
+    }
   });
 }
 
@@ -167,7 +211,8 @@ for (const [piece, pairs] of Object.entries(PAIRED)) {
     }
     // A map that hasn't asked keeps them one by one, at their old numbers; the pairs are the piece's last parts.
     expect(props(bay(piece, {})).some((p) => p.model === 'kit.room.sink_pair')).toBe(false);
-    const last = library.pieces.get(piece)!.parts.map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
+    // (Behind them only what One piece a room, its open door with it, and the corner bay's other layout bring.)
+    const last = library.pieces.get(piece)!.parts.filter((p) => p.when?.furniture !== 'set_door' && p.when?.corner !== 'washroom').map((p) => p.kind === 'prop' && p.model === 'kit.room.sink_pair');
     expect(last.lastIndexOf(false)).toBe(last.length - pairs - 1);
   });
 }

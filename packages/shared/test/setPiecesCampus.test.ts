@@ -300,6 +300,15 @@ const WALKS: Record<string, Walk[]> = {
         [[-3.4, 0.06, -2.4], [0, 0.25, -2.7]],
       ],
     })),
+    // With a shallow end: the same round on the deck, behind the starting blocks at the deep end too; and down the wide
+    // steps into the shallow water, on to the slope's foot, and back out.
+    ...[{ entry: 'south', fit: 'plain' }, { entry: 'west', fit: 'matches' }, { entry: 'street', fit: 'matches' }].map((o): Walk => ({
+      options: { ...o, depth: 'ends' },
+      chains: [
+        [[6.5, 1.5, 0.2], [10.25, 1.5, 12], [4, 1.5, 26], [-2, 1.5, 12]],
+        [[4, 1.5, 26], [4, 0.7, 20.5], [4, 0, 11], [4, 0.7, 20.5], [4, 1.5, 26]],
+      ],
+    })),
   ],
   // The gym's front (step 14): in at the front doors down the hallway to the court; into the office and the weight
   // room off it; the washroom and the weight room from the court; up the stair to the mezzanine and along it.
@@ -934,7 +943,7 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
     ]);
   };
   const today = () => row({ entry: 'west' }, {}, {}, false);
-  const after = () => row({ entry: 'street' }, { ways: 'doors' }, { doors: 'lockers_side' }, true);
+  const after = (pool: Record<string, string> = {}) => row({ entry: 'street', ...pool }, { ways: 'doors' }, { doors: 'lockers_side' }, true);
   /** The metres of a bot's path from a to b (Infinity: no path that ends there). */
   const metres = (nav: NavWorld, a: P3, b: P3): number => {
     const path = nav.findPath(v(a), v(b));
@@ -966,14 +975,15 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
     now.destroy();
   });
 
-  it("no bot swims to get out: from the deck's far end the way to every door stays dry, and the ladder still leads out of the water", { timeout: 120_000 }, () => {
-    const map = after();
+  it.each(['level', 'ends'])("no bot swims to get out: from the deck's far end the way to every door stays dry, and the ladder still leads out of the water (depth: %s)", { timeout: 120_000 }, (depth) => {
+    const map = after({ depth });
     const level = buildMapGeometry(map);
     const physics = new PhysicsWorld([...level, ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
     // (As a match builds it: with the climbs out of the water over the pool's edge, which is what makes a swim a short cut.)
     const nav = buildMapNav(map, level, physics, [], { gravity: 1, fallDamage: true });
     expect(nav.parkour.filter((l) => l.kind === 'up' && l.start.y < 0.5 && l.end.y > 1.3).length, 'climbs out of the water').toBeGreaterThan(4);
-    const wet = (p: Vec3) => p.x > 15 && p.x < 25 && p.y < 1.05 && p.z > 2.5 && p.z < 24.5;
+    // (With a shallow end a bot may wade a corner of it, down the steps and out over the edge, up to its knees: no deeper.)
+    const wet = (p: Vec3) => p.x > 15 && p.x < 25 && p.y < (depth === 'ends' ? 0.65 : 1.05) && p.z > 2.5 && p.z < 24.5;
     for (const x of [16, 18, 20, 22, 24]) for (const to of [STREET, [-1.75, 0, -7] as P3, COURT, SOUTH, NORTH]) for (const [a, b] of [[[x, 1.5, 26] as P3, to], [to, [x, 1.5, 26] as P3]] as [P3, P3][]) {
       const path = nav.findPath(v(a), v(b))!;
       const swum = path.reduce((sum, p, i) => {
@@ -990,6 +1000,27 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
       let s: MoveState = { pos: { x: ladder.pos.x + Math.sin(ladder.yaw) * 1.5, y: 0.05, z: ladder.pos.z + Math.cos(ladder.yaw) * 1.5 }, velY: 0, grounded: true };
       for (let k = 0; k < 300 && s.pos.y < 1.45; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: ladder.yaw + Math.PI }, 1, undefined, 1, { scale, ladders, liquids });
       expect(s.pos.y, `${size}: up the ladder onto the deck`).toBeGreaterThan(1.45);
+      physics.removeCollider(body);
+    }
+    physics.free();
+  });
+
+  it('with a shallow end whoever is in the water walks out of it, every size, from everywhere and without a jump', () => {
+    const map = after({ depth: 'ends' });
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    const [ladders, liquids] = [mapLadders(map.entities), mapLiquids(map.entities)];
+    const bottom = (x: number, z: number) => 1.4 - (physics.raycastWorld({ x, y: 1.4, z }, { x: 0, y: -1, z: 0 }, 4) ?? 9);
+    // 1.4 m deep under the board, 0.7 m at the other end, and no step on the way there that one can't walk up.
+    expect(bottom(20, 5), 'the deep end').toBeCloseTo(0, 2);
+    expect(bottom(20, 20), 'the shallow end').toBeCloseTo(0.7, 2);
+    for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+      const body = physics.createPlayerCollider();
+      for (const x of [15.6, 20, 24.4]) for (const z of [3.2, 8, 13.5, 19]) {
+        let s: MoveState = { pos: { x, y: bottom(x, z) + 0.05, z }, velY: 0, grounded: true };
+        let k = 0;
+        for (; k < 7 * TICK_RATE && !(s.pos.z > 24.5 && s.pos.y > 1.45); k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: 0 }, 1, undefined, 1, { scale, ladders, liquids });
+        expect(s.pos.y, `${size} from ${x}, ${z}: on the deck after ${(k / TICK_RATE).toFixed(1)} s`).toBeGreaterThan(1.45);
+      }
       physics.removeCollider(body);
     }
     physics.free();
@@ -1176,6 +1207,26 @@ describe("the Pool Locker Wing's way in to its stair, from outside", () => {
   });
 });
 
+describe("Lantern Hall's doorway into its annex", () => {
+  // The rounded end's floor stops inside its own wall, 25 cm short of the annex's (seen as a strip of grass, 28 Dec 2026).
+  it.each(ROTATIONS)('a floor all the way through, no strip of ground between the two (turn %i)', (rotation) => {
+    const at = (piece: string, z: number, options: Record<string, string>): SetPiecePlacement => {
+      const [x, zz] = rotateXZ(0, z, rotation);
+      return { id: piece.slice(9), piece, x: Math.round(x), y: Math.round(zz), z: 0, rotation, mirror: false, pack: 'collegiate', overrides: { options } };
+    };
+    const map = mapOf([at('setpiece.library_faceted_end', 0, { plan: 'rounded', annex: 'north' }), at('setpiece.gable_annex', 2, {})]);
+    const boxes = buildMapGeometry(map).filter((b) => b.kind !== 'prop' && !b.pitch && !b.roll && !b.yaw);
+    const bare: string[] = [];
+    for (let x = 3.05; x < 4.96; x += 0.1) {
+      for (let z = 11.03; z < 13.4; z += 0.05) {
+        const p = place({ x, y: 0, z }, rotation, false, 2);
+        if (!boxes.some((b) => p.x > b.min[0] && p.x < b.max[0] && p.z > b.min[2] && p.z < b.max[2] && b.max[1] > -0.01 && b.max[1] < 0.7)) bare.push(`${x.toFixed(2)},${z.toFixed(2)}`);
+      }
+    }
+    expect(bare).toEqual([]);
+  });
+});
+
 describe('what the campus pieces are made of, and what they cost', () => {
   const made = (id: string, options?: Record<string, string>) => {
     const def = library.pieces.get(id)!;
@@ -1226,6 +1277,8 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
     // 2026-12-24, the pool from the street: 22 blocks more in the hall and 16 in the wing (11 of them the steps' edges, 6 the showers' partitions), 1 for the pair of side doors, 6 for the portal.
     expect(made('setpiece.pool_hall', { entry: 'street', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 34, water: 1, ladders: 1, props: 13, lights: 2 });
+    // 2026-12-27, a shallow and a deep end: 4 blocks more (the shallow floor, the slope, two steps), 2 props more (three depth marks for a pair of starting blocks).
+    expect(made('setpiece.pool_hall', { entry: 'street', fit: 'matches', depth: 'ends' })).toMatchObject({ tiles: 8, blocks: 38, water: 1, ladders: 1, props: 15, lights: 2 });
     expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 34, props: 12, lights: 4 });
     expect(made('setpiece.gym_entrance', { doors: 'lockers' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1 });
     expect(made('setpiece.gym_entrance', { doors: 'lockers_side' })).toMatchObject({ tiles: 3, blocks: 3, ladders: 2, props: 2, lights: 1 });

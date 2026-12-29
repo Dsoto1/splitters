@@ -17,6 +17,9 @@ import { woodTone } from './crate.mjs';
 import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
 import { clockFaceMesh } from './school.mjs';
+import { castPlate, classPhoto, letters, rollOfNames } from './keepsakes.mjs';
+import { cup, polishedPlate } from './polish.mjs';
+import { face, stencil, stencilWidth } from './wear.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -1183,6 +1186,12 @@ export function crestMesh(seed, size, g, look, level) {
   const metal = hex(look.metal ?? '#c9a23a');
   const silver = hex(look.silver ?? '#dcdcd4');
   const floor = g.form === 'floor';
+  if (g.form === 'plate') {
+    // A cast plate with raised letters (a hall's name, a dedication), as large as its lines need, its middle where a crest's is.
+    const [pw, ph] = g.plate ?? [1.1, 0.42];
+    castPlate(m, -pw / 2, pw / 2, h / 2 - ph / 2, h / 2 + ph / 2, -d / 2, d / 2 - 0.012, g.lines, look, level);
+    return plainCanvas(m, [0, m.P.length / 3]);
+  }
   // A drawing plane: (u, v) to 3D and the facing.
   let P;
   let want;
@@ -1369,21 +1378,30 @@ export function trophyCaseMesh(seed, size, g, look, level) {
   const Z = d / 2;
   const baseH = g.base ?? 0.8;
   box(m, [-X, 0, -Z], [X, baseH, Z], tone, ['ny']);
-  box(m, [-X, h - 0.12, -Z], [X, h, Z], scale3(wood, 1.1), ['ny']);
+  box(m, [-X, h - 0.12, -Z], [X, h, Z], scale3(wood, 1.1), level >= 2 ? ['ny'] : []); // (its underside too: from below, the wall behind showed through it)
   if (level >= 2) {
     box(m, [-X, baseH, -Z], [X, h - 0.12, Z - 0.05], lining, ['ny']);
     return m;
   }
   // The display: lining at the back and sides, its floor and two shelves.
   quadN(m, [-X + 0.05, baseH, -Z + 0.04], [X - 0.05, baseH, -Z + 0.04], [X - 0.05, h - 0.12, -Z + 0.04], [-X + 0.05, h - 0.12, -Z + 0.04], [0, 0, 1], lining);
-  box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, []);
-  box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, []);
+  box(m, [-X, baseH, -Z], [-X + 0.05, h - 0.12, Z], tone, ['ny', 'py']);
+  box(m, [X - 0.05, baseH, -Z], [X, h - 0.12, Z], tone, ['ny', 'py']);
   const shelves = [baseH, baseH + (h - baseH - 0.12) * 0.36, baseH + (h - baseH - 0.12) * 0.68];
-  for (const y of shelves.slice(1)) box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []);
+  // (What isn't wood reads no grain of the case's: the glass shelves, and the metal, which is painted as polished: kit/polish.mjs.)
+  const smooth = [];
+  const bright = (draw) => {
+    const from = m.P.length / 3;
+    draw();
+    smooth.push([from, m.P.length / 3]);
+  };
+  for (const y of shelves.slice(1)) bright(() => box(m, [-X + 0.05, y - 0.012, -Z + 0.04], [X - 0.05, y, Z - 0.04], hex('#b9cbd0'), []));
   // The front: a frame and glazing bars.
-  const fz = Z - 0.02;
-  for (const x of [-X + 0.03, 0, X - 0.03]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, []);
-  box(m, [-X, baseH, fz - 0.02], [X, baseH + 0.05, fz + 0.02], tone, []);
+  // (A little inside the sides' own faces: in one plane with them it would flicker.)
+  const [fz, fx] = [Z - 0.024, X - 0.034];
+  // (Nor are their ends drawn inside the sides: moved apart farther off, those would push the case's own sides out.)
+  for (const x of [-fx, 0, fx]) box(m, [x - 0.03, baseH, fz - 0.02], [x + 0.03, h - 0.12, fz + 0.02], tone, ['ny', 'py', ...(x < 0 ? ['nx'] : x > 0 ? ['px'] : [])]);
+  box(m, [-X + 0.004, baseH, fz - 0.018], [X - 0.004, baseH + 0.05, fz + 0.018], tone, ['ny', 'nx', 'px']);
   // Cups and shields on each shelf.
   for (const [si, y] of shelves.entries()) {
     const n = level === 0 ? 4 : 2;
@@ -1393,35 +1411,48 @@ export function trophyCaseMesh(seed, size, g, look, level) {
       if ((k + si) % 4 === 3) {
         // A shield on a stand: a small plaque leaning on the lining.
         box(m, [x - 0.12, y, -Z + 0.06], [x + 0.12, y + 0.3, -Z + 0.09], tone, []);
-        box(m, [x - 0.08, y + 0.06, -Z + 0.09], [x + 0.08, y + 0.24, -Z + 0.095], col, []);
+        bright(() => polishedPlate(m, x - 0.08, y + 0.06, x + 0.08, y + 0.24, -Z + 0.095, col, { sheen: level === 0 }));
         continue;
       }
+      if (g.season && level === 0 && si === 1 && k < 2) continue;
       const s = 0.7 + r.next() * 0.6;
-      const c = new Mesh();
-      lathe(c, [[0.07 * s, 0], [0.06 * s, 0.04 * s], [0.02 * s, 0.06 * s], [0.018 * s, 0.14 * s], [0.06 * s, 0.17 * s], [0.09 * s, 0.26 * s], [0.085 * s, 0.27 * s]], level === 0 ? 8 : 5, () => col);
-      for (let i = 0; i < c.P.length; i += 3) {
-        c.P[i] += x;
-        c.P[i + 1] += y;
-        c.P[i + 2] += -Z + 0.22;
-      }
-      append(m, c);
+      if (g.season && level === 0) bright(() => polishedPlate(m, x - 0.05, y, x + 0.05, y + 0.035, -Z + 0.318, hex('#a9863f'), { rim: 0.004, sheen: false }));
+      // (One looks down into those on the lower shelves.)
+      bright(() => cup(m, [x, y, -Z + 0.22], s, col, { mouth: level === 0 && si < 2, plain: level > 0 }));
     }
   }
-  return m;
+  if (g.season) {
+    // A season's shelf: the team's photograph in the middle, the pennant they won behind the cups over it, and what the case holds on a plate on its top.
+    const y = shelves[1];
+    const px = -0.48;
+    box(m, [px - 0.24, y, -Z + 0.1], [px + 0.24, y + 0.34, -Z + 0.115], hex('#3a2417'), ['nz']);
+    const from = m.P.length / 3;
+    classPhoto(m, px - 0.225, px + 0.225, y + 0.012, y + 0.328, -Z + 0.117, 11, look.year ?? '1953', level);
+    const [py0, py1, z] = [shelves[2] + 0.17, shelves[2] + 0.35, -Z + 0.045];
+    triN(m, [0.1, py0, z], [0.9, (py0 + py1) / 2, z], [0.1, py1, z], [0, 0, 1], hex(look.pennant ?? '#7a2730'));
+    quadN(m, [0.1, py0, z + 0.001], [0.15, py0 + 0.005, z + 0.001], [0.15, py1 - 0.005, z + 0.001], [0.1, py1, z + 0.001], [0, 0, 1], hex('#e6dcc2'));
+    // (Under the top rail, behind the front's own depth.)
+    const [ny, nz] = [h - 0.195, Z - 0.045];
+    polishedPlate(m, px - 0.32, ny, px + 0.32, ny + 0.075, nz, hex('#a9863f'), { rim: 0.008, sheen: false });
+    if (level === 0) letters(m, 'ACADEMY TROPHIES', px, ny + 0.018, nz + 0.002, 0.04, hex('#2b1d12'), { centre: true });
+    // (Nor paper, felt and brass.)
+    smooth.push([from, m.P.length / 3]);
+  }
+  return plainCanvas(m, ...smooth);
 }
 
 // ---------------------------------------------------------------- the honours board
 
 /**
- * A mesh whose corners `from` to `to` are painted canvas: they all read (nearly) one spot of the family's detail picture, so
+ * A mesh whose corners in `parts` (each from, to) are painted canvas or metal: they all read (nearly) one spot of the family's detail picture, so
  * no wood grain runs over a painted face; every other corner reads it where it lies, as always (kit/glb.mjs).
  */
-function plainCanvas(m, [from, to]) {
+function plainCanvas(m, ...parts) {
   m.detail = [];
   for (let v = 0; v < m.P.length / 3; v++) {
     const [x, y, z] = [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]];
     const uv = detailCoords(x, y, z, [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]);
-    m.detail.push(...(v >= from && v < to ? uv.map((c) => c * 0.02) : uv));
+    m.detail.push(...(parts.some(([from, to]) => v >= from && v < to) ? uv.map((c) => c * 0.02) : uv));
   }
   return m;
 }
@@ -1468,14 +1499,23 @@ export function honoursMesh(seed, size, g, look, level) {
   const plate = (z, c) => quadN(m, [-pw / 2 + f, py + f, z], [pw / 2 - f, py + f, z], [pw / 2 - f, py + ph - f, z], [-pw / 2 + f, py + ph - f, z], [0, 0, 1], c);
   const plain = look.sitter === undefined;
   // The portrait: frame, canvas, the figure (shoulders and a head as plain shapes) or a painted officer.
-  const canvas = plain || level >= 2 ? null : framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level);
-  if (!canvas) box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
+  let paper = null;
+  if (g.roll) {
+    // A board of names in place of the portrait: a wooden frame, the names in gilt.
+    const wood = hex(look.wood ?? '#4a2c1a');
+    box(m, [-pw / 2, py, back], [pw / 2, py + ph, front - 0.02], wood, ['nz']);
+    if (level < 2) for (const [p, q] of [[[-pw / 2, py], [pw / 2, py + 0.05]], [[-pw / 2, py + ph - 0.05], [pw / 2, py + ph]], [[-pw / 2, py + 0.05], [-pw / 2 + 0.05, py + ph - 0.05]], [[pw / 2 - 0.05, py + 0.05], [pw / 2, py + ph - 0.05]]]) box(m, [p[0], p[1], front - 0.02], [q[0], q[1], front], scale3(wood, 1.2), ['nz']);
+    paper = m.P.length / 3;
+    rollOfNames(m, -pw / 2 + 0.05, pw / 2 - 0.05, py + 0.05, py + ph - 0.05, front - 0.018, look, level);
+  }
+  const canvas = g.roll || plain || level >= 2 ? null : framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level);
+  if (!canvas && !g.roll) box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
   if (level >= 2) {
-    if (!plain) plate(front + 0.002, dark);
+    if (!plain && !g.roll) plate(front + 0.002, dark);
     for (const s of [-1, 1]) box(m, [s * (w / 2) - (s > 0 ? 0.5 : 0), py + 0.15, back], [s * (w / 2) + (s < 0 ? 0.5 : 0), py + ph - 0.15, front - 0.02], bronze, ['nz']);
     return m;
   }
-  if (plain) {
+  if (plain && !g.roll) {
     plate(front + 0.002, dark);
     const zf = front + 0.004;
     const cx = 0;
@@ -1487,11 +1527,14 @@ export function honoursMesh(seed, size, g, look, level) {
   // The plaques either side.
   const qw = g.plaque?.[0] ?? 0.5;
   const qh = g.plaque?.[1] ?? 0.7;
+  const cast = [];
   for (const s of [-1, 1]) {
     const qx = s * (pw / 2 + 0.15 + qw / 2);
     if (Math.abs(qx) + qw / 2 > w / 2 + 1e-6) continue;
     const qy = py + (ph - qh) / 2;
-    box(m, [qx - qw / 2, qy, back], [qx + qw / 2, qy + qh, back + d * 0.6], bronze, ['nz']);
+    const from = m.P.length / 3;
+    box(m, [qx - qw / 2, qy, back], [qx + qw / 2, qy + qh, back + d * 0.6], bronze, ['nz', 'pz']);
+    polishedPlate(m, qx - qw / 2, qy, qx + qw / 2, qy + qh, back + d * 0.6, bronze, { sheen: level === 0 });
     // Raised border and relief lines.
     const bz = back + d * 0.6 + 0.004;
     wallBand(m, [[qx - qw / 2 + 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + 0.03], [qx + qw / 2 - 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + qh - 0.03], [qx - qw / 2 + 0.03, qy + 0.03]], 0.02, bz, 1, scale3(bronze, 1.5));
@@ -1503,8 +1546,11 @@ export function honoursMesh(seed, size, g, look, level) {
         quadN(m, [qx - len / 2, y - 0.012, bz], [qx + len / 2, y - 0.012, bz], [qx + len / 2, y + 0.012, bz], [qx - len / 2, y + 0.012, bz], [0, 0, 1], scale3(bronze, 1.35));
       }
     }
+    cast.push([from, m.P.length / 3]);
   }
-  return canvas ? plainCanvas(m, canvas) : m;
+  // (No wood grain on the names and the cast plaques.)
+  if (paper !== null) return plainCanvas(m, [paper, m.P.length / 3]);
+  return plainCanvas(m, ...(canvas ? [canvas] : []), ...cast);
 }
 
 // ---------------------------------------------------------------- the gym's vault bay
@@ -2013,8 +2059,35 @@ export function poolLanesMesh(seed, size, g, look, level) {
   const cols = (look.colours ?? '#d33b2c,#f2f0ea,#2a5bd7').split(',').map((c) => hex(c.trim()));
   const endC = hex(look.ends ?? '#d33b2c');
   const ropeY = h - 0.06;
+  // A pool with a shallow end (`g.ends`): its floor rises toward −x, and steps lead out there. The marks follow that floor.
+  const ends = g.ends ?? null;
+  if (ends) {
+    const mark = hex(look.mark ?? '#7a2730');
+    const { from, to, rise, steps } = ends;
+    const lay = (x0, y0, x1, y1, z0, z1, c) => quadN(m, [x0, y0 + 0.006, z0], [x1, y1 + 0.006, z0], [x1, y1 + 0.006, z1], [x0, y0 + 0.006, z1], [y0 > y1 ? 0.13 : 0, 1, 0], c);
+    const top = steps[0][0] + 0.7;
+    for (let i = 0; i < lanes; i++) {
+      const z = -Z + lw * (i + 0.5);
+      lay(from, 0, X - 2, 0, z - 0.12, z + 0.12, stripe);
+      lay(to, rise, from, 0, z - 0.12, z + 0.12, stripe);
+      lay(top, rise, to, rise, z - 0.12, z + 0.12, stripe);
+      if (level >= 2) continue;
+      lay(X - 2.5, 0.001, X - 1.5, 0.001, z - 0.5, z + 0.5, stripe);
+      const fx = X - 0.003;
+      quadN(m, [fx, 0.3, z - 0.12], [fx, 0.3, z + 0.12], [fx, h - 0.3, z + 0.12], [fx, h - 0.3, z - 0.12], [-1, 0, 0], stripe);
+      quadN(m, [fx, h - 0.75, z - 0.5], [fx, h - 0.75, z + 0.5], [fx, h - 0.55, z + 0.5], [fx, h - 0.55, z - 0.5], [-1, 0, 0], stripe);
+    }
+    // Where the floor begins to fall away, a broad band across; where it is level again, a narrow one.
+    lay(to, rise + 0.004, to + 0.3, rise + 0.004, -Z, Z, mark);
+    lay(from, 0.004, from + 0.12, 0.004, -Z, Z, mark);
+    // Every step has an edge: 6 cm of its tread, 10 cm of its rise.
+    for (const [x, y] of steps) {
+      lay(x - 0.06, y, x + 0.004, y, -Z, Z, mark);
+      quadN(m, [x + 0.004, y - 0.1, -Z], [x + 0.004, y - 0.1, Z], [x + 0.004, y + 0.006, Z], [x + 0.004, y + 0.006, -Z], [1, 0, 0], mark);
+    }
+  }
   // Lane lines on the floor: a stripe down the middle of each lane, a T near each end; targets on the end walls.
-  for (let i = 0; i < lanes; i++) {
+  for (let i = 0; i < (ends ? 0 : lanes); i++) {
     const z = -Z + lw * (i + 0.5);
     floorPoly(m, [[-X + 2, z - 0.12], [X - 2, z - 0.12], [X - 2, z + 0.12], [-X + 2, z + 0.12]], 0.005, stripe);
     if (level >= 2) continue;
@@ -2027,13 +2100,16 @@ export function poolLanesMesh(seed, size, g, look, level) {
     }
   }
   // The ropes between lanes: a square section 0.1 m across, banded in colour along x.
-  const band = level === 0 ? 0.5 : 2;
+  const band = level === 0 ? (ends ? 1 : 0.5) : 2;
   for (let i = 1; i < lanes; i++) {
     const z = -Z + lw * i;
-    const n = Math.max(2, Math.round(w / band));
+    // (With a shallow end they stop before its steps.)
+    const foot = ends ? ends.steps[0][0] + 0.1 : -X;
+    const long = X - foot;
+    const n = Math.max(2, Math.round(long / band));
     for (let k = 0; k < n; k++) {
-      const x0 = -X + (w * k) / n;
-      const x1 = -X + (w * (k + 1)) / n;
+      const x0 = foot + (long * k) / n;
+      const x1 = foot + (long * (k + 1)) / n;
       const near = Math.min(Math.abs(x0 + X), Math.abs(X - x1)) < 5;
       const c = near ? endC : cols[k % cols.length];
       const t = 0.05;
@@ -2041,6 +2117,12 @@ export function poolLanesMesh(seed, size, g, look, level) {
       quadN(m, [x0, ropeY - t, z + t], [x1, ropeY - t, z + t], [x1, ropeY + t, z + t], [x0, ropeY + t, z + t], [0, 0, 1], c);
       quadN(m, [x0, ropeY - t, z - t], [x1, ropeY - t, z - t], [x1, ropeY + t, z - t], [x0, ropeY + t, z - t], [0, 0, -1], c);
       if (level === 0) quadN(m, [x0, ropeY - t, z - t], [x1, ropeY - t, z - t], [x1, ropeY - t, z + t], [x0, ropeY - t, z + t], [0, -1, 0], scale3(c, 0.7));
+    }
+    // (Its shallow end closed, and held by a steel post on the floor.)
+    if (ends && level < 2) {
+      const steel = hex('#c9ccd0');
+      quadN(m, [foot, ropeY - 0.05, z - 0.05], [foot, ropeY - 0.05, z + 0.05], [foot, ropeY + 0.05, z + 0.05], [foot, ropeY + 0.05, z - 0.05], [-1, 0, 0], steel);
+      bar(m, [foot - 0.03, ends.rise, z], [foot - 0.03, h - 0.01, z], 0.05, steel);
     }
   }
   void seed;
@@ -2059,7 +2141,7 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * the mezzanine, the locker rooms and the pool's matches): one family of fittings, each variant a different thing
  * (`g.item`), all drawn inside the family's size [w, h, d] standing on y = 0, a wall piece's back on −z. Nothing
  * collides (the set pieces lay a block where a body should stop: a locker bank, a diving board). Our own shapes and
- * colours: no writing, no school's or maker's mark; the banner carries the game's own crest.
+ * colours: no writing but a pool's depth, no school's or maker's mark; the banner carries the game's own crest.
  *
  * Items: `lockers` (a bank of eight lockers 3.6 m long, 1.95 m tall, 0.45 m deep at the back); `dumbbells` (a two-tier
  * rack of dumbbell pairs, a plate tree); `bench_press` (a padded bench along z, uprights at −z with a loaded bar);
@@ -2069,6 +2151,7 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * facing +z); `diving_board` (a springboard along +x on its stand, its foot at −x); `banner` (a hanging banner with our
  * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back); `showers` (two
  * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside);
+ * `depth_mark` (a row of tiles in a pool's deck with its depth, read walking toward +z);
  * `wall_banner` (a cloth banner in folds on a pole at a wall, plain colours: `kit.wall.banner`).
  */
 export function fittingsMesh(seed, size, g, look, level) {
@@ -2228,6 +2311,21 @@ export function fittingsMesh(seed, size, g, look, level) {
       box(m, [cx - 0.27, 0.6, -0.4], [cx + 0.27, 0.62, 0.3], white, ['py', 'ny']);
       bar(m, [cx - 0.2, 0.55, 0.32], [cx + 0.2, 0.55, 0.32], 0.03, hex('#c9ccd0'));
       quadN(m, [cx - 0.15, 0.2, 0.204], [cx + 0.15, 0.2, 0.204], [cx + 0.15, 0.45, 0.204], [cx - 0.15, 0.45, 0.204], [0, 0, 1], hex(look.plate ?? '#4b2a84'));
+    }
+    return m;
+  }
+  if (item === 'depth_mark') {
+    // A row of glazed tiles let into the deck along the water, a word and the depth on it (`g.text`), to be read by whoever
+    // walks toward the water (+z).
+    const L = Math.min(w, 3.6) / 2;
+    const D = 0.17;
+    quadN(m, [-L, 0.006, -D], [L, 0.006, -D], [L, 0.006, D], [-L, 0.006, D], [0, 1, 0], hex(look.body ?? '#23407a'));
+    if (level === 0) for (const s of [-1, 1]) quadN(m, [-L, 0.008, s * D - 0.012], [L, 0.008, s * D - 0.012], [L, 0.008, s * D + 0.012], [-L, 0.008, s * D + 0.012], [0, 1, 0], hex(look.edge ?? '#f2f4f2'));
+    if (level < 2) {
+      const tall = 0.2;
+      const ink = hex(look.letters ?? '#f2f4f2');
+      const F = face([-stencilWidth(g.text, tall) / 2, 0.008, -tall / 2], [1, 0, 0], [0, 0, 1], [0, 1, 0], stencilWidth(g.text, tall), tall, () => ink);
+      stencil(m, F, g.text, 0, 0, tall, ink, 0, () => 1, 0);
     }
     return m;
   }
@@ -3116,6 +3214,15 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     ROW.forEach(([cx, w, h], i) => {
       const [x0, x1] = [cx - w / 2, cx + w / 2];
       solids.push([x0, 0, z0, x1, h, z0 + 0.05]);
+      if (g.pictures === 'classes') {
+        // A class photograph in a dark wooden frame, proud of the plain one it lies on.
+        const wood = hex(look.frame ?? '#3a2417');
+        const f = 0.028;
+        box(m, [x0, 0, z0], [x1, h, z0 + 0.05], wood, level === 1 ? ['nz', 'pz'] : ['nz']); // (its front lies behind the mount and the frame)
+        if (level < 2) for (const [p, q] of [[[x0, 0], [x1, f]], [[x0, h - f], [x1, h]], [[x0, f], [x0 + f, h - f]], [[x1 - f, f], [x1, h - f]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.064], scale3(wood, 1.25), ['nz']);
+        classPhoto(m, x0 + f, x1 - f, f, h - f, z0 + 0.053, (g.first ?? 0) + i, (look.years ?? ['1949', '1962', '1931'])[i], level);
+        return;
+      }
       box(m, [x0, 0, z0], [x1, h, z0 + 0.05], hex('#cbbf9f'), ['nz', 'pz']);
       if (level < 2) for (const [p, q] of [[[x0, 0], [x1, 0.012]], [[x0, h - 0.012], [x1, h]], [[x0, 0.012], [x0 + 0.012, h - 0.012]], [[x1 - 0.012, 0.012], [x1, h - 0.012]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.068], gilt, ['nz']);
       // The canvas is painted at the single portrait's size and brought to this one's.
@@ -3159,9 +3266,9 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
     }
     return done();
   }
-  if (item === 'desk_group' || item === 'table_group') {
+  if (item === 'desk_group' || item === 'desk_chair' || item === 'table_group') {
     // An office's desk with its chairs, a long table with six: kit/office.mjs.
-    (item === 'desk_group' ? deskGroup : tableGroup)(m, seed, g, look, level, solids);
+    (item === 'table_group' ? tableGroup : deskGroup)(m, seed, g, look, level, solids);
     return done();
   }
   throw new Error(`school fittings: no item ${item}`);

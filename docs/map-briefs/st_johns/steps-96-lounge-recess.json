@@ -1,0 +1,8 @@
+{"steps": [
+ {"op": "note", "text": "Harlan Pryce, ground floor: the empty recess behind the stair's high end closed, flush with the stair's side and in its own stone, so that the stair reaches the wall"},
+ {"op": "place", "what": "the wall behind the stair", "pick": "scenario:block:solid", "x": -100.62, "z": -70.6, "pos": [-100.62, 0, -70.6], "fields": {"Width": 1.12, "Thickness": 3.5, "Depth": 0.2}, "rowSelects": {"Material": "core.pbr_terrazzo"}},
+ {"op": "paint", "find": {"kind": "block", "near": [-100.62, -70.6], "r": 0.1}, "surface": "solids", "material": "core.pbr_terrazzo", "tint": "#b0b3b2"},
+ {"op": "note", "text": "The mulch bed outside 10 cm shorter at its west end: it stuck 4 cm through the wall into the recess"},
+ {"op": "set", "id": "block_5ogyvj8jx5", "fields": {"Width": 12.0}},
+ {"op": "move", "id": "block_5ogyvj8jx5", "to": [-94.0, null, null]}
+]}

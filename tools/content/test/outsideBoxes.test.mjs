@@ -31,7 +31,6 @@ const OPEN = {
   'kit.table.school_desks': 28, // chairs
   'kit.table.school_desks_three_left': 28, // chairs
   'kit.table.school_desks_three_right': 28, // chairs
-  'kit.school.desk_group': 15, // chairs
   'kit.school.table': 14, // stools and what lies on it
   'kit.school.pictures': 35, // the gilt and the paint, 2 cm proud: the wall behind stops the shot
   'kit.school.cabinet': 11, // papers and a drawer left open

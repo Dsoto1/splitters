@@ -535,7 +535,7 @@ A surface, a light, a block, a path and the hour (the campus's request 18, `wip/
   an earlier one of its own (a click there takes hold of that one). Later steps find it by its style and place (`find`).
 - `pathmove` (`point`: a number from 0, `"first"`, `"last"`, or `near`: [x, z]; `to`: [x, z]), `pathadd` (`at`: [x, z], in
   the stretch it lies by, or `end`: `"start"` / `"end"` to lengthen the path to there), `pathdelete` (`point` or
-  `near`; the path goes with its last two) and `pathlength` (`length` in metres): the Paths tool's drag, Shift-click,
+  `near`; the path goes with its last two) and `pathlength` (`length` in metres), `pathoneway` (`on` true or false: the pane's One-way, driving bots follow it in the direction of its points only): the Paths tool's drag, Shift-click,
   Delete and Length, the points landing on the ground as shown (`editor/pathEdit.ts`, which the tool calls too). A point goes
   exactly where it is told, as with Alt held: an end by another path isn't put on that one's edge, but is drawn joined to
   it all the same within its reach (docs/MAPMAKER_TERRAIN.md, "Roads and paths that meet are joined").

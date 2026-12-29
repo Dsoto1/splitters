@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 79,
+  "formatVersion": 80,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_imyhfgbzxop4pzyw",
-      "revision": 88,
-      "contentHash": "sha256:42f68a42cbbd7e419d221c84ca98d2d6d059cf97307c31cd021814d4b7114a6c",
-      "schemaVersion": 79,
-      "releasedAt": "2026-12-27T23:37:45.907Z"
+      "versionId": "v_xisjkhhm5tyoj7uv",
+      "revision": 90,
+      "contentHash": "sha256:da941bb7592f20e49dddda46be72c0a3018559b90cac44abebb8e8ac1c886f0a",
+      "schemaVersion": 80,
+      "releasedAt": "2026-12-28T23:16:29.010Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -6025,18 +6025,18 @@
     },
     {
       "id": "block_n1uu7ubi33",
-      "kind": "block",
       "position": [
         -116.5,
         0.43,
         84
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         1.28,
         0.64,
         5.5
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6047,18 +6047,18 @@
     },
     {
       "id": "block_vv2ujmeiq0",
-      "kind": "block",
       "position": [
         -116.5,
         1.085,
         83.8
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.86,
         0.1,
         5.9
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6069,18 +6069,18 @@
     },
     {
       "id": "block_8pa973l3g1",
-      "kind": "block",
       "position": [
         -116.5,
         1.75,
         84.99
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         1.28,
         0.62,
         3.4
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6091,18 +6091,18 @@
     },
     {
       "id": "block_n5xttmhy70",
-      "kind": "block",
       "position": [
         -116.5,
         1.42,
         84.99
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         0.62,
         1.28,
         3.4
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6113,18 +6113,18 @@
     },
     {
       "id": "block_igd4unax0o",
-      "kind": "block",
       "position": [
         -116.5,
         1.19,
         82.33
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.8,
         2.24,
         1.86
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6135,18 +6135,18 @@
     },
     {
       "id": "block_565n3s1gej",
-      "kind": "block",
       "position": [
         -116.5,
         1.19,
         81.15
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.4,
         0.5,
         0.58
       ],
+      "yaw": 0,
       "material": "core.pbr_steel",
       "tint": "#2e2c2a",
       "behaviour": "solid",
@@ -6157,18 +6157,18 @@
     },
     {
       "id": "block_d62iagtnwc",
-      "kind": "block",
       "position": [
         -116.5,
         0.9,
         76.6
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.54,
         0.27,
         6.4
       ],
+      "yaw": 0,
       "material": "core.pbr_weathered_planks",
       "tint": "#6a4f36",
       "behaviour": "solid",
@@ -6179,18 +6179,18 @@
     },
     {
       "id": "block_e6263le79i",
-      "kind": "block",
       "position": [
         -116.5,
         0.9,
         69.1
       ],
-      "yaw": 0,
+      "kind": "block",
       "size": [
         2.54,
         0.27,
         6.4
       ],
+      "yaw": 0,
       "material": "core.pbr_weathered_planks",
       "tint": "#6a4f36",
       "behaviour": "solid",
@@ -6201,13 +6201,13 @@
     },
     {
       "id": "prop_do3s337lzd",
-      "kind": "prop",
-      "model": "kit.train.locomotive",
       "position": [
         -116.5,
         0,
         84
       ],
+      "kind": "prop",
+      "model": "kit.train.locomotive",
       "yaw": 3.141592653589793,
       "scale": 1,
       "solid": false,
@@ -6215,13 +6215,13 @@
     },
     {
       "id": "prop_47gwtm0995",
-      "kind": "prop",
-      "model": "kit.train.flatcar",
       "position": [
         -116.5,
         0,
         76.6
       ],
+      "kind": "prop",
+      "model": "kit.train.flatcar",
       "yaw": 0,
       "scale": 1,
       "solid": false,
@@ -6229,13 +6229,13 @@
     },
     {
       "id": "prop_73usyabky1",
-      "kind": "prop",
-      "model": "kit.train.flatcar",
       "position": [
         -116.5,
         0,
         69.1
       ],
+      "kind": "prop",
+      "model": "kit.train.flatcar",
       "yaw": 0,
       "scale": 1,
       "solid": false,
@@ -6243,12 +6243,12 @@
     },
     {
       "id": "mover_sezc6jxm4y",
-      "kind": "mover",
       "position": [
         -116.5,
         0,
         84
       ],
+      "kind": "mover",
       "yaw": 0,
       "blocks": [
         "block_n1uu7ubi33",
@@ -6259,6 +6259,11 @@
         "block_565n3s1gej",
         "block_d62iagtnwc",
         "block_e6263le79i"
+      ],
+      "props": [
+        "prop_do3s337lzd",
+        "prop_47gwtm0995",
+        "prop_73usyabky1"
       ],
       "points": [
         [
@@ -6276,12 +6281,7 @@
       "speed": 8,
       "turnSpeed": 45,
       "wait": 6,
-      "startActive": true,
-      "props": [
-        "prop_do3s337lzd",
-        "prop_47gwtm0995",
-        "prop_73usyabky1"
-      ]
+      "startActive": true
     }
   ],
   "factions": [],
@@ -8302,6 +8302,24 @@
       "piece": "setpiece.rappel_tower",
       "x": 4,
       "y": 3,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_1wzvjxi09b",
+      "piece": "setpiece.roof_lookout",
+      "x": 18,
+      "y": -23,
+      "z": 1,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_b82kjakudf",
+      "piece": "setpiece.officer_end_bay",
+      "x": 14,
+      "y": -61,
       "z": 0,
       "rotation": 0,
       "mirror": false

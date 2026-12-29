@@ -88,9 +88,10 @@ const byWindow = (cx: number, north: boolean, y = 0): P3 => [cx + (north ? -0.25
 
 /**
  * Each piece's ways through, in its own frame (anchor cell's centre on its floor = 0, 0, 0; +z north; the hall's
- * middle is z = 4): every point is reached from the one before it. `shut`: places nobody reaches from `from`.
+ * middle is z = 4): every point is reached from the one before it. `inTurns`: ways that hold only in those turns of the
+ * piece alone. `shut`: places nobody reaches from `from`.
  */
-const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; climbs?: { from: P3; yaw: number; ticks: number; up: number }[]; options?: string[] }> = {
+const WALKS: Record<string, { chains: P3[][]; inTurns?: { turns: Rotation[]; chains: P3[][] }; shut?: { from: P3; to: P3[] }; climbs?: { from: P3; yaw: number; ticks: number; up: number }[]; options?: string[] }> = {
   'setpiece.dorm_bay': {
     // Along the hall; into each of the four rooms, on between the second desk and the bunk to the window, and out again.
     chains: [[[-7, 0, 4], [0, 0, 4], [7, 0, 4]], ...[-2, 2].flatMap((cx) => [true, false].map((north): P3[] => [[0, 0, 4], roomFloor(cx, north), byWindow(cx, north), [0, 0, 4]]))],
@@ -124,6 +125,21 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }, { from: [1.75, 4.02, 5.4], yaw: 0, ticks: 150, up: 2 }, { from: [-1.75, 8.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
     options: ['upperDoor', 'rails'],
   },
+  // Aldergrove Hall's short wing (steps 121 and 125): in under the arch, through the hall to its mouth; in at the officer's
+  // front door, through the entrance hall into the living room, its bay and its east end; up the lower flight to the upper
+  // hall, the dressing space and the bedroom; on up to the attic, out on the roof and down again.
+  'setpiece.officer_end_bay': {
+    chains: [
+      [[0, 0, 15], [1.5, 0, 10], [1.5, 0, 6], [3, 0, 4]],
+      [[1.5, 0, 6], [-1, 0, 3.3], [-1.8, 0, -0.6], [-3.8, 0, 0.4], [2, 0, -0.1], [1.5, 0, 6]],
+      [[1.5, 0, 6], [1.5, 4, 8], [2.3, 4, 0], [-0.5, 4, -0.5], [1.5, 0, 6]],
+      [[1.5, 8, 8], [0, 8, 0]],
+    ],
+    // (Alone, the navmesh cuts the upper flight near its top in some turns, as it does the forward clock tower's: the
+    // flight is 2.2 m wide. St. Jasper's has it unturned. Players climb both flights in every turn.)
+    inTurns: { turns: [0, 1], chains: [[[0.5, 4, 5], [1.5, 8, 8], [1.5, 0, 6]]] },
+    climbs: [{ from: [-2.4, 0.05, 3.7], yaw: 0, ticks: 220, up: 4 }, { from: [-2.4, 4.05, 3.7], yaw: 0, ticks: 220, up: 4 }],
+  },
   // St. Jasper's step 7b: the hall through on the ground floor (west mouth to east mouth past the stair's landing), down
   // the stair to the basement lobby and to the basement hall's mouth (beyond it is the basement it serves), the waiting room.
   'setpiece.stair_down_bay': {
@@ -151,6 +167,8 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
       [[4, 0, 0], [6.6, 0, 2], [8.7, 0, 8.5], [10.8, 0, 2.5], [4, 0, 4]],
       [[0, 0, 4], [-2, 0, 1.2], [-0.5, 0, -1.2], [0.6, 0, -1.4], [0, 0, 4]],
     ],
+    // (The corner is walked below: with it the washroom and the lounge change places.)
+    options: ['roomDoors', 'furniture', 'washstands'],
   },
   'setpiece.dorm_entry_bay': {
     // Along the hall; in from outside under the arch, through the entrance hall to the hall; into the two north rooms.
@@ -234,6 +252,8 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
   'setpiece.corner_tower_square': {
     // In at the door, up the ladder to the lookout and down again.
     chains: [[[1.2, 0, -7], [1.2, 0, -2.6], [1.2, 11.8, -0.6], [1.2, 0, -7]]],
+    // (Only as it comes: Top, Corner of the battlements has no ladder and no lookout; its door and room have their own test below.)
+    options: [],
   },
   // St. Jasper's step 7c: the porch (in under its arch to its back, where the hall's doorway is) and the gate tower's
   // front (under the landing; up each outside stair to the landing and across it; down the other).
@@ -250,7 +270,7 @@ describe('the dormitory bays: every way through, every room, every stair, in eve
   it('lists every piece of the family', () => {
     expect([...library.pieces.values()].filter((d) => d.family === 'academy').map((d) => d.id).sort()).toEqual(Object.keys(WALKS).sort());
   });
-  for (const [id, { chains, shut, climbs, options: walked }] of Object.entries(WALKS)) {
+  for (const [id, { chains, inTurns, shut, climbs, options: walked }] of Object.entries(WALKS)) {
     it(`${id}: bots path along each chain; players climb; shut rooms stay shut`, { timeout: 240_000 }, () => {
       const def = library.pieces.get(id)!;
       const W = mirrorWidth(def);
@@ -262,7 +282,7 @@ describe('the dormitory bays: every way through, every room, every stair, in eve
           const nav = navOf(map);
           const at = (p: P3) => place(v(p), rotation, mirror, W);
           const where = `${id} turned ${rotation}${mirror ? ' mirrored' : ''}${options ? ` ${JSON.stringify(options)}` : ''}`;
-          for (const chain of chains) for (let i = 1; i < chain.length; i++) expect(miss(nav, at(chain[i - 1]!), at(chain[i]!)), `${where}: ${chain[i - 1]} → ${chain[i]}`).toBeLessThan(1.2);
+          for (const chain of [...chains, ...(inTurns?.turns.includes(rotation) ? inTurns.chains : [])]) for (let i = 1; i < chain.length; i++) expect(miss(nav, at(chain[i - 1]!), at(chain[i]!)), `${where}: ${chain[i - 1]} → ${chain[i]}`).toBeLessThan(1.2);
           for (const to of shut?.to ?? []) expect(miss(nav, at(shut!.from), at(to)), `${where}: into the shut room at ${to}`).toBeGreaterThan(2);
           nav.destroy();
           const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
@@ -1668,12 +1688,25 @@ describe("the Dorm Bay End's Room option (the lead's notes of 2026-11-23: Wexcom
     const def = builtInSetPieces().pieces.get('setpiece.dorm_bay_end')!;
     const made = (room: string) => setPieceParts({ id: 'p', piece: 'setpiece.dorm_bay_end', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { room, roomDoors: 'slim', end: 'door' } } }, def, 'core.castle', builtInSetPieces());
     const models = (room: string) => made(room).entities.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])).sort();
-    expect(models('washroom').filter((m) => /toilet|shower|sink|mirror/.test(m))).toEqual(['kit.cabinet.mirror_wall', 'kit.cabinet.mirror_wall', 'prop.hh_cupboard_sink', 'prop.hh_cupboard_sink', 'prop.hh_toilet', 'prop.hh_toilet', 'prop.hm_shower', 'prop.hm_shower']);
+    expect(models('washroom').filter((m) => /toilet|shower|sink|mirror/.test(m))).toEqual(['kit.cabinet.mirror_wall', 'kit.cabinet.mirror_wall', 'kit.washroom.toilet', 'kit.washroom.toilet', 'prop.hh_cupboard_sink', 'prop.hh_cupboard_sink', 'prop.hm_shower', 'prop.hm_shower']);
     // The washroom's mirrors plain glass (owner, 2026-11-24): our Wall Mirror, not the household pack's dark one.
     expect(models('dorm').filter((m) => /mirror/.test(m))).toEqual(['kit.cabinet.sink_mirror']); // a dorm room's sink: no mirror prop (the budget; QUEUE, mirror folded into the sink)
     // Closed: no door out, no room: the walled tile and its fill alone.
     expect(made('closed').entities.map((e) => e.kind)).toEqual(['block']);
     expect(Object.values(made('closed').tiles[0]!.edges ?? {})).toEqual(['wall', 'wall', 'wall', 'wall']);
+  });
+});
+
+describe("the dorm corner bay's Corner option (St. Jasper's step 125: the washroom in the outer corner)", () => {
+  it('leads into the washroom where the corridors meet and into one more room; the inner corner is two rooms, open to the west', { timeout: 240_000 }, () => {
+    for (const rotation of ROTATIONS) {
+      const map = withPiece('setpiece.dorm_corner_bay', rotation, false, { corner: 'washroom', roomDoors: 'slim' });
+      const nav = navOf(map);
+      const at = (p: P3) => place(v(p), rotation, false, mirrorWidth(library.pieces.get('setpiece.dorm_corner_bay')!));
+      for (const [a, b] of [[[4, 0, 0], [8, 0, 8]], [[8, 0, 8], [10, 0, 10.5]], [[8, 0, 8], [6, 0, 10]], [[4, 0, 0], [8.3, 0, 2]], [[-2, 0, 1], [-2.3, 0, -2.5]]] as [P3, P3][])
+        expect(miss(nav, at(a), at(b)), `turned ${rotation}: ${a} → ${b}`).toBeLessThan(1.2);
+      nav.destroy();
+    }
   });
 });
 
@@ -1717,6 +1750,42 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
     }
   });
 
+  it("the roof stair's bay over the door only: the three-floor bay's own windows there", () => {
+    for (const upperDoor of ['none', 'end']) expect(panesOf(ROOF, { upperDoor, front: 'over_door' }), upperDoor).toEqual(panesOf(BAY, { upperDoor, front: 'over_door' }));
+  });
+
+  it("the roof stair's low head (St. Jasper's step 108): with every front no room on the roof, a wall 1.1 m high round the well, bots and players still get up to the roof", { timeout: 120_000 }, () => {
+    expect(choicesOf(ROOF, 'head')).toEqual(['house', 'open']);
+    const { chains, climbs } = WALKS[ROOF]!;
+    const W = mirrorWidth(library.pieces.get(ROOF)!);
+    choicesOf(ROOF, 'front').forEach((front, i) => {
+      const rotation = ROTATIONS[i % 4]!;
+      const where = `${front} turned ${rotation}`;
+      const at = (p: P3) => place(v(p), rotation, false, W);
+      // (The map's own bounds stand 40 m high.)
+      const tops = (head: string) => Math.max(...buildMapGeometry(withPiece(ROOF, rotation, false, { front, head })).map((b) => b.max[1]).filter((y) => y < 39));
+      expect(tops('house'), where).toBeGreaterThan(15.9);
+      // The front's own corner pinnacles, 1.7 m over the roof, are the highest thing left.
+      expect(tops('open'), where).toBeLessThan(13.8);
+      const map = withPiece(ROOF, rotation, false, { front, head: 'open' });
+      expect(validateMap(map).filter((issue) => issue.severity === 'error'), where).toEqual([]);
+      const nav = navOf(map);
+      for (const chain of chains) for (let k = 1; k < chain.length; k++) expect(miss(nav, at(chain[k - 1]!), at(chain[k]!)), `${where}: ${chain[k - 1]} → ${chain[k]}`).toBeLessThan(1.2);
+      nav.destroy();
+      const boxes = buildMapGeometry(map);
+      // Its two outer sides and its hall side, a hand over the roof and just under the coping.
+      for (const p of [[0, 12.1, -3.75], [0, 13, -3.75], [-3.75, 12.1, 0], [-3.75, 13, 0], [3.75, 12.1, 0], [3.75, 13, 0]] as P3[]) {
+        const q = at(p);
+        expect(boxes.some((b) => (['x', 'y', 'z'] as const).every((k, n) => b.min[n]! < q[k] && b.max[n]! > q[k])), `${where}: the wall at ${p}`).toBe(true);
+      }
+      const physics = new PhysicsWorld(boxes, mapTerrainMesh(map));
+      for (const c of climbs!) expect(walk(physics, at(c.from), placeYaw(c.yaw, rotation, false), c.ticks).pos.y - c.from[1], `${where}: climbed from ${c.from}`).toBeGreaterThan(c.up - 0.3);
+      physics.free();
+    });
+    // Two blocks more than the room it leaves out (four of wall and coping for a ceiling and a roof).
+    expect(blocksOf(ROOF, { head: 'open' })).toHaveLength(blocksOf(ROOF, { head: 'house' }).length + 2);
+  });
+
   it('not one more solid block than the solid end, with any first-floor door (and one an east wall a storey, not two); the paired set saves the roof bay the wide window\'s three', () => {
     for (const upperDoor of DOORS) for (const front of FRONTS) expect(blocksOf(BAY, { upperDoor, front }), `${upperDoor}, ${front}`).toEqual(blocksOf(BAY, { upperDoor }));
     expect(blocksOf(BAY, { upperDoor: 'none' })).toHaveLength(11);
@@ -1724,7 +1793,7 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   });
 
   // A turn each, one after the other (each piece as it comes, and each first-floor door, are walked in all four above).
-  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['arched', 'solid', 'paired'], ['none', 'end']]] as const) {
+  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['arched', 'solid', 'paired', 'over_door'], ['none', 'end']]] as const) {
     it(`${id}: every front with every first-floor door builds; bots go from the lawn to the top; every flight still climbs`, { timeout: 120_000 }, () => {
       // Every choice there is (the roof bay's windows are how it comes).
       expect(choicesOf(id, 'front').filter((c) => id === BAY || c !== 'windows')).toEqual(fronts);
@@ -1746,6 +1815,36 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
       });
     });
   }
+});
+
+describe("the Square Corner Tower's Top (St. Jasper's step 113: Brennock's corner)", () => {
+  const TOWER = 'setpiece.corner_tower_square';
+  const made = (top: string) => setPieceParts({ id: 'p', piece: TOWER, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { top } } }, library.pieces.get(TOWER)!, 'core.castle', library).entities;
+  const highest = (top: string) => Math.max(...buildMapGeometry(withPiece(TOWER, 0, false, { top })).map((b) => b.max[1]).filter((y) => y < 39));
+
+  it('a lookout with its ladder as it comes; as a corner of the battlements no ladder, 14 blocks fewer, no higher than a hall front, its door and room kept, a slit a floor on each outer face', () => {
+    expect(choicesOf(TOWER, 'top')).toEqual(['lookout', 'corner']);
+    const count = (top: string, kind: string) => made(top).filter((e) => e.kind === kind).length;
+    expect([count('lookout', 'ladder'), count('corner', 'ladder')]).toEqual([1, 0]);
+    expect(count('lookout', 'block') - count('corner', 'block')).toBe(14);
+    // Each upper floor's slit shows on the south, the north and the west face, 1 to 2 cm before its surround (none on the east, against the hall).
+    const faces = (dark: boolean) => made('corner').flatMap((e) => (e.kind === 'block' && e.position[1] > 4 && e.size[1] > 1.5 && e.size[1] < 2 && (e.material === 'core.pbr_marble_black') === dark ? [[e.position[1], e.position[0] - e.size[0] / 2, e.position[2] - e.size[2] / 2, e.position[2] + e.size[2] / 2]] : [])).sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!);
+    const [slits, rims] = [faces(true), faces(false)];
+    expect([slits.length, rims.length]).toEqual([4, 4]);
+    slits.forEach((q, i) => {
+      const r = rims[i]!;
+      const out = q[1]! < -1.5 ? [r[1]! - q[1]!] : [r[2]! - q[2]!, q[3]! - r[3]!];
+      for (const d of out) expect(d).toBeGreaterThan(0.009);
+      for (const d of out) expect(d).toBeLessThan(0.021);
+    });
+    expect(highest('lookout')).toBeCloseTo(13.75, 2);
+    expect(highest('corner')).toBeCloseTo(13.1, 2);
+    const map = withPiece(TOWER, 0, false, { top: 'corner' });
+    expect(validateMap(map).filter((issue) => issue.severity === 'error')).toEqual([]);
+    const nav = navOf(map);
+    to(nav, [1.2, 0, -7], [1.2, 0, -1.5], 'in at the door');
+    nav.destroy();
+  });
 });
 
 describe("the Basement Stair Bay's End (St. Jasper's: the chapel's east end, a way in from the lawn)", () => {

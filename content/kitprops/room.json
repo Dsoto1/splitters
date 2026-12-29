@@ -6,9 +6,10 @@
       "id": "kit.room.cadet",
       "displayName": "Dorm Room Set (bunk, desks, closets)",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. Jasper's, 2026-12; owner: \"Free space before expanding the remaining interiors. Reuse building pieces, swap furnishings where possible\"): a dorm room's bunk with its footlocker, its two desks with hutches and its two closet fronts as one prop, where the Dorm Bay stands them (set back in the room: the closets in the hall's wall at -z, the bunk and the desks in the two corners at the window, +z). Each piece is its own family's (kit.bed.bunk_chest cadet, kit.table.desk_hutch_pair, kit.cabinet.closet_front_pair), every level of detail as it is there, and the set collides as their boxes: nothing in the room looks or stops anything differently. Two variants: 'lived_in' (books in the hutches, a chair at each desk) and 'empty' (the shut rooms' desks). A mirrored bay's rooms are kit.room.cadet_mirrored. The sink stays a prop of its own: it is enamel, not wood."
+        "1": "First version (St. Jasper's, 2026-12; owner: \"Free space before expanding the remaining interiors. Reuse building pieces, swap furnishings where possible\"): a dorm room's bunk with its footlocker, its two desks with hutches and its two closet fronts as one prop, where the Dorm Bay stands them (set back in the room: the closets in the hall's wall at -z, the bunk and the desks in the two corners at the window, +z). Each piece is its own family's (kit.bed.bunk_chest cadet, kit.table.desk_hutch_pair, kit.cabinet.closet_front_pair), every level of detail as it is there, and the set collides as their boxes: nothing in the room looks or stops anything differently. Two variants: 'lived_in' (books in the hutches, a chair at each desk) and 'empty' (the shut rooms' desks). A mirrored bay's rooms are kit.room.cadet_mirrored. The sink stays a prop of its own: it is enamel, not wood.",
+        "2": "The lived-in room keeps a cadet's things at the bunk's foot (the owner, 2026-12-27: \"Use shared artwork for class photos, trophies, honor rolls, nameplates, cadet belongings and plaques\"): the company stencilled on the footlocker, a dress cap on its lid, a pair of boots beside it (kit.bed.bunk_chest cadet_kept). Same size, same collision; the shut rooms stay as they were."
       },
       "size": [
         3.872,
@@ -43,7 +44,7 @@
             "of": [
               {
                 "prop": "kit.bed.bunk_chest",
-                "variant": 1,
+                "variant": 2,
                 "at": [
                   1.363,
                   0,
@@ -116,9 +117,10 @@
       "id": "kit.room.cadet_mirrored",
       "displayName": "Dorm Room Set, Mirrored (bunk, desks, closets)",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (2026-12): kit.room.cadet with its sides changed, the bunk at -x and the desks at +x, each piece itself as it is (a prop mirrors in place and facing, not in shape): what a mirrored Dorm Bay's rooms take (the set piece part's `mirrorModel`)."
+        "1": "First version (2026-12): kit.room.cadet with its sides changed, the bunk at -x and the desks at +x, each piece itself as it is (a prop mirrors in place and facing, not in shape): what a mirrored Dorm Bay's rooms take (the set piece part's `mirrorModel`).",
+        "2": "The lived-in room keeps a cadet's things at the bunk's foot (the owner, 2026-12-27: \"Use shared artwork for class photos, trophies, honor rolls, nameplates, cadet belongings and plaques\"): the company stencilled on the footlocker, a dress cap on its lid, a pair of boots beside it (kit.bed.bunk_chest cadet_kept). Same size, same collision; the shut rooms stay as they were."
       },
       "size": [
         3.872,
@@ -153,7 +155,7 @@
             "of": [
               {
                 "prop": "kit.bed.bunk_chest",
-                "variant": 1,
+                "variant": 2,
                 "at": [
                   -1.363,
                   0,
@@ -215,6 +217,174 @@
                   0,
                   0,
                   -2.774
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.room.cadet_door",
+      "displayName": "Dorm Room Set with its Door (bunk, desks, closets, open door)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12-28, Aldergrove Hall): the lived-in Dorm Room Set and the Slim Oak Door that stands open into it, one prop where the Dorm Bays placed two: 104 of that map's rooms had them in the very same place to each other. Every piece is its own family's at every level of detail and the set collides as their boxes; bots walk through its door as through the door alone (`passage`, its frame at z -3.07). The set's middle lies 0.37 m nearer the door than kit.room.cadet's."
+      },
+      "size": [
+        3.872,
+        2.6,
+        6.3
+      ],
+      "bounds": "within",
+      "passage": {
+        "frame": -3.07
+      },
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42041,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  1.363,
+                  0,
+                  1.825
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  -1.536,
+                  0,
+                  1.75
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.404
+                ]
+              },
+              {
+                "prop": "kit.door.oak_slim_open",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.4
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.room.cadet_door_mirrored",
+      "displayName": "Dorm Room Set with its Door, Mirrored (bunk, desks, closets, open door)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (2026-12-28): kit.room.cadet_door with its sides changed, as kit.room.cadet_mirrored is to kit.room.cadet; the door as it is (a prop mirrors in place and facing, not in shape)."
+      },
+      "size": [
+        3.872,
+        2.6,
+        6.3
+      ],
+      "bounds": "within",
+      "passage": {
+        "frame": -3.07
+      },
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42051,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  -1.363,
+                  0,
+                  1.825
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  1.536,
+                  0,
+                  1.75
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.404
+                ]
+              },
+              {
+                "prop": "kit.door.oak_slim_open",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.4
                 ]
               }
             ]
