@@ -98,6 +98,12 @@ describe('at most so many characters posed in one picture (a new life in a crowd
     expect(new Set(got.flat()).size).toBe(9);
   });
 
+  it('forty first grips at once are spread evenly over the longest wait, not left until all are overdue', () => {
+    const got = pictures(Array.from({ length: 40 }, () => ({ turns: FIRST_GRIP_TURNS })), POSE_WAIT_MAX + 1).map((g) => g.length);
+    expect(got.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(40);
+    expect(Math.max(...got)).toBeLessThanOrEqual(6);
+  });
+
   it('what nobody asked a turn for (your own body, the dead) is never held up', () => {
     const turns = new PoseTurns(true);
     for (let i = 0; i < 50; i++) expect(new StepClock(turns).due(16, 1, EVERY_FRAME)).toBe(true);

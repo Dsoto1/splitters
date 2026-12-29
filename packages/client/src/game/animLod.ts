@@ -344,7 +344,15 @@ export class PoseTurns {
     this.kept = 0;
     if (waiting.length && picture === this.picture + 1) {
       waiting.sort(byWait);
-      const room = Math.max(POSES_FOR_WAITING, this.max - this.mustBefore);
+      // A long queue goes evenly, more a picture than the cap if need be, or all left of it would be overdue together.
+      let all = 0;
+      let since = picture;
+      for (const w of waiting) {
+        all += w.turns;
+        since = Math.min(since, w.since);
+      }
+      const even = FIRST_GRIP_TURNS * Math.ceil(all / FIRST_GRIP_TURNS / Math.max(1, POSE_WAIT_MAX - (picture - since)));
+      const room = Math.max(POSES_FOR_WAITING, this.max - this.mustBefore, even);
       for (const w of waiting) {
         if (this.kept + w.turns > room) break;
         this.kept += w.turns;
