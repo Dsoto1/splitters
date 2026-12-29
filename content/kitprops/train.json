@@ -37,7 +37,7 @@
         "1": "First version: a deck of planks on two sills, stake pockets with four posts left in them, truss rods, two trucks of four wheels, couplers, a brake wheel on its staff at the -x +z corner. The deck's top is 1.2 m up, wheels on y = 0. It collides as 11 boxes."
       },
       "size": [2.856, 3.01, 7.009],
-      "surface": "wood",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "generator": {
         "kind": "flatwagon",
@@ -61,7 +61,7 @@
         "1": "First version: a boarded body with five windows a side and doors in both ends, an open platform at each end with its railing and steps, a clerestory along the roof; the flat wagon's trucks and couplers, wheels on y = 0. One can stand on the platforms and on the roof. It collides as 12 boxes."
       },
       "size": [3.113, 4.3, 6.779],
-      "surface": "wood",
+      "surface": "planks_as_sheet",
       "detail": "painted_metal",
       "generator": {
         "kind": "passenger",
@@ -86,7 +86,7 @@
         "1": "First version: a tub of planks that opens upward, iron straps round it and an iron rail on its rim, on the flat wagon's frame and trucks, wheels on y = 0. Empty: one can stand in it, the rim is chest-high from inside to 2.1 m. It collides as 14 boxes."
       },
       "size": [3.116, 3.37, 7.012],
-      "surface": "wood",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "generator": {
         "kind": "hopperwagon",
@@ -111,7 +111,7 @@
         "1": "First version: a tub of planks that opens upward, iron straps round it and an iron rail on its rim, on the flat wagon's frame and trucks, wheels on y = 0. Heaped with ore, coal or broken stone. It collides as 8 boxes."
       },
       "size": [3.121, 4.28, 7.022],
-      "surface": "wood",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "generator": {
         "kind": "hopperwagon",
@@ -161,7 +161,7 @@
         "1": "First version: a container of folded steel on a flat wagon, posts and castings at its corners, two doors with their locking bars at the +z end; the flat wagon's trucks and couplers, wheels on y = 0. Closed: nobody gets in. One can stand on its roof. It collides as 6 boxes."
       },
       "size": [2.795, 3.8, 7.547],
-      "surface": "metal",
+      "surface": "sheet_metal",
       "detail": "painted_metal",
       "generator": {
         "kind": "containercar",
@@ -191,7 +191,7 @@
         "1": "First version: a lying tank with domed ends on two saddles, a dome with its lid and a platform round it, a ladder up each side, running boards; the flat wagon's trucks and couplers, wheels on y = 0. It doesn't burn. The ladders are for the eye only. It collides as 13 boxes."
       },
       "size": [3.005, 3.8, 5.854],
-      "surface": "metal",
+      "surface": "sheet_metal",
       "detail": "painted_metal",
       "generator": {
         "kind": "tankcar",
@@ -215,7 +215,7 @@
         "1": "First version: a steel tub on four wheels for narrow track, ribbed outside, an iron rim, heaped with coal, ore or broken stone. Wheels on y = 0; they stand on the narrow track's rails. It collides as 6 boxes."
       },
       "size": [1.896, 2.6, 4.266],
-      "surface": "metal",
+      "surface": "sheet_metal",
       "detail": "painted_metal",
       "generator": {
         "kind": "lightwagon",
@@ -242,7 +242,7 @@
         "1": "First version: a low deck of planks on two small trucks for narrow track, four stakes, six logs under two chains. Wheels on y = 0; they stand on the narrow track's rails. It collides as 10 boxes."
       },
       "size": [2.467, 2.6, 6.054],
-      "surface": "wood",
+      "surface": "planks_as_sheet",
       "detail": "wood",
       "generator": {
         "kind": "lightwagon",
@@ -268,7 +268,7 @@
         "1": "First version: a small flat wagon on four wheels for narrow track, a deck of planks, a stake at each corner. The deck is 0.56 m up. Wheels on y = 0; they stand on the narrow track's rails. It collides as 7 boxes."
       },
       "size": [1.328, 1.4, 3.26],
-      "surface": "wood",
+      "surface": "planks_as_sheet",
       "detail": "wood",
       "generator": {
         "kind": "lightwagon",
@@ -296,7 +296,7 @@
         "1": "First version: a cab between a long bonnet in front and a low one behind, engine doors, a radiator, an exhaust and a fan on top; a walk with railings round it, steps at the corners, striped beams at both ends, two trucks. The front is towards -z, wheels on y = 0. Nobody gets into the cab; one can stand on the walk, 1.12 m up. It collides as 23 boxes."
       },
       "size": [3.006, 4, 6.011],
-      "surface": "metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "generator": {
         "kind": "diesel",
@@ -319,7 +319,7 @@
         "1": "First version: a steel car, the same at both ends: two double doors and a stripe along each side, big panes beside the end door, fans on the roof, two trucks half behind its skirt. Wheels on y = 0. Closed: nobody gets in. Two of them stand coupled 6.3 m apart. It collides as 9 boxes."
       },
       "size": [3.265, 3.8, 6.288],
-      "surface": "metal",
+      "surface": "sheet_metal",
       "detail": "painted_metal",
       "generator": {
         "kind": "metrocar",
@@ -342,7 +342,7 @@
         "1": "First version: a short tram on two axles, the same at both ends: a painted body with narrowed ends, windows all round, a door on each side, a raised middle in its roof, a pole for the wire. Wheels on y = 0; they stand on the narrow track's rails. Closed: nobody gets in. It collides as 8 boxes."
       },
       "size": [1.886, 3.8, 3.941],
-      "surface": "metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "generator": {
         "kind": "tram",

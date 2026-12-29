@@ -249,7 +249,7 @@
         "1": "First version (28 December 2026): a round table on a weighted foot, a parasol of eight panels through its middle. The size of the old Parasol (`prop.parasol`), which was a table under one too; like that one it collides as its pole and foot alone."
       },
       "size": [2.001, 2.6, 2.311],
-      "surface": "metal",
+      "surface": "metal_as_concrete",
       "detail": "plastic",
       "generator": {
         "kind": "parasoltable",
@@ -330,14 +330,14 @@
       "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (28 December 2026): a steel bottle on a foot ring, a collar round its valve. The size, the health and the boxes of the old Propane Tank (`prop.sv_propane`), which bursts without a blast; thin metal to a shot (the old one counted as glass, by its name)."
+        "1": "First version (28 December 2026): a steel bottle on a foot ring, a collar round its valve. The size, the health and the boxes of the old Propane Tank (`prop.sv_propane`), which bursts without a blast. A round goes through it as through the old one, which counted as glass by its name, and leaves metal's mark and sound (`metal_as_glass`)."
       },
       "size": [
         0.895,
         1.2,
         0.851
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_glass",
       "detail": "painted_metal",
       "breakable": {
         "health": 30,
@@ -488,7 +488,7 @@
         1.6,
         0.226
       ],
-      "surface": "wood",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "panes": "#ff8426",
       "flame": {
@@ -1211,7 +1211,7 @@
         0.773
       ],
       "bounds": "within",
-      "surface": "wood",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "panes": "#ff7e22",
       "flame": {

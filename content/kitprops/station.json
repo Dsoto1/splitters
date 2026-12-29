@@ -11,7 +11,7 @@
         "1": "First version (STATION, 2026-12-28): a display on a stand, a key shelf under it; one reads it from the front. The size of the old pack's Terminal (`prop.sf_computer`)."
       },
       "size": [0.743, 1.593, 0.562],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -94,7 +94,7 @@
         0.9,
         0.54
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -234,7 +234,7 @@
         1,
         2
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -390,7 +390,7 @@
         1.2,
         0.796
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "breakable": {
         "health": 35,
@@ -476,7 +476,7 @@
         1.3,
         1.395
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "breakable": {
         "health": 45,
@@ -566,7 +566,7 @@
         2,
         2.316
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "breakable": {
         "health": 60,
@@ -652,7 +652,7 @@
         2,
         1.668
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "breakable": {
         "health": 50,
@@ -738,7 +738,7 @@
         1.3,
         1.625
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_wood",
       "detail": "painted_metal",
       "breakable": {
         "health": 50,
@@ -829,7 +829,7 @@
         1,
         1.359
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_wood",
       "detail": "painted_metal",
       "breakable": {
         "health": 40,
@@ -914,7 +914,7 @@
         1.1,
         1.444
       ],
-      "surface": "metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -998,7 +998,7 @@
         1.1,
         0.55
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_wood",
       "detail": "painted_metal",
       "breakable": {
         "health": 25,
@@ -1073,7 +1073,7 @@
         0.729,
         0.753
       ],
-      "surface": "metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -1154,7 +1154,7 @@
         1.121,
         1.121
       ],
-      "surface": "metal",
+      "surface": "metal_as_thin_wood",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -1235,7 +1235,7 @@
         1.1,
         1.054
       ],
-      "surface": "metal",
+      "surface": "sheet_metal",
       "detail": "painted_metal",
       "breakable": {
         "health": 90,
@@ -1436,7 +1436,7 @@
         2.2,
         1.467
       ],
-      "surface": "metal",
+      "surface": "sheet_metal",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -1642,7 +1642,7 @@
         1.103,
         0.532
       ],
-      "surface": "metal",
+      "surface": "sheet_metal",
       "detail": "painted_metal",
       "panes": "#7fd4ff",
       "generator": {
@@ -1806,7 +1806,7 @@
         1.2,
         2.057
       ],
-      "surface": "metal",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "generator": {
         "kind": "oreskip"

@@ -820,7 +820,7 @@
     1,
     0.663
    ],
-   "surface": "cast_iron",
+   "surface": "metal_as_concrete",
    "detail": "painted_metal",
    "generator": {
     "kind": "roundbin"
@@ -882,7 +882,7 @@
     1.9,
     0.748
    ],
-   "surface": "cast_iron",
+   "surface": "metal_as_concrete",
    "detail": "glazed",
    "generator": {
     "kind": "slimfridge",
@@ -1418,7 +1418,7 @@
     0.95,
     0.658
    ],
-   "surface": "cast_iron",
+   "surface": "metal_as_concrete",
    "detail": "glazed",
    "generator": {
     "kind": "slimoven"
@@ -1607,7 +1607,7 @@
       "assetVersion": 1,
       "notes": {"1": "First version (29 December 2026): the washing machine 4 cm wider, stopping a round as the old one did (class concrete by `cast_iron`), and it does not break. The size and the box of the old Washing Machine (`prop.hm_washer`)."},
       "size": [0.791, 0.9, 0.81],
-      "surface": "cast_iron",
+      "surface": "metal_as_concrete",
       "detail": "painted_metal",
       "generator": {"kind": "appliance", "style": "washer", "foot": 0.05, "proud": 0.035},
       "lods": [{"distance": 0}, {"distance": 10}, {"distance": 28}],

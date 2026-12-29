@@ -2106,7 +2106,7 @@
     5.159,
     0.927
    ],
-   "surface": "sheet_metal",
+   "surface": "metal_as_wood",
    "detail": "painted_metal",
    "panes": "#9fdcf0",
    "generator": {
@@ -3975,11 +3975,11 @@
       "displayName": "Station Railing (4 m)",
       "category": "Orbital Station",
       "assetVersion": 1,
-      "notes": {"1": "First version (29 December 2026): a low railing of upright bars under a round-edged handrail. The size of the old Railing (`prop.sf_railing_4`)."},
+      "notes": {"1": "First version (29 December 2026): a low railing of upright bars under a round-edged handrail. The size of the old Railing (`prop.sf_railing_4`); like that one it stops people as one sheet, and rounds pass between its bars."},
       "size": [3.926, 0.862, 0.067],
-      "surface": "sheet_metal",
+      "surface": "metal_as_concrete",
       "detail": "metal",
-      "generator": {"kind": "railing", "bar": 0.018, "pitch": 0.33, "post": 0.05, "kerb": 0, "handrail": true},
+      "generator": {"kind": "railing", "bar": 0.018, "pitch": 0.33, "post": 0.05, "kerb": 0, "handrail": true, "whole": true},
       "lods": [{"distance": 0}, {"distance": 14}, {"distance": 40}],
       "variants": [{"index": 0, "name": "steel", "seed": 70401, "look": {"iron": "#5c6066", "rust": "#5f3a26", "stone": "#7b786f", "rusty": 0.05}}, {"index": 1, "name": "black", "seed": 70402, "look": {"iron": "#1b1c1e", "rust": "#3a2a20", "stone": "#7b786f", "rusty": 0.06}}]
     }

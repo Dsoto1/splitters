@@ -60,7 +60,7 @@ describe('hung fixtures', () => {
   it('one of ours that takes a hanging piece\'s place hangs too', () => {
     // (The big swap, 2026-12-29: ours would have hung where the map put the old one, up to a metre and a half under the ceiling.)
     const taken = KIT_ALIASES.filter((a) => HANGING_PROPS.has(a.from));
-    expect(taken.map((a) => a.from)).toContain('prop.hm_chandelier');
+    expect(HANGING_PROPS.has('kit.house.chandelier_glass')).toBe(true);
     expect(taken.filter((a) => !HANGING_PROPS.has(a.model))).toEqual([]);
   });
 });

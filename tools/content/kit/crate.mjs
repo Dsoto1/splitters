@@ -65,6 +65,9 @@ export function crateMesh(seed, size, g, look, level) {
   const faces = [
     [2, 1], [2, -1], [0, 1], [0, -1], [1, 1], [1, -1],
   ];
+  // (`core`: a block inside, 4 cm behind the boards: the boards' faces come apart in the sun's shadow map, and without it thin lines of light stand
+  // in the crate's shadow.)
+  if (g.core) box(m, lo.map((v, i) => v + (i === 1 ? 0.012 : t + 0.04)), hi.map((v) => v - t - 0.04), scale3(wood, 0.3), []);
   for (const [k, s] of faces) {
     // In-plane axes (u, v) of the face, and how far each runs.
     const [ua, va] = k === 0 ? [2, 1] : k === 1 ? [0, 2] : [0, 1];

@@ -198,25 +198,10 @@ const REMATERIALLED = new Map<string, string>([
   // concrete by the guess; now it is what each is made of. (The fourteen that collide keep theirs: owner, 2026-12-22, "Retain current penetration".)
   ['prop.plant_small', 'foliage'], ['prop.lantern', 'metal'], ['prop.campfire', 'stone'], ['prop.banner', 'drywall'], ['prop.awning', 'drywall'],
   ['prop.rn_candles', 'drywall'], ['prop.dg_coin_pile', 'metal'], ['prop.dg_coin_bag', 'drywall'], ['prop.dg_skull', 'stone'], ['prop.dg_banner', 'drywall'],
-  // The big swap (2026-12-29, docs/coordination/2026-12-29-kit-swap.md): what each old piece was to a round was guessed from its name; ours is what it
-  // is made of, or `cast_iron` ('energy': stops every round) where the old one stopped them all. What a rifle still gets through is in the page's table.
-  ['prop.sf_computer', 'thin_metal'], ['prop.computer_bank', 'thin_metal'], ['prop.computer_wide', 'thin_metal'], ['prop.os_terminal', 'thin_metal'],
-  ['prop.computer', 'thin_metal'], ['prop.display_wall', 'thin_metal'], ['prop.os_console_corner', 'thin_metal'],
-  ['prop.sf_railing_4', 'thin_metal'], ['prop.barrier', 'metal'], ['prop.sf_chest', 'metal'], ['prop.parasol', 'metal'], ['prop.skip', 'metal'],
-  ['prop.barrier_high', 'metal'], ['prop.yard_lamp', 'metal'], ['prop.os_power_unit', 'metal'], ['prop.nc_highway_sign', 'metal'],
-  ['prop.diesel', 'metal'], ['prop.nc_power_pole', 'metal'], ['prop.nc_street_sign', 'metal'],
-  ['prop.nc_skytrain_front', 'metal'], ['prop.tram', 'metal'], ['prop.sv_propane', 'thin_metal'], ['prop.metal_panel', 'thin_metal'],
-  ['prop.nc_streetlight', 'metal'], ['prop.floodlight', 'metal'], ['prop.nc_traffic_light', 'metal'], ['prop.sf_barrel', 'metal'],
-  ['prop.container', 'metal'], ['prop.container_tall', 'metal'], ['prop.supply_truck', 'metal'], ['prop.fuel_tank', 'metal'],
-  ['prop.storage_tank', 'metal'], ['prop.flatbed_truck', 'metal'], ['prop.subway_car', 'metal'], ['prop.coal_car', 'metal'],
-  ['prop.tank_car', 'metal'], ['prop.container_car_blue', 'metal'], ['prop.container_car_red', 'metal'], ['prop.space_chair', 'thin_metal'],
-  ['prop.holo_table', 'thin_metal'], ['prop.display_table', 'thin_metal'], ['prop.sf_doorway_a', 'thin_metal'], ['prop.hm_bin_large', 'energy'],
-  ['prop.hm_fridge', 'energy'], ['prop.fire_basket', 'energy'], ['prop.sf_wall_astra_tall', 'energy'], ['prop.sf_wall_cables_tall', 'energy'],
-  ['prop.sf_wall_band_tall', 'energy'], ['prop.sf_wall_plastic_tall', 'energy'], ['prop.hm_washer', 'energy'], ['prop.hm_oven', 'energy'],
-  ['prop.sf_low_wall_triangles', 'energy'], ['prop.sf_low_wall_band', 'energy'], ['prop.obelisk', 'stone'], ['prop.sv_torch_stand', 'wood'],
-  ['prop.sv_campfire', 'wood'], ['prop.flatbed_wagon', 'wood'], ['prop.ore_wagon', 'wood'], ['prop.hopper_wagon', 'wood'],
-  ['prop.sf_crate_large', 'metal'], ['prop.sf_crate', 'metal'], ['prop.pallet', 'wood'], ['prop.sf_low_wall_plates', 'energy'],
-  ['prop.flatbed_car', 'wood'], ['prop.passenger_car', 'wood'], ['prop.lumber_car', 'wood'],
+  // The big swap (2026-12-29, docs/coordination/2026-12-29-kit-swap.md): all that collide keep the old class, or stop every round where the old one did
+  // (`cast_iron`, 'energy': the station's walls), but for the obelisk, which is stone on St. Jasper's already.
+  ['prop.obelisk', 'stone'], ['prop.sf_wall_astra_tall', 'energy'], ['prop.sf_wall_cables_tall', 'energy'], ['prop.sf_wall_band_tall', 'energy'], ['prop.sf_wall_plastic_tall', 'energy'],
+  ['prop.sf_low_wall_plates', 'energy'], ['prop.sf_low_wall_triangles', 'energy'], ['prop.sf_low_wall_band', 'energy'],
   // Of the same swap: nothing collides with these, before or after, so no round ever meets their class.
   ['prop.rail_track', 'metal'], ['prop.hm_desk_lamp', 'metal'], ['prop.hm_floor_lamp', 'metal'], ['prop.dg_wall_torch', 'metal'],
   ['prop.railroad', 'metal'], ['prop.floor_lamp', 'metal'], ['prop.hm_chandelier', 'metal'], ['prop.os_floor_cables', 'metal'],
