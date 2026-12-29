@@ -1,6 +1,6 @@
 # Aldergrove Hall: one apartment over two floors
 
-The owner drew on the plan (28 Dec, 23:10 and 23:12 UTC). First the plan, then what was built (step 125).
+The owner drew on the plan (28 Dec, 23:10 and 23:12 UTC). First the plan, then what was built (steps 125 and 126).
 
 ![Before and planned: ground floor, upper floor, roof and attic, two side views](plan-apartment.png)
 
@@ -28,27 +28,30 @@ Seen from these points at 15:00, not played.
 
 | | Before | Now | Limit |
 |---|---:|---:|---:|
-| Props | 1,496 | 1,499 | 1,500 |
+| Props | 1,496 | 1,496 | 1,500 |
 | Kinds of prop | 120 | 120 | 120 |
-| Solid blocks | 2,960 | 2,993 | 3,000 |
+| Solid blocks | 2,960 | 2,995 | 3,000 |
 | Lights | 230 | 233 | 256 |
 
-No rooms had to be joined in another hall.
+Two bays of the halls to the south take their rooms and open doors as one piece each (`setpiece_x4lwi8vb3u`, `setpiece_3biz4ld4au`, upper floors). The shower is a new kind of prop, so the parked off-roader by the gate became a pick-up.
 
 | Checked on the map | Result |
 |---|---|
 | Starts one can walk off | 41 of 41 |
 | Traps | 0 |
-| Bots' ways from starts and flags | 2,093 of 2,093, the longest change 0.07 m |
+| Bots' ways from starts and flags | 2,093 of 2,093; one 1.5 m longer, three over 5 m shorter |
 | Rooms, stairs and roof reached from the lawn | 42 of 42; the attic 78 m, the roof 81 m |
 | Back from the roof | entrance hall 56 m, north walk 71 m, lawn 101 m |
 | Top of the raised corner | bots have no way up; no climb or jump tried by hand |
 
-**Differs from the plan or the order**
+**The rooms, second round (step 126)**
 
-- **One toilet a washroom.** The map's toilets are from an old pack, and no more of those may be placed. So one of each washroom's two moved to the apartment's bath.
-- **The baths' showers have no shower head.** They are a tiled tray and a screen: the only shower piece on the map is a row 4 m wide.
-- **Frosted panes** are a pale panel behind each pane. Tiles know only clear and reinforced glass.
-- **Attic windows** are open, 1 m wide, without a pane.
+- **Toilets and showers of our own.** Every old-pack toilet on St. Jasper's is replaced one for one, also inside two set pieces (Dorm Bay End, Barracks Centre) that only this map and the coverage map use. Each of the hall's washrooms has three stalls; the two baths have a shower with its head.
+- **Wooden floors** in the living and dining room, both bedrooms, dressing space, upper hall and sitting bay. Baths, entrance hall, corridors and the stair's landing keep the terrazzo.
+- **Hanging warm lamps** in living and dining room, bedrooms and attic.
+- **Attic windows** have panes of reinforced glass; the stacked chairs are out.
+- **Frosted panes** are a pale panel behind each pane: tiles know only clear and reinforced glass.
 
 **The stair in other turns.** On St. Jasper's the way holds. The stair tile is 2.2 m wide and bots keep 0.8 m off each side, so it depends on where the navigation grid falls. Tried alone at 16 places of the grid in four turns, the upper flight holds in 9 to 12 of 16. Without the attic it was 2, 3, 0 and 0. A wider stair would cure it.
+
+For QUEUE: "Side Stair: a flight 2.8 m wide instead of 2.2 m, so that bots climb it wherever the navigation grid falls. Not urgent: it holds on St. Jasper's."

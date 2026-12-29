@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_vupf7zrcwkgaompd",
-      "revision": 198,
-      "contentHash": "sha256:7912f070a081220ca13dc83c558b06a5112c5ef601c85680d42ee51f9d0c4aa5",
+      "versionId": "v_kohfu76b7rdn43zn",
+      "revision": 199,
+      "contentHash": "sha256:428b0feea8665e7a457ff6b4a422c1801b35829f2923da2a9363d4c7b68e98d5",
       "schemaVersion": 80,
-      "releasedAt": "2026-12-28T23:35:53.318Z"
+      "releasedAt": "2026-12-29T00:19:05.894Z"
     },
     "category": "modern"
   },
@@ -5540,20 +5540,6 @@
       "tint": null
     },
     {
-      "id": "prop_vb221gp69d",
-      "position": [
-        70.3,
-        -0.31,
-        -20.2
-      ],
-      "kind": "prop",
-      "model": "prop.car_offroader",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_r1u98lxufv",
       "position": [
         70.2,
@@ -6434,7 +6420,7 @@
       "id": "prop_d10fg887hz",
       "position": [
         46.6,
-        0,
+        0.02,
         33.72
       ],
       "kind": "prop",
@@ -6449,7 +6435,7 @@
       "id": "prop_c9nimqsm2m",
       "position": [
         46.2,
-        0,
+        0.02,
         31.6
       ],
       "kind": "prop",
@@ -6508,7 +6494,7 @@
       "id": "prop_dr100c4d9g",
       "position": [
         45,
-        0,
+        0.02,
         32.9
       ],
       "kind": "prop",
@@ -6523,7 +6509,7 @@
       "id": "prop_h088u0hzyd",
       "position": [
         48.3,
-        0,
+        0.02,
         32.8
       ],
       "kind": "prop",
@@ -6552,9 +6538,9 @@
     {
       "id": "prop_3bbeepnhnr",
       "position": [
-        48.6,
+        48.9,
         4,
-        32.9
+        31.9
       ],
       "kind": "prop",
       "model": "kit.sofa.armchair",
@@ -6583,7 +6569,7 @@
       "id": "prop_zb7k5xprne",
       "position": [
         44.75,
-        0,
+        0.02,
         28.7
       ],
       "kind": "prop",
@@ -6676,118 +6662,6 @@
       "model": "kit.library.rug",
       "yaw": 3.142,
       "scale": 0.67,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_44lf3126yq",
-      "position": [
-        59.08,
-        0,
-        42.7
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_oaju795j03",
-      "position": [
-        49.66,
-        0,
-        28.75
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_tzfj3gpu5a",
-      "position": [
-        59.08,
-        4,
-        42.7
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_j3pgg983tg",
-      "position": [
-        49.66,
-        4,
-        28.75
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_5totjw69df",
-      "position": [
-        112.5,
-        0,
-        10.6
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_rfip47enub",
-      "position": [
-        112.5,
-        0,
-        12.3
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_ev78bk9j8j",
-      "position": [
-        163.1,
-        0,
-        10.6
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": -1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_q694zav9qx",
-      "position": [
-        163.1,
-        0,
-        23.6
-      ],
-      "kind": "prop",
-      "model": "prop.hh_toilet",
-      "yaw": -1.571,
-      "scale": 1,
       "solid": true,
       "tint": null
     },
@@ -35456,12 +35330,12 @@
     },
     {
       "id": "prop_45sf1pwt3x",
-      "kind": "prop",
       "position": [
         46.2,
         0,
         31.7
       ],
+      "kind": "prop",
       "model": "kit.table.mess_small",
       "yaw": 0,
       "scale": 1,
@@ -35470,33 +35344,131 @@
     },
     {
       "id": "prop_1qsz8t8z7r",
-      "kind": "prop",
       "position": [
         38.89,
         1.5,
         40.2
       ],
+      "kind": "prop",
       "model": "kit.school.pictures",
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
     },
     {
       "id": "prop_f5iky0esrz",
-      "kind": "prop",
       "position": [
         45.1,
         4,
         29.2
       ],
+      "kind": "prop",
       "model": "kit.bed.double",
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
-      "tint": null,
-      "variant": 1
+      "variant": 1,
+      "tint": null
+    },
+    {
+      "id": "prop_s3lan0w8li",
+      "kind": "prop",
+      "position": [
+        112.5,
+        0,
+        10.6
+      ],
+      "model": "kit.washroom.toilet",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ya4xk1m04r",
+      "kind": "prop",
+      "position": [
+        112.5,
+        0,
+        12.3
+      ],
+      "model": "kit.washroom.toilet",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_cv29kalol0",
+      "kind": "prop",
+      "position": [
+        163.1,
+        0,
+        10.6
+      ],
+      "model": "kit.washroom.toilet",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_fkrj0q7yp4",
+      "kind": "prop",
+      "position": [
+        163.1,
+        0,
+        23.6
+      ],
+      "model": "kit.washroom.toilet",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_kt33l6g8s3",
+      "kind": "prop",
+      "position": [
+        59.13,
+        0,
+        42.9
+      ],
+      "model": "kit.washroom.toilet",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ugvol17c1l",
+      "kind": "prop",
+      "position": [
+        59.13,
+        4,
+        42.9
+      ],
+      "model": "kit.washroom.toilet",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_ghtieb3rw2",
+      "kind": "prop",
+      "position": [
+        70.3,
+        -0.31,
+        -20.2
+      ],
+      "model": "prop.car_pickup",
+      "yaw": -1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
@@ -39883,7 +39855,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "washstands": "paired"
         }
       }
@@ -39915,7 +39887,7 @@
       "overrides": {
         "options": {
           "roomDoors": "slim_room",
-          "furniture": "set",
+          "furniture": "set_door",
           "washstands": "paired"
         }
       }

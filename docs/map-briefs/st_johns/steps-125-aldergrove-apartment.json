@@ -23,7 +23,7 @@
   {"op": "move", "id": "prop_a3egs5vdu7", "to": [46.6, 4, 33.72], "yaw": 180, "what": "second bedroom"},
   {"op": "move", "id": "prop_k6rko9c9j2", "to": [46.55, 4, 31.75], "yaw": 90},
   {"op": "move", "id": "prop_em66wk1c5z", "to": [41.45, 4, 44.35], "yaw": 180, "what": "sitting bay"},
-  {"op": "move", "id": "prop_3bbeepnhnr", "to": [48.6, 4, 32.9], "yaw": -137},
+  {"op": "move", "id": "prop_3bbeepnhnr", "to": [48.9, 4, 31.9], "yaw": -137},
   {"op": "move", "id": "prop_bidqioawty", "to": [42.9, 4, 42.6], "yaw": -110, "what": "sitting bay"},
   {"op": "move", "id": "prop_zjt0mq2t54", "to": [49.5, 4, 33.5], "yaw": 90},
   {"op": "move", "id": "prop_orkmbkd1cm", "to": [43.02, 4, 40.6], "yaw": -90, "what": "upper hall"},
