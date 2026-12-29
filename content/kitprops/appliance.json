@@ -1,5 +1,5 @@
 {
-  "$comment": "Kitchen and laundry appliances (tools/content/kit/cabinet.mjs): a fridge, a stove and a washing machine, each the size of the Kenney piece it replaces, colliding as its box; and a bank of upright shop freezers (glass doors over shelves of goods), the size of the Kenney mini-market one.",
+  "$comment": "Kitchen and laundry appliances (tools/content/kit/cabinet.mjs): a fridge, a stove and a washing machine, each the size of the Kenney piece it replaces, colliding as its box; and a bank of upright shop freezers (glass doors over shelves of goods; tools/content/kit/shopfit.mjs), the size of the Kenney mini-market one.",
   "type": "appliance",
   "props": [
     {
@@ -283,9 +283,10 @@
       "id": "kit.appliance.freezer_upright",
       "displayName": "Shop Freezers",
       "category": "Shop",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a bank of upright shop freezers, glass doors over shelves of goods under a header, the size of the Kenney standing freezers (2.444 × 2.2 × 1.222 m); plays as thin metal (those were concrete by the guess)."
+        "1": "First version: a bank of upright shop freezers, glass doors over shelves of goods under a header, the size of the Kenney standing freezers (2.444 × 2.2 × 1.222 m); plays as thin metal (those were concrete by the guess).",
+        "2": "Drawn again (look only): a sign that leans out with a plain word on it, doors with eased frames, bars on posts, lit shelves of cartons, tins, jugs, bottles and bags. Size, solid and looks as before."
       },
       "size": [
         2.444,
@@ -327,6 +328,9 @@
             "header": "#2f6fb0",
             "inside": "#c3d0d6",
             "grime": 0.2
+          },
+          "set": {
+            "word": "DRINKS"
           }
         },
         {
@@ -335,7 +339,8 @@
           "seed": 9642,
           "set": {
             "doors": 3,
-            "goods": "dairy"
+            "goods": "dairy",
+            "word": "DAIRY"
           },
           "look": {
             "paint": "#8f9498",
@@ -352,7 +357,8 @@
           "seed": 9643,
           "set": {
             "goods": "frozen",
-            "gaps": 0.15
+            "gaps": 0.15,
+            "word": "FROZEN"
           },
           "look": {
             "paint": "#2f3033",
@@ -369,7 +375,8 @@
           "seed": 9644,
           "set": {
             "doors": 5,
-            "goods": "frozen"
+            "goods": "frozen",
+            "word": "FROZEN FOOD"
           },
           "look": {
             "paint": "#d8dcd6",

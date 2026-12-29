@@ -1,14 +1,15 @@
 {
-  "$comment": "Market stalls and counters (tools/content/kit/shop.mjs): each the size of the Kenney piece it replaces. A stall collides as its table, legs, poles and canopy; a counter as its box.",
+  "$comment": "Market stalls (tools/content/kit/shopfit.mjs) and counters (tools/content/kit/shop.mjs), each the size of the piece it once replaced. A stall collides as its table, legs, poles and canopy; a counter as its box.",
   "type": "stall",
   "props": [
     {
       "id": "kit.stall.market",
       "displayName": "Market Stall",
       "category": "Town & Market",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a trestle table of goods under a striped canopy on two poles, the size of the Kenney market stall (2.264 \u00d7 2.8 \u00d7 2.264 m)."
+        "1": "First version: a trestle table of goods under a striped canopy on two poles, the size of the Kenney market stall (2.264 × 2.8 × 2.264 m).",
+        "2": "Drawn again (look only): a boarded table on tapered legs with crates of fruit, canvas that hangs from its ridge to a hem of scallops, points or a straight edge by look, and no wood grain on it. Size, solid and looks as before."
       },
       "size": [
         2.264,
@@ -65,6 +66,9 @@
             "grime": 0.3,
             "goods": 0.7,
             "stripe": "#4a7a44"
+          },
+          "set": {
+            "hem": "points"
           }
         },
         {
@@ -78,6 +82,10 @@
             "grime": 0.3,
             "goods": 0.7,
             "stripe": "#3f6490"
+          },
+          "set": {
+            "hem": "straight",
+            "stripes": 8
           }
         },
         {
@@ -90,6 +98,10 @@
             "jitter": 0.08,
             "grime": 0.45,
             "goods": 0.7
+          },
+          "set": {
+            "stripes": 4,
+            "hem": "points"
           }
         },
         {
@@ -103,6 +115,9 @@
             "grime": 0.3,
             "goods": 0.7,
             "stripe": "#d2a02c"
+          },
+          "set": {
+            "stripes": 5
           }
         },
         {
@@ -115,6 +130,10 @@
             "jitter": 0.08,
             "grime": 0.55,
             "goods": 0
+          },
+          "set": {
+            "hem": "straight",
+            "stripes": 3
           }
         }
       ]
@@ -125,7 +144,7 @@
       "category": "Town & Market",
       "assetVersion": 1,
       "notes": {
-        "1": "First version: a long plank counter, panelled or draped, the size of the Kenney stall bench (0.922 \u00d7 0.8 \u00d7 3.335 m)."
+        "1": "First version: a long plank counter, panelled or draped, the size of the Kenney stall bench (0.922 × 0.8 × 3.335 m)."
       },
       "size": [
         0.922,
