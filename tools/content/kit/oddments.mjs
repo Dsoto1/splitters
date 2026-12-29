@@ -493,7 +493,7 @@ export const roundShieldMesh = piece((m, seed, [w, h, d], g, look, level) => {
   band(ring(R, zr - 0.02), ring(R * 0.96, zr), (p) => [p[0], p[1], 1], iron(1.1));
   band(ring(R * 0.96, zr), ring(R * 0.84, zr), fwd, iron(1));
   band(ring(R * 0.84, zr), ring(R * 0.84, zb + 0.07), inn, iron(0.7));
-  band(ring(R, zb), ring(R * 0.86, zb), () => [0, 0, -1], iron(0.7));
+  band(ring(R, zb), ring(R * 0.9, zb), () => [0, 0, -1], iron(0.7));
   // The boss.
   const bs = [12, 8, 6][level];
   const b = level === 0 ? [[0.17, zb + 0.07], [0.165, zb + 0.095], [0.12, zb + 0.1], [0.105, zb + 0.16], [0.065, zb + 0.205], [0.012, d / 2]] : [[0.165, zb + 0.07], [0.12, zb + 0.1], [0.08, zb + 0.19], [0.012, d / 2]];

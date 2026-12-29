@@ -343,7 +343,7 @@ describe('kit-prop generator', () => {
   it('at the middle and the far level no two layers of any piece are closer than the depth buffer tells apart as far as the level is drawn', async () => {
     first ??= await build(content, families);
     const close = [];
-    expect(families.map((f) => f.id).sort()).toEqual([]);
+    for (const f of families) {
       for (const v of f.variants) {
         first.meshes.get(`${f.id}#${v.name}`).forEach((mesh, level) => {
           if (!level) return;
