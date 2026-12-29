@@ -1,6 +1,6 @@
 # St. Jasper's: which 14 entrances get the new doors (MODULAR-DOORS, step 5)
 
-Lane A, helper 3, 29 December 2026. **Placed the same day** (steps 127 to 132; pictures: docs/verify/2026-12-29-stj-doors). The finishes in the table are the ones that stood after looking at them.
+Lane A, helper 3, 29 December 2026. **Placed the same day** (steps 127 to 134; pictures: docs/verify/2026-12-29-stj-doors). The finishes in the table are the ones that stood after looking at them.
 
 **How it was chosen.** Bot routes on the map as it is (`maps/st_johns.json`), from each of its 82 starts, flags, hills and pickups to every other: 6,642 routes, all found. Counted: how many go through each doorway a door fits in. Bots tell the first 14 openings of a map apart, so these come first in the map file, in this order. Positions are map metres (x, height, z).
 
@@ -18,8 +18,8 @@ Lane A, helper 3, 29 December 2026. **Placed the same day** (steps 127 to 132; p
 | 10 | Brennock, west end (-44, 0, -72) | 154 | a still oak leaf, open | Dorm, oak | by hand |
 | 11 | Red Church, north side (112, 2.4, -52.25) | 174 | Oak door, moves | Oak entrance, weathered | by hand |
 | 12 | Chapel's cellar (6.2, -4, 56) | 162 | Oak door, moves | Oak entrance, oak | by hand |
-| 13 | Health Center, north (-54, 0.15, -140.25) | 161 | Oak door, moves | Oak entrance, oak | by hand |
-| 14 | Post Office, north (144, -7.5, -124.25) | 161 | Oak door, moves | Oak entrance, weathered | by hand |
+| 13 | Health Center, north (-54, 0.15, -140.25) | 161 | Oak door, moves | Gym, grey | by hand |
+| 14 | Post Office, north (144, -7.5, -124.25) | 161 | Oak door, moves | Gym, navy | by hand |
 
 First on the list in Brennock's place: the pool's street door (168, 0, 4.25), 193 routes. It fell out while placing: the landing inside lies 25 cm above the doorway's foot, so leaves would cut through it. Next in line: the locker wing's west side (163.75, 0, 5.75), 140, Utility; the Red Church's south side (112, 2.4, -67.75), 107, Oak entrance.
 

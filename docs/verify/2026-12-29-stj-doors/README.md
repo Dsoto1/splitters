@@ -12,6 +12,8 @@ The list: docs/design/2026-12-29-st-jaspers-doors.md. Placed with MapMaker's own
 
 **5-brennock** (step 131): the west end.
 
-**6-outside** (step 132): the health center's north door, the post office's.
+**6-health-and-post** (steps 132 and 134): the health center's north door, the post office's: the Gym door in grey and navy.
 
 **7-aldergrove** (step 133), from the top: the public entrance from the way, the same from inside.
+
+**8-locker-room** (step 134), from the top: the pool's north locker room from the passage, the same from inside.
