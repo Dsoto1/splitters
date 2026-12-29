@@ -1,0 +1,78 @@
+
+deaths 5 secs 182
+pictures with all three squares 4
+cuts (camera moved over 3 m in a picture):
+228.84 m 191 alive False True draws 451 803 cast 64 306 sq 3 view 36 57 anim 11 [19, 15, 8, 7] {'f6': 3, 'new': 8, 'f12': 7, 'nowEvery': 1}
+254.64 m 131 alive True True draws 553 695 cast 26 355 sq 3 view 38 17 anim 8 [9, 13, 2, 5] {'nowEvery': 9}
+261.71 m 196 alive True True draws 460 845 cast 37 315 sq 3 view 15 42 anim 7 [18, 7, 8, 9] {'f12': 7, 'nowEvery': 9, 'new': 2}
+346.41 m 29 alive False True draws 681 759 cast 192 214 sq 2 view 33 39 anim 8 [13, 12, 9, 5] {'f4': 5, 'f6': 4, 'f12': 1, 'f2': 1, 'f3': 1, 'new': 1}
+362.71 m 3 alive False False draws 574 594 cast 35 38 sq 0 view 42 43 anim 9 [6, 14, 7, 9] {'f1': 3, 'f12': 1, 'f3': 1, 'f6': 1}
+365.71 m 134 alive True True draws 557 750 cast 54 263 sq 3 view 37 40 anim 10 [8, 12, 10, 8] {'nowEvery': 2, 'f6': 3, 'f12': 3}
+animated>=15: 49
+   210.24 15 {'nowEvery': 9, 'f12': 1, 'f1': 1, 'f4': 2, 'f6': 2} view 45 52 hid 29 25
+   228.84 19 {'f6': 3, 'new': 8, 'f12': 7, 'nowEvery': 1} view 36 57 hid 3 2
+   228.86 15 {'nowEvery': 2, 'f12': 12, 'f6': 1} view 57 57 hid 2 0
+   256.73 19 {'nowEvery': 8, 'f4': 2, 'f6': 4, 'f3': 2, 'f1': 3} view 20 28 hid 26 18
+   261.71 18 {'f12': 7, 'nowEvery': 9, 'new': 2} view 15 42 hid 17 8
+   263.38 17 {'nowEvery': 14, 'f4': 1, 'f1': 1, 'f12': 1} view 13 28 hid 49 36
+   263.41 16 {'f12': 4, 'f6': 2, 'nowEvery': 8, 'f1': 1, 'f2': 1} view 35 43 hid 44 43
+   267.13 18 {'f6': 4, 'nowEvery': 9, 'f12': 4, 'f2': 1} view 56 56 hid 42 35
+   270.74 15 {'nowEvery': 11, 'f6': 3, 'f1': 1} view 17 28 hid 43 37
+   273.76 15 {'nowEvery': 11, 'f3': 1, 'f12': 2, 'f4': 1} view 34 45 hid 35 32
+   274.99 20 {'nowEvery': 13, 'f3': 1, 'f6': 2, 'f1': 2, 'f12': 2} view 33 46 hid 40 32
+   275.01 15 {'f12': 4, 'nowEvery': 6, 'f6': 2, 'f1': 2, 'f3': 1} view 46 52 hid 32 39
+   275.04 15 {'f12': 5, 'f3': 1, 'nowEvery': 3, 'f1': 2, 'f6': 4} view 54 56 hid 42 41
+   277.28 17 {'nowEvery': 15, 'f2': 1, 'f1': 1} view 14 29 hid 48 35
+   277.74 17 {'nowEvery': 14, 'f3': 1, 'f1': 1, 'f4': 1} view 31 45 hid 43 33
+   287.08 18 {'nowEvery': 9, 'f6': 5, 'f3': 1, 'f12': 2, 'f1': 1} view 42 52 hid 33 31
+   293.43 15 {'f12': 3, 'f6': 1, 'nowEvery': 10, 'f4': 1} view 25 36 hid 42 33
+   296.09 16 {'nowEvery': 13, 'f12': 2, 'f6': 1} view 27 40 hid 48 39
+   296.16 15 {'nowEvery': 9, 'f6': 2, 'f12': 4} view 53 55 hid 50 41
+   296.93 17 {'nowEvery': 14, 'f12': 3} view 21 36 hid 38 32
+   298.36 15 {'nowEvery': 13, 'f12': 2} view 20 33 hid 45 38
+   303.16 17 {'f4': 1, 'nowEvery': 11, 'f12': 3, 'f6': 1, 'f3': 1} view 31 42 hid 39 32
+   314.38 17 {'nowEvery': 13, 'f4': 2, 'f12': 2} view 24 38 hid 36 28
+   321.24 17 {'f12': 4, 'nowEvery': 8, 'f6': 1, 'f1': 3, 'f4': 1} view 21 30 hid 39 32
+   321.26 21 {'nowEvery': 13, 'f1': 3, 'f12': 3, 'f3': 2} view 30 47 hid 32 27
+   340.64 15 {'f1': 1, 'f12': 6, 'f2': 7, 'f4': 1} view 44 44 hid 4 4
+   342.73 15 {'f6': 4, 'f1': 3, 'nowEvery': 1, 'f12': 3, 'f3': 1, 'f4': 2, 'dead': 1} view 39 40 hid 2 3
+   342.89 15 {'f1': 5, 'f3': 2, 'f12': 4, 'f6': 3, 'f4': 1} view 39 39 hid 3 3
+   342.93 16 {'f6': 4, 'f1': 5, 'f12': 2, 'f3': 1, 'f4': 3, 'dead': 1} view 39 40 hid 3 3
+   343.09 16 {'f1': 6, 'f12': 4, 'f6': 3, 'f3': 1, 'f4': 1, 'nowEvery': 1} view 39 39 hid 4 3
+   343.29 15 {'f1': 6, 'f12': 3, 'f6': 5, 'f4': 1} view 37 37 hid 4 4
+   361.73 15 {'f6': 3, 'f1': 3, 'f12': 5, 'f4': 3, 'f3': 1} view 25 33 hid 8 8
+   362.46 15 {'f12': 4, 'f1': 3, 'f6': 6, 'f4': 2} view 42 42 hid 7 7
+   362.66 15 {'f12': 4, 'f1': 3, 'f6': 6, 'f4': 2} view 42 42 hid 7 7
+   362.86 16 {'f12': 4, 'f1': 3, 'f6': 6, 'f4': 3} view 41 41 hid 5 5
+   363.06 18 {'f12': 4, 'f1': 3, 'f6': 7, 'f4': 3, 'f2': 1} view 42 42 hid 5 5
+   363.26 19 {'f12': 4, 'f1': 3, 'f2': 2, 'f6': 7, 'f4': 3} view 43 43 hid 6 6
+   363.46 19 {'f12': 4, 'f1': 3, 'f2': 2, 'f6': 7, 'f4': 3} view 43 43 hid 7 7
+   363.66 19 {'f12': 4, 'f1': 4, 'f2': 2, 'f6': 7, 'nowEvery': 1, 'f4': 1} view 44 44 hid 9 8
+   363.86 19 {'f12': 4, 'f1': 4, 'f2': 2, 'f6': 7, 'f4': 2} view 44 44 hid 8 8
+   364.06 19 {'f12': 4, 'f1': 4, 'f2': 2, 'f6': 7, 'f4': 2} view 44 44 hid 8 8
+   364.26 19 {'f12': 4, 'f1': 4, 'f2': 2, 'f6': 7, 'f4': 2} view 43 43 hid 9 9
+   364.46 19 {'f12': 4, 'f1': 4, 'f2': 2, 'f6': 7, 'f4': 2} view 43 43 hid 8 8
+   364.66 19 {'f12': 4, 'f1': 4, 'f2': 2, 'f6': 7, 'f4': 2} view 42 42 hid 9 9
+   364.86 17 {'f12': 4, 'f1': 4, 'f2': 2, 'f6': 5, 'f4': 1, 'dead': 1} view 41 42 hid 10 10
+   365.06 16 {'f12': 4, 'f1': 3, 'f2': 2, 'f6': 5, 'f4': 2} view 39 39 hid 9 9
+   365.26 16 {'f12': 4, 'f1': 3, 'f2': 2, 'f6': 5, 'f4': 2} view 37 38 hid 8 8
+   365.46 15 {'f12': 4, 'f1': 3, 'f2': 1, 'f6': 4, 'f4': 3} view 38 38 hid 7 7
+what left a kept square:
+  ('copies glass_bars_shadow_#', 43)
+  ('moved sc_sp_bld_fwkzvq#isc_#_plank#_<sc_sp_bld_fwkzvq#isc_#_hinge#<sc_sp_bld_fwkzvq#isc_#', 40)
+  ('moved sc_sp_bld_fwkzvq#isc_#_plank-#<sc_sp_bld_fwkzvq#isc_#_hinge-#<sc_sp_bld_fwkzvq#isc_#', 40)
+  ('moved sc_sp_bld_fwkzvq#isc_#_strap#.<sc_sp_bld_fwkzvq#isc_#_hinge#<sc_sp_bld_fwkzvq#isc_#', 20)
+  ('moved sc_sp_bld_fwkzvq#isc_#_strap-#<sc_sp_bld_fwkzvq#isc_#_hinge-#<sc_sp_bld_fwkzvq#isc_#', 20)
+  ('moved sc_sp_bld_fwkzvq#isc_#_plank#_<sc_sp_bld_fwkzvq#isc_#_hinge<sc_sp_bld_fwkzvq#isc_#', 10)
+  ('moved sc_sp_bld_fwkzvq#isc_#_strap#.<sc_sp_bld_fwkzvq#isc_#_hinge<sc_sp_bld_fwkzvq#isc_#', 5)
+  ('moved mount_#_wheel#_node#<mount_#_wheel#_model<mount_#_wheel#___root__', 4)
+  ('moved sc_sp_bld_y#bpmc#x_#_plank#_pa<sc_sp_bld_y#bpmc#x_#_hinge#<sc_sp_bld_y#bpmc#x_#', 4)
+  ('moved sc_sp_bld_y#bpmc#x_#_plank-#_p<sc_sp_bld_y#bpmc#x_#_hinge-#<sc_sp_bld_y#bpmc#x_#', 4)
+  ('moved sc_sp_bld_y#bpmc#x_#_strap#.#_<sc_sp_bld_y#bpmc#x_#_hinge#<sc_sp_bld_y#bpmc#x_#', 2)
+  ('moved sc_sp_bld_y#bpmc#x_#_strap-#.#<sc_sp_bld_y#bpmc#x_#_hinge-#<sc_sp_bld_y#bpmc#x_#', 2)
+  ('moved mount_#_model_node#<mount_#_model_model<mount_#_model___root__', 1)
+  ('gone ammobox_#_model_node#', 1)
+  ('hidden flaghome_embers<flagbase_embers', 1)
+  ('hidden static_shadow_#_kit/board.noti', 1)
+  ('hidden flagbase_embers_plate<flagbase_embers', 1)
+pictures over 300 casters 3  over 200 24
