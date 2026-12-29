@@ -573,9 +573,7 @@ mission's mode and size: `campaign/storyMatch.ts`, one sum for the page and the 
 **A sealed mission is its number and no more**: no name, no picture, no character, in no tooltip, label, id or address. `atlasData.ts` doesn't hand them out. The same goes for a boss and what repairing a sector
 unlocks until its last mission is open, and for a convergence not found.
 
-**Where the unlocks stand is one line**, `UNLOCKS_AT` in `atlasRows.ts`: `'cards'`, each on its mission's own card, dim until it is won; or `'end'`, all that a sector has given together at its row's end, with a "?"
-for each mission still to win. The page is the same otherwise, and the briefing says in words whom the chosen mission's win unlocks. Of three and more a card shows one and how many besides (its number and state
-stand beside it).
+**Each unlock stands on its mission's own card**, dim until it is won (owner, 29 Dec 2026: rewards on the cards, one shared row for a convergence found). Of three and more, one face and how many besides; the briefing names them all.
 
 ### Where each of the old page's controls is now
 
