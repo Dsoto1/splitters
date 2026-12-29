@@ -3382,7 +3382,7 @@
       "collide": "none",
       "surface": "foliage",
       "detail": "plastic",
-      "generator": {"kind": "hangingmoss", "strands": [22, 6, 3], "hang": [[-0.25, 0.95], [-0.18, 0.9], [-0.12, 0.5], [-0.04, 0.42], [0.02, 0.06], [0.1, 0], [0.17, 0.12], [0.25, 1.15]]},
+      "generator": {"kind": "hangingmoss", "strands": [22, 5, 3], "hang": [[-0.25, 0.95], [-0.18, 0.9], [-0.12, 0.5], [-0.04, 0.42], [0.02, 0.06], [0.1, 0], [0.17, 0.12], [0.25, 1.15]]},
       "lods": [{"distance": 0}, {"distance": 12}, {"distance": 35}],
       "variants": [
         {"index": 0, "name": "sea_green", "seed": 82071, "look": {"moss": "#2c8a72", "dark": "#123f36", "tip": "#58b094"}},

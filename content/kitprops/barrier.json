@@ -114,11 +114,11 @@
       "surface": "concrete",
       "detail": "concrete",
       "generator": {"kind": "castblock", "bevel": 0.028, "chip": 0.17},
-      "lods": [{"distance": 0}, {"distance": 18}, {"distance": 50}],
+      "lods": [{"distance": 0}, {"distance": 18}],
       "variants": [
         {"index": 0, "name": "tan", "seed": 82021, "look": {"concrete": "#918c78", "grime": 0.45}},
         {"index": 1, "name": "pale", "seed": 82022, "look": {"concrete": "#aaa79d", "grime": 0.35}},
-        {"index": 2, "name": "banded", "seed": 82023, "look": {"concrete": "#8b8983", "grime": 0.5, "band": "#c49a2a"}}
+        {"index": 2, "name": "yellow", "seed": 82023, "look": {"concrete": "#8b8983", "grime": 0.5, "paint": "#c49a2a"}}
       ]
     },
     {
@@ -135,7 +135,7 @@
       "variants": [
         {"index": 0, "name": "tan", "seed": 82031, "look": {"concrete": "#918c78", "fresh": "#b0a992", "grime": 0.45}},
         {"index": 1, "name": "pale", "seed": 82032, "look": {"concrete": "#aaa79d", "fresh": "#c6c3b8", "grime": 0.35}},
-        {"index": 2, "name": "red_white", "seed": 82033, "look": {"concrete": "#9b9890", "fresh": "#bdbab0", "grime": 0.4, "stripeA": "#a63a30", "stripeB": "#d8d5cb"}}
+        {"index": 2, "name": "yellow_top", "seed": 82033, "look": {"concrete": "#9b9890", "fresh": "#bdbab0", "grime": 0.4, "paint": "#c49a2a"}}
       ]
     }
   ]

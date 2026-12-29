@@ -88,7 +88,9 @@ export const brickRubbleMesh = piece((m, seed, size, g, look, level) => {
   const [brick, dark, mortar] = [look.brick, look.dark, look.mortar].map(hex);
   const tone = (t = r(0, 1), k = r(0.85, 1.15)) => (p) => scale3(mix3(mix3(brick, dark, t * t), mortar, 0.45 * clamp01(1.5 * n(p[0] * 9, p[1] * 9, p[2] * 9) - 0.15)), k * groundShade(p[1], 0.14, 0.72));
   const [L, H, D] = [0.125, 0.0425, 0.06];
-  crumbs(m, [size[0] * 0.37, size[2] * 0.38], 0.06, [11, 6, 5][level], (p) => scale3(mix3(mortar, brick, 0.45), 0.62 * groundShade(p[1], 0.1, 0.8)), rng(seed + 1));
+  // (Farther off the loose bricks are a mound of their colour.)
+  if (level === 0) crumbs(m, [size[0] * 0.37, size[2] * 0.38], 0.06, 11, (p) => scale3(mix3(mortar, brick, 0.45), 0.62 * groundShade(p[1], 0.1, 0.8)), rng(seed + 1));
+  else crumbs(m, [size[0] * 0.5, size[2] * 0.5], 0.24, level === 1 ? 9 : 7, (p) => scale3(mix3(mix3(brick, dark, 0.3), mortar, 0.12 + 0.12 * n(p[0] * 7, 1, p[2] * 7)), groundShade(p[1], 0.14, 0.6)), rng(seed + 1));
   g.walls.forEach(([x, y, z, courses, across, ...turn], w) => {
     const put = turner(...turn);
     const place = (p) => { const q = put(p); return [q[0] + x, Math.max(0, q[1] + y), q[2] + z]; };
@@ -136,22 +138,22 @@ const cutPlan = (a, y, c) => { const [p, q, r, s] = Array.isArray(c) ? c : [c, c
 
 /**
  * A cast block a crane sets down: its edges bevelled, a groove round it where the form's halves met, the holes of the form's ties, one corner knocked
- * off, a hollow in its top with a loop in it. `look`: `concrete`, `grime`, `band` (a painted stripe round it, none: plain).
+ * off, a hollow in its top with a loop in it. `look`: `concrete`, `grime`, `paint` (a worn coat over it, none: plain).
  */
 export const castBlockMesh = piece((m, seed, size, g, look, level) => {
   const [w, h] = size;
   const X = w / 2;
-  const c = cast(seed, hex(look.concrete), look.grime);
-  const band = look.band ? hex(look.band) : null;
+  const bare = cast(seed, hex(look.concrete), look.grime);
   const wear = noise3(seed + 8);
+  const coat = look.paint ? cast(seed + 2, hex(look.paint), look.grime) : null;
+  const c = coat ? (p, n) => mix3(coat(p, n), bare(p, n), clamp01(0.2 + 0.75 * wear(p[0] * 3, p[1] * 3, p[2] * 3))) : bare;
   if (level > 0) return box(m, [-X, 0, -X], [X, h, X], c, ['ny']);
   const e = g.bevel;
   const chip = [e, g.chip, e, e * 2.2];
   const ground = [e, e, e * 2.6, e];
   const mid = h * 0.52;
-  stacked(m, [cutPlan(X, 0, ground), cutPlan(X, 0.16, e), cutPlan(X, mid - 0.012, e), cutPlan(X - 0.012, mid, e), cutPlan(X, mid + 0.012, e), cutPlan(X, h - 0.36, e), cutPlan(X, h - 0.352, e), cutPlan(X, h - 0.148, [e, g.chip * 0.42, e, e]), cutPlan(X, h - 0.14, [e, g.chip * 0.45, e, e]), cutPlan(X, h - e, chip), cutPlan(X - e, h, [e * 0.6, g.chip * 0.9, e * 0.6, e * 1.6])], (p, n) => {
-    const base = scale3(c(p, n), Math.abs(p[1] - mid) < 0.005 ? 0.5 : 1);
-    return band && n[1] < 0.3 && p[1] > h - 0.353 && p[1] < h - 0.147 ? scale3(band, 0.85 + 0.2 * wear(p[0] * 4, p[1] * 4, p[2] * 4)) : base;
+  stacked(m, [cutPlan(X, 0, ground), cutPlan(X, 0.16, e), cutPlan(X, mid - 0.012, e), cutPlan(X - 0.012, mid, e), cutPlan(X, mid + 0.012, e), cutPlan(X, h - 0.34, e), cutPlan(X, h - 0.14, [e, g.chip * 0.45, e, e]), cutPlan(X, h - e, chip), cutPlan(X - e, h, [e * 0.6, g.chip * 0.9, e * 0.6, e * 1.6])], (p, n) => {
+    return scale3(c(p, n), Math.abs(p[1] - mid) < 0.005 ? 0.5 : 1);
   });
   const dark = hex(look.hole ?? '#26241f');
   // The ties' holes and the loop's hollow: dark, 2 mm before the face.
@@ -163,19 +165,19 @@ export const castBlockMesh = piece((m, seed, size, g, look, level) => {
 /**
  * A cast road barrier with one end broken off: whole from −x, then falling in steps to a low stump at +x. `g.profile`: [[half its depth, height], …] from
  * the ground; `g.top`: [[x, height], …] from −x, the last at +x; `g.bars`: steel that stands out of the break, [x, y, z, dx, dy, dz]; `g.boxes`.
- * `look`: `concrete`, `fresh` (the break), `grime`, `stripeA`, `stripeB` (paint over its upper half, none: plain), `rust`.
+ * `look`: `concrete`, `fresh` (the break), `grime`, `paint` (over its upper half, none: plain), `rust`.
  */
 export const brokenBarrierMesh = piece((m, seed, size, g, look, level) => {
   const X = size[0] / 2;
   const c = cast(seed, hex(look.concrete), look.grime);
   const fresh = cast(seed + 5, hex(look.fresh), 0.15);
   const nick = noise3(seed + 21);
-  const [A, B] = [look.stripeA, look.stripeB].map((s) => (s ? hex(s) : null));
+  const coat = look.paint ? hex(look.paint) : null;
   const prof = level === 2 ? [g.profile[0], g.profile[2], g.profile.at(-1)] : g.profile;
   const wide = (y) => { let i = 0; while (i < prof.length - 2 && y > prof[i + 1][1]) i++; const [[a, y0], [b, y1]] = [prof[i], prof[i + 1]]; return lerp(a, b, (y - y0) / (y1 - y0)); };
   const line = (pts, x) => { let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const [[a, p], [b, q]] = [pts[i], pts[i + 1]]; return lerp(p, q, clamp01((x - a) / (b - a))); };
   const flat = (x) => g.top.findIndex(([t]) => t >= x - 1e-6) <= 1;
-  // Where it is cut across: every bay of its paint, and finer along the break.
+  // Where it is cut across: every quarter of a metre, and finer along the break.
   const cuts = level === 0 ? [...new Set([...g.top.map((t) => t[0]), ...Array.from({ length: 9 }, (_, i) => -X + (i * 2 * X) / 8), ...g.fine])].sort((a, b) => a - b) : g.top.filter((_, i) => level === 1 || i !== 2 || g.top.length < 5).map((t) => t[0]);
   // The break is rough: each side's edge has its own height there.
   const edge = [1, -1].map((s) => cuts.map((x, i) => { const y = line(g.top, x); return level === 0 && !flat(x) && i < cuts.length - 1 ? Math.max(0.3, y + 0.055 * nick(x * 7, s * 4, 0.3)) : y; }));
@@ -197,8 +199,7 @@ export const brokenBarrierMesh = piece((m, seed, size, g, look, level) => {
         const top = under(from, to);
         const poly = [[cuts[from], ya], ...top, [cuts[to], ya]].filter((q, i, all) => { const [a, b] = [all[i - 1], all[i + 1]]; return !a || !b || Math.abs((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) > 1e-9; });
         const P = ([x, y]) => [x, y, s * wide(y)];
-        const bay = Math.floor(((cuts[from] + cuts[to]) / 2 + X) / (X / 4) + 1e-6);
-        const paint = A && level < 2 && level === 0 && ya >= 0.45 ? (bay % 2 ? B : A) : null;
+        const paint = ya >= 0.45 ? coat : null;
         const colour = (p, n) => { const own = c(p, n); return paint ? mix3(scale3(paint, groundShade(p[1], 0.3, 0.8)), own, 0.25 + 0.5 * clamp01(nick(p[0] * 5, p[1] * 5, s))) : own; };
         const n = [0, prof[j][0] - prof[j + 1][0], s * (yb - ya)];
         for (let i = 1; i + 1 < poly.length; i++) { const t = [poly[0], poly[i], poly[i + 1]].map(P); if (Math.hypot(...cross(sub(t[1], t[0]), sub(t[2], t[0]))) > 1e-8) triN(m, ...t, n, colour); }
@@ -309,12 +310,14 @@ export const hangingMossMesh = piece((m, seed, size, g, look, level) => {
   const [moss, dark, tip] = [look.moss, look.dark, look.tip].map(hex);
   const low = (x) => { const q = g.hang; let i = 0; while (i < q.length - 2 && x > q[i + 1][0]) i++; return lerp(q[i][1], q[i + 1][1], clamp01((x - q[i][0]) / (q[i + 1][0] - q[i][0]))); };
   const count = g.strands[level];
+  // (The mat's lumps stand out a little over the strands: farther off these reach as far.)
+  const [W, top] = level === 0 ? [X, h] : [X * 1.08, h * 1.03];
   const r = rng(seed);
   for (let i = 0; i < count; i++) {
     const u = (i + 0.5) / count;
-    const deep = level === 2 ? 0 : (i % 3) - 1;
-    const half = (level === 0 ? r(0.027, 0.04) : level === 1 ? 0.042 : X / count) * (i === 0 || i === count - 1 ? 0.8 : 1);
-    const x = lerp(-X + half, X - half, u);
+    const deep = (i % 3) - 1;
+    const half = (level === 0 ? r(0.027, 0.04) : level === 1 ? 0.052 : X / count) * (i === 0 || i === count - 1 ? 0.8 : 1);
+    const x = lerp(-W + half, W - half, u);
     const z = deep * (Z - 0.021);
     const end = Math.max(0, low(x) + (level === 0 ? r(0, 0.16) * (i % 2 ? 1 : 0.2) + (deep ? 0.06 : 0) : 0));
     const tone = r(0.82, 1.16) * (deep < 0 ? 0.8 : 1);
@@ -328,7 +331,7 @@ export const hangingMossMesh = piece((m, seed, size, g, look, level) => {
       tube(m, path, fat.map((k) => [half * k, 0.019 * Math.min(1, k)]), 4, (p) => colour(p), { up: [0, 0, 1] });
     } else {
       // Farther off a strand is a leaf of two pieces, seen from both sides.
-      const rows = level === 1 ? [[h, 1], [lerp(h, end, 0.6), 0.95], [end, 0.2]] : [[h, 1], [end, 0.45]];
+      const rows = level === 1 ? [[top, 1], [lerp(h, end, 0.6), 0.95], [end, 0.2]] : [[top, 1], [end, 0.45]];
       for (let q = 0; q + 1 < rows.length; q++) { const [[a, p], [b, s]] = [rows[q], rows[q + 1]]; for (const f of [1, -1]) quadN(m, [x - half * p, a, z], [x + half * p, a, z], [x + half * s, b, z], [x - half * s, b, z], [0, 0, f], colour); }
     }
   }
@@ -337,4 +340,5 @@ export const hangingMossMesh = piece((m, seed, size, g, look, level) => {
     const own = rng(seed + 30 + i);
     lump(m, [lerp(-X, X, (i + 0.5) / 4), h - 0.035, 0], [X / 4 + 0.022, 0.035 + own(0, 0.03), Z], [0, own(-0.1, 0.1), own(-0.14, 0.14)], (p, n) => scale3(mix3(dark, moss, n[1] > 0.5 ? 0.85 : 0.5), 0.9), own, { rough: 0.25, chips: 3 });
   }
+  if (level === 1) for (const f of [1, -1]) quadN(m, [-W, h - 0.09, f * Z], [W, h - 0.09, f * Z], [W, top, f * Z], [-W, top, f * Z], [0, 0, f], () => scale3(mix3(dark, moss, 0.55), 0.9));
 });
