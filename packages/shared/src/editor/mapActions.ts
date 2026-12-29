@@ -44,7 +44,7 @@ import { getProp } from '../content/props.ts';
 import { mapTeams } from '../sim/npc.ts';
 import { addBotHintCommand, deleteBotHintsCommand } from './botHints.ts';
 import { ceilingCommand, doorCommand, dressBuildingCommand, edgeOn, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, structureCopies, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
-import { DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
+import { BUILDING_EDGE_STYLES, DOOR_STYLES, STAIR_KINDS, DoorParts, type BuildingData, type BuildingEdgeStyle, type BuildingStair, type DoorStyle, type PostLook } from '../map/schema.ts';
 import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
@@ -1244,7 +1244,7 @@ export class MapActions {
         return `${s.op} in ${id}`;
       }
       case 'wall':
-        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall', !!s.only);
+        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side: oneOf('side', side, SIDE_NAMES) })), Number(s.level ?? this.level), oneOf('wall', s.style ?? 'wall', ['wall', 'none'] as const), !!s.only);
         return 'walls';
       case 'walls': {
         // The piece's card, "Walls that wear the style's trim": a copy of an own piece, its parts ticked (none: every block that can be), the sides (`off`: the mark taken off).
@@ -1259,17 +1259,17 @@ export class MapActions {
       }
       case 'opening': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner, !!s.only);
+        this.opening({ bay: [x, y], side: oneOf('side', side, SIDE_NAMES) }, oneOf('opening', need(s.style, 'style'), BUILDING_EDGE_STYLES), Number(s.level ?? this.level), !!s.corner, !!s.only);
         return `opening ${String(s.style)}`;
       }
       case 'door': {
         const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
-        const id = this.door({ bay: [x, y], side }, Number(s.level ?? this.level), { kind: s.kind as DoorStyle | undefined, opens: s.opens as string | undefined, startOpen: !!s.startOpen, parts: s.parts === undefined ? undefined : DoorParts.parse(s.parts) });
+        const id = this.door({ bay: [x, y], side: oneOf('side', side, SIDE_NAMES) }, Number(s.level ?? this.level), { kind: s.kind === undefined ? undefined : oneOf('door', s.kind, DOOR_STYLES), opens: s.opens as string | undefined, startOpen: !!s.startOpen, parts: s.parts === undefined ? undefined : DoorParts.parse(s.parts) });
         return `door ${id ?? ''}`.trim();
       }
       case 'stair': {
         const [x, y] = need(s.bay, 'bay') as [number, number];
-        this.stair(x, y, Number(s.level ?? this.level), (s.kind as BuildingStair['kind'] | undefined) ?? 'straight', s.dir as BuildingStair['dir'] | undefined);
+        this.stair(x, y, Number(s.level ?? this.level), oneOf('stair', s.kind ?? 'straight', STAIR_KINDS), s.dir === undefined ? undefined : oneOf('side', s.dir, SIDE_NAMES));
         return 'stair';
       }
       case 'ceiling':
@@ -1503,6 +1503,12 @@ export class MapActions {
 /** Why a piece of the two old asset packs isn't put down anew (content/legacy-packs.json). */
 const oldPackWords = (name: string | undefined, id: string): string => `${name ?? id} (${id}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`;
 
+const SIDE_NAMES = ['N', 'E', 'S', 'W'] as const;
+/** What a step names, where it is one of the names there are; else it is refused with them (MapMaker offers only those: any other would stand in a map that can't be drawn or opened). */
+function oneOf<T extends string>(what: string, v: unknown, names: readonly T[]): T {
+  if (!(names as readonly unknown[]).includes(v)) throw new Error(`no ${what} "${String(v)}": ${names.join(', ')}`);
+  return v as T;
+}
 function need<T>(v: T | undefined | null, what: string): T {
   if (v === undefined || v === null) throw new Error(`the step needs \`${what}\``);
   return v;
