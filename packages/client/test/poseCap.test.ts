@@ -5,7 +5,7 @@ const FAR_STEP = animStepByShare(ANIM_SHARE_TINY / 2);
 interface Who {
   d2?: number;
   first?: boolean;
-  unposed?: boolean;
+  every?: number;
   turns?: number;
   /** Out of view in these pictures: not asked. */
   away?: (f: number) => boolean;
@@ -26,7 +26,7 @@ function pictures(who: Who[], n: number, turns = new PoseTurns(true), step = FAR
       who.flatMap((w, i) => {
         if (w.away?.(f - 1000)) return [];
         // (Once in the hands, a gun is no first grip any more.)
-        turns.ask(!!w.first, w.d2 ?? 1e4, !!w.unposed, posed.has(i) ? 1 : w.turns);
+        turns.ask(!!w.first, w.d2 ?? 1e4, w.every ?? 1, posed.has(i) ? 1 : w.turns);
         const ran = clocks[i]!.due(now, f, step, (i * 37) % 100, true);
         if (ran) posed.add(i);
         turns.done();
@@ -60,8 +60,8 @@ describe('at most so many characters posed in one picture (a new life in a crowd
     expect([...got[1]!].sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => 24 + i));
   });
 
-  it('one never posed, hidden until then, goes before the others left over', () => {
-    const got = pictures(Array.from({ length: 36 }, (_, i) => ({ d2: i, unposed: i >= 30 })), 2);
+  it('the latest for its size goes first: a near one of the second-picture band before the far of the twelfth', () => {
+    const got = pictures(Array.from({ length: 36 }, (_, i) => ({ d2: i, every: i >= 30 ? 2 : 12 })), 2);
     for (let i = 30; i < 36; i++) expect(got[1]).toContain(i);
   });
 
@@ -73,7 +73,7 @@ describe('at most so many characters posed in one picture (a new life in a crowd
     let most = 0;
     for (let f = 1; f < 400; f++) {
       who.forEach((w, i) => {
-        turns.ask('first' in w, i, false);
+        turns.ask('first' in w, i, 1);
         const ran = clocks[i]!.due(f * 16, f, EVERY_FRAME);
         turns.done();
         waited[i] = ran ? 0 : waited[i]! + 1;

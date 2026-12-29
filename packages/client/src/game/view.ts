@@ -5811,9 +5811,12 @@ export class GameView {
           // Behind a wall in every view a moment ago: 10 Hz; and out from behind it, posed at once.
           const behind = !!this.bodyCull?.behind.has(a.root);
           const step = behind ? hiddenStep(open) : a.behind ? EVERY_FRAME : open;
-          // (At most so many a picture: poseTurns. Near enough for every picture, aimed at or dying: at once. A gun not yet in the hands is switched
-          // off until they have closed on it: CharacterAnimator.hold.)
-          poseTurns.ask(!p.alive || share >= ANIM_SHARE_FULL || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, !a.anim.posed, a.muzzle && !a.muzzle.node.isEnabled(false) ? FIRST_GRIP_TURNS : 1);
+          // At most so many a picture (poseTurns): near enough for every picture, aimed at or dying, at once; the rest by
+          // how late they are for their size. A gun not yet in the hands is switched off until they have closed on it
+          // (CharacterAnimator.hold): its first grip takes more turns, and soon, as a body never posed yet does.
+          const gunless = !!a.muzzle && !a.muzzle.node.isEnabled(false);
+          const must = !p.alive || (!behind && (share >= ANIM_SHARE_FULL || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z)));
+          poseTurns.ask(must, d2, !behind && (gunless || !a.anim.posed) ? Math.min(2, open.frames) : open.frames, gunless ? FIRST_GRIP_TURNS : 1);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100);
           poseTurns.done();
           // Out from behind it and without a turn: still to be posed at once.
@@ -5831,7 +5834,7 @@ export class GameView {
           // Creatures: their clips and bones step by distance as characters' do (round 2; they were evaluated every
           // frame and only the state machine stepped), and not at all out of view; the state machine runs with them.
           const step = animStep(far);
-          poseTurns.ask(!p.alive || screenShare(far, fov) >= ANIM_SHARE_FULL || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, false);
+          poseTurns.ask(!p.alive || screenShare(far, fov) >= ANIM_SHARE_FULL || onAimLine(this.aimEyes, p.x, p.y + 0.9, p.z), d2, step.frames);
           run = a.anim.stepAt(now, step, this.avatarFrame, (p.slot * 37) % 100, !!a.culled);
           poseTurns.done();
           stepped = step.frames > 1 || !!a.culled;

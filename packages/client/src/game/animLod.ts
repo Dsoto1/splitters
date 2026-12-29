@@ -259,7 +259,9 @@ interface Waits {
   kept: number;
   turns: number;
   d2: number;
-  unposed: boolean;
+  every: number;
+  /** How late it is for its size on the screen (set when a picture begins). */
+  late: number;
 }
 
 /**
@@ -269,8 +271,10 @@ interface Waits {
  * picture where 6 are usual. GameView asks for a turn before each character in view steps; one that gets none stays due.
  * Hands closing on a gun for the first time cost about four times a character's other poses, so they take four turns.
  *
- * Whoever must be posed (`first`: near, aimed at, dying) is, and counts. Then those left over from the picture before:
- * one never posed (hidden until it is), then the longest waiting, then the nearest. What is left goes to newcomers as
+ * Whoever must be posed (`first`: near, aimed at, dying) is, and counts. Then those left over from the picture before,
+ * whoever is latest for its size on the screen first (one posed every second picture before one posed every twelfth),
+ * and of two as late the nearer. One never posed (hidden until it is) or with a gun not yet in its hands (hidden too)
+ * counts as posed every second picture (GameView). What is left goes to newcomers as
  * they come. No turn asked for: no cap (your own body, the dead).
  */
 export class PoseTurns {
@@ -286,17 +290,18 @@ export class PoseTurns {
   private asking = false;
   private first = false;
   private d2 = 0;
-  private unposed = false;
+  private every = 1;
   private turns = 1;
 
   constructor(public on: boolean) {}
 
-  /** The next step asked of a clock is this character's: must it go now, how far off is it (squared), was it ever posed, how many turns does it take? */
-  ask(first: boolean, d2: number, unposed: boolean, turns = 1): void {
+  /** The next step asked of a clock is this character's: must it go now, how far off is it (squared), every how many pictures
+   *  is it posed at its size on the screen, how many turns does it take? */
+  ask(first: boolean, d2: number, every: number, turns = 1): void {
     this.asking = this.on;
     this.first = first;
     this.d2 = d2;
-    this.unposed = unposed;
+    this.every = every;
     this.turns = turns;
   }
 
@@ -326,7 +331,7 @@ export class PoseTurns {
     }
     if (w.since < 0) w.since = picture;
     w.d2 = this.d2;
-    w.unposed = this.unposed;
+    w.every = this.every;
     w.turns = this.turns;
     this.left.push(w);
     return false;
@@ -343,7 +348,8 @@ export class PoseTurns {
     this.used = 0;
     this.kept = 0;
     if (waiting.length && picture === this.picture + 1) {
-      waiting.sort(byWait);
+      for (const w of waiting) w.late = (picture - w.since) / w.every;
+      waiting.sort(byLate);
       // A long queue goes evenly, more a picture than the cap if need be, or all left of it would be overdue together.
       let all = 0;
       let since = picture;
@@ -363,7 +369,7 @@ export class PoseTurns {
   }
 }
 
-const byWait = (a: Waits, b: Waits): number => Number(b.unposed) - Number(a.unposed) || a.since - b.since || a.d2 - b.d2;
+const byLate = (a: Waits, b: Waits): number => b.late - a.late || a.d2 - b.d2;
 
 /** The game's own turns: one cap for the whole picture, however many views it has. */
 export const poseTurns = new PoseTurns(perfOn('posecap'));
@@ -403,7 +409,7 @@ export function onAimLine(eyes: readonly AimEye[], x: number, y: number, z: numb
 export class StepClock {
   private nextMs = 0;
   private nextFrame = 0;
-  private readonly waits: Waits = { since: -1, asked: -1, kept: -1, turns: 1, d2: 0, unposed: false };
+  private readonly waits: Waits = { since: -1, asked: -1, kept: -1, turns: 1, d2: 0, every: 1, late: 0 };
 
   constructor(private readonly turns: PoseTurns = poseTurns) {}
 
