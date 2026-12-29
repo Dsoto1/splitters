@@ -67,6 +67,8 @@ async function visit(label, stale) {
   await page.click('#nav-play', { timeout: 300000 });
   await page.waitForSelector('#arcade-start', { timeout: 300000 });
   if (process.env.VISIT_MAP) await page.evaluate((id) => window.__front.pickMap(id), process.env.VISIT_MAP);
+  if (process.env.VISIT_MAP) await page.waitForFunction((id) => window.__front.setup.map === id, process.env.VISIT_MAP);
+  await new Promise((r) => setTimeout(r, 500));
   const map = await page.evaluate(() => document.querySelector('#setup-map-name')?.textContent ?? '');
   await page.click('#arcade-start', { timeout: 300000 });
   await page.waitForFunction(() => window.__cs && document.getElementById('loading-screen').hidden && !document.getElementById('hud').hidden, null, { timeout: 600000 });
