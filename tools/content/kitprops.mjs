@@ -264,7 +264,9 @@ export async function build(content, families) {
       // (A lamp's lighter levels stay its own: baked ones have no first texture coordinates, so its glass would go out from afar.)
       if (farTypes.has(type) && f.panes) far = made.slice(1).map(() => ({ key: 'own', how: 'own' }));
       else if (farTypes.has(type)) {
-        const was = kept.get(`${f.id}#${v.name}`) ?? [];
+        // (A record of another number of levels is of an earlier piece: found anew.)
+        const before = kept.get(`${f.id}#${v.name}`) ?? [];
+        const was = before.length === levels.length - 1 ? before : [];
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
         const most = m.budgets.triangles[f.generator.kind] ?? [];
