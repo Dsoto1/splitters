@@ -73,7 +73,7 @@ export function openLookTrimDialog(app: EditorApp, look: SetPieceLookDef): void 
     const label = document.createElement('label');
     label.className = 'ed-dialog-check';
     const words = document.createElement('span');
-    words.textContent = `${TRIM_LABELS[kind]}${kind === 'plinth' ? ' (stands before a damp base and hides most of it)' : ''}`;
+    words.textContent = `${TRIM_LABELS[kind]}${kind === 'plinth' ? ' (hides most of a damp base)' : ''}`;
     label.append(box, words);
     return { kind, box, label };
   });
