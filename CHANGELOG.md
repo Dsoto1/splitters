@@ -18,6 +18,7 @@ made only on a commit that passed CI on a check branch.
 - Your own reloads sound stage by stage: the new magazine or each shell as it goes in, and the bolt or slide only when the gun was empty.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
+- Reloading in first person: rifles tilt in and change their magazine, an emptied gun is chambered, shotguns take their shells one by one, heavy guns move with weight. No reload is faster or slower for it.
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
