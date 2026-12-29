@@ -52,10 +52,13 @@ function course(): MapDocument {
 }
 
 interface Mount {
+  alive: boolean;
+  wreckUntil: number;
+  def: { half: [number, number, number] };
   pos: { x: number; y: number; z: number };
   yaw: number;
   chassisBody?: ChassisBody;
-  rigid?: { q: { x: number; y: number; z: number; w: number } };
+  rigid?: { vel: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } };
 }
 
 /** Somebody gets in and drives the length of it: where both vehicles are after every tick. */
@@ -129,5 +132,56 @@ describe("a driven vehicle's hull between its steps", () => {
     drive();
     expect(steps).toBeGreaterThan(200);
     expect(touching).toBeGreaterThan(5);
+  });
+
+  it('two parked wall to wall, one blown up and set up again: no step of the world for either, neither pushed', () => {
+    const near = course();
+    near.entities = near.entities.filter((e) => e.kind !== 'mount' && !['ramp', 'kerb', 'wall'].includes(e.id));
+    const half = 1.17;
+    near.entities.push({ ...buggy('bug_1', 20, 16 - half), respawnSeconds: 2 } as MapEntity, { ...buggy('bug_2', 20, 16 + half), respawnSeconds: 2 } as MapEntity);
+    const match = new Match(near, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 }, 3);
+    const inside = match as unknown as { mounts: Mount[]; damageMount(m: Mount, n: number, by: null): void };
+    const [a, b] = inside.mounts as [Mount, Mount];
+    const commit = PhysicsWorld.prototype.commit;
+    let steps = 0;
+    PhysicsWorld.prototype.commit = function (this: PhysicsWorld) {
+      if ((this as unknown as { dirty: boolean }).dirty) steps++;
+      commit.call(this);
+    };
+    try {
+      const at = (m: Mount) => [m.pos.x, m.pos.y, m.pos.z, m.yaw];
+      const hull = (m: Mount) => {
+        const t = m.chassisBody!.body.translation();
+        return [m.chassisBody!.body.isEnabled(), t.x, t.y, t.z];
+      };
+      const wait = (ticks: number) => {
+        steps = 0;
+        for (let i = 0; i < ticks; i++) match.step();
+      };
+      wait(120);
+      const stood = [at(a), at(b)];
+      const hulls = [hull(a), hull(b)];
+      // They do stand side by side: their boxes are less than 5 cm apart, and don't overlap.
+      expect(Math.abs(b.pos.z - a.pos.z) - 2 * a.def.half[0]).toBeGreaterThanOrEqual(-1e-3);
+      expect(Math.abs(b.pos.z - a.pos.z) - 2 * a.def.half[0]).toBeLessThan(0.05);
+      wait(300);
+      expect(steps).toBe(0);
+      expect([at(a), at(b)]).toEqual(stood);
+      expect([hull(a), hull(b)]).toEqual(hulls);
+      // One goes up, its wreck goes, and it is back where it was placed.
+      inside.damageMount(a, 1e6, null);
+      expect(a.alive).toBe(false);
+      for (let i = 0; i < 3000 && !a.alive; i++) match.step();
+      expect(a.alive).toBe(true);
+      wait(120);
+      wait(300);
+      expect(steps).toBe(0);
+      const back = [at(a), at(b)];
+      for (const k of [0, 1]) for (const i of [0, 1, 2, 3]) expect(Math.abs(back[k]![i]! - stood[k]![i]!), `vehicle ${k}, ${i}`).toBeLessThan(k ? 0.05 : 0.02);
+      expect(a.rigid!.vel).toEqual({ x: 0, y: 0, z: 0 });
+    } finally {
+      PhysicsWorld.prototype.commit = commit;
+      match.destroy();
+    }
   });
 });
