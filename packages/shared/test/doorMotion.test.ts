@@ -31,8 +31,9 @@ function edges(m: LeafMotion, box: OBox): [number, number][] {
 }
 
 describe('how the leaves of a door move', () => {
+  // (The Vault swings since 29 December 2026, as it is drawn: vaultDoorBody.test.ts.)
   it("every older door keeps its body: two leaves sliding into the wall, in 0.6 s, whatever it looks like", () => {
-    for (const style of [undefined, ...DOOR_STYLES.filter((x) => !doorMake(x))])
+    for (const style of [undefined, ...DOOR_STYLES.filter((x) => !doorMake(x) && x !== 'vault')])
       for (const size of [undefined, 'room'] as const)
         for (const yaw of [0, Math.PI / 2, 0.7, -2.1]) {
           const e = door({ style, size, yaw });

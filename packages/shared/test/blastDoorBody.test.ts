@@ -90,8 +90,9 @@ describe("the Blast door's body", () => {
 });
 
 describe('the other older looks', () => {
+  // (The Vault's own: vaultDoorBody.test.ts.)
   it('keep their bodies', () => {
-    for (const style of [undefined, 'sliding', 'saloon', 'vault', 'portcullis', 'oak', 'arched', 'painted'] as const) expect(new Set(doorMotion(door(style as DoorStyle)).map((m) => m.thick)), style).toEqual(new Set([DOOR.thickness]));
+    for (const style of [undefined, 'sliding', 'saloon', 'portcullis', 'oak', 'arched', 'painted'] as const) expect(new Set(doorMotion(door(style as DoorStyle)).map((m) => m.thick)), style).toEqual(new Set([DOOR.thickness]));
     expect(doorLeaves(door('blast'), 0).map((b) => b.half.z)).toEqual([HALF, HALF]);
   });
 

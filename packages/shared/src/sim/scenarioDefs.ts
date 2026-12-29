@@ -213,9 +213,13 @@ export interface LeafMotion {
   into?: 1 | -1 | 'away';
 }
 
+/** The Vault's slab, as it is drawn: metres through it, how far it turns (108 degrees) and how long that takes. */
+const VAULT_LEAF = { thick: 0.55, turn: Math.PI * 0.6, seconds: 1 / 1.2 } as const;
+
 /**
  * How each leaf of a door moves. The older looks are two leaves that slide into the wall, also where they are drawn swinging
- * or rising; those made of parts move as they look (map/doorMakes.ts), inside their lining.
+ * or rising, but for the Vault: one round slab, swung wide on its right as it is drawn (scenarioVisuals.ts swingDoor); those made of
+ * parts move as they look (map/doorMakes.ts), inside their lining.
  */
 export function doorMotion(e: DoorShape): readonly LeafMotion[] {
   const half = doorWidth(e) / 2;
@@ -229,6 +233,7 @@ export function doorMotion(e: DoorShape): readonly LeafMotion[] {
     const leaf = (way: 1 | -1): LeafMotion => ({ kind: motion, at: -way * at, way, width, height, thick: make.thick, travel: motion === 'swing' ? make.turn : motion === 'slide' ? width : height, seconds: make.seconds, ...(motion === 'swing' ? { into: side } : {}) });
     return make.leaves === 2 ? [leaf(1), leaf(-1)] : [leaf(parts.hinge === 'left' ? 1 : -1)];
   }
+  if (e.style === 'vault') return [{ kind: 'swing', at: half, way: -1, width: 2 * half, height: doorHeight(e), thick: VAULT_LEAF.thick, travel: VAULT_LEAF.turn, seconds: VAULT_LEAF.seconds, into: 1 }];
   const leaf = (way: 1 | -1): LeafMotion => ({ kind: 'slide', at: -way * half, way, width: half, height: doorHeight(e), thick: e.style === 'blast' ? DOOR.blastThickness : DOOR.thickness, travel: half, seconds: DOOR.travelSeconds });
   return [leaf(1), leaf(-1)];
 }
