@@ -130,3 +130,34 @@ In this third pair of runs the drawing took 10.0 ms both with and without. The t
 
 Counted every seventh picture. Of 10 to 18 pieces of marks in view, **1 or 2 rest and carry no stencil number**; the others are spreading, drying, fading, burning or on a road. My 28 draws less were wrong: in a fight marks are always drying.
 
+
+# The last three (14:40 UTC 12-29)
+
+## One buffer for each part of an effect: built
+
+`wip/fx-one-buffer` 63841bb4f, on `wip/ubo-option` 3aece203b; `?perfoff=fxonebuffer`: three, as before. One run each in the fight:
+
+| a picture | three buffers | one |
+| --- | --- | --- |
+| uploads for the packs' effects | 137 | 48 |
+| calls outside a mesh's own drawing | 1,251 | 1,025 |
+
+Two different fights, so the second line is only about right. The time was not measured; from the counts I expect 0.1 to 0.2 ms here. A test reads what lies on the card for every piece, both ways: equal in every picture, with parts used again and after a lost context. 492 tests and the flows `blastview` and `flashing` are green. Four fire bombs in one picture both ways: `one-buffer.jpg` (one buffer above, three below, in each pair of rows).
+
+## Equal parts of several explosions in one draw: counted, not proposed
+
+Of 46 to 50 draws of the packs' effects a picture, 26 differ by material and part. Joined all, about 20 draws would go, at most 0.8 ms here. But these are see-through and drawn from far to near: only 6 or 7 lie next to an equal one in that order, and joining the others changes what covers what. The safe part is worth about 0.2 ms.
+
+## The order of the solid draws: no gain
+
+By shader, then material, then mesh (ground, hills and sky kept in their order, first), in turns with Babylon's own order every five pictures, within one page. About 188 solid draws a picture:
+
+| | Babylon's order | by shader |
+| --- | --- | --- |
+| changes of shader, a draw | 0.34 | 0.21 |
+| texture calls, a draw | 3.8 | 3.3 |
+| all calls, a draw | 8.1 | 7.5 |
+| time a draw, first run | 25.2 µs | 25.6 |
+| time a draw, second run | 26.1 µs | 27.2 |
+
+About 115 calls a picture less, and no time saved: 0.7 ± 0.4 and 1.1 ± 0.4 µs a draw slower, the longer comparison while sorting included. The camera's numbers would not get fewer either: the filter already sends them once to each shader. Under the 0.3 ms set before, so left.
