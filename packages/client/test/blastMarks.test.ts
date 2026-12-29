@@ -156,3 +156,22 @@ describe('blast marks', () => {
     expect(calls.burn).toHaveLength(all + BLAST.patches.incendiary);
   });
 });
+
+describe('a patch laid some pictures after its blast', () => {
+  it('lies on the floor that is there then: gone with the blast, nothing is laid', () => {
+    const { h, calls, room } = host(null);
+    const ray = h.raycast;
+    let floor = true;
+    h.raycast = (from, dir, max) => (floor ? ray(from, dir, max) : null);
+    room.now = false;
+    const m = new BlastMarks(h);
+    m.blast({ x: 0, y: 0.3, z: 0 }, 3, { incendiary: true });
+    m.update();
+    expect(calls.burn).toHaveLength(1);
+    const marks = calls.scorch.length;
+    floor = false;
+    for (let i = 0; i < 12; i++) m.update();
+    expect(calls.burn).toHaveLength(1);
+    expect(calls.scorch).toHaveLength(marks);
+  });
+});

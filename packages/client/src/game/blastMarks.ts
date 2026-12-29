@@ -158,10 +158,11 @@ export class BlastMarks {
     const n = ground ? patchCount(o.incendiary, h.oilNear(at, radius + 1.5)) : 0;
     const spots = n ? patchSpots(at, radius, n, seed) : [];
     for (const [i, s] of spots.entries()) {
-      const r = h.raycast({ x: s.x, y: at.y + 1.2, z: s.z }, { x: 0, y: -1, z: 0 }, 3.5);
-      if (!r) continue;
-      const p = { x: s.x, y: at.y + 1.2 - r.dist, z: s.z };
       const lay = () => {
+        // (On what is there now: the blast may have broken the floor or the crate under it since.)
+        const r = h.raycast({ x: s.x, y: at.y + 1.2, z: s.z }, { x: 0, y: -1, z: 0 }, 3.5);
+        if (!r) return;
+        const p = { x: s.x, y: at.y + 1.2 - r.dist, z: s.z };
         // (Its flames stand on this splat: both at once.)
         const splat = h.scorch(p, r.normal, s.radius * 3.4, at);
         h.burn(`${key}p${i}`, splat, p, s.radius, { x: at.x, z: at.z }, s.seconds);
