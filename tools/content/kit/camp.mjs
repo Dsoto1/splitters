@@ -721,6 +721,41 @@ export function longTentMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the hand cart
 
 /**
+ * A broad farm wheel on side `s` (-1, 1) of a cart, on an axle along x at height `cy`, `cz` along, `half` to the end of its nave: an iron tyre 2 `tyre` wide,
+ * felloes `felloe` deep, `spokes` (the first at `turn`, `stout` times as broad in the wheel's plane). `near`: in full, else for the middle distance.
+ */
+export function farmWheel(m, s, g, { timber, metal, r }, near) {
+  const { cy, cz, half, tyre } = g;
+  const seg = near ? 16 : 9;
+  const stout = g.stout ?? 1; // (how much broader its spokes are in the wheel's plane)
+  const xw = half - 0.045 - tyre;
+  const [ro, ri] = [cy, cy - (g.felloe ?? 0.18)];
+  const round = (x, rad, n = seg, phase = 0) => Array.from({ length: n }, (_, i) => { const a = phase + (i / n) * Math.PI * 2; return [x, cy + Math.sin(a) * rad, cz + Math.cos(a) * rad]; });
+  const x = s * xw;
+  const fell = Array.from({ length: seg }, () => r.range(0.15, 0.6));
+  // The tyre with its edge, the felloes' two faces and their inner side: rings along the axle, so that the skin faces out.
+  const [i0, i1] = [x - s * tyre, x + s * tyre]; // the wheel's inner and outer face
+  const list = near ? [[i0, ri], [i0, ro], [i1, ro], [i1, ro - 0.02], [i1, ri], [i0, ri]] : [[i0, ri], [i0, ro], [i1, ro], [i1, ri], [i0, ri]];
+  const rings = (s > 0 ? list : [...list].reverse()).map(([q, rad]) => round(q, rad));
+  const band = (b) => (s > 0 ? b : rings.length - 2 - b);
+  skin(m, rings, (p, n, b, c) => (band(b) === 1 || (near && band(b) === 2) ? metal(band(b) === 1 ? 0.85 : 1.1)(p) : timber(fell[(Math.floor(c / 2) * 2) % seg], band(b) === rings.length - 2 ? 0.6 : 1)(p)), { wrap: true, hard: rings.map((_, i) => i) });
+  // The nave, turned, with a cap.
+  const nave = near ? [[xw - tyre - 0.05, 0.1], [xw - tyre * 0.7, 0.145], [half - 0.09, 0.135], [half, 0.08]] : [[xw - tyre, 0.12], [half, 0.085]];
+  const hubSides = near ? 8 : 5;
+  const line = s > 0 ? nave : [...nave].reverse();
+  skin(m, line.map(([q, rad]) => round(s * q, rad, hubSides)), (p, n, b) => (near && (s > 0 ? b === 2 : b === 0) ? metal(1.05)(p) : timber(0.5)(p)), { wrap: true, hard: near ? [2] : [] });
+  fan(m, round(s * half, near ? 0.08 : 0.085, hubSides), [s, 0, 0], near ? metal(0.8) : timber(0.6, 0.7));
+  const spokes = near ? g.spokes : Math.ceil(g.spokes / 2);
+  for (let k = 0; k < spokes; k++) {
+    const a = (k / spokes) * Math.PI * 2 + (g.turn ?? 0.2);
+    const dir = [0, Math.sin(a), Math.cos(a)];
+    const from = [x, cy + dir[1] * 0.1, cz + dir[2] * 0.1];
+    const to = [x + s * 0.012, cy + dir[1] * (ri + 0.02), cz + dir[2] * (ri + 0.02)];
+    tube(m, [from, to], [[0.03 * stout, 0.062], [0.024 * stout, 0.048]], near ? 4 : 3, timber(0.2, 0.95), { up: [1, 0, 0], phase: Math.PI / 4 });
+  }
+}
+
+/**
  * A two-wheeled cart of planks on two long shafts whose ends are its handles (towards −z), stood on its two legs: a bed with
  * low sides, stakes at the corners and halfway, a rail round three sides, broad farm wheels with iron tyres. Settings `g`:
  * `wheel` [height of the axle, z, half the axle's length, half the tyre's width], `felloe` how far its rim of planks reaches in,
@@ -801,35 +836,7 @@ export function handCartMesh(seed, size, g, look, level) {
   }
   // The axle and the wheels on it.
   box(m, [-half + 0.2, cy - (g.beam ?? 0.06), cz - 0.06], [half - 0.2, cy + 0.06, cz + 0.06], timber(0.65), ['nx', 'px']);
-  const seg = near ? 16 : 9;
-  const stout = g.stout ?? 1; // (how much broader its spokes are in the wheel's plane)
-  const xw = half - 0.045 - tyre;
-  const [ro, ri] = [cy, cy - (g.felloe ?? 0.18)];
-  const round = (x, rad, n = seg, phase = 0) => Array.from({ length: n }, (_, i) => { const a = phase + (i / n) * Math.PI * 2; return [x, cy + Math.sin(a) * rad, cz + Math.cos(a) * rad]; });
-  for (const s of [-1, 1]) {
-    const x = s * xw;
-    const fell = Array.from({ length: seg }, () => r.range(0.15, 0.6));
-    // The tyre with its edge, the felloes' two faces and their inner side: rings along the axle, so that the skin faces out.
-    const [i0, i1] = [x - s * tyre, x + s * tyre]; // the wheel's inner and outer face
-    const list = near ? [[i0, ri], [i0, ro], [i1, ro], [i1, ro - 0.02], [i1, ri], [i0, ri]] : [[i0, ri], [i0, ro], [i1, ro], [i1, ri], [i0, ri]];
-    const rings = (s > 0 ? list : [...list].reverse()).map(([q, rad]) => round(q, rad));
-    const band = (b) => (s > 0 ? b : rings.length - 2 - b);
-    skin(m, rings, (p, n, b, c) => (band(b) === 1 || (near && band(b) === 2) ? metal(band(b) === 1 ? 0.85 : 1.1)(p) : timber(fell[(Math.floor(c / 2) * 2) % seg], band(b) === rings.length - 2 ? 0.6 : 1)(p)), { wrap: true, hard: rings.map((_, i) => i) });
-    // The nave, turned, with a cap.
-    const nave = near ? [[xw - tyre - 0.05, 0.1], [xw - tyre * 0.7, 0.145], [half - 0.09, 0.135], [half, 0.08]] : [[xw - tyre, 0.12], [half, 0.085]];
-    const hubSides = near ? 8 : 5;
-    const line = s > 0 ? nave : [...nave].reverse();
-    skin(m, line.map(([q, rad]) => round(s * q, rad, hubSides)), (p, n, b) => (near && (s > 0 ? b === 2 : b === 0) ? metal(1.05)(p) : timber(0.5)(p)), { wrap: true, hard: near ? [2] : [] });
-    fan(m, round(s * half, near ? 0.08 : 0.085, hubSides), [s, 0, 0], near ? metal(0.8) : timber(0.6, 0.7));
-    const spokes = near ? g.spokes : Math.ceil(g.spokes / 2);
-    for (let k = 0; k < spokes; k++) {
-      const a = (k / spokes) * Math.PI * 2 + (g.turn ?? 0.2);
-      const dir = [0, Math.sin(a), Math.cos(a)];
-      const from = [x, cy + dir[1] * 0.1, cz + dir[2] * 0.1];
-      const to = [x + s * 0.012, cy + dir[1] * (ri + 0.02), cz + dir[2] * (ri + 0.02)];
-      tube(m, [from, to], [[0.03 * stout, 0.062], [0.024 * stout, 0.048]], near ? 4 : 3, timber(0.2, 0.95), { up: [1, 0, 0], phase: Math.PI / 4 });
-    }
-  }
+  for (const s of [-1, 1]) farmWheel(m, s, { cy, cz, half, tyre, spokes: g.spokes, turn: g.turn, stout: g.stout, felloe: g.felloe }, { timber, metal, r }, near);
   return Object.assign(fill(m, size), { boxes: g.boxes });
 }
 
