@@ -7463,6 +7463,47 @@
     }
    }
   },
+  "meshy_mozart": {
+   "hash": "c58597c0d1694c56",
+   "arms": {
+    "skin": "#bf8e83",
+    "cloth": "#d3cfc6",
+    "trim": "#6b0931"
+   },
+   "grip": {
+    "gripLong": [
+     -0.009,
+     0.041,
+     0.005
+    ],
+    "supportLong": [
+     -0.011,
+     0.009,
+     0
+    ]
+   },
+   "keep": [],
+   "audit": {
+    "long": {
+     "pick": "auto",
+     "eR": 0.15,
+     "eL": 0.5,
+     "flags": [],
+     "outlier": false,
+     "auto": 0.45,
+     "none": 8.434
+    },
+    "pistol": {
+     "pick": "none",
+     "eR": 2.495,
+     "eL": 5.519,
+     "flags": [],
+     "outlier": true,
+     "auto": 5.806,
+     "none": 5.806
+    }
+   }
+  },
   "meshy_mummybot": {
    "hash": "b2974f5d6edba86f",
    "arms": {
@@ -7562,6 +7603,57 @@
      "outlier": false,
      "auto": 1.55,
      "none": 3.221
+    }
+   }
+  },
+  "meshy_nobunaga": {
+   "hash": "9aaf84603c61098f",
+   "arms": {
+    "skin": "#84635a",
+    "cloth": "#412524",
+    "trim": "#281716"
+   },
+   "grip": {
+    "gripLong": [
+     -0.019,
+     -0.007,
+     -0.004
+    ],
+    "supportLong": [
+     0.002,
+     0.01,
+     0
+    ],
+    "gripPistol": [
+     -0.065,
+     -0.09,
+     0.09
+    ],
+    "supportPistol": [
+     0.09,
+     -0.09,
+     -0.09
+    ]
+   },
+   "keep": [],
+   "audit": {
+    "long": {
+     "pick": "auto",
+     "eR": 0.25,
+     "eL": 0.4,
+     "flags": [],
+     "outlier": false,
+     "auto": 0.49,
+     "none": 1.897
+    },
+    "pistol": {
+     "pick": "auto",
+     "eR": 5.376,
+     "eL": 5.707,
+     "flags": [],
+     "outlier": true,
+     "auto": 8.8,
+     "none": 8.86
     }
    }
   },
@@ -11530,6 +11622,47 @@
      "outlier": true,
      "auto": 9.061,
      "none": 18.992
+    }
+   }
+  },
+  "meshy_wallace": {
+   "hash": "b87c8ce2240d17a3",
+   "arms": {
+    "skin": "#ba8c7d",
+    "cloth": "#41322b",
+    "trim": "#a09186"
+   },
+   "grip": {
+    "gripLong": [
+     -0.006,
+     0.025,
+     0
+    ],
+    "supportLong": [
+     -0.015,
+     0.006,
+     0
+    ]
+   },
+   "keep": [],
+   "audit": {
+    "long": {
+     "pick": "auto",
+     "eR": 0.25,
+     "eL": 0.5,
+     "flags": [],
+     "outlier": false,
+     "auto": 0.55,
+     "none": 3.914
+    },
+    "pistol": {
+     "pick": "none",
+     "eR": 6.098,
+     "eL": 5.021,
+     "flags": [],
+     "outlier": true,
+     "auto": 9.189,
+     "none": 9.111
     }
    }
   },

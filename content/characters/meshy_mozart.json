@@ -1,0 +1,35 @@
+{
+  "id": "meshy_mozart",
+  "kind": "character",
+  "use": "player",
+  "order": 324,
+  "name": "Wolfgang Amadeus Mozart",
+  "look": "core.mozart",
+  "group": "historical",
+  "blood": "red",
+  "loadout": [
+    "core.gilded_pistol"
+  ],
+  "nameTheme": "townsfolk",
+  "bio": "Wrote his first symphony at eight. Finds your aim a little sharp and your rhythm a little flat.",
+  "body": "male",
+  "notes": "New 2026-12-29 (owner, 2026-12-29: one of three more real people for Historical, by their real names; after Benjamin Franklin, by birth). From the owner's Drive (\"Meshy_AI_MozartRigged_20261229_animate.glb\"): save it as meshy_mozart.glb. Rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used. Bio is ours. Licence: Meshy, owned: the owner made it in Meshy (owner, 2026-12-29).",
+  "source": {
+    "license": "owned",
+    "author": "The owner (Meshy, owner's account)",
+    "date": "2026-12-29",
+    "url": null
+  },
+  "finish": {
+    "metallic": 0.1,
+    "roughness": 0.6
+  },
+  "fixes": {
+    "triangles": 11000,
+    "headShare": 0.16,
+    "handsShare": 0.1,
+    "normalSize": 1024,
+    "lod": 0.25,
+    "feet": true
+  }
+}
