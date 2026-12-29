@@ -770,7 +770,8 @@ export class GameSession {
     // Roulette's tiny roll: smaller still, as the match plays it.
     return this.rlTiny.has(slot) ? size * TINY_SIZE : size;
   }
-  private botStates: string[] = [];
+  /** The newest message's players, for the display's list of what the bots are at (F3), worded only as it is written. */
+  private newest: readonly PlayerSnapshot[] = [];
   /** The bot debug view (`?botdebug=1`, host or offline: botDebugView.ts), when asked for. */
   private botDebug: BotDebugView | null = null;
   private outbox: PlayerInput[] = [];
@@ -3759,7 +3760,7 @@ export class GameSession {
           // weapon you had, which may be the one asked for when you step out and straight back.)
           this.weaponAsk.snapshot(me.w, msg.ack);
         }
-        this.botStates = msg.players.filter((p) => p.st).map((p) => `  ${this.hud.name(p.s).padEnd(14)} ${p.st}`);
+        this.newest = msg.players;
         let poses: ReturnType<Interpolator['sample']> | undefined;
         const posesNow = () => (poses ??= this.interp.sample());
         // Dual wielding: the shooters whose two guns both fired in this message (their flashes take turns: remoteFlash).
@@ -6507,7 +6508,7 @@ export class GameSession {
         position: local ? `${local.state.pos.x.toFixed(1)}, ${local.state.pos.y.toFixed(1)}, ${local.state.pos.z.toFixed(1)}` : '-',
       },
       this.serverStats,
-      this.botStates,
+      () => this.newest.filter((p) => p.st).map((p) => `  ${this.hud.name(p.s).padEnd(14)} ${p.st}`),
     );
     this.perf.visible = this.showStats;
     if (tHud && perfProbe.on) perfProbe.add(SYS.hud, tHud);
