@@ -14166,13 +14166,17 @@ async function mobileMenus(browser) {
       const tapped = await page.evaluate(() => ({ shown: window.__front.scene.look, yaw: window.__front.scene.yaw, name: document.getElementById('char-name').textContent }));
       check(reach && tapped.shown === last1 && tapped.yaw === 0, `${label}: a tap on a portrait shows them and turns nothing, EQUIP within reach (${JSON.stringify({ ...tapped, reach })})`);
       await page.tap('#char-more');
+      // (Their whole painting, once it is there: neither cut nor stretched, inside the window it stands in.)
+      await until(() => page.evaluate(() => document.getElementById('char-painting')?.complete ?? true), T(10000));
       const about = await page.evaluate(() => {
         const r = document.getElementById('char-about').getBoundingClientRect();
-        return { inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, stats: document.querySelectorAll('#char-about .c-stat').length, name: document.querySelector('#char-about .d-name')?.textContent, spills: [...document.querySelectorAll('#char-about .c-stat > span')].some((x) => x.scrollWidth > x.clientWidth + 1) };
+        const art = document.getElementById('char-painting');
+        const a = art?.getBoundingClientRect();
+        return { whole: !a || (art.naturalWidth > 0 && getComputedStyle(art).objectFit === 'contain' && a.left >= r.left && a.right <= r.right + 1), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, stats: document.querySelectorAll('#char-about .c-stat').length, name: document.querySelector('#char-about .d-name')?.textContent, spills: [...document.querySelectorAll('#char-about .c-stat > span')].some((x) => x.scrollWidth > x.clientWidth + 1) };
       });
       await page.tap('#char-about-close');
       const shut = await page.waitForFunction(() => !document.getElementById('char-about'), null, { timeout: T(5000) }).then(() => true, () => false);
-      check(about.inside && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
+      check(about.inside && about.whole && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, their whole painting, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
       // Favourites: SET FAVOURITE under the list keeps the one shown, whose portrait wears a star from then on (a tap on it is the portrait's); Favourites only shows just it. Search: no match says so.
       await page.tap('#char-fav-shown');
       const starred = await page.evaluate((l) => {
@@ -14319,6 +14323,15 @@ async function mobilePowerupChecks(page, label) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
+  // A second less on each: only the digits and the bars change. (A line put in anew would have the page look over its styles again.)
+  const counted = await page.evaluate(() => {
+    const hud = window.__cs.hud, list = document.getElementById('powerups');
+    hud.setPowerups(9, 9, 0.7, 12);
+    const was = [...list.children], said = list.textContent;
+    hud.setPowerups(8, 8, 0.6, 11);
+    return { kept: was.every((e, i) => e === list.children[i]), lines: was.length, said, now: list.textContent };
+  });
+  check(counted.kept && counted.lines === 4 && /UAV 12.*DOUBLE DAMAGE 9.*SPEED 9/.test(counted.said) && /UAV 11.*DOUBLE DAMAGE 8.*SPEED 8/.test(counted.now), `${label}: a power-up's seconds count down in the lines that are there (${JSON.stringify(counted)})`);
 }
 
 /**
@@ -18276,8 +18289,22 @@ async function setupLayoutFlow(browser) {
         body.scrollTop = body.scrollHeight;
         const s = document.getElementById('arcade-start').getBoundingClientRect();
         const panel = document.getElementById('match-setup').getBoundingClientRect();
+        // (The modes' line of a phone on its side scrolls sideways by design (menuDesign.css): it has to say that there is
+        // more, faded at that end, and its last mode has to come into the panel.)
+        const line = document.getElementById('setup-modes');
+        const scrolls = !!line?.offsetParent && line.scrollWidth > line.clientWidth + 1 && getComputedStyle(line).overflowX === 'auto';
+        let reached = true;
+        if (scrolls) {
+          line.scrollLeft = 0;
+          const faded = line.classList.contains('after');
+          line.scrollLeft = line.scrollWidth;
+          const last = line.lastElementChild.getBoundingClientRect();
+          reached = faded && last.left >= panel.left - 1 && last.right <= panel.right + 1;
+          line.scrollLeft = 0;
+        }
         const past = [...document.querySelectorAll('#match-setup .d-tabs *, #match-setup .setup-body *, #match-setup .d-foot *')].filter((e) => {
           const r = e.getBoundingClientRect();
+          if (scrolls && reached && line.contains(e) && e !== line) return false;
           return e.offsetParent && r.width > 0 && (r.right > panel.right + 1 || r.left < panel.left - 1);
         }).map((e) => e.id || e.className).slice(0, 4);
         return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, startAt: [s.top, s.bottom, s.right, s.height].map(Math.round), sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
@@ -19135,7 +19162,7 @@ async function breakthroughFlow(browser) {
   await page.evaluate(() => document.getElementById('modes-back').click());
   await page.waitForFunction(() => !document.getElementById('mode-browser'), null, { timeout: T(5000) });
   const left = await page.evaluate(() => ({ mode: window.__front.setup.mode, map: window.__front.setup.map }));
-  check(shown.tiles === 13 && / doesn’t play it\. The match moves to Iron Coast/.test(shown.words) && shown.take === 'Match setup with Breakthrough on Iron Coast' && left.map === shown.map && left.mode === 'core.tdm', `Change mode says when the map can't play a mode, and which map the match would move to: Breakthrough on a map without sectors (${JSON.stringify({ shown, left })})`);
+  check(shown.tiles === 14 && / doesn’t play it\. The match moves to Iron Coast/.test(shown.words) && shown.take === 'Match setup with Breakthrough on Iron Coast' && left.map === shown.map && left.mode === 'core.tdm', `Change mode says when the map can't play a mode, and which map the match would move to: Breakthrough on a map without sectors (${JSON.stringify({ shown, left })})`);
   // With ?testmap= the Range joins Match Setup's map list, by its name.
   const listed = await page.evaluate(() => document.querySelector('#map-cards [data-map="test_breakthrough"] b')?.textContent ?? null);
   check(/Breakthrough Range/.test(listed ?? ''), `with ?testmap= Match Setup lists the Breakthrough Range (${listed})`);
@@ -23447,7 +23474,7 @@ const FLASHING_FALL = {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'stormown'] },
+  flashing3: { night: ['firefall', 'rain', 'snow', 'loot', 'fixtures', 'stormown'] },
   // (flashing10 to flashing13 since 2026-12-19 (FLAKES.md CI03): flashing3's twelve night moments ran 495 and 790 s
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
@@ -25584,6 +25611,39 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
       },
       seen: () => sim(page, (m) => m.projectiles.filter((p) => p.weapon === 'core.flare_gun').length),
       sees: (_on, n) => n >= 1,
+    },
+    {
+      // Fire from a burst high in the air on its way down (sim/match.ts fireFalls): the same small fireball, falling 4.5 m in
+      // front of you in the dark room, twice, and its patch as it lands.
+      name: 'firefall',
+      label: 'fire from a burst high up falling to the floor 4.5 m in front of you in the dark, twice, and burning there',
+      weapon: 'core.flare_gun',
+      me: [0, 0, -20],
+      look: aim([0, 0, -20], [0, 1.6, -28.8]),
+      bots: [],
+      before: () =>
+        sim(page, (m) => {
+          m.projectiles = m.projectiles.filter((p) => p.weapon !== 'core.flare_gun');
+          m.zones = m.zones.filter((z) => z.kind !== 'fire');
+        }),
+      at: Object.fromEntries(
+        [0, 20].map((t, i) => [
+          t,
+          () =>
+            sim(
+              page,
+              (m, me, x) => {
+                const { zone, gravity } = [...me.weapons.values()].find((w) => w.def.id === 'core.flare_gun').def.projectile;
+                m.spawnProjectile(me.slot, { speed: 0, gravity, fuseSeconds: 10, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', zone }, 'core.flare_gun', { x, y: 2.6, z: -24.5 }, { x: 0, y: 0, z: 0 });
+                m.projectiles.at(-1).ember = true;
+              },
+              i ? 1.2 : -1.2,
+            ),
+        ]),
+      ),
+      // (On the room's own floor: from above its ceiling it lay on the roof, and nothing was seen.)
+      seen: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && z.pos.y < 0.5).length),
+      sees: (_on, n) => n === 2,
     },
     {
       // A white portal (MapMaker's Look 09, round: the Portal pack's brightest, white rim on violet) 4 m in front of you
@@ -31390,6 +31450,22 @@ async function couchHuds(browser, n, looks) {
   await until(() => /SPEED/i.test(document.querySelector('.hud-seat #powerups').innerText));
   const own = await lines();
   check([/STREAK 4/, /JETPACK/, /SPEED/i, /FREEZE DISCS ×3/].every((r) => r.test(own[1])) && own.every((t, i) => i === 1 || !/STREAK|JETPACK|SPEED|DISCS/i.test(t)), `${who} players: player 2 reads their own streak, jetpack, power-up and power disc, and nobody else does (${JSON.stringify(own)})`);
+  // The strip between the views: its clock and its scores change in the words that are there. (Put in anew, they had the page look over its styles again, four times a second.)
+  const strip = await page.evaluate(() => {
+    const el = document.getElementById('four-strip');
+    const words = () => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out = [];
+      while (w.nextNode()) out.push(w.currentNode);
+      return out;
+    };
+    const now = (clock, score) => ({ left: `<div class="fs-side"><b>${score}</b></div>`, right: '<div class="fs-side"><b>4</b></div>', clock, line: 'Round 1', urgent: false, last: false, goal: '' });
+    window.__cs.hud.setStrip(now('1:30', 9));
+    const was = words(), said = was.map((n) => n.data).join(' ');
+    window.__cs.hud.setStrip(now('1:29', 10));
+    const is = words();
+    return { kept: was.length === is.length && was.every((n, i) => n === is[i]), said, now: is.map((n) => n.data).join(' ') };
+  });
+  check(strip.kept && strip.said === '9 1:30 Round 1 4' && strip.now === '10 1:29 Round 1 4', `${who} players: the strip's clock and scores count on in place (${JSON.stringify(strip)})`);
   // Classes: each one's class with its ability, in the word of their own controller (the longest there is, put in their hands here).
   const classed = await page.evaluate(() => new Promise((done) => {
     for (const o of window.__couch.seats) Object.defineProperty(o, 'myClass', { configurable: true, get: () => window.__classes ?? null, set() {} });

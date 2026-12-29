@@ -251,8 +251,9 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     'core.aztecjaguar', 'core.eagleclan', 'core.piratecaptain', 'core.firstmate', 'core.femalepirate', 'core.mei',
     'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.romanforum', 'core.kato', 'core.shaka',
     'core.zuluwarrior', 'core.royalengineer', 'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver',
-    'core.khan', 'core.caesar', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla',
-    'core.roosevelt', 'core.churchill', 'core.patton', 'core.einstein',
+    'core.khan', 'core.caesar', 'core.cleopatra', 'core.joanofarc', 'core.davinci', 'core.washington',
+    'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.annieoakley', 'core.rasputin',
+    'core.houdini', 'core.churchill', 'core.patton', 'core.ameliaearhart', 'core.einstein',
   ],
   // Owner, 2026-12-01 (Character Manager): the Otherworldly row in the owner's order.
   [

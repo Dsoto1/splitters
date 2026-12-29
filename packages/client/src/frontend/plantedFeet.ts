@@ -1,0 +1,168 @@
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
+import type { CharacterInstance } from '../content/characters.ts';
+import { SkeletonSpace } from '../game/characterAnimator.ts';
+import { freshWorld } from '../game/freshWorld.ts';
+
+/**
+ * The menu's figure stands on its floor (owner, 28 Dec 2026: the feet dangled). The standing clips are a rifleman's, made for other
+ * proportions: one foot before the other, the toes pointing down, the soles up to 6 cm over the floor or 4 cm under it, and a body that hovers
+ * in play hung over it. Here both feet stay where the body was bound, which is a relaxed stance with flat soles; the hips, all above them and
+ * what the hands hold move as the clips have them, a little higher, and the knees follow. Matches don't use this.
+ */
+
+type Side = 'l' | 'r';
+
+interface Leg {
+  thigh: TransformNode;
+  calf: TransformNode;
+  foot: TransformNode;
+  ball: TransformNode;
+  /** As the body was bound, in the skeleton's space: hip, knee and ankle (this one with the sole on the floor), and the joints' turns. */
+  hip: Vector3;
+  knee: Vector3;
+  ankle: Vector3;
+  /** From the knee to the ankle, bound. */
+  shin: Vector3;
+  turns: [thigh: Quaternion, calf: Quaternion, foot: Quaternion];
+  toes: Quaternion;
+}
+
+/** A leg stretches to this share of its length: a knee quite straight looks locked. */
+const REACH = 0.99;
+/** Some bodies were bound with one foot up to this much (m) higher than the other. */
+const EVEN = 0.05;
+
+const up = Vector3.UpReadOnly;
+
+/** How high (m) the lowest point of each foot is over the origin's floor, as the body stands now; null: it has no feet. */
+function soles(ch: Pick<CharacterInstance, 'meshes'>): Record<Side, number> | null {
+  const low = { l: Infinity, r: Infinity };
+  const [at, y] = [new Vector3(), new Vector3()];
+  for (const m of ch.meshes) {
+    const bones = m.skeleton?.bones;
+    const [points, of, share] = [VertexBuffer.PositionKind, VertexBuffer.MatricesIndicesKind, VertexBuffer.MatricesWeightsKind].map((k) => m.getVerticesData(k));
+    if (!bones || !points || !of || !share || !m.isEnabled() || /_lod/.test(m.name)) continue;
+    // Which foot a bone's skin is on (some bodies' soles hang on the shin), and what brings a vertex of it into the world.
+    const parts = bones.map((b) => {
+      const joint = b.getTransformNode();
+      return { side: /^(?:foot|ball|calf)\w*_([lr])$/.exec(joint?.name ?? '')?.[1] as Side | undefined, world: joint ? b.getAbsoluteInverseBindMatrix().multiply(freshWorld(joint)) : null };
+    });
+    for (let v = 0; v < points.length / 3; v++) {
+      let most = v * 4;
+      for (let k = most + 1; k < v * 4 + 4; k++) if (share[k]! > share[most]!) most = k;
+      const side = parts[of[most]!]?.side;
+      if (!side) continue;
+      let high = 0;
+      at.set(points[v * 3]!, points[v * 3 + 1]!, points[v * 3 + 2]!);
+      for (let k = v * 4; k < v * 4 + 4; k++) {
+        const { world } = parts[of[k]!] ?? {};
+        if (world && share[k]! > 0) high += Vector3.TransformCoordinatesToRef(at, world, y).y * share[k]!;
+      }
+      low[side] = Math.min(low[side], high);
+    }
+  }
+  if (!Number.isFinite(low.l + low.r)) return null;
+  // (Higher than that: its sole hangs on some other joint, Brickman's on the other foot's. Bound, both stand on one floor.)
+  const floor = Math.min(low.l, low.r);
+  return Math.abs(low.l - low.r) > EVEN ? { l: floor, r: floor } : low;
+}
+
+/** The way from one place to another. */
+const way = (from: Vector3, to: Vector3) => to.subtract(from);
+
+/** `turn` and then the least turn that takes the way `from` to the way `to`. */
+function turned(turn: Quaternion, from: Vector3, to: Vector3): Quaternion {
+  const q = new Quaternion();
+  Quaternion.FromUnitVectorsToRef(from.normalizeToNew(), to.normalizeToNew(), q);
+  return q.multiplyInPlace(turn);
+}
+
+/** Straight up in the skeleton's space, as long as a metre is there. */
+const metre = (space: SkeletonSpace) => space.point(up).subtractInPlace(space.point(Vector3.ZeroReadOnly));
+
+/**
+ * Puts a body on its feet, from its first pose on (call it before its animator is made: the body still stands as it was bound). One that
+ * hovers in play stands here like everyone else; one without feet (a sheet, a wheel, a ball of snow) moves as it does in play.
+ */
+export function plantFeet(scene: Scene, ch: CharacterInstance): void {
+  const low = ch.locomotion === 'roll' ? null : soles(ch);
+  const root = ch.joints.get('root');
+  if (!low || !root) return;
+  const space = new SkeletonSpace(root);
+  const high = metre(space);
+  const legs: Leg[] = [];
+  const toes = new Vector3();
+  for (const side of ['l', 'r'] as const) {
+    const [thigh, calf, foot, ball] = ['thigh', 'calf', 'foot', 'ball'].map((n) => ch.joints.get(`${n}_${side}`));
+    if (!thigh || !calf || !foot || !ball?.rotationQuaternion) return;
+    const [hip, knee, ankle, toe] = [thigh, calf, foot, ball].map((n) => space.pos(n)) as [Vector3, Vector3, Vector3, Vector3];
+    toes.addInPlace(way(ankle, toe));
+    legs.push({
+      thigh, calf, foot, ball, hip, knee,
+      ankle: ankle.subtract(high.scale(low[side])),
+      shin: way(knee, ankle),
+      turns: [space.rot(thigh), space.rot(calf), space.rot(foot)],
+      toes: ball.rotationQuaternion.clone(),
+    });
+  }
+  // The knees bend the way the body faces: across its hips, to the toes' side.
+  const ahead = Vector3.Cross(high, way(legs[0]!.hip, legs[1]!.hip)).normalize();
+  if (Vector3.Dot(ahead, toes) < 0) ahead.scaleInPlace(-1);
+  delete ch.locomotion;
+  delete ch.hover;
+  delete ch.hoverPose;
+
+  // The clips' own legs come back before the next pose: the animator goes on from them as if nothing had happened.
+  const before: (() => void)[] = [];
+  const back = scene.onBeforeAnimationsObservable.add(() => {
+    for (const undo of before.splice(0)) undo();
+  });
+  // (Right before the picture: after the animator's own work on the pose, whichever was made first.)
+  const put = scene.onBeforeRenderObservable.add(() => {
+    if (before.length) return;
+    const [y, turns] = [ch.root.position.y, legs.flatMap((l) => [l.thigh, l.calf, l.foot, l.ball]).map((j) => [j, j.rotationQuaternion!.clone()] as const)];
+    before.push(() => {
+      ch.root.position.y = y;
+      for (const [j, turn] of turns) j.rotationQuaternion!.copyFrom(turn);
+    });
+    // (The figure itself goes up, not its hips: a gun in its hands hangs on it.)
+    ch.root.position.y += stand(new SkeletonSpace(root), legs, ahead) / ((ch.root.parent as TransformNode | null)?.absoluteScaling.y || 1);
+  });
+  ch.root.onDisposeObservable.addOnce(() => {
+    scene.onBeforeAnimationsObservable.remove(back);
+    scene.onBeforeRenderObservable.remove(put);
+  });
+}
+
+/** Sets the legs for a body that comes up by the height (m) it gives back: as high as both legs reach. */
+function stand(space: SkeletonSpace, legs: readonly Leg[], ahead: Vector3): number {
+  const high = metre(space);
+  const size = high.length();
+  high.scaleInPlace(1 / size);
+  let lift = Infinity;
+  for (const l of legs) {
+    const to = way(space.pos(l.thigh), l.ankle);
+    const drop = -Vector3.Dot(to, high);
+    const long = (Vector3.Distance(l.hip, l.knee) + l.shin.length()) * REACH;
+    lift = Math.min(lift, Math.sqrt(Math.max(0, long * long - to.lengthSquared() + drop * drop)) - drop);
+  }
+  const down = high.scale(lift);
+  for (const l of legs) {
+    const hip = space.pos(l.thigh);
+    const [thigh, shin] = [Vector3.Distance(l.hip, l.knee), l.shin.length()];
+    const to = way(hip, l.ankle).subtractInPlace(down);
+    const far = Math.min(to.length(), (thigh + shin) * 0.9999);
+    to.normalize();
+    const bend = ahead.subtract(to.scale(Vector3.Dot(ahead, to))).normalize();
+    const cos = Math.min(1, (thigh * thigh + far * far - shin * shin) / (2 * thigh * far));
+    const knee = to.scale(thigh * cos).addInPlace(bend.scaleInPlace(thigh * Math.sqrt(1 - cos * cos)));
+    space.setRot(l.thigh, turned(l.turns[0], way(l.hip, l.knee), knee), 1);
+    space.setRot(l.calf, turned(l.turns[1], l.shin, to.scale(far).subtractInPlace(knee)), 1);
+    space.setRot(l.foot, l.turns[2], 1);
+    l.ball.rotationQuaternion!.copyFrom(l.toes);
+  }
+  return lift / size;
+}

@@ -122,6 +122,7 @@ import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_P
 import { FortsMode } from './modes/forts.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
 import { KothMode, onHill } from './modes/koth.ts';
+import { LastManMode } from './modes/lastMan.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
@@ -180,6 +181,8 @@ export const MAX_REWIND_TICKS = 18;
 const HISTORY_TICKS = MAX_REWIND_TICKS + 2;
 /** Projectiles ignore their owner briefly so they don't explode in the shooter's face. */
 const OWNER_GRACE_TICKS = 8;
+/** Fire falling from a burst high in the air burns out after this long without a floor (Match.fireFalls): some 400 m down. */
+const EMBER_SECONDS = 10;
 /** Damage numbers (privateState `dd`): how long a hit stays in the private state (a few snapshots, for one lost). */
 const DEALT_KEEP_TICKS = 8;
 /** Arena discs drop where their flight ends: found within this far below (m), else over the void (back to the thrower). */
@@ -730,6 +733,8 @@ interface Projectile {
    */
   stuckTo?: Combatant;
   stuckOffset?: Vec3;
+  /** Fire falling from a burst high in the air (Match.fireFalls): it lays its patch on the floor it comes to, or none. */
+  ember?: boolean;
   /** Arena discs: an extra disc (triple throws, splits) that doesn't come back to its thrower. */
   extra?: boolean;
   /**
@@ -1438,18 +1443,19 @@ export class Match {
       fire: (event, target, instigator) => this.scenario.fire(event, target, instigator),
       random: () => this.rng(),
     });
-    this.mode = this.teams
+    this.mode = this.teams || rules.mode === 'core.lastman'
       ? createMode(rules.mode, {
           get tick() {
             return match.tick;
           },
-          teams: this.teams,
+          teams: this.teams ?? [],
           rules,
           map,
           killY: this.killY,
           combatants: () => this.combatants(),
           emit: (ev) => this.pendingEvents.push(ev),
           endRound: (winner, why) => (winner === undefined ? this.endRound() : this.endRound(undefined, undefined, undefined, winner, why)),
+          endFor: (slot) => this.endRound(slot),
           scoreLimitReached: () => this.scoreLimitReached(),
           hurt: (c, amount, cause) => this.damage(c, amount, null, cause),
           newRound: () => this.powerBack(),
@@ -2599,7 +2605,12 @@ export class Match {
     if (this.phase !== 'playing') return null;
     if (this.zombies) return this.zombies.fought;
     const m = this.mode;
-    return m?.roundToPlay && this.teams?.some((t) => m.livesFixed?.(t.id)) ? m.roundToPlay() : null;
+    return m?.roundToPlay && (this.teams ? this.teams.some((t) => m.livesFixed?.(t.id)) : this.livesFixed(null)) ? m.roundToPlay() : null;
+  }
+
+  /** Whether coming in now gives `side` no life (ModeLogic.livesFixed); a player without a side only where the match has no teams. */
+  private livesFixed(side: string | null | undefined): boolean {
+    return (!!side || !this.teams) && !!this.mode?.livesFixed?.(side ?? '');
   }
 
   /**
@@ -2620,7 +2631,7 @@ export class Match {
         this.wantPlace.set(c.slot, { tick: this.tick, after: 0, from });
         return this.sitOut(c);
       }
-    } else if (c.faction && this.mode?.livesFixed?.(c.faction) && (this.mode.roundToPlay ? this.combatants().some((o) => o !== c && o.faction === c.faction) : !left?.due)) {
+    } else if (this.mode && this.livesFixed(c.faction) && (this.mode.roundToPlay ? this.combatants().some((o) => o !== c && o.faction === c.faction) : !left?.due)) {
       // (With nobody else on their side a round mode's round starts anew; Breakthrough's empty pool stays empty.)
       // (Breakthrough's empty pool: whoever is back has a place someone standing gives up too, but no sooner than after a death.)
       const after = left && sitting === null ? this.rules.respawnDelayTicks : 0;
@@ -2656,7 +2667,7 @@ export class Match {
       const v = this.vacated.get(side ?? '');
       return this.combatants().some((o) => o.kind === 'bot' && !o.away) || (v?.bot && v.tick === this.tick) ? 'up' : undefined;
     }
-    return !!side && !!this.mode?.livesFixed?.(side) && !(left.due && !this.mode.roundToPlay) ? 'down' : undefined;
+    return this.livesFixed(side) && !(left.due && !this.mode!.roundToPlay) ? 'down' : undefined;
   }
 
   /** Which bots make room first for `c`, just back in the match (roomFrom); for someone with a life of their own one that is out, too. */
@@ -3433,6 +3444,8 @@ export class Match {
     const shutFor = (team: string | null) => shutBy.get(team) ?? shutBy.set(team, this.scenario.openingsShut(team)).get(team)!;
     const buttonsBy = new Map<string | null, ReturnType<Scenario['doorButtons']>>();
     const doorButtonsFor = (team: string | null) => buttonsBy.get(team) ?? buttonsBy.set(team, this.scenario.doorButtons(team)).get(team)!;
+    const handBy = new Map<string | null, ReturnType<Scenario['handDoors']>>();
+    const handDoorsFor = (team: string | null) => (handBy.has(team) ? handBy.get(team) : handBy.set(team, this.scenario.handDoors(team)).get(team));
     const lifts = this.scenario.liftViews();
     const portals = this.scenario.portalViews();
     const hazards = [
@@ -3572,6 +3585,7 @@ export class Match {
         ice: iceAndBarrels.length ? iceAndBarrels : undefined,
         shut: shutFor(c.faction),
         doorButtons: doorButtonsFor(c.faction),
+        handDoors: handDoorsFor(c.faction),
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
@@ -3586,6 +3600,7 @@ export class Match {
         giveWay: giveWay.length ? giveWay : undefined,
         holes: holes.length ? holes : undefined,
         orderGoal: orderGoal ?? null,
+        lastLife: (this.mode?.lastLife && !npc) || undefined,
         allies,
         // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
         friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
@@ -4741,7 +4756,7 @@ export class Match {
         } else if (c.mount) {
           const ride = this.mounts[c.mount.index];
           if (!ride?.route || this.mayJumpOut(c, ride)) this.leaveMount(c, true);
-        } else if (!this.takeShield(c) && !this.resupplyAtBox(c) && !this.resupplyAtMount(c) && !this.enterMount(c)) this.scenario.use(c.slot, { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, c.yaw, c.pitch);
+        } else if (!this.takeShield(c) && !this.resupplyAtBox(c) && !this.resupplyAtMount(c) && !this.enterMount(c)) this.scenario.use(c.slot, { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, c.yaw, c.pitch, c.kind !== 'human' || !!c.bot);
         if (this.phase !== 'playing') break;
       }
       // A hold to use (sim/holdUse.ts): goes on, completes, or is cancelled (firing below cancels a resupply).
@@ -5266,8 +5281,8 @@ export class Match {
       if (def.damage > 0) this.damage(c, def.damage * k, shooter, def.id, false, braced, eye);
     }
     for (const p of this.projectiles) {
-      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player.
-      if (p.muzzle || p.stuckTo !== undefined || p.walking) continue;
+      // Thrown things only (grenades, mines): not a gun's rounds in flight, nor what rides on a player, nor fire falling.
+      if (p.muzzle || p.stuckTo !== undefined || p.walking || p.ember) continue;
       const to = sub(p.pos, eye);
       const k = reach(to);
       if (k === null || !this.physics.lineOfSight(eye, p.pos)) continue;
@@ -6095,6 +6110,10 @@ export class Match {
       if (this.projectiles.some((p) => p.in)) this.physics.commit();
     }
     for (const p of this.projectiles) {
+      if (p.ember) {
+        if (this.emberFalls(p)) keep.push(p);
+        continue;
+      }
       const spec = p.spec;
       p.age++;
       if (went && this.loosened(p)) this.dropStuck(p);
@@ -6865,6 +6884,47 @@ export class Match {
     }
   }
 
+  /**
+   * Fire from a loose burst too high for its patch to settle (spawnZone's reach) falls: a flame drops straight down from there,
+   * seen on its way (it flies as a flare looks), and lays the patch, its full time still to burn, on the first floor it comes to,
+   * however deep. What was stuck to a wall, a ceiling or a player keeps its patch where it is (owner, 2026-12-29;
+   * docs/perf/2026-12-28-fire-in-air). On its way it touches nothing and nobody. It counts among the zones' limit.
+   */
+  private fireFalls(p: Projectile, at: Vec3): boolean {
+    const { zone, gravity } = p.spec;
+    if (zone?.kind !== 'fire' || p.stuck || p.stuckTo || this.floorUnder(at)) return false;
+    const falling = this.projectiles.filter((q) => q.ember && q.ticksLeft > 0);
+    if (falling.length + this.zones.length >= MAX_ZONES) {
+      if (this.zones.length) this.zones.shift();
+      // (Gone at its next step: the list may be being walked now.)
+      else falling[0]!.ticksLeft = 0;
+    }
+    const spec: ProjectileSpec = { speed: 0, gravity, fuseSeconds: EMBER_SECONDS, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', zone };
+    this.projectiles.push({ id: this.nextProjectileId++, owner: p.owner, by: p.by, side: p.side, spec, weapon: p.weapon, pos: { ...at }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: Math.round(EMBER_SECONDS * TICK_RATE), age: OWNER_GRACE_TICKS, ember: true });
+    return true;
+  }
+
+  /** A falling flame's tick (fireFalls): on to the floor below, where it lays its patch; false once it is gone (out, over a void). */
+  private emberFalls(p: Projectile): boolean {
+    if (p.ticksLeft-- <= 0 || p.pos.y < this.killY) return false;
+    const vy = p.vel.y - p.spec.gravity * TICK_DT;
+    const drop = -vy * TICK_DT;
+    // (From a little above, as a patch looks for its floor: a lift coming up past it catches it.)
+    const floor = this.physics.raycastHit({ x: p.pos.x, y: p.pos.y + 0.3, z: p.pos.z }, { x: 0, y: -1, z: 0 }, drop + 0.3);
+    if (floor) {
+      this.spawnZone(p.spec.zone!, { x: p.pos.x, y: p.pos.y + 0.3 - floor.dist, z: p.pos.z }, p, p.weapon);
+      return false;
+    }
+    p.vel = { x: 0, y: vy, z: 0 };
+    p.pos = { x: p.pos.x, y: p.pos.y - drop, z: p.pos.z };
+    return true;
+  }
+
+  /** The floor a patch laid at `at` settles on: how far under it, or null when none is within reach. */
+  private floorUnder(at: Vec3): { dist: number } | null {
+    return this.physics.raycastHit({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: -1, z: 0 }, 8);
+  }
+
   private popMine(p: Projectile): void {
     // (Marked, and acted on in stepProjectiles: this may run while that walks the list.)
     p.popped = true;
@@ -6894,7 +6954,7 @@ export class Match {
     if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, by, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
     // Flames, flares and real explosions set oil alight.
     if (spec.ignites || spec.splashDamage >= 30) this.ignite(at, Math.max(1, spec.splashRadius));
-    if (spec.zone) this.spawnZone(spec.zone, at, p, p.weapon);
+    if (spec.zone && !this.fireFalls(p, at)) this.spawnZone(spec.zone, at, p, p.weapon);
     if (spec.cluster) {
       // Bomblets thrown out and up all round.
       for (let i = 0; i < spec.cluster.count; i++) {
@@ -8804,7 +8864,7 @@ export class Match {
     // Puddles, flames and smoke settle on the floor below (smoke billows up from where the grenade lies); toxic
     // clouds and fields stay where they burst.
     if (spec.kind === 'fire' || spec.kind === 'oil' || spec.kind === 'goo' || spec.kind === 'smoke') {
-      const down = this.physics.raycastHit({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: -1, z: 0 }, 8);
+      const down = this.floorUnder(at);
       if (down) pos = { x: at.x, y: at.y + 0.3 - down.dist, z: at.z };
     }
     const endTick = this.tick + Math.round(spec.seconds * TICK_RATE);
@@ -9223,7 +9283,8 @@ export class Match {
       if (scorer && r.swap && scorer.alive) this.swapLook(scorer, r.swap);
       for (const b of [victim, scorer]) if (b?.kind === 'bot' && !b.alive) this.roulette.botChoose(b, this.botBodyStyle(b));
     }
-    if (!credited || credited.npc || this.rules.scoreLimit <= 0) return;
+    // (Last Man Standing counts rounds won, not kills: its mode ends the match.)
+    if (!credited || credited.npc || this.rules.scoreLimit <= 0 || (this.mode && !this.teams)) return;
     const score = this.teams && credited.faction ? (this.teamScores().get(credited.faction) ?? 0) : credited.kills;
     if (score >= this.rules.scoreLimit) this.scoreLimitReached();
   }
@@ -10036,7 +10097,7 @@ export class Match {
    * The wave or the hill as the checkpoint has it (`zo`, `kh`), and how old it is (seconds), used the same way; `forts`:
    * Fort Wars is back as it was already (BotFiller.restore), so resume() leaves the mode as it is.
    */
-  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh'> & { age: number; forts?: boolean }) | null = null;
+  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh' | 'ls'> & { age: number; forts?: boolean; places?: ReadonlyMap<number, number> }) | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -10277,6 +10338,7 @@ export class Match {
       // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`; the hill, `kh`), back after the reset.
       if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
       if (this.handedState?.kh && this.mode instanceof KothMode) this.mode.restoreKhState(this.handedState.kh, this.handedState.age);
+      if (this.handedState?.ls && this.mode instanceof LastManMode) this.mode.restoreLsState(this.handedState.ls, this.handedState.age, this.handedState.places ?? new Map());
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
       if (ot) this.mode!.resumeOvertime!(timeLeft);
@@ -11574,7 +11636,7 @@ export class BotFiller {
       return c && this.match.slots[c.slot] === c ? [c.slot] : [];
     };
     this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
-    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age, ...(forts ? { forts } : {}) };
+    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), ...(cp.ls ? { ls: cp.ls, places: new Map([...placed.keys()].flatMap((i) => slotOf(i).map((slot): [number, number] => [i, slot]))) } : {}), age, ...(forts ? { forts } : {}) };
     this.match.handedRound = cp.rn ?? null;
     return mine;
   }

@@ -299,7 +299,7 @@ describe('change-based selection', () => {
     // Every scene's full list of moments, pinned: a moment added to the flicker check is added here too (docs/LOOK.md,
     // "The flicker check"). Each is in exactly one flow of FLASHING_PARTS for its scene.
     const ALL = {
-      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'emp', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'foam', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'mountseen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
+      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'emp', 'farblast', 'fence', 'fight', 'fireball', 'firefall', 'fixtures', 'foam', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'mountseen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
       day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'rewind', 'scope', 'shelffade', 'shelves', 'tunnel'],
       dayNoUbo: ['clouds', 'cloudsun', 'inverter', 'noticed', 'repulsion'],
       dayHigh: ['water'],

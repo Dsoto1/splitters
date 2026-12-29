@@ -351,6 +351,7 @@ export class Scenario {
           break;
       }
     });
+    this.sortDoors();
     this.panes.forEach((p, k) => {
       const i = windowPaneIndex(this.map, k);
       const b = glassBreakable(p);
@@ -872,8 +873,10 @@ export class Scenario {
   // ---------------------------------------------------------------- player actions
 
   /** A player pressed Use (E). */
-  use(slot: number, eye: Vec3, yaw: number, pitch: number): void {
-    const i = pickUsable(this.map, eye, yaw, pitch, (k) => this.usable(k));
+  use(slot: number, eye: Vec3, yaw: number, pitch: number, opensOnly = false): void {
+    // (A bot's press only ever opens a door: two of them at one in the same tick, or one a moment after somebody else,
+    // would shut it again. For it a door that is opening or open isn't there to press.)
+    const i = pickUsable(this.map, eye, yaw, pitch, (k) => this.usable(k) && !(opensOnly && this.doors.get(k)?.target === 1));
     if (i === null) return;
     const e = this.map.entities[i]!;
     const tick = this.host.tick;
@@ -1334,19 +1337,52 @@ export class Scenario {
     return out;
   }
 
-  /** A door that stops `team` now: not open, and locked, opened only by logic, or a team door of another side. */
+  /** A door that stops `team` now: not open, and locked, opened only by logic, or a team door of another side. (One by hand doesn't: handDoors.) */
   private doorShut(d: DoorRt, team: string | null): boolean {
-    return d.open < 0.9 && (d.locked || !d.e.auto || !teamAllows(d.e.team, team));
+    return d.open < 0.9 && (d.locked || !(d.e.auto || this.byHand.has(d.i)) || !teamAllows(d.e.team, team));
   }
 
   /**
-   * Every opening that can shut a route, in a fixed order (doors, then walls that block paths until broken):
+   * The doors by hand (`auto` off) that no rule opens or shuts: whoever wants through opens them with Use, bots too.
+   * One a rule moves is the logic's (a gate with its button), and stops a bot until it opens, as before.
+   */
+  private readonly byHand = new Set<number>();
+  /** Sorts the doors, once they are set: byHand and shutters. */
+  private sortDoors(): void {
+    const moved = new Set(this.map.logic.rules.flatMap((r) => r.do.filter((a) => a.type === 'door_open' || a.type === 'door_close' || a.type === 'door_toggle').map((a) => a.target)));
+    const locks = new Set(this.map.logic.rules.flatMap((r) => r.do.filter((a) => a.type === 'door_lock').map((a) => a.target)));
+    this.shutters.length = 0;
+    for (const d of this.doors.values()) {
+      if (!d.e.auto && !moved.has(d.e.id)) this.byHand.add(d.i);
+      if (d.e.locked || d.e.team || locks.has(d.e.id) || !(d.e.auto || this.byHand.has(d.i))) this.shutters.push(d);
+    }
+  }
+
+  /** Doors by hand that stand shut (or are shutting) and `team` may open, for bots with one on their way: the door's plane and where a hand goes. Undefined: none. */
+  handDoors(team: string | null = null): { door: Aabb; at: Vec3 }[] | undefined {
+    let out: { door: Aabb; at: Vec3 }[] | undefined;
+    for (const i of this.byHand) {
+      const d = this.doors.get(i)!;
+      if (d.target === 1 || d.locked || !teamAllows(d.e.team, team)) continue;
+      (out ??= []).push({ door: this.doorPlane(d), at: doorHand(d.e) });
+    }
+    return out;
+  }
+
+  /**
+   * Doors that can shut a route to somebody: locked (or a rule locks it), a team's, or one only the logic opens. The others
+   * open for everyone always, so they need none of the few flags openings() has to share out.
+   */
+  private readonly shutters: DoorRt[] = [];
+
+  /**
+   * Every opening that can shut a route, in a fixed order (doors that can, then walls that block paths until broken):
    * NavWorld.markOpenings gives the first OPENING_BITS of them a navmesh flag each, and openingsShut says which
    * of those stop a team now, so a bot's route can keep out of them (BotBrain, when no button opens the way).
    */
   openings(): Aabb[] {
     const out: Aabb[] = [];
-    for (const d of this.doors.values()) out.push(this.doorPlane(d));
+    for (const d of this.shutters) out.push(this.doorPlane(d));
     for (const d of this.destructibles.values()) if (d.b.blocksPaths) out.push(oboxAabb(d.b.box));
     return out;
   }
@@ -1451,7 +1487,7 @@ export class Scenario {
   openingsShut(team: string | null): number {
     let mask = 0;
     let k = 0;
-    for (const d of this.doors.values()) {
+    for (const d of this.shutters) {
       if (k >= OPENING_BITS) return mask;
       if (this.doorShut(d, team)) mask |= 1 << (k + 1);
       k++;
@@ -1639,6 +1675,9 @@ export function pickUsable(map: MapDocument, eye: Vec3, yaw: number, pitch: numb
   return best;
 }
 
+/** Where a hand goes to a door: its middle, at eye height. */
+const doorHand = (e: DoorEntity): Vec3 => ({ ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) });
+
 interface Usable {
   i: number;
   target: Vec3;
@@ -1656,7 +1695,7 @@ function usablesOf(map: MapDocument): readonly Usable[] {
   const list: Usable[] = [];
   map.entities.forEach((e, i) => {
     if (e.kind === 'button') list.push({ i, target: { x: e.position[0], y: e.position[1] + BUTTON.height, z: e.position[2] }, reach: BUTTON.reach });
-    else if (e.kind === 'door') list.push({ i, target: { ...entityPos(e), y: e.position[1] + Math.min(PLAYER.eyeHeight, 1.5) }, reach: DOOR_USE_REACH });
+    else if (e.kind === 'door') list.push({ i, target: doorHand(e), reach: DOOR_USE_REACH });
   });
   usables.set(map.entities, { of: map.entities.length, list });
   return list;

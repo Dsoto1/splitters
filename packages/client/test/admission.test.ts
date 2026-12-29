@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, MAP_FORMAT_VERSION, MF_INTRODUCED, MIGRATIONS, PROTOCOL_VERSION, migrateMapDocument, type MapDocument, type ServerMessage } from '@tiletrigger/shared';
+import { CHECKPOINT_READS, DEFAULT_RULES, MAP_FORMAT_VERSION, MF_INTRODUCED, MIGRATIONS, PROTOCOL_VERSION, migrateMapDocument, type MapDocument, type MatchRules, type ServerMessage } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, type MatchHostSink } from '../src/game/matchHost.ts';
 
@@ -55,7 +55,7 @@ class Host {
   match!: MatchLike;
   private next = 1;
 
-  constructor(map = yard4()) {
+  constructor(map = yard4(), rules: MatchRules = { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] }) {
     const sink: MatchHostSink = {
       local: (m) => this.local.push(m),
       send: (id, text) => (this.sent.get(id) ?? this.sent.set(id, []).get(id)!).push(JSON.parse(text) as ServerMessage),
@@ -63,7 +63,7 @@ class Host {
       guest: (id, slot) => void (slot === null ? this.seated.delete(id) : this.seated.set(id, slot)),
       facts: () => undefined,
     };
-    this.host = new MatchHost(map, { name: 'Host', botFill: 4, difficulty: 'normal', rules: { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] } }, sink);
+    this.host = new MatchHost(map, { name: 'Host', botFill: 4, difficulty: 'normal', rules }, sink);
     this.host.onMatch = (m) => (this.match = m as unknown as MatchLike);
   }
 
@@ -134,8 +134,8 @@ class Host {
 
 const hosts: Host[] = [];
 afterEach(() => hosts.splice(0).forEach((h) => h.stop()));
-const host = async (map?: MapDocument) => {
-  const h = new Host(map);
+const host = async (map?: MapDocument, rules?: MatchRules) => {
+  const h = new Host(map, rules);
   hosts.push(h);
   return h.start();
 };
@@ -333,6 +333,25 @@ const readsAt = (map: MapDocument, max: number): string | null => {
     return (e as Error).message;
   }
 };
+
+describe('a guest whose build does not know the mode is refused before a seat (browser host)', () => {
+  it('Last Man Standing: an older build is told to reload, one that knows it plays', async () => {
+    const h = await host(undefined, DEFAULT_RULES['core.lastman']);
+    for (const hv of [undefined, CHECKPOINT_READS - 1]) {
+      const old = h.join('Old', 'p_oldkey12345', { hv });
+      expect(h.welcome(old)).toBeUndefined();
+      expect(h.reject(old)).toBe('This game plays Last Man Standing, which your page doesn\'t know yet. Reload the page to update, or pick another game.');
+      expect(h.closedLinks.has(old)).toBe(true);
+    }
+    expect(h.seated.size).toBe(0);
+    expect(h.welcome(h.join('New', 'p_newkey12345', { hv: CHECKPOINT_READS }))).toBeDefined();
+  });
+
+  it('any other mode lets the older build in as ever', async () => {
+    const h = await host();
+    expect(h.welcome(h.join('Old', 'p_oldkey12345', { hv: undefined }))).toBeDefined();
+  });
+});
 
 describe('MV01: a guest that cannot read the map is refused before a seat (browser host)', () => {
   const OLD = MAP_FORMAT_VERSION - 3;

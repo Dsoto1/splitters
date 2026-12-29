@@ -375,6 +375,7 @@ export class SeatPlayer {
     hud.setMapName(map);
     hud.show();
     this.seat.local?.vehicle?.dispose();
+    this.seat.local?.leave();
     this.seat.local = slot < 0 ? null : this.host.makeLocal(() => this.seat.slot, hud);
     this.look = undefined;
     this.states.clear();
@@ -1235,6 +1236,8 @@ export class SeatPlayer {
     this.seat.hud.leaveMatch();
     this.captions.dispose();
     this.seat.local?.vehicle?.dispose();
+    this.seat.local?.leave();
+    this.seat.local = null;
     this.seat.input.dispose();
     this.wheel.hide();
     this.wheel.el.remove();

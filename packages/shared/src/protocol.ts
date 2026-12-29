@@ -584,6 +584,8 @@ export type GameEvent =
   | { e: 'flag'; a: FlagAction; team: string; s: number | null }
   /** King of the Hill: the hill moved to entity `i`, or `team` took it (null: nobody holds it, or it is contested). */
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
+  /** Last Man Standing: the player in slot `s` won round `round` (null: nobody), on its clock (`why`) or as the last alive; or it started. */
+  | { e: 'last'; a: 'win' | 'start'; round: number; s: number | null; why?: 'time' }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
   | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null; /** The round was decided by its clock running out (absent from older hosts). */ why?: 'time' }
   /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
@@ -779,6 +781,8 @@ export interface ModeSnapshot {
   ft?: number[];
   /** The hill: [entity index, holder team index (-1 nobody, -2 contested), seconds until it moves]. */
   hl?: [number, number, number];
+  /** Last Man Standing: [round, seconds until the next round starts (0 while in play), players still in the round]. */
+  lm?: [number, number, number];
   /** Elimination: [round, seconds until the next round starts (0 while in play), ...players alive per team]. */
   el?: number[];
   /**
