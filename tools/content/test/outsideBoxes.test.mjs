@@ -37,6 +37,7 @@ const OPEN = {
   'kit.shelf.gondola_snack': 14, // the open foot, goods
   'kit.street.bike_rack': 34, // thin hoops
   'kit.street.bus_stop': 28, // a thin pole and its plate
+  'kit.door.leaf_gothic': 9, // the nailed border along the arch, 1 cm proud: the planks behind it stop the shot
   'kit.door.oak_open': 11.1, // the post at the latch: 7 cm that would come off the doorway (6.2 % of the shots pass)
   'kit.door.oak_slim_open': 13.4, // the post at the latch (8.0 % of the shots pass)
   'kit.door.painted_open': 8.7, // the post at the latch (6.1 % of the shots pass)
