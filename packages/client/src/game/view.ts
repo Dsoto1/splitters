@@ -4755,6 +4755,8 @@ export class GameView {
     const { seat: mine } = this;
     const ready = this.models.instantiate(path, `view_${def.id}_held`).then(async (node) => {
       node.setEnabled(false);
+      // (Marked as in your hands before the wait: the shadows take what is new in the scene each picture for the world.)
+      for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
       await cutMagazineAhead(node, def.id, () => mine.gone || node.isDisposed() || this.scene.isDisposed);
       node.setEnabled(true);
       return node;
