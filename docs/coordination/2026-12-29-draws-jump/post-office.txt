@@ -1,0 +1,21 @@
+227 s playing
+live draws 502 casters 6 in view 1 hidden 30 {"main":487,"rt:DepthRenderer":7,"shadow1":1,"shadow2":5,"rt:volumetricLightScatteringMap":1,"rt:TileMaskTexture":1}
+    47 main splat_scorch | 25 main puff | 24 main map_merged_#_#:# | 19 main splat_blood | 18 main glass_panes_# | 12 main gv_BitsTrail_# | 10 main foliage_env.grass.clump##_#_env.grass.cl | 10 main foliage_env.grass.clump_#_env.grass.clum | 10 main nail_#<proj_#
+after my 860 pictures, 1 draws 509 casters 108 in view 27 hidden 23 {"main":385,"rt:DepthRenderer":7,"shadow2":108,"rt:volumetricLightScatteringMap":8,"rt:TileMaskTexture":1}
+    24 main map_merged_#_#:# | 20 s2 shadowProxy_#_cull:#:#:-# | 18 main glass_panes_# | 14 s2 envshadow_broadleaf.oak.summer_l#_p#_#:# | 14 s2 envshadow_broadleaf.maple.summer_l#_p#_#:# | 12 main gv_BitsTrail_# | 10 s2 envshadow_conifer.spruce.summer_l#_p#_#:# | 10 s2 envshadow_conifer.pine_tall.summer_l#_p#_#:# | 10 main foliage_env.grass.clump##_#_env.grass.cl
+after my 860 pictures, 2 draws 1103 casters 111 in view 58 hidden 8 {"main":976,"rt:DepthRenderer":7,"shadow1":1,"shadow2":110,"rt:volumetricLightScatteringMap":8,"rt:TileMaskTexture":1}
+    195 main splat_scorch | 120 main puff | 93 main splat_blood | 48 main avatar_#_flash | 24 main map_merged_#_#:# | 24 main splat_oil | 20 s2 shadowProxy_#_cull:#:#:-# | 20 main steadyArc_beam:#_# | 20 main steadyArcGlow_beam:#_#
+after my 860 pictures, 3 draws 1002 casters 113 in view 1 hidden 6 {"main":880,"rt:DepthRenderer":7,"shadow1":1,"shadow2":112,"rt:volumetricLightScatteringMap":1,"rt:TileMaskTexture":1}
+    239 main splat_scorch | 122 main splat_blood | 44 main avatar_#_flash | 42 main splat_oil | 24 main map_merged_#_#:# | 20 s2 shadowProxy_#_cull:#:#:-# | 18 main glass_panes_# | 15 main gv_BitsTrail_# | 14 s2 envshadow_broadleaf.oak.summer_l#_p#_#:#
+live again, 1.5 s draws 2416 casters 114 in view 1 hidden 5 {"main":2294,"rt:DepthRenderer":6,"shadow1":1,"shadow2":113,"rt:volumetricLightScatteringMap":1,"rt:TileMaskTexture":1}
+    611 main splat_scorch | 573 main boom | 270 main splat_blood | 120 main puff | 90 main splat_oil | 73 main splat_scorch_glow | 41 main avatar_#_flash | 31 main steadyArcEnd_beam:# | 31 main steadyArc_beam:#_#
+live again, 3 s draws 2329 casters 16 in view 1 hidden 5 {"main":2305,"rt:DepthRenderer":6,"shadow0":1,"shadow1":1,"shadow2":14,"rt:volumetricLightScatteringMap":1,"rt:TileMaskTexture":1}
+    618 main splat_scorch | 584 main boom | 271 main splat_blood | 120 main puff | 93 main splat_oil | 78 main splat_scorch_glow | 31 main steadyArcEnd_beam:# | 31 main steadyArc_beam:#_# | 31 main steadyArcGlow_beam:#_#
+live again, 4.5 s draws 1738 casters 15 in view 1 hidden 4 {"main":1715,"rt:DepthRenderer":6,"shadow1":1,"shadow2":14,"rt:volumetricLightScatteringMap":1,"rt:TileMaskTexture":1}
+    622 main splat_scorch | 273 main splat_blood | 120 main puff | 97 main splat_oil | 77 main splat_scorch_glow | 31 main steadyArcEnd_beam:# | 31 main steadyArc_beam:#_# | 31 main steadyArcGlow_beam:#_# | 24 main map_merged_#_#:#
+live again, 6 s draws 1625 casters 14 in view 1 hidden 4 {"main":1603,"rt:DepthRenderer":6,"shadow2":14,"rt:volumetricLightScatteringMap":1,"rt:TileMaskTexture":1}
+    628 main splat_scorch | 275 main splat_blood | 120 main puff | 102 main splat_oil | 73 main splat_scorch_glow | 24 main map_merged_#_#:# | 18 main glass_panes_# | 15 main gv_BitsTrail_# | 14 main gv_MeshInstance#D#_#
+live again, 7.5 s draws 1590 casters 5 in view 1 hidden 4 {"main":1577,"rt:DepthRenderer":6,"shadow2":5,"rt:volumetricLightScatteringMap":1,"rt:TileMaskTexture":1}
+    628 main splat_scorch | 275 main splat_blood | 120 main puff | 104 main splat_oil | 73 main splat_scorch_glow | 24 main map_merged_#_#:# | 18 main glass_panes_# | 15 main gv_BitsTrail_# | 13 main nail_#<proj_#
+live again, 9 s draws 1498 casters 5 in view 61 hidden 40 {"main":1478,"rt:DepthRenderer":6,"shadow2":5,"rt:volumetricLightScatteringMap":8,"rt:TileMaskTexture":1}
+    631 main splat_scorch | 276 main splat_blood | 104 main splat_oil | 71 main splat_scorch_glow | 24 main map_merged_#_#:# | 18 main glass_panes_# | 14 main nail_#<proj_# | 12 main gv_BitsTrail_# | 10 main foliage_env.grass.clump##_#_env.grass.cl
