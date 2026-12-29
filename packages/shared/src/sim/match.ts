@@ -2006,7 +2006,7 @@ export class Match {
       hitScale: DEFAULT_HITBOX.scale,
       stats: classStats('standard'),
       maxHealth: PLAYER.maxHealth,
-      collider: this.physics.createPlayerCollider(),
+      collider: this.physics.createPlayerCollider(true),
       move: { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false },
       yaw: 0,
       pitch: 0,

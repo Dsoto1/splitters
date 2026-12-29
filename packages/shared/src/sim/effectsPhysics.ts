@@ -156,6 +156,14 @@ export const SPARE_DEBRIS_MAX = 256;
 const AWAY = 1000;
 
 export class EffectsWorld {
+  /** How often what stands still has changed (a breakable wall's section, down or up again). */
+  changes = 0;
+
+  /** Gravity now (m/s², down). */
+  get gravity(): number {
+    return -this.world.gravity.y;
+  }
+
   /** Gravity a multiple of the usual (Lunar's floaty ragdolls, the gravity storm). */
   setGravityScale(scale: number): void {
     this.world.gravity = { x: 0, y: -EFFECTS_GRAVITY * Math.max(0.05, scale), z: 0 };
@@ -237,6 +245,7 @@ export class EffectsWorld {
   setWallStanding(k: number, standing: boolean): void {
     const w = this.walls.get(k);
     if (!w) return;
+    this.changes++;
     for (const c of w.standing) c.setEnabled(standing);
     for (const c of w.remains) c.setEnabled(!standing);
   }
