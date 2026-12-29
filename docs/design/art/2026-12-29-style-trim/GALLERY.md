@@ -26,3 +26,5 @@ The two houses are dressed in `my_jade_hall`. By hand: **Save as my style…** o
 | 7. A denser jungle crown | **Open** |
 
 Found on the way and mended: a style saved from Imperial Arena keeps its plinth, which hides the damp base, and there was no way to take it out. Trim… has a tick for each other kind the style holds.
+
+**Pictures.** `gallery-own-style.jpg`: front, from the steps, indoors, a house; High above, Low below (software renderer). It looks as lane B's version 2 does (their `pair-8-front-6m.jpg`, right). `f2-mapmaker.jpg`: Trim… open, the house in the style, two marked walls on their card, and the coping from on top of a wall.
