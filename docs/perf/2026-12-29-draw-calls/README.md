@@ -85,7 +85,7 @@ I would begin with a count for 1 and build 2 meanwhile: it is safe and small. **
 
 They save no calls (2,840 against 2,872) but spare Babylon work. Babylon turns them off for every Chrome on a Mac. By its forum that was because large models loaded slowly, some years ago, not because drawing was slow (https://forum.babylonjs.com/t/ubo-support-is-false-on-chrome-with-m1-mac/35503; users' posts, not documentation). An address option (`?ubo=1`) would let one recording on the Mac answer it, loading time included. Only that Mac can.
 
-# Whose the time is (14:10 UTC 12-29)
+# Whose the time is (13:55 UTC 12-29)
 
 New runs (the kept profile had no names of meshes): each mesh drawn under its group's name. Two runs without uniform buffers, averaged; ms a picture on this machine, draw calls left out.
 
