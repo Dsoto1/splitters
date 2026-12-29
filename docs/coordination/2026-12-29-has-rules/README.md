@@ -58,4 +58,6 @@ In run 2 the player died; the spells left are the death itself (the card, the ba
 
 Pictures came at 11, 12, 8 and 11 a second, so by the second it is less than by the picture. What is left is mostly the strip between the views, written anew 225 times a minute at 0.9 ms.
 
+**The strip, mended too** (`hud.ts` `setStrip`, the same in-place write; a check in the flow `couchhudsmore`): the same fight again, 80 s, four views: style work 0.32 ms a picture, 14 spells of 2 ms and more a minute, the dearest 5.4 ms. The strip is no longer among the causes; what is left is the kill feed, about 1.4 ms a line.
+
 **Not done:** a phone's own time (waits for a device). No prepush, no check.
