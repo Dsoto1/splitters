@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Updating the public server downloads only the parts of the game that changed, usually about 20 MB instead of 1 GB.
 - Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.

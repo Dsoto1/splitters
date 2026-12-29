@@ -66,6 +66,9 @@ for n in A B C D E Q; do
   rm "$d/index.html"; sed "s#</body>#<!-- build $n --></body>#" "$DIST/index.html" > "$d/index.html"
   SHA="$sha" VITE_HUB=self "$ROOT/tools/ci/client-release.sh" package "$d" "$T/out" >/dev/null || exit 1
   rm -rf "$d"
+  # These versions come as single archives (packs: infra/test/update-packs-run.sh), all but B: the real hub on a site
+  # built from packs, between two that weren't.
+  if [ "$n" = B ]; then cp "$T/out/packs"/* "$W/download/main-latest/"; else rm "$T/out/tiletrigger-client-$sha.manifest.json.gz"; fi
   cp "$T/out/tiletrigger-client-$sha".* "$W/download/main-latest/"
 done
 cp "$T/out/tiletrigger-client-$A".* "$W/download/v0.0.1/"; cp "$T/out/tiletrigger-client-$A".* "$W/latest/download/"
@@ -147,6 +150,7 @@ check "same build again: no-op" '[ $rc = 0 ] && [ "$(restarts)" = 1 ]'
 echo "== main -> B (client-only): no hub restart"
 pointer "$B"; pid=$(cat "$T/hub.pid"); run; rc=$?
 check "on B, same hub process serves B" '[ $rc = 0 ] && [ "$(cur)" = "$B" ] && [ "$(restarts)" = 1 ] && [ "$(cat "$T/hub.pid")" = "$pid" ] && [ "$(served)" = B ]'
+[ -n "${TT_TEST_UPDATER:-}" ] || check "B came in packs, the real hub serves it" '[ -f "$T/site/releases/$B/manifest.json.gz" ]'
 out=$("$UPD" --auto 2>&1); rc=$?
 check "--auto with nothing new is silent" '[ $rc = 0 ] && [ -z "$out" ]'
 
@@ -172,7 +176,8 @@ fi
 mkdir -p "$T/evil" "$W/download/v6.6.6"; echo '<p>x</p>' > "$T/evil/index.html"; ln -s /etc/passwd "$T/evil/0passwd"
 # (Thousands of files after it, as a real site has: the check must not depend on the list being short.)
 mkdir "$T/evil/z"; (cd "$T/evil/z" && seq -f 'file-%06g' 1 40000 | xargs touch)
-(cd "$T/dev" && SHA="$D" "$ROOT/tools/ci/client-release.sh" package "$T/evil" "$W/download/v6.6.6" >/dev/null)
+(cd "$T/dev" && SHA="$D" "$ROOT/tools/ci/client-release.sh" package "$T/evil" "$W/download/v6.6.6" >/dev/null 2>&1)
+rm -f "$W/download/v6.6.6"/*.manifest.json.gz
 cp "$W/download/v6.6.6/tiletrigger-client-$D.json" "$W/download/v6.6.6/build.json"
 run --release v6.6.6; rc=$?
 check "tarball with a symlink refused" '[ $rc = 1 ] && [ "$(cur)" = "$C" ]'

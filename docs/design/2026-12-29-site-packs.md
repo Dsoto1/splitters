@@ -1,8 +1,8 @@
 # SITE-IN-PACKS: an update downloads only what changed
 
-Design page, step 1 (lane A, helper 4, 29 Dec 2026). The owner approved the design and an isolated test ("Design the
-packs", 01:08 UTC). No code yet; nothing here changes the owner's server or publishes anything. The owner decides after
-the rehearsal.
+Lane A, helper 4, 29 Dec 2026. The owner approved the design and an isolated test ("Design the packs", 01:08 UTC). The
+prototype is built and rehearsed on this branch, under a hub hold. Nothing here has changed the owner's server or
+published anything. The owner decides whether it goes on.
 
 ## In short
 
@@ -13,6 +13,46 @@ the rehearsal.
 - One small signed list per commit (the manifest) proves every pack and every file. All today's guarantees stay.
 - Three kept versions take 1.5 GB of disk instead of 4.3 GB.
 - No new hosting cost.
+- **For the owner nothing changes:** the same `sudo tiletrigger-update`, with one new line saying how much it downloads
+  (`530 of 6425 files changed: downloading 3 of 156 packs, 18.10MiB`). Rollback and `--status` are as now. One command
+  is new and optional: `sudo tiletrigger-update --verify` reads the kept builds again and names any damaged file.
+
+## Rehearsed
+
+`infra/test/update-packs-run.sh` (about two minutes, no network): **44 of 44.** The numbers below are from the two newest
+builds published on 28 and 29 Dec (`1df666afe`, `fd0ea6319`), without the unworn arms, packed by the real packer and
+installed by the real updater over local HTTP on one core:
+
+| | Single archive | Packs, clean install | Packs, the real update between them |
+|---|---|---|---|
+| Downloaded | 1,074 MB as published | 989 MB | **19.0 MB** |
+| Packs / requests | 4 requests | 156 / 158 | **3 / 5** |
+| Whole run, no network delay | not measured | 13.6 s | **4.3 s** |
+| Largest process | not measured (cosign 70 MiB) | 24 MiB | 25 MiB |
+| Disk after it | | 1,351 MB | 1,385 MB for both versions |
+
+The result was the published site, file for file. Rollback took 0.1 s and `--verify` of both versions 2.4 s.
+
+The lead's points for step 2:
+
+1. **Another gzip on GitHub's runner** renames every pack: the box still downloaded one pack, the code, since files
+   decide and not pack names. It costs one full upload. `publish` sends 20 at a time and refuses beyond 900 files.
+   Checked with a stand-in for `gh`, on a small site.
+2. **Same base name in several subfolders**, and **a folder's number raised**: a test each.
+3. **A sudden stop at every step.** The updater and everything it started were killed (SIGKILL) at each of its 126
+   outside commands in an update and each of 37 when it replaces the running build, and at 40 moments in between. Every
+   time a whole version was being served, the next run finished, rollback worked and nothing was left over. This is a
+   killed process, not a power cut: against that the build is synced to disk before it is moved into place, which
+   wasn't tested. A version pruned while its files are shared leaves the others whole.
+4. **A damaged shared file** is found at the next update, reported as the running build's own damage, and fetched afresh.
+   A kept version that isn't running is only checked by `--verify`; rollback doesn't check first, so that it stays quick.
+5. **What the owner sees**: above.
+6. **One file:** the packs' code (about 130 lines of Python) sits inside the updater, in one block. In a file of its own it
+   would need its own installing, checking and undoing in `self_update`, `host-setup.sh` and the refresh command.
+
+The signature: a manifest without its attestation, and one with another build's real attestation, are refused before
+any pack is asked for. A real attestation *of a manifest* can't exist before CI makes one. What was shown instead: a
+second file under one real published attestation verifies by its digest, which is how the manifest will be signed.
 
 ## Why now
 
@@ -79,9 +119,10 @@ checks a version on demand. If a kept version turns out damaged, the updater say
 
 - `publish` uploads only packs the release doesn't have yet, then the manifest and attestation, then the pointer
   (`build.json`) last, as today. Pointer and manifests never name a pack that isn't there.
-- **Old packs go** only when no kept manifest (20 commits on `main-latest`, 8 on `check-builds`) names them **and** they
-  have been unnamed for 48 hours. An update under way therefore keeps its packs. If one is gone all the same, the update
-  stops with a message and the site stays as it is.
+- **Old packs go** when no manifest in the release names them. A commit's manifest stays while it is among the kept
+  commits (20 on `main-latest`, 8 on `check-builds`) **or younger than 48 hours**, longer than its single archive. An
+  update under way therefore keeps its packs. If one is gone all the same, the update stops with a message and the site
+  stays as it is. If any manifest can't be read, nothing is dropped.
 - **Version releases (vX.Y.Z) carry all their packs**, since they must stay installable for good.
 - **Limits:** GitHub's documentation gives 1,000 files a release and under 2 GiB a file, with no limit on a release's
   total size or its bandwidth. `main-latest` has 88 files today. With 8 MB packs it would hold about 156 for the current site,
@@ -183,14 +224,16 @@ The running version is never touched before step 7. The rehearsal must show each
 - The box's download, disk and CPU speed. `sudo tiletrigger-update --status` could print the last update's times.
 - How GitHub behaves with 156 uploads in a row (the first time only). The rehearsal can't show this; the changeover does,
   while the single archive is still there.
-- The size estimates per pack are from folder ratios. Step 2 measures the real packs.
+- The table's history is worked out from folder ratios. The real packer confirmed the last row it could: 3 packs and
+  19.0 MB for `fd0ea6319`, where the estimate said 18.9.
 
-## Step 2, after the lead's yes
+## What is left before it could go live
 
-The packer and its table, `publish`'s choice of what to upload and drop (against a stand-in for `gh`), the updater's pack
-path, and the rehearsal: single → packs, packs → packs, rollback, every row of the table above, and the clean install,
-small and character updates measured against the single archive. Branch `wip/site-packs-20261229`, on top of
-`wip/update-size-20261229`, under its own hub hold.
+1. The owner's decision. Then updater revision 2 (`wip/update-size-20261229`) lands first; this branch is on top of it.
+2. A check run. Its `check-builds` upload would be the first time CI makes, signs and uploads real packs, and doubles
+   what that release receives once (about 1 GB more). The site's CI package also grows from 1 GB to 2 GB, kept 14 days.
+3. Look at that real manifest's attestation with the pinned cosign, before landing.
+4. The owner's backup and that day's go, as for any hub change.
 
 Sources: [About releases (GitHub Docs)](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases),
 [About large files on GitHub (GitHub Docs)](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github).

@@ -325,7 +325,7 @@ package has expired).
 outgrow the box goes red on its check branch; `publish` asks again before
 anything is uploaded (main publishes its check run's package without packing it
 again). **`BOX_LIMIT` stays at 1 GiB until the live box runs updater revision 2**
-(`sudo tiletrigger-update --status` says so in its `updater:` line); raising it
+((`sudo tiletrigger-update --status` says so in its `updater:` line); raising it
 is a later commit of its own.
 
 On 2026-12-29 main's package (`fd0ea6319`) was 1,073,957,396 bytes, 216 kB over,
@@ -333,6 +333,16 @@ and the page could not be updated: the installer stopped at the download (curl
 error 63) and the old page stayed. What cured it: the build leaves out the 234
 characters' own first-person arms (94 MB), which the game stopped asking for when
 everyone got the universal arms (`packages/client/unwornArmsPlugin.ts`).
+
+**Packs** (docs/design/2026-12-29-site-packs.md). The same site is also published
+cut into about 156 packs named after their content, with one attested manifest per
+commit. A box with updater revision 3 downloads only the packs holding files none
+of its kept builds has, links the files it shares with them, and checks every file
+against the manifest before it switches. The command is the same. `sudo
+tiletrigger-update --verify` reads every kept build again and names damaged files;
+`--force --sha <commit>` makes one again. The single archive below stays for older
+updaters and for commits without a manifest. Rehearsal:
+`infra/test/update-packs-run.sh`.
 
 **On the box** (`sudo tiletrigger-update`, from `infra/tiletrigger-update.sh`):
 
