@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { cloudReady } from './cloudShadows.ts';
+import { EmberPlugin, type Embers } from './emberGlow.ts';
 import type { Geometry } from '@babylonjs/core/Meshes/geometry';
 import type { FloatArray } from '@babylonjs/core/types';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -110,6 +111,8 @@ export interface SplatBurn {
   glow: number;
   /** 0 as it was .. 1 charred dark and matte. */
   char: number;
+  /** The mask is the patch's own picture and the card works the glow out from these (emberGlow.ts); none: the mask is the glow. */
+  embers?: Embers | null;
 }
 
 interface Splat {
@@ -490,7 +493,7 @@ export class Splats {
       mask = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, this.scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
       mask.wrapU = mask.wrapV = Texture.CLAMP_ADDRESSMODE;
       const piece: Piece = { mesh, mat, kind: '', uv, scratch: null, form: 'pool', variant: 0, main: true };
-      this.glowOver(piece, { mask, glow: 0, char: 0 }, 0.01);
+      this.glowOver(piece, { mask, glow: 0, char: 0, embers: perfOn('embershader') ? { age: 0, spread: 1, from: { u: 0.5, v: 0.5 }, far: 1, mix: 0, dying: 0, color: [0, 0, 0] } : null }, 0.01);
       const glow = piece.glow!;
       glow.parent = parent;
       // (It moves with the stage.)
@@ -1097,8 +1100,9 @@ export class Splats {
   }
 
   /** A glow's material: unlit, added over what is under it, in the shape's own alpha (its colour texture's). */
-  private glowMaterial(shapeTex: Texture, bias: { factor: number; units: number }): StandardMaterial {
+  private glowMaterial(shapeTex: Texture, bias: { factor: number; units: number }, embers: boolean): StandardMaterial {
     const m = new StandardMaterial('splatGlow', this.scene);
+    if (embers) this.emberPlugins.set(m, new EmberPlugin(m));
     m.disableLighting = true;
     m.emissiveColor = Color3.Black();
     m.ambientColor = Color3.Black();
@@ -1118,6 +1122,8 @@ export class Splats {
     return m;
   }
 
+  private readonly emberPlugins = new WeakMap<StandardMaterial, EmberPlugin>();
+
   /** A burning piece's glow over it: an additive copy (its triangles shared), the glow's mask and colour. */
   private glowOver(p: Piece, b: SplatBurn, alpha: number): void {
     if (!b.mask) return;
@@ -1128,7 +1134,7 @@ export class Splats {
       g.receiveShadows = false;
       g.metadata = { splat: true, castsNoShadow: true, effect: true };
       g.alphaIndex = 1;
-      const m = freshMaterials(() => this.glowMaterial(p.mat.diffuseTexture as Texture, { factor: p.mat.zOffset, units: p.mat.zOffsetUnits }));
+      const m = freshMaterials(() => this.glowMaterial(p.mat.diffuseTexture as Texture, { factor: p.mat.zOffset, units: p.mat.zOffsetUnits }, !!b.embers));
       this.once(m, p.mat.stencil.enabled);
       g.material = m;
       g.freezeWorldMatrix();
@@ -1136,6 +1142,8 @@ export class Splats {
     }
     const m = g.material as StandardMaterial;
     if (m.emissiveTexture !== b.mask) m.emissiveTexture = b.mask;
+    const plugin = this.emberPlugins.get(m);
+    if (plugin) plugin.embers = b.embers ?? null;
     // (A material's emissive colour is added to its texture's, not multiplied: black, the mask carries it all.)
     b.mask.level = b.glow;
     g.visibility = alpha;
