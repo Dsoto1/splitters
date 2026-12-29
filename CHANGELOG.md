@@ -32,6 +32,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the ten class stones each stand in a setting of their own (field stones, brick, gravel, slate, setts and more) and no longer bring two benches; the bronze bird has feathers and a plate, the fieldstone cairn a bronze plate; new Lawn Memorial with an open book or a wreath.
 - The browser's memory clean-up after loading a big map now starts behind the loading screen instead of in the first seconds of the fight (Chrome and Edge on a computer).
 - Big matches: a crowd that comes into view at once, as at a new life, is posed over a few pictures instead of all in one, so that picture is shorter; whoever is near or aimed at goes first.
+- Walks and roads go down to the grass at their edges: lying beside one you no longer look in under it, at a dark gap.
 - MapMaker: the ground beside a floor no longer comes out a little different because of a floor far away on the map.
 - MapMaker: five new doors made of parts: Dorm, Oak entrance, Chapel (round or pointed), Gym and Utility. Pick one by its picture on the wall's card; under Parts choose its finish, handle, hinges, threshold, the way it opens and a number for its brass plate.
 - MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.

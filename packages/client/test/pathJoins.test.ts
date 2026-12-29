@@ -99,7 +99,9 @@ describe('paths that run into one another, on uneven ground', () => {
     const corners = [low, high].map((id) => {
       const m = ribbons.find((r) => r.name === `p_${id}`)!;
       const [p, uv] = [m.getVerticesData('position')!, m.getVerticesData('uv')!];
-      return Array.from({ length: p.length / 3 }, (_, i) => ({ x: p[i * 3]!, z: p[i * 3 + 2]!, uv: [uv[i * 2]!, uv[i * 2 + 1]!] }));
+      const all = Array.from({ length: p.length / 3 }, (_, i) => ({ x: p[i * 3]!, y: p[i * 3 + 1]!, z: p[i * 3 + 2]!, uv: [uv[i * 2]!, uv[i * 2 + 1]!] }));
+      // (Its paving's, not the feet of its sides, straight under them: pathSkirt.ts.)
+      return all.filter((a) => !all.some((b) => b.x === a.x && b.z === a.z && b.y > a.y));
     });
     const shared = corners[0]!.flatMap((a) => corners[1]!.filter((b) => Math.hypot(a.x - b.x, a.z - b.z) < 1e-4).map((b) => [a.uv, b.uv] as const));
     expect(shared.length).toBeGreaterThan(5);
