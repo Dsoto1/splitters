@@ -180,6 +180,8 @@ export const MAX_REWIND_TICKS = 18;
 const HISTORY_TICKS = MAX_REWIND_TICKS + 2;
 /** Projectiles ignore their owner briefly so they don't explode in the shooter's face. */
 const OWNER_GRACE_TICKS = 8;
+/** Fire falling from a burst high in the air burns out after this long without a floor (Match.fireFalls): some 400 m down. */
+const EMBER_SECONDS = 10;
 /** Damage numbers (privateState `dd`): how long a hit stays in the private state (a few snapshots, for one lost). */
 const DEALT_KEEP_TICKS = 8;
 /** Arena discs drop where their flight ends: found within this far below (m), else over the void (back to the thrower). */
@@ -730,6 +732,8 @@ interface Projectile {
    */
   stuckTo?: Combatant;
   stuckOffset?: Vec3;
+  /** Fire falling from a burst high in the air (Match.fireFalls): it lays its patch on the floor it comes to, or none. */
+  ember?: boolean;
   /** Arena discs: an extra disc (triple throws, splits) that doesn't come back to its thrower. */
   extra?: boolean;
   /**
@@ -6865,6 +6869,26 @@ export class Match {
     }
   }
 
+  /**
+   * Fire from a loose burst too high for its patch to settle (spawnZone's reach) falls: a burning ember drops from there, seen
+   * on its way, and lays the patch on whatever floor it comes to, however deep; over a void it burns out. What was stuck to
+   * a wall, a ceiling or a player keeps its patch where it is (owner, 2026-12-29; docs/perf/2026-12-28-fire-in-air).
+   */
+  private fireFalls(p: Projectile, at: Vec3): boolean {
+    const { zone, gravity } = p.spec;
+    if (zone?.kind !== 'fire' || p.stuck || p.stuckTo || this.floorUnder(at)) return false;
+    // (An ember still in the air when its time is up has found no floor at all.)
+    if (p.ember) return true;
+    const spec: ProjectileSpec = { speed: 0, gravity, fuseSeconds: EMBER_SECONDS, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', ignites: true, zone };
+    this.projectiles.push({ id: this.nextProjectileId++, owner: p.owner, by: p.by, side: p.side, spec, weapon: p.weapon, pos: { ...at }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: Math.round(EMBER_SECONDS * TICK_RATE), age: OWNER_GRACE_TICKS, ember: true });
+    return true;
+  }
+
+  /** The floor a patch laid at `at` settles on: how far under it, or null when none is within reach. */
+  private floorUnder(at: Vec3): { dist: number } | null {
+    return this.physics.raycastHit({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: -1, z: 0 }, 8);
+  }
+
   private popMine(p: Projectile): void {
     // (Marked, and acted on in stepProjectiles: this may run while that walks the list.)
     p.popped = true;
@@ -6894,7 +6918,7 @@ export class Match {
     if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, by, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
     // Flames, flares and real explosions set oil alight.
     if (spec.ignites || spec.splashDamage >= 30) this.ignite(at, Math.max(1, spec.splashRadius));
-    if (spec.zone) this.spawnZone(spec.zone, at, p, p.weapon);
+    if (spec.zone && !this.fireFalls(p, at)) this.spawnZone(spec.zone, at, p, p.weapon);
     if (spec.cluster) {
       // Bomblets thrown out and up all round.
       for (let i = 0; i < spec.cluster.count; i++) {
@@ -8804,7 +8828,7 @@ export class Match {
     // Puddles, flames and smoke settle on the floor below (smoke billows up from where the grenade lies); toxic
     // clouds and fields stay where they burst.
     if (spec.kind === 'fire' || spec.kind === 'oil' || spec.kind === 'goo' || spec.kind === 'smoke') {
-      const down = this.physics.raycastHit({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: -1, z: 0 }, 8);
+      const down = this.floorUnder(at);
       if (down) pos = { x: at.x, y: at.y + 0.3 - down.dist, z: at.z };
     }
     const endTick = this.tick + Math.round(spec.seconds * TICK_RATE);
