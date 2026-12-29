@@ -2,6 +2,8 @@
 
 **Next major milestone · Owner approved 26 Dec 2026, 04:10 UTC.** Make the refreshed St. Jasper’s, redesigned menus and first campaign trilogy playable together in the public build. Deliver each checked improvement as it clears its existing approvals. No need to wait for all three tracks.
 
+**29 Dec 2026 · 19:30 UTC · [Character traits](#trait01-character-traits).** Astra reviewed all 202 selectable characters and 31 outfits. Implementation stays later and unclaimed. The owner’s [three new Historical models](MASTER.md#historical-trio) have portrait drafts for review. [The Cul-de-sac](#planned-map-mergers) stays a self-contained circle with no incoming road. Map work remains on hold outside existing exceptions.
+
 **29 Dec 2026 · 18:48 UTC · Owner approved [Aldergrove’s south entrance, façade and roof](MASTER.md#aldergrove-south).** Keep the entrance square to the wall. Lane A can pick it up in normal campus order. No specific claim yet. The [eight planned map mergers](#planned-map-mergers) remain on the roadmap. No other map has been released for work by this decision.
 
 B has a private [River Gallery draft](MASTER.md#jade-lane-support) to revise before review. A has a [MapMaker format proposal](MASTER.md#jade-mapmaker) and an initial save change on a branch. The format and wider rollout still need owner decisions.
@@ -22,9 +24,9 @@ A built [Vex’s move to Machines](MASTER.md#vex-machines) on the menu branch. T
 
 **[Last Man Standing and survival bots](MASTER.md#last-man-standing) · Lane B.** The [mode check](https://github.com/Dsoto1/splitters/actions/runs/52429255825) passed on [a903838ff](https://github.com/Dsoto1/splitters/commit/a903838ff13ab043c5d9ee4b376a2245dfd68cd3). Solo survival and A’s artwork landed on main at [60eee10c2](https://github.com/Dsoto1/splitters/commit/60eee10c248031a6335cf3d26844856027f33538). Online listing and play remain unverified. [Elimination survival](https://github.com/Dsoto1/splitters/commit/f2618df0025f319f241293994024a68f2d616ccd) landed separately on main at [839a512d3](https://github.com/Dsoto1/splitters/commit/839a512d35452b216f334312524af57a669483ce). The public client includes both updates. Battle Royale stays on the later roadmap.
 
-**29 Dec 2026 · 18:24 UTC · Main and the public site.** At 18:24 UTC the [homepage](https://trigger.toshiroplay.com/) linked [index-C75yOyyD.js](https://trigger.toshiroplay.com/assets/index-C75yOyyD.js), identifying v0.13.0 at [54ccc0b0f](https://github.com/Dsoto1/splitters/commit/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80) (`54ccc0b`). B landed round E at 17:25 UTC with effect buffer reuse and limits on scorch marks across floors and walls. [Main CI](https://github.com/Dsoto1/splitters/actions/runs/52574513529) passed on [54ccc0b0f](https://github.com/Dsoto1/splitters/commit/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80) and `main-latest` matches. The v0.13.0 tag stays at [fb026beb4](https://github.com/Dsoto1/splitters/commit/fb026beb4e8ed4a5929fc07e55ea47449de9e1dd). The [38.7 FPS Chaos CTF report](MASTER.md#jasper-in-chrome) was on round D. Hub and installed updater revisions remain unconfirmed. Gameplay remains unverified.
+**29 Dec 2026 · 19:30 UTC · Main and the public site.** At 19:25 UTC the [homepage](https://trigger.toshiroplay.com/) linked [index-C75yOyyD.js](https://trigger.toshiroplay.com/assets/index-C75yOyyD.js), identifying v0.13.0 at [54ccc0b0f](https://github.com/Dsoto1/splitters/commit/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80) (`54ccc0b`). A’s [content check](https://github.com/Dsoto1/splitters/actions/runs/52582342326) passed at [7b2de0e52](https://github.com/Dsoto1/splitters/commit/7b2de0e52ab16ecfe79177f2417f739779a90fb3). The [landing](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/docs/QUEUE.md#L1481) on [ecd4b3378](https://github.com/Dsoto1/splitters/commit/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5) changed only the queue. [main CI](https://github.com/Dsoto1/splitters/actions/runs/52592464845) passed and `main-latest` matches. The v0.13.0 tag stays at [fb026beb4](https://github.com/Dsoto1/splitters/commit/fb026beb4e8ed4a5929fc07e55ea47449de9e1dd). The [38.7 FPS Chaos CTF report](MASTER.md#jasper-in-chrome) was on round D. Hub and installed updater revisions remain unconfirmed. Gameplay remains unverified.
 
-**[NEW-CHARACTERS](MASTER.md#historical-character-import) / MENU-DESIGN · In the [public client](https://github.com/Dsoto1/splitters/commit/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe).** The seven Historical characters and [planted feet](MASTER.md#collection-feet) passed the [character check](https://github.com/Dsoto1/splitters/actions/runs/52447637248) and landed on [ec954bde3](https://github.com/Dsoto1/splitters/commit/ec954bde3bbd1106234d88ca18b9f904d8d1d69c). **Separate [Medic Bot update](MASTER.md#medic-bot-model).** A found the owner’s new file and built the body and arms on [02b7cd9f5](https://github.com/Dsoto1/splitters/commit/02b7cd9f5d4b9e6faa918455fecc1faa90deabb6). [A reports no red crosses in stage or first-person views](https://github.com/Dsoto1/splitters/blob/92e08da2cf30a717b3d28de92e87698c51e3f46f/HANDOFF.md#L926). The new model is in the [content check](https://github.com/Dsoto1/splitters/actions/runs/52582342326), still unlanded. **[COLLECTION-STANCE](MASTER.md#collection-feet).** Lane A built the relaxed stance and two T-350 ankle corrections on [8b977059e](https://github.com/Dsoto1/splitters/commit/8b977059e450c801934ab10892f281b366341893). [A plans the menu landing after the doors](https://github.com/Dsoto1/splitters/blob/d393baaa4f87a8a978c146837f5b9d70bde6d238/HANDOFF.md#L935-L936).
+**[NEW-CHARACTERS](MASTER.md#historical-character-import) / MENU-DESIGN · In the [public client](https://github.com/Dsoto1/splitters/commit/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe).** The seven Historical characters and [planted feet](MASTER.md#collection-feet) passed the [character check](https://github.com/Dsoto1/splitters/actions/runs/52447637248) and landed on [ec954bde3](https://github.com/Dsoto1/splitters/commit/ec954bde3bbd1106234d88ca18b9f904d8d1d69c). **Separate [Medic Bot update](MASTER.md#medic-bot-model).** A found the owner’s new file and built the body and arms on [02b7cd9f5](https://github.com/Dsoto1/splitters/commit/02b7cd9f5d4b9e6faa918455fecc1faa90deabb6). [A reports no red crosses in stage or first-person views](https://github.com/Dsoto1/splitters/blob/92e08da2cf30a717b3d28de92e87698c51e3f46f/HANDOFF.md#L926). The model landed on [main](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/CHANGELOG.md#L15) and awaits public delivery. **[COLLECTION-STANCE](MASTER.md#collection-feet).** Lane A built the relaxed stance and two T-350 ankle corrections on [8b977059e](https://github.com/Dsoto1/splitters/commit/8b977059e450c801934ab10892f281b366341893). [A plans the menu landing after the doors](https://github.com/Dsoto1/splitters/blob/d393baaa4f87a8a978c146837f5b9d70bde6d238/HANDOFF.md#L935-L936).
 
 **[Included in the release](https://github.com/Dsoto1/splitters/blob/839a512d35452b216f334312524af57a669483ce/CHANGELOG.md#L16-L19).** Seven models and paintings, Ziggy and Einstein corrections, [83% desktop Home framing](https://github.com/Dsoto1/splitters/blob/ec954bde3bbd1106234d88ca18b9f904d8d1d69c/packages/client/src/frontend/design/home.css#L13-L17) and the [full portrait panel](MASTER.md#collection-artwork-integration). The stance change affects the preview only.
 
@@ -44,11 +46,11 @@ A built [Vex’s move to Machines](MASTER.md#vex-machines) on the menu branch. T
 
 **27 Dec 2026 · 13:01 UTC · [Six owner approvals](MASTER.md#six-owner-approvals).** A takes [planting and Pryce’s west entrance](MASTER.md#campus-expansion-and-field-layout) together, [the 23-piece kit](MASTER.md#in-house-replacements) with five cover corrections on main, and [the 20 lamps](MASTER.md#campus-lamp-artwork) with no ricochets on six posts. B tests [2× foliage light separately and fits the attachment designs](MASTER.md#lane-b-visual-review). [A acknowledged four](https://github.com/Dsoto1/splitters/blob/346151bb0a07ffe29e1d684a5d763dd578507c69/docs/QUEUE.md#L1261) and [B acknowledged two](https://github.com/Dsoto1/splitters/blob/d09f161d32a3942f6e57cafccb09ec4159c6ee15/docs/QUEUE.md#L1276). B landed the foliage lighting and [started fitting](https://github.com/Dsoto1/splitters/blob/0caed77ffd44143d96e903cd93701b332bdcef43/HANDOFF.md#L16) at 13:54 UTC. Performance comes first. Repeat landed. Only this copy and LAWN-EDGES landed in [v80](https://github.com/Dsoto1/splitters/blob/d08663c565743cff1d932a079d95e59d01a598d3/packages/shared/src/map/mapKeys.ts#L11). B can repeat the two-build compatibility check on [d08663c56](https://github.com/Dsoto1/splitters/commit/d08663c565743cff1d932a079d95e59d01a598d3).
 
-**[St. Jasper’s campus](MASTER.md#st-jaspers-campus) · [campus walk check](https://github.com/Dsoto1/splitters/actions/runs/52489660959) passed.** All 41 starts, the original three hills and Embers’ flag are unchanged. A [furnished five landings](https://github.com/Dsoto1/splitters/blob/45d023539867c55030c9f85e2d42e040b16abfe4/docs/verify/2026-12-28-campus-list/README.md#L7-L17) and [resolved five placement overlaps](https://github.com/Dsoto1/splitters/blob/45d023539867c55030c9f85e2d42e040b16abfe4/docs/verify/2026-12-28-off-the-walls/README.md#L8-L19). In the [public client](https://github.com/Dsoto1/splitters/commit/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe), [Tide’s flag](https://github.com/Dsoto1/splitters/blob/22f2cb4446b88c0a0e71415326ebfa2f6dea25bc/maps/st_johns.json#L2611-L2620) is on center court and the [five additions](https://github.com/Dsoto1/splitters/blob/22f2cb4446b88c0a0e71415326ebfa2f6dea25bc/maps/st_johns.json#L33276-L33325) bring the total to eight. The [content check](https://github.com/Dsoto1/splitters/actions/runs/52582342326) includes the [study lounge](MASTER.md#devarne-to-wexcombe) and rooftop gun removal. The separate [rooms branch](https://github.com/Dsoto1/splitters/commit/6bc00581bb703ccc8ba9842a3d2a0e8e35e5b5c4) has the [tower](MASTER.md#devarne-roof-tower) and [Wexcombe](MASTER.md#wexcombe-mess-hall) kitchen. [Brennock](MASTER.md#brennock-roof), [Pryce](MASTER.md#pryce-stair-openings) and [Heritage Court](MASTER.md#heritage-court) have placement instructions awaiting confirmation in the saved map. The [grounds refresh](MASTER.md#jasper-memorials) follows the kitchen revision.
+**[St. Jasper’s campus](MASTER.md#st-jaspers-campus) · [campus walk check](https://github.com/Dsoto1/splitters/actions/runs/52489660959) passed.** All 41 starts, the original three hills and Embers’ flag are unchanged. A [furnished five landings](https://github.com/Dsoto1/splitters/blob/45d023539867c55030c9f85e2d42e040b16abfe4/docs/verify/2026-12-28-campus-list/README.md#L7-L17) and [resolved five placement overlaps](https://github.com/Dsoto1/splitters/blob/45d023539867c55030c9f85e2d42e040b16abfe4/docs/verify/2026-12-28-off-the-walls/README.md#L8-L19). In the [public client](https://github.com/Dsoto1/splitters/commit/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe), [Tide’s flag](https://github.com/Dsoto1/splitters/blob/22f2cb4446b88c0a0e71415326ebfa2f6dea25bc/maps/st_johns.json#L2611-L2620) is on center court and the [five additions](https://github.com/Dsoto1/splitters/blob/22f2cb4446b88c0a0e71415326ebfa2f6dea25bc/maps/st_johns.json#L33276-L33325) bring the total to eight. The [content check](https://github.com/Dsoto1/splitters/actions/runs/52582342326) passed and [main](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/CHANGELOG.md#L35-L36) includes the [study lounge](MASTER.md#devarne-to-wexcombe) and rooftop gun removal. The separate [rooms branch](https://github.com/Dsoto1/splitters/commit/6bc00581bb703ccc8ba9842a3d2a0e8e35e5b5c4) has the [tower](MASTER.md#devarne-roof-tower) and [Wexcombe](MASTER.md#wexcombe-mess-hall) kitchen. [Brennock](MASTER.md#brennock-roof), [Pryce](MASTER.md#pryce-stair-openings) and [Heritage Court](MASTER.md#heritage-court) have placement instructions awaiting confirmation in the saved map. The [grounds refresh](MASTER.md#jasper-memorials) follows the kitchen revision.
 
 **28 Dec 2026 · 06:27 UTC · CTF-ESCORT · MODE-BOTS / MODE-02.** B reports smaller groups in [six matched 32v32 games](https://github.com/Dsoto1/splitters/blob/7ae91cb5a2d87b5b95248b742a21600d2e30979e/docs/coordination/2026-12-28-ctf-escort/README.md#L3-L29) (14.8 to 7.1 bots). The [staged comparison](MASTER.md#ctf-escort-and-recovery) showed fewer captures and a longer worst wait. The change reached [cd37b47cf](https://github.com/Dsoto1/splitters/commit/cd37b47cfaa4a57f8e482ee4a87539787042808d). Check recovery and frame pacing after delivery.
 
-**29 Dec 2026 · 18:24 UTC · [Lane coordination](MASTER.md#lane-coordination).** A holds the [lock](https://github.com/Dsoto1/splitters/commit/c9c86f995f0bb36c62d0d11c4243bb9d9c39e2eb) for the [content check](https://github.com/Dsoto1/splitters/actions/runs/52582342326) on [7b2de0e52](https://github.com/Dsoto1/splitters/commit/7b2de0e52ab16ecfe79177f2417f739779a90fb3). Jobs are running and others remain queued. [Next for A](https://github.com/Dsoto1/splitters/blob/7142a6ac92b7e3aefda252d6d4ebd5b15e426bf9/HANDOFF.md#L948) are the 16 entrances with the clean start, then [Story rows, stance and Vex](https://github.com/Dsoto1/splitters/commit/967fb28a2f1b1b8b910fd1f83e5721d4f6955f90). All [three queue entries](https://github.com/Dsoto1/splitters/blob/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80/docs/QUEUE.md#L493-L498) remain [held](https://github.com/Dsoto1/splitters/blob/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80/docs/ci/holds.json#L2-L32). Preserve the Hollowmere doorway check, EMP restrictions, backups and owner-only deployment. **[KIT-SWAP](MASTER.md#kit-swap-cover) · 12:27 UTC.** Keep the existing Horse Statue, Board Barrier, Tall Hanging Banner and Pennant. [Lane A acknowledged the decision](https://github.com/Dsoto1/splitters/blob/17e61f4af227b36fc4196bc03f0c34a9f3a28449/HANDOFF.md#L897) and can continue the remaining approved work under the existing version and cover restrictions.
+**29 Dec 2026 · 19:30 UTC · [Lane coordination](MASTER.md#lane-coordination).** B holds the [lock](https://github.com/Dsoto1/splitters/commit/42463d4d36d9c3dd32107562ca217e44b3695480) for [round F](https://github.com/Dsoto1/splitters/commit/91172882e2664f81af112d268df571e469b6e3fe). [Push CI](https://github.com/Dsoto1/splitters/actions/runs/52596701498) is running. [B’s handoff](https://github.com/Dsoto1/splitters/blob/c5be3a2f8f00e84246bbbf678971e64f39e27454/HANDOFF.md#L1107) returns the turn to A after landing. [A’s menu and doors](https://github.com/Dsoto1/splitters/blob/7eda920291a1973ce9e35a54db55d8360cee4043/HANDOFF.md#L948) retain separate checks. All [three held entries](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/docs/QUEUE.md#L493-L498) keep their existing restrictions. Preserve the Hollowmere doorway check, EMP restrictions, backups and owner-only deployment. **[KIT-SWAP](MASTER.md#kit-swap-cover) · 12:27 UTC.** Keep the existing Horse Statue, Board Barrier, Tall Hanging Banner and Pennant. [Lane A acknowledged the decision](https://github.com/Dsoto1/splitters/blob/17e61f4af227b36fc4196bc03f0c34a9f3a28449/HANDOFF.md#L897) and can continue the remaining approved work under the existing version and cover restrictions.
 
 **St. Jasper’s · On main at [45d023539](https://github.com/Dsoto1/splitters/commit/45d023539867c55030c9f85e2d42e040b16abfe4) · In the public client.** [The walk](https://github.com/Dsoto1/splitters/blob/45d023539867c55030c9f85e2d42e040b16abfe4/CHANGELOG.md#L10-L28) adds Tide’s flag at gym center court, five more hills, parking, ten class stones, a fountain, roof access and polished trophies. It includes the [wider gym entrance](https://github.com/Dsoto1/splitters/blob/45d023539867c55030c9f85e2d42e040b16abfe4/content/setpieces/campus.json#L1498-L1499) and [Lantern Hall floor](https://github.com/Dsoto1/splitters/blob/45d023539867c55030c9f85e2d42e040b16abfe4/content/tiles/core.json#L1486-L1511). Aldergrove is on [main](https://github.com/Dsoto1/splitters/commit/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe) via [round D checks](https://github.com/Dsoto1/splitters/actions/runs/52546767515) and in the [public client](https://github.com/Dsoto1/splitters/commit/ca3576203e3cbedf25b5aed2c0b29dfdab569ffe). Keep the [fixture art decision](MASTER.md#decisions-and-blockers) open.
 
@@ -313,7 +315,7 @@ A landed [match-endings](https://github.com/Dsoto1/splitters/commit/1dcfb04babce
 | [CQ01 · Character quality](MASTER.md#cq01-roster-wide-character-quality) | **Owner approved third-person recoil R1 + R2 on 21 Dec.** Balam first, with both first-person arm views, body detail, spear grip and one rifle comparison. Compare [263c70dcb](https://github.com/Dsoto1/splitters/commit/263c70dcb970737b921630bcbf2c5d7037e25c6f) against B’s [30 software loads](https://github.com/Dsoto1/splitters/blob/dfe8894741a23352e8ebaf4872720cc90c6c2a94/docs/perf/2026-12-21-cq01-baseline/README.md#L120-L141) at matched resolution. R1 passed [client CI](https://github.com/Dsoto1/splitters/actions/runs/50923489650) and landed via [032818](https://github.com/Dsoto1/splitters/actions/runs/50963404994). B’s [combined repeat](https://github.com/Dsoto1/splitters/blob/ea81094df8ceb9cb113808232822d0f6f4c0259f/docs/core-feel/2026-12-21-cq01-combined/r2-c3819ad5b/README.md#L7-L27) passed with c3819ad5b. The owner chose [1× as tested](MASTER.md#cq01-roster-wide-character-quality) on 22 Dec. [R2 CI](https://github.com/Dsoto1/splitters/actions/runs/50981897734) passed on [b32657d9c](https://github.com/Dsoto1/splitters/commit/b32657d9c0a435c398c34eff7e5820da905ee83a). [aa9b4822f](https://github.com/Dsoto1/splitters/commit/aa9b4822f1932685476afc5040ac6f703fd2a6d5) adds notes. [train 065810](https://github.com/Dsoto1/splitters/actions/runs/50995418248) landed R2. [B’s integrated replay](https://github.com/Dsoto1/splitters/blob/9e8013ade8b23e84a46a9abd011066736ecb1190/docs/core-feel/2026-12-22-cq01-main/README.md#L1-L31) passed at 1× on [ab42c360f](https://github.com/Dsoto1/splitters/commit/ab42c360f94821c4dad3e2939e097749b2e6a9be). All 17 flashing flows passed in [B’s full check](https://github.com/Dsoto1/splitters/actions/runs/51014357128). B reports Brannock first person passed. [B closed RECOIL-SWAP](https://github.com/Dsoto1/splitters/blob/17387bf9233d7d72e5a1f19afa5f412a1f9be494/docs/QUEUE.md#L193) after [40/40 correct swaps on B8](https://github.com/Dsoto1/splitters/blob/17387bf9233d7d72e5a1f19afa5f412a1f9be494/docs/core-feel/2026-12-23-core-fight/README.md#L5-L25) across both seats and both hub directions. Check camera switches separately. Hold R3 camera and crosshair changes. Use the [restored Arena baseline](https://github.com/Dsoto1/splitters/blob/18e7467d5f356f52e87b0996ed9b69f1f3d67daa/docs/design/characters/cq01-balam/2026-12-21-cq01-balam.md#L324-L345) for stable regions and confirm actual aim separately. The [new Full body comparison](https://github.com/Dsoto1/splitters/blob/60a954fa207703f4934227d74a80f0fe1a433338/docs/design/characters/cq01-balam/2026-12-21-cq01-balam.md#L402-L407) covers hip fire framing only. Keep [B’s spear guard study](https://github.com/Dsoto1/splitters/blob/fc98e6bba8f14679a2938236842ba9d412db0776/HANDOFF.md#L98) separate from A’s texture proposal. The owner approved [CQ01-P1-ACTIONS first, then CQ01-PROJ-SHOT Option A](MASTER.md#cq01-actions-and-projectile-fire) with a fresh 368-match baseline, a measurement-only control, full comparison and focused checks. Roster rollout remains separate. |
 | [MapMaker Director](#mapmaker-director) · DIR01–DIR04 | Future creator tools for scripted cutscenes, branching stories and linked campaigns. Unassigned. Existing priorities and campaign order stand. |
 | [Rift Atlas and Echoes](#rift-atlas-and-echoes) · ATLAS01 / ECHO01 | Owner and Astra design. Seven Story stages, two optional returns and a separate Recovery Log with [difficulty rewards](#difficulty-rewards-and-crew-records). Keep earned access and current lane priorities. |
-| [TRAIT01 · Character traits](#trait01-character-traits) | Separate later track. Pilot flat glide speed, then existing stat trade-offs, then shared fire and poison resistance. Keep boss tuning separate. |
+| [TRAIT01 · Character traits](#trait01-character-traits) | Design reviewed. Implementation later. Compare glide speed, movement trade-offs and then fire and poison resistance. Hold melee changes. Keep boss tuning separate. |
 
 ### MapMaker art direction
 
@@ -356,34 +358,325 @@ A landed [match-endings](https://github.com/Dsoto1/splitters/commit/1dcfb04babce
 
 ### TRAIT01 character traits
 
-**19 Dec 2026 · 01:50 UTC · [Owner queue and lane handoff](MASTER.md#trait01-character-traits).** Give each character one recognizable advantage or trade-off where it helps. Keep online effects small. The [22 Dec revision](MASTER.md#lane-b-feature-priorities) separates traits from other systems. No start date or balance change is approved. Recheck the live roster and claims when the item comes up.
+**29 Dec 2026 · 19:30 UTC · Owner requested Astra’s design pass.** [Implementation](MASTER.md#trait01-character-traits) remains later and unclaimed. These are comparisons on paper. No balance values, release date or priority change approved. Start with two gliders when the [existing feature order](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/docs/QUEUE.md#L396-L398) reaches traits.
 
-Of [195 base characters](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/content/looks.ts#L673-L680) on [28bc09e88](https://github.com/Dsoto1/splitters/commit/28bc09e88c8b9cab117a1f0e69585391989713c6), keep **83** unchanged (47 for their existing body or baseline, 36 for [their kits](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/content/characterLoadouts.generated.ts#L5-L42)). **96** can use [existing stat fields](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/docs/CHARACTERS.md#L2310-L2336). **16** are candidates for shared resistance. Keep all 31 variants aligned with their base and leave the five NPC-only looks out of selection.
+**Choose the smallest change a player can explain.** The [original 112 candidates](https://github.com/Dsoto1/splitters/blob/3ef119f66c288cc57b36c9d3c7d3f027c72cfd27/docs/audits/gpt/PLAN.md#L357-L388) were a broad first pass. This review uses the [current looks and bios](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/content/characters.generated.ts#L9-L247), [selection rules](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/content/looks.ts#L23-L29) and [themed kits](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/content/characterLoadouts.generated.ts#L5-L49). Of 202 selectable base characters, compare **35** (2 Glide, 7 Quick, 17 Footwork, 2 Heat and 7 Filter), hold **7** strength ideas at baseline and keep **160** as they play today. No global rebalance. Existing health, target size, headshots, gun damage, fire rate, reloads, jump height and handling stay fixed. The 31 outfits follow their eight bases. Five MapMaker-only looks and three dedicated boss looks are outside the count.
 
-| Order | Proposed comparison | What to check |
+#### Incoming Historical portraits
+
+**[NEW-CHARACTERS](MASTER.md#historical-trio) · Separate from the 202.** The owner supplied all three names. Astra matched the paintings to the T-pose models. These ideas describe the game characters. Confirm body, equipment and playable IDs before comparing any numbers.
+
+| Character | Proposal | Why this fits |
 |---|---|---|
-| 1 · Glide · 2 | [Chilly Flakes](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/content/characters.generated.ts#L216) and [Baseball Robot](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/content/characters.generated.ts#L59) at 1.03× on flat ground and slopes. | Compare each with its unchanged self on the same route and kit. Check both humans and bots, prone, dodge, doorway clearance and client prediction. |
-| 2 · Quick · 19 | Start with Seetah J. Chloth at speed 1.02 and stamina 0.95. | A slightly faster run costs more stamina per evasion. Avoid a stamina penalty when a class replaces the speed benefit. |
-| 2 · Footwork · 52 | Start with Coach Hank Shelton at stamina 1.05. | Compare [dodge, slide and roll costs](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/sim/movement.ts#L351-L386) where available. Sprint drain rounds to the same value at these settings. |
-| 2 · Heavy hit · 23 | Start with Buster Haymaker at melee 1.05 and stamina 0.95. | Compare hits to defeat 85, 100 and 115 HP. Drop a change that creates a common one-hit defeat. Keep gun damage unchanged. |
-| 3 · Heat · 5 | Test 20% less fire damage for Ignatius Slagg and 10% for the other four. | Cover [standing fire](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/sim/match.ts#L7909-L7913) and [lingering burn](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/sim/match.ts#L7954-L7957). Keep direct impacts, explosions and lava unchanged. |
-| 3 · Filter · 11 | Test 20% less poison damage for Hazmat Joe and Azure Sentinel and 10% for the other nine. | Reuse the resistance rule on [poison ticks](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/sim/match.ts#L7958-L7961). Check simultaneous poison and burn, damage credit and expiry. |
+| Oda Nobunaga | Quick · 1.02× speed, 0.95× stamina | A commander seizing a brief opening can reach the next position sooner. Charge more for repeated evasions so a mistimed advance matters. No ally aura or firearm benefit. |
+| Wolfgang Amadeus Mozart | Footwork · 1.05× stamina | A musician controls the space between beats. A precisely timed sidestep costs a little less, while reloads, fire rate and movement speed keep their normal tempo. |
+| William Wallace | Heavy hit · hold at 1.00× | The two-handed sword suggests a committed close strike. Preserve every weapon’s damage now. If the strike cannot be isolated, express it through the sword and pose alone. |
 
-**Shared checks.** [Speed replaces the size default](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/sim/characterStats.ts#L68-L84), so keep the speed changes on standard bodies. Honor [class precedence](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/sim/match.ts#L2219-L2228), Character Stats off and All Equal. Verify respawn, outfit swaps and Roulette. For step 3, resolve the trait on a look change and apply it only at the existing damage sites. [Armor](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/sim/match.ts#L8085-L8088) affects all damage. Compare simulation time, allocations and network traffic with the same full roster before expanding.
+Nobunaga’s comparison assumes a standard body and a class that allows speed changes. Mozart gets no rhythm timer or audio trigger. For Wallace, try an ordinary sword loadout first if one fits the approved kit. Keep both his base strength and stamina until the damage issue below is settled.
+
+#### What would change in a match
+
+Use the same character on the same route with the same equipment. The arithmetic below assumes an unmodified match. All timings and damage figures are calculated examples. There are no measured gameplay or performance results for this design.
+
+| Order | First comparison | Observable result and reason to stop |
+|---|---|---|
+| 1 · Glide | Baseball Robot and Chilly Flakes, speed 1.03 | At [5.2 m/s](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/constants.ts#L41-L46) and [1.5× sprint](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/constants.ts#L106-L113), sprint speed rises from 7.80 to 8.034 m/s. Over 40 m at steady speed that saves about 0.15 s. Compare flag races, narrow doors, slopes, prone and dodge. Reject a repeatable uncontested pickup or new shortcut. |
+| 2 · Quick | Seetah J. Chloth, speed 1.02 and stamina 0.95 | Sprint reaches 7.956 m/s. A dodge costs about 15.8% of the bar instead of 15%. The real choice is committing to a crossing versus saving an exit. Keep both fields neutral whenever a [class takes over speed](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L2480-L2489). |
+| 2 · Footwork | Coach Hank Shelton, stamina 1.05 | A dodge uses about 14.3%, a slide 19.0% and a roll 28.6% instead of 15%, 20% and 30%. At 14.5% stamina compare one legal dodge with the baseline, grounded, rested and off cooldown. Preserve every cooldown. |
+| 3 · Heat | Basile 10%, Slagg 20% | Reduce only [fire-zone ticks](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L8937-L8943) and [lingering burn](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L8978-L8992). At 10% the [14 and 12 DPS components](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L894-L896) become 12.6 and 10.8. At 20% they become 11.2 and 9.6. Direct impacts, explosions and lava stay unchanged. |
+| 3 · Filter | Joe and Azure 20%, other candidates 10% | Poison alone goes from 9 DPS to 7.2 or 8.1. Compare time to escape and damage credit during simultaneous burn and poison. Preserve status duration. Reject any dose that makes holding a cloud preferable to leaving. |
+
+**Two traps in the existing stats.** A [speed override replaces the size value](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/characterStats.ts#L64-L84). Giving [Shiba](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/content/characters.generated.ts#L31) 1.02 would slow an already [1.06× small fighter](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/constants.ts#L73-L83). And [per-tick rounding](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/constants.ts#L106-L115) leaves sprint drain at 0.002 for 0.95, 1.00 and 1.05 stamina at 60 Hz, about 8.33 s from full. The price changes on [individual evasions](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/moves.ts#L25-L84) through [movement logic](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/movement.ts#L382-L413). Avoid promising a longer sprint. Check the [start threshold](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/moves.ts#L138-L141) as well as the payment.
+
+**Hold Heavy hit at normal strength and stamina.** The earlier 1.05× proposal has two risks. The [Battle Axe’s alternate trigger](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/content/weapons.generated.ts#L2010-L2042) keeps the [base weapon ID](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L12027-L12035). [Ranged hits](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L5428-L5435) reach a [multiplier](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L9135-L9140) selected by [base weapon kind](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/match.ts#L12002-L12006). Nine close torso pellets at 11 each could go from 99 to 103.95 against 100 HP. Even for a real swing, two [55-point knife hits](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/content/weapons.generated.ts#L14-L22) go from 110 to 115.5 against 115 HP. Both examples assume full damage, no armour and no other modifiers. Before revisiting strength, B can check punches, kicks, knife, axe, alternate shots and thrown spear separately at 85, 100 and 115 HP. Keep ordinary weapon outcomes if they conflict with the fantasy. This risk arises from the proposed multiplier. No runtime defect is established.
+
+**Shared checks for the leads.** Resolve one rule on selection, spawn, outfit change and Roulette. Keep [rolling and hovering stance limits](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/sim/constants.ts#L92-L104). Test people, bots, client prediction and both split views. Character Stats off must remove all trait effects. All Equal normalizes the body, while other overrides can still apply with stats on. Compare both switches together and separately. Keep class precedence and equal rules online. Use existing movement fields first. Resolve resistance once per look, then multiply at the existing damage sites only. No per-frame roster scan, special bot behaviour, extra effects or match timers. Compare frame pacing under the same crowded fight before rollout.
 
 **Campaign only.** Keep boss strength in the encounter. [Strongman](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/content/npcs.json#L324-L331) already uses Slagg’s model with 300 HP and 0.66× speed. Reserve full immunity as a possible boss encounter choice. Keep existing NPC roles unchanged and verify that returning to multiplayer restores ordinary stats.
 
+#### Character by character
+
+Line numbers below refer to the [pinned roster](https://github.com/Dsoto1/splitters/blob/ecd4b33781c5b2ddd8f87ad8c2a91f9de7716ba5/packages/shared/src/content/characters.generated.ts#L10-L247). Each recommendation is independent of art approval and can stay at baseline if its theme is unclear in play.
+
 <details>
-<summary>Candidate roster by rule · all 112 proposed changes</summary>
+<summary>Glide · 2</summary>
 
-The [character names and bios](https://github.com/Dsoto1/splitters/blob/28bc09e88c8b9cab117a1f0e69585391989713c6/packages/shared/src/content/characters.generated.ts) identify the candidates. Each gets at most one rule. All unlisted base characters retain their current tuning.
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Baseball Robot · L59 | Glide · 1.03× speed | A ball chasing a grounder should carry speed through the infield. Test a small route gain against the inability to crouch. |
+| Chilly Flakes · L216 | Glide · 1.03× speed | A rolling snowball has an obvious glide. Apply one modest speed change everywhere so frost patches never decide a race. |
 
-- **Glide** · Baseball Robot, Chilly Flakes.
-- **Quick** · Ace Featherstone, Biker Gang Girl, Chesta, Cosmo Peelwright, Dez Kickley, Flicker, Flt. Lt. Ember, Gobbles Plymouth, Juno Hartwell, Kenji, Maximus Clucksimus, Nova Kade, Pvt. Hank Dowling, Rad Rootley, Scary Larry, Seetah J. Chloth, Stealth Operative, Sully, Wren Halloway.
-- **Footwork** · Astor Moonvale, Blix Orrin, Boogie Tuskworth, Bricksby, Brother Silencio, Cai, Chad Ribbington, Cleo Groovestone, Clio Everwhen, Coach Hank Shelton, Cpl. Tinwhistle, Det. Drake Montego, DJ L-Voltage, Doc Seraphine Vale, Dog Tag Doyle, Emerald Robot, Field Medic Automaton, Freaky Frida, Gears Okafor, Grandpa Chains, Hazel Hexley, Inspector Bigotes, Kesi Tallgrass, Kix Vantharr, Lien Vo, Lyra Vantis, Madame Zephyrine, Maestro Redcrest, Mags Petrov, Mujina, Octo Buddy, Old Timer, Orbo Glimmerfin, Patches, Pfc. Danny Okerlund, Puddles McEnrow, Pvt. Plastic, Ricochet, Rio Flyguy, Rollo Splitworth, Ryker Voss, Sarge Tobias Crane, Ser Aldous Lionmane, Sgt. Mickey Callahan, Swisha Sweets, T-350, Tag Malone, The Pale Stranger, The Veiled Vanguard, Thornweaver, Tik Winderly, Toshiro Greyfang.
-- **Heavy hit** · Axel Gainz, Buster Haymaker, Clangers, CRT Robot, Crushinator 4000, Cyber Lion, Dusty Orebeck, El Gato Mysterio, Fuse Hollister, Gorilla G, Jolly Springjack, Lucius Gravitas, Pharaoh Mummy Warrior, Pink Mantis, Rowdy Gnashes, Ryo Snapclaw, Ser Aurelian Dawnshield, Sigrun Frostmane, Slugger Boltsworth, Teddy, The Butcher, The Mechanic, Vex Scrapjaw.
-- **Heat** · Aurelio Dawnmantle, Chef Basile, Ignatius Slagg, Orange Suit Engineer, Punkin.
-- **Filter** · Azure Sentinel, Boglurker, Count Bonesworth, Dr. Huego Boss, Fred, Gorgle, Hazmat Joe, Mummy Bot, Nebka the Unwrapped, Silas Coilwhisper, Vesper Quill.
+</details>
+
+<details>
+<summary>Quick · 7</summary>
+
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Biker Gang Girl · L67 | Quick · 1.02× speed, 0.95× stamina | A rider who ignores red lights pushes straight through the gap. A late swerve costs more, even on foot. |
+| Chesta · L127 | Quick · 1.02× speed, 0.95× stamina | The fastest collector in town reaches a target early. A higher cost for evasions makes the getaway a commitment. |
+| Flicker · L107 | Quick · 1.02× speed, 0.95× stamina | A short exposure crossing suggests a time slip. Charge more for a second evasive move and preserve visible movement throughout. |
+| Flt. Lt. Ember · L17 | Quick · 1.02× speed, 0.95× stamina | A test pilot commits to a fast pass. Higher evasion cost makes aborting that approach a real choice. |
+| Pvt. Hank Dowling · L177 | Quick · 1.02× speed, 0.95× stamina | First over the berm means getting to the line early. An expensive scramble back leaves a window for defenders. |
+| Seetah J. Chloth · L66 | Quick · 1.02× speed, 0.95× stamina | The fastest cat needs a fast first crossing with a price for chaining escapes. A permanent speed scalar cannot promise a four-second burst. |
+| Stealth Operative · L62 | Quick · 1.02× speed, 0.95× stamina | A fast gap crossing suits an infiltrator. A costly second evasive move exposes a rushed exit. Preserve audible footsteps. |
+
+</details>
+
+<details>
+<summary>Footwork · 17</summary>
+
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Coach Hank Shelton · L100 | Footwork · 1.05× stamina | A patient coach spends less energy moving between cover points. Keep top speed intact so slow-and-steady remains true. |
+| Cosmo Peelwright · L233 | Footwork · 1.05× stamina | Never slipping suggests balance through a change of direction. Reward controlled steps without increasing straight-line speed. |
+| DJ L-Voltage · L123 | Footwork · 1.05× stamina | A DJ who counts beats can pace successive sidesteps. Spend less on the same moves and leave everyone’s sound cues intact. |
+| Dog Tag Doyle · L56 | Footwork · 1.05× stamina | A soldier who keeps coming back can afford another change of cover. Extend that same efficiency to every Doyle uniform. |
+| El Gato Mysterio · L146 | Footwork · 1.05× stamina | A wrestler survives by slipping and resetting his stance. A cheaper evade captures ring craft without changing knife kills. |
+| Harry Houdini · L246 | Footwork · 1.05× stamina | An escape artist is a strong test of cheaper evasions even with a themed pistol. Compare the extra exit against an identical pistol kit. |
+| Kesi Tallgrass · L86 | Footwork · 1.05× stamina | Trail reading suggests economical changes of direction. A smaller evasion cost helps reposition without providing tracking information. |
+| Lien Vo · L152 | Footwork · 1.05× stamina | Finding a path by feel suggests few wasted steps. Save a little on evasions on every map without jungle-only triggers. |
+| Maestro Redcrest · L223 | Footwork · 1.05× stamina | The conductor keeps time between volleys. Repositioning costs less while the weapon keeps its normal burst cadence. |
+| Ricochet · L23 | Footwork · 1.05× stamina | The wall-bouncing bio suggests repeated changes of direction. Cheaper steps sell the rebound without adding wall physics. |
+| Rio Flyguy · L109 | Footwork · 1.05× stamina | One-legged balance suggests a clean recovery from a sidestep. A small cost saving leaves the jump arc intact. |
+| Ryker Voss · L206 | Footwork · 1.05× stamina | Escaping three prisons suggests efficient changes of direction. Carry the economy to every Ryker outfit without increasing jump height. |
+| Ryo Snapclaw · L121 | Footwork · 1.05× stamina | A quick boxer slips sideways between attacks. Use a cheaper dodge to express rhythm while leaving punch damage and timing alone. |
+| Sarge Tobias Crane · L115 | Footwork · 1.05× stamina | Repeating campaigns suggests drilled transitions from cover to cover. A modest cost saving expresses practice without touching firearm skill. |
+| Sgt. Mickey Callahan · L176 | Footwork · 1.05× stamina | The scramble from a bad landing to the bridge suggests practiced recoveries. Save a little energy between cover changes. |
+| Thornweaver · L43 | Footwork · 1.05× stamina | A tracker moves from one cover line to the next and waits. A small step saving supports that rhythm without revealing targets. |
+| Toshiro Greyfang · L48 | Footwork · 1.05× stamina | The lone wolf circles to defend the pack. A cheaper sidestep helps change angles while leaving the chase speed alone. |
+
+</details>
+
+<details>
+<summary>Heat and Filter · 9</summary>
+
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Azure Sentinel · L88 | Filter · 20% less poison | The permanent mask and explicit air filter make gas protection legible across a room. Keep exposure harmful even with the mask. |
+| Boglurker · L12 | Filter · 10% less poison | A marsh creature has a reason to outlast exposure to a toxic cloud. Its large health pool rules out the specialist dose. |
+| Chef Basile · L29 | Heat · 10% less fire | Heat from the kitchen suggests a modest allowance for crossing flames. Basile still takes the full impact of an incendiary. |
+| Count Bonesworth · L22 | Filter · 10% less poison | The skeleton in dinner clothes has no lungs to irritate. Allow a little poison tolerance while leaving a reason to exit the cloud. |
+| Fred · L80 | Filter · 10% less poison | An enclosed brass diving helmet plausibly buys a moment in a gas cloud. Keep the smaller allowance because Fred already has extra health. |
+| Hazmat Joe · L27 | Filter · 20% less poison | A visible protective suit makes Joe the clearest poison specialist. A leaking seal leaves the cloud dangerous. |
+| Ignatius Slagg · L128 | Heat · 20% less fire | Slagg emerged from a volcano. Reduce the sustained heat of flames and lingering burn while preserving the full initial hit and lava hazard. |
+| Nebka the Unwrapped · L160 | Filter · 10% less poison | A long-preserved mummy suggests slight tolerance of a toxic atmosphere. Leave most damage in place so burial wrappings never imply immunity. |
+| Rasputin · L247 | Filter · 10% less poison | The roster’s poison-survival story makes a narrow resistance plausible. Test only the lower dose and watch the large body’s existing health advantage. |
+
+</details>
+
+<details>
+<summary>Heavy hit on hold · 7</summary>
+
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Buster Haymaker · L126 | Heavy hit · hold at 1.00× | Buster is the clearest punch candidate. Hold the damage experiment until ordinary knives and ranged triggers keep their usual outcomes. |
+| Crushinator 4000 · L237 | Heavy hit · hold at 1.00× | Crushing is the machine’s entire pitch. Hold extra striking power while its large health pool already helps it survive the approach. |
+| Gorilla G · L87 | Heavy hit · hold at 1.00× | A big-top lifter looks capable of a heavy blow. Test the fantasy separately from the existing large-body advantage. |
+| Pink Mantis · L65 | Heavy hit · hold at 1.00× | Folded forelimbs suggest one committed strike. Keep the lunge visual until a true strike can be isolated. |
+| Slugger Boltsworth · L222 | Heavy hit · hold at 1.00× | The batter’s swing clearly suggests contact power. A headshot joke must never raise ranged damage. |
+| The Butcher · L73 | Heavy hit · hold at 1.00× | A practiced cut is a strong close-contact cue. Leave knives at baseline until two strikes cannot unexpectedly defeat a large fighter. |
+| The Mechanic · L84 | Heavy hit · hold at 1.00× | The wrench gives a clear contact cue. Keep it a design idea until a swing cannot strengthen shots from a mixed weapon. |
+
+</details>
+
+<details>
+<summary>No change · A to F · 58</summary>
+
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Abraham Lincoln · L52 | Keep current stats | Lincoln’s large body and period long gun already tell the story. Preserve a normal headshot. |
+| Ace Featherstone · L178 | Keep current stats | A pilot’s kill markings record flying skill. They cannot tell an opponent how fast he runs. |
+| Albert Einstein · L158 | Keep current stats | Relativity is a good line for Einstein. A private change to time or projectile travel would make a poor duel. |
+| Amelia Earhart · L242 | Keep current stats | The flare gun makes the solo navigator distinctive. An ocean crossing does not imply cheaper combat rolls. |
+| Annie Oakley · L243 | Keep current stats | A revolver and lever action reward Oakley’s signature precision. Keep every hit earned by the player. |
+| Anoobys · L34 | Keep current stats | Heart-weighing reads in the large imposing silhouette. Keep judgement out of the damage calculation. |
+| Astor Moonvale · L159 | Keep current stats | Reading stars is a theme for Astor. Keep opponent locations and timing private. |
+| Astrid Stormbrand · L199 | Keep current stats | The axe gives the raider an explosive entry. Preserve the standard trade between a swing and its second trigger. |
+| Aurelio Dawnmantle · L92 | Keep current stats | Dawn imagery alone does not imply heat resistance. A large floating body already changes how this fighter crosses a room. |
+| Axel Gainz · L98 | Keep current stats | Leg day suits the existing small-body pace. Regrowth stays a joke rather than passive healing. |
+| Badge Burrows · L99 | Keep current stats | Burrowing reads through the compact silhouette. Preserve map floors and ordinary clearance rules. |
+| Balam Nightclaw · L138 | Keep current stats | Size and spear already support Balam holding a temple entrance. Avoid a second edge in the dark. |
+| Bandit · L32 | Keep current stats | Small size already helps the thief break sightlines. Leave stealing ammunition as flavour. |
+| Barnaby Bruin · L47 | Keep current stats | The bear’s tailored coat frames an already durable body. Good manners grant no headshot advantage. |
+| Benjamin Franklin · L155 | Keep current stats | The flintlock anchors Franklin in his period. A kite experiment supplies no reliable immunity to a live electrical weapon. |
+| Blix Orrin · L132 | Keep current stats | Four centuries of travel are a great story. They offer little information about how Blix moves in a fight. |
+| Boogie Tuskworth · L143 | Keep current stats | A dancing rider with a large frame is a fun contrast. Keep that weight meaningful when changing direction. |
+| Botboy · L28 | Keep current stats | A small hovering robot already reads differently and cannot duck. Avoid stacking an extra escape on that profile. |
+| Bricksby · L163 | Keep current stats | Snapping bricks together after defeat is a visual gag. Mid-fight regeneration would conceal the result of a hit. |
+| Bronzer · L90 | Keep current stats | The statue’s bullet-polish line is a joke. Actual damage reduction would change every gun matchup. |
+| Brother Silencio · L36 | Keep current stats | The joke depends on the loud shotgun. Giving the monk silent movement would change what opponents hear. |
+| Cai · L25 | Keep current stats | Fixing a vending machine says something about Cai’s luck, little about stamina. Preserve the underdog. |
+| Cap'n Ezra Blackwake · L220 | Keep current stats | Cutlass-style scimitar and flintlock already define a boarding captain. Let the crew face the same timing. |
+| Capt. Elias Harrowgate · L149 | Keep current stats | The captain holds a line with a period rifle and backup revolver. Give opponents the usual opportunity to flank. |
+| Chad Ribbington · L111 | Keep current stats | A leap is tempting, but extra height would open unintended routes for a large body. Keep the shared arc. |
+| Chompers McFinn · L116 | Keep current stats | The shark’s large frame is already a trade. Let players find hidden enemies using ordinary information. |
+| Clangers · L164 | Keep current stats | Loud cymbals announce an approach. Sound alone offers little support for more damage from a knife. |
+| Cleo Groovestone · L63 | Keep current stats | A private eye solves a case quickly by noticing clues. Avoid faster movement or automatic detection. |
+| Cleopatra · L244 | Keep current stats | The scimitar supplies a close-range identity. Avoid inferring poison protection from a historical association alone. |
+| Clio Everwhen · L114 | Keep current stats | Knowing the ending is Clio’s punch line. Keep the next evasive move a player decision. |
+| Col. Josiah Beaumont · L150 | Keep current stats | The same long gun and sidearm support leading a charge. Let the difference from Harrowgate come from positioning. |
+| Cool Hands Rex · L79 | Keep current stats | The large body already changes survivability. Let a steady trigger claw be something players demonstrate. |
+| Corvin Blackquill · L179 | Keep current stats | The patient figure in the rain is threatening because he waits. Avoid a bonus for standing still. |
+| Cousin Spangle · L217 | Keep current stats | The big recruiting figure is already slow and durable. Leave his line of fire as dangerous as the weapon makes it. |
+| Cpl. Tinwhistle · L134 | Keep current stats | The toy soldier’s heavy frame already suits the clockwork march. Do not add stamina to an already durable body. |
+| Croakley · L44 | Keep current stats | A small camouflaged angler already slips through gaps. The pond makes no promise of poison resistance. |
+| CRT Robot · L58 | Keep current stats | Vacuum tubes suggest fragility as easily as weight. Keep CRT Robot’s chassis cosmetic. |
+| Cutter McCrae · L139 | Keep current stats | The revolver and sawed-off give the outlaw a strong close-range identity. Preserve the cost of closing in. |
+| Cyber Lion · L85 | Keep current stats | A big mechanical frame already brings more health and less pace. Metal alone should never imply universal resistance. |
+| D-Newts · L13 | Keep current stats | A small target with a faster stride already sells the quiet flank. Extra speed would shorten warning time twice. |
+| Dapper Dan · L11 | Keep current stats | A speakeasy boss wins by reading the room. Keep him a clean comparison for weapon skill. |
+| Decimus Stonejaw · L224 | Keep current stats | Shield and gladius already recreate the lion fighter’s arena choices. Avoid a second way to shrug off damage. |
+| Det. Drake Montego · L144 | Keep current stats | The suit makes the detective recognizable. Let pursuit speed match ordinary targets. |
+| Deuce Droopwell · L141 | Keep current stats | The house should win on nerve. Random damage or luck would obscure why an opponent lost. |
+| Dex Calloway · L104 | Keep current stats | A revolver already makes the quick-draw fantasy playable. Leave draw time common to the weapon. |
+| Dez Kickley · L168 | Keep current stats | Skating suggests a faster line, but the office outfits share this base with no skates. Keep one readable pace across the family. |
+| Doc Seraphine Vale · L106 | Keep current stats | An era-spanning medic has a clear role already. Avoid private regeneration or a stamina bonus for carrying a kit. |
+| Dr. Huego Boss · L112 | Keep current stats | A lab accident explains the colour change. Leave protection to fighters with visible safety equipment. |
+| Dredge Marrow · L93 | Keep current stats | A big silhouette gives the deep-sea marksman a distinct exposure trade-off. Keep the long gun on common tuning. |
+| Dusty Orebeck · L211 | Keep current stats | The drill is the miner’s story. Let mining skill show in equipment rather than in damage from every close weapon. |
+| Dusty Ranger · L30 | Keep current stats | Revolver and lever action already define the stranded rider’s preferred range. Keep his shots on the same damage table. |
+| Elder Tomo · L15 | Keep current stats | Tomo reads a corner with his katana. A quicker dodge on top would erase some risk of committing to the blade. |
+| Emerald Robot · L69 | Keep current stats | The mirror finish records scratches. Keep the shine cosmetic and let incoming shots behave normally. |
+| Emir Tariq Falconsword · L174 | Keep current stats | A scimitar gives the defender a reason to choose a corner. Leave the risk of crossing open ground intact. |
+| Fenn · L140 | Keep current stats | Fenn’s compact frame already makes a lively racer. Keep detection by ear in the player’s hands. |
+| Field Medic Automaton · L64 | Keep current stats | A medic’s job explains the equipment. Do not give the machine a personal healing or evasion advantage. |
+| Freaky Frida · L50 | Keep current stats | An unblinking smile is already unnerving. No combat effect follows from the expression. |
+| Fuse Hollister · L103 | Keep current stats | Demolition skill belongs to target choice. Avoid an explosive damage bonus or a stronger punch by association. |
+
+</details>
+
+<details>
+<summary>No change · G to P · 56</summary>
+
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Gears Okafor · L105 | Keep current stats | The wrench repairs a time machine. Keep movement and cooldown clocks synchronized with every opponent. |
+| Gefr. Otto Brandt · L175 | Keep current stats | A retained helmet does not signal a different headshot multiplier. Preserve the usual reward for aim. |
+| Genghis Khan · L201 | Keep current stats | Crossbow and scimitar cover both ranges on a large body. Mounted distance should not become extra walking speed. |
+| George S. Patton · L227 | Keep current stats | The revolver expresses the general’s style. Keep a charge a tactical decision without free speed on top. |
+| George Washington · L156 | Keep current stats | The flintlock rewards deliberate positioning. Washington still has to find his target normally. |
+| Ghosted · L228 | Keep current stats | Floating and a tiny target already make the sheet unusual. Preserve its collision with walls and incoming fire. |
+| Gobbles Plymouth · L218 | Keep current stats | A bird avoiding dinner might run, but the outfit tells a disguise joke. Preserve normal pace until the escape is readable. |
+| Goblina · L20 | Keep current stats | A compact tinkerer can get in and out quickly already. Her explosive repairs do not make her blast-proof. |
+| Gorgle · L38 | Keep current stats | An escaped lab creature could be vulnerable to what escaped with it. Keep poison normal until its resistance is readable. |
+| Grandpa Chains · L26 | Keep current stats | Grandpa’s aim should still come from the player. Slippers and bravado do not justify an accuracy bonus or a movement penalty. |
+| Grimspire · L198 | Keep current stats | A stone gargoyle’s mass is clear in the large profile. No further defence against projectiles. |
+| Hazel Hexley · L214 | Keep current stats | A broom in the biography does not make the walking rig a flyer. Preserve predictable stairs and ledges. |
+| Hopsworth Eggleton · L219 | Keep current stats | A compact egg hunter already reaches hiding places quickly. Preserve ordinary enemy visibility. |
+| Imperial Guard · L75 | Keep current stats | The guard’s spear supplies the reach needed to defend a doorway. Avoid making the same defence tougher twice. |
+| Inspector Bigotes · L82 | Keep current stats | Breakfast detective work is a personality hook. Avoid turning a moustache into a movement benefit. |
+| Iron Knight · L10 | Keep current stats | The tournament knight already trades pace and a big target for durability. More armour would reward the same plate twice. |
+| Jingle Tinsel · L215 | Keep current stats | A small inventor already slips between workbenches. Hold weapon behaviour constant even for the toy tester. |
+| Joan of Arc · L241 | Keep current stats | Shield and blade already support Joan’s charge. Leave open ground dangerous when she commits. |
+| Jolly Springjack · L165 | Keep current stats | The spring-loaded silhouette is unmistakable. Leave launch height and impact damage predictable for anyone facing the large toy. |
+| Julius Caesar · L203 | Keep current stats | A shield and gladius make Caesar’s advance distinct. No army-wide bonus follows from choosing a leader. |
+| Juno Hartwell · L133 | Keep current stats | Aircraft control does not imply foot speed. Keep Juno a useful comparison with Ember’s proposed fast pass. |
+| Kaiser Ironhelm · L172 | Keep current stats | Fluted plate already comes with a heavier, slower body. Ordinary bullets should stay readable against steel. |
+| Kato Emberline · L42 | Keep current stats | Ash is a victory ritual. The Battle Axe already makes him distinct, including its ranged trigger. |
+| Kenji · L53 | Keep current stats | A recruit straight out of basic is the natural standard for comparing trained movers. |
+| King Guinz · L97 | Keep current stats | A small body already changes how the penguin navigates. Keep the same footing on every surface. |
+| Kix Vantharr · L232 | Keep current stats | Six legs suggest patience in the hunt. Keep the large target’s speed and costs honest. |
+| Kringleton · L213 | Keep current stats | A large festive silhouette already gives Kringleton durability. Checking a list twice grants no reserve rounds. |
+| Lancer Mei · L19 | Keep current stats | Twenty years of lance practice show in Mei’s spear. A damage bonus would also strengthen unrelated melee weapons. |
+| Leonardo da Vinci · L245 | Keep current stats | The crossbow is the inventor’s working prototype. Keep its bolts identical to those fired by another fighter. |
+| Lt. Percival Thornbury · L231 | Keep current stats | A wall builder already understands cover. Reward picking the right position rather than reducing incoming damage. |
+| Lucius Gravitas · L230 | Keep current stats | Winning an argument outside is a punch line. Keep punches comparable with other standard bodies. |
+| Lyra Vantis · L119 | Keep current stats | Rewinding rounds is a biography hook. Avoid a hidden reset of stamina or damage. |
+| Madame Zephyrine · L95 | Keep current stats | A fortune teller can predict a dodge in fiction. Avoid cheaper reactions in addition to the large body’s health. |
+| Mags Petrov · L118 | Keep current stats | A spare of everything is a loadout joke. Extra ammo would undermine the incentive to find pickups. |
+| Master Bodhi · L117 | Keep current stats | Small size and steady aim make a clear contrast. A calm temperament should never reduce recoil. |
+| Maximus Clucksimus · L122 | Keep current stats | The rooster announces the day. Early starts and faster runs would change spawn contests. |
+| Mr. Gideon Tarr · L221 | Keep current stats | The same boarding kit makes following the captain natural. A second passive would break that pairing. |
+| Mujina · L197 | Keep current stats | The faceless hover already removes crouching and prone play. Keep the apparition’s sidestep familiar. |
+| Mummy Bot · L60 | Keep current stats | Bandages over metal are poor evidence of an airtight seal. Avoid a blanket poison perk for every machine. |
+| Napster · L145 | Keep current stats | A small napper wakes up fast enough already. A fatigue penalty would punish the joke. |
+| Nikola Tesla · L225 | Keep current stats | The Arc Caster is Tesla’s signature. Electricity should threaten its inventor as much as anyone else. |
+| Nova Kade · L102 | Keep current stats | Circuitry alone says little about stride. Give the half-machine the familiar pace of a human opponent. |
+| Octo Buddy · L81 | Keep current stats | Only two arms joined the fight. Keep the same weapon handling and dodge as any other pair. |
+| Old Timer · L74 | Keep current stats | Still winning at ninety-three is the point. Neither age nor driving suggests a change to the movement bar. |
+| Ollie Hooter · L113 | Keep current stats | The owl already presents a small target. Darkness should not create another bonus from the scope joke. |
+| Orange Suit Engineer · L57 | Keep current stats | A generator repair suit needs evidence of insulation before we infer heat protection from its colour. |
+| Orbo Glimmerfin · L236 | Keep current stats | A fishbowl in the bio offers little reason to change gravity. Preserve conventional jumps and safe clearances. |
+| Ottis Crema · L142 | Keep current stats | A small barista gets to the counter quickly. A perfect shot should depend on aim. |
+| Patches · L72 | Keep current stats | A party act can be unpredictable without a stat advantage. Leave the clown’s dodge to the player. |
+| Pfc. Danny Okerlund · L151 | Keep current stats | A countdown to going home describes morale. It is no basis for a permanent stamina shift. |
+| Pharaoh Mummy Warrior · L61 | Keep current stats | Forty years of rule suggest command. Let the player decide how to hold ground. |
+| Pip Quickfoot · L125 | Keep current stats | The courier’s built-in speed already explains early delivery. A second override would erase that advantage. |
+| Polly · L166 | Keep current stats | Stitches after each round fit ordinary respawn. Preserve the compact body’s existing price in health. |
+| Puddles McEnrow · L110 | Keep current stats | A compact court player already covers ground fast. Let the return depend on anticipation. |
+| Punkin · L40 | Keep current stats | A carved pumpkin can burn. A candle inside is weak evidence for protection from open flame. |
+| Pvt. Plastic · L135 | Keep current stats | The last soldier in the bucket should survive by using cover. Preserve a standard target among the toys. |
+
+</details>
+
+<details>
+<summary>No change · Q to Z · 46</summary>
+
+| Character | Proposal | Why this fits |
+|---|---|---|
+| Quartzanox · L238 | Keep current stats | A heavy crystal frame already expresses toughness. Reflecting damage from the spikes would punish attackers without warning. |
+| Rad Rootley · L89 | Keep current stats | Long legs make a good silhouette. The vegetable joke gives no reason to change travel time. |
+| Rocco Tickwell · L148 | Keep current stats | A small dog can chase a trail quickly. Avoid revealing time travellers through walls. |
+| Rocket Nutley · L96 | Keep current stats | The tiny pilot already gets a quick route to cover. Acorns need no special fuel rule. |
+| Rollo Splitworth · L14 | Keep current stats | The bowling joke belongs to his laugh. A hyena with a spare to pick up still needs to time a roll. |
+| Rourke · L49 | Keep current stats | A paid hitchhiker makes a good everyday baseline. Leave success to the weapon he picks up. |
+| Rowdy Gnashes · L124 | Keep current stats | Small-body pace already sells the spinning approach. Do not make a harder target hit harder as well. |
+| Rufus Baboom · L130 | Keep current stats | A little troop leader has quick feet already. Last one standing should remain an achievement. |
+| Scarlet Brinewell · L161 | Keep current stats | Scimitar and pistol already create a boarding rhythm. Both ranges should reward the same skill as other pirates. |
+| Scary Larry · L51 | Keep current stats | The useful part of hiding under the stairs is choosing the ambush. Keep the victim’s escape timing familiar. |
+| Ser Aldous Lionmane · L173 | Keep current stats | Crossing the world describes a long journey. It says little about the price of a single sidestep. |
+| Ser Aurelian Dawnshield · L204 | Keep current stats | The champion polishes his armour for show. A permanent defence boost would change the result of every duel. |
+| Ser Castor Brightmoor · L94 | Keep current stats | A hovering suit of star metal already gives up low cover. Let its bulk explain the health pool. |
+| Ser Godric Vale · L171 | Keep current stats | A vow and a captured hill suggest resolve. Let taking the next hill depend on the route the player picks. |
+| Sgt. Mackie · L46 | Keep current stats | The shield and pistol express thirty years on patrol. Extra armour would compound held protection. |
+| Sgt. Samir Haddad · L205 | Keep current stats | Holding a line rewards good angles. Avoid increasing health whenever a defender stays put. |
+| Shaka Mpande · L153 | Keep current stats | Shield and spear already offer a deliberate approach. Preserve ordinary damage when exposed at the side. |
+| Shiba · L31 | Keep current stats | The existing small-body speed carries the fast-dog joke. A 1.02 speed override would actually slow Shiba. |
+| Sigrun Frostmane · L91 | Keep current stats | The blizzard rider already has a large fighter’s staying power. Cold imagery offers little reason for more melee damage. |
+| Silas Coilwhisper · L136 | Keep current stats | Reading snakes is a divination trick. It gives no visible protection against a poison cloud. |
+| Space Marine · L70 | Keep current stats | The crate joke and the plasma kit already work with a small target. Avoid a second speed effect. |
+| Spacewalker · L77 | Keep current stats | The laser rifle sells the airlock theme. A suit for vacuum does not identify the same protection as a toxin filter. |
+| Starfarer · L78 | Keep current stats | The purple glow and lunar rifle already distinguish Starfarer. Treat mysterious radiation as scenery. |
+| Sterling Purrcival · L129 | Keep current stats | A gala suit over a small frame already distinguishes Sterling. The after-party needs no combat multiplier. |
+| Sully · L234 | Keep current stats | A hustler’s quick deal is verbal. Keep loose screws from becoming a hidden movement modifier. |
+| Swisha Sweets · L239 | Keep current stats | A big basketball player is recognizable at a distance. Extra vertical reach risks bypassing map boundaries. |
+| T-350 · L18 | Keep current stats | A floor sweeper is built for steady work. Let every T-350 outfit remain a predictable reference for robot movement. |
+| Tag Malone · L120 | Keep current stats | A small, fast route around the map already fits the graffiti artist. Keep the wall art cosmetic. |
+| Talon Skycrest · L137 | Keep current stats | The spear gives Talon an attack to time from above. Extra jump height could bypass the return route. |
+| Teddy · L33 | Keep current stats | A fairground prize is an unlikely winner. Being plush supplies no clear cue for a heavier punch. |
+| Tetl Stonewarden · L147 | Keep current stats | The stone guardian already trades speed and target size for health. Extra armour would duplicate the stone. |
+| The Pale Stranger · L196 | Keep current stats | A stranger who never leaves already suits the character. Keeping ordinary health lets players dislodge him from an objective. |
+| The Veiled Vanguard · L39 | Keep current stats | Drifting upright already changes her cover choices. A second escape benefit would make the approach harder to read. |
+| The Visitor · L16 | Keep current stats | Small silhouette and laser blaster already give the visitor a recognizable approach. |
+| Themba Ironspear · L154 | Keep current stats | A shield already protects the return journey. A stamina scalar this small cannot honestly promise an all-day sprint. |
+| Theodore Roosevelt · L157 | Keep current stats | The rifle is the big stick in the joke. It should hit just as hard in anyone else’s hands. |
+| Tik Winderly · L162 | Keep current stats | A wound-up clockwork body is already large and durable. Preserve a reason to ration movement. |
+| Tusk · L83 | Keep current stats | The imposing doorman can already soak more damage at the cost of pace. No further defence is needed. |
+| Ulf Ravenshield · L200 | Keep current stats | The axe kit already anchors the longship fighter. A shield in a biography should never act as invisible armour. |
+| Valeria Sandstorm · L202 | Keep current stats | Shield and spear already let the arena fighter control distance. Keep side attacks a dependable answer. |
+| Vesper Quill · L101 | Keep current stats | Mixing chemicals is not proof of a protective filter. Keep the alchemist vulnerable to a bad batch. |
+| Vex Scrapjaw · L235 | Keep current stats | Vex is a machine with an existing dark-vision flag. Avoid piling a melee boost onto that identity. |
+| Winston Churchill · L226 | Keep current stats | The SMG provides the street-fighting identity. A cigar is no protection against fire or poison. |
+| Wren Halloway · L108 | Keep current stats | Spotting a lane early gives Wren a head start in fiction. Preserve equal vision and travel speed. |
+| Ziggy Bananas · L180 | Keep current stats | The small chimp is the common thread across every era. A costume should never determine the best Ziggy to unlock. |
+| Zorp Gleebix · L212 | Keep current stats | A laser blaster marks Zorp’s visit to Earth. Keep it comparable to the Visitor’s version on a different body. |
+
+</details>
+
+<details>
+<summary>Outfit checks · 31 looks across eight bases</summary>
+
+| Base | Apply the same rule to every outfit |
+|---|---|
+| Coach Hank Shelton · Footwork · 1.05× stamina | Coach Hank 3000 |
+| Dez Kickley · Keep current stats | Marla Quarterly, Linda Refundsworth, Hiro Overtime |
+| Dog Tag Doyle · Footwork · 1.05× stamina | Matey Doyle, Vietnam Doyle, World War Doyle, Biker Doyle, Bugler Doyle |
+| Goblina · Keep current stats | Snikkit, Goblin Warlord |
+| Ricochet · Footwork · 1.05× stamina | Pearl Ricochet |
+| Ryker Voss · Footwork · 1.05× stamina | Space Hunter Ryker, Gladiator Ryker, Smuggler Ryker, Wasteland Ryker |
+| T-350 · Keep current stats | Disco T-350, Lifeguard T-350, Tourist T-350, Tutu T-350, Suit T-350 |
+| Ziggy Bananas · Keep current stats | Swat Team Ziggy, Egyptian Ziggy, Aztec Ziggy, Roman Ziggy, Cowboy Ziggy, Ninja Ziggy, Vietnam Soldier Ziggy, Disco Operative Ziggy, Cyber Commando Ziggy, Scrapper Ziggy |
 
 </details>
 
@@ -409,7 +702,7 @@ The [character names and bios](https://github.com/Dsoto1/splitters/blob/28bc09e8
 |---|---|---|
 | Beyond the Stars | Grid Rings + Void Yard | [Void Decks](#void-decks-and-ricochet) is a bonus arena with Ricochet. Tranquility Lost closes the trilogy. Preserve existing Disc Arena access. |
 | Neon Tomorrow | Neon Spire + Serene City | One future city. Undergate Transit stays separate. |
-| Suburbia | Atomic Court + Maple Court | One residential cul-de-sac. |
+| Suburbia | Atomic Court + Maple Court | **The Cul-de-sac · Owner direction, 29 Dec.** One paved street circle surrounded by houses. No incoming road, side street or visible road stub. Keep the sense of a pocket world. Use homes, yards and gates for alternate routes when the rework opens. |
 | Victorian Gothic | Hollowmere Manor + Ravenscroft Hall | One manor with secret passages, falling floors and trap levers. |
 | The Wars | Iron Coast + Shingle Point | [Omaha Beach](https://github.com/Dsoto1/splitters/blob/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80/docs/MAP_REWORK.md#L316) uses Iron Coast as the base. First to build within The Wars. |
 | The Wars | Concrete Annex + Pump Tower | One concrete bunker. [Exact story role remains open](https://github.com/Dsoto1/splitters/blob/54ccc0b0f074cb3a93bce4ac63fdf1dd42052e80/docs/STORY_CAMPAIGN.md#L115). |
