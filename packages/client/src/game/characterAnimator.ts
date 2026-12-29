@@ -209,6 +209,14 @@ const CLIMB_NECK = 0.5;
  */
 const LOOP_LINGER_MS = 3000;
 /**
+ * And then it isn't thrown away: a body keeps the clips it used last whole, off the scene's list (`shelf`), and takes one
+ * back as if it had just been started. Starting one anew made two objects with some fifty fields and three lists for each
+ * of its 70 joints, long-lived enough to fill the memory's old part: a quarter of all that lasts in a Chaos fight of 64
+ * (docs/perf/2026-12-28-lasting-count, docs/perf/2026-12-29-clips-kept). This many a body: the aim pose, its upper body's
+ * copy, a clip set's walk and run with their upper bodies' copies, the walk back and one more.
+ */
+const CLIPS_KEPT = 8;
+/**
  * Rolling (a look with `locomotion: 'roll'`: no legs, a ball or a wheel under it). No walk cycle: the body glides,
  * tipped about its ground contact toward where it is going (ROLL_LEAN_SPEED radians per m/s) and into its turns and
  * speed changes (ROLL_LEAN_ACCEL per m/s², the centripetal pull of a turn included), at most ROLL_LEAN_MAX; the spine
@@ -527,6 +535,43 @@ interface Jumper {
 function jumpTo(g: AnimationGroup, frame: number): void {
   for (const a of g.animatables as unknown as Jumper[]) a.quietJump = true;
   g.goToFrame(frame);
+}
+
+/** What a clip taken off the shelf resets of a joint's playback (afresh): Babylon's own names. */
+interface Playback {
+  _localDelayOffset: number | null;
+  _pausedDelay: number | null;
+  _manualJumpDelay: number | null;
+  _frameToSyncFromJump: number | null;
+  _goToFrame: number | null;
+  _previousWeight: number;
+  animationStarted: boolean;
+  _runtimeAnimations: {
+    _currentFrame: number;
+    _previousElapsedTime: number;
+    _previousAbsoluteFrame: number;
+    _absoluteFrameOffset: number;
+    _blendingFactor: number;
+    _animationState: { key: number; repeatCount: number };
+    _directTarget: Record<string, unknown>;
+    _targetPath: string;
+    _originalValue: unknown[];
+  }[];
+}
+
+/** A joint's playback as Babylon makes one: at its start, what the joint holds now taken as what it is blended with. */
+function afresh(a: Playback): void {
+  a._localDelayOffset = a._pausedDelay = a._manualJumpDelay = a._frameToSyncFromJump = a._goToFrame = null;
+  a._previousWeight = -1;
+  a.animationStarted = false;
+  for (const r of a._runtimeAnimations) {
+    r._currentFrame = r._previousElapsedTime = r._previousAbsoluteFrame = r._absoluteFrameOffset = r._blendingFactor = 0;
+    r._animationState.key = r._animationState.repeatCount = 0;
+    const now = r._directTarget[r._targetPath];
+    const kept = r._originalValue[0] as { copyFrom?(v: unknown): void } | undefined;
+    if (now && kept?.copyFrom) kept.copyFrom(now);
+    else r._originalValue[0] = now;
+  }
 }
 
 export function patchAnimatables(): void {
@@ -1216,10 +1261,7 @@ export class CharacterAnimator {
           // now, not played again on waking at the weight it was last given. A long step (an out-of-view avatar is
           // evaluated every 8th frame) takes a loop from 1 to 0 at once, so that was its full weight: a character that
           // stood up out of view woke crouched (Hyena Warrior, characters3).
-          g.weight = 0;
-          for (const a of g.animatables) this.parked.delete(a);
-          g.stop();
-          this.faded.delete(g);
+          this.putAway(g);
         }
         continue;
       }
@@ -1365,7 +1407,7 @@ export class CharacterAnimator {
         this.fadeOut(g);
         continue;
       }
-      if (!this.live(g) && !this.unfade(g)) g.start(true, CLIMB_STILL);
+      if (!this.live(g) && !this.unfade(g)) this.begin(g, CLIMB_STILL);
       if (g.mask !== mask) g.mask = mask;
       g.weight = w;
       // (Where the height has it, not where time would: held still between.)
@@ -1553,7 +1595,7 @@ export class CharacterAnimator {
       }
       if (!this.live(g)) {
         joined = true;
-        if (!this.unfade(g)) g.start(true);
+        if (!this.unfade(g)) this.begin(g);
         // In step with the loop already playing, or from a left footfall.
         const phase = lead ? matchPhase(lead.clip, lead.phase, c) : GAIT[c].footDown;
         jumpTo(g, g.from + phase * (g.to - g.from));
@@ -1679,7 +1721,7 @@ export class CharacterAnimator {
         continue;
       }
       if (!this.live(l.g)) {
-        if (!this.unfade(l.g)) l.g.start(true);
+        if (!this.unfade(l.g)) this.begin(l.g);
         const phase = lead ? matchClipPhase(lead.loop, lead.phase, l.loop) : l.loop.footDown;
         jumpTo(l.g, l.g.from + phase * (l.g.to - l.g.from));
       }
@@ -1697,7 +1739,7 @@ export class CharacterAnimator {
       } else {
         if (!this.live(g)) {
           g.mask = null;
-          if (!this.unfade(g)) g.start(true);
+          if (!this.unfade(g)) this.begin(g);
           jumpTo(g, g.from + cs.back.loop.footDown * (g.to - g.from));
         }
         g.weight = w;
@@ -1710,10 +1752,16 @@ export class CharacterAnimator {
     this.clipUpper = weight * Math.min(1, (cs.fwd ? mix.fwd : 0) + (cs.runShoot ? mix.shootRun : 0) + (cs.back ? mix.back : 0));
   }
 
+  /** Down (death, ragdoll): what plays is over. */
+  private stopLoops(): void {
+    for (const g of this.ch.clips.values()) if (g.isPlaying) this.putAway(g);
+    if (this.aimUpper) this.putAway(this.aimUpper);
+  }
+
   /** Down (death, ragdoll): the clip set's loops stop and its blend starts afresh. */
   private stopClipGait(): void {
-    this.clipGait?.fwdUpper?.stop();
-    this.clipGait?.runUpper?.stop();
+    if (this.clipGait?.fwdUpper) this.putAway(this.clipGait.fwdUpper);
+    if (this.clipGait?.runUpper) this.putAway(this.clipGait.runUpper);
     Object.assign(this.clipMix, { walk: 0, run: 0, fwd: 0, shootRun: 0, back: 0 });
     this.clipUpper = 0;
     this.strideGain = 1;
@@ -2088,7 +2136,7 @@ export class CharacterAnimator {
     if (!g) return;
     g.weight = weight;
     if (this.unfade(g)) return;
-    if (!g.isPlaying) g.start(true);
+    if (!g.isPlaying) this.begin(g);
   }
 
   /** Loops faded out of the blend, kept started at weight 0 (LOOP_LINGER_MS), and since when (ms). */
@@ -2096,7 +2144,7 @@ export class CharacterAnimator {
 
   /** A loop out of the blend: kept started at weight 0 a while (it may well come back), then stopped. */
   private fadeOut(g: AnimationGroup): void {
-    if (!g.isStarted) {
+    if (!g.isStarted || this.shelf.has(g)) {
       this.faded.delete(g);
       return;
     }
@@ -2110,14 +2158,66 @@ export class CharacterAnimator {
       g.weight = 0;
       this.faded.set(g, now);
     } else if (now - since > LOOP_LINGER_MS) {
-      this.faded.delete(g);
-      g.stop();
+      this.putAway(g);
     }
+  }
+
+  /** The clips this body used last, whole: started, paused at weight 0, off the scene's list (CLIPS_KEPT); the oldest first. */
+  private readonly shelf = new Set<AnimationGroup>();
+
+  /** A loop done with for now: kept on the shelf (`clipshelf`), or stopped. */
+  private putAway(g: AnimationGroup): void {
+    this.faded.delete(g);
+    this.slept.delete(g);
+    if (!g.isStarted || this.shelf.has(g)) return;
+    g.weight = 0;
+    // (A shot's or a hit's clip is kept by its own rule: endOverlay.)
+    if (!perfOn('clipshelf') || !g.loopAnimation || this.overlay?.clip === g) {
+      this.halt(g);
+      return;
+    }
+    if (!g.isPlaying) for (const a of g.animatables) this.parked.delete(a);
+    g.pause();
+    const its = new Set<Animatable>(g.animatables);
+    const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
+    let kept = 0;
+    for (const a of running) if (!its.has(a)) running[kept++] = a;
+    running.length = kept;
+    this.shelf.add(g);
+    if (this.shelf.size > CLIPS_KEPT) for (const old of this.shelf) return this.halt(old);
+  }
+
+  /**
+   * A loop stopped for good. Babylon frees only what is on the scene's list: a clip stopped while it was off it (asleep,
+   * or on the shelf) kept its 70 joints' playbacks, was given 70 more at its next start, and the clip's own file held on
+   * to them, and by them to the body, after the body was gone.
+   */
+  private halt(g: AnimationGroup): void {
+    const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
+    const shelved = this.shelf.delete(g);
+    for (const a of g.animatables) if (this.parked.delete(a) || shelved) running.push(a);
+    g.stop();
+  }
+
+  /** A loop into the blend from its start: from the shelf if it is there. */
+  private begin(g: AnimationGroup, speed = 1): void {
+    if (!this.shelf.delete(g)) {
+      g.start(true, speed);
+      return;
+    }
+    // (Last on the list, as one just started: clips blend in that order.)
+    const running = (this.scene as unknown as { _activeAnimatables: Animatable[] })._activeAnimatables;
+    for (const a of g.animatables) {
+      afresh(a as unknown as Playback);
+      running.push(a);
+    }
+    g.speedRatio = speed;
+    g.restart();
   }
 
   /** Whether a loop is in the blend: started and not faded out. */
   private live(g: AnimationGroup): boolean {
-    return g.isStarted && !this.faded.has(g);
+    return g.isStarted && !this.faded.has(g) && !this.shelf.has(g);
   }
 
   /** A faded loop taken back into the blend (true; the caller sets its weight and phase), or false if it isn't one. */
@@ -2143,8 +2243,7 @@ export class CharacterAnimator {
     this.endSmoothing();
     // Physics poses the bones from now on: they must be drawn every frame.
     this.gate.skip = false;
-    for (const g of this.ch.clips.values()) if (g.isPlaying) g.stop();
-    this.aimUpper?.stop();
+    this.stopLoops();
     this.stopClipGait();
     this.overlay = null;
     this.handsOff = false;
@@ -2168,8 +2267,7 @@ export class CharacterAnimator {
     this.sit = 0;
     this.hoverY = this.hoverBase = 0;
     this.applyProne();
-    for (const g of this.ch.clips.values()) if (g.isPlaying) g.stop();
-    this.aimUpper?.stop();
+    this.stopLoops();
     this.stopClipGait();
     this.overlay = null;
     this.handsOff = false;
@@ -2523,8 +2621,7 @@ export class CharacterAnimator {
     this.hoverY = this.hoverBase = 0;
     this.endClimb();
     this.applyProne();
-    for (const g of this.ch.clips.values()) if (g.isPlaying) g.stop();
-    this.aimUpper?.stop();
+    this.stopLoops();
     this.stopClipGait();
     this.overlay = null;
     this.handsOff = false;
@@ -2553,7 +2650,7 @@ export class CharacterAnimator {
     this.current = 'aim_idle';
     this.weights.set('aim_idle', 1);
     this.play('aim_idle', 1);
-    this.aimUpper?.start(true);
+    if (this.aimUpper) this.begin(this.aimUpper);
     this.weapon?.setEnabled(!this.unplaced);
     this.weapon2?.setEnabled(!this.unplaced2);
   }
@@ -2753,6 +2850,7 @@ export class CharacterAnimator {
       gunShown: !!this.weapon && this.weapon.isEnabled(),
       slept: this.slept.size,
       parked: this.parked.size,
+      shelf: this.shelf.size,
       firstPerson: !!this.fp,
     };
   }
@@ -3997,6 +4095,7 @@ export class CharacterAnimator {
     if (this.observer) this.scene.onAfterAnimationsObservable.remove(this.observer);
     this.observer = null;
     this.disposed = true;
+    for (const g of [...this.shelf, ...this.slept]) this.halt(g);
     this.aimUpper?.dispose();
     this.clipGait?.fwdUpper?.dispose();
     this.clipGait?.runUpper?.dispose();
