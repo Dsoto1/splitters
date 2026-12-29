@@ -28,6 +28,8 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: shade trees stand along the central lawns and by Aldergrove Hall, and groups of trees and bushes on the outer lawns.
 - St. Jasper's Military Academy: Brennock Hall's west stair goes on to the roof, and its corner tower ends as a corner of the battlements, without a ladder.
 - St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
+- St. Jasper's Military Academy: DeVarne Hall's third-floor landing is a study lounge, with a sofa, class photographs and a desk by the window.
+- St. Jasper's Military Academy: the mounted machine gun on DeVarne Hall's roof is gone; the sniper rifle stays.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
 - St. Jasper's Military Academy: the gym's west entrance is wider.
