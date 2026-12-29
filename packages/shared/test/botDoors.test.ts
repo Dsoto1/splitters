@@ -147,4 +147,16 @@ describe('bots at a door by hand', () => {
     expect(r.there).toHaveLength(1);
     expect(r.opened).toHaveLength(1);
   });
+
+  it('only doors that can shut a route take one of the 14 flags: the locked one after sixteen others is gone round', () => {
+    const free = Array.from({ length: 16 }, (_, i) => door(`door_x${i}`, [-40 - i * 4, 0, 40], { auto: true }));
+    const map = ring([...free, door('door_1', [4, 0, 0], { locked: true })]);
+    const m = new Match(map, DEFAULT_ELIM_RULES, 1) as Any;
+    expect(m.scenario.openings()).toHaveLength(1);
+    expect(m.scenario.openingsShut(null)).toBe(2);
+    m.destroy();
+    const r = walk(map, [at(-2)], at(10), 12);
+    expect(r.there).toHaveLength(1);
+    expect(r.pressed).toHaveLength(0);
+  });
 });
