@@ -53,6 +53,20 @@ No walk ends inside one. That no barrel goes into a wall is looked at on M4 Outp
 
 After these I made the drawn barrel follow a little softer (18 for 25 a second), because it trembled slightly: by the test at most 9 cm deep now, before 40 or more. Its steps are about as even as before, not better.
 
+**Measured again in the page on Cinder Foundry (12:55 UTC 12-29; 65 ms each way, 60 pictures a second, 25 walks into its barrels a run).** cb7ad5582 wasn't right yet: the drawn barrel twitched. `wip/barrel-give` is 390d6bc75 now.
+
+| | without | cb7ad5582 | 390d6bc75, run 1 | run 2 |
+|---|---|---|---|---|
+| deepest inside the drawn barrel | 44 cm | 7 cm | 12 cm | 9 cm |
+| walks deeper than 15 cm | 20 of 24 | 0 | 0 | 0 of 24 |
+| put right by more than 10 cm | 619 | 50 | 54 | 55 |
+
+- *Why it twitched:* a barrel that tipped over and jams at a wall stands still in the match; the player's own steps guess with each new row that it slides along the wall, up to 0.8 m one way, then the other. The drawing followed each guess.
+- *Now* the drawing follows a push away from the player at once (25 a second again), and goes toward them or sideways at 1.2 m/s at most, unless the match itself moves it so. The steps are unchanged.
+- *Trembling* (one way in a picture and back in the next, the shorter of the two): at most 3 cm in run 1, 5 cm once in run 2; about one a second of jamming, not a steady shake. The same measure without a page, 100 walks: at 67 ms each way 6.5 cm at most and 11 walks over 3 cm with cb7ad5582, none over 3 cm with the first version of the cure (rate 18; that table wasn't repeated at 25). The page's cb7ad5582 run counted differently (the longer of the two steps, up to 16 cm), so it isn't in the table.
+- *Tried and dropped:* stopping a tipped barrel at the wall in the player's steps; their corrections doubled (100 to 192).
+- Two new tests, both fail on cb7ad5582. 94 neighbouring tests pass, types clean. The browser flows weren't repeated for this drawing change.
+
 **What it does not do:**
 - All corrections together hardly fall in the page (263 → 241): they get small, they don't go away. A tipping barrel is still the match's alone.
 - At low frame rates it helps less. Inputs by 2 or 3 at a time (30 or 20 pictures a second): over 10 cm 2,093 → 149 and 2,076 → 187; by 4 and 6: 2,053 → 483 and 1,796 → 350. By 4 there was one walk with two ticks 11 cm deep in a barrel, out of it again after. In the page at 10 pictures a second (7 walks) no gain: 31 → 30. Likely reason, not proven: the match pushes a barrel once a tick however many steps the player made in it. Mending that changes the match; not touched.
