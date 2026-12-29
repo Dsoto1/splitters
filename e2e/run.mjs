@@ -22813,7 +22813,8 @@ async function storyFlow(browser) {
   };
   const jadePage = async () => {
     await page.click('#nav-story');
-    await page.waitForSelector('#story-sector-jade_empire.on');
+    // (Repaired, it isn't the sector the page opens on: that is the next one to repair.)
+    await page.waitForSelector('#story-sector-jade_empire');
     const status = await page.textContent('#story-sector-jade_empire .story-status');
     const maps = [];
     for (const n of [1, 2, 3]) {
@@ -22930,6 +22931,9 @@ async function storyFlow(browser) {
       }).map((c) => c.id);
       return { start, missed, covered, sideways: document.documentElement.scrollWidth > innerWidth };
     });
+    // (From the top again: the look at every word above ends down at the briefing, where the slim bar rightly goes.)
+    await phone.evaluate(() => document.getElementById('story-log').scrollIntoView({ block: 'center' }));
+    await frames(phone, 10);
     await phone.tap('#story-mission-lockdown-1');
     const other = await phone.waitForSelector('#story-sector-lockdown.on', { timeout: T(10000) }).then(() => true, () => false);
     // (On its side the briefing stands beside the rows.)
