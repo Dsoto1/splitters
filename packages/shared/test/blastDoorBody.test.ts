@@ -1,5 +1,5 @@
 // The Blast door's body is as thick as the door is drawn (40 cm; it was 20, so shots and people went 10 cm into the steel
-// on both faces). The other older looks keep theirs, and a raised Portcullis still lets everything through.
+// on both faces). A Sliding door keeps its own, and a raised Portcullis still lets everything through.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_ELIM_RULES, DOOR, PLAYER, TICK_RATE, doorLeaves, doorMotion, initPhysics, type DoorStyle, type MapEntity, type MatchRules } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
@@ -90,8 +90,9 @@ describe("the Blast door's body", () => {
 });
 
 describe('the other older looks', () => {
-  it('keep their bodies', () => {
-    for (const style of [undefined, 'sliding', 'saloon', 'vault', 'portcullis', 'oak', 'arched', 'painted'] as const) expect(new Set(doorMotion(door(style as DoorStyle)).map((m) => m.thick)), style).toEqual(new Set([DOOR.thickness]));
+  // (Those that swing or rise have bodies as they are drawn: doorMotion.test.ts.)
+  it('a Sliding door keeps its 20 cm', () => {
+    for (const style of [undefined, 'sliding'] as const) expect(doorMotion(door(style as DoorStyle)).map((m) => m.thick), style).toEqual([DOOR.thickness, DOOR.thickness]);
     expect(doorLeaves(door('blast'), 0).map((b) => b.half.z)).toEqual([HALF, HALF]);
   });
 
@@ -99,7 +100,8 @@ describe('the other older looks', () => {
     const d = start(twoRooms([door('portcullis')]));
     tell(d, 'door_open');
     d.run(TICK_RATE * 2);
-    for (const y of [0.3, 1.5, 2.9]) for (const s of shots(d, y, 0.7)) expect(s === undefined || s > 3.9, `${y}`).toBe(true);
+    // (Up, it hangs 30 cm out of its lintel.)
+    for (const y of [0.3, 1.5, 2.6]) for (const s of shots(d, y, 0.7)) expect(s === undefined || s > 3.9, `${y}`).toBe(true);
     d.place(X - 2, 0, 0.7, EAST);
     d.run(TICK_RATE * 2, { forward: 1 });
     expect(d.me.move.pos.x).toBeGreaterThan(X + 1);

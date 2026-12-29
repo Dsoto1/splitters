@@ -108,7 +108,7 @@ describe('kit-prop generator', () => {
   });
 
   // Two whole builds: about 13 s each alone (the far looks remake each baked level from its kept plan), several times
-  // that with the whole suite running beside it.
+  // that with the whole suite running beside it (205 s on a busy four-core machine, 2026-12-29).
   it('builds byte-identical output twice, the same as is shipped and locked', async () => {
     first = await build(content, families);
     const second = await build(content, families);
@@ -119,7 +119,7 @@ describe('kit-prop generator', () => {
     for (const [file, buf] of first.files) expect(sha(readFileSync(join(ROOT, 'packages/client/public', file))), `${file} is out of date (run node tools/content/kitprops.mjs)`).toBe(sha(buf));
     expect(readFileSync(join(ROOT, 'content/kitprops.lock.json'), 'utf8')).toBe(first.lock);
     expect(readFileSync(join(ROOT, 'packages/shared/src/content/kitProps.generated.ts'), 'utf8')).toBe(first.shared);
-  }, 180000);
+  }, 360000);
 
   it('keeps every budget: per level, per file, against the props it replaces, and the aliases keep their sizes', async () => {
     first ??= await build(content, families);
