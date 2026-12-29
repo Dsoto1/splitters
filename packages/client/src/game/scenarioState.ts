@@ -1,4 +1,4 @@
-import { BARREL_LIT, DESTRUCTIBLE_SPECS, Movers, ScenarioBodies, isPhysicalBarrel, teamAllows, yawRot, type MapDocument, type PhysicsWorld, type Rot, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
+import { BARREL_LIT, DESTRUCTIBLE_SPECS, Movers, ScenarioBodies, isPhysicalBarrel, teamAllows, yawRot, type DoorMotionOf, type MapDocument, type PhysicsWorld, type Rot, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
 
 /** A physics barrel as drawn: its middle, its turn and whether its fuse burns. */
 export interface BarrelPose {
@@ -62,8 +62,9 @@ export class ScenarioState {
   constructor(
     private readonly map: MapDocument,
     physics: PhysicsWorld,
+    motionOf?: DoorMotionOf,
   ) {
-    this.bodies = new ScenarioBodies(physics, map);
+    this.bodies = new ScenarioBodies(physics, map, motionOf);
     this.movers = new Movers(map);
     this.objectives = map.logic.objectives.map((o) => (o.startActive ? 1 : 0));
     map.entities.forEach((e, i) => {
@@ -146,14 +147,19 @@ export class ScenarioState {
     return this.barrelStart.get(i);
   }
 
+  /** The side door `i` opens or opened to, along its z (leafBox's `side`), for whoever draws its leaves. */
+  doorSide(i: number): 1 | -1 {
+    return this.bodies.sideOf(i);
+  }
+
   apply(sc: ScenarioSnapshot | undefined, now = performance.now()): void {
     if (!sc) return;
-    for (const [i, a, b] of sc.es ?? []) {
+    for (const [i, a, b, side] of sc.es ?? []) {
       const before = this.entities.get(i)?.[0];
       this.entities.set(i, [a, b]);
       const kind = this.map.entities[i]?.kind;
       if (kind === 'door') {
-        this.bodies.setDoorOpen(i, a / 100);
+        this.bodies.setDoorOpen(i, a / 100, side === -1 ? -1 : 1);
         // (Which way it goes, for whoever joined after it was set going.)
         if (before !== undefined && a !== before) this.doorWay.set(i, a > before);
         if (before !== undefined && a < before) this.shuts(i);

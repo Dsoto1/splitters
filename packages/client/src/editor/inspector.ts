@@ -1,6 +1,7 @@
 import { breakWallPanel } from './breakWallPanel.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import {
+  addGroupsCommand,
   buildOccupancy,
   edgeKey,
   localSide,
@@ -14,6 +15,7 @@ import {
   CORNERS,
   DRESS_DENSITIES,
   dressable,
+  dressedGroup,
   dressRoom,
   dressSpace,
   dressTag,
@@ -59,6 +61,7 @@ import {
   type GlassKind,
   type MapDocument,
   type MapEntity,
+  type MapGroup,
   type PaintScope,
   type RoomOptions,
   type RoomType,
@@ -216,7 +219,7 @@ export class Inspector {
       const tunnel = parts.length ? tunnelPanel(doc, parts, (label, cmd) => this.app.run(label, cmd), pieces[0], () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
       // (A copy's breakable walls are the map's, copy by copy: not in the Structure Designer, whose Save doesn't take them.)
-      const breakWalls = this.app.designer.on ? null : breakWallPanel(doc, [], pieces, (label, cmd) => this.app.run(label, cmd));
+      const breakWalls = this.app.designer.on ? null : breakWallPanel(this.app, [], pieces);
       if (breakWalls) el.append(breakWalls);
     } else if (tiles.length === 1 && entities.length === 0 && !pieces.length) {
       this.tileInspector(el, doc.classicStructure.tiles.find((x) => x.id === tiles[0])!);
@@ -235,7 +238,7 @@ export class Inspector {
       if (tileOpts) el.append(tileOpts);
       const tunnel = tiles.length ? tunnelPanel(doc, tiles, (label, cmd) => this.app.run(label, cmd), undefined, () => this.app.doc) : null;
       if (tunnel) el.append(tunnel);
-      const breakWalls = breakWallPanel(doc, tiles, this.app.designer.on ? [] : pieces, (label, cmd) => this.app.run(label, cmd));
+      const breakWalls = breakWallPanel(this.app, tiles, this.app.designer.on ? [] : pieces);
       if (breakWalls) el.append(breakWalls);
       // Groups (MapMaker overhaul Phase 3 item 3): its name and Ungroup, or Group.
       el.append(groupSection(this.groupHost));
@@ -326,7 +329,7 @@ export class Inspector {
     if (tileOpts) el.append(tileOpts);
     const tunnel = tunnelPanel(doc, [t.id], (label, cmd) => this.app.run(label, cmd), undefined, () => this.app.doc);
     if (tunnel) el.append(tunnel);
-    const breakWalls = breakWallPanel(doc, [t.id], [], (label, cmd) => this.app.run(label, cmd));
+    const breakWalls = breakWallPanel(this.app, [t.id], []);
     if (breakWalls) el.append(breakWalls);
     this.upperFloorsPanel(el, t);
     // Dress room (dressTool.ts), storey by storey.
@@ -414,6 +417,7 @@ export class Inspector {
     let doc = this.app.doc;
     const { cells } = buildOccupancy(doc);
     const added: MapEntity[] = [];
+    const groups: MapGroup[] = [];
     let rooms = 0;
     for (const t of doc.classicStructure.tiles) {
       const def = coreCatalog.get(t.tile);
@@ -429,7 +433,9 @@ export class Inspector {
         const props = dressRoom(space, type, { seed: `${t.id}:${level}:0`, models: modelBudget(doc), max: Math.max(0, Math.min(48, 1500 - doc.entities.filter((e) => e.kind === 'prop').length)) });
         if (!props.length) continue;
         const mine = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
-        this.app.dress.choices.set(tag, { type, density: 'normal', roll: 0 });
+        const as = { type, density: 'normal' as const, roll: 0 };
+        this.app.dress.choices.set(tag, as);
+        groups.push(dressedGroup(doc, { tile: t, level }, as, mine.map((e) => e.id)));
         added.push(...mine);
         doc = { ...doc, entities: [...doc.entities, ...mine] };
         rooms++;
@@ -439,7 +445,8 @@ export class Inspector {
       this.app.toast('No bare rooms to dress');
       return;
     }
-    if (this.app.run('Dress all rooms', { kind: 'addEntities', entities: added })) this.app.toast(`Dressed ${plural(rooms, 'room')} (${plural(added.length, 'prop')})`);
+    const kept = addGroupsCommand(this.app.doc, groups);
+    if (this.app.run('Dress all rooms', { kind: 'batch', commands: [{ kind: 'addEntities', entities: added }, ...(kept ? [kept] : [])] })) this.app.toast(`Dressed ${plural(rooms, 'room')} (${plural(added.length, 'prop')})`);
   }
 
   /**

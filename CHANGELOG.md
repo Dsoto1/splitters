@@ -9,6 +9,19 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 
 - Fighters farther off, or in a crowd, no longer run with empty hands for a moment after every change of weapon.
+- MapMaker: Repeat sets houses of any width flush. One an odd number of 4 m bays wide used to leave a gap of 4 m.
+- MapMaker: two buildings can stand flush half a cell apart, one wall between the two. MapMaker refused that because they share an 8 m cell.
+- Chapel Lean-to Aisles laid side by side have one closed roof. A gap of 10 cm showed the sky at every joint.
+- MapMaker: a door in a corner bay stands clear of the corner's post on all four sides of a building. On the north and south sides its frame stood in the post. Buildings on saved maps keep their doors where they are until you next change them.
+- MapMaker: room doors, 2 m wide and 2.6 m high like a house's, that open, lock and answer to buttons as every door does. Put a Room doorway in a wall (it is among the openings now) and choose its door on the wall's card, in oak or with the new Painted door.
+- MapMaker: a group can lie in another group. The Outliner lists them one under the other, Ungroup opens one level at a time, and a map holds 1,024 groups instead of 256.
+- MapMaker: Dress room keeps a room's furniture together as a group and remembers what it was dressed as, also after you save and open the map again. Alt-click still picks a single piece.
+- MapMaker: "Keep current look" keeps the frames of doors and windows too when you change a map's theme, and Materials has a row to give them a look of their own.
+- MapMaker: mark single walls breakable, on set pieces too. Press Choose walls… under Breakable walls and click or tap the walls you want; the card counts them against the 64 a map can have.
+- Breakable walls with a stone, concrete, timber or other built facade can be blown open too: one ragged hole goes through the wall and its front. Walls behind City brick, Shopfront, Painted plaster, hull, glass and neon fronts stay solid for now, and MapMaker's check says which.
+- MapMaker's check tells you when a set piece or structure marked breakable has no wall that can break (its walls are built of blocks or models).
+- MapMaker's orange mark for breakable walls now shows on the front of a building, not only on the wall hidden behind it.
+
 - Bakery and produce stands, market stalls, pennants, bus stops, framed crates and some pipes no longer flicker where two of their colours met.
 - Windows, signs, doors, shop fronts and stonework keep their look from far away. From about 60 m on, a pane or a line could change places with what is behind it, and flickered as you moved. Glazed gables show their glazing bars. Shop headers, chests and carts keep their colours from far away.
 - MapMaker: 18 hall and churchyard pieces of our own, each in three looks: a burning torch in a wall bracket and an iron fire bowl, a bench with a back, a short column, an eight-sided pillar and a pedestal, a bale of hay, a cross, a round and a broken headstone, a tall cask, a bare tree, a long banner, a trestle table, a carved chair, a rack of swords, an open coffin and a desk computer.

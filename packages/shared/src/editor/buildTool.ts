@@ -11,9 +11,10 @@
  */
 import { SIDE_DIRS, type LocalBox, type Side, type TileDefinition } from '../map/catalog.ts';
 import { rotateSide, rotateXZ, type WorldBox } from '../map/geometry.ts';
-import { SET_PIECE_GRID, copyLook, expandSetPieces, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, copyLook, expandSetPieces, mirrorWidth, piecesFor, placePoint, setPieceBays, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, BlockEntity, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, BlockEntity, DOOR_STYLE_LABELS, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
+import { doorwayOf, oneSize } from '../map/doorMakes.ts';
 import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
@@ -42,7 +43,7 @@ export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'deck',
 export type BuildPart = (typeof BUILD_PARTS)[number];
 export const BUILD_PART_LABELS: Record<BuildPart, string> = { room: 'Room', floor: 'Floor', wall: 'Wall', opening: 'Opening', stair: 'Stair', deck: 'Deck', steps: 'Steps', seats: 'Seats', hole: 'Floor hole', ceiling: 'Ceiling', roof: 'Roof', post: 'Post', erase: 'Erase' };
 /** Openings the Parts tab offers (the edge styles; phase 1 lists those that read as a building's): one bay, or two at a corner. */
-export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
+export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'door_room', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
 /** Stair kinds the phase 1 tool offers (L, U, spiral are phase 2's). */
 export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'l', 'u', 'spiral', 'ramp', 'ladder'];
 
@@ -883,10 +884,11 @@ export function builtUnder(doc: MapDocument, bays: readonly (readonly [number, n
 function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
   const r = placeOrJoin(doc, building, minX, minY, bays, level, library, opts);
   // A mirrored building takes nothing in: said where that is why it can't be. In the Structure Designer all that is
-  // drawn is one structure, so nothing goes up beside a mirrored one; on the map, what a mirrored building it touches
-  // leaves no room for (a set piece holds its 8 m cells).
-  const cells = new Set(bays.map(([x, y]) => `${bayCell(x, y)},${level}`));
-  const holds = (b: PlacedBuilding) => b.placement.mirror && setPieceFootprint(b.placement, b.def).some((c) => cells.has(`${c}`));
+  // drawn is one structure, so nothing goes up beside a mirrored one; on the map, what lies over a mirrored building.
+  const holds = (b: PlacedBuilding) => {
+    const its = b.placement.mirror ? setPieceBays(b.placement, b.def) : null;
+    return !!its && bays.some(([x, y]) => its.has(`${x - 1},${y - 1},${level}`));
+  };
   const b =
     doc.metadata.id === DESIGN_MAP ? buildingsOn(doc, library).find((x) => x.placement.mirror)
     : 'error' in r ? buildingsToJoin(doc, bays, level, library, new Set(), undefined, true).find((x) => holds(x.b))?.b
@@ -1181,7 +1183,7 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
   // (Another kind of roof tried on: what is held stays as it is, for the way back, which is made by today's rules: a hip's
   // counted by older ones is given their numbers first.)
   const { roof } = b.def.building;
-  if (building.roof !== roof) return roof === 'hip' && rulesAgeOf(b.def) ? { ...roofsKept({ ...building, roof }, b, others), roof: building.roof } : building;
+  if (building.roof !== roof) return roof === 'hip' && rulesAgeOf(b.def) > 1 ? { ...roofsKept({ ...building, roof }, b, others), roof: building.roof } : building;
   const base = stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => at.includes(':plinth:')));
   // (By the rules its parts were made by: only what stood there, under the numbers it had.)
   const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building, base, rulesAgeOf(s.b.def)).map((r) => ({ ...r, s })));
@@ -1692,8 +1694,10 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
   const key = canonicalEdgeKey(set, g);
   if (!key) return { error: 'Openings go in a building’s walls' };
   const edges = wideOpeningOut(st, set, g);
-  // (v66) A doorway made a doorway again keeps the door set on its card (its kind, lock, how it opens).
-  const kept = DOORWAY_EDGES.has(style) ? edgeDoorOf(edges[key]) : undefined;
+  // (v66) A doorway made a doorway again keeps the door set on its card (its kind, lock, how it opens). (A Room doorway is an
+  // opening without one: only one that has a door keeps it.)
+  const was = edges[key];
+  const kept = DOORWAY_EDGES.has(style) || (style === 'door_room' && was && edgeStyleOf(was).style === style) ? edgeDoorOf(was) : undefined;
   edges[key] = edgeChoice(style, corner, kept);
   // The other half of a corner opening is its wall; a choice stored there before goes (inside the building, the wall
   // is stored: there is none there by itself).
@@ -2852,7 +2856,7 @@ export const bayCellKey = (bx: number, by: number, level: number): string => cel
 
 // ---------------------------------------------------------------- The wall's card (MapMaker 2c)
 
-/** Edge styles that are doorways a door hangs in (the derived door part, building.ts). */
+/** Edge styles that are doorways a door hangs in (the derived door part, building.ts); a Room doorway only where its edge has a `door`. */
 export const DOORWAY_EDGES: ReadonlySet<BuildingEdgeStyle> = new Set(['door', 'door_arched']);
 
 /** A building's wall as the wall's card shows it (MapMaker 2c, docs/MAPMAKER_SHELL.md "MapMaker 2c"). */
@@ -2918,7 +2922,7 @@ export function wallAt(doc: MapDocument, e: MapEdge, level: number, library: Set
     corner: here.corner,
     outline: isOutline(set, g),
     ...(here.door ? { door: here.door } : {}),
-    doorId: DOORWAY_EDGES.has(here.style as BuildingEdgeStyle) && ref ? setPieceDoorId(p.id, ref) : null,
+    doorId: (DOORWAY_EDGES.has(here.style as BuildingEdgeStyle) || here.style === 'door_room') && ref ? setPieceDoorId(p.id, ref) : null,
     copies: structureCopies(doc, hit.b.def.id).length,
   };
 }
@@ -2927,13 +2931,15 @@ export function wallAt(doc: MapDocument, e: MapEdge, level: number, library: Set
  * Set the door in a building's doorway (MapMaker 2c: the wall's card): its kind (a door look), lock, how it opens and
  * whether it starts open; one undo step, every linked copy. The door gets a ref (its id in play, `sp_<placement>_d<ref>`)
  * the first time, kept after. An Arched door takes the arched doorway and a square look the square one (schema.ts
- * doorwayOf); refused where that doorway doesn't fit. `door` null takes the options off (the door as derived).
+ * doorwayOf); refused where that doorway doesn't fit. `door` null takes the options off (the door as derived). A Room
+ * doorway stays one: `door` hangs a door of its size in it, null takes it out again.
  */
 export function doorCommand(doc: MapDocument, e: MapEdge, level: number, door: Omit<BuildingDoor, 'ref'> | null, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; doorId: string | null }> {
   void opts;
   const wall = wallAt(doc, e, level, library);
   if (!wall) return { error: 'No building’s wall here' };
-  if (!DOORWAY_EDGES.has(wall.style as BuildingEdgeStyle)) return { error: 'Only a doorway takes a door: make it a Door first' };
+  const inRoom = wall.style === 'door_room';
+  if (!inRoom && !DOORWAY_EDGES.has(wall.style as BuildingEdgeStyle)) return { error: 'Only a doorway takes a door: make it a Door first' };
   const hit = edgeDrawn(doc, wall.edge, level, library)!;
   const building = cloneBuilding(hit.b.def.building);
   const st = storeyFor(building, hit.st.z);
@@ -2942,10 +2948,10 @@ export function doorCommand(doc: MapDocument, e: MapEdge, level: number, door: O
   const key = canonicalEdgeKey(set, g);
   if (!key) return { error: 'No building’s wall here' };
   let style = wall.style as BuildingEdgeStyle;
-  if (door?.kind) style = door.kind === 'arched' ? 'door_arched' : 'door';
+  if (door?.kind) style = doorwayOf(door.kind, inRoom ? 'room' : undefined);
   if (style !== wall.style) {
     const why = openingRefusal(st, g, style, wall.corner);
-    if (why) return { error: door?.kind === 'arched' ? `The Arched door needs the arched doorway: ${why.toLowerCase()}` : why };
+    if (why) return { error: oneSize(door?.kind) ? `The ${DOOR_STYLE_LABELS[door!.kind!]} needs the ${EDGE_STYLE_LABELS[style].toLowerCase()}: ${why.toLowerCase()}` : why };
   }
   const refs = building.storeys.flatMap((s) => Object.values(s.edges ?? {}).map((v) => edgeDoorOf(v)?.ref ?? 0));
   const ref = wall.door?.ref ?? Math.max(0, ...refs) + 1;

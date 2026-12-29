@@ -188,6 +188,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
+import { frontColour } from './breakWallVisuals.ts';
 import { badMapExit, welcomeRefusal } from './rejoinPolicy.ts';
 import { loadingFadeMs } from '../loadingScreen.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
@@ -4183,11 +4184,11 @@ export class GameSession {
               const c = pane.box.center;
               this.eventFx.add(() => this.view.glassShards(pane.box, pane.tint ?? '#d4eef2'), c, false);
             } else if (wall && this.map) {
-              // A breakable wall (shared sim/breakWalls.ts): chunks in its own colour out of the hole, both ways.
+              // A breakable wall (shared sim/breakWalls.ts): chunks in its own colour, and its front's, out of the hole, both ways.
               const tile = this.map.classicStructure.tiles.find((t) => t.id === wall.boxes[0]?.sourceId);
               const style = resolveSurface(this.map, tile, 'walls');
               const colour = style.tint ?? style.material.base;
-              this.eventFx.add(() => this.view.wallBreak(wall, colour), wall.bounds.center, false);
+              this.eventFx.add(() => this.view.wallBreak(wall, colour, frontColour(wall)), wall.bounds.center, false);
             } else if (e?.kind === 'destructible') {
               const spec = DESTRUCTIBLE_SPECS[e.model];
               const h = spec.half;

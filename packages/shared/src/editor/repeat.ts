@@ -18,7 +18,7 @@ import { BAY, bayKey, canonicalEdgeKey, edgeAt, edgeChoice, edgeDoorOf, gridEdge
 import { anchorBays, atAnchor, bayOnMap, cloneBuilding, edgeDrawn, mirroredAt, mirroredWords, storeyFor, wallAt, writeBuilding, type BuildingWall, type MapEdge, type PlacedBuilding, type Result } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { freshCopies, type MapItems } from './copyItems.ts';
-import { addGroupsCommand, copiedGroups } from './groups.ts';
+import { addGroupsCommand, copiedGroups, MAX_MAP_GROUPS } from './groups.ts';
 import { drawnBox, putCopiesDown, seatedThere } from './moveThings.ts';
 import { checkLayout, placementCells, type Selection } from './operations.ts';
 import { doorButton, openerLogicCommand } from './wallCard.ts';
@@ -255,7 +255,6 @@ export interface RepeatedThings {
   stopped?: string;
 }
 
-type Defs = ReadonlyMap<string, SetPieceDefinition>;
 
 /** Items moved by whole bays (buildings, on their own) or metres; the pieces on the ground they come to stand on. */
 function movedItems(doc: MapDocument, items: MapItems, library: SetPieceLibrary, [dx, dz]: readonly [number, number]): MapItems {
@@ -275,8 +274,6 @@ function movedItems(doc: MapDocument, items: MapItems, library: SetPieceLibrary,
   };
 }
 
-/** The grid cells pieces claim, as "x,y,z". */
-const claimed = (items: Pick<MapItems, 'setPieces'>, defs: Defs): Set<string> => new Set(items.setPieces.flatMap((p) => (defs.has(p.piece) ? setPieceFootprint(p, defs.get(p.piece)!) : []).map((c) => c.join())));
 
 /**
  * From where to where a thing on the map reaches along x (k 0) or z (k 1), metres: a prop as wide as it is drawn, solid or
@@ -301,7 +298,7 @@ const OVERHANG = BAY / 2;
 
 /**
  * How far one copy is from the next, metres: as wide as the things are that way. With tiles or kit pieces by the cell, with
- * buildings by the bay (no two of them stand in one 8 m cell, so one an odd number of bays wide goes on a bay further),
+ * buildings by the bay, flush (two may share an 8 m cell: map/setPieces.ts setPieceBays),
  * things on their own by their own size; with no size at all (spawns, lights), a bay.
  */
 function stepOf(doc: MapDocument, items: MapItems, library: SetPieceLibrary, side: Side, catalog: TileCatalog): number {
@@ -321,17 +318,8 @@ function stepOf(doc: MapDocument, items: MapItems, library: SetPieceLibrary, sid
     ? built.flatMap(({ placement, def }) => def!.building!.storeys.flatMap((s) => s.bays.map((q) => bayOnMap({ placement, def: def as PlacedBuilding['def'] }, ...(q.split(',').map(Number) as [number, number]))[k]!)).map((b): [number, number] => [(b - 1) * BAY, b * BAY]))
     : [...items.tiles.flatMap((t) => (placementCells(t, catalog) ?? []).map(cell)), ...built.flatMap(({ placement, def }) => (def ? setPieceFootprint(placement, def) : []).map(cell))];
   const unit = byBay ? BAY : cellSize;
-  let n = Math.max(Math.round(span(ground) / unit), Math.ceil((span([...ground, ...things]) - OVERHANG) / unit));
-  if (!byBay) return n * unit;
-  const [sx, sz] = SIDE_DIRS[side];
-  const at = (m: number): Set<string> => claimed(movedItems(doc, items, library, [sx * m * BAY, sz * m * BAY]), defs);
-  const clear = (m: number, q: number): boolean => {
-    const [a, b] = [at(m), at(q)];
-    return ![...a].some((c) => b.has(c));
-  };
-  // (By an odd number of bays every other copy stands half a cell over: both ways have to be clear.)
-  while (!clear(0, n) || !clear(n, 2 * n)) n++;
-  return n * BAY;
+  const n = Math.max(Math.round(span(ground) / unit), Math.ceil((span([...ground, ...things]) - OVERHANG) / unit));
+  return n * unit;
 }
 
 /** What a selection picks of the map. */
@@ -364,7 +352,7 @@ export function duplicateCommand(doc: MapDocument, sel: Selection, catalog: Tile
 }
 
 /** What a map file holds at most (map/schema.ts): one copy more and it wouldn't open again. */
-const MOST_HELD = { tiles: [SET_PIECE_PLAYED_MAX.tiles, 'tiles'], entities: [SET_PIECE_PLAYED_MAX.entities, 'things'], setPieces: [1024, 'set pieces'], groups: [256, 'groups'] } as const;
+const MOST_HELD = { tiles: [SET_PIECE_PLAYED_MAX.tiles, 'tiles'], entities: [SET_PIECE_PLAYED_MAX.entities, 'things'], setPieces: [1024, 'set pieces'], groups: [MAX_MAP_GROUPS, 'groups'] } as const;
 
 /**
  * What is selected, copied `times` times to one side, each copy touching the one before it: linked copies stay linked, a
@@ -385,7 +373,7 @@ export function repeatThingsCommand(doc: MapDocument, sel: Selection, side: Side
     const far = (sets.length + 1) * step;
     const there = movedItems(doc, items, library, [sx * far, sz * far]);
     const { idMap, ...copy } = freshCopies(there);
-    const grouped = copiedGroups(doc.groups, idMap);
+    const grouped = copiedGroups(doc.groups, idMap, doc, copy);
     const add = { ...copy, groups: grouped };
     const had = { tiles: around.classicStructure.tiles, entities: around.entities, setPieces: around.setPieces ?? [], groups: [...(doc.groups ?? []), ...groups] };
     const full = (Object.keys(MOST_HELD) as (keyof typeof MOST_HELD)[]).find((k) => add[k].length && had[k].length + add[k].length > MOST_HELD[k][0]);

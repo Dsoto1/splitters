@@ -2,7 +2,7 @@
 // walk through, and nobody of them ever shuts one. A locked door, or another team's, is a wall; automatic doors and those
 // the map's logic moves are as they were.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_ELIM_RULES, PLAYER, TICK_RATE, initPhysics, type MapEntity, type Vec3 } from '../src/index.ts';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_ELIM_RULES, PLAYER, TICK_RATE, doorMotion, initPhysics, leafBox, type MapEntity, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 import { EAST, act, bareScenario, rule, twoRooms } from './kit20.ts';
@@ -146,5 +146,34 @@ describe('bots at a door by hand', () => {
     const r = walk(twoRooms([...others, door('door_1', [4, 0, 0])]), [at(-2)], at(10), 8);
     expect(r.there).toHaveLength(1);
     expect(r.opened).toHaveLength(1);
+  });
+
+  // (With the doors made of parts: a gym door's two leaves swing away from whoever opens them; MODULAR-DOORS.)
+  it.each([['from the west', 1], ['from the east', -1]] as const)('a door that swings away opens away from the bot, %s, and neither it nor its follower is held', (_from, way) => {
+    const x = (d: number): Vec3 => at(4 + way * d);
+    const run = (auto: boolean) => {
+      let leaves: number[] = [];
+      let still = 0;
+      const last = new Map<number, number>();
+      const r = walk(twoRooms([door('door_1', [4, 0, 0], { style: 'gym', auto })]), [x(-5), x(-7)], x(6), 10, (m) => {
+        const d = [...m.scenario.doors.values()][0];
+        if (d.open === 1 && !leaves.length) leaves = doorMotion(d.e).map((l) => (leafBox(l, { x: 4, y: 0, z: 0 }, d.e.yaw, 1, d.side).center.x - 4) * way);
+        for (const c of m.combatants()) {
+          const v = c.move.pos.x;
+          if (last.has(c.slot) && Math.abs(v - 4) < 1.5 && Math.abs(v - last.get(c.slot)!) < 0.5 / TICK_RATE) still++;
+          last.set(c.slot, v);
+        }
+      });
+      return { ...r, leaves, still };
+    };
+    const hand = run(false);
+    expect(hand.there).toHaveLength(2);
+    expect(hand.opened).toHaveLength(1);
+    expect(hand.shut).toHaveLength(0);
+    // Both leaves stand on the far side of the frame.
+    expect(hand.leaves).toHaveLength(2);
+    for (const l of hand.leaves) expect(l).toBeGreaterThan(0.5);
+    expect(hand.still / TICK_RATE).toBeLessThan(0.3);
+    expect(Math.max(...hand.there)).toBeLessThan(Math.max(...run(true).there) + 1);
   });
 });

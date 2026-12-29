@@ -20,6 +20,7 @@ import {
   edgeStyleAt,
   entityLabel,
   fitDoor,
+  isRoomDoor,
   levelName,
   mirroredWords,
   newScenarioEntity,
@@ -27,9 +28,13 @@ import {
   openerFields,
   openerLogicCommand,
   openingCommand,
+  OPENING_BITS,
   ownEdge,
+  ROOM_LEAF,
+  routesKnowDoor,
   bayName,
   sideWords,
+  sizedToWall,
   styleFits,
   tileSideDoor,
   tileSideMiddle,
@@ -131,6 +136,27 @@ export function pickMatches(app: EditorApp, pick: WallPick | null): pick is Wall
  */
 export function copyOfWall(app: EditorApp, wall: { placement: string }, mine: string): string {
   return app.placementOf(wall.placement)?.piece === app.placementOf(mine)?.piece ? mine : wall.placement;
+}
+
+/** A door's two sizes, the Doorway's and the Room doorway's (the Arched door has one: greyed). */
+export function sizeRow(door: Pick<Door, 'style' | 'size'>, id: string, set: (size: 'room' | undefined) => void): HTMLElement {
+  const sel = document.createElement('select');
+  sel.id = id;
+  sel.append(new Option('3 × 3 m', ''), new Option('Room door, 2 × 2.6 m', 'room'));
+  sel.value = isRoomDoor(door) ? 'room' : '';
+  sel.disabled = door.style === 'arched';
+  if (sel.disabled) sel.title = 'The Arched door has one size, its arched doorway’s';
+  sel.addEventListener('change', () => set(sel.value === 'room' ? 'room' : undefined));
+  return row('Size', sel);
+}
+
+/** For a locked door past those the bots' routes tell apart: said on its card (routesKnowDoor). */
+export function botsMiss(app: EditorApp, id: string): HTMLElement[] {
+  if (routesKnowDoor(app.viewDoc, id)) return [];
+  const line = document.createElement('div');
+  line.className = 'ed-note warn ed-door-bots';
+  line.textContent = `Bots keep out of the first ${OPENING_BITS} doors of a map while they are locked. This one is past those: they may walk up to it as if it were open.`;
+  return [line];
 }
 
 /** The "Opened by" choices: walking up, pressing the Use key, locked (a rule opens it), and each button on the map. */
@@ -246,16 +272,18 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   box.append(row('Built as', sel), quickRow((o) => setStyle(o.style, o.label)));
   const again = openingRepeatRow(app, w.edge, pick.level, w.style, copy);
   if (again) box.append(again);
-  if (w.style === 'door' || w.style === 'door_arched') {
+  const roomy = w.style === 'door_room';
+  if (roomy || w.style === 'door' || w.style === 'door_arched') {
     const d = w.door ?? {};
     const sub = document.createElement('h4');
     sub.textContent = 'Its door';
     box.append(sub);
     const kind = document.createElement('select');
     kind.id = 'ed-wall-door-kind';
-    kind.append(new Option(`From the building’s look`, ''));
-    for (const s of DOOR_STYLES) kind.append(new Option(DOOR_STYLE_LABELS[s], s));
-    kind.value = d.kind ?? '';
+    // (A Room doorway is an opening without a door until one is chosen here.)
+    kind.append(new Option(roomy ? 'No door' : `From the building’s look`, ''));
+    for (const s of DOOR_STYLES) if (!roomy || s !== 'arched') kind.append(new Option(DOOR_STYLE_LABELS[s], s));
+    kind.value = roomy && w.door ? (d.kind ?? ROOM_LEAF) : (d.kind ?? '');
     const opener = doorOpener(doc.logic, w.doorId, { auto: !d.press, locked: !!d.locked });
     const opens = openerSelect(doc, opener, (o, from) => apply(from, {}, o));
     const startOpen = document.createElement('input');
@@ -264,19 +292,25 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     startOpen.checked = !!d.startOpen;
     const apply = (from: CopyControl, change: Partial<BuildingDoor>, o: DoorOpener = opener) => {
       const f = openerFields(o);
-      const next: BuildingDoor = { ...d, ...change, press: !f.auto || undefined, locked: f.locked || undefined };
+      const next: BuildingDoor = { ...d, ...(roomy && w.door ? { kind: d.kind ?? ROOM_LEAF } : {}), ...change, press: !f.auto || undefined, locked: f.locked || undefined };
       delete next.ref;
       const make = (map: MapDocument) => {
-        const r = doorCommand(map, w.edge, pick.level, next, lib);
+        const r = doorCommand(map, w.edge, pick.level, roomy && !next.kind ? null : next, lib);
         if ('error' in r) return r;
         const logic = r.doorId ? openerLogicCommand(applyCommand(map, r.command), r.doorId, o.kind === 'button' ? o.button : null) : null;
         return { command: logic ? ({ kind: 'batch', commands: [r.command, logic] } as EditCommand) : r.command };
       };
       app.copyScope.change(copy, { label: 'Door', all: make, one: () => ({ error: DOOR_WORDS }), wall }, from);
     };
-    kind.addEventListener('change', () => apply({ el: kind, was: d.kind ?? '' }, { kind: (kind.value || undefined) as DoorStyle | undefined }));
+    kind.addEventListener('change', () => apply({ el: kind, was: kind.value }, { kind: (kind.value || undefined) as DoorStyle | undefined }));
     startOpen.addEventListener('change', () => apply({ el: startOpen, was: !!d.startOpen }, { startOpen: startOpen.checked || undefined }));
-    box.append(row('Kind', kind), row('Opened by', opens), row('Starts open', startOpen));
+    box.append(row('Kind', kind));
+    if (roomy && !w.door) {
+      box.append(small('An empty doorway, 2 × 2.6 m. Choose a kind to hang a door of that size in it.'));
+      return true;
+    }
+    box.append(row('Opened by', opens), row('Starts open', startOpen));
+    if (d.locked && w.doorId) box.append(...botsMiss(app, w.doorId));
     if (w.doorId) {
       const label = buildingDoorTargets(doc, lib).find((t) => t.id === w.doorId)?.label ?? w.doorId;
       const id = small(`Logic names it: ${label}`);
@@ -324,8 +358,8 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
   const door = tileSideDoor(doc, target);
   if (!door) {
     const hang = button('Hang a door', () => {
-      const e = newScenarioEntity('door', [m.x, m.y, m.z], m.yaw, app.doc) as Door;
-      const fit = fitDoor(app.doc, e);
+      const e = sizedToWall(app.doc, newScenarioEntity('door', [m.x, m.y, m.z], m.yaw, app.doc) as Door);
+      const fit = fitDoor(app.doc, e.size ? { ...e, style: ROOM_LEAF } : e);
       const add: EditCommand = { kind: 'addEntities', entities: [fit.door] };
       app.run('Hang a door', fit.commands.length ? { kind: 'batch', commands: [add, ...fit.commands] } : add);
     });
@@ -345,7 +379,7 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
   const kind = document.createElement('select');
   kind.id = 'ed-wall-door-kind';
   for (const s of DOOR_STYLES) kind.append(new Option(DOOR_STYLE_LABELS[s], s, false, s === (door.style ?? 'sliding')));
-  kind.addEventListener('change', () => update('Door kind', { ...door, style: kind.value === 'sliding' ? undefined : (kind.value as DoorStyle) }));
+  kind.addEventListener('change', () => update('Door kind', { ...door, style: kind.value === 'sliding' ? undefined : (kind.value as DoorStyle), size: kind.value === 'arched' ? undefined : door.size }));
   const opener = doorOpener(doc.logic, door.id, door);
   const opens = openerSelect(doc, opener, (o) => update('Door opened by', { ...door, ...openerFields(o) }, o));
   const startOpen = document.createElement('input');
@@ -353,7 +387,8 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
   startOpen.id = 'ed-wall-door-open';
   startOpen.checked = door.startOpen;
   startOpen.addEventListener('change', () => update('Door starts open', { ...door, startOpen: startOpen.checked }));
-  box.append(row('Kind', kind), row('Opened by', opens), row('Starts open', startOpen));
+  box.append(row('Kind', kind), sizeRow(door, 'ed-wall-door-size', (size) => update('Door size', { ...door, size })), row('Opened by', opens), row('Starts open', startOpen));
+  if (door.locked) box.append(...botsMiss(app, door.id));
   const id = small(`Logic names it: ${entityLabel(doc, door)}`);
   id.id = 'ed-wall-door-id';
   box.append(id);

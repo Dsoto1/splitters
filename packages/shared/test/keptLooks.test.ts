@@ -166,6 +166,16 @@ describe('after "Keep current look", a change to a building shows at once', () =
     expect(after.setPieces!.map((p) => p.overrides)).toEqual([{ hide: ['0:wall:h1,0'] }, undefined]);
   });
 
+  it('"Clear its paint too" on one linked copy takes the kept frames off all that have the same, and leaves a copy its own', () => {
+    const kept = keep(pair());
+    const frames = (doc: MapDocument) => doc.setPieces!.map((p) => p.overrides?.roles?.frames?.material);
+    expect(new Set(frames(kept))).toEqual(new Set(['core.proto_trim']));
+    expect(frames(applyCommand(kept, ok(clearPaintCommand(kept, ['copyA'], lib))))).toEqual([undefined, undefined]);
+    // Painted otherwise by hand on the other copy: that one's own.
+    const own: MapDocument = { ...kept, setPieces: kept.setPieces!.map((p) => (p.id === 'copyB' ? { ...p, overrides: { ...p.overrides, roles: { frames: { material: 'core.oak_beam', tint: null } } } } : p)) };
+    expect(frames(applyCommand(own, ok(clearPaintCommand(own, ['copyA'], lib))))).toEqual([undefined, 'core.oak_beam']);
+  });
+
   it('a part left out by its number (an older map) is put back by its address', () => {
     const doc = room();
     const { placement, def } = buildingsOn(doc)[0]!;
@@ -329,7 +339,8 @@ describe('a room drawn between two buildings joins them, and each keeps its look
     const neon = run(was, dressBuildingCommand(was, at(was, 0).id, { style: 'neon' }));
     for (const map of [was, neon]) {
       const doc = applyCommand(map, keepCurrentLookCommand(map, lib, 'core.snow_outpost').command);
-      expect(at(doc, 1)).toEqual({ ...at(map, 1), pack: 'medieval' });
+      // (Its frames follow the map's theme, whatever style it wears: kept too.)
+      expect(at(doc, 1)).toEqual({ ...at(map, 1), pack: 'medieval', overrides: { roles: { frames: { material: 'core.oak_beam', tint: null } } } });
       const after = joined(doc);
       expect(changed(doc, after)).toEqual([]);
       expect(!!buildingsOn(after)[0]!.def.building.paint).toBe(map === neon);

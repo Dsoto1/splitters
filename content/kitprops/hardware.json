@@ -1,0 +1,440 @@
+{
+  "$comment": "A door's hardware (tools/content/kit/doors.mjs, docs/design/2026-12-28-modular-doors.md): pieces that sit on both faces of an 8 cm leaf (kit.door.leaf_*), y = 0 at the door's foot. Parts of a door only: MapMaker doesn't offer them by themselves (packages/shared/src/content/retiredProps.ts).",
+  "type": "hardware",
+  "props": [
+    {
+      "id": "kit.hardware.straps",
+      "displayName": "Door Straps",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: three plain straps with forged points and nails, from the hinge edge. Its x = 0 is the door's hinge edge, reaching to +x."
+      },
+      "size": [
+        2.24,
+        2.26,
+        0.14
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "straps"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79561,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79562,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79563,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hardware.straps_chapel",
+      "displayName": "Door Straps, Scrolled",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: two great hinges whose iron curls out in scrolls, from the hinge edge. Its x = 0 is the door's hinge edge, reaching to +x."
+      },
+      "size": [
+        2.7,
+        2.4,
+        0.14
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "straps_chapel"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79564,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79565,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79566,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hardware.knob",
+      "displayName": "Door Knob",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a turned knob on its rose, a keyhole's plate under it. Its x = 0 is the door's latch edge, reaching to -x, so one piece fits every width."
+      },
+      "size": [
+        0.26,
+        1.1,
+        0.22
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "knob"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 8
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79567,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79568,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79569,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hardware.lever",
+      "displayName": "Door Lever",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a lever on a long plate. Its x = 0 is the door's latch edge, reaching to -x, so one piece fits every width."
+      },
+      "size": [
+        0.46,
+        1.14,
+        0.2
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "lever"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 8
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79570,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79571,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79572,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hardware.ring",
+      "displayName": "Door Ring",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a ring hanging from its plate, a keyhole's plate under it. Its x = 0 is the door's latch edge, reaching to -x, so one piece fits every width."
+      },
+      "size": [
+        0.48,
+        1.2,
+        0.16
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "ring"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 8
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79573,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79574,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79575,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hardware.pull",
+      "displayName": "Door Pull",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a bar to pull on two feet, a lock's round plate over it. Its x = 0 is the door's latch edge, reaching to -x, so one piece fits every width."
+      },
+      "size": [
+        0.28,
+        1.4,
+        0.2
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "pull"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 10
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79576,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79577,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79578,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.hardware.push_bar",
+      "displayName": "Door Push Bar",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: a bar to push between its two housings. Its x = 0 is the door's latch edge, reaching to -x, so one piece fits every width."
+      },
+      "size": [
+        2.56,
+        1.1,
+        0.22
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "push_bar"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79579,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79580,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79581,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    }
+  ]
+}

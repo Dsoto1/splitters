@@ -20,6 +20,7 @@ import {
   planZoom,
   propBoxes,
   screenToPlan,
+  groupThings,
   selectionOf,
   setPieceFootprint,
   withMoverGroups,
@@ -733,7 +734,7 @@ export class TileViewPanel {
     if (f.kind === 'tile') return { tiles: [f.id], entities: [] };
     if (f.kind === 'setpiece') return { tiles: [], entities: [], setPieces: [f.id] };
     const g = (this.app.doc.groups ?? []).find((x) => x.id === f.id);
-    return g ? selectionOf(this.app.doc, g.members) : { tiles: [], entities: [] };
+    return g ? selectionOf(this.app.doc, groupThings(this.app.doc, g)) : { tiles: [], entities: [] };
   }
 
   private parentSelected(): boolean {

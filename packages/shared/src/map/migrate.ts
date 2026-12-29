@@ -271,6 +271,16 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // v79 -> v80: what one copy of a structure may have of its own (docs/MAPMAKER_BLOCKS.md 1.3), and before that fixed names
   // for a structure's own props and lights: thingNamesV80.
   [79, thingNamesV80],
+  // v80 -> v81 (docs/design/2026-12-28-next-format.md): single walls of a set piece marked breakable (`breakWalls.sides`), a
+  // look of their own for frames (`frames`), groups in groups and what furnished a room (`in`, `from`, `own`), doors of room
+  // size (`size`; a door in a structure's Room doorway) and the Painted door. All optional: a v80 map is as it was (absent:
+  // every wall, the theme's trim, no group in another, 3 m by 3 m). The bump is so an older build refuses a map with them
+  // rather than drop them on its next Save.
+  [80, (doc) => ({ ...doc })],
+  // v82 (MODULAR-DOORS, docs/design/2026-12-28-modular-doors.md): five looks of a door made of parts (`dorm` to `utility`)
+  // and what one has other than its look comes with (`parts`). Optional: a v81 map is as it was. The bump is so an older
+  // build refuses a map with them, by its number.
+  [81, (doc) => ({ ...doc })],
 ]);
 
 /**

@@ -310,6 +310,10 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   wall between) that have a wall or opening round them; its parapet runs round the roofed bays' outline, not where
   the storey above goes on. The footprint's levels reach the parapet's level (the set-piece check passes); the cells
   a building claims on the map are its bays' own (`setPieceFootprint`: moved half a cell, a bay is in one cell).
+  **Two buildings may share a cell, never a bay** (28 Dec 2026, HALF-CELL-FLUSH; `setPieceBays`, `clearByBays` in
+  `map/setPieces.ts`): a building half a cell off stands flush with its neighbour on every side, one wall between the two.
+  Against tiles and kit pieces a building still holds its whole cells. A map with two buildings in one cell is refused by
+  every build before map format 81 ("set pieces overlap"). Tests: `packages/shared/test/halfCellFlush.test.ts`.
 - **Roofs and stairs drawn in phase 1:** flat with a parapet, or None (the Building inspector's choice); the other
   roof kinds are stored and drawn flat until phase 2. Straight stairs (16 treads of 0.25 m, from the inside face of
   the back wall over two bays) and ladders (against the bay's first walled side, N E S W; R turns either); L, U,
@@ -328,7 +332,7 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   card and on a click: "the Gatehouse is mirrored, and no Build tool works on a mirrored building: select it and press M
   to turn it back, or Open in designer" (`mirroredWords`). **Edit in place** says the same and doesn't open, and ends
   when its copy is turned over; the bay inspector says it in place of the sides. A Room or Floor beside or on top of one
-  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its 8 m cells are free, and refused with
+  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its bays are free, and refused with
   the same words where they aren't; in the Structure Designer, where all is one structure, nothing goes up beside it.
   Roof, Plinth, style and paint work as on any building. (Until 2026-12-22 most tools blamed its footprint, "pick a free
   spot, or move the Building", and Erase found no building; a wall, window or post pointed at from outside was built
@@ -450,6 +454,12 @@ an inside wall and the outline corner). Each of those blocks is 5 cm along at le
 (2026-12-22: a door whose frame only just ran into the walls across left plain blocks of 6 mm, and the map could be
 neither drawn nor opened again; they are widened, not left out, or the frame would be drawn over the crossing wall).
 Tests in `building.test.ts`. No map format change.
+**The same from every side** (28 Dec 2026, CORNER-DOOR): only a wall cut back by another wall counted, so a door in a
+corner bay moved off the corner on the west and east sides and stood in the bay's middle on the north and south, its
+frame in the corner's post. A wall cut back by a post counts now too (`cut` in `editor/building.ts`): a door by a corner
+stands equally far from it on all four sides. Windows and Room doorways have room and stay in the middle. A building saved
+before keeps its doors where they are until its next edit (`RulesAge` 1; the older ages moved up by one). None of the
+structures on our maps or in the library has such a door. Tests: `packages/shared/test/cornerDoor.test.ts`.
 
 **Windows where an inner wall meets them** (WINDOW-ON-A-WALL, 2026-12-25). Twin windows and Twin sash windows span a bay
 corner, one window for the bay on each side; an inner wall that meets them there stands between the two, where there are
@@ -485,7 +495,8 @@ MapMaker) took minutes.
 Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` (a set piece: `turns` R presses, the
 cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point, never one of the two old asset
 packs: docs/CONTENT_PIPELINE.md, "Who made it"), `option` / `options`,
-`hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
+`hide` / `show` (parts), `breakwalls` (every wall of a tile or set piece breakable, or only its `sides`, in its own frame: `["0,0,0:S"]`; `health`, `shots` optional; `off: true`
+solid again; not in the browser replay), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, the Terrain
 tab's other brushes (`raise`, `lower`, `smooth`, `roughen`, `groundpaint` with `ground`: a ground material's id or
 `"base"`, `plants` with `level`: 0 to 4 or its name; each pressed, held and let go at every one of `points`, with
 `radius`, `hold` in ms, `strength` and `falloff` as the tab's sliders: docs/MAPMAKER_TERRAIN.md, T1), `ramp`
@@ -497,8 +508,8 @@ point, `level`: the water's height, `liquid` optional: docs/MAPMAKER_TERRAIN.md,
 upstream down, `width`, `depth`, `liquid` optional: docs/MAPMAKER_TERRAIN.md, T5), `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `groundtheme` (`value`: a Ground theme's
 id; `keep: true` for "Keep current look"), `level`, and the Build tool's `room` /
-`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
-`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
+`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, in a `door_room` one of room size, `opens`: near / press / locked / a button's id,
+`startOpen`, `parts` of a door made of parts; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase` (`target`). With `"only": true` a
 `wall`, an `opening` or an `erase` of one (`{"kind": "edge", …}`) is for the linked copy whose bay it names and no other
 (docs/MAPMAKER_BLOCKS.md 1.5). Then
 `roof`; `note` does nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
@@ -582,7 +593,8 @@ A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`
   `normal`, `full`) and `roll` (Re-roll counts up from 0). `"clear": true` takes away what it put there. A rectangle that is no room
   is refused with the card's reason.
 - `group` and `ungroup`: Ctrl+G on what `id`, `find`, `ids` or `findAll` name, with a `name` if you like, and Ctrl+Shift+G
-  on anything in a group.
+  on anything in a group. What is in a group already goes into the new one with its group, whole; `ungroup` opens one level
+  (docs/MAPMAKER_BLOCKS.md 3.4).
 
 They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
 MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;
