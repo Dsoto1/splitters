@@ -1,3 +1,4 @@
+import { perfOn } from './perfSwitches.ts';
 import { screenShare } from './ragdollBudget.ts';
 /**
  * Character animation LOD (docs/PERF_96.md, "Market Town on an M1 Pro", "Performance round 4"): how often a character
@@ -240,6 +241,138 @@ export function blendAt(now: number, prev: number, last: number, maxGapMs = 400)
   return Math.max(0, Math.min(1, (now - last) / gap));
 }
 
+/** At most this many characters are posed in one picture (PoseTurns); those over it come first in the next. */
+export const POSES_A_PICTURE = 12;
+/** Nobody waits longer than this many pictures: then they are posed whatever the cap says. */
+export const POSE_WAIT_MAX = 10;
+/** Those left waiting get at least this many turns a picture, however many must go in it (or all would be overdue together). */
+const POSES_FOR_WAITING = 4;
+
+/** Whose turn it is in a crowd: what `PoseTurns` keeps on each character's clock. */
+interface Waits {
+  /** The picture it first asked in vain (-1: not waiting), and the last it asked in. */
+  since: number;
+  asked: number;
+  /** The picture it has a turn kept in. */
+  kept: number;
+  d2: number;
+  unposed: boolean;
+}
+
+/**
+ * At most `max` characters posed in one picture (`?perfoff=posecap`; docs/perf/2026-12-29-pose-cap). A crowd's steps are
+ * spread over pictures by phase, but a crowd seen again after a while (a new life, the view swung round, a corner turned)
+ * was due all at once: every clock's time had long run out; and phases meet now and then. Up to 35 were posed in one
+ * picture where 6 are usual. GameView asks for a turn before each character in view steps; one that gets none stays due.
+ *
+ * Whoever must be posed (`first`: near, aimed at, dying) is, and counts. Then those left over from the picture before:
+ * one never posed (hidden until it is), then the longest waiting, then the nearest. What is left goes to newcomers as
+ * they come. No turn asked for: no cap (your own body, the dead).
+ */
+export class PoseTurns {
+  readonly stats = { most: 0, longest: 0 };
+  max = POSES_A_PICTURE;
+  private picture = -1;
+  private used = 0;
+  private must = 0;
+  private mustBefore = 0;
+  private kept = 0;
+  private left: Waits[] = [];
+  private before: Waits[] = [];
+  private asking = false;
+  private first = false;
+  private d2 = 0;
+  private unposed = false;
+
+  constructor(public on: boolean) {}
+
+  /** The next step asked of a clock is this character's: must it go now, how far off is it (squared), was it ever posed? */
+  ask(first: boolean, d2: number, unposed: boolean): void {
+    this.asking = this.on;
+    this.first = first;
+    this.d2 = d2;
+    this.unposed = unposed;
+  }
+
+  /** Its step was asked. */
+  done(): void {
+    this.asking = false;
+  }
+
+  /** Whether the character due now, with the clock's `w`, is posed in picture `picture`. */
+  take(w: Waits, picture: number): boolean {
+    if (!this.asking) return true;
+    if (picture !== this.picture) this.begin(picture);
+    // (One that didn't ask the picture before has been out of view, or was not due: its wait is over.)
+    if (w.asked !== picture - 1) w.since = -1;
+    w.asked = picture;
+    const own = w.kept === picture;
+    if (own) this.kept--;
+    const waited = w.since < 0 ? 0 : picture - w.since;
+    if (this.first) this.must++;
+    const free = this.max - this.used - this.kept - Math.max(0, this.mustBefore - this.must);
+    if (this.first || own || waited >= POSE_WAIT_MAX || free > 0) {
+      this.used++;
+      w.since = -1;
+      if (this.used > this.stats.most) this.stats.most = this.used;
+      if (waited > this.stats.longest) this.stats.longest = waited;
+      return true;
+    }
+    if (w.since < 0) w.since = picture;
+    w.d2 = this.d2;
+    w.unposed = this.unposed;
+    this.left.push(w);
+    return false;
+  }
+
+  /** A new picture: turns are kept for those the last one left over, but for as many as had to go in it. */
+  private begin(picture: number): void {
+    const waiting = this.left;
+    this.left = this.before;
+    this.before = waiting;
+    this.left.length = 0;
+    this.mustBefore = this.must;
+    this.must = 0;
+    this.used = 0;
+    this.kept = 0;
+    if (waiting.length && picture === this.picture + 1) {
+      waiting.sort(byWait);
+      this.kept = Math.min(waiting.length, Math.max(POSES_FOR_WAITING, this.max - this.mustBefore));
+      for (let i = 0; i < this.kept; i++) waiting[i]!.kept = picture;
+    }
+    this.picture = picture;
+  }
+}
+
+const byWait = (a: Waits, b: Waits): number => Number(b.unposed) - Number(a.unposed) || a.since - b.since || a.d2 - b.d2;
+
+/** The game's own turns: one cap for the whole picture, however many views it has. */
+export const poseTurns = new PoseTurns(perfOn('posecap'));
+
+/** A view's eye and the way it looks (a unit vector). */
+export interface AimEye {
+  x: number;
+  y: number;
+  z: number;
+  fx: number;
+  fy: number;
+  fz: number;
+}
+/** Within this many metres of the line of sight a character counts as aimed at. */
+const AIM_LINE = 1.2;
+
+/** Is the body whose middle is at (x, y, z) on some view's line of sight? */
+export function onAimLine(eyes: readonly AimEye[], x: number, y: number, z: number): boolean {
+  for (const e of eyes) {
+    const dx = x - e.x;
+    const dy = y - e.y;
+    const dz = z - e.z;
+    const along = dx * e.fx + dy * e.fy + dz * e.fz;
+    if (along > 0 && dx * dx + dy * dy + dz * dz - along * along < AIM_LINE * AIM_LINE) return true;
+  }
+  return false;
+}
+
 /**
  * The step gate of one character: due when both its time and its frame step have passed since its last evaluation.
  * `phase` (ms, and as a whole number of frames) spreads a crowd's steps over frames. With `spread`, the first
@@ -251,10 +384,14 @@ export function blendAt(now: number, prev: number, last: number, maxGapMs = 400)
 export class StepClock {
   private nextMs = 0;
   private nextFrame = 0;
+  private readonly waits: Waits = { since: -1, asked: -1, kept: -1, d2: 0, unposed: false };
+
+  constructor(private readonly turns: PoseTurns = poseTurns) {}
 
   /** Whether frame `frame` at `now` (ms) evaluates under `step`; resets to every frame for a 1-frame step. */
   due(now: number, frame: number, step: AnimStep, phase = 0, spread = false): boolean {
     if (step.ms <= 0 && step.frames <= 1) {
+      if (!this.turns.take(this.waits, frame)) return false;
       this.nextMs = 0;
       this.nextFrame = 0;
       return true;
@@ -264,6 +401,8 @@ export class StepClock {
       this.nextFrame = frame + ((f - (((frame + Math.round(phase)) % f) + f) % f) % f);
     }
     if (now < this.nextMs || frame < this.nextFrame) return false;
+    // (No turn in a full picture: its times stay as they are, so it is due in the next.)
+    if (!this.turns.take(this.waits, frame)) return false;
     // On the character's own phase (in time and in frames), so a crowd's evaluations spread over frames.
     // The next point of its time grid after now (a little slack: frame times land on the grid give or take rounding).
     this.nextMs = step.ms > 0 ? phase + (Math.floor((now - phase) / step.ms + 1e-6) + 1) * step.ms - 0.5 : 0;
