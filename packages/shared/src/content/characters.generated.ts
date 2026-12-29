@@ -238,6 +238,13 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.crystalalien', 'Quartzanox', 'male', 'meshy_crystalalien', { size: 'large', group: 'space', nameTheme: 'alien' }),
   w('core.hoopsafro', 'Swisha Sweets', 'male', 'meshy_hoopsafro', { size: 'large', group: 'folk', nameTheme: 'townsfolk' }),
   w('core.coachtortoise_future', 'Coach Hank 3000', 'male', 'meshy_coachtortoise_future', { group: 'animals', variant: 'Future', variantOf: 'core.coachtortoise', nameTheme: 'critter' }),
+  w('core.joanofarc', 'Joan of Arc', 'female', 'meshy_joanofarc', { whole: { arms: 'ranger_arms_f', cloth: '#8b8d92' }, group: 'historical', nameTheme: 'knight' }),
+  w('core.ameliaearhart', 'Amelia Earhart', 'female', 'meshy_ameliaearhart', { group: 'historical', nameTheme: 'townsfolk' }),
+  w('core.annieoakley', 'Annie Oakley', 'female', 'meshy_annieoakley', { group: 'historical', nameTheme: 'cowboy' }),
+  w('core.cleopatra', 'Cleopatra', 'female', 'meshy_cleopatra', { group: 'historical', nameTheme: 'myth' }),
+  w('core.davinci', 'Leonardo da Vinci', 'male', 'meshy_davinci', { group: 'historical', nameTheme: 'townsfolk' }),
+  w('core.houdini', 'Harry Houdini', 'male', 'meshy_houdini', { whole: { arms: 'ranger_arms_m', cloth: '#d9d6d0' }, group: 'historical', nameTheme: 'townsfolk' }),
+  w('core.rasputin', 'Rasputin', 'male', 'meshy_rasputin', { size: 'large', group: 'historical', nameTheme: 'spooky' }),
 ];
 
 /** Whole-body characters made for NPCs only (`use: npc`): not on the roster; NPC_ROLE_SPECS can name them. */
@@ -480,4 +487,11 @@ export const WHOLE_BODY_BIOS: Readonly<Record<string, string>> = {
   'core.crystalalien': 'Grows a new spike for every grudge. It has a lot of spikes.',
   'core.hoopsafro': 'Nothing but net, on the court and through your cover.',
   'core.coachtortoise_future': 'Same playbook, jet-assisted shell. Slow and steady, just sooner.',
+  'core.joanofarc': 'Heard voices telling her to charge. They were right the first time, so she never stopped.',
+  'core.ameliaearhart': 'Crossed an ocean alone with a map and a thermos. One more room is nothing.',
+  'core.annieoakley': 'Can hit a dime in the air at ninety feet. You are a good deal bigger than a dime.',
+  'core.cleopatra': 'Speaks nine languages and can tell you to leave in all of them.',
+  'core.davinci': 'Drew the flying machine, the tank and the giant crossbow. Is here to test the last one.',
+  'core.houdini': 'Has walked out of chains, safes and a locked water tank. Your crossfire is next.',
+  'core.rasputin': 'Poisoned, shot and thrown in a river. Took it personally.',
 };
