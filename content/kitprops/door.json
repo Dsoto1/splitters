@@ -1322,6 +1322,74 @@
       ]
     },
     {
+      "id": "kit.door.leaf_gothic",
+      "displayName": "Door Leaf, Pointed Arch",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the chapel leaf's planks under half a pointed arch (the Pointed doorway's: springs at 1.3 m, 3.6 m at the point, each side an arc of 2.51 m), a nailed border along the curve. A leaf without its frame and its handles, for doors put together from parts (docs/design/2026-12-28-modular-doors.md; its hardware is kit.hardware.*): its hinge edge at x = -w/2, both faces alike, so turned half round it is the other hand's. As a still prop it collides as its slab."
+      },
+      "size": [
+        1.5,
+        3.6,
+        0.132
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "painted_wood",
+      "generator": {
+        "kind": "doorleaf",
+        "leaf": "chapel",
+        "spring": 1.3
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 14
+        },
+        {
+          "distance": 40
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 79585,
+          "look": {
+            "wood": "#8f2a20",
+            "iron": "#26282b",
+            "jitter": 0.06,
+            "grime": 0.25
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 79586,
+          "look": {
+            "wood": "#6b4a30",
+            "iron": "#26282b",
+            "jitter": 0.1,
+            "grime": 0.3
+          }
+        },
+        {
+          "index": 2,
+          "name": "green",
+          "seed": 79587,
+          "look": {
+            "wood": "#2f4a38",
+            "iron": "#26282b",
+            "jitter": 0.06,
+            "grime": 0.25
+          }
+        }
+      ]
+    },
+    {
       "id": "kit.door.leaf_gym",
       "displayName": "Door Leaf, Glazed",
       "category": "Furniture",

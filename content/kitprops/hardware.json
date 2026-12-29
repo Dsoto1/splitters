@@ -127,6 +127,68 @@
       ]
     },
     {
+      "id": "kit.hardware.straps_gothic",
+      "displayName": "Door Straps, Scrolled, Low",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the scrolled straps with their bands at 0.58 and 1.2 m, for a leaf under a pointed arch that springs at 1.3 m. Its x = 0 is the door's hinge edge, reaching to +x."
+      },
+      "size": [
+        2.7,
+        2.4,
+        0.14
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "metal",
+      "detail": "painted_metal",
+      "generator": {
+        "kind": "doorhardware",
+        "part": "straps_gothic"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 20
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "iron",
+          "seed": 79582,
+          "look": {
+            "metal": "#26282b",
+            "shine": 0.12
+          }
+        },
+        {
+          "index": 1,
+          "name": "brass",
+          "seed": 79583,
+          "look": {
+            "metal": "#b48a3a",
+            "shine": 0.35
+          }
+        },
+        {
+          "index": 2,
+          "name": "steel",
+          "seed": 79584,
+          "look": {
+            "metal": "#b9bdc1",
+            "shine": 0.3
+          }
+        }
+      ]
+    },
+    {
       "id": "kit.hardware.knob",
       "displayName": "Door Knob",
       "category": "Furniture",

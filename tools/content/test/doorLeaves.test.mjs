@@ -12,11 +12,12 @@ const corners = (m) => Array.from({ length: m.vertexCount }, (_, i) => ({ at: m.
 const key = (v) => v.map((x) => (Math.round(x * 1e4) / 1e4 + 0).toFixed(4)).join(' ');
 
 describe('door leaves', () => {
-  it('there are six, in the sizes the doors take', () => {
+  it('there are seven, in the sizes the doors take', () => {
     expect(Object.fromEntries(leaves.map((p) => [p.id, p.size.slice(0, 2)]))).toEqual({
       'kit.door.leaf_dorm': [1.88, 2.54],
       'kit.door.leaf_entrance': [1.44, 2.94],
       'kit.door.leaf_chapel': [1.5, 3.6],
+      'kit.door.leaf_gothic': [1.5, 3.6],
       'kit.door.leaf_gym': [1.44, 2.94],
       'kit.door.leaf_panel': [1.88, 2.54],
       'kit.door.leaf_utility': [1.88, 2.54],
@@ -72,14 +73,30 @@ describe('door leaves', () => {
     }
   });
 
+  it('the pointed leaf’s top lies on its arch: 1.3 m at the hinge, 3.6 m at the point, an arc of 2.51 m, never over the curve', () => {
+    const r = (1.5 ** 2 + 2.3 ** 2) / 3;
+    const arch = (x) => 1.3 + Math.sqrt(Math.max(0, r ** 2 - (r - 0.75 - x) ** 2));
+    const pointed = made.filter((q) => q.p.id === 'kit.door.leaf_gothic');
+    expect(pointed.length).toBe(3);
+    for (const { m, name } of pointed) {
+      const all = corners(m).map(({ at }) => at);
+      for (const [x, y] of all) expect(y, `${name} at ${x}`).toBeLessThanOrEqual(arch(x) + 1e-6);
+      const xs = [...new Set(all.filter(([x, y]) => y > arch(x) - 1e-6).map(([x]) => x.toFixed(6)))].map(Number).sort((a, b) => a - b);
+      expect(xs[0], name).toBeCloseTo(-0.75, 6);
+      expect(xs.at(-1), name).toBeCloseTo(0.75, 6);
+    }
+    // Its uprights stay within a third of a metre of the curve.
+    for (const [x0, , , , y1] of pointed[0].m.boxes) expect(y1 - arch(x0)).toBeLessThan(0.33);
+  });
+
   it('it collides as its slab, the chapel one up to its curve and at most 30 cm over it', () => {
     for (const { m, p, name } of made.filter((q) => q.level === 0)) {
       expect(m.boxes[0][0], name).toBeCloseTo(-p.size[0] / 2, 6);
       expect(m.boxes.at(-1)[3], name).toBeCloseTo(p.size[0] / 2, 6);
       for (const [x0, y0, z0, , y1, z1] of m.boxes) {
         expect([y0, z0, z1], name).toEqual([0, -0.04, 0.04]);
-        if (p.id !== 'kit.door.leaf_chapel') expect(y1).toBe(p.size[1]);
-        else expect(y1 - (2.1 + Math.sqrt(Math.max(0, 1.5 ** 2 - (0.75 - x0) ** 2)))).toBeLessThan(0.301);
+        if (p.generator.leaf !== 'chapel') expect(y1).toBe(p.size[1]);
+        else if (p.id === 'kit.door.leaf_chapel') expect(y1 - (2.1 + Math.sqrt(Math.max(0, 1.5 ** 2 - (0.75 - x0) ** 2)))).toBeLessThan(0.301);
       }
     }
   });
@@ -92,7 +109,7 @@ describe('door leaves', () => {
   });
 
   it('the hardware sits on an 8 cm leaf: on its face, not in it, from the hinge edge inward or from the latch edge', () => {
-    expect(hardware.length).toBe(21);
+    expect(hardware.length).toBe(24);
     for (const { m, p, name } of hardware) {
       const [lo, hi] = m.bounds();
       const inward = p.generator.part.startsWith('straps');
@@ -105,6 +122,18 @@ describe('door leaves', () => {
         expect(Math.abs(z), name).toBeLessThan(0.115);
         expect(y, name).toBeGreaterThan(0.25);
         expect(y, name).toBeLessThan(2.3);
+      }
+    }
+  });
+
+  it('the scrolled straps lie on the wood of the leaf under the arch they are made for', () => {
+    for (const [leaf, part] of [['leaf_chapel', 'straps_chapel'], ['leaf_gothic', 'straps_gothic']]) {
+      const [{ p }] = made.filter((q) => q.p.id === `kit.door.${leaf}`);
+      const [w, h] = p.size;
+      const spring = p.generator.spring ?? h - w;
+      const r = (w * w + (h - spring) ** 2) / (2 * w);
+      for (const { m, name } of hardware.filter((q) => q.p.generator.part === part)) {
+        for (const { at: [x, y] } of corners(m)) if (y > spring) expect(y, `${name} at ${x}`).toBeLessThan(spring + Math.sqrt(Math.max(0, r * r - (r - x) ** 2)));
       }
     }
   });

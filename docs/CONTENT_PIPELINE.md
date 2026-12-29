@@ -1362,6 +1362,16 @@ chairs do not), `kit.shop.serving_line` (tray rail, hot wells, sneeze guard), `k
 `kit.wall.fireplace` (a stone fireplace with a gilt frame over it: a faceless portrait or a landscape, both ours; a
 cold hearth), `kit.wall.panel_window` (dark panelling with a tall narrow window standing in it, drawn on a solid wall; variant plain),
 `kit.door.walk_in` (a walk-in cooler's door, a still prop).
+**Doors made of parts** (`tools/content/kit/doors.mjs`, docs/design/2026-12-28-modular-doors.md; pictures docs/verify/2026-12-28-door-leaves):
+seven **leaves** without a frame, `kit.door.leaf_{dorm,panel,utility}` (1.88 × 2.54 m), `leaf_{entrance,gym}` (1.44 × 2.94),
+`leaf_chapel` (1.5 wide, its top on a round arch from 2.1 m at the hinge to 3.6 in the middle) and `leaf_gothic` (the same under
+a pointed arch: from 1.3 m, an arc of 2.51 m), and eight pieces of **hardware**,
+`kit.hardware.{straps,straps_chapel,straps_gothic,knob,lever,ring,pull,push_bar}`, in iron, brass and steel. A leaf is centred on x like every
+piece (hinge edge at −w/2, latch edge at +w/2), 8 cm thick and alike on both faces, so one model hangs on either post. The
+hardware's x = 0 is the leaf's edge: straps reach in from the hinge edge (+x), handles from the latch edge (−x), so any
+handle fits any leaf. Its y = 0 is the door's foot. It is never placed by itself, so the palette doesn't offer it
+(`content/retiredProps.ts`). The rail from 1.68 to 1.86 m on the dorm and the painted leaf is left plain for a room's number.
+`tools/content/test/doorLeaves.test.mjs` holds all this.
 Set pieces: the **Refectory Bay** gained seven options, each starting at the bay as it was (so placements made before
 keep their look): **Floor** (Level, Sunk 0.5 m: Sunk Rooms with a polished reddish-brown floor, a footing under each long wall whose top is the doorways'
 threshold, a step of 0.25 m inside every doorway, furniture half a metre lower: a floor-standing part is listed once a
@@ -1902,7 +1912,9 @@ pieces) without rendering 3D thumbnails in the browser: they are pre-rendered in
 
 - `packages/client/public/thumbs/<atlas>.<hash>.webp`: one atlas per content source
   (`editor/paletteCatalog.ts` `atlasGroup`): `tiles-<style pack>` (the tile id's prefix: `tiles-core`,
-  `tiles-desert`), `props-<content pack>` (the prop's `content/props/<pack>.json`) and `vehicles`.
+  `tiles-desert`), `props-<content pack>` (the prop's `content/props/<pack>.json`), `kit-<type>` (our own
+  kit's `content/kitprops/<type>.json`) and `vehicles`. An atlas with a new or changed picture is drawn whole
+  (`tools/content/palette-sheets.mjs`): packing the old pictures again would cost them colour each time.
   80 px cells (rendered at 160 px and shrunk), 16 to a row, transparent background, WebP. Two
   branches adding different packs write different files, and the hash in the name keeps two
   versions of one atlas apart, so atlases never conflict in git.
