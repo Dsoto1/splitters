@@ -56,9 +56,10 @@ function rays(blocks: readonly Block[]) {
 
 /**
  * A corridor 2.4 m wide along z over another: storeys 3 m high with slabs of 0.3 m (floors at 0, 3.3 and 6.6), its two walls
- * running through all of it. `more`: what else stands there; `slab`: the floors over the lowest, in pieces.
+ * running through all of it. `more`: what else stands there; `slab`: the floors over the lowest, in pieces;
+ * `uncut`: the marks as tall and wide as they come.
  */
-function house(o: { more?: Block[]; slab?: (y: number) => Block[] } = {}) {
+function house(o: { more?: Block[]; slab?: (y: number) => Block[]; uncut?: boolean } = {}) {
   const whole = (y: number): Block[] => [{ min: [-1.2, y - 0.3, -8], max: [1.2, y, 8] }];
   const blocks: Block[] = [
     { min: [-6, -0.5, -8], max: [6, 0, 8] },
@@ -83,7 +84,7 @@ function house(o: { more?: Block[]; slab?: (y: number) => Block[] } = {}) {
   const marks = new BlastMarks({
     raycast: cast,
     surface: () => null,
-    scorch: (at, normal, size, from, _when, within) => splats.land('scorch', at, normal, size, { from, wall: false, within }),
+    scorch: (at, normal, size, from, _when, within) => splats.land('scorch', at, normal, size, { from, wall: false, within: o.uncut ? null : within }),
     burn: () => {},
     drift: () => {},
     debris: () => {},
@@ -161,6 +162,41 @@ describe("a blast's marks on walls that run through a floor", () => {
     const h = house({ more: [{ min: [-1.2, 0, 1.1], max: [1.2, 9.9, 1.6] }] });
     for (const z of [0.2, 0.4, 0.6]) h.marks.blast({ x: 0, y: 3.4, z }, 4, { incendiary: false });
     expect(low(h.onWalls())).toBeGreaterThanOrEqual(3 - 1e-3);
+  });
+
+  /** How far along z the marks on the corridor's two walls go. */
+  const along = (h: ReturnType<typeof house>, z = 0) => {
+    h.marks.blast({ x: 0, y: 3.4, z }, 4, { incendiary: false });
+    const on = h.onWalls().filter((c) => Math.abs(Math.abs(c.x) - 1.2) < 0.01).map((c) => c.z);
+    return { min: Math.min(...on), max: Math.max(...on) };
+  };
+  /** A cross wall 0.3 m thick from z 1.1 on, open between `x0` and `x1` and over `top`. */
+  const cross = (x0 = 0, x1 = 0, top = 9.9): Block[] => [
+    { min: [-1.2, 0, 1.1], max: [x0, top, 1.4] },
+    { min: [x1, 0, 1.1], max: [1.2, top, 1.4] },
+  ];
+
+  it('leave the next room alone, past a cross wall', () => {
+    const [open, shut] = [along(house({ more: cross(), uncut: true })), along(house({ more: cross() }))];
+    expect(open.max).toBeGreaterThan(2);
+    expect(shut.max).toBeLessThanOrEqual(1.4 + 1e-3);
+    // Up to the corner, and the other way, as ever.
+    expect(shut.max).toBeGreaterThan(1.05);
+    expect(shut.min).toBeCloseTo(open.min, 5);
+  });
+
+  it('go on where the blast sees the wall beyond: a doorway, a half wall, a pillar, a wardrobe', () => {
+    const through: Record<string, Block[]> = {
+      doorway: cross(-0.95, 0.95),
+      'half wall': cross(0, 0, 4.2),
+      pillar: [{ min: [0.9, 0, 0.9], max: [1.2, 9.9, 1.2] }, { min: [-1.2, 0, 0.9], max: [-0.9, 9.9, 1.2] }],
+      wardrobe: [{ min: [0.6, 3.3, 0.8], max: [1.2, 5.3, 1.3] }],
+    };
+    for (const [name, more] of Object.entries(through)) {
+      const [cut, uncut] = [along(house({ more })), along(house({ more, uncut: true }))];
+      expect(uncut.max, name).toBeGreaterThan(2);
+      expect(cut.max, name).toBeCloseTo(uncut.max, 5);
+    }
   });
 
   it('ask the physics little', () => {

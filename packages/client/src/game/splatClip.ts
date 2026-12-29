@@ -137,9 +137,10 @@ export function storeyed(soup: Soup, out: Soup, at: { x: number; z: number }, st
       y0 = Math.min(y0, y);
       y1 = Math.max(y1, y);
     }
-    const met = strips.filter((s) => s.from < t1 && s.to > t0);
-    const whole = met.every((s) => s.lo <= y0 && s.hi >= y1);
-    if (!met.length || whole) {
+    // (One square to the wall has no length along it.)
+    const met = strips.filter((s) => (t0 === t1 ? s.from <= t1 && s.to >= t0 : s.from < t1 && s.to > t0));
+    if (!met.length) continue;
+    if (met[0]!.from <= t0 && met[met.length - 1]!.to >= t1 && met.every((s) => s.lo <= y0 && s.hi >= y1)) {
       for (let k = 0; k < 9; k++) {
         corners[k] = soup.p[t + k]!;
         facing[k] = soup.n[t + k]!;
