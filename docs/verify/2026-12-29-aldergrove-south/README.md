@@ -1,7 +1,7 @@
 # Aldergrove Hall's south front by the cairn: the plan
 
-29 December 2026. GPT's list, `aldergrove-south` (owner approved). **Nothing here is built.** It starts once the campus
-doors are merged into the rooms branch.
+29 December 2026. GPT's list, `aldergrove-south` (owner approved). It stands on the rooms
+branch since step 152: see "Placed" at the end. What comes before that is the plan as it was.
 
 ![The front straight on, and a section through the tower's top](plan.png)
 
@@ -83,3 +83,18 @@ alone, which would show a seam at the turret and on the road side, or on all of 
 
 What the pictures still lack: the doorway has no leaf yet (it waits for the doors), and the brick walk, hedges and
 iron posts come with the step that places the front. Not measured yet: draw calls.
+
+## Placed (step 152)
+
+![The front on the campus](placed.jpg)
+
+- **Doors: changed against the plan.** The Oak entrance is made for openings of 3 m only, not for the Room size. So the way in is
+  3 m wide with a round top, and holds the Chapel door in oak: a pair of dark round-topped leaves with iron scrolls, as at the
+  hall's other entrance in the inside corner. They open by themselves, into the lobby. The brick arch follows the same round.
+- **Approach**: no new path. A map holds 64 paths and this one has 64. The brick walk passes 0.3 m from the step, so the step is
+  deeper now and meets it.
+- **Planting**: three low hedges close to the wall, iron posts with chains between them and the walk. The fourth hedge stood where the turret
+  stands and went.
+- **Gone**: the old round window (the front brings its own), a filler block in the old corner, one flower under the turret.
+- Bots and big bodies: the ways in, out, up the stair and along the front as long as before (10.1 m from the walk to the lobby, 10.2 before).
+  60 bodies each on cap, coping, porch roof, turret top and at the foot of the front: all off again.
