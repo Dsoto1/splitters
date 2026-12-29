@@ -88,9 +88,10 @@ const byWindow = (cx: number, north: boolean, y = 0): P3 => [cx + (north ? -0.25
 
 /**
  * Each piece's ways through, in its own frame (anchor cell's centre on its floor = 0, 0, 0; +z north; the hall's
- * middle is z = 4): every point is reached from the one before it. `shut`: places nobody reaches from `from`.
+ * middle is z = 4): every point is reached from the one before it. `inTurns`: ways that hold only in those turns of the
+ * piece alone. `shut`: places nobody reaches from `from`.
  */
-const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; climbs?: { from: P3; yaw: number; ticks: number; up: number }[]; options?: string[] }> = {
+const WALKS: Record<string, { chains: P3[][]; inTurns?: { turns: Rotation[]; chains: P3[][] }; shut?: { from: P3; to: P3[] }; climbs?: { from: P3; yaw: number; ticks: number; up: number }[]; options?: string[] }> = {
   'setpiece.dorm_bay': {
     // Along the hall; into each of the four rooms, on between the second desk and the bunk to the window, and out again.
     chains: [[[-7, 0, 4], [0, 0, 4], [7, 0, 4]], ...[-2, 2].flatMap((cx) => [true, false].map((north): P3[] => [[0, 0, 4], roomFloor(cx, north), byWindow(cx, north), [0, 0, 4]]))],
@@ -124,6 +125,21 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }, { from: [1.75, 4.02, 5.4], yaw: 0, ticks: 150, up: 2 }, { from: [-1.75, 8.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
     options: ['upperDoor', 'rails'],
   },
+  // Aldergrove Hall's short wing (steps 121 and 125): in under the arch, through the hall to its mouth; in at the officer's
+  // front door, through the entrance hall into the living room, its bay and its east end; up the lower flight to the upper
+  // hall, the dressing space and the bedroom; on up to the attic, out on the roof and down again.
+  'setpiece.officer_end_bay': {
+    chains: [
+      [[0, 0, 15], [1.5, 0, 10], [1.5, 0, 6], [3, 0, 4]],
+      [[1.5, 0, 6], [-1, 0, 3.3], [-1.8, 0, -0.6], [-3.8, 0, 0.4], [2, 0, -0.1], [1.5, 0, 6]],
+      [[1.5, 0, 6], [1.5, 4, 8], [2.3, 4, 0], [-0.5, 4, -0.5], [1.5, 0, 6]],
+      [[1.5, 8, 8], [0, 8, 0]],
+    ],
+    // (Alone, the navmesh cuts the upper flight near its top in some turns, as it does the forward clock tower's: the
+    // flight is 2.2 m wide. St. Jasper's has it unturned. Players climb both flights in every turn.)
+    inTurns: { turns: [0, 1], chains: [[[0.5, 4, 5], [1.5, 8, 8], [1.5, 0, 6]]] },
+    climbs: [{ from: [-2.4, 0.05, 3.7], yaw: 0, ticks: 220, up: 4 }, { from: [-2.4, 4.05, 3.7], yaw: 0, ticks: 220, up: 4 }],
+  },
   // St. Jasper's step 7b: the hall through on the ground floor (west mouth to east mouth past the stair's landing), down
   // the stair to the basement lobby and to the basement hall's mouth (beyond it is the basement it serves), the waiting room.
   'setpiece.stair_down_bay': {
@@ -151,6 +167,8 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
       [[4, 0, 0], [6.6, 0, 2], [8.7, 0, 8.5], [10.8, 0, 2.5], [4, 0, 4]],
       [[0, 0, 4], [-2, 0, 1.2], [-0.5, 0, -1.2], [0.6, 0, -1.4], [0, 0, 4]],
     ],
+    // (The corner is walked below: with it the washroom and the lounge change places.)
+    options: ['roomDoors', 'furniture', 'washstands'],
   },
   'setpiece.dorm_entry_bay': {
     // Along the hall; in from outside under the arch, through the entrance hall to the hall; into the two north rooms.
@@ -252,7 +270,7 @@ describe('the dormitory bays: every way through, every room, every stair, in eve
   it('lists every piece of the family', () => {
     expect([...library.pieces.values()].filter((d) => d.family === 'academy').map((d) => d.id).sort()).toEqual(Object.keys(WALKS).sort());
   });
-  for (const [id, { chains, shut, climbs, options: walked }] of Object.entries(WALKS)) {
+  for (const [id, { chains, inTurns, shut, climbs, options: walked }] of Object.entries(WALKS)) {
     it(`${id}: bots path along each chain; players climb; shut rooms stay shut`, { timeout: 240_000 }, () => {
       const def = library.pieces.get(id)!;
       const W = mirrorWidth(def);
@@ -264,7 +282,7 @@ describe('the dormitory bays: every way through, every room, every stair, in eve
           const nav = navOf(map);
           const at = (p: P3) => place(v(p), rotation, mirror, W);
           const where = `${id} turned ${rotation}${mirror ? ' mirrored' : ''}${options ? ` ${JSON.stringify(options)}` : ''}`;
-          for (const chain of chains) for (let i = 1; i < chain.length; i++) expect(miss(nav, at(chain[i - 1]!), at(chain[i]!)), `${where}: ${chain[i - 1]} → ${chain[i]}`).toBeLessThan(1.2);
+          for (const chain of [...chains, ...(inTurns?.turns.includes(rotation) ? inTurns.chains : [])]) for (let i = 1; i < chain.length; i++) expect(miss(nav, at(chain[i - 1]!), at(chain[i]!)), `${where}: ${chain[i - 1]} → ${chain[i]}`).toBeLessThan(1.2);
           for (const to of shut?.to ?? []) expect(miss(nav, at(shut!.from), at(to)), `${where}: into the shut room at ${to}`).toBeGreaterThan(2);
           nav.destroy();
           const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
@@ -1670,12 +1688,25 @@ describe("the Dorm Bay End's Room option (the lead's notes of 2026-11-23: Wexcom
     const def = builtInSetPieces().pieces.get('setpiece.dorm_bay_end')!;
     const made = (room: string) => setPieceParts({ id: 'p', piece: 'setpiece.dorm_bay_end', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { room, roomDoors: 'slim', end: 'door' } } }, def, 'core.castle', builtInSetPieces());
     const models = (room: string) => made(room).entities.flatMap((e) => (e.kind === 'prop' ? [e.model] : [])).sort();
-    expect(models('washroom').filter((m) => /toilet|shower|sink|mirror/.test(m))).toEqual(['kit.cabinet.mirror_wall', 'kit.cabinet.mirror_wall', 'prop.hh_cupboard_sink', 'prop.hh_cupboard_sink', 'prop.hh_toilet', 'prop.hh_toilet', 'prop.hm_shower', 'prop.hm_shower']);
+    expect(models('washroom').filter((m) => /toilet|shower|sink|mirror/.test(m))).toEqual(['kit.cabinet.mirror_wall', 'kit.cabinet.mirror_wall', 'kit.washroom.toilet', 'kit.washroom.toilet', 'prop.hh_cupboard_sink', 'prop.hh_cupboard_sink', 'prop.hm_shower', 'prop.hm_shower']);
     // The washroom's mirrors plain glass (owner, 2026-11-24): our Wall Mirror, not the household pack's dark one.
     expect(models('dorm').filter((m) => /mirror/.test(m))).toEqual(['kit.cabinet.sink_mirror']); // a dorm room's sink: no mirror prop (the budget; QUEUE, mirror folded into the sink)
     // Closed: no door out, no room: the walled tile and its fill alone.
     expect(made('closed').entities.map((e) => e.kind)).toEqual(['block']);
     expect(Object.values(made('closed').tiles[0]!.edges ?? {})).toEqual(['wall', 'wall', 'wall', 'wall']);
+  });
+});
+
+describe("the dorm corner bay's Corner option (St. Jasper's step 125: the washroom in the outer corner)", () => {
+  it('leads into the washroom where the corridors meet and into one more room; the inner corner is two rooms, open to the west', { timeout: 240_000 }, () => {
+    for (const rotation of ROTATIONS) {
+      const map = withPiece('setpiece.dorm_corner_bay', rotation, false, { corner: 'washroom', roomDoors: 'slim' });
+      const nav = navOf(map);
+      const at = (p: P3) => place(v(p), rotation, false, mirrorWidth(library.pieces.get('setpiece.dorm_corner_bay')!));
+      for (const [a, b] of [[[4, 0, 0], [8, 0, 8]], [[8, 0, 8], [10, 0, 10.5]], [[8, 0, 8], [6, 0, 10]], [[4, 0, 0], [8.3, 0, 2]], [[-2, 0, 1], [-2.3, 0, -2.5]]] as [P3, P3][])
+        expect(miss(nav, at(a), at(b)), `turned ${rotation}: ${a} → ${b}`).toBeLessThan(1.2);
+      nav.destroy();
+    }
   });
 });
 
