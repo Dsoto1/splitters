@@ -17,6 +17,6 @@ Branch `wip/scorch-floor` e6522c576, on `wip/fx-one-buffer`. The owner's report:
 
 Places with a leak over 0.05 m²: 316 before, 3 after, at most 0.2 m² each (not looked into). The asking costs 0.17 ms for a mark on average here (software browser), at most six marks a blast; the longest single one was 8 ms, seen once a run and not explained.
 
-**Checks:** `scorchFloor.test.ts` (seven tests; those for the storey below, the stairwell, furniture and a room's corner were seen failing before the mend; the one for the storey above had its blast in the wrong place at first, so it was never seen failing for the right reason): below and above, stairwell, missing floor, furniture, a room's corner. All tests that name marks and the flows `blastview` and `flashing` are green.
+**Checks:** `scorchFloor.test.ts` (seven tests; five of them fail with the cut switched off): below and above, stairwell, missing floor, furniture, a room's corner. All tests that name marks and the flows `blastview` and `flashing` are green.
 
 **Not touched:** blood, goo, oil and acid on a wall can hang about 0.3 m under their floor by the same reason, which a floor of usual thickness hides. A scorch can also go sideways past a cross wall into the next room; not reported, not measured.
