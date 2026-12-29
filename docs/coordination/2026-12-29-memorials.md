@@ -58,3 +58,9 @@ into its lower corner. The stones now run on behind it; before, they were left o
 ## The words
 
 "ST. JASPER'S MILITARY ACADEMY", "IN MEMORY" and "1921 - 1962" (the first and the last class stone). No person.
+
+## Iron posts and chain (Aldergrove's south front)
+
+`kit.monument.chain_posts` has a third look, `iron` (index 2): three slim round posts 0.6 m high over the same 5 m, a ball for a cap, a collar, and a chain
+whose links show, like the ones round the field gun's pad. It collides as nothing, as the other two looks do. 1,224 / 206 / 60 triangles, 75 kB.
+[Picture](2026-12-29-memorials/iron-posts.jpg), the oak look behind it.
