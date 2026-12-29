@@ -271,7 +271,10 @@ export function roomBinMesh(seed, size, g, look, level) {
   const closed = lid === 'pedal' || lid === 'dome';
   const yr = lid === 'dome' ? h * 0.72 : lid === 'pedal' ? h * 0.86 : h;
   if (level) {
-    skin(m, [ring(taper, 0), ring(0.95, yr - 0.03), ring(1, yr - 0.03), ring(1, yr)], (p, q, row) => (row ? rc(p, q) : pc(p, q)), { wrap: true, hard: [1, 2] });
+    // (A banded one keeps its band rather than its rim.)
+    const b = look.band ? col(hex(look.band)) : null;
+    if (b) skin(m, [ring(taper, 0), ring(lerp(taper, 1, 0.58), yr * 0.58), ring(lerp(taper, 1, 0.7), yr * 0.7), ring(1, yr)], (p, q, row) => (row === 1 ? b(p, q) : pc(p, q)), { wrap: true, hard: [1, 2] });
+    else skin(m, [ring(taper, 0), ring(0.95, yr - 0.03), ring(1, yr - 0.03), ring(1, yr)], (p, q, row) => (row ? rc(p, q) : pc(p, q)), { wrap: true, hard: [1, 2] });
     if (closed) skin(m, [ring(1, yr), ring(0.6, h)], pc, { wrap: true });
     sheet(m, ring(closed ? 0.6 : 1, h), [0, 1, 0], closed ? pc : scale3(paint, 0.3));
     return fill(m, size);
