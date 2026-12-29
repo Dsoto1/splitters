@@ -287,6 +287,7 @@ import { scaleWeaponModel } from './weaponScale.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, standsOnGun, warmOpticBody, warmOpticGlass, type OpticModelLoader } from './opticHousing.ts';
+import { ChunkArc, ChunkRays, FAR_CHUNK_PIXELS, chunkPixels, type ChunkView } from './farChunks.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
 import { attachPieces, pickedPieces, piecesFor } from './gunPieces.ts';
 import { ghostOf, seeThrough, solidOf } from './seeThrough.ts';
@@ -2993,7 +2994,7 @@ export class GameView {
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
   /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
-  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number; life?: number; /** Drawn where it fell asleep. */ placed?: boolean }[] = [];
+  private debrisBodies: { mesh: Placed; body?: ReturnType<EffectsWorld['addBody']>; /** No body: a far chunk's arc (farChunks.ts). */ arc?: ChunkArc; born: number; shared?: boolean; scale?: number; life?: number; /** Drawn where it fell asleep. */ placed?: boolean }[] = [];
   /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
   /** Debris chunks: thin instances of one unit box, coloured each (debrisChunk). */
   private debrisBatch: ThinBatch | null = null;
@@ -4143,20 +4144,23 @@ export class GameView {
         c.a.root.position.y -= dt * 0.5;
         return true;
       });
+      // Far chunks: where they come down, a few rays a picture.
+      this.chunkRays.update(this.physics, this.debrisBodies);
       this.debrisBodies = this.debrisBodies.filter((d) => {
         const age = (now - d.born) / 1000;
         const life = d.life ?? DEBRIS_LIFE;
         // One that sleeps lies where it was last put: most of them, and reading a place makes objects.
-        const asleep = d.body.isSleeping();
-        const t = asleep && d.placed ? null : d.body.translation();
+        if (d.arc && age <= life) d.arc.step(dt, this.physics!.gravity, d.mesh.position, (d.mesh.rotationQuaternion ??= new Quaternion()));
+        const asleep = !d.body || d.body.isSleeping();
+        const t = !d.body || (asleep && d.placed) ? null : d.body.translation();
         // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
         if (age > life || (t && this.physics!.belowWorld(t.y))) {
           d.mesh.dispose();
-          this.physics!.remove(d.body);
+          if (d.body) this.physics!.remove(d.body);
           return false;
         }
         if (t) {
-          const r = d.body.rotation();
+          const r = d.body!.rotation();
           d.mesh.position.set(t.x, t.y, t.z);
           (d.mesh.rotationQuaternion ??= new Quaternion()).set(r.x, r.y, r.z, r.w);
           d.placed = asleep;
@@ -5044,7 +5048,7 @@ export class GameView {
       const i = this.debrisBodies.findIndex((d) => d.shared);
       const d = this.debrisBodies.splice(i, 1)[0]!;
       d.mesh.dispose();
-      this.physics.remove(d.body);
+      if (d.body) this.physics.remove(d.body);
     }
   }
 
@@ -7758,6 +7762,19 @@ export class GameView {
     this.debris(at, shieldDebrisColour(def), size, 14, 1.15);
   }
 
+  /** Small chunks far off have no body (farChunks.ts; `?perfoff=farchunks`). */
+  farChunks = perfOn('farchunks');
+  private readonly chunkRays = new ChunkRays();
+
+  /** Every view of this page as it is now, its zoom too. */
+  private chunkViews(): ChunkView[] {
+    const height = this.scene.getEngine().getRenderHeight();
+    return this.seats.map(({ camera }) => {
+      const p = camera.globalPosition;
+      return { x: p.x, y: p.y, z: p.z, height: height * camera.viewport.height, fov: camera.fov };
+    });
+  }
+
   /** Chunks flying out of a broken crate, barrel or wall: real little bodies that bounce and settle (falls back to a canned arc without physics). */
   debris(at: Vec3, color: string, size: number, count = 10, speed = 1): void {
     // While the frame governor cuts, a far burst throws fewer chunks that lie a shorter time (frameGovernor.ts
@@ -7765,11 +7782,19 @@ export class GameView {
     const share = governedDebris(this.nearEye(at), at);
     if (share < 1) count = Math.max(2, Math.round(count * share));
     const life = share < 1 ? Math.max(1.5, DEBRIS_LIFE * share) : undefined;
+    const views = this.farChunks && this.physics ? this.chunkViews() : null;
     for (const c of debrisBurst(at, size, count, speed)) {
       const s = c.size;
       const chunk = this.debrisChunk(color, s);
       const v = new Vector3(c.vel.x, c.vel.y, c.vel.z);
       const spin = new Vector3(c.spin.x, c.spin.y, c.spin.z);
+      if (views && chunkPixels(c.start, s, views) < FAR_CHUNK_PIXELS) {
+        chunk.position.set(c.start.x, c.start.y, c.start.z);
+        const arc = new ChunkArc(c.start.x, c.start.y, c.start.z, v.x, v.y, v.z, c.spin, s / 2, at.y);
+        this.chunkRays.add(arc);
+        this.debrisBodies.push({ mesh: chunk, arc, born: performance.now(), scale: s, ...(life ? { life } : {}) });
+        continue;
+      }
       if (this.physics) {
         // Out of the ground first: a chunk started under the terrain's surface falls out of the world.
         const p = this.physics.clearOfGround(at, c.start, s / 2);
@@ -7800,7 +7825,7 @@ export class GameView {
       for (const i of over) {
         const d = this.debrisBodies[i]!;
         d.mesh.dispose();
-        this.physics?.remove(d.body);
+        if (d.body) this.physics?.remove(d.body);
       }
       this.debrisBodies = this.debrisBodies.filter((_, i) => !gone.has(i));
     }

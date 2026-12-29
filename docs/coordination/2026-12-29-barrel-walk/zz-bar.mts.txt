@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs'; import http from 'node:http'; import net from 'node:net';
+import { loadMap } from '@tiletrigger/shared'; import { startServer } from './src/server.ts';
+const HOLD = Number(process.env.HOLD ?? 65); const doc: any = JSON.parse(readFileSync('/home/user/wt/swing/maps/m4_outpost.json', 'utf8')); doc.entities = doc.entities.filter((e: any) => e.kind !== 'pickup' && e.kind !== 'encounter');
+const L: any = loadMap(doc); if (!L.ok) process.exit(2);
+const s = await startServer({ map: L.map, port: 4895, botFill: 0, mode: 'core.tdm', afkSeconds: 0, mapVote: false, lanDiscovery: false, startGate: false } as any);
+const m: any = s.match; m.phaseEndTick = Infinity; const me = () => [...m.combatants()].find((c: any) => !c.bot && c.name === 'Drv');
+http.createServer((q, r) => { const u = new URL(q.url!, 'http://x'); let out: any = {}; try { const c: any = me(); const B = m.scenario.barrels;
+  if (u.pathname === '/place') { B.reset(); const b = B.list[Number(u.searchParams.get('b'))], a = Number(u.searchParams.get('a')); c.move = { ...c.move, pos: { x: b.pos.x + Math.sin(a) * 2.6, y: b.pos.y - b.half + 0.05, z: b.pos.z + Math.cos(a) * 2.6 }, velY: 0 }; c.health = 100; }
+  out = { phase: m.phase, pos: c?.move.pos, alive: c?.alive, bar: B.list.map((b: any) => b.pos) }; } catch (e: any) { out = { error: String(e.stack) }; } r.end(JSON.stringify(out)); }).listen(4896);
+net.createServer((a) => { const b = net.connect(4895, '127.0.0.1'); a.setNoDelay(true); b.setNoDelay(true); const pipe = (x: net.Socket, y: net.Socket) => { x.on('data', (d) => setTimeout(() => y.writable && y.write(d), HOLD)); x.on('close', () => setTimeout(() => y.destroy(), HOLD)); x.on('error', () => {}); }; pipe(a, b); pipe(b, a); }).listen(4897);

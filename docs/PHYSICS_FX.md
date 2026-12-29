@@ -141,6 +141,10 @@ Unlike everything above, these are **in the match**: the host moves them and eve
   placement (`physical: false` in the map; absent means on). Nothing else moves yet (crates may follow).
 - **At rest** a barrel is a fixed cylinder in the host's Rapier world (group `LOOSE`: shots, bots' shots and players
   walking hit it; sight lines, wheels and drops don't), so a map full of them costs nothing until one moves.
+- **Pushing one online:** the page reckons its own player's push itself, ahead of the host, with the host's rule
+  (`walkPush`), along the ground and round walls; every snapshot starts it again from the barrel's row
+  (`packages/client/src/game/barrelGive.ts`; test `packages/client/test/barrelGive.test.ts`; `?perfoff=barrelgive`). It
+  is drawn where that reckoning has it (`BarrelLead`). Tipping, rolling and everybody else's pushes stay the host's.
 - **Woken** by a player walking into it (it's pushed at about his speed, never faster than 7.5 m/s), a vehicle driving
   into it (kicked ahead with a lift, "thrown" above 6 m/s), a blast it's in reach of (thrown up and out, 14 m/s at
   the centre down to 4 at the edge), a bullet (a small nudge at the hit, with spin from the lever arm), or something it stood on

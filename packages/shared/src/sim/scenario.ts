@@ -1,6 +1,6 @@
 import { SQUAD_ORDERS, type PortalEntity, type BlockEntity, type ButtonEntity, type DestructibleEntity, type DoorEntity, type LightEntity, type MapDocument, type MapEntity, type SquadOrder, type TrapEntity, type ZoneEntity } from '../map/schema.ts';
 import { dynamicBlockIds } from '../map/geometry.ts';
-import { Movers, legTicks, liftLinks } from './movers.ts';
+import { Movers, legTicks, liftLinks, type MoverBlock, type MoverDef } from './movers.ts';
 import { mapPortals, portalEntry, PORTAL_EXIT, type Portal } from './portals.ts';
 import { isMapId } from './playlist.ts';
 import { OBJECTIVE_STATES, type CompareOp, type EventType, type LogicAction, type LogicCondition, type ObjectiveState } from '../map/logic.ts';
@@ -215,6 +215,28 @@ const compare = (a: number, op: CompareOp, b: number): boolean => {
 export const trapWeaponId = (e: TrapEntity): string => `core.trap_${e.trap}`;
 export const BARREL_WEAPON_ID = 'core.barrel';
 
+/** How much (m) the blocks of one platform may differ in height: a step's (platformOf). */
+const LEVEL = 0.3;
+/**
+ * A lift's platform, against the mover's hinge at point 1: its middle (its top `up` over it), and half its longer side. Its first block,
+ * with every other one level with it to within a step: a cab's sill and its floor are one platform, whichever is named first.
+ * (Express Lobby's six cabs name the sill, 0.6 m wide: bots took the landing before it for the cab, and stood there.)
+ */
+function platformOf(def: MoverDef): { x: number; y: number; up: number; z: number; half: number } {
+  const first = def.blocks[0]!;
+  const top = (b: MoverBlock) => b.local.y + b.half.y;
+  const level = def.blocks.filter((b) => Math.abs(top(b) - top(first)) < LEVEL);
+  const mid = { x: first.local.x, z: first.local.z };
+  const half = { ...first.half };
+  if (level.length > 1) for (const a of ['x', 'z'] as const) {
+    const from = Math.min(...level.map((b) => b.local[a] - b.half[a]));
+    const to = Math.max(...level.map((b) => b.local[a] + b.half[a]));
+    mid[a] = (from + to) / 2;
+    half[a] = (to - from) / 2;
+  }
+  return { x: mid.x, y: first.local.y, up: first.half.y, z: mid.z, half: Math.max(half.x, half.z) };
+}
+
 /**
  * Runs a map's scenario: doors, buttons, destructibles, zones and traps, plus
  * the WHEN -> IF -> DO interpreter over variables, timers and objectives. It is
@@ -240,6 +262,8 @@ export class Scenario {
   /** Lights some rule targets (or that start off or blinking): only these are replicated. */
   private readonly drivenLights = new Set<number>();
   private readonly lifts: ReturnType<typeof liftLinks>;
+  /** Each lift's platform (platformOf), by its place among the movers. */
+  private readonly platforms = new Map<number, ReturnType<typeof platformOf>>();
   private readonly index = new Map<string, number>();
   private readonly pickupEnabled = new Map<string, boolean>();
   private vars = new Map<string, number>();
@@ -429,10 +453,11 @@ export class Scenario {
       const k = i === undefined ? undefined : this.movers.of(i);
       if (k === undefined) return [];
       const def = this.movers.defs[k]!;
-      const block = def.blocks[0]!;
+      let on = this.platforms.get(k);
+      if (!on) this.platforms.set(k, (on = platformOf(def)));
       const pose = this.movers.pose(k, tick);
-      const top = { x: def.pivot.x + pose.offset.x + block.local.x, y: def.pivot.y + pose.offset.y + block.local.y + block.half.y, z: def.pivot.z + pose.offset.z + block.local.z };
-      return [{ start: l.start, end: l.end, top, half: Math.max(block.half.x, block.half.z) }];
+      const top = { x: def.pivot.x + pose.offset.x + on.x, y: def.pivot.y + pose.offset.y + on.y + on.up, z: def.pivot.z + pose.offset.z + on.z };
+      return [{ start: l.start, end: l.end, top, half: on.half }];
     });
   }
 

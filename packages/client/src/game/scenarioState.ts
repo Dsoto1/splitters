@@ -1,4 +1,5 @@
-import { BARREL_LIT, DESTRUCTIBLE_SPECS, Movers, ScenarioBodies, isPhysicalBarrel, teamAllows, yawRot, type DoorMotionOf, type MapDocument, type PhysicsWorld, type Rot, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
+import { BARREL_LIT, DESTRUCTIBLE_SPECS, Movers, TICK_DT, ScenarioBodies, isPhysicalBarrel, teamAllows, yawRot, type DoorMotionOf, type MapDocument, type PhysicsWorld, type Rot, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
+import type { BarrelRow } from './barrelGive.ts';
 
 /** A physics barrel as drawn: its middle, its turn and whether its fuse burns. */
 export interface BarrelPose {
@@ -52,6 +53,9 @@ export class ScenarioState {
   private posedTick = NaN;
   /** Physics barrels' placed poses (their middles), by entity index. */
   private readonly barrelStart = new Map<number, BarrelPose>();
+  readonly barrelIds: number[] = [];
+  /** Barrels a player's own reckoning has moved off their row (barrelGive.ts). */
+  readonly barrelsAside = new Set<number>();
   /** Physics barrels moved off their place: the last few `bp` rows each (oldest first), drawn between them. */
   private readonly barrelSamples = new Map<number, BarrelSample[]>();
   /** Where barrels that left the rows last were (barrelAt). */
@@ -70,6 +74,7 @@ export class ScenarioState {
     map.entities.forEach((e, i) => {
       if (!isPhysicalBarrel(e)) return;
       const h = DESTRUCTIBLE_SPECS[e.model].half.y;
+      this.barrelIds.push(i);
       this.barrelStart.set(i, { pos: { x: e.position[0], y: e.position[1] + h, z: e.position[2] }, rot: yawRot(e.yaw), lit: false });
     });
   }
@@ -135,6 +140,33 @@ export class ScenarioState {
       });
     }
     return out;
+  }
+
+  /** A physics barrel by its newest row (its speed from the last two), or where it was placed; null once it is gone. */
+  barrelRow(i: number): BarrelRow | null {
+    const list = this.barrelSamples.get(i);
+    const at = list?.at(-1) ?? this.barrelStart.get(i);
+    const e = this.map.entities[i];
+    if (!at || e?.kind !== 'destructible' || (this.entities.get(i)?.[0] ?? 1) <= 0) return null;
+    const was = list?.at(-2);
+    const s = was ? 1 / Math.max(1, list!.at(-1)!.tick - was.tick) / TICK_DT : 0;
+    const vel = was ? { x: (at.pos.x - was.pos.x) * s, y: (at.pos.y - was.pos.y) * s, z: (at.pos.z - was.pos.z) * s } : { x: 0, y: 0, z: 0 };
+    const half = DESTRUCTIBLE_SPECS[e.model].half;
+    return { pos: at.pos, rot: at.rot, vel, half: half.y, radius: half.x };
+  }
+
+  /** Where a physics barrel's middle is by its newest row, or where it was placed (barrelGive.ts). */
+  barrelStand(i: number): Vec3 | undefined {
+    return (this.barrelSamples.get(i)?.at(-1) ?? this.barrelStart.get(i))?.pos;
+  }
+
+  /** Put a physics barrel's collider in the prediction physics somewhere (barrelGive.ts; the caller commits). */
+  standBarrel(i: number, pos: Vec3, rot: Rot): void {
+    this.bodies.setPose(i, pos, rot);
+  }
+
+  barrelCollider(i: number): ReturnType<ScenarioBodies['colliderOf']> {
+    return this.bodies.colliderOf(i);
   }
 
   /** Where a physics barrel's middle is as last heard (off its place, or just gone from there), or undefined. */
