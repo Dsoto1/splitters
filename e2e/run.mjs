@@ -14050,13 +14050,17 @@ async function mobileMenus(browser) {
       const tapped = await page.evaluate(() => ({ shown: window.__front.scene.look, yaw: window.__front.scene.yaw, name: document.getElementById('char-name').textContent }));
       check(reach && tapped.shown === last1 && tapped.yaw === 0, `${label}: a tap on a portrait shows them and turns nothing, EQUIP within reach (${JSON.stringify({ ...tapped, reach })})`);
       await page.tap('#char-more');
+      // (Their whole painting, once it is there: neither cut nor stretched, inside the window it stands in.)
+      await until(() => page.evaluate(() => document.getElementById('char-painting')?.complete ?? true), T(10000));
       const about = await page.evaluate(() => {
         const r = document.getElementById('char-about').getBoundingClientRect();
-        return { inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, stats: document.querySelectorAll('#char-about .c-stat').length, name: document.querySelector('#char-about .d-name')?.textContent, spills: [...document.querySelectorAll('#char-about .c-stat > span')].some((x) => x.scrollWidth > x.clientWidth + 1) };
+        const art = document.getElementById('char-painting');
+        const a = art?.getBoundingClientRect();
+        return { whole: !a || (art.naturalWidth > 0 && getComputedStyle(art).objectFit === 'contain' && a.left >= r.left && a.right <= r.right + 1), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, stats: document.querySelectorAll('#char-about .c-stat').length, name: document.querySelector('#char-about .d-name')?.textContent, spills: [...document.querySelectorAll('#char-about .c-stat > span')].some((x) => x.scrollWidth > x.clientWidth + 1) };
       });
       await page.tap('#char-about-close');
       const shut = await page.waitForFunction(() => !document.getElementById('char-about'), null, { timeout: T(5000) }).then(() => true, () => false);
-      check(about.inside && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
+      check(about.inside && about.whole && about.stats > 3 && about.name === tapped.name && !about.spills && shut, `${label}: the sign beside the name opens the rest about them, their whole painting, stats and loadout, inside the screen, and it shuts (${JSON.stringify({ ...about, shut })})`);
       // Favourites: SET FAVOURITE under the list keeps the one shown, whose portrait wears a star from then on (a tap on it is the portrait's); Favourites only shows just it. Search: no match says so.
       await page.tap('#char-fav-shown');
       const starred = await page.evaluate((l) => {
@@ -18160,8 +18164,22 @@ async function setupLayoutFlow(browser) {
         body.scrollTop = body.scrollHeight;
         const s = document.getElementById('arcade-start').getBoundingClientRect();
         const panel = document.getElementById('match-setup').getBoundingClientRect();
+        // (The modes' line of a phone on its side scrolls sideways by design (menuDesign.css): it has to say that there is
+        // more, faded at that end, and its last mode has to come into the panel.)
+        const line = document.getElementById('setup-modes');
+        const scrolls = !!line?.offsetParent && line.scrollWidth > line.clientWidth + 1 && getComputedStyle(line).overflowX === 'auto';
+        let reached = true;
+        if (scrolls) {
+          line.scrollLeft = 0;
+          const faded = line.classList.contains('after');
+          line.scrollLeft = line.scrollWidth;
+          const last = line.lastElementChild.getBoundingClientRect();
+          reached = faded && last.left >= panel.left - 1 && last.right <= panel.right + 1;
+          line.scrollLeft = 0;
+        }
         const past = [...document.querySelectorAll('#match-setup .d-tabs *, #match-setup .setup-body *, #match-setup .d-foot *')].filter((e) => {
           const r = e.getBoundingClientRect();
+          if (scrolls && reached && line.contains(e) && e !== line) return false;
           return e.offsetParent && r.width > 0 && (r.right > panel.right + 1 || r.left < panel.left - 1);
         }).map((e) => e.id || e.className).slice(0, 4);
         return { start: s.top >= 0 && s.bottom <= innerHeight && s.right <= innerWidth && s.height > 0, startAt: [s.top, s.bottom, s.right, s.height].map(Math.round), sideways: document.documentElement.scrollWidth > innerWidth, past, scrolled: body.scrollTop, shown: [...document.querySelectorAll('#match-setup .setup-pane')].filter((x) => !x.hidden).map((x) => x.id) };
@@ -19019,7 +19037,7 @@ async function breakthroughFlow(browser) {
   await page.evaluate(() => document.getElementById('modes-back').click());
   await page.waitForFunction(() => !document.getElementById('mode-browser'), null, { timeout: T(5000) });
   const left = await page.evaluate(() => ({ mode: window.__front.setup.mode, map: window.__front.setup.map }));
-  check(shown.tiles === 13 && / doesn’t play it\. The match moves to Iron Coast/.test(shown.words) && shown.take === 'Match setup with Breakthrough on Iron Coast' && left.map === shown.map && left.mode === 'core.tdm', `Change mode says when the map can't play a mode, and which map the match would move to: Breakthrough on a map without sectors (${JSON.stringify({ shown, left })})`);
+  check(shown.tiles === 14 && / doesn’t play it\. The match moves to Iron Coast/.test(shown.words) && shown.take === 'Match setup with Breakthrough on Iron Coast' && left.map === shown.map && left.mode === 'core.tdm', `Change mode says when the map can't play a mode, and which map the match would move to: Breakthrough on a map without sectors (${JSON.stringify({ shown, left })})`);
   // With ?testmap= the Range joins Match Setup's map list, by its name.
   const listed = await page.evaluate(() => document.querySelector('#map-cards [data-map="test_breakthrough"] b')?.textContent ?? null);
   check(/Breakthrough Range/.test(listed ?? ''), `with ?testmap= Match Setup lists the Breakthrough Range (${listed})`);
