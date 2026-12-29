@@ -25,9 +25,10 @@ set -euo pipefail
 die() { printf 'client-release: %s\n' "$*" >&2; exit 1; }
 json_field() { node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]])' "$1" "$2"; }
 
-# The largest tarball the box takes: infra/tiletrigger-update.sh downloads and verifies up to 1 GiB (curl's
-# --max-filesize, cosign's COSIGN_MAX_ATTACHMENT_SIZE). A larger one would publish and then fail on the box, so it
-# fails here, on its check branch. On 2026-12-29 main's build was 216 KB over, and the page could not be updated.
+# The largest tarball the live box takes: its updater downloads and verifies up to 1 GiB until the owner has it on
+# revision 2 (infra/tiletrigger-update.sh, ARCHIVE_LIMIT: 1.5 GiB); only then may this go up, in a commit of its own
+# (docs/HOSTING.md, "The package's size"). A larger one would publish and then fail on the box, so it fails here, on
+# its check branch. On 2026-12-29 main's build was 216 KB over, and the page could not be updated.
 BOX_LIMIT=1073741824
 # From here on, a warning in the run: room for about two content landings.
 ROOM_LIMIT=1047527424

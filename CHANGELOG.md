@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
