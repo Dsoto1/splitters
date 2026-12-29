@@ -61,6 +61,11 @@ made only on a commit that passed CI on a check branch.
 - Updating the public server takes larger versions of the game (up to 1.5 GiB), checks for disk space first, and says plainly why a download failed.
 - Big fights on large maps run a little lighter: flying debris, spent cases and fallen bodies cost less, and a short hitch every ten seconds is gone.
 - Several fire bombs or explosions going off together no longer make the game stutter as much: their burning patches are laid over a few pictures, under the fireball, and an explosion uses the pieces of the one before it.
+
+- Reloading: with Auto-reload on, a reload cut short once the new magazine is in now finishes by itself even with no spare rounds left. The finish sound plays only when a reload really finishes. On touch, Reload also shows with an extended magazine that isn't full and when only chambering is left.
+- Ammo panel while reloading: your rounds and spare ammo stay on screen, shells count up as they go in, and a thin bar shows how far the reload is, with a notch and a brighter part for chambering. A reload cut short before chambering keeps its bar until it is finished.
+- Your own reloads sound stage by stage: the new magazine or each shell as it goes in, and the bolt or slide only when the gun was empty.
+- Reloading a pair, or any gun while you carry a pair, no longer blinks out just after the key press or repeats its sounds when the game's host is a moment away.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Capture the Flag and the other modes with signs on the map: the minimap costs far less with each picture.
 - Matches of about 64 players or bots on large maps run a little lighter for whoever hosts them.
