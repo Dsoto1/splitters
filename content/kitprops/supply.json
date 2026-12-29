@@ -248,12 +248,8 @@
       "notes": {
         "1": "First version (28 December 2026): a round table on a weighted foot, a parasol of eight panels through its middle. The size of the old Parasol (`prop.parasol`), which was a table under one too; like that one it collides as its pole and foot alone."
       },
-      "size": [
-        2,
-        2.6,
-        2.311
-      ],
-      "surface": "metal",
+      "size": [2.001, 2.6, 2.311],
+      "surface": "metal_as_concrete",
       "detail": "plastic",
       "generator": {
         "kind": "parasoltable",
@@ -334,14 +330,14 @@
       "category": "Garage & Garden",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (28 December 2026): a steel bottle on a foot ring, a collar round its valve. The size, the health and the boxes of the old Propane Tank (`prop.sv_propane`), which bursts without a blast; thin metal to a shot (the old one counted as glass, by its name)."
+        "1": "First version (28 December 2026): a steel bottle on a foot ring, a collar round its valve. The size, the health and the boxes of the old Propane Tank (`prop.sv_propane`), which bursts without a blast. A round goes through it as through the old one, which counted as glass by its name, and leaves metal's mark and sound (`metal_as_glass`)."
       },
       "size": [
         0.895,
         1.2,
         0.851
       ],
-      "surface": "sheet_metal",
+      "surface": "metal_as_glass",
       "detail": "painted_metal",
       "breakable": {
         "health": 30,
@@ -422,11 +418,7 @@
       "notes": {
         "1": "First version (28 December 2026): a stuffed bag with a buckled lid, pockets, a blanket rolled on top and straps behind. The size of the old Backpack (`prop.sv_backpack`)."
       },
-      "size": [
-        0.59,
-        0.55,
-        0.31
-      ],
+      "size": [0.589, 0.55, 0.308],
       "collide": "none",
       "surface": "fabric",
       "detail": "fabric",
@@ -496,7 +488,7 @@
         1.6,
         0.226
       ],
-      "surface": "wood",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "panes": "#ff8426",
       "flame": {
@@ -831,11 +823,7 @@
       "notes": {
         "1": "First version (28 December 2026): a small set with a cloth over its speaker, a dial with a red needle, two knobs, a grip and a wire up; nothing written on it. The size of the old Radio (`prop.sv_radio`)."
       },
-      "size": [
-        0.24,
-        0.3,
-        0.08
-      ],
+      "size": [0.241, 0.3, 0.081],
       "collide": "none",
       "surface": "plastic",
       "detail": "plastic",
@@ -1223,7 +1211,7 @@
         0.773
       ],
       "bounds": "within",
-      "surface": "wood",
+      "surface": "planks_as_concrete",
       "detail": "wood",
       "panes": "#ff7e22",
       "flame": {
@@ -1319,11 +1307,7 @@
       "notes": {
         "1": "First version (28 December 2026): boulders in a wide ring round a cold hearth. The size of the old Stone Campfire (`prop.campfire_stones`); like that one it is walked through."
       },
-      "size": [
-        3.48,
-        0.5,
-        3.313
-      ],
+      "size": [3.478, 0.5, 3.315],
       "collide": "none",
       "surface": "stone",
       "detail": "stone",
@@ -1395,11 +1379,7 @@
       "notes": {
         "1": "First version (28 December 2026): a pressed blade with treads, an ash shaft and a D-grip, standing. The size of the old Shovel (`prop.sv_shovel`)."
       },
-      "size": [
-        0.25,
-        1.2,
-        0.06
-      ],
+      "size": [0.249, 1.2, 0.057],
       "collide": "none",
       "surface": "metal",
       "detail": "painted_metal",
@@ -1461,11 +1441,7 @@
       "notes": {
         "1": "First version (28 December 2026): a black iron pot with two ear handles. The size of the old Cooking Pot (`prop.sv_cook_pot`)."
       },
-      "size": [
-        0.58,
-        0.35,
-        0.68
-      ],
+      "size": [0.58, 0.35, 0.683],
       "collide": "none",
       "surface": "metal",
       "detail": "metal",

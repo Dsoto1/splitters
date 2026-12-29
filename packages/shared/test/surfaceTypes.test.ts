@@ -316,12 +316,40 @@ describe('surface types: planks that stop a round as another class does', () => 
           events.push(...match.step().map((e) => JSON.stringify(e)));
         }
         events.push(`the one behind has ${b.health} left`);
+        match.destroy(); // (some hundreds of matches: their ground would fill the pathfinder's memory)
       }
       return events;
     } finally {
       family.surface = its;
     }
   }
+
+  /** A piece for each of metal's four (2026-12-29, the big swap): what the old one did to a round, metal's mark, sparks and sound. */
+  it.each([
+    ['kit.station.console', 'metal_as_concrete', 'concrete', 'sheet_metal'], ['kit.depot.guard_frame', 'metal_as_concrete', 'concrete', 'metal'],
+    ['kit.house.fridge_slim', 'metal_as_concrete', 'concrete', 'cast_iron'], ['kit.station.globe_table', 'metal_as_wood', 'wood', 'sheet_metal'], ['kit.station.map_table', 'metal_as_wood', 'wood', 'sheet_metal'],
+    ['kit.station.cargo_crate', 'metal_as_thin_wood', 'thin_wood', 'metal'], ['kit.supply.gas_bottle', 'metal_as_glass', 'glass', 'sheet_metal'],
+  ] as const)('%s of %s: every shot does what it does to %s, not what it does to %s', (model, type, same, plain) => {
+    expect(propSurface(model)).toBe(type);
+    let told = 0;
+    for (const weapon of ['core.smg', 'core.rifle', 'core.sniper']) {
+      const now = underFire(model, propSurface(model), weapon);
+      expect(now.filter((e) => e.includes('"shot"')).length, `${weapon}: rounds fired`).toBeGreaterThan(7);
+      expect(now, weapon).toEqual(underFire(model, same, weapon));
+      if (JSON.stringify(underFire(model, plain, weapon)) !== JSON.stringify(now)) told++;
+    }
+    // (These shots can tell: were it plain metal, some would end elsewhere.)
+    expect(told).toBeGreaterThan(0);
+  });
+
+  it("a hit on them leaves metal's hole, sparks and ring, and steps on them are steps on metal", () => {
+    const four = { metal_as_concrete: 'concrete', metal_as_wood: 'wood', metal_as_thin_wood: 'thin_wood', metal_as_glass: 'glass' } as const;
+    for (const id of Object.keys(four) as (keyof typeof four)[]) {
+      expect(SURFACE_TYPES[id].impact, id).toEqual(SURFACE_TYPES.metal.impact);
+      expect(SURFACE_TYPES[id].footstep, id).toBe('metal');
+      expect(SURFACE_TYPES[id].ballistic, id).toBe(four[id]);
+    }
+  });
 
   it.each([
     ['kit.camp.cart', 'planks_as_sheet', 'sheet_metal'], ['kit.camp.rowboat', 'planks_as_concrete', 'concrete'], ['kit.vessel.barrel', 'planks_as_sheet', 'sheet_metal'],
