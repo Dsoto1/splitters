@@ -129,6 +129,8 @@ const OPEN_SIDED = [
   'setpiece.hall_centre',
   'setpiece.landing_craft_beached',
   'setpiece.loading_dock',
+  // The officer's apartment (setPiecesAcademy.test.ts): open to the hall beside it, its arch between blocks.
+  'setpiece.officer_end_bay',
   'setpiece.parking_deck_bay',
   'setpiece.parking_deck_ramp',
   'setpiece.porch',

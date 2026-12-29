@@ -225,6 +225,174 @@
       ]
     },
     {
+      "id": "kit.room.cadet_door",
+      "displayName": "Dorm Room Set with its Door (bunk, desks, closets, open door)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12-28, Aldergrove Hall): the lived-in Dorm Room Set and the Slim Oak Door that stands open into it, one prop where the Dorm Bays placed two: 104 of that map's rooms had them in the very same place to each other. Every piece is its own family's at every level of detail and the set collides as their boxes; bots walk through its door as through the door alone (`passage`, its frame at z -3.07). The set's middle lies 0.37 m nearer the door than kit.room.cadet's."
+      },
+      "size": [
+        3.872,
+        2.6,
+        6.3
+      ],
+      "bounds": "within",
+      "passage": {
+        "frame": -3.07
+      },
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42041,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  1.363,
+                  0,
+                  1.825
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  -1.536,
+                  0,
+                  1.75
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.404
+                ]
+              },
+              {
+                "prop": "kit.door.oak_slim_open",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.4
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.room.cadet_door_mirrored",
+      "displayName": "Dorm Room Set with its Door, Mirrored (bunk, desks, closets, open door)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (2026-12-28): kit.room.cadet_door with its sides changed, as kit.room.cadet_mirrored is to kit.room.cadet; the door as it is (a prop mirrors in place and facing, not in shape)."
+      },
+      "size": [
+        3.872,
+        2.6,
+        6.3
+      ],
+      "bounds": "within",
+      "passage": {
+        "frame": -3.07
+      },
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42051,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 2,
+                "at": [
+                  -1.363,
+                  0,
+                  1.825
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  1.536,
+                  0,
+                  1.75
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.404
+                ]
+              },
+              {
+                "prop": "kit.door.oak_slim_open",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.4
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "kit.room.office",
       "displayName": "Office Set (officer's desk, long table)",
       "category": "Furniture",

@@ -7,6 +7,12 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: Aldergrove Hall's short wing is one officer's apartment over both floors, with a bay window, a dining room, two bedrooms and two baths.
+- St. Jasper's Military Academy: Aldergrove Hall's north-west corner stands a low storey taller, with battlements and a slate cap; the stair ends in an attic with a door to the roof.
+- St. Jasper's Military Academy: Aldergrove Hall's washrooms lie in the corner on both floors, with one more cadets' room beside each, and brick paving and a planted bed lead to its entrance.
+- St. Jasper's Military Academy: new toilets in every washroom.
+- MapMaker: the Officer's End Bay is a new set piece, the dorm corner bay can hold the washroom (The corner), and a dorm room can be one piece with its open door.
+- MapMaker: two toilets, a basin, a shower, a kitchen sink and two bathtubs of our own, each in three looks.
 - St. Jasper's Military Academy: ten class stones stand in planted beds along the central brick walk and on its lawns, each with the year and names of a class, two benches and low bushes, and six more trees.
 - St. Jasper's Military Academy: the visitor road runs on past the brick entrance to Tamarack Street, and at the gate two rows of parking bays lie along low fieldstone walls.
 - St. Jasper's Military Academy: a stone path crosses the lawn from the junction to the gym, between two low welcome walls.
