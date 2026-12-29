@@ -7,7 +7,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
-import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
+import type { ModelPoint, WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
 import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods, type GunAttachmentSlot } from '@tiletrigger/shared/attachments';
 import { picksFor } from './optics.ts';
 import { pieceSig, pickedPieceModels } from './gunPieces.ts';
@@ -60,8 +60,20 @@ export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number,
   // (A bipod folds under the handguard: the hand stays where it was.)
   if (!u || !g || hold.style !== 'long' || u.deployed) return hold;
   const h = u.hand ?? [0, -(u.half?.[1] ?? 0), 0];
-  return { ...hold, support: [g.at[0] + h[0] * g.scale, g.at[1] + h[1] * g.scale, g.at[2] + h[2] * g.scale] };
+  const support: ModelPoint = [g.at[0] + h[0] * g.scale, g.at[1] + h[1] * g.scale, g.at[2] + h[2] * g.scale];
+  let made = gripHolds.get(hold);
+  if (!made) gripHolds.set(hold, (made = new Map()));
+  const key = support.join();
+  let own = made.get(key);
+  if (!own) made.set(key, (own = { ...hold, support }));
+  return own;
 }
+
+/**
+ * The holds made for foregrips, by the gun's own hold and the grip's point: the same one each time the gun is drawn, as
+ * what is measured once a hold (guardUnderside.ts guardOf) was measured again at every draw and respawn.
+ */
+const gripHolds = new WeakMap<WeaponHold, Map<string, WeaponHold>>();
 
 /**
  * Put `def`'s attachments on its model `gun` (a node in the model's own space): each kind's model, its rear end at the
