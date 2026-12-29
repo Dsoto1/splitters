@@ -44,6 +44,7 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: on Harlan Pryce Hall's second and third floor the arch is the one way from the hall to the middle landing.
 - St. Jasper's Military Academy: Heritage Court, three stone arches with the crest and two bronze plaques in the chapel's side wall, a ceremonial field gun on either side of the path to it; the two old cannons are gone.
 - MapMaker: a new set piece, Roof Tower Room, makes a tower of a front that stands before a flat-roofed hall.
+- St. Jasper's Military Academy: every class stone has a setting, seats and planting of its own, and four lawn memorials stand on open grass and by the churchyard's path.
 - MapMaker: a new set piece, Honors Wall, and two more stair heads for the Stair End Bay with a roof stair: under battlements, plain or with blind slits.
 - MapMaker: a Dorm Bay's Furniture has One piece for two rooms, half as many props for the same rooms, and a Dorm Bay End's washroom can take sinks with a mirror cabinet.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
