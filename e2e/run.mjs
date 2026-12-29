@@ -25437,15 +25437,16 @@ async function flashingScene(browser, scene, names, { only = null, noUbo = false
               page,
               (m, me, x) => {
                 const { zone, gravity } = [...me.weapons.values()].find((w) => w.def.id === 'core.flare_gun').def.projectile;
-                m.spawnProjectile(me.slot, { speed: 0, gravity, fuseSeconds: 10, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', zone }, 'core.flare_gun', { x, y: 3.4, z: -24.5 }, { x: 0, y: 0, z: 0 });
+                m.spawnProjectile(me.slot, { speed: 0, gravity, fuseSeconds: 10, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', zone }, 'core.flare_gun', { x, y: 2.6, z: -24.5 }, { x: 0, y: 0, z: 0 });
                 m.projectiles.at(-1).ember = true;
               },
               i ? 1.2 : -1.2,
             ),
         ]),
       ),
-      seen: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire').length),
-      sees: (_on, n) => n >= 1,
+      // (On the room's own floor: from above its ceiling it lay on the roof, and nothing was seen.)
+      seen: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && z.pos.y < 0.5).length),
+      sees: (_on, n) => n === 2,
     },
     {
       // A white portal (MapMaker's Look 09, round: the Portal pack's brightest, white rim on violet) 4 m in front of you
