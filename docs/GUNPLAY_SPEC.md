@@ -1487,6 +1487,27 @@ This difference should be noticeable but not tedious.
 
 Creator settings may optionally enable hardcore magazine retention, but this is not default behavior.
 
+## 18.1 The reload you see (as built, owner 2026-12-29)
+
+Your own gun in first person is worked through its reload (`packages/client/src/game/reloadView.ts`). It is drawn
+only: the pose is a function of the running reload (`ReloadRun`: its ticks, stage and kind) and the weapon's reload
+data, so there is no second timer, nothing on the network, and no reload is a tick longer or shorter for it.
+
+- **Rifles** tilt inward; the off hand goes to the magazine, draws it, comes back with a new one and seats it with a
+  nudge. A tactical reload then puts the hand back; an emptied gun is chambered first. A reload broken off between
+  the two is taken up with the chambering alone.
+- **Pistols** turn a little and come toward you, with the same steps.
+- **Shell-fed guns** tilt, and the hand brings each shell as the reload loads it, then the gun is closed.
+- **Heavy guns** sink further and settle more slowly (a gun's weight is its `handling.move`).
+- **An interrupt** (firing, swapping, melee, a sprint) lets the gun and the hand ease back from where they are.
+- **The magazine itself** comes out only of guns whose model has one that parts cleanly (`magazine.stretch` in
+  `attachments.json`: rifle, burst rifle, battle rifle, desert carbine; `game/magazinePart.ts`). The model
+  is cut clean at the measured height and both ends closed. It costs nothing at rest: the gun is one draw as before,
+  and two only while the magazine is out. A pistol's hand brings a plain magazine, a shotgun's its shells, a
+  revolver's its rounds (one small mesh each, made at the first reload). Elsewhere the gun and hand tell it.
+- A weapon whose new magazine counts at the very end (`in` 1) is drawn taking it at 84 % of the time, so the hand is
+  back when it can fire. A reload under 20 ticks, a heat weapon and a pair keep the plain dip.
+
 ---
 
 # 19. Weapon Switching

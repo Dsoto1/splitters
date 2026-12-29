@@ -1027,7 +1027,7 @@ export class SeatPlayer {
     view.updateViewmodel(dt, {
       moving,
       raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0,
-      reload: reloadFrac,
+      reload: reloadFrac, reloadRun: weapon && !pairSpec && local.reloadTicks > 0 && local.reload ? { run: local.reload, def: weapon } : null,
       hidden: zoomed || !local.alive || (this.thirdPerson && !ride) || this.rideView === 'chase',
       ads: this.adsAmount,
       speed: this.drawnSpeed,
