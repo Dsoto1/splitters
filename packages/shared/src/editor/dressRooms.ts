@@ -1,16 +1,19 @@
 /**
  * Dress room, as commands (docs/MAPMAKER_BLOCKS.md section 5, landing 7): a tile room as its card has always dressed it, and any other room by
  * what is built round it (map/roomRead.ts): a building's, a kit piece's, a rectangle drawn on a floor. What it puts down are ordinary
- * props, named after the room, so that dressing it again takes the last away and leaves what you put there yourself.
+ * props, named after the room, so that dressing it again takes the last away and leaves what you put there yourself; and
+ * one group, which says what furnished the room (`from`: docs/MAPMAKER_BLOCKS.md 3.2), so the room's card knows it for good.
  */
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
-import { dressRoom, dressSpace, modelBudget, ROOM_TYPE_LABELS, roomCells, type DressDensity, type DressedProp, type DressRect, type DressSpace, type RoomType } from '../map/dressing.ts';
+import { dressRoom, dressSpace, modelBudget, ROOM_TYPE_LABELS, ROOM_TYPES, roomCells, type DressDensity, type DressedProp, type DressRect, type DressSpace, type RoomType } from '../map/dressing.ts';
 import { buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { builtRoomAt, floorBetweenWalls, readRoom, wallsOffTheLines, whyNoRoom } from '../map/roomRead.ts';
-import type { MapDocument, MapEntity, TilePlacement } from '../map/schema.ts';
+import { groupTree } from '../map/groupTree.ts';
+import type { MapDocument, MapEntity, MapGroup, TilePlacement } from '../map/schema.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
-import type { EditCommand } from './commands.ts';
+import { newId, type EditCommand } from './commands.ts';
+import { groupsWith } from './groups.ts';
 
 /** A floor to furnish, by the lines its walls stand on or near, and its height. */
 export interface BuiltRoom {
@@ -93,6 +96,65 @@ export function drawnRoom(view: MapDocument, rect: DressRect, y: number, geometr
   return why ? { error: why } : { rects: floorBetweenWalls([r], y, geometry), y, drawn: true };
 }
 
+/** What a room was dressed as, and which arrangement; `own`: something of it was changed by hand since. */
+export interface DressedAs {
+  type: RoomType;
+  density: DressDensity;
+  roll: number;
+  own: boolean;
+  group: MapGroup;
+}
+
+const rectsOf = (doc: MapDocument, room: AnyRoom): { rects: readonly DressRect[]; y: number } => {
+  if (!('tile' in room)) return room;
+  const { cellSize, levelHeight } = doc.classicStructure;
+  const h = cellSize / 2;
+  const cells = roomCells(doc, room.tile.x, room.tile.y, room.tile.z + room.level);
+  return { rects: cells.map(([x, y]) => ({ x0: x * cellSize - h, z0: y * cellSize - h, x1: x * cellSize + h, z1: y * cellSize + h })), y: (room.tile.z + room.level) * levelHeight };
+};
+const round = (v: number) => Math.round(v * 1000) / 1000 + 0;
+/** A floor's middle and size, all of its rectangles together. */
+const spanOf = (rects: readonly DressRect[]) => {
+  const [x0, x1] = [Math.min(...rects.map((r) => r.x0)), Math.max(...rects.map((r) => r.x1))];
+  const [z0, z1] = [Math.min(...rects.map((r) => r.z0)), Math.max(...rects.map((r) => r.z1))];
+  return { x: round((x0 + x1) / 2), z: round((z0 + z1) / 2), size: [round(x1 - x0), round(z1 - z0)] as [number, number] };
+};
+
+/** What Dress room last made of a room, as the map keeps it (a group's `from`), or null: of two there, the one whose room was most like this one. */
+export function dressedAs(doc: MapDocument, room: AnyRoom): DressedAs | null {
+  if (!doc.groups?.some((g) => g.from)) return null;
+  const { rects, y } = rectsOf(doc, room);
+  if (!rects.length) return null;
+  const { size } = spanOf(rects);
+  let best: DressedAs | null = null;
+  let off = Infinity;
+  for (const g of doc.groups) {
+    const f = g.from;
+    if (!f || !(ROOM_TYPES as readonly string[]).includes(f.room)) continue;
+    if (Math.abs(f.at[1] - y) > 0.7 || !rects.some((r) => f.at[0] >= r.x0 && f.at[0] <= r.x1 && f.at[2] >= r.z0 && f.at[2] <= r.z1)) continue;
+    const by = Math.abs(f.size[0] - size[0]) + Math.abs(f.size[1] - size[1]);
+    if (by >= off) continue;
+    off = by;
+    best = { type: f.room as RoomType, density: f.density ?? 'normal', roll: f.roll ?? 0, own: !!g.own, group: g };
+  }
+  return best;
+}
+
+/** The group that what Dress room put down makes: named after the room type, saying what furnished the room. `was`: the one it takes the place of. */
+export function dressedGroup(doc: MapDocument, room: AnyRoom, as: { type: RoomType; density: DressDensity; roll: number }, members: string[], was?: MapGroup): MapGroup {
+  const { rects, y } = rectsOf(doc, room);
+  const { x, z, size } = spanOf(rects);
+  // (A name you gave it stays.)
+  const named = was?.name !== undefined && !(Object.values(ROOM_TYPE_LABELS) as string[]).includes(was.name) ? was.name : ROOM_TYPE_LABELS[as.type];
+  return {
+    id: was?.id ?? newId('group'),
+    name: named,
+    members,
+    ...(was?.in !== undefined ? { in: was.in } : {}),
+    from: { room: as.type, ...(as.density !== 'normal' ? { density: as.density } : {}), ...(as.roll ? { roll: as.roll } : {}), at: [x, round(y), z], yaw: 0, size },
+  };
+}
+
 export interface DressRoomOptions {
   density?: DressDensity;
   /** Which arrangement (Re-roll counts up). */
@@ -119,8 +181,14 @@ export function dressBuiltRoomCommand(doc: MapDocument, room: AnyRoom, type: Roo
   let tag = roomKey(room);
   for (let i = 1; props.some((_, k) => taken.has(`${tag}_${k}`)); i++) tag = `dr_${hashed(`${name}:${i}`)}`;
   const added = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
-  const add: EditCommand = { kind: 'addEntities', entities: added };
-  return { command: { kind: 'batch', commands: old.length ? [{ kind: 'removeEntities', entities: old }, add] : [add] }, count: added.length };
+  const commands: EditCommand[] = [...(old.length ? [{ kind: 'removeEntities' as const, entities: old }] : []), { kind: 'addEntities', entities: added }];
+  // One group of them all, in the place of the last one's; without it where the map holds no more groups.
+  const tree = groupTree(doc.groups);
+  const was = old.map((e) => tree.of.get(e.id)).find((g) => g?.from);
+  const group = dressedGroup(doc, room, { type, density: opts.density ?? 'normal', roll: opts.roll ?? 0 }, added.map((e) => e.id), was);
+  const groups = groupsWith(doc, group, new Set(old.map((e) => e.id)));
+  if (groups) commands.push(groups);
+  return { command: { kind: 'batch', commands }, count: added.length };
 }
 
 /** Take away what Dress room put into a room. */

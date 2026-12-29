@@ -15,6 +15,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { SET_PIECE_GRID, expandSetPieces, setPieceParts, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { supportBoxes, supportUnder } from '../map/settle.ts';
 import { newTerrain, terrainHeightAt } from '../map/terrain.ts';
+import { doorHeight } from '../sim/scenarioDefs.ts';
 import { addGroupsCommand, GROUPS_FULL, MAX_MAP_GROUPS, selectionIds } from './groups.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { freshCopies } from './copyItems.ts';
@@ -47,7 +48,7 @@ const yawOf = (yaw: number) => round4(Math.atan2(Math.sin(yaw), Math.cos(yaw)));
 function sizeOf(e: MapEntity): [number, number, number] {
   if (e.kind === 'prop') return (envHalfSize(e)?.map((v) => v * 2) ?? (getProp(e.model)?.size ?? [0.5, 0.5, 0.5]).map((v) => v * e.scale)) as [number, number, number];
   if (e.kind === 'block') return e.size;
-  if (e.kind === 'door') return [2, 3, 0.2];
+  if (e.kind === 'door') return [2, doorHeight(e), 0.2];
   return e.kind === 'ladder' ? [e.width, e.height, 0.2] : [0, 0, 0];
 }
 

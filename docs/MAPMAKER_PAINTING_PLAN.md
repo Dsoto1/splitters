@@ -218,7 +218,7 @@ Every base-theme change goes through one dialog: Map settings, "Use theme", and 
 
 It has three buttons:
 - **Change** applies the change.
-- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. (Not kept: the frames of doors and windows in built walls, which are in the theme's trim; the dialog says so. A wall whose finish names a dressing of its own keeps its frames under every theme: Collegiate Rubble, `dressing` in content/materials.json.)
+- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. The frames of doors and windows in built walls are kept too (`frames` on a wall, the role `frames` on a copy: the map format v81). A wall whose finish names a dressing of its own has its frames in that under every theme: Collegiate Rubble, `dressing` in content/materials.json.
 - **Cancel** puts the select back.
 
 Change and Keep current look are each one undo step. A change where nothing would differ skips the dialog: an empty map, say, or a theme with the same materials.
@@ -351,12 +351,15 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
     block shows the theme's floor on top and its underside on the sides, and a block holds one material, so a block
     whose two differ keeps the one it shows most (by area: a slab its top, a wall its sides); the dialog says how many.
     Exact would need per-face block paint (a format change, e.g. with Phase 5's).
-    **Not kept either: the frames of doors and windows in built walls** (posts, voussoirs, soffits: `blockDoorwayTrim`).
-    They are in the theme's trim, whatever the wall is painted, and no block or copy has a field for another. (Since
-    2026-12-27 a finish can name what its walls' openings are dressed with, `dressing` in content/materials.json, read by
-    `dressingOf`; Collegiate Rubble names Collegiate Trim. Such frames never follow the theme.)
-    `ThemeChangeImpact.framesFollow` tells when a map has some and the two themes' trims differ; the dialog's note and the
-    toasts then say so (2026-12-23). Keeping them needs a field, so a format step.
+    **The frames of doors and windows in built walls** (posts, voussoirs, soffits: `blockDoorwayTrim`) are in the theme's
+    trim, whatever the wall is painted. Until 28 Dec 2026 nothing could hold another, so they changed all the same. Now
+    (KEEP-FRAMES) a block has `frames` and a copy the role `frames`, both used in place of the theme's trim, and "Keep
+    current look" writes the old trim there. They count as paint: Clear paint and Reset copy take them off, a saved style
+    takes them along, and Materials (or the wall's card) has a row **Frames** to choose another. New walls of the map
+    follow the new theme; new walls of a kept structure its kept frames, as its kept style. (Since 2026-12-27 a finish can
+    name what its walls' openings are dressed with, `dressing` in content/materials.json, read by `dressingOf`; Collegiate
+    Rubble names Collegiate Trim. Such frames never follow the theme, and `frames` leaves them alone.)
+    `ThemeChangeImpact.framesChange` counts the walls whose frames change; the dialog names them, and comes for them alone too.
   - `paintLayers.test.ts`: the counts on a scene and on the coverage map match a real change face by face; Keep
     leaves every drawn surface (and facade, glass, door) the same on the scene and on the coverage map into four
     themes and from a look to another, nothing left to change going back, one undo step; paint survives every theme;
