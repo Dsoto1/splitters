@@ -1,11 +1,13 @@
-// A farm's hay cart (kit-prop type `camp`, docs/CONTENT_PIPELINE.md, "Kit props"; docs/coordination/2026-12-29-ruins-3.md). The cart
-// goes on the hand cart's wheels (camp.mjs). It has the size and the collision boxes of the old piece it can stand in for. Nothing moves.
+// A farm's hay cart and its water wheel (kit-prop type `camp`, docs/CONTENT_PIPELINE.md, "Kit props"; docs/coordination/2026-12-29-ruins-3.md). The cart
+// goes on the hand cart's wheels (camp.mjs). Each has the size and the collision boxes of the old piece it can stand in for. Nothing moves.
 import { rng } from '../env/rng.mjs';
 import { noise3 } from '../env/noise.mjs';
 import { Mesh, bar, bare, box, clamp01, groundShade, hex, mix3, quadN, scale3, triN } from './geom.mjs';
-import { along, fan, fill, skin, tube } from './vessel.mjs';
+import { along, fan, fill, sheet, skin, tube } from './vessel.mjs';
 import { apart, layerStep } from './coplanar.mjs';
 import { farmWheel } from './camp.mjs';
+import { turned } from './train.mjs';
+import { prism } from './depot.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -168,5 +170,90 @@ export function hoopCartMesh(seed, size, g, look, level) {
     for (const [P, f] of [[B, s], [A, -s]]) fan(m, P, [f, 0, 0], (p, n, mid) => timber(0.45, mid ? 0.5 : 0.85)(p));
   }
   for (const [i, h] of g.heaps.entries()) heap(m, h, floor, look, seed + i, level, r);
+  return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
+}
+
+/**
+ * A mill's water wheel on its axle (along x), stood on its lowest bucket: two rims, eight arms to each, eight buckets between them. Settings `g`: `y` the
+ * axle's height, `rim` [x0, x1, x2, inner radius, outer radius from x0 to x1, outer radius from x1 to x2], `arm` [x0, x1, width, reach], `hub` [[x, radius], …]
+ * outwards, `axle` its radius between the rims, `bucket` [[z, y], …] the outline of the topmost seen along the axle, y from the axle, `boxes`. `look`: `wood`,
+ * `dark`, `iron`, `rust` 0–1, `moss` (if any).
+ */
+export function waterWheelMesh(seed, size, g, look, level) {
+  const m = new Mesh();
+  const { timber, metal, r } = stuffs(seed, look, 0.9);
+  const near = level === 0;
+  const seg = near ? 16 : 8;
+  // (Radii are an eight-sided rim's; one with sixteen sides covers as much a little nearer in.)
+  const k16 = near ? 0.961 : 1;
+  const at = (x, rad, a) => [x, g.y + Math.cos(a) * rad, Math.sin(a) * rad];
+  const [x0, x1, x2, ri, ro, rm] = g.rim;
+  const list = level === 2 ? [[x0, ri], [x0, ro], [x1, ro], [x2, rm], [x2, ri], [x0, ri]] : [[x0, ri], [x0, ro], [x1, ro], [x1, rm], [x2, rm], [x2, ri], [x0, ri]];
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < seg; k++) {
+      const [a, b] = [k, k + 1].map((q) => (q / seg) * TAU);
+      const mid = (a + b) / 2;
+      const [tone, tone2] = [r.range(0.1, 0.55), r.range(0.1, 0.55)];
+      const dir = [0, -Math.sin(mid), Math.cos(mid)];
+      along(m, dir, () => {
+        for (let i = 0; i + 1 < list.length; i++) {
+          const [[xa, ra], [xb, rb]] = [list[i], list[i + 1]];
+          const n = xa === xb ? [s * (i === 0 ? -1 : 1), 0, 0] : [s * (rb < ra ? 1 : 0) * 0.6, ...[Math.cos(mid), Math.sin(mid)].map((q) => q * (i === list.length - 2 ? -1 : 1))];
+          const inner = i === list.length - 2;
+          quadN(m, at(s * xa, ra * k16, a), at(s * xb, rb * k16, a), at(s * xb, rb * k16, b), at(s * xa, ra * k16, b), n, timber(i > 2 ? tone2 : tone, inner ? 0.6 : i === 0 ? 0.75 : 1));
+        }
+      });
+      // An iron plate over every other joint of the rim, on its face, with two bolts.
+      if (near && k % 2 === 1) {
+        const o = [s * x2, g.y + Math.cos(a) * ((ri + rm) / 2) * k16, Math.sin(a) * ((ri + rm) / 2) * k16];
+        const [u, v] = [[0, -Math.sin(a), Math.cos(a)], [0, Math.cos(a), Math.sin(a)]];
+        const q = (h, p, w) => [o[0] + s * h, o[1] + u[1] * p + v[1] * w, o[2] + u[2] * p + v[2] * w];
+        const plate = (h, L, w, c0) => { const C = [[-L, -w], [L, -w], [L, w], [-L, w]]; sheet(m, C.map(([p, e]) => q(h, p, e)), [s, 0, 0], c0(1)); C.forEach((p, i) => { const e = C[(i + 1) % 4]; quadN(m, q(-0.01, ...p), q(-0.01, ...e), q(h, ...e), q(h, ...p), [0, 1, 2].map((j) => u[j] * (p[0] + e[0]) / L + v[j] * (p[1] + e[1]) / w), c0(0.7)); }); };
+        plate(0.012, 0.2, 0.05, metal);
+        for (const p of [-0.13, 0.13]) turned(m, 'x', q(0, p, 0), s > 0 ? [[0.022, 0.01], [0.022, 0.028], [0, 0.028]] : [[0, -0.028], [0.022, -0.028], [0.022, -0.01]], 6, metal(1.3));
+      }
+    }
+    // The arms, from the hub into the rim.
+    const [ax0, ax1, aw, reach] = g.arm;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * TAU;
+      const [u, v] = [[0, -Math.sin(a), Math.cos(a)], [0, Math.cos(a), Math.sin(a)]];
+      const tone = timber(r.range(0.15, 0.5));
+      const q = (x, rad, w) => [s * x, g.y + v[1] * rad + u[1] * w, v[2] * rad + u[2] * w];
+      const [r0, r1, h] = [0.3, level === 2 ? ri + 0.05 : reach, aw / 2];
+      along(m, v, () => {
+        for (const [x, f] of [[ax0, -s], [ax1, s]]) quadN(m, q(x, r0, -h), q(x, r0, h), q(x, r1, h), q(x, r1, -h), [f, 0, 0], tone);
+        for (const w of [-h, h]) quadN(m, q(ax0, r0, w), q(ax1, r0, w), q(ax1, r1, w), q(ax0, r1, w), u.map((e) => e * w), tone);
+      });
+    }
+    // The hub: a drum of wood with an iron band, the axle's end.
+    const H = near ? g.hub : [g.hub[0], ...g.hub.slice(1).filter((_, i, all) => level === 1 || i > all.length - 5)];
+    const rows = H.map(([x, rad]) => [rad, x]);
+    const line = s > 0 ? [[0, H[0][0]], ...rows, [0, H[H.length - 1][0]]].map(([rad, x]) => [rad, x]) : [[0, H[0][0]], ...rows, [0, H[H.length - 1][0]]].map(([rad, x]) => [rad, -x]).reverse();
+    const flip = (i) => (s > 0 ? i : line.length - 2 - i);
+    turned(m, 'x', [0, g.y, 0], line, near ? 16 : 8, (p, n, i) => (g.irons.includes(flip(i)) && near ? metal(1) : timber(0.45, Math.abs(n[0]) > 0.7 ? 0.9 : 1))(p));
+  }
+  // The axle between the rims, the buckets.
+  if (g.axle) turned(m, 'x', [0, g.y, 0], [[g.axle, -x0], [g.axle, x0]], [12, 8, 6][level], timber(0.5, 0.8));
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * TAU;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const tone = r.range(0.2, 0.6);
+    const outline = g.bucket.map(([z, y]) => [z * c + y * s, g.y + y * c - z * s]);
+    // (Its boards' ends, seen past the rims; the outline has an inner corner, so they are drawn in two.)
+    prism(m, 0, outline, -x0, x0, timber(tone, 0.95), { ends: false });
+    for (const q of [-1, 1]) for (const part of [[0, 1, 2, 3], [3, 4, 5, 6], [3, 6, 0]]) sheet(m, part.map((i) => [q * x0, outline[i][1], outline[i][0]]), [q, 0, 0], timber(tone, 0.8));
+    // A cleat that holds it on each rim.
+    if (near) for (const q of [-1, 1]) {
+      const at3 = (x, rad, w) => [q * x, g.y + c * rad - s * w, s * rad + c * w];
+      const [xa, xb, r0, r1, w] = [x0 + 0.02, x1 - 0.03, ro * 0.93, ro - 0.006, 0.15];
+      const wood = timber(tone + 0.15);
+      along(m, [0, -s, c], () => {
+        quadN(m, at3(xa, r1, -w), at3(xb, r1, -w), at3(xb, r1, w), at3(xa, r1, w), [0, c, s], wood);
+        for (const [x, f] of [[xa, -q], [xb, q]]) quadN(m, at3(x, r0, -w), at3(x, r0, w), at3(x, r1, w), at3(x, r1, -w), [f, 0, 0], wood);
+        for (const e of [-w, w]) quadN(m, at3(xa, r0, e), at3(xb, r0, e), at3(xb, r1, e), at3(xa, r1, e), [0, -s * e, c * e], wood);
+      });
+    }
+  }
   return Object.assign(fill(apart(m, layerStep(size, level)), size), { boxes: g.boxes });
 }

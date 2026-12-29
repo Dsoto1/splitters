@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: a Large Dish and a Small Dish of our own for an outpost, in three looks each.
 - MapMaker: two Small Engines of our own, one with a round boiler and one with square tanks, in three looks each.
 - MapMaker: a Hoop Cart of our own, loaded with hay, in three looks.
+- MapMaker: a mill's Water Wheel of our own, in three looks.
 - MapMaker: Rubble, Brick Rubble, a Concrete Block, a Broken Barrier, a Stone Altar, a stout Column, a Wide Container and Hanging Moss of our own, in three looks each.
 - MapMaker: a Flat Television, a Wide Rug, a High Bar Stool, a Pail, a Corner Desk and a Tavern Table of our own, in three looks each.
 - MapMaker: 11 oddments of our own (a flag on a pole, a round shield, a pipe rack, a grave mound, two skips, an old bookcase, a generator, a canister rack, a station table and a carved pumpkin), each in three looks or more.
