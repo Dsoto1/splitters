@@ -41,3 +41,31 @@ there in the one match I watched), the coverage map (2), Vinefall Sanctum (4), M
 ## Left for later
 
 The order of the first 14 openings (its own commit), whether a bot in a fight minds a door being heard, and posts right before a shut door.
+
+## The longer stops (branch `wip/bots-doors-2`)
+
+Looked at one by one, with each bot's state every 0.2 s, in six of the matches above (`HAND=1 SHUT=5`):
+
+- **Most are no fault.** The longest that isn't a bot on guard (2.9 s, `glasswork_office` seed 3) is a bot in cover 1.5 m from
+  the door with nowhere to go; so are most of 1 to 2 s, or a bot in a fight beside a door that isn't on its way.
+- **Falling back from an enemy through a shut door**: aiming at the enemy, it never turned to the door. In the test it stood
+  there 3.7 to 5.4 s in three of five seeds; now 0.4 s at most.
+- **A runner with the door shut in its face**, beside the middle of the door: a runner looks straight ahead, so it never faced
+  the door and ran against it (1.8 s in `glasswork_office` seed 1; 2.2 s in the test, now 0.2 s).
+
+One rule mends both: a bot that a shut door on its way holds (slower than 1 m/s, the door in reach) turns to it and opens it,
+and doesn't fire or run for that moment. Without doors by hand on the map nothing of it runs.
+
+In the matches it is a small thing. The first arm below has the mend for falling back already; eleven of the 18 came out the same but
+for a bot or two:
+
+| 18 matches, 180 s | falling back only | both |
+|---|---|---|
+| stops over 1 s | 18 | 16 |
+| over 3 s (the guard) | 1 | 1 |
+| stuck at a door | 49 | 37 |
+| kills | 1155 | 1135 |
+| doors opened | 765 | 742 |
+
+Differences of that size in stops and kills can be chance: once one bot does something else, the whole match goes another way.
+The tests are what shows the mend.
