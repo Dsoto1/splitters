@@ -348,8 +348,9 @@ describe('who is shown', () => {
     vi.stubGlobal('requestAnimationFrame', none);
   });
 
-  it('the sheet behind the "i" stands where the words do, whole in a narrow window and clear of a notch', () => {
+  it('the sheet behind the "i" of a look nobody painted stands where the words do, whole in a narrow window and clear of a notch', () => {
     // (Every dialog has a least width from the editor's style sheet: told less, it would run out of the window by the rest.)
+    ui!.tell(ELDER);
     const least = /^dialog \{[^}]*min-width: min\((\d+)px, (\d+)vw\)/m.exec(readFileSync(new URL('../src/editor/editor.css', import.meta.url), 'utf8'))!;
     for (const [wide, notch, words, at] of [
       [1600, 0, { left: 783, width: 435 }, 783],
@@ -372,6 +373,34 @@ describe('who is shown', () => {
       press(one('#char-about-close'));
     }
     vi.stubGlobal('innerWidth', 1600);
+  });
+
+  it('a painted look has their own whole painting in it, asked for only as it opens; one nobody painted has the sheet as it was', () => {
+    const told = () => ({ art: body.querySelector('#char-painting') as unknown as HTMLImageElement | null, wide: one('#char-about').classList.contains('c-painted'), stats: all('#char-about .c-stat').length });
+    const sees = (look: string) => {
+      ui!.tell(look);
+      expect(body.querySelector('#char-painting'), `${look}: nothing of it before the info opens`).toBeNull();
+      press(one('#char-more'));
+      return told();
+    };
+    // (A variant's is its own, not its base's.)
+    for (const look of [BALAM, ZIGGY, NINJA]) {
+      const { art, wide, stats } = sees(look);
+      expect([art?.src, art?.alt, wide], look).toEqual([`/art/characters/${CHARACTER_ART[look]!.backdrop}`, `${getLook(look).name}, painted`, true]);
+      expect(CHARACTER_ART[look]!.backdrop.startsWith(`${look}.webp`)).toBe(true);
+      expect(stats, look).toBeGreaterThan(3);
+      press(one('#char-about-close'));
+    }
+    const plain = sees(ELDER);
+    expect([plain.art, plain.wide, plain.stats > 3]).toEqual([null, false, true]);
+    expect(one('#char-about').classList.contains('d-sheet')).toBe(true);
+    press(one('#char-about-close'));
+    // It didn't come: the sheet as it is without one, everything else still told.
+    sees(BALAM);
+    one('#char-painting').dispatch('error');
+    const without = told();
+    expect([without.art, without.wide, without.stats > 3, !!(one('#char-about').style as Record<string, string>).left]).toEqual([null, false, true, true]);
+    press(one('#char-about-close'));
   });
 
   it('the sheet names the key that throws a grenade, and a touch screen, which has none, leaves it out', () => {
