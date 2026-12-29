@@ -1,0 +1,192 @@
+{
+ "steps": [
+  {
+   "op": "note",
+   "text": "SEED=1144. Heritage Court (owner, 29 December): on the lawn north of the brick walk, behind the stones of 1921 and 1931, the honors wall faces the walk: a crest between two bronze plaques over two shallow steps, a ceremonial field gun on a chained pad before either end, turned outward. The two old display cannons at the parade field and by the chapel go with their bases. The maple, both paths, the stone of 1958, its benches and every start stay. Where the cannon at the parade field stood a low fieldstone wall with a bench keeps the only cover on that side"
+  },
+  {
+   "op": "flatten",
+   "what": "the lawn under the court level",
+   "y": 0.03,
+   "radius": 5,
+   "hold": 1500,
+   "points": [
+    [
+     -19,
+     16
+    ],
+    [
+     -16,
+     16
+    ],
+    [
+     -13,
+     16
+    ],
+    [
+     -19,
+     12
+    ],
+    [
+     -16,
+     12
+    ],
+    [
+     -12,
+     12
+    ]
+   ]
+  },
+  {
+   "op": "piece",
+   "what": "the honors wall",
+   "piece": "setpiece.honors_wall",
+   "x": -2,
+   "y": 2,
+   "z": 0,
+   "rot": 0
+  },
+  {
+   "op": "place",
+   "what": "a pad with posts and chains",
+   "pick": "prop:kit.campus.chain_pad",
+   "x": -20.4,
+   "z": 10.6,
+   "pos": [
+    -20.4,
+    0.03,
+    10.6
+   ],
+   "facing": 200,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "the field gun on it",
+   "pick": "prop:kit.campus.field_gun",
+   "x": -20.4,
+   "z": 10.6,
+   "pos": [
+    -20.4,
+    0.17,
+    10.6
+   ],
+   "facing": 200,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "a pad with posts and chains",
+   "pick": "prop:kit.campus.chain_pad",
+   "x": -11.6,
+   "z": 10.6,
+   "pos": [
+    -11.6,
+    0.03,
+    10.6
+   ],
+   "facing": 160,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "the field gun on it",
+   "pick": "prop:kit.campus.field_gun",
+   "x": -11.6,
+   "z": 10.6,
+   "pos": [
+    -11.6,
+    0.17,
+    10.6
+   ],
+   "facing": 160,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "a low bush at the wall's end",
+   "pick": "prop:env.shrub.laurel",
+   "x": -21.0,
+   "z": 18.6,
+   "pos": [
+    -21.0,
+    0.0,
+    18.6
+   ],
+   "facing": 0
+  },
+  {
+   "op": "place",
+   "what": "a low bush at the wall's end",
+   "pick": "prop:env.shrub.laurel",
+   "x": -11.0,
+   "z": 18.6,
+   "pos": [
+    -11.0,
+    0.0,
+    18.6
+   ],
+   "facing": 0
+  },
+  {
+   "op": "delete",
+   "what": "the parade field's old cannon",
+   "id": "prop_069"
+  },
+  {
+   "op": "delete",
+   "what": "its base",
+   "id": "block_068"
+  },
+  {
+   "op": "delete",
+   "what": "the chapel's old cannon",
+   "id": "prop_072"
+  },
+  {
+   "op": "delete",
+   "what": "its base",
+   "id": "block_071"
+  },
+  {
+   "op": "place",
+   "what": "cover at the parade field, where the cannon stood: a low fieldstone wall as at the entrance",
+   "pick": "prop:kit.wall.fieldstone",
+   "x": -131,
+   "z": -8.54,
+   "pos": [
+    -131,
+    -1.09,
+    -8.54
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  },
+  {
+   "op": "place",
+   "what": "a stone bench before it, toward the field path",
+   "pick": "prop:kit.seat.bench_stone",
+   "x": -130.35,
+   "z": -8.54,
+   "pos": [
+    -130.35,
+    -1.09,
+    -8.54
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": 0
+   }
+  }
+ ]
+}

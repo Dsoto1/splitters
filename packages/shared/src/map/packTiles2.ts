@@ -387,6 +387,7 @@ function gothicTiles(): TileDefinition[] {
     roofLookout(true),
     roofTower(),
     roofStairCover(),
+    roofStairCover(true),
   ];
 }
 
@@ -963,8 +964,11 @@ export const ROOF_STAIR_COVER = { half: 4.16, wall: 0.78, inner: 3.95, front: 4.
  * the roof and has no way up. As low as a tall player's jump on the landing allows.
  *
  * Like the Roof Tower it hangs down from the cell over the roof (cell y -4 m), so the stair and its rail under it stay as they are.
+ *
+ * `slits`: on the bay's two outer walls below (west and south), on the two floors under the roof, two narrow dark slits each in pale
+ * surrounds, as tall as the sash windows beside them (0.9 to 3 m). Blind: 8 cm proud of the wall, nothing opens.
  */
-function roofStairCover(): TileDefinition {
+function roofStairCover(slits = false): TileDefinition {
   const { half: H, wall: T, inner: F, front: Z, ceiling, band, coping, merlon, arch: A } = ROOF_STAIR_COVER;
   const I = H - T;
   const out: Box[] = [];
@@ -994,11 +998,19 @@ function roofStairCover(): TileDefinition {
   for (const x of [-H + M / 2, -1.22, 1.22, H - M / 2]) out.push(b(x - M / 2, coping, -H, x + M / 2, merlon, -H + 0.5, 'wall'), b(x - M / 2, coping, Z - 0.5, x + M / 2, merlon, Z, 'wall'));
   // (The corners' side faces reach round as far as their fronts do.)
   for (const [z0, z1] of [[-H + 0.5, -H + M], [-1.45, -0.55], [1.0, 1.9], [Z - M, Z - 0.5]] as const) mirrored(H - 0.5, coping, z0, H, merlon, z1, 'wall');
+  if (slits)
+    for (const floor of [-8, -4])
+      for (const at of [-1.6, 1.6])
+        for (const [w, y0, y1, face] of [[0.25, 0.9, 3, 4.08], [0.1, 1.05, 2.85, 4.1]] as const) {
+          const dark = w < 0.2;
+          const pair = [trim(-face, floor + y0, at - w, -3.7, floor + y1, at + w), trim(at - w, floor + y0, -face, at + w, floor + y1, -3.7)];
+          out.push(...pair.map((box) => (dark ? paint(box, 'pbr_marble_black') : box)));
+        }
   const down = (v: readonly [number, number, number]) => [v[0], v[1] - 4, v[2]] as const;
   return {
-    id: 'gothic.roof_stair_cover',
+    id: slits ? 'gothic.roof_stair_cover_slits' : 'gothic.roof_stair_cover',
     category: 'Vertical',
-    displayName: 'Roof Stair Cover',
+    displayName: slits ? 'Roof Stair Cover, slits below' : 'Roof Stair Cover',
     blurb: 'A low stone enclosure over a stair that comes up through a flat roof: four walls, a roof, coping and merlons, a wide low arch on one side',
     cells: footprint(1, 1, 1),
     floors: [],

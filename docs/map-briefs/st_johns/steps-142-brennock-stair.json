@@ -2,7 +2,7 @@
  "steps": [
   {
    "op": "note",
-   "text": "SEED=1142. Brennock Hall, west end (owner, 29 December): the closed, empty square corner projection goes, the hall's own west wall stands there again; the open stair on the roof gets a low roofed cover with coping and merlons, a wide arch toward the roof. The stair, its black rail, the dark landing and the way east stay as they are"
+   "text": "SEED=1142. Brennock Hall, west end (owner, 29 December): the closed, empty square corner projection goes, the hall's own west wall stands there again; the open stair on the roof gets a low roofed cover with coping and merlons, a wide arch toward the roof. The stair, its black rail, the dark landing and the way east stay as they are. The corner toward the road has two narrow dark slits in pale surrounds on either face, on the two upper floors, for decoration only"
   },
   {
    "op": "delete",
@@ -14,7 +14,7 @@
    "what": "the stair's cover",
    "id": "setpiece_awidogajy2",
    "name": "head",
-   "value": "cover"
+   "value": "cover_slits"
   }
  ]
 }
