@@ -827,7 +827,7 @@ the causes, each fixed where it starts:
   a bot looks along the next 3 m of its way (`handDoorAhead`, only on maps with such a door shut), turns to it and opens it
   as it comes, without stopping. A bot's press only ever opens (`Scenario.use`, `opensOnly`): two pressing in the same tick,
   or one just after somebody else, would shut it again. Followers find it opening and walk on. Aiming at an enemy a bot
-  doesn't turn away to a door until the door holds it on its way (falling back through it). Locked doors, another team's and those the logic moves are as before: a button, another way
+  doesn't turn away to a door until the door holds it on its way (falling back through it), and neither does a runner. Locked doors, another team's and those the logic moves are as before: a button, another way
   round, or a wall.
 - **Stuck on the same spot** (a dropship parked on the route, the corner of Fernwood's landing pad): after three
   stuck recoveries in 10 s within 4 m, the bot takes a few steps to one side (3–5 m, on a short route) before going

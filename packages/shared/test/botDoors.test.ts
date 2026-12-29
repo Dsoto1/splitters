@@ -176,4 +176,24 @@ describe('bots at a door by hand', () => {
       m.destroy();
     }
   });
+
+  it('one shut in the face of a bot on the run, to the side of its middle, is opened again at once', () => {
+    let from = 0;
+    let again = 0;
+    const r = walk(twoRooms([door('door_1', [4, 0, 0])]), [at(-2, 0.7)], at(10, 0.7), 8, (m, t) => {
+      m.mode.botGoal = () => ({ pos: at(10, 0.7), radius: 1, push: true, hurry: 0 });
+      const d = [...m.scenario.doors.values()][0];
+      const me = m.combatants()[0].move.pos;
+      if (!from && me.x > 3.35) {
+        from = t;
+        Object.assign(me, { x: 3.41, z: 0.6 });
+        d.open = 0.06;
+        m.scenario.setDoor(d, 0, null);
+      } else if (from && !again && d.target === 1) again = t;
+    });
+    expect(from).toBeGreaterThan(0);
+    expect(again).toBeGreaterThan(0);
+    expect((again - from) / TICK_RATE).toBeLessThan(0.4);
+    expect(r.there).toHaveLength(1);
+  });
 });
