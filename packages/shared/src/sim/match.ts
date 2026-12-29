@@ -3440,6 +3440,8 @@ export class Match {
     const shutFor = (team: string | null) => shutBy.get(team) ?? shutBy.set(team, this.scenario.openingsShut(team)).get(team)!;
     const buttonsBy = new Map<string | null, ReturnType<Scenario['doorButtons']>>();
     const doorButtonsFor = (team: string | null) => buttonsBy.get(team) ?? buttonsBy.set(team, this.scenario.doorButtons(team)).get(team)!;
+    const handBy = new Map<string | null, ReturnType<Scenario['handDoors']>>();
+    const handDoorsFor = (team: string | null) => (handBy.has(team) ? handBy.get(team) : handBy.set(team, this.scenario.handDoors(team)).get(team));
     const lifts = this.scenario.liftViews();
     const portals = this.scenario.portalViews();
     const hazards = [
@@ -3579,6 +3581,7 @@ export class Match {
         ice: iceAndBarrels.length ? iceAndBarrels : undefined,
         shut: shutFor(c.faction),
         doorButtons: doorButtonsFor(c.faction),
+        handDoors: handDoorsFor(c.faction),
         lifts: lifts.length ? lifts : undefined,
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
@@ -4749,7 +4752,7 @@ export class Match {
         } else if (c.mount) {
           const ride = this.mounts[c.mount.index];
           if (!ride?.route || this.mayJumpOut(c, ride)) this.leaveMount(c, true);
-        } else if (!this.takeShield(c) && !this.resupplyAtBox(c) && !this.resupplyAtMount(c) && !this.enterMount(c)) this.scenario.use(c.slot, { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, c.yaw, c.pitch);
+        } else if (!this.takeShield(c) && !this.resupplyAtBox(c) && !this.resupplyAtMount(c) && !this.enterMount(c)) this.scenario.use(c.slot, { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, c.yaw, c.pitch, c.kind !== 'human' || !!c.bot);
         if (this.phase !== 'playing') break;
       }
       // A hold to use (sim/holdUse.ts): goes on, completes, or is cancelled (firing below cancels a resupply).

@@ -17,7 +17,7 @@ import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
-import { segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
+import { DOOR_USE_REACH, segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
 import { EmpUse, quitsDeadGun, vehicleAhead } from './empUse.ts';
 import { AimModel, SHOVE_REACH, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
@@ -309,6 +309,11 @@ export interface BotWorldView {
    * blocks goes and presses one first.
    */
   doorButtons?: readonly { door: Aabb; stand: Vec3; face: Vec3 }[];
+  /**
+   * Doors by hand that stand shut and it may open (Scenario.handDoors; none: absent): the door's plane and where a
+   * hand goes. They stop no route; one on the next metres of its way it opens as it comes (BotBrain.handDoorAhead).
+   */
+  handDoors?: readonly { door: Aabb; at: Vec3 }[];
   /** Lifts (movers going up and down): the ride's two ends (a navmesh link) and where the platform's top is now. */
   lifts?: readonly { start: Vec3; end: Vec3; top: Vec3; half: number }[];
   /**
@@ -1029,6 +1034,11 @@ const FIGHT_STAND_HEALTH = 0.3;
 const LAST_LIFE_HURT = 1.5;
 const LAST_LIFE_HURT_MOST = 70;
 const LAST_LIFE_BERSERK = 25;
+/** Doors by hand (BotBrain.handDoorAhead): how far along its way it looks for one, how near its hand must be (m), how much of its body counts, and how soon it presses again. */
+const HAND_AHEAD = 3;
+const HAND_REACH = DOOR_USE_REACH - 0.1;
+const HAND_BODY = 0.2;
+const HAND_AGAIN_TICKS = Math.round(TICK_RATE / 3);
 /** The ways out it looks at (BotBrain.wayOut): how far off (m), and how far round from straight away. */
 const WAY_OUT_AT = [10, 18] as const;
 const WAY_OUT_TURNS = [0, 0.8, -0.8, 1.4, -1.4] as const;
@@ -4197,6 +4207,24 @@ export class BotBrain {
       doing = giveWay.yaw === null ? 'hazard' : 'stepOff';
     }
 
+    // A door by hand on the next metres of its way: it looks at it and opens it as it comes, without stopping. (Aiming at
+    // someone it doesn't turn from them, and opens it only if it faces it anyway.)
+    let openDoor = false;
+    const hand = view.handDoors && moveYaw !== null && !this.pressPlan && !this.holdStill && !me.climbing ? this.handDoorAhead(view) : null;
+    if (hand && tick - this.handAt >= HAND_AGAIN_TICKS) {
+      const eye = { x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z };
+      const a = lookAngles(eye, hand.at);
+      if (!aimedTarget && !sprint) {
+        this.yaw = yaw0;
+        this.pitch = pitch0;
+        this.turnToward(a.yaw, a.pitch);
+      }
+      if (distance(eye, hand.at) < HAND_REACH && Math.abs(angleDelta(this.yaw, a.yaw)) < 0.5 && Math.abs(this.pitch - a.pitch) < 0.4) {
+        openDoor = true;
+        this.handAt = tick;
+      }
+    }
+
     let forward = 0;
     let right = 0;
     // Pace (docs/BOTS.md, "Moving like people"): the way's own (easing into a stop, slower into a sharp turn) on the
@@ -4232,7 +4260,7 @@ export class BotBrain {
       }
     }
     // On or waiting for a lift: stand still; at a button: stop, aim at it and press.
-    let pressNow = false;
+    let pressNow = openDoor;
     if (this.holdStill) {
       forward = 0;
       right = 0;
@@ -8992,6 +9020,35 @@ export class BotBrain {
     }
     return null;
   }
+
+  /** The shut door by hand that its way goes through within the next HAND_AHEAD metres, if any (BotWorldView.handDoors). */
+  private handDoorAhead(view: BotWorldView): { door: Aabb; at: Vec3 } | null {
+    const me = view.self.pos;
+    const near = view.handDoors!.filter((d) => horizontalDistance(d.at, me) < HAND_AHEAD + 2 && Math.abs(d.at.y - PLAYER.eyeHeight - me.y) < 2);
+    if (!near.length) return null;
+    const a = this.legA;
+    const b = this.legB;
+    let prev = me;
+    let left = HAND_AHEAD;
+    for (let i = this.pathIndex; i < this.path.length && left > 0; i++) {
+      const c = this.path[i]!;
+      const d = horizontalDistance(prev, c);
+      const t = d > left ? left / d : 1;
+      a.x = prev.x;
+      a.y = prev.y + 1;
+      a.z = prev.z;
+      b.x = prev.x + (c.x - prev.x) * t;
+      b.y = prev.y + (c.y - prev.y) * t + 1;
+      b.z = prev.z + (c.z - prev.z) * t;
+      for (const h of near) if (segmentHitsAabb(a, b, h.door, HAND_BODY)) return h;
+      left -= d;
+      prev = c;
+    }
+    return null;
+  }
+  /** The tick it last pressed at a door by hand. */
+  private handAt = -Infinity;
+
   private readonly legA = { x: 0, y: 0, z: 0 };
   private readonly legB = { x: 0, y: 0, z: 0 };
   private readonly legCorner = { x: 0, y: 0, z: 0 };
