@@ -1,0 +1,7 @@
+// node seatlow.mjs <dist> <maps> <map> <seats> <out prefix>: Medium and Low: the caches there are, the texture arrays made, and the picture with the switch on and off.
+import { open, sleep } from './zz-seatlib.mjs'; import { writeFileSync } from 'node:fs';
+const [dist, maps, map, N, out] = process.argv.slice(2);
+for (const graphics of ['medium', 'low']) { const { page, info, close } = await open({ dist, maps, map, seats: +N, graphics }); await sleep(8000);
+  const r = await page.evaluate(() => __frozen(async (draw) => { const atm = __cs.view.atmosphere, on = draw(4), n = atm.seatCaches.size; __keepSeats(false); const off = draw(5); return { cachesOn: n, cachesOff: atm.seatCaches.size, first: !!atm.cache, further: atm.seatShadows?.size ?? 0, onOff: __far(on, off), on: __png(on) }; }));
+  writeFileSync(`${out}-${graphics}.png`, Buffer.from(r.on, 'base64')); delete r.on; console.log(graphics, 'views', info.views, 'arrays', JSON.stringify(info.mem), JSON.stringify(r)); await close(); }
+process.exit(0);
