@@ -19,12 +19,12 @@ export const televisionMesh = piece((m, seed, size, g, look, level) => {
   const foot = hex(look.foot);
   const dark = hex(look.screen);
   const lit = (c) => (p, n) => scale3(c, (n[1] > 0.5 ? 1.25 : n[1] < -0.5 ? 0.6 : 0.95) * (0.92 + 0.1 * clamp01(p[1] / h)));
-  const [y0, zb, zf] = [0.115, -0.0065, 0.042];
+  const [y0, zb, zf] = [0.115, 0, 0.037];
   // The foot: a plate with drawn-in edges, the neck behind the case.
   if (level === 0) skin(m, [[0, 0], [0.009, 0], [0.016, 0.012]].map(([y, i]) => plate(0.29 - i, Z - i, y, 0.05)), lit(foot), { wrap: true, hard: [1] });
   if (level === 0) sheet(m, plate(0.278, Z - 0.012, 0.016, 0.05), [0, 1, 0], lit(foot));
   else box(m, [-0.29, 0, -Z], [0.29, 0.016, Z], lit(foot), ['ny']);
-  box(m, [-0.045, 0.014, -0.02], [0.045, y0 + 0.03, zb + 0.004], lit(foot), ['ny', 'pz', ...(level === 2 ? ['py'] : [])]);
+  box(m, [-0.045, 0.014, -0.02], [0.045, y0 + 0.03, zb + 0.004], lit(foot), ['ny', 'py']);
   // The case with vents painted on its back, the screen inside a narrow edge.
   box(m, [-X, y0, zb], [X, h, zf], lit(body), level === 2 ? ['pz'] : []);
   if (level === 0) for (let i = 0; i < 6; i++) { const v = y0 + 0.13 + i * 0.022; quadN(m, [-0.3, v, zb - 0.0015], [0.3, v, zb - 0.0015], [0.3, v + 0.008, zb - 0.0015], [-0.3, v + 0.008, zb - 0.0015], [0, 0, -1], scale3(body, 0.35)); }
@@ -123,7 +123,7 @@ export const cornerDeskMesh = piece((m, seed, size, g, look, level) => {
   }
 });
 
-/** A heavy tavern table: thick planks with clipped corners on a deep closed frame, four stout legs that widen to the floor. `g.boxes`. `look`: `wood`, `dark`, `iron`. */
+/** A heavy tavern table: thick planks with clipped corners on a deep closed frame, boards between four stout legs that widen to the floor. `g.boxes`. `look`: `wood`, `dark`, `iron`. */
 export const tavernTableMesh = piece((m, seed, size, g, look, level) => {
   const [w, h, d] = size;
   const [X, Z] = [w / 2, d / 2];
@@ -159,6 +159,8 @@ export const tavernTableMesh = piece((m, seed, size, g, look, level) => {
     const [fx, fz, fc] = [X - 0.045, Z - 0.045, C - 0.02];
     slab([[fx, -fz + fc], [fx, fz - fc], [fx - fc, fz], [-fx + fc, fz], [-fx, fz - fc], [-fx, -fz + fc], [-fx + fc, -fz], [fx - fc, -fz]], 0.5, y + 0.002, (p) => scale3(dark(p), 1), { top: false });
   });
+  // Boards between the legs, set back a little.
+  along(m, [1, 0, 0], () => box(m, [-0.82, 0.26, -0.6], [0.82, 0.5, 0.6], wood(0.86), ['py']));
   // The legs, wider at the floor.
   along(m, [0, 1, 0], () => {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {

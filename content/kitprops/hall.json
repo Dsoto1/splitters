@@ -2144,7 +2144,7 @@
    "category": "Medieval",
    "assetVersion": 1,
    "notes": {
-    "1": "First version (29 December 2026): thick planks with clipped corners on a deep frame and four stout legs that widen to the floor. The size and the bullet class (wood) of the old Tavern Table (`prop.dungeon_table`)."
+    "1": "First version (29 December 2026): thick planks with clipped corners on a deep frame, boards between four stout legs that widen to the floor. The size and the bullet class (wood) of the old Tavern Table (`prop.dungeon_table`)."
    },
    "size": [
     2.225,
@@ -2155,7 +2155,7 @@
    "detail": "wood",
    "generator": {
     "kind": "taverntable",
-    "boxes": [[-1.1125, 0.71, -0.6065, 1.1125, 0.8, 0.6065], [-1.0025, 0.71, -0.7165, 1.0025, 0.8, 0.7165], [-0.8925, 0.71, -0.8265, 0.8925, 0.8, 0.8265], [-1.0675, 0.5, -0.5815, 1.0675, 0.71, 0.5815], [-0.9675, 0.5, -0.6815, 0.9675, 0.71, 0.6815], [-0.8675, 0.5, -0.7815, 0.8675, 0.71, 0.7815], [-1.04, 0, -0.725, -0.665, 0.5, -0.395], [-1.04, 0, 0.395, -0.665, 0.5, 0.725], [0.665, 0, -0.725, 1.04, 0.5, -0.395], [0.665, 0, 0.395, 1.04, 0.5, 0.725]]
+    "boxes": [[-1.1125, 0.71, -0.6065, 1.1125, 0.8, 0.6065], [-1.0025, 0.71, -0.7165, 1.0025, 0.8, 0.7165], [-0.8925, 0.71, -0.8265, 0.8925, 0.8, 0.8265], [-1.0675, 0.5, -0.5815, 1.0675, 0.71, 0.5815], [-0.9675, 0.5, -0.6815, 0.9675, 0.71, 0.6815], [-0.8675, 0.5, -0.7815, 0.8675, 0.71, 0.7815], [-1.04, 0, -0.725, -0.665, 0.5, -0.395], [-1.04, 0, 0.395, -0.665, 0.5, 0.725], [0.665, 0, -0.725, 1.04, 0.5, -0.395], [0.665, 0, 0.395, 1.04, 0.5, 0.725], [-0.82, 0.26, -0.6, 0.82, 0.5, 0.6]]
    },
    "lods": [
     {
@@ -2185,7 +2185,7 @@
      "seed": 68602,
      "look": {
       "wood": "#a5784a",
-      "dark": "#6b4a2c",
+      "dark": "#7d5836",
       "iron": "#4a4d50"
      }
     },
@@ -2195,7 +2195,7 @@
      "seed": 68603,
      "look": {
       "wood": "#847868",
-      "dark": "#4f473c",
+      "dark": "#6d6457",
       "iron": "#5a4a3e"
      }
     }
