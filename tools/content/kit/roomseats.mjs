@@ -686,7 +686,7 @@ export function shelfCaseMesh(seed, size, g, look, level) {
 
 /** What books are bound in, and their pages. */
 const BOOKS = ['#7a2e2a', '#2f4a6b', '#3f5f3a', '#8a6a2c', '#4a3558', '#8f8468', '#5a2f1f', '#274a4a', '#8c4a2a', '#5b4a36'];
-const PAPER = [0.72, 0.68, 0.58];
+const PAPER = [0.5, 0.46, 0.38];
 
 /**
  * A shelf's books between x = `a` and `b`, standing on `y` with `room` over it, their spines near `zf`: sets of one binding, single ones, now and then a pile
