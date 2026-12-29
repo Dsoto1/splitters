@@ -1,0 +1,153 @@
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
+import { beforeAll, it, vi } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { DOOR_STYLES, MADE_DOORS, PLAYER, TICK_RATE, applyCommand, doorHeight, doorLeafModel, doorMotion, doorWidth, fitDoor, initPhysics, kitModelFile, localToWorld, type DoorParts, type MapDocument } from '@tiletrigger/shared';
+import { initNavigation } from '@tiletrigger/shared/match';
+import { EAST, start, twoRooms } from '../../shared/test/kit20.ts';
+import { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
+type Any = any;
+const S = '/tmp/claude-0/s/944716166288/scratchpad/walk/leafs/';
+const OUT = process.env.OUT!;
+const D = { x: 4, y: 0, z: 0 };
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+function glb(file: string, scene: Scene): Mesh {
+  const b = readFileSync(S + file);
+  const l = b.readUInt32LE(12);
+  const j = JSON.parse(b.subarray(20, 20 + l).toString());
+  const bin = b.subarray(28 + l);
+  const p = j.meshes[j.nodes[0].mesh].primitives;
+  const pos: number[] = [], idx: number[] = [];
+  for (const q of p) {
+    const read = (n: number, comps: number) => { const a = j.accessors[n], v = j.bufferViews[a.bufferView]; const size = a.componentType === 5126 || a.componentType === 5125 ? 4 : a.componentType === 5123 ? 2 : 1; const st = v.byteStride ?? size * comps; const at = (v.byteOffset ?? 0) + (a.byteOffset ?? 0); return Array.from({ length: a.count * comps }, (_, i) => { const o = at + Math.floor(i / comps) * st + (i % comps) * size; return a.componentType === 5126 ? bin.readFloatLE(o) : size === 4 ? bin.readUInt32LE(o) : size === 2 ? bin.readUInt16LE(o) : bin.readUInt8(o); }); };
+    const base = pos.length / 3;
+    pos.push(...read(q.attributes.POSITION, 3));
+    idx.push(...read(q.indices, 1).map((i) => i + base));
+  }
+  for (let k = 0; k < pos.length; k += 3) pos[k] = -pos[k]!;
+  const m = new Mesh(file, scene);
+  const d = new VertexData(); d.positions = pos; d.indices = idx; d.applyToMesh(m, true);
+  return m;
+}
+type Tri = [number[], number[], number[]];
+function hit(o: number[], d: number[], tris: Tri[], max: number): number | null {
+  let best = Infinity;
+  for (const [a, b, c] of tris) {
+    const e1 = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], e2 = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
+    const p = [d[1]! * e2[2]! - d[2]! * e2[1]!, d[2]! * e2[0]! - d[0]! * e2[2]!, d[0]! * e2[1]! - d[1]! * e2[0]!];
+    const det = e1[0]! * p[0]! + e1[1]! * p[1]! + e1[2]! * p[2]!;
+    if (Math.abs(det) < 1e-9) continue;
+    const t = [o[0]! - a[0]!, o[1]! - a[1]!, o[2]! - a[2]!];
+    const u = (t[0]! * p[0]! + t[1]! * p[1]! + t[2]! * p[2]!) / det;
+    if (u < 0 || u > 1) continue;
+    const q = [t[1]! * e1[2]! - t[2]! * e1[1]!, t[2]! * e1[0]! - t[0]! * e1[2]!, t[0]! * e1[1]! - t[1]! * e1[0]!];
+    const v = (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]!) / det;
+    if (v < 0 || u + v > 1) continue;
+    const r = (e2[0]! * q[0]! + e2[1]! * q[1]! + e2[2]! * q[2]!) / det;
+    if (r > 0 && r < best) best = r;
+  }
+  return best <= max ? best : null;
+}
+const fitted = (style: string, parts?: DoorParts, auto = false): MapDocument => {
+  const doc = twoRooms([]);
+  const fit = fitDoor(doc, { id: 'door_1', kind: 'door', position: [4, 0, 0], yaw: EAST, startOpen: false, locked: false, auto, style, ...(parts ? { parts } : {}) } as Any);
+  return applyCommand(doc, { kind: 'batch', commands: [{ kind: 'addEntities', entities: [fit.door] }, ...fit.commands] });
+};
+const CASES: [string, string, DoorParts | undefined][] = [
+  ...DOOR_STYLES.map((s): [string, string, undefined] => [s, s, undefined]),
+  ['chapel, pointed', 'chapel', { top: 'pointed' } as DoorParts],
+  ...MADE_DOORS.flatMap((s): [string, string, DoorParts][] => [[`${s}, sliding`, s, { motion: 'slide' }], [`${s}, rising`, s, { motion: 'rise' }]]),
+];
+async function drawnTris(map: MapDocument) {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  let clock = 1000;
+  const spy = vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  const e = map.entities.find((x) => x.kind === 'door') as Any;
+  const i = map.entities.indexOf(e);
+  const lm = doorLeafModel(e);
+  const leafFile = lm && kitModelFile(lm[0], lm[1]);
+  const sv = new ScenarioVisuals(scene);
+  const have = readdirSync(S);
+  sv.models = { staticSources: async (f: string) => { if (f !== leafFile) return []; const n = have.find((h) => f.endsWith(h))!; const m = glb(n, scene); m.position.y = -10000; return [m]; } } as Any;
+  sv.build([...map.entities], map);
+  await new Promise((r) => setTimeout(r, 0));
+  const at = (open: number, side: 1 | -1): Tri[] => {
+    for (let k = 0; k < 300; k++) { clock += 1000 / 60; scene.incrementRenderId(); sv.apply(new Map([[i, [open, 0]]]) as Any, { doorSide: () => side }); }
+    const out: Tri[] = [];
+    for (const m of scene.meshes) {
+      if (!m.isEnabled() || m.getAbsolutePosition().y < -5000 || !m.getTotalVertices()) continue;
+      let up: Any = m, mine = false; while (up) { if (String(up.name).includes('door_1')) mine = true; up = up.parent; }
+      if (!mine) continue;
+      const p = m.getVerticesData('position')!, ix = m.getIndices()!, w = m.computeWorldMatrix(true);
+      const v = Array.from({ length: p.length / 3 }, (_, k) => Vector3.TransformCoordinates(new Vector3(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]), w).asArray());
+      for (let k = 0; k < ix.length; k += 3) out.push([v[ix[k]!]!, v[ix[k + 1]!]!, v[ix[k + 2]!]!]);
+    }
+    return out;
+  };
+  return { e, i, at, done: () => { spy.mockRestore(); engine.dispose(); } };
+}
+/** Someone in a real match walks east through the door. */
+function passing(map: MapDocument, from: number, hand: boolean, sprint = false) {
+  const d = start(map) as Any;
+  const c = d.me; const dir = from < 4 ? 1 : -1;
+  d.place(from, 0, 0, dir > 0 ? EAST : -EAST);
+  c.move.velY = 0;
+  let pressed = 0, t = 0, still = 0, stopped = 0, x = c.move.pos.x, half = false, side = 0;
+  // (Forward for this yaw: find which sign goes at the door.)
+  for (; t < 60 * 8; t++) {
+    const use = hand && !pressed && Math.abs(c.move.pos.x - 4) < 2.2;
+    if (use) pressed++;
+    d.input({ forward: 1, yaw: dir > 0 ? EAST : -EAST, buttons: (use ? 16 : 0) | (sprint ? 128 : 0) });
+    if (Math.abs(c.move.pos.x - x) < 0.01) { still++; stopped++; }
+    x = c.move.pos.x;
+    if ((x - 4) * dir > 1.5) break;
+  }
+  const sc = d.match.scenario ?? d.match.sim?.scenario;
+  return { ok: (x - 4) * dir > 1.5, s: t / TICK_RATE, stopped: stopped / TICK_RATE, pressed, x, open: sc?.doorOpen('door_1'), side: sc?.bodies.sideOf([...sc.doors.keys()][0]), d, sc };
+}
+it('one row a style', async () => {
+  const only = process.env.ONLY;
+  for (const [name, style, parts] of CASES) {
+    if (only && !name.startsWith(only)) continue;
+    const map = fitted(style, parts);
+    const v = await drawnTris(map);
+    const { e } = v;
+    const W = doorWidth(e), H = doorHeight(e), yaw = e.yaw;
+    const m = start(map) as Any;
+    const sc = m.match.scenario; const phys = m.match.physics;
+    const away = doorMotion(e).some((x) => x.kind === 'swing' && x.into === 'away');
+    const cells: string[] = [];
+    for (const side of away ? ([1, -1] as const) : ([1] as const)) for (const open of [0, 50, 100]) {
+      sc.bodies.setDoorOpen(v.i, open / 100, side); phys.commit();
+      const tris = v.at(open, side);
+      const cmp = (rays: [number[], number[], number][]) => {
+        let both = 0, onlyDrawn = 0, onlyBody = 0, free = 0, far = 0;
+        for (const [o, dd, len] of rays) {
+          const h = phys.raycastHit({ x: o[0], y: o[1], z: o[2] }, { x: dd[0], y: dd[1], z: dd[2] }, len);
+          const isDoor = h && sc.bodies.entityAt(h.handle) === v.i;
+          if (h && !isDoor) continue;
+          const g = hit(o, dd, tris, len);
+          if (h && g !== null) { both++; far = Math.max(far, Math.abs(h.dist - g)); } else if (h) { onlyBody++; if (process.env.WHERE && name.startsWith('chapel')) { const px = o[0]! + dd[0]! * h.dist, pz = o[2]! + dd[2]! * h.dist; appendFileSync(OUT + '.where', `${name}|${open}|${Math.abs(dd[0]!) > 0.5 ? 'front' : 'across'}|x ${(-(pz)).toFixed(2)} y ${o[1]!.toFixed(2)} z ${(px - 4).toFixed(2)}\n`); } } else if (g !== null) onlyDrawn++; else free++;
+        }
+        return `${both}/${onlyDrawn}/${onlyBody}/${free}${both ? `~${(far * 100).toFixed(0)}` : ''}`;
+      };
+      const w = (x: number, y: number, z: number) => { const p = localToWorld({ x: e.position[0], y: e.position[1], z: e.position[2] }, yaw, x, y, z); return [p.x, p.y, p.z]; };
+      const dir = (a: number[], b: number[]) => { const q = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!]; const l = Math.hypot(...q); return [q.map((k) => k / l), l] as const; };
+      const front: [number[], number[], number][] = [], across: [number[], number[], number][] = [];
+      for (let x = -W / 2 + 0.131; x < W / 2 - 0.12; x += 0.1) for (let y = 0.153; y < H - 0.15; y += 0.2) { const a = w(x, y, -2.5), b = w(x, y, 2.5); const [q, l] = dir(a, b); front.push([a, [...q], l]); }
+      for (let z = -1.713; z < 1.72; z += 0.1) for (let y = 0.153; y < H - 0.15; y += 0.4) { if (Math.abs(z) < 0.3) continue; for (const s of [1, -1]) { const a = w(0.017, y, z), b = w(s * (W / 2 + 0.3), y, z); const [q, l] = dir(a, b); across.push([a, [...q], l]); } }
+      cells.push(`${open}${away ? (side > 0 ? '+' : '-') : ''}: ${cmp(front)} | ${cmp(across)}`);
+    }
+    v.done();
+    const w1 = passing(map, 0.5, true), w2 = passing(map, 7.5, true), r = passing(map, 0.5, true, true), a1 = passing(fitted(style, parts, true), 0.5, false), a2 = passing(fitted(style, parts, true), 0.5, false, true);
+    // In the doorway: a press to shut waits, and shuts once out.
+    const q = passing(map, 0.5, true); q.d.place(3.0, 0, 0, EAST); q.d.run(60, { yaw: EAST }); q.d.place(3.5, 0, 0, EAST); q.d.run(2, { yaw: EAST }); q.d.input({ yaw: EAST, buttons: 16 }); q.d.run(180, { yaw: EAST }); const held = q.sc.doorOpen('door_1'); const tgt = [...q.sc.doors.values()][0].target; q.d.place(1.5, 0, 0, EAST); q.d.run(120, { yaw: EAST }); const shut = q.sc.doorOpen('door_1');
+    const f = (p: Any) => `${p.ok ? 'ok' : 'NO'} ${p.s.toFixed(2)}s still ${p.stopped.toFixed(2)} side ${p.side} open ${p.open}`;
+    appendFileSync(OUT, `${name} [${doorMotion(e).map((x) => `${x.kind}${x.into ? ':' + x.into : ''} ${x.width.toFixed(2)}x${x.height.toFixed(2)}x${x.thick}`).join(', ')}] ${W}x${H}\n   ${cells.join('\n   ')}\n   hand E: ${f(w1)} · hand W: ${f(w2)} · run: ${f(r)} · auto: ${f(a1)} · auto run: ${f(a2)}\n   stood in: held ${held} target ${tgt}, after ${shut}\n`);
+  }
+}, 600000);
