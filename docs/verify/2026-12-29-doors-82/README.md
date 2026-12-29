@@ -1,7 +1,7 @@
 # DOORS-ON-82: the doors' acceptance on format 82
 
 Core-feel session, lane B, 29 December 2026. Base: lane A's `wip/fixes-20261226-editor2` 78d1f7b543. Nothing in it was changed. Parts 1 to 3 were
-finished at 14:05 UTC; 4 and 5 (bots, cost) follow below when they are done.
+finished at 14:01 UTC, 4 and 5 (bots, cost; on `wip/fixes-20261226-campaign` 7a9548805) at 15:05.
 
 ## Parts 1 to 3 in short
 
@@ -95,7 +95,57 @@ None of the five falls back to the sliding door's pair; each has one of its mate
 Gym's and Utility's closing is also the closing of the powered sliding door: a real heavy door, not the science-fiction one, so it fits, but it is
 the one that isn't theirs alone.
 
+## 4. Bots
+
+**Nothing found.** St. Jasper's, 32 against 32, CTF with the Chaos weapons, normal bots, six minutes, seeds 1 to 3. The map has 26 doors that move, 16 of
+the new styles. "By hand" is a copy of the map with all 26 set to open by hand; "as it is" has two by hand.
+
+| | Doorways used | Walks through | Opened by a bot's hand | Shut by a bot | Same bot pressed again within 5 s | Standing 5 s at a door |
+|---|---|---|---|---|---|---|
+| all by hand, seeds 1 / 2 / 3 | 7 / 10 / 11 | 196 / 144 / 152 | 7 / 10 / 11, each door once | 0 | 0 | 0 |
+| as it is | 8 / 11 / 9 | 149 / 176 / 114 | 2 / 2 / 2 | 0 | 0 | 0 |
+| before the new doors | 5 / 5 / 5 | 28 / 37 / 33 | 0 | 0 | 0 | 0 |
+
+- **One opens, the others walk on:** by hand, 446 of 492 walks were made by a bot other than the one who had opened the door.
+- **Control:** the same match with the bots' presses made to do nothing, three minutes: 21 stood 5 s or longer at a door, 1,354 presses. So the
+  count can see a bot that is stuck.
+- **A squad from each side at once,** four and four of one team: every style in a small map, three seeds: 8 of 8 through in 4.2 to 4.7 s, opened once,
+  never shut, nobody stood longer than 1.3 s. At eight of the map's own doors: 8 of 8 each, opened once, never shut, at most 1.4 s standing.
+- **A door that isn't among the 14:** the Health Center's second Oak door (-32.3, -138) in that squad test: 8 of 8 in 4.5 s. In the matches nobody came by
+  it. (Doors that open for everybody take none of the 14 marks any more; only locked, team and logic doors do.)
+- These matches show how bots pass doors, not whether the doors change who wins. Bots never shut a door, so by hand each stays open once used.
+
+## 5. What the doors cost to draw
+
+St. Jasper's, High, 64 in the match, one page load, the fight held still. The new doors' leaves, handles, straps and plates shown and hidden by turns, ten times,
+400 pictures each way. **Every repeat had exactly the same number of draws.** Times are the page's own work for a picture on this machine; the drawing calls
+themselves are left out, so the graphics chip's share isn't in them.
+
+| Place | Draws with / without | More | Time with / without, ms |
+|---|---|---|---|
+| Chapel, front | 445 / 427 | 18 | 11.3 / 11.7 |
+| Student Hall, inside | 368 / 360 | 8 | 15.2 / 15.3 |
+| Harlan Pryce, east end | 244 / 239 | 5 | 13.8 / 14.1 |
+| Red Church, front | 227 / 219 | 8 | 19.3 / 20.2 |
+| Post Office, inside | 2041 / 2024 | 17 | 85.2 / 84.1 |
+| Locker room | 339 / 337 | 2 | 14.5 / 13.9 |
+| Chapel from 40 m | 391 / 376 | 15 | 22.3 / 21.5 |
+
+**2 to 18 draws a picture, and no time I can tell from none** (between 0.9 ms less and 1.1 ms more, both ways).
+
+- **A standing door is left alone:** in 600 pictures at each place, not one of the new doors' parts was taken out of the kept shadow. (Eight or nine pictures
+  of the 600 made a layer afresh, none for a door.) That a resting leaf isn't set again by the match's own rows is lane A's test (`madeDoorVisuals`).
+- **Two leaves swinging without a stop** beside the player: 6 to 10 draws more than at rest; the kept shadow is not made afresh for them.
+- **The match's tick** is the same with and without: 5.3 to 5.8 ms on average in all nine matches (other work was running beside some of them).
+- **Not the doors, but seen:** in the Post Office that held moment had 2,000 draws and 85 ms, with the doors and without; the run before had 522 draws at the
+  same place at another moment. Something else in the fight does that. I didn't look for it.
+
+![The seven places](cost-places.jpg)
+
+A first run of this is not counted: the fight went on between turns, and the shadows of doors just shown were still being drawn afresh.
+
 ## Checks
 
 184 tests of doors and barrels pass on 78d1f7b543 (23 files). The rows come from [`doors82.test.ts.txt`](doors82.test.ts.txt), raw in
-[`rows.txt`](rows.txt); the walk in [`barrel-walk.txt`](barrel-walk.txt).
+[`rows.txt`](rows.txt); the walk in [`barrel-walk.txt`](barrel-walk.txt); the matches in [`bots.txt`](bots.txt) and
+[`bots-control.txt`](bots-control.txt); the cost in [`cost.txt`](cost.txt). No check run, no prepush.
