@@ -4,7 +4,7 @@
  * sounds are placed, and Reduce flashing's one shared flash. The pictures are the driver's (the spec, "As built: the
  * pair in first person"); the pair's rules are in akimbo.test.ts here and in shared.
  */
-import { weaponByCode, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { weaponByCode, SHIELD_ARM_TURN, SHIELD_FACE_YAW, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import type { AudioSystem, PlayOptions } from '../src/audio/audio.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
