@@ -8,7 +8,7 @@
 
 **[Aldergrove south](MASTER.md#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](MASTER.md#aldergrove-stone).
 
-[Eight map mergers](PLAN.md#planned-map-mergers) · The Cul-de-sac keeps its paved circle with no incoming road. [Void Decks](PLAN.md#void-decks-and-ricochet) needs more bank walls and launchpads for trick shots. Existing map holds stand.
+[Eight map mergers](PLAN.md#planned-map-mergers) · The Cul-de-sac keeps its paved circle with no incoming road. [Concrete Annex × Pump Tower](PLAN.md#annex-pump-tower) keeps high and low starts, cover in both directions and an exposed center. [Ricochet maps](PLAN.md#void-decks-and-ricochet) need walls for bank shots and jump pads for quick movement. Existing map holds stand.
 
 B supplied paired [River Gallery views](MASTER.md#jade-lane-support). A reproduced the trim through [MapMaker actions](MASTER.md#jade-mapmaker) on a private branch. Manual editing, compatibility and performance checks remain open. The format decision and wider rollout stay separate.
 
