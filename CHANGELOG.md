@@ -9,6 +9,8 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 
 - Reloading: with Auto-reload on, a reload cut short once the new magazine is in now finishes by itself even with no spare rounds left. The finish sound plays only when a reload really finishes. On touch, Reload also shows with an extended magazine that isn't full and when only chambering is left.
+- Ammo panel while reloading: your rounds and spare ammo stay on screen, shells count up as they go in, and a thin bar shows how far the reload is, with a notch and a brighter part for chambering. A reload cut short before chambering keeps its bar until it is finished.
+- Your own reloads sound stage by stage: the new magazine or each shell as it goes in, and the bolt or slide only when the gun was empty.
 - Large maps: a vehicle on the move or an opening door no longer costs every player's page extra time with each picture.
 - Fire from a flare or fire bomb that goes off high in the air now falls to the floor below and burns there; it used to hang in the air. A flare stuck high on a wall still burns where it sticks.
 - The game's site is about 90 MB smaller: model files that nothing in the game used are no longer sent to the server.

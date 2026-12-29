@@ -1421,8 +1421,13 @@ the network. On the client: `LocalPlayer.reloadNow(part)`, null the moment a rel
   finishes it once the gun is up, also with an empty reserve; without it, the key or an empty trigger pull does.
 - Touch's Reload button shows when the key would load something (`LocalPlayer.canReload`: the weapon as it is fitted,
   either hand, the chambering too).
-- The finish sound plays once, when a reload runs to its end (`LocalPlayer.reloadsDone`), never when one is broken off
-  or a waiting gun gives up its turn; the start sound when a hand begins on a gun. Others' reloads make no sound.
+- Sounds follow the stages (docs/AUDIO.md, "A reload, stage by stage"): the start when a hand begins on a gun, the load
+  as it goes in, the finish once, when a reload runs to its end (`LocalPlayer.reloadsDone`), never when one is broken off
+  or a waiting gun gives up its turn. Others' reloads make no sound.
+- The ammo panel (`game/reloadShown.ts`, `Hud.setWeapons`): the counts and the reserve stay up, orange while that gun
+  can't fire for its reload (this wins over the red of few rounds left). `#reload-bar` fills by `done`; a notch marks where chambering
+  begins and what fills past it is white, so it reads without colour. Broken off before chambering, bar and
+  orange stay until it is chambered. "Reloading…" stays as hidden text for screen readers.
 
 ---
 

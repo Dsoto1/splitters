@@ -85,7 +85,8 @@ export class ReloadEars {
     if (voice !== 'magazine') return { id: RELOAD_SOUNDS.in, hand };
     // Rounds stayed chambered: nothing to cock, only the hands settling, quieter than the rest.
     if (this.last?.kind === 'tactical') return { id: RELOAD_SOUNDS.settled, hand, gain: 0.45 };
-    return { id: RELOAD_SOUNDS.cocked, hand };
+    // (Its recording is a touch louder than the magazine's: brought down to it.)
+    return { id: RELOAD_SOUNDS.cocked, hand, gain: 0.85 };
   }
 
   /** Dead, or no longer theirs: nothing is under way. */

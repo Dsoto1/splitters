@@ -3073,7 +3073,7 @@ html.touch #menu .screen.profile { padding-bottom: 14px; }
 #hud.hud-compact #ammo-count.reloading { font-size: 17px; }
 #hud.hud-compact #ammo-reserve { font-size: 15px; }
 /* (Inside the panel's slanted ends.) */
-#hud.hud-compact #reload-bar { left: 6px; right: 17px; bottom: 2px; height: 3px; }
+#hud.hud-compact #reload-bar { left: 6px; right: 17px; bottom: 2px; height: 3px; background: rgba(255, 255, 255, 0.34); }
 #hud.hud-compact #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
 #hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
 #hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }
