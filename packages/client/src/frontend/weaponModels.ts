@@ -4,9 +4,11 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import type { WeaponDefinition } from '@tiletrigger/shared';
 import { attachmentsOn } from '@tiletrigger/shared/attachments';
-import { GLB, versioned } from '../assetUrl.ts';
+import { GLB } from '../assetUrl.ts';
 import type { FileFetcher } from '../content/fileFetcher.ts';
-import { MODEL_BASE, ModelLibrary } from '../content/models.ts';
+import { GUN_NAMES } from '../content/gunNames.ts';
+import { ModelLibrary } from '../content/models.ts';
+import { gunUrl } from '../content/modelUrl.ts';
 import { opticOf, picksFor } from '../game/optics.ts';
 import { myOpticFor } from '../opticPrefs.ts';
 import { armoryModel } from './armoryData.ts';
@@ -37,7 +39,7 @@ export interface WeaponOnShow {
 /** A model made in code, not a file. */
 const isMade = (path: string) => path.startsWith('procedural/');
 /** The URL a model's file is fetched from (as content/models.ts loads it). */
-const urlOf = (path: string) => versioned(`${MODEL_BASE}${path}`);
+const urlOf = (path: string) => gunUrl(path, GUN_NAMES);
 /** The ways to have a weapon's own model: the sharpest copy, as held, else the one lying about in a match. */
 const waysTo = (d: WeaponDefinition): string[] => [...new Set([armoryModel(d), d.view.model])];
 /** The models of what your loadout has fitted on it: a scope of our own (content/optics.json `scopeModel`), attachments. */
