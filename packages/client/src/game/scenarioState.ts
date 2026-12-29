@@ -43,6 +43,8 @@ function slerp(a: Rot, b: Rot, t: number): Rot {
  */
 export class ScenarioState {
   readonly entities = new Map<number, readonly [number, number]>();
+  /** Bumped when a row of `entities` changes (the drawn props are looked through again: GameView.applyPropStates). */
+  entitiesVersion = 0;
   objectives: number[] = [];
   /** Visible timers as [timer index, seconds left, local time the value arrived]. */
   timers: [number, number, number][] = [];
@@ -149,7 +151,9 @@ export class ScenarioState {
   apply(sc: ScenarioSnapshot | undefined, now = performance.now()): void {
     if (!sc) return;
     for (const [i, a, b] of sc.es ?? []) {
-      const before = this.entities.get(i)?.[0];
+      const row = this.entities.get(i);
+      const before = row?.[0];
+      if (!row || row[0] !== a || row[1] !== b) this.entitiesVersion++;
       this.entities.set(i, [a, b]);
       const kind = this.map.entities[i]?.kind;
       if (kind === 'door') {

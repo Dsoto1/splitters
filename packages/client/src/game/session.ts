@@ -6320,7 +6320,7 @@ export class GameSession {
         this.view.scenario.applyMovers(this.scenario.movers, tick);
         this.view.applyMoverProps(this.scenario.movers, tick);
       }
-      this.view.applyPropStates(this.scenario.entities);
+      this.view.applyPropStates(this.scenario.entities, this.scenario.entitiesVersion);
     }
     this.view.updatePickups(this.taken, now, this.pickupItems);
     this.view.updateDrops(this.drops, now);

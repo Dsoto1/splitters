@@ -1533,6 +1533,8 @@ export class GameView {
   private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; /** It last went straight down (fireFx.ts straightDown). */ falls?: boolean; /** A mine an EMP switched off: when its arming begins anew. */ armFrom?: number; /** A Rewind Mine's dial, and its hand's step last drawn. */ dial?: RewindDial; step?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
+  /** What applyPropStates went by last (-1: to be looked through at the next picture). */
+  private propStatesSeen: { states: unknown; version: number } = { states: null, version: -1 };
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
   private propHoleTargets: PropHoleTarget[] = [];
   private effects: Fx[] = [];
@@ -2511,6 +2513,7 @@ export class GameView {
       const lift = flush.get(e.id);
       if (lift) node.position.addInPlaceFromFloats(lift[0], lift[1], lift[2]);
       this.props.set(i, node);
+      this.propStatesSeen.version = -1;
       if (viewed?.ids.has(e.id)) this.structures.push({ position: e.position, ready: propLoaded(node) });
       const flame = getProp(e.model)?.flame;
       if (flame) this.propFlames.add(e.id, node, flame, e.scale, carried.has(e.id));
@@ -7147,13 +7150,17 @@ export class GameView {
   // ---------------------------------------------------------------- projectiles & effects
 
   /** Breakable props follow the replicated state (already broken when you join). */
-  applyPropStates(states: ReadonlyMap<number, readonly [number, number]>): void {
+  applyPropStates(states: ReadonlyMap<number, readonly [number, number]>, version = -1): void {
+    this.breakWalls?.apply(states, this.physics);
+    // Nothing written since the last picture: all of them stand as they were drawn. (St. Jasper's has 2,600 to look through.)
+    const seen = this.propStatesSeen;
+    if (perfOn('propstates') && version >= 0 && seen.version === version && seen.states === states) return;
+    this.propStatesSeen = { states, version };
     // (`for (const [i, node] of …)` made an array for each of a map's 1,500 props in every picture.)
     this.props.forEach((node, i) => {
       const s = states.get(i);
       if (s) this.setPropShown(node, s[0] > 0);
     });
-    this.breakWalls?.apply(states, this.physics);
   }
 
   /** Play's breakable walls (breakWallVisuals.ts), drawn apart from the level; null on a map without any. */
@@ -7183,6 +7190,8 @@ export class GameView {
   breakProp(index: number): void {
     const node = this.props.get(index);
     if (node) this.setPropShown(node, false);
+    // The match's word stands: what it says is looked up again at the next picture.
+    this.propStatesSeen.version = -1;
   }
 
   /** Gravity Inverters lying armed, and those within the first camera's view (a recording's figures: perfRecorder.ts). */
