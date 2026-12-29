@@ -20,7 +20,7 @@ Debris and ragdolls count apart: 2.2 / 1.5 of physics here, before far chunks.
 ## The two that stand out
 
 1. **Settings for 703 materials, 46 in use.** In every picture each effect material ever made gets its time and the eye's place (and Babylon looks each name up in a list), whether an effect with it plays or not. The loading screen makes them all once so that nothing hitches later. About 0.55 of the 2.3 ms, and nearly all of it for nothing.
-2. **The glow of burning patches.** Each patch has a picture of 64 by 64 points for its embers, worked out by the processor and sent to the card: in every picture while it catches (its first second or so) and while it dies down, eight times a second between. 11 patches burned at a time here. 0.70 of the 1.25 ms.
+2. **The glow of burning patches.** Each patch has a picture of 48 by 48 points for its embers, worked out by the processor and sent to the card: in every picture while it catches (its first second or so) and while it dies down, eight times a second between. 11 patches burned at a time here. 0.70 of the 1.25 ms.
 
 ## What I would change, each with its own switch
 
@@ -30,3 +30,8 @@ Debris and ragdolls count apart: 2.2 / 1.5 of physics here, before far chunks.
 4. The rest is many small ones. After 1 to 3 and the next round I would measure again before looking for more.
 
 All gains are estimates from the profile, not tried.
+
+## Since then (09:50 UTC 12-29)
+
+- **1 is built:** `wip/fx-live` on 8bd7df5b05 (`?perfoff=fxlive`). Measured directly rather than from the profile: handing all 551 materials their settings takes 0.2 ms when nothing else runs, the 30 in use next to nothing; in the fight's profile it was about 0.55. So the gain is 0.2 to 0.5 ms, not a sure 0.5 (software).
+- **2 is being built another way, after the lead's question:** the picture needs no painting again at all. Each patch keeps one picture of what it is made of, and the card works out from four numbers where the glow has got to (`wip/fire-glow`, `emberGlow.ts`, `?perfoff=embershader`). The formula gives what the painted one gives at every point (unit test, within 7 of 255, which is the rounding of the stored numbers). Pictures, cost and the flicker check come next.
