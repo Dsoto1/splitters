@@ -2,7 +2,7 @@ import type { LookHitbox } from '../sim/hitbox.ts';
 import { HIGH_GROUND } from './height.ts';
 import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, pathLength, type Vec3, hypot } from '../math.ts';
-import { bodyCrosses, crossable } from '../nav/crossable.ts';
+import { OWN_LEVEL, bodyCrosses, crossable } from '../nav/crossable.ts';
 import type { Disc } from '../nav/clearWay.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
@@ -10,7 +10,7 @@ import { parkourAlong, parkourInput, stillOver, type ParkourKind, type ParkourLi
 import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, ladderAt, type PlayerInput } from '../sim/movement.ts';
+import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, PAD_RADIUS, ladderAt, LADDER_FOOT, type PlayerInput } from '../sim/movement.ts';
 import { MANTLE, SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
 import type { Ladder } from '../sim/movement.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
@@ -791,11 +791,18 @@ const LEDGE_RADIUS = 0.2;
 const RAIL_AHEAD = 0.9;
 /** Where over that rail it comes down (m before the ladder's rungs): clear of the rail, and within what they catch (sim/movement.ts ladderAt: 0.75). */
 const RUNGS_CATCH = 0.55;
+/** A route that starts further than this (m) from the bot starts beside it (followPath). */
+const START_BESIDE = 0.6;
+/** How far apart (m) the floor on its way straight on is looked for (straightOn). */
+const FLOOR_STEP = 0.4;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
 /** In front of a ladder's rungs (at least this far out from them, m) and within their width and this much (movement.ts ladderAt takes hold up to 0.2 beside them): from there the way in is the way up. */
 const RUNGS_OUT = 0.3;
 const RUNGS_SIDE = 0.15;
+/** Past the rungs from a ladder's ledge (pastRungs): this far out from them and to their side (m, over half their width), out of their hold. */
+const RUNGS_CLEAR = 0.9;
+const RUNGS_PAST = 0.38;
 /** Where a bot heads that isn't: this far out from the middle of the rungs (m), and from this near the foot of its route on. */
 const RUNGS_FRONT = 0.55;
 const RUNGS_NEAR = 1;
@@ -7878,6 +7885,35 @@ export class BotBrain {
     return null;
   }
 
+  /**
+   * On a ladder's ledge (NavWorld.ledges), its way on to `c` leading back through the rungs to the floor behind them: the place
+   * beside them to go by, on the nearer side that has a floor. First along the ledge to there, then straight on over the rail.
+   */
+  private pastRungs(view: BotWorldView, c: Vec3): Vec3 | null {
+    const me = view.self.pos;
+    if (!view.ladders?.length || Math.abs(c.y - me.y) > 1 || view.nav.ledgeAt(c)) return null;
+    // (In its hop over the rail too, and at the ledge's end.)
+    if (!view.nav.ledges.some((l) => l.via.some((v) => horizontalDistance(v, me) < 1.3 && me.y > v.y - 0.6 && me.y < v.y + 1.6))) return null;
+    for (const l of view.ladders) {
+      if (me.y < l.pos.y - LADDER_FOOT || me.y > l.pos.y + l.height + 0.5) continue;
+      const fx = Math.sin(l.yaw);
+      const fz = Math.cos(l.yaw);
+      const out = (me.x - l.pos.x) * fx + (me.z - l.pos.z) * fz;
+      const side = (me.x - l.pos.x) * fz - (me.z - l.pos.z) * fx;
+      const wide = l.width / 2 + RUNGS_PAST;
+      if (out < -0.3 || out > 1.5 || Math.abs(side) > wide + 0.6 || (c.x - l.pos.x) * fx + (c.z - l.pos.z) * fz > -0.3) continue;
+      const at = (o: number, w: number): Vec3 => ({ x: l.pos.x + fx * o + fz * w, y: me.y, z: l.pos.z + fz * o - fx * w });
+      const near = side < 0 ? -1 : 1;
+      for (const s of [near, -near]) {
+        // (Past them already, or nearly: straight on over the rail.)
+        if (side * s > wide - 0.1) return at(-1, side);
+        const to = at(Math.max(out, RUNGS_CLEAR), wide * s);
+        if (view.physics.raycastHit({ x: to.x, y: to.y + 0.5, z: to.z }, { x: 0, y: -1, z: 0 }, 1) !== null) return to;
+      }
+    }
+    return null;
+  }
+
   /** On the level leg between a ladder's ledge and the floor behind its rail (NavWorld.ledges), at the rail. */
   private overRail(view: BotWorldView): boolean {
     const c = this.path[this.pathIndex];
@@ -8158,7 +8194,11 @@ export class BotBrain {
       // In mid-hop past the navmesh's edge: a route starts at its first corner, not under the bot. There first, or a bot
       // that hopped onto a stair from beside it runs along the stair and falls off its side again.
       // (On a lift's platform likewise, level with a landing: onto the landing first, not across the gap beside it.)
-      if (found?.length && (me.grounded === false || this.onLift(view)) && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > 0.6) found = [{ ...me.pos }, ...found];
+      if (found?.length && (me.grounded === false || this.onLift(view)) && !onto && !round && !me.climbing && horizontalDistance(found[0]!, me.pos) > START_BESIDE) found = [{ ...me.pos }, ...found];
+      // On its feet too, where the route starts beside it (a ladder's landing behind a rail, a strip the navmesh leaves out): there
+      // first, unless the way straight on to its second corner is clear and has a floor. (Express Lobby's bots walked off their
+      // ladders' landings, 16 m up, most of them planning with a hand still on the rungs.) Asked only of a start further off than a corner's own reach, or on another level.
+      else if (found && found.length > 1 && !onto && !round && (horizontalDistance(found[0]!, me.pos) > START_BESIDE || Math.abs(found[0]!.y - me.pos.y) > OWN_LEVEL) && !this.straightOn(view, found[0]!, found[1]!)) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
       const onLeg = onto ?? round?.[1];
       const ledge = onLeg && onLeg.y > this.path.at(-2)!.y + CLIMB_FROM ? onLeg : null;
@@ -8279,6 +8319,9 @@ export class BotBrain {
     // By a ladder's foot, behind its rungs or beside them: to the place in front of them, which the foot of the route can be a metre off.
     const up = horizontalDistance(me.pos, corner) < RUNGS_NEAR ? this.ladderUpFrom(view, this.pathIndex) : null;
     if (up && !beforeRungs(up, me.pos)) return Math.atan2(up.pos.x + Math.sin(up.yaw) * RUNGS_FRONT - me.pos.x, up.pos.z + Math.cos(up.yaw) * RUNGS_FRONT - me.pos.z);
+    // From a ladder's ledge back over the rail behind its rungs: past them, not through them (they took hold of it, let go, and took it again).
+    const by = view.nav.ledges.length ? this.pastRungs(view, corner) : null;
+    if (by) return Math.atan2(by.x - me.pos.x, by.z - me.pos.z);
     // A parked vehicle, a wreck or a turret on the way (not on the navmesh): round its nearer corner first.
     const aim = this.pastHulls(view, corner);
     if (aim === corner) {
@@ -8477,6 +8520,27 @@ export class BotBrain {
    */
   private walkClear(view: BotWorldView): (a: Vec3, b: Vec3) => boolean {
     return (a, b) => crossable((c, d) => view.physics.lineOfSight(c, d), a, b, [0.5, 1.2]);
+  }
+
+  /**
+   * Off a route's `start`, whether it can walk straight on to the route's `next` corner instead: nothing in the way, and a floor
+   * all along until it is about as far on as the start was off (the route's own ground from there).
+   */
+  private straightOn(view: BotWorldView, start: Vec3, next: Vec3): boolean {
+    const me = view.self.pos;
+    const all = horizontalDistance(me, next);
+    if (Math.abs(next.y - me.y) > OWN_LEVEL && all < Math.abs(next.y - me.y)) return false;
+    const far = Math.min(all, horizontalDistance(me, start) + 1);
+    const at = (d: number): Vec3 => {
+      const k = all > 0 ? d / all : 0;
+      return { x: me.x + (next.x - me.x) * k, y: me.y + (next.y - me.y) * k, z: me.z + (next.z - me.z) * k };
+    };
+    if (!this.walkClear(view)(me, at(far))) return false;
+    for (let d = FLOOR_STEP; d <= far; d += FLOOR_STEP) {
+      const p = at(d);
+      if (view.physics.raycastHit({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0, y: -1, z: 0 }, 0.5 + OWN_LEVEL) === null) return false;
+    }
+    return true;
   }
 
   /**

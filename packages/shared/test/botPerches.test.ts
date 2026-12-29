@@ -603,3 +603,33 @@ describe('the way onto the bots\' map', () => {
     nav.destroy();
   });
 });
+
+describe('a route that starts beside the bot, not under it', () => {
+  it("is begun at its start from a ladder's landing on Express Lobby, not cut across the landing's open side", () => {
+    // The landing (1.8 by 1.4 m) is behind a rail from the walkway its routes start on. Their first corner counted as where
+    // the bot stood: it walked straight for the walkway's far end, off the landing's side, 16 m up.
+    const r = loadMap(readFileSync(new URL('../../../maps/express_lobby.json', import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error('express_lobby');
+    for (const x of [11.4, 11.8, 12.2]) {
+      const m = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+      const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+      const goal = { x: -11, y: 16, z: -8.1 };
+      (m as unknown as { botGoal: () => { pos: Vec3; radius: number } }).botGoal = () => ({ pos: goal, radius: 1.2 });
+      for (let i = 0; i < 90; i++) {
+        c.move.pos = { x, y: 16.02, z: -5.9 };
+        c.move.velY = 0;
+        m.step();
+      }
+      let low = Infinity;
+      let there = false;
+      for (let i = 0; i < 60 * 15 && !there; i++) {
+        m.step();
+        low = Math.min(low, c.move.pos.y);
+        there = Math.hypot(c.move.pos.x - goal.x, c.move.pos.z - goal.z) < 2;
+      }
+      expect(low).toBeGreaterThan(15.5);
+      expect(there).toBe(true);
+      m.destroy();
+    }
+  }, 60000);
+});

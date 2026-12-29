@@ -188,6 +188,13 @@ first (0.6 m wide, at the cab's edge), so a bot on the landing up to 1.1 m befor
 of 10 s and more a match at its lifts, up to 201 s. The platform is now the first block with every other one level with it to within 0.3 m (`platformOf`,
 sim/scenario.ts); 1.9 such stands since. The lift's links are as they were. `botPerches.test.ts`; numbers in docs/bots/2026-12-29-jam-lobby/.
 
+**A route that starts beside the bot (2026-12-29).** A route starts at the nearest place the navmesh knows, and its first corner was always skipped as the place the bot
+stood on. On a ladder's landing behind a rail (Express Lobby, 1.8 by 1.4 m) that place is the walkway 1.7 m off, and the next corner the walkway's far end: bots walked
+straight for it off the landing's side, 16 m up. Now a start more than 0.6 m off, or on another level, is gone to first, unless the way straight on to the second corner
+is clear and has a floor (`straightOn`; asked 9 and 27 times in two five-minute matches of 32 against 32 on St. Jasper's, under 1 ms in all). Not a plain "go there
+first": that turns bots round at every fresh route. The way off such a landing led back through the ladder's own rungs, which took hold of the bot again and again; it now
+goes along the landing past them, then over the rail (`pastRungs`, only on maps with such landings). `botPerches.test.ts`; numbers in docs/bots/2026-12-29-route-start/.
+
 **A rail before a ladder's head (2026-12-26).** Ten of Express Lobby's twelve ladders and all six of Norman Shores' have something hop-high between their head and
 the floor, so nobody walks onto them from above. A bot that goes down by one hops over it as soon as it holds it up (`railAtHead`: something in the way at 0.5 m,
 nothing at 1.3 m) and steers in the air for 0.55 m before the rungs, where they take hold of a body by themselves. The first three ticks it holds the forward key
