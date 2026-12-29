@@ -8,9 +8,9 @@
 
 **[Aldergrove south](MASTER.md#aldergrove-south) · Approved 29 Dec.** A built the straight entrance and arched window pieces on a branch. Placement follows the campus doors. [A proposes a different stone finish](MASTER.md#aldergrove-stone).
 
-[Eight map mergers](PLAN.md#planned-map-mergers) · The Cul-de-sac keeps its paved circle with no incoming road. [Concrete Annex × Pump Tower](PLAN.md#annex-pump-tower) keeps high and low starts, cover in both directions and an exposed center. [Ricochet maps](PLAN.md#void-decks-and-ricochet) need walls for bank shots and jump pads for quick movement. Existing map holds stand.
+**29 Dec 2026 · 22:43 UTC · [Lane B’s five map builds](MASTER.md#merger-five).** The owner opened The Annex, The Cul-de-sac, canyon, Void Decks and Gothic manor for parallel work. [The Annex draft, four reusable pieces and six concept boards](https://github.com/Dsoto1/splitters/tree/79b9ef7ca40ca959ed8b9d12803ccd9d2a10ca11/docs/handoffs/map-mergers) are on the handoff branch. B’s session claims are pending. The [other three mergers](PLAN.md#planned-map-mergers) stay held. No retirements or live changes.
 
-B supplied paired [River Gallery views](MASTER.md#jade-lane-support). A reproduced the trim through [MapMaker actions](MASTER.md#jade-mapmaker) on a private branch. Manual editing, compatibility and performance checks remain open. The format decision and wider rollout stay separate.
+[B reports](https://github.com/Dsoto1/splitters/blob/93db9453b096011326e97f19ddbede638fc271b4/HANDOFF.md#L1122) the owner endorsed the [River Gallery direction](MASTER.md#jade-lane-support). A reproduced the trim through [MapMaker actions](MASTER.md#jade-mapmaker) on a private branch. Manual editing, compatibility and performance checks remain open. The format decision and wider rollout stay separate.
 
 [Character traits](PLAN.md#trait01-character-traits) remain a design review covering 202 characters and 31 outfits. No implementation claim. [Swarm visuals](MASTER.md#swarm-launcher-visuals) remain on a separate branch.
 
