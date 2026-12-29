@@ -345,7 +345,7 @@ everyone got the universal arms (`packages/client/unwornArmsPlugin.ts`).
    needed and free. It never deletes a kept build to make room. Then download
    `tiletrigger-client-<sha>.tar.gz`, `.json`, `.sha256` and
    `.sigstore.json` (HTTPS only; at most 1.5 GiB for the archive and 1 MiB for
-   each of the others; given up after a minute under 50 kB/s, or 45 minutes. A
+   each of the others; given up when it stays under 50 kB/s, four tries of a minute, or after 45 minutes. A
    failed transfer stops there with the reason, and leaves nothing behind; 968 MB for 0.12.0 in December 2026, 303 MB for
    0.10.0 a month before; GitHub takes at most 2 GB a file).
 3. Verify: SHA-256 sums; the build-provenance attestation (made by this

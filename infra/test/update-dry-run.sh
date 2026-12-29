@@ -45,6 +45,7 @@ OLD_REF=fd0ea631952692712ce1690c61c225743f1687fb
 OLD_UPD="$T/old-updater.sh"
 if [ -n "${TT_TEST_OLD_UPDATER:-}" ]; then cp "$TT_TEST_OLD_UPDATER" "$OLD_UPD"
 else git show "$OLD_REF:infra/tiletrigger-update.sh" > "$OLD_UPD" || { echo "needs commit $OLD_REF (a full clone) or TT_TEST_OLD_UPDATER"; exit 1; }; fi
+chmod 755 "$OLD_UPD"
 git checkout -q -b sizes "$D"
 cp "$OLD_UPD" infra/tiletrigger-update.sh; Q=$(commit "Q: a small site, the 1 GiB updater")
 echo p > docs/DRY_RUN_P.md; P=$(commit "P: a large site, the 1 GiB updater")
@@ -95,7 +96,8 @@ export TT_CONF=/nonexistent TT_APP="$T/app" TT_SITE_ROOT="$T/site" TT_REPO="$T/o
   TT_RELEASE_BASE="http://127.0.0.1:$WEB_PORT" TT_HEALTH_URL="http://127.0.0.1:$HUB_PORT" TT_APP_USER='' \
   TT_SYSTEMCTL="$T/systemctl" TT_PNPM=pnpm TT_PROVENANCE=off TT_UPDATER_BIN="$T/bin/tiletrigger-update" \
   TT_HEALTH_TIMEOUT=25 TT_COSIGN_DIR="$T/cosign"
-UPD="${TT_TEST_UPDATER:-$ROOT/infra/tiletrigger-update.sh}"
+UPD="$ROOT/infra/tiletrigger-update.sh"
+if [ -n "${TT_TEST_UPDATER:-}" ]; then UPD="$T/given-updater"; cp "$TT_TEST_UPDATER" "$UPD"; chmod 755 "$UPD"; fi
 # "GitHub Releases": plain files, and under /broken, /http500, /stall and /slow the same files with a failing archive.
 cat > "$T/web.py" <<'WEB'
 import http.server, os, sys, time
@@ -209,7 +211,7 @@ BIN="$T/bin/tiletrigger-update"
 GIB=1073741824 LIMIT=1610612736
 web_hits() { grep -c "$1" "$T/web.log"; }
 stages() { find "$1" -maxdepth 1 -name '.stage-*' | wc -l; }
-bin_is() { cmp -s "$BIN" "$1"; }
+bin_is() { cmp -s "$T/bin/tiletrigger-update" "$1"; }
 quiet() { ! grep -qi 'SHA-256\|checksum\|No such file' <<<"$1"; } # no checksum talk about a file that never came
 try() { echo "\$ $(basename "$1") ${*:2}"; out=$("$@" 2>&1); rc=$?; grep -v 'UNDICI\|trace-warnings' <<<"$out" | cut -c1-600 | sed 's/^/    /'; }
 
@@ -276,7 +278,7 @@ if [ "$(id -u)" = 0 ]; then
 else
   echo "  SKIPPED: the refresh block needs root"; cp "$ROOT/infra/tiletrigger-update.sh" "$BIN"
 fi
-[ -n "${TT_TEST_UPDATER:-}" ] && cp "$TT_TEST_UPDATER" "$BIN" && chmod 755 "$BIN"
+[ -z "${TT_TEST_UPDATER:-}" ] || BIN="$UPD" # from here on, the one under test
 
 echo "== the refreshed updater: the large site, the next update, back again"
 try "${big_env[@]}" "$BIN" --sha "$P"
@@ -307,13 +309,14 @@ base="http://127.0.0.1:$WEB_PORT"
 fake $X 200000000 1000
 TT_RELEASE_BASE="$base/broken" try "$BIN" --sha $X
 check "a transfer that breaks: says so, the site keeps running" '[ $rc = 1 ] && grep -q "the connection broke" <<<"$out" && grep -q "keeps running ${D:0:12}" <<<"$out" && quiet "$out" && same'
-( TT_SITE_ROOT="$T/site-stall" TT_RELEASE_BASE="$base/stall" "$BIN" --sha $X > "$T/stall.log" 2>&1; echo $? > "$T/stall.rc" ) & STALL=$!
+( SECONDS=0; TT_SITE_ROOT="$T/site-stall" TT_RELEASE_BASE="$base/stall" "$BIN" --sha $X > "$T/stall.log" 2>&1; echo $? > "$T/stall.rc"; echo "(after $SECONDS s)" >> "$T/stall.log" ) & STALL=$!
 TT_RELEASE_BASE="$base/http500" try "$BIN" --sha $X
 check "HTTP 500: says so" '[ $rc = 1 ] && grep -q "HTTP 500" <<<"$out" && quiet "$out" && same'
 TT_RELEASE_BASE="http://127.0.0.1:9" try "$BIN" --sha $X
 check "no server: a network message, not \"no build published\"" '[ $rc = 1 ] && grep -q "network or server trouble" <<<"$out" && ! grep -q "no CI build" <<<"$out" && same'
-TT_RELEASE_BASE="$base/slow" "$BIN" --sha $X > /dev/null 2>&1 & slow=$!; sleep 2; mid=$(stages "$T/site"); pkill -TERM -P "$slow" curl; kill -TERM "$slow"; wait "$slow"
-check "stopped in the middle of a download: its partial files go" '[ "$mid" = 1 ] && same'
+TT_RELEASE_BASE="$base/slow" "$BIN" --sha $X > /dev/null 2>&1 & slow=$!; sleep 3; mid=$(stages "$T/site"); kill -TERM "$slow"; wait "$slow"; sleep 1
+check "stopped in the middle of a download: its partial files go, its transfer ends, the lock is free" '[ "$mid" = 1 ] && same && ! pgrep -f "$T/site/.stage" >/dev/null && flock -n "$T/site/state/lock" true'
+pkill -f "$T/site/.stage" # (an updater before revision 2 leaves its curl running)
 mkdir -p "$T/site/.stage-dead01"; echo x > "$T/site/.stage-dead01/part"; TT_RELEASE_BASE="$base/http500" "$BIN" --sha $X >/dev/null 2>&1
 check "a killed run's leftovers go with the next run" same
 b="$W/download/main-latest/tiletrigger-client-$X"; mkdir -p "$T/cut"; echo '<p>cut</p>' > "$T/cut/a"; cp "$T/cut/a" "$T/cut/index.html"; head -c 3000000 /dev/urandom > "$T/cut/z.bin"
@@ -342,7 +345,7 @@ else
   echo "  SKIPPED: small disks need root and mount"
 fi
 wait "$STALL"; sed 's/^/    /' "$T/stall.log" | cut -c1-400
-check "a stalled transfer is given up after a minute, clearly" '[ "$(cat "$T/stall.rc")" = 1 ] && grep -q "stalled or took too long" "$T/stall.log" && [ "$(stages "$T/site-stall")" = 0 ]'
+check "a stalled transfer is given up, clearly" '[ "$(cat "$T/stall.rc")" = 1 ] && grep -q "stalled or took too long" "$T/stall.log" && [ "$(stages "$T/site-stall")" = 0 ]'
 check "D still runs, never restarted by any of this" same
 
 "$UPD" --status | sed 's/^/    /'

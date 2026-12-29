@@ -118,16 +118,27 @@ pnpm_app() { local p; read -ra p <<<"$PNPM"; as_app "${p[@]}" --dir "$APP" "$@";
 human() { numfmt --to=iec-i --suffix=B --format=%.2f "$1"; }
 running_note() { if [ -L "$CURRENT" ]; then echo "Nothing was changed: the site keeps running ${CUR:0:12}."; else echo "Nothing was installed."; fi; }
 
+STAGE='' TRANSFER='' FETCH_LOG=''
+cleanup() { # on every way out: an unfinished transfer ends with this run (left alone it would go on, holding the lock)
+  if [ -n "$TRANSFER" ]; then kill "$TRANSFER" 2>/dev/null || true; wait "$TRANSFER" 2>/dev/null || true; fi
+  if [ -n "$FETCH_LOG" ]; then rm -f "$FETCH_LOG" "$FETCH_LOG.http"; fi
+  if [ -n "$STAGE" ]; then rm -rf "$STAGE"; fi
+}
 fetch() { # url out limit seconds: 0 or 1, with curl's exit code in FETCH_RC, the HTTP status in FETCH_HTTP, its words in FETCH_ERR
   # The release host is HTTPS (redirects too); a plain-http base is the local dry run. A transfer under 50 kB/s for a
-  # minute is given up as stalled; `seconds` bounds one that is only slow. A failed one leaves no file behind.
-  local proto=(--proto '=https' --proto-redir '=https') err
+  # minute counts as stalled (four tries, so about 4 minutes in all); `seconds` bounds one that is only slow. A failed one leaves no file behind.
+  local proto=(--proto '=https' --proto-redir '=https')
   case "$RELEASE_BASE" in http://*) proto=() ;; esac
-  err="$(mktemp)" || die "couldn't make a temporary file (is the disk full? df -h /)"
+  FETCH_LOG="$(mktemp)" || die "couldn't make a temporary file (is the disk full? df -h /)"
   FETCH_RC=0
-  FETCH_HTTP="$(curl -fsSL "${proto[@]}" --retry 3 --retry-delay 2 --retry-max-time "$4" --connect-timeout 10 --max-time "$4" \
-    --speed-limit 50000 --speed-time 60 --max-filesize "$3" -w '%{http_code}' -o "$2" "$1" 2>"$err")" || FETCH_RC=$?
-  FETCH_ERR="$(tail -n 1 "$err")"; rm -f "$err"
+  # In the background and waited for, so a signal ends this run at once and cleanup can end the transfer.
+  curl -fsSL "${proto[@]}" --retry 3 --retry-delay 2 --retry-max-time 300 --connect-timeout 10 --max-time "$4" \
+    --speed-limit 50000 --speed-time 60 --max-filesize "$3" -w '%{http_code}' -o "$2" "$1" >"$FETCH_LOG.http" 2>"$FETCH_LOG" &
+  TRANSFER=$!
+  wait "$TRANSFER" || FETCH_RC=$?
+  TRANSFER=''
+  FETCH_HTTP="$(cat "$FETCH_LOG.http")"; FETCH_ERR="$(tail -n 1 "$FETCH_LOG")"
+  rm -f "$FETCH_LOG" "$FETCH_LOG.http"; FETCH_LOG=''
   # curl can't always tell the size beforehand: look at what arrived too.
   if [ "$FETCH_RC" = 0 ] && [ "$(stat -c %s "$2" 2>/dev/null || echo 0)" -gt "$3" ]; then FETCH_RC=63; fi
   [ "$FETCH_RC" = 0 ] || { rm -f "$2"; return 1; }
@@ -379,6 +390,7 @@ mkdir -p "$STATE" "$RELEASES"
 [ "$MODE" = status ] && { status; exit 0; }
 exec 9>"$STATE/lock"
 flock -n 9 || die "another update is running"
+trap cleanup EXIT
 
 CUR="$(current_sha)"
 SOURCE=''
@@ -431,12 +443,10 @@ fi
 say "Installing ${SHA:0:12} ($SOURCE)"
 
 # 1. The site build: kept on disk (rollback), downloaded and checked, or built here on request.
-STAGE=''
 if [ "$MODE" != rollback ] && { [ ! -f "$RELEASES/$SHA/site/index.html" ] || [ "$FORCE" = 1 ]; }; then
   rm -rf "$SITE_ROOT"/.stage-* # an interrupted run's leftovers (this run holds the lock, so nobody uses them)
   STAGE="$(mktemp -d "$SITE_ROOT/.stage-XXXXXX")"
   chmod 755 "$STAGE"
-  trap 'rm -rf "$STAGE"' EXIT
   if [ "$BUILD_HERE" = 1 ]; then
     fetch_commit "$SHA" "${BRANCH:-}"
     build_here "$SHA"
