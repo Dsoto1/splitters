@@ -7,3 +7,5 @@
 Then on Low: the five shut, the dorm door close, the five open, the other parts.
 
 Not tried: Medium, a phone, a graphics card, two views.
+
+**pointed-3.5-and-3.2.jpg** (High): the Chapel door round and pointed. Left the point at 3.5 m, right at 3.2 m: outside, close, from inside, open. Below, the 3.2 m one alone: open from inside, the straps close, and from 20 m in MapMaker (shut, open). At 3.5 m the ceiling takes the keystone inside; at 3.2 m the arch is whole on both sides. **Built: 3.2 m.**

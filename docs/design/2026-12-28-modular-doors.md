@@ -8,7 +8,7 @@ Lane A, helper 3, 28 December 2026. **A plan, nothing built.** Approved by the o
 
 | Part | Today | What is new |
 |---|---|---|
-| Opening | Doorway 3 × 3 m, Arched 3 × 3.6 m, Room 2 × 2.6 m. The Wide one (5 × 3.5 m) takes no door | a pointed (Gothic) one, 3 × 3.6 m: two arcs from 1.3 m up to the point. The Wide one waits for a later round |
+| Opening | Doorway 3 × 3 m, Arched 3 × 3.6 m, Room 2 × 2.6 m. The Wide one (5 × 3.5 m) takes no door | a pointed (Gothic) one, 3 × 3.2 m: two arcs from 1 m up to the point, so that the whole arch stands under a storey's ceiling. The Wide one waits for a later round |
 | Jamb and trim | the wall draws a frame round every opening; some door looks draw a second one of their own | the new doors use the wall's frame, in more shapes, and a lining 6 cm thick inside the opening (none in the arched one). Both are part of the wall, so "Keep current look" and painted frames work for them too |
 | Threshold | none | a board, a stone or a metal strip, drawn only, at most 3 cm high |
 | Leaf | 8 looks, built of boxes in code. The kit makes better ones as still props: planks, glazed, diamond panels, framed, shop | the kit's leaf without its frame, so moving and still doors look alike |

@@ -31,7 +31,7 @@ export interface DoorMake {
 }
 
 /** How wide and high the opening of each doorway a door hangs in is, metres (content/tiles/edges.json; the arched one at its crown). */
-export const DOORWAY_SIZES: Readonly<Record<DoorwayStyle, { width: number; height: number }>> = { door: { width: 3, height: 3 }, door_arched: { width: 3, height: 3.6 }, door_room: { width: 2, height: 2.6 }, door_gothic: { width: 3, height: 3.6 } };
+export const DOORWAY_SIZES: Readonly<Record<DoorwayStyle, { width: number; height: number }>> = { door: { width: 3, height: 3 }, door_arched: { width: 3, height: 3.6 }, door_room: { width: 2, height: 2.6 }, door_gothic: { width: 3, height: 3.2 } };
 
 const DEGREE = Math.PI / 180;
 const LINING = 0.06;
@@ -86,7 +86,7 @@ export function doorLeafModel(e: Shape): readonly [model: string, variant: numbe
   return finishes[e.parts?.finish ?? make.parts.finish] ?? finishes[make.parts.finish]!;
 }
 
-/** (A pointed leaf is cut away at its hinge from 1.3 m up: it has straps of its own, all below that.) */
+/** (A pointed leaf is cut away at its hinge from 1 m up: it has straps of its own, low on it.) */
 const STRAPS = { straps: 'kit.hardware.straps', scrolls: 'kit.hardware.straps_chapel' } as const;
 /** The kit's hardware on a leaf, each piece with its edge: the one on the hinges starts at the leaf's hinge edge, a handle at its other one (both faces in one piece). */
 export function doorHardware(e: Shape): { model: string; variant: number; edge: 'hinge' | 'latch' }[] {
