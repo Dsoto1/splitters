@@ -1,0 +1,5 @@
+{"steps": [
+  {"op": "note", "text": "The 14 entrances, fourth group: the red church. In its front the Chapel door in oak under a pointed arch, opening by itself; in its north side the Oak entrance, weathered, opened by hand"},
+  {"op": "door", "edge": [25, -15, "E"], "level": 0, "kind": "chapel", "parts": {"top": "pointed", "finish": "oak"}, "opens": "near", "what": "9. the front"},
+  {"op": "door", "edge": [28, -13, "N"], "level": 0, "kind": "entrance", "parts": {"finish": "weathered"}, "opens": "press", "what": "11. the north side"}
+]}
