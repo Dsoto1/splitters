@@ -1,0 +1,145 @@
+/**
+ * RELOAD-FEEL (owner, 2026-12-29), the client's side: touch's Reload shows when a reload would do something (the
+ * weapon as it is fitted, either hand), and the finish sound plays when a reload finishes, never when it is broken off
+ * or a waiting gun gives up its turn. The match's own rules: shared/test/reloadStages.test.ts, akimbo.test.ts.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BUTTON_ALT, BUTTON_FIRE, BUTTON_MELEE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_USE, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, getWeapon, initPhysics, setAkimboReady, weaponCode } from '@tiletrigger/shared';
+import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
+import { makeMap } from '../../shared/test/helpers.ts';
+import type { AudioSystem } from '../src/audio/audio.ts';
+import { LocalPlayer } from '../src/game/prediction.ts';
+import { GameSession } from '../src/game/session.ts';
+import { SessionAudio } from '../src/game/sessionAudio.ts';
+
+beforeAll(async () => {
+  await Promise.all([initPhysics(), initNavigation()]);
+  setAkimboReady(true);
+});
+afterAll(() => setAkimboReady());
+
+const RIFLE = 'core.rifle';
+const PISTOL = 'core.pistol';
+
+/** Host, prediction and the player's own sounds, frame by frame. */
+function play(id: string, o: { mags: [number, number?]; reserve: number }) {
+  const match = new Match(makeMap([{ id: 'room', tile: 'core.room_large', x: 0, y: 0, z: 0, rotation: 0 }], [[0, 0, 0]]), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 });
+  const me = match.addHuman('me')!;
+  match.step();
+  const def = getWeapon(id);
+  const w = { def, mag: o.mags[0], reserve: o.reserve, alt: 0 };
+  me.weapons.set(weaponCode(def), w);
+  me.current = weaponCode(def);
+  me.raiseTicks = 0;
+  if (o.mags[1] !== undefined) {
+    (match as unknown as { makePair(c: Combatant, w: unknown, mag: number): void }).makePair(me, w, o.mags[1]);
+    me.fireCooldown2 = 0;
+  }
+  match.step();
+  const local = new LocalPlayer(new PhysicsWorld(match.geometry));
+  const snap = () => match.playerSnapshots().find((p) => p.s === me.slot)!;
+  local.reconcile(snap(), me.lastSeq, match.privateState(me.slot));
+  (local as unknown as { fireCooldown2: number }).fireCooldown2 = 0;
+  const heard: string[] = [];
+  const audio = new SessionAudio({ play: (s: string) => void heard.push(s) } as unknown as AudioSystem, () => me.slot);
+  audio.localWeapon(local);
+  heard.length = 0;
+  const step = (n: number, buttons = 0, weapon = 0, forward = 0): void => {
+    for (let i = 0; i < n; i++) {
+      const { input } = local.tick({ forward, right: 0, buttons }, 0, 0, weapon, 0);
+      match.queueInputs(me.slot, [input]);
+      match.step();
+      local.reconcile(snap(), me.lastSeq, match.privateState(me.slot));
+      audio.localWeapon(local);
+    }
+  };
+  const ends = () => heard.filter((s) => s === 'reload.end').length;
+  const starts = () => heard.filter((s) => s === 'reload.start').length;
+  return { match, me, w, local, step, ends, starts };
+}
+
+describe("touch's Reload button", () => {
+  /** What the session tells the touch controls about Reload, with `gun` in hand. */
+  const shown = (id: string, o: { mag: number; reserve: number; ext?: boolean; unchambered?: boolean; off?: number; others?: boolean }) => {
+    const local = new LocalPlayer(new PhysicsWorld([]));
+    const code = weaponCode(getWeapon(id));
+    local.alive = true;
+    local.held = code;
+    local.inventory.set(code, [o.mag, o.reserve, 0, 0]);
+    if (o.others) local.inventory.set(weaponCode(getWeapon(PISTOL)), [12, 60, 0, 0]);
+    if (o.ext) local.picks = () => ({ [`${id}-mg`]: 'extmag' });
+    if (o.unchambered) (local as unknown as { unchambered: Set<number> }).unchambered.add(code);
+    if (o.off !== undefined) local.offs.set(code, { mag: o.off, unchambered: false, away: false });
+    const session = Object.create(GameSession.prototype, { hud: { value: { emp: { out: false } } } }) as { touchContext(l: LocalPlayer): { reload: boolean; plant?: boolean } };
+    return { ...session.touchContext(local), magazine: local.weapon!.magazine };
+  };
+
+  it('30 of 45 with an extended magazine and spare ammunition: shown', () => {
+    expect(shown(RIFLE, { mag: 30, reserve: 60, ext: true })).toMatchObject({ magazine: 45, reload: true });
+    expect(shown(RIFLE, { mag: 45, reserve: 60, ext: true }).reload).toBe(false);
+  });
+  it('only the chambering left and nothing in reserve: shown', () => {
+    expect(shown(RIFLE, { mag: 30, reserve: 0, unchambered: true }).reload).toBe(true);
+    expect(shown(RIFLE, { mag: 12, reserve: 0 }).reload).toBe(false);
+  });
+  it('either gun of a pair', () => {
+    expect(shown(PISTOL, { mag: getWeapon(PISTOL).magazine, reserve: 60, off: 2 }).reload).toBe(true);
+    expect(shown(PISTOL, { mag: getWeapon(PISTOL).magazine, reserve: 60, off: getWeapon(PISTOL).magazine }).reload).toBe(false);
+  });
+  it('a shield reads Plant with another weapon to hold', () => {
+    expect(shown('core.riot_shield', { mag: 0, reserve: 0, others: true })).toMatchObject({ reload: true, plant: true });
+    expect(shown('core.riot_shield', { mag: 0, reserve: 0 })).toMatchObject({ reload: false, plant: false });
+  });
+});
+
+describe('the finish sound', () => {
+  it('plays once when a reload finishes', () => {
+    const s = play(RIFLE, { mags: [10], reserve: 60 });
+    s.step(1, BUTTON_RELOAD);
+    s.step(90);
+    expect([s.w.mag, s.ends()]).toEqual([30, 1]);
+  });
+  for (const [name, act] of [
+    ['a sprint', (s: ReturnType<typeof play>) => s.step(1, BUTTON_SPRINT, 0, 1)],
+    ['use', (s: ReturnType<typeof play>) => s.step(1, BUTTON_USE)],
+    ['a melee', (s: ReturnType<typeof play>) => s.step(1, BUTTON_MELEE)],
+    ['a shot', (s: ReturnType<typeof play>) => s.step(1, BUTTON_FIRE)],
+  ] as const) it(`not when ${name} breaks it off`, () => {
+    const s = play(RIFLE, { mags: [10], reserve: 60 });
+    s.step(1, BUTTON_RELOAD);
+    s.step(10);
+    act(s);
+    s.step(5);
+    expect([s.local.reloadTicks, s.ends()]).toEqual([0, 0]);
+  });
+
+  it('a pair: the emptier gun first; the waiting one fired gives up its turn, and only the reload that finishes is heard', () => {
+    // The second gun is the emptier: it goes first, the first gun waits and fires.
+    const s = play(PISTOL, { mags: [5, 2], reserve: 60 });
+    s.step(1, BUTTON_RELOAD);
+    s.step(5);
+    expect(s.local.pairReloading()).toEqual([false, true]);
+    s.step(1, BUTTON_FIRE);
+    s.step(3);
+    expect([s.local.reload, s.w.mag, s.ends()]).toEqual([null, 4, 0]);
+    s.step(300);
+    expect([s.local.offs.get(s.local.held)!.mag, s.w.mag, s.ends()]).toEqual([getWeapon(PISTOL).magazine, 4, 1]);
+  });
+  it('a pair the other way round: the first gun reloads, the second waits and fires', () => {
+    const s = play(PISTOL, { mags: [2, 5], reserve: 60 });
+    s.step(1, BUTTON_RELOAD);
+    s.step(5);
+    expect(s.local.pairReloading()).toEqual([true, false]);
+    s.step(1, BUTTON_ALT);
+    s.step(3);
+    expect([s.local.reload2, s.local.offs.get(s.local.held)!.mag, s.ends()]).toEqual([null, 4, 0]);
+  });
+  it('the start sound comes with each gun\'s own turn, not while it waits', () => {
+    const s = play(PISTOL, { mags: [5, 2], reserve: 60 });
+    s.step(1, BUTTON_RELOAD);
+    s.step(5);
+    expect(s.starts()).toBe(1);
+    s.step(400);
+    expect([s.starts(), s.ends()]).toEqual([2, 2]);
+  });
+});
