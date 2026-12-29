@@ -30,7 +30,7 @@ const piece = (draw) => (seed, size, g, look, level) => {
 };
 
 /** Weathered stone: patches paler and darker, dark at the ground, moss on what looks up. */
-function stonework(seed, c, { moss = null, much = 0.45, reach = 0.4 } = {}) {
+export function stonework(seed, c, { moss = null, much = 0.45, reach = 0.4 } = {}) {
   const n = noise3(seed + 11);
   return (p, q = [0, 0, 1]) => {
     const k = 1 + 0.13 * n(p[0] * 3.1, p[1] * 3.1, p[2] * 3.1) + 0.06 * n(p[0] * 13, p[1] * 13, p[2] * 13);
@@ -44,23 +44,23 @@ function timber(seed, wood, dark, reach = 0.3) {
   return (p, tone = 0.3) => scale3(mix3(wood, dark, clamp01(tone + 0.4 * n(p[0] * 6, p[1] * 6, p[2] * 6))), groundShade(p[1], reach, 0.72));
 }
 /** A closed body from rings of points (counter-clockwise from above), every face flat, its top shut. */
-function stacked(m, rings, colour, { bottom = false, hollow = [] } = {}) {
+export function stacked(m, rings, colour, { bottom = false, hollow = [] } = {}) {
   skin(m, rings, (p, n) => colour(p, n), { wrap: true, hard: rings.map((_, i) => i).filter((i) => !hollow.includes(i)), seam: () => true });
   const top = rings[rings.length - 1];
   sheet(m, top, [0, 1, 0], (p) => colour(p, [0, 1, 0]));
   if (bottom) sheet(m, rings[0], [0, -1, 0], (p) => scale3(colour(p, [0, -1, 0]), 0.55));
 }
 /** A rectangle's corners at height y, half widths x and z round (cx, cz). */
-const rect = (x, z, y, cx = 0, cz = 0) => [[cx + x, y, cz + z], [cx - x, y, cz + z], [cx - x, y, cz - z], [cx + x, y, cz - z]];
+export const rect = (x, z, y, cx = 0, cz = 0) => [[cx + x, y, cz + z], [cx - x, y, cz + z], [cx - x, y, cz - z], [cx + x, y, cz - z]];
 /** A plan's corners ([x, z], counter-clockwise from above as `rect` runs) at height y. */
-const at = (plan, y, k = 1, cx = 0, cz = 0) => plan.map(([x, z]) => [cx + x * k, y, cz + z * k]);
+export const at = (plan, y, k = 1, cx = 0, cz = 0) => plan.map(([x, z]) => [cx + x * k, y, cz + z * k]);
 
 /**
  * A plain body inside a piece, 3 cm and more behind its faces, on the near level only: nobody sees it. The game's sun draws every face pulled in a little,
  * so two faces that meet in an inside corner (a moulding, a joint) let light through, a thin bright line in the piece's own shadow
  * (docs/coordination/2026-12-27-camp-kit/leaks.mjs); this stops it.
  */
-function core(m, rings, colour, level) {
+export function core(m, rings, colour, level) {
   if (level === 0) skin(m, rings, (p, n) => scale3(colour(p, n), 0.4), { wrap: true, seam: () => true });
 }
 

@@ -1866,6 +1866,23 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.station.canister_wide",
+      "displayName": "Wide Container",
+      "category": "Crates & Barrels",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): an eight-cornered container between two wide bands, a domed lid. The size and the bullet class (thin metal) of the old Wide Container (`prop.container_wide`)."},
+      "size": [0.943, 1.1, 0.943],
+      "surface": "sheet_metal",
+      "detail": "painted_metal",
+      "generator": {"kind": "canister", "n": 8, "rows": [[0.33, 0, "iron"], [0.393, 0.13, "iron", 1], [0.455, 0.15, "trim", 1], [0.4715, 0.17, "trim"], [0.4715, 0.3, "trim", 1], [0.455, 0.318, "trim", 1], [0.393, 0.33, "trim"], [0.393, 0.77, "paint"], [0.455, 0.782, "trim", 1], [0.4715, 0.8, "trim"], [0.4715, 0.925, "trim"], [0.455, 0.943, "trim", 1], [0.393, 0.955, "trim", 1], [0.34, 1.07, "paint", 1], [0.3, 1.085, "paint", 1], [0.29, 1.1, "lid"]], "boxes": [[-0.4, 0, -0.4, 0.4, 1.1, 0.4], [-0.4715, 0.1, -0.4715, 0.4715, 0.4, 0.4715], [-0.4715, 0.7, -0.4715, 0.4715, 1, 0.4715]]},
+      "lods": [{"distance": 0}, {"distance": 20}, {"distance": 56}],
+      "variants": [
+        {"index": 0, "name": "amber", "seed": 82061, "look": {"paint": "#dda23a", "trim": "#a3a7b8", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}},
+        {"index": 1, "name": "white", "seed": 82062, "look": {"paint": "#cdd1d2", "trim": "#58789a", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}},
+        {"index": 2, "name": "green", "seed": 82063, "look": {"paint": "#6f8f78", "trim": "#8b8f94", "iron": "#5d6270", "steel": "#90969a", "rust": 0.05, "dark": "#1d2126", "glass": "#0d2029", "ink": "#7fd0ea", "mark": "#d9a54a"}}
+      ]
     }
   ]
 }

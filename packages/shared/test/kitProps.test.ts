@@ -107,6 +107,8 @@ const NO_COLLISION = new Set([
   'kit.home.candles', 'kit.home.coat_rack', 'kit.home.first_aid', 'kit.home.palm', 'kit.home.rug_round', 'kit.home.rug_round_large',
   // Its rug, its high stool and its pail, as the old ones (docs/coordination/2026-12-29-living.md).
   'kit.house.rug_wide', 'kit.house.bar_stool_high', 'kit.house.pail',
+  // Both heaps and the moss, as the old ones (docs/coordination/2026-12-29-ruins.md).
+  'kit.garden.rubble', 'kit.garden.rubble_brick', 'kit.garden.moss_hanging',
   // The railway's track (2026-12-28) is stepped over, as the old track was: a rail's head stands 0.26 m over the ballast.
   'kit.train.track', 'kit.train.track_narrow', 'kit.train.rails',
   // Supplies one walks through, as through the old ones.
