@@ -867,9 +867,15 @@ function keepUnder(t: TerrainData, heights: number[], raised: readonly number[],
   const [ox, oz] = t.origin;
   // The ground's squares with a corner that came up.
   const came = new Uint8Array(cols * rows);
+  // (The highest corner of those squares, one that didn't come up too: which floors are looked at hangs on the ground
+  // beside them, never on what came up elsewhere on the map.)
   let highest = -Infinity;
   for (const i of raised) {
-    highest = Math.max(highest, heights[i]!);
+    const c = i % cols;
+    const r = (i - c) / cols;
+    for (let q = Math.max(0, r - 1); q <= Math.min(rows - 1, r + 1); q++) {
+      for (let p = Math.max(0, c - 1); p <= Math.min(cols - 1, c + 1); p++) highest = Math.max(highest, heights[q * cols + p]!);
+    }
     came[i] = 1;
     if (i % cols) came[i - 1] = 1;
     if (i >= cols) came[i - cols] = 1;
