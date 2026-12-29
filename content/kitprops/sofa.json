@@ -1,5 +1,5 @@
 {
-  "$comment": "Armchairs and sofas (tools/content/kit/sofa.mjs): each the size of the Kenney piece it replaces, colliding as its box; the corner sofa (part 6) as its main part, its chaise, its back and each arm.",
+  "$comment": "Armchairs and sofas (tools/content/kit/roomseats.mjs), colliding as their box; the corner sofa (part 6) as its main part, its chaise, its back and each arm. Drawn again on 29 December 2026 (docs/coordination/2026-12-29-kit-refresh.md).",
   "type": "sofa",
   "props": [
     {
@@ -9,7 +9,7 @@
       "assetVersion": 2,
       "notes": {
         "1": "First version: an upholstered armchair on feet, the size of the Kenney lounge chair (0.905 \u00d7 0.85 \u00d7 0.758 m).",
-        "2": "Drawn again (look only): round edges, a leaning back cushion, corded seams, turned feet; quieter fabrics. Size, solid, looks and breaking as before."
+        "2": "Drawn again (look only): round edges, leaning back cushions, corded seams; feet, buttons, skirt and throw differ by look; quieter fabrics. The far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         0.905,
@@ -59,6 +59,10 @@
           "index": 1,
           "name": "green",
           "seed": 9202,
+          "set": {
+            "buttons": true,
+            "feet": "bun"
+          },
           "look": {
             "fabric": "#47593f",
             "jitter": 0.04,
@@ -71,6 +75,9 @@
           "index": 2,
           "name": "blue",
           "seed": 9203,
+          "set": {
+            "feet": "block"
+          },
           "look": {
             "fabric": "#40556a",
             "jitter": 0.04,
@@ -83,6 +90,10 @@
           "index": 3,
           "name": "leather",
           "seed": 9204,
+          "set": {
+            "buttons": true,
+            "feet": "block"
+          },
           "look": {
             "fabric": "#684531",
             "jitter": 0.02,
@@ -111,9 +122,10 @@
       "id": "kit.sofa.two_seat",
       "displayName": "Sofa",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a two-seat sofa on feet, the size of the Kenney lounge sofa (1.811 \u00d7 0.85 \u00d7 0.758 m)."
+        "1": "First version: a two-seat sofa on feet, the size of the Kenney lounge sofa (1.811 \u00d7 0.85 \u00d7 0.758 m).",
+        "2": "Drawn again (look only): round edges, leaning back cushions, corded seams; feet, buttons, skirt and throw differ by look; quieter fabrics. The far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         1.811,
@@ -127,7 +139,7 @@
         "debris": "#7a6a8a"
       },
       "generator": {
-        "kind": "sofa",
+        "kind": "easychair",
         "seats": 2,
         "seat": 0.42,
         "cushion": 0.14,
@@ -153,7 +165,7 @@
           "name": "rose",
           "seed": 9211,
           "look": {
-            "fabric": "#b9706a",
+            "fabric": "#a16a62",
             "jitter": 0.04,
             "grime": 0.2,
             "wood": "#a67c4e"
@@ -163,8 +175,12 @@
           "index": 1,
           "name": "green",
           "seed": 9212,
+          "set": {
+            "buttons": true,
+            "feet": "bun"
+          },
           "look": {
-            "fabric": "#4f6b4a",
+            "fabric": "#47593f",
             "jitter": 0.04,
             "grime": 0.2,
             "piping": "#c9b98a",
@@ -176,12 +192,15 @@
           "index": 2,
           "name": "blue",
           "seed": 9213,
+          "set": {
+            "feet": "block"
+          },
           "look": {
-            "fabric": "#46607c",
+            "fabric": "#40556a",
             "jitter": 0.04,
             "grime": 0.2,
             "throw": "#d8cfb8",
-            "scatter": "#c9a23a",
+            "scatter": "#b08d3c",
             "wood": "#3a2a1e"
           }
         },
@@ -189,8 +208,12 @@
           "index": 3,
           "name": "leather",
           "seed": 9214,
+          "set": {
+            "buttons": true,
+            "feet": "block"
+          },
           "look": {
-            "fabric": "#6e4a34",
+            "fabric": "#684531",
             "jitter": 0.02,
             "grime": 0.2,
             "piping": "#3a2a1e",
@@ -205,11 +228,11 @@
             "skirt": true
           },
           "look": {
-            "fabric": "#7d7f84",
+            "fabric": "#6f7073",
             "jitter": 0.04,
             "grime": 0.2,
-            "cushion": "#93959a",
-            "throw": "#a8432f"
+            "cushion": "#7f8184",
+            "throw": "#7d4a3e"
           }
         },
         {
@@ -217,10 +240,11 @@
           "name": "three_cushion",
           "seed": 9216,
           "set": {
-            "seats": 3
+            "seats": 3,
+            "feet": "block"
           },
           "look": {
-            "fabric": "#8a7a5c",
+            "fabric": "#7c6e55",
             "jitter": 0.04,
             "grime": 0.2,
             "piping": "#5e5340",
@@ -233,9 +257,10 @@
       "id": "kit.sofa.corner",
       "displayName": "Corner Sofa",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a sofa whose first place runs forward as a chaise, the size of the Kenney long lounge sofa (1.811 \u00d7 0.85 \u00d7 1.515 m); five collision boxes, as it had, the rest of its footprint empty."
+        "1": "First version: a sofa whose first place runs forward as a chaise, the size of the Kenney long lounge sofa (1.811 \u00d7 0.85 \u00d7 1.515 m); five collision boxes, as it had, the rest of its footprint empty.",
+        "2": "Drawn again (look only): round edges, leaning back cushions, corded seams; feet, buttons, skirt and throw differ by look; quieter fabrics. The far shapes keep the outline. Size, solid, looks and breaking as before."
       },
       "size": [
         1.811,
@@ -249,7 +274,7 @@
         "debris": "#7a6a8a"
       },
       "generator": {
-        "kind": "cornersofa",
+        "kind": "cornerlounge",
         "seat": 0.425,
         "cushion": 0.13,
         "slab": 0.14,
@@ -280,7 +305,7 @@
           "name": "rose",
           "seed": 9541,
           "look": {
-            "fabric": "#b9706a",
+            "fabric": "#a16a62",
             "jitter": 0.04,
             "grime": 0.2,
             "wood": "#a67c4e"
@@ -290,8 +315,11 @@
           "index": 1,
           "name": "green",
           "seed": 9542,
+          "set": {
+            "feet": "bun"
+          },
           "look": {
-            "fabric": "#4f6b4a",
+            "fabric": "#47593f",
             "jitter": 0.04,
             "grime": 0.2,
             "piping": "#c9b98a",
@@ -303,12 +331,15 @@
           "index": 2,
           "name": "blue",
           "seed": 9543,
+          "set": {
+            "feet": "block"
+          },
           "look": {
-            "fabric": "#46607c",
+            "fabric": "#40556a",
             "jitter": 0.04,
             "grime": 0.2,
             "throw": "#d8cfb8",
-            "scatter": "#c9a23a",
+            "scatter": "#b08d3c",
             "wood": "#3a2a1e"
           }
         },
@@ -316,8 +347,11 @@
           "index": 3,
           "name": "leather",
           "seed": 9544,
+          "set": {
+            "feet": "block"
+          },
           "look": {
-            "fabric": "#6e4a34",
+            "fabric": "#684531",
             "jitter": 0.02,
             "grime": 0.2,
             "piping": "#3a2a1e",
@@ -332,11 +366,11 @@
             "skirt": true
           },
           "look": {
-            "fabric": "#7d7f84",
+            "fabric": "#6f7073",
             "jitter": 0.04,
             "grime": 0.2,
-            "cushion": "#93959a",
-            "throw": "#a8432f"
+            "cushion": "#7f8184",
+            "throw": "#7d4a3e"
           }
         }
       ]

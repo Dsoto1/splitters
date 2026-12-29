@@ -112,7 +112,7 @@
       "assetVersion": 2,
       "notes": {
         "1": "First version: a desk with a drawer pedestal, a panel leg and a modesty panel, the size of the Kenney desk (1.529 × 0.8 × 0.816 m).",
-        "2": "Drawn again (look only): an eased top, a pedestal on a plinth, drawers in dark joints with pulls, a drawer over the knees, a framed end and a modesty panel. Size, solid, looks and breaking as before."
+        "2": "Drawn again (look only): a moulded top edge, raised and fielded drawer fronts in a frame, an arched rail over the knees; its end, feet and pulls differ by look (turned or squared legs, a panel, a steel frame, a second pedestal; cups, brass drops, knobs, bars). Size, solid, looks and breaking as before."
       },
       "size": [
         1.529,
@@ -149,16 +149,26 @@
           "index": 0,
           "name": "oak",
           "seed": 8111,
+          "set": {
+            "end": "turned",
+            "base": "feet",
+            "pull": "cup"
+          },
           "look": {
             "wood": "#a67c4e",
             "jitter": 0.08,
-            "grime": 0.25
+            "grime": 0.25,
+            "metal": "#6f6552"
           }
         },
         {
           "index": 1,
           "name": "walnut",
           "seed": 8112,
+          "set": {
+            "end": "pedestal",
+            "pull": "drop"
+          },
           "look": {
             "wood": "#6b4a30",
             "jitter": 0.08,
@@ -170,10 +180,16 @@
           "index": 2,
           "name": "pine",
           "seed": 8113,
+          "set": {
+            "end": "square",
+            "base": "feet",
+            "pull": "knob"
+          },
           "look": {
             "wood": "#c09a66",
             "jitter": 0.08,
-            "grime": 0.25
+            "grime": 0.25,
+            "metal": "#8a6338"
           }
         },
         {
@@ -181,7 +197,10 @@
           "name": "office",
           "seed": 8114,
           "set": {
-            "drawers": 2
+            "drawers": 2,
+            "end": "frame",
+            "flat": true,
+            "pull": "bar"
           },
           "look": {
             "wood": "#8d8474",
@@ -195,7 +214,9 @@
           "name": "dark",
           "seed": 8115,
           "set": {
-            "drawers": 4
+            "drawers": 4,
+            "end": "panel",
+            "pull": "drop"
           },
           "look": {
             "wood": "#4e382a",
@@ -208,11 +229,16 @@
           "index": 5,
           "name": "green",
           "seed": 8116,
+          "set": {
+            "end": "square",
+            "pull": "knob"
+          },
           "look": {
             "wood": "#55684a",
             "jitter": 0.08,
             "grime": 0.25,
-            "top": "#a67c4e"
+            "top": "#a67c4e",
+            "metal": "#b59a55"
           }
         }
       ]
