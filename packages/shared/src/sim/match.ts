@@ -6099,6 +6099,10 @@ export class Match {
       if (this.projectiles.some((p) => p.in)) this.physics.commit();
     }
     for (const p of this.projectiles) {
+      if (p.ember) {
+        if (this.emberFalls(p)) keep.push(p);
+        continue;
+      }
       const spec = p.spec;
       p.age++;
       if (went && this.loosened(p)) this.dropStuck(p);
@@ -6870,17 +6874,38 @@ export class Match {
   }
 
   /**
-   * Fire from a loose burst too high for its patch to settle (spawnZone's reach) falls: a burning ember drops from there, seen
-   * on its way, and lays the patch on whatever floor it comes to, however deep; over a void it burns out. What was stuck to
-   * a wall, a ceiling or a player keeps its patch where it is (owner, 2026-12-29; docs/perf/2026-12-28-fire-in-air).
+   * Fire from a loose burst too high for its patch to settle (spawnZone's reach) falls: a flame drops straight down from there,
+   * seen on its way (it flies as a flare looks), and lays the patch, its full time still to burn, on the first floor it comes to,
+   * however deep. What was stuck to a wall, a ceiling or a player keeps its patch where it is (owner, 2026-12-29;
+   * docs/perf/2026-12-28-fire-in-air). On its way it touches nothing and nobody. It counts among the zones' limit.
    */
   private fireFalls(p: Projectile, at: Vec3): boolean {
     const { zone, gravity } = p.spec;
     if (zone?.kind !== 'fire' || p.stuck || p.stuckTo || this.floorUnder(at)) return false;
-    // (An ember still in the air when its time is up has found no floor at all.)
-    if (p.ember) return true;
-    const spec: ProjectileSpec = { speed: 0, gravity, fuseSeconds: EMBER_SECONDS, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', ignites: true, zone };
+    const falling = this.projectiles.filter((q) => q.ember && q.ticksLeft > 0);
+    if (falling.length + this.zones.length >= MAX_ZONES) {
+      if (this.zones.length) this.zones.shift();
+      // (Gone at its next step: the list may be being walked now.)
+      else falling[0]!.ticksLeft = 0;
+    }
+    const spec: ProjectileSpec = { speed: 0, gravity, fuseSeconds: EMBER_SECONDS, splashRadius: 0, splashDamage: 0, splashEdgeDamage: 0, selfDamageScale: 0, visual: 'flare', zone };
     this.projectiles.push({ id: this.nextProjectileId++, owner: p.owner, by: p.by, side: p.side, spec, weapon: p.weapon, pos: { ...at }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: Math.round(EMBER_SECONDS * TICK_RATE), age: OWNER_GRACE_TICKS, ember: true });
+    return true;
+  }
+
+  /** A falling flame's tick (fireFalls): on to the floor below, where it lays its patch; false once it is gone (out, over a void). */
+  private emberFalls(p: Projectile): boolean {
+    if (p.ticksLeft-- <= 0 || p.pos.y < this.killY) return false;
+    const vy = p.vel.y - p.spec.gravity * TICK_DT;
+    const drop = -vy * TICK_DT;
+    // (From a little above, as a patch looks for its floor: a lift coming up past it catches it.)
+    const floor = this.physics.raycastHit({ x: p.pos.x, y: p.pos.y + 0.3, z: p.pos.z }, { x: 0, y: -1, z: 0 }, drop + 0.3);
+    if (floor) {
+      this.spawnZone(p.spec.zone!, { x: p.pos.x, y: p.pos.y + 0.3 - floor.dist, z: p.pos.z }, p, p.weapon);
+      return false;
+    }
+    p.vel = { x: 0, y: vy, z: 0 };
+    p.pos = { x: p.pos.x, y: p.pos.y - drop, z: p.pos.z };
     return true;
   }
 
