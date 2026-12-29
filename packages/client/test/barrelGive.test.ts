@@ -144,4 +144,25 @@ describe('a barrel gives way to the player pushing it', () => {
     expect(before).toBeGreaterThan(0.3);
     expect(now).toBeLessThan(0.1);
   });
+
+  it('eases back when the match stopped it sooner than their steps knew (it tipped over), and doesn’t jump', () => {
+    const placed = { pos: { x: 0, y: 0.65, z: 0 }, rot: { x: 0, y: 0, z: 0, w: 1 }, vel: { x: 0, y: 0, z: 0 }, half: 0.65, radius: 0.3 };
+    const rows = { barrelRow: () => placed } as unknown as ScenarioState;
+    let own: Vec3 | undefined = { x: 0.6, y: 0.65, z: 0 };
+    const give = { ids: () => (own ? [7] : []), at: () => own, feet: { x: -0.7, z: 0 } } as unknown as BarrelGive;
+    const lead = new BarrelLead();
+    const drawn = () => lead.apply(new Map(), rows, [give], 1 / 60).get(7)?.pos.x ?? placed.pos.x;
+    let x = 0;
+    for (let k = 0; k < 40; k++) x = drawn();
+    expect(x).toBeGreaterThan(0.55);
+    own = undefined;
+    let most = 0;
+    for (let k = 0; k < 60; k++) {
+      const now = drawn();
+      most = Math.max(most, x - now);
+      x = now;
+    }
+    expect(most).toBeLessThan(0.021);
+    expect(x).toBeCloseTo(0, 2);
+  });
 });

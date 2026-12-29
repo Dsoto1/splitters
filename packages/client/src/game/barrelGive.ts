@@ -48,6 +48,8 @@ const LIFT = 0.06;
  */
 export class BarrelGive {
   private readonly given = new Map<number, BarrelRow>();
+  /** Where this player last stood as they stepped. */
+  readonly feet = { x: 0, z: 0 };
 
   constructor(
     private readonly rows: BarrelRows,
@@ -87,6 +89,8 @@ export class BarrelGive {
 
   /** After this player's step: what they walked into moves on. */
   step(feet: Vec3, radius: number, height: number, wish: { x: number; z: number }): void {
+    this.feet.x = feet.x;
+    this.feet.z = feet.z;
     for (const i of this.rows.barrelIds) {
       let b = this.given.get(i);
       const near = b?.pos ?? this.rows.barrelStand(i);
@@ -142,6 +146,11 @@ export class BarrelGive {
 
 /** How fast a drawn barrel moves over to where the player's steps have it, and back (share of the way, 1/s). */
 const LEAD_RATE = 18;
+/**
+ * It comes back toward its pusher no faster than this on its own (m/s): in the match it tipped over and hit a wall with
+ * its end, say, which the player's own steps can't know.
+ */
+const LEAD_BACK = 1.2;
 
 /**
  * Barrels drawn where the player on this screen pushes them, not where the match had them a moment ago (they'd be
@@ -149,7 +158,8 @@ const LEAD_RATE = 18;
  * drawn from its rows again once those have caught up.
  */
 export class BarrelLead {
-  private readonly leads = new Map<number, { x: number; z: number }>();
+  /** Each barrel's way off its rows, where its rows and the picture had it last, and who pushed it. */
+  private readonly leads = new Map<number, { x: number; z: number; base?: Vec3; drawn?: Vec3; by?: { x: number; z: number } }>();
 
   /** Whether any barrel is drawn off its rows, or should be from now. */
   wanted(gives: readonly (BarrelGive | null)[]): boolean {
@@ -167,17 +177,36 @@ export class BarrelLead {
         continue;
       }
       let own: Vec3 | undefined;
-      for (const g of gives) own ??= g?.at(i);
+      for (const g of gives) {
+        const at = own ? undefined : g?.at(i);
+        if (!at) continue;
+        own = at;
+        lead.by = g!.feet;
+      }
       const pose = poses.get(i);
       const base = pose?.pos ?? row.pos;
       const to = own ?? row.pos;
       lead.x += (to.x - base.x - lead.x) * k;
       lead.z += (to.z - base.z - lead.z) * k;
+      if (lead.drawn && lead.base && lead.by) {
+        // Toward the pusher: as fast as its rows take it, or at LEAD_BACK.
+        const d = Math.hypot(lead.drawn.x - lead.by.x, lead.drawn.z - lead.by.z) || 1;
+        const nx = (lead.by.x - lead.drawn.x) / d;
+        const nz = (lead.by.z - lead.drawn.z) / d;
+        const back = (base.x + lead.x - lead.drawn.x) * nx + (base.z + lead.z - lead.drawn.z) * nz;
+        const most = Math.max(LEAD_BACK * dt, (base.x - lead.base.x) * nx + (base.z - lead.base.z) * nz);
+        if (back > most) {
+          lead.x -= nx * (back - most);
+          lead.z -= nz * (back - most);
+        }
+      }
+      lead.base = { ...base };
       if (!own && Math.hypot(lead.x, lead.z) < 0.01 && Math.hypot(to.x - base.x, to.z - base.z) < 0.01) {
         this.leads.delete(i);
         continue;
       }
-      poses.set(i, { pos: { x: base.x + lead.x, y: base.y, z: base.z + lead.z }, rot: pose?.rot ?? row.rot, lit: pose?.lit ?? false });
+      lead.drawn = { x: base.x + lead.x, y: base.y, z: base.z + lead.z };
+      poses.set(i, { pos: { ...lead.drawn }, rot: pose?.rot ?? row.rot, lit: pose?.lit ?? false });
     }
     return poses;
   }
