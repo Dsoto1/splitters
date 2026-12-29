@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a door turned to a quarter stands exactly on it; it was a hair off and counted as a slanted door.
 - Doors stop shots where you see them: oak, vault, saloon, arched and painted doors swing and portcullises rise for bullets too, instead of two unseen halves sliding aside. You can shoot over and under a shut saloon door.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.
 - MapMaker: the Dorm Entry Bay can have a round oak door that opens by itself (Way in, Round door).

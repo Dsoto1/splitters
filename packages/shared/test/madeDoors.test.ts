@@ -4,6 +4,7 @@
 import { twoRooms } from './kit20.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  offGrid,
   BUILD_OPENINGS,
   ARCHED_DOOR_HEIGHT,
   DOOR,
@@ -388,5 +389,15 @@ describe('map format v82', () => {
   it('a page that reads 81 is told to reload', () => {
     expect(mapFormatRefusal(82, 81)).toContain('This game runs a newer map format (v82; yours reads up to v81)');
     expect(mapFormatRefusal(81, 82)).toBeNull();
+  });
+
+  it('a loose door turned to a quarter stands exactly on it, so it is no slanted door; another turn is kept', () => {
+    for (const [facing, yaw] of [[90, Math.PI / 2], [-90, -Math.PI / 2], [45, 0.785]] as const) {
+      const m = new MapActions(newMapDocument('turned', new Date(0)));
+      m.step({ op: 'place', pick: 'scenario:door', x: 4, z: 4, facing, door: { kind: 'dorm' } });
+      const d = m.doc.entities.find((e): e is Door => e.kind === 'door')!;
+      expect(d.yaw).toBe(yaw);
+      expect(offGrid(d.yaw)).toBe(facing === 45);
+    }
   });
 });
