@@ -495,7 +495,7 @@ export function rebedProps(map: MapDocument, before: TerrainData, after: Terrain
  */
 export const HANG_REACH = 1.5;
 /** Props drawn hanging from the ceiling over them. */
-export const HANGING_PROPS: ReadonlySet<string> = new Set(['prop.hm_chandelier', 'prop.ge_chandelier', 'prop.hp_ceiling_light', 'prop.jt_hanging_brazier']);
+export const HANGING_PROPS: ReadonlySet<string> = new Set(['prop.hm_chandelier', 'kit.house.chandelier_glass', 'prop.ge_chandelier', 'prop.hp_ceiling_light', 'prop.jt_hanging_brazier']);
 /** How far above a light's position each fixture's top is (where it fastens to a ceiling). */
 const FIXTURE_TOP: Partial<Record<LightFixture, number>> = { ceiling: 0.065, strip: 0.035, bulb: 0.6, chandelier: 0 };
 

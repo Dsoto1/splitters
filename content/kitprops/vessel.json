@@ -124,6 +124,20 @@
         { "index": 1, "name": "dark", "seed": 62032, "look": { "wood": "#6d4a30", "dark": "#3a281c", "iron": "#38393b", "rust": 0.25, "wet": 0.5 } },
         { "index": 2, "name": "grey", "seed": 62033, "look": { "wood": "#8f8574", "dark": "#5d5449", "iron": "#6a4a38", "rust": 0.9, "wet": 0.6 } }
       ]
+    },
+    {
+      "id": "kit.vessel.urn_lidded",
+      "displayName": "Stone Urn with a Lid",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {"1": "First version (29 December 2026): a carved stone urn on a waisted foot, a lid with a knob. The size, the box and the health of the old Urn (`prop.urn`); its shards are stone-grey."},
+      "size": [0.551, 0.8, 0.551],
+      "surface": "concrete",
+      "detail": "concrete",
+      "breakable": {"health": 15, "debris": "#6d7078"},
+      "generator": {"kind": "pot", "segments": [16, 10, 8], "profile": [[0.76, 0], [0.78, 0.05], [0.72, 0.11], [0.42, 0.17], [0.38, 0.26], [0.62, 0.36], [0.86, 0.5], [0.92, 0.66], [1, 0.7], [1, 0.765], [0.72, 0.83], [0.38, 0.875], [0.15, 0.9], [0.2, 0.945], [0.14, 0.985]], "rows": 1, "lip": 2, "middle": [[0.76, 0], [0.74, 0.1], [0.4, 0.17], [0.86, 0.5], [1, 0.7], [1, 0.765], [0.38, 0.875], [0.17, 0.94], [0.1, 1]], "far": [[0.4, 0.2], [1, 0.72], [0.3, 0.89]], "inside": [[0.05, 1], [0.04, 0.99], [0.03, 0.97]], "band": [0.5, 0.66], "rings": [0.7], "creases": [0.11, 0.7, 0.765, 0.9]},
+      "lods": [{"distance": 0}, {"distance": 12}, {"distance": 36}],
+      "variants": [{"index": 0, "name": "slate", "seed": 62051, "look": {"clay": "#5f626d", "kiln": "#73757c", "clouds": 0.4, "worn": 0.3}}, {"index": 1, "name": "sandstone", "seed": 62052, "look": {"clay": "#a3937a", "kiln": "#8d7c62", "clouds": 0.4, "worn": 0.3}}, {"index": 2, "name": "pale", "seed": 62053, "look": {"clay": "#a9a69d", "kiln": "#8f8c80", "clouds": 0.4, "worn": 0.3}}]
     }
   ]
 }

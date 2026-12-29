@@ -123,7 +123,7 @@
       "parts": [
         { "kind": "tile", "tile": "core.room", "x": 0, "y": 0, "z": 0, "rotation": 0, "surfaces": { "floor": { "role": "trim" }, "solids": { "role": "trim" } }, "edges": { "0,0,0:N": "open", "0,0,0:E": "open", "0,0,0:S": "open", "0,0,0:W": "open" }, "options": { "layout": "column_rows", "ceiling": "roof" } },
         { "kind": "prop", "position": [2.6, 0, -0.2], "model": "kit.spool.cable", "yaw": 0.349, "scale": 1, "solid": true, "tint": null },
-        { "kind": "prop", "position": [-2.7, 0, 2.9], "model": "prop.pallet", "yaw": 0, "scale": 1, "solid": true, "tint": null }
+        { "kind": "prop", "position": [-2.7, 0, 2.9], "model": "kit.depot.pallet", "yaw": 0, "scale": 1, "solid": true, "tint": null }
       ],
       "notes": { "design": "A Room with every wall style Open, the Column rows layout and a roof slab; floor and columns the trim role (pale concrete in a town). Walk and shoot through it in every direction; the columns (0.7 m) are the cover." }
     },
