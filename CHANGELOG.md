@@ -8,6 +8,10 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Shop shelves, market stalls and upright freezers are drawn again: rows of cartons, tins, jugs, bottles and bags with plain labels, crates of fruit under striped canvas, and a sign over the freezer doors. Cover and size are as before.
+- Collection and Character Select: characters stand at ease, feet a little apart with one ahead and the knees soft, instead of at attention.
+- Story: every sector is a row of mission cards with the briefing beside it, and each character stands on the card of the mission that earns it. The arrow keys walk all the cards.
+- Vex Scrapjaw now stands with the Machines in Character Select and the Collection.
+- Collection and Character Select: the T-350's left foot, and the Disco T-350's left boot, lie flat on the floor instead of on their edge.
 - MapMaker: a door turned to a quarter stands exactly on it; it was a hair off and counted as a slanted door.
 - Doors stop shots where you see them: oak, vault, saloon, arched and painted doors swing and portcullises rise for bullets too, instead of two unseen halves sliding aside. You can shoot over and under a shut saloon door.
 - St. Jasper's Military Academy: sixteen of its ways in have doors that really open and shut, by themselves or by hand: oak at the halls' ends, red under the chapel's porch, a round one at Aldergrove, glazed ones with push bars at the pool's locker room, the health center and the post office.

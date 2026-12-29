@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_GROUP_ALIASES, CHARACTER_NEIGHBOURS, CHARACTER_BRANCHES, CHARACTER_COLLECTIONS, CHARACTER_GROUPS, CORE_LOOKS, EXPERIMENTAL_SECTION, characterSectionOf, characterTier, getLook, NPC_LOOKS, PICKABLE_LOOKS, PLAYER_NPC_LOOKS, RETIRED_LOOKS, validLookId, characterSections, lookVariants, pickableLooks, CHARACTER_GROUP_LABELS, encodeLook, isCharacterGroup, lookBranch, lookForBot, lookGroup } from '../src/index.ts';
+import { signatureOf } from '../src/sim/roulette.ts';
 // @ts-expect-error: a plain .mjs tool without types
 import { BRANCHES, COLLECTIONS, GROUPS, readManifests } from '../../../tools/content/character-manifests.mjs';
 
@@ -53,6 +54,17 @@ describe("Character Select's groups", () => {
 
   it("bots still get built-in looks", () => {
     for (let i = 0; i < CORE_LOOKS.length; i++) expect(isCharacterGroup(lookGroup(lookForBot(i)))).toBe(true);
+  });
+
+  it('Vex Scrapjaw is one of the Machines, last in their row, with the gun and the names he had (owner, 2026-12-29)', () => {
+    const rows = characterSections(PICKABLE_LOOKS.map((l) => ({ ...l, group: lookGroup(l.id)! }))).filter((r) => r.looks.some((l) => l.id === 'core.apexscrapper'));
+    expect(rows.map((r) => r.id)).toEqual(['machines']);
+    const listed = CHARACTER_NEIGHBOURS.filter((n) => n.includes('core.apexscrapper'));
+    expect(listed.length).toBe(1);
+    expect(listed[0]!.at(-1)).toBe('core.apexscrapper');
+    expect(listed[0]).toContain('core.t350');
+    expect(getLook('core.apexscrapper')).toMatchObject({ name: 'Vex Scrapjaw', nameTheme: 'robot', seesInDark: true });
+    expect(signatureOf('core.apexscrapper')).toBe('core.plasma');
   });
 
   it('sorts what each character is', () => {
