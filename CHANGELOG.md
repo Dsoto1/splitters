@@ -16,9 +16,11 @@ made only on a commit that passed CI on a check branch.
 - St. Jasper's Military Academy: the bare landings under the roofs have a use: two cadets' rooms, a lounge, a table to plan at and a board of honours.
 - St. Jasper's Military Academy: King of the Hill has five more hills: in the gym, the dining hall, the library and the chapel, and on DeVarne Hall's roof.
 - St. Jasper's Military Academy: in Capture the Flag, Tide's flag stands in the gym, in the middle of the court.
+- St. Jasper's Military Academy: the gym's west entrance is wider.
 - St. Jasper's Military Academy: pictures, boards, cases and a clock hang and stand clear of the walls and of the doors beside them.
 - St. Jasper's Military Academy: no grass shows any more in the doorway between Lantern Hall's library and its annex.
 - The academy's cups, shields and plaques shine like polished metal, and no wood grain runs over them or over a trophy case's glass shelves.
+- Bots that come up one flight of stairs and go straight down the next look where they walk.
 - MapMaker: a Class Stone in ten shapes, a Mulched Bed, both together with two benches, a Parking Row at a fieldstone wall, a Fountain Corner and an Officer's Desk with its Chair are new pieces.
 - MapMaker: the Stair End Bay's roof stair can come up into a low open well behind the battlements, and the Square Corner Tower can end as a corner of them.
 - MapMaker: the Rounded Hall End with a doorway has a floor in the doorway; the ground showed there.
