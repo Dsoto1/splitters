@@ -86,7 +86,7 @@ describe('ModelThumbnails', () => {
     }) as never);
     // (Before: the tile's floor alone, a bare slab.)
     expect(await outcome(thumbs.getTile(coreCatalog.get('city.highrise')!))).toBe('pic');
-    expect(drawn).toEqual([['packs/city_highrise.glb', [8, 0, 8]]]);
+    expect(drawn).toEqual([['packs/city_highrise.glb', [-8, 0, -8]]]);
     expect(inner.scene.meshes.filter((m) => m.name.includes('.glb'))).toEqual([]);
     broken = true;
     expect(await outcome(thumbs.getTile(coreCatalog.get('city.midrise')!))).toBe('failed: packs/city_midrise.glb: 404');
@@ -134,7 +134,8 @@ describe('ModelThumbnails', () => {
     // Its wall and the flights before it stand at -z, where the pictures look from.
     expect(asBuilt![1]).toBeLessThan(-0.5);
     expect(turned).toEqual([-asBuilt![0]!, -asBuilt![1]!]);
-    expect(coreCatalog.all().filter((t) => t.pictured).map((t) => t.id)).toEqual(['core.stairs_side']);
+    // The city's buildings too: their windows and doors are at +z.
+    expect(coreCatalog.all().filter((t) => t.pictured).map((t) => t.id).sort()).toEqual(['city.brownstone', 'city.highrise', 'city.midrise', 'core.stairs_side']);
   }, 30_000);
 
   it('a set piece known by the side behind (the Rappelling Tower: its red wall) is turned half round for its picture too', () => {
