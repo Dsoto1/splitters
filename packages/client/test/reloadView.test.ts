@@ -1,0 +1,141 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import '@babylonjs/loaders/glTF';
+import { CORE_WEAPONS, beginReload, gunplayOf, stepReload, type ReloadRun, type WeaponDefinition } from '@tiletrigger/shared';
+import { ReloadMotion, reloadPose, reloadShape, type ReloadPose } from '../src/game/reloadView.ts';
+import { freeMagazine, magazineOf } from '../src/game/magazinePart.ts';
+import { loadWeaponTable } from '../src/weaponTableLoader.ts';
+
+/**
+ * RELOAD-FEEL (owner, 2026-12-29): your own gun's motion through a reload, drawn from the reload's own ticks and
+ * stages (sim/gunplay.ts), which it never changes.
+ */
+beforeAll(async () => {
+  await loadWeaponTable();
+});
+
+const guns = () => Object.values(CORE_WEAPONS).filter((d) => reloadShape(d));
+
+/** Every tick of a whole reload as the match runs it, with its pose. */
+function played(def: WeaponDefinition, mag: number, unchambered = false): { run: ReloadRun; pose: ReloadPose }[] {
+  const box = { mag, reserve: 500, unchambered };
+  const out: { run: ReloadRun; pose: ReloadPose }[] = [];
+  let run = beginReload(def, box);
+  while (run && out.length < 5000) {
+    out.push({ run: { ...run }, pose: reloadPose(reloadShape(def)!, run) });
+    run = stepReload(def, box, run);
+  }
+  return out;
+}
+
+describe('the reload you see', () => {
+  it('every gun starts and ends it as held, moves smoothly through it, and stays in view', () => {
+    expect(guns().length).toBeGreaterThan(55);
+    for (const def of guns()) {
+      for (const mag of [0, Math.max(0, def.magazine - 1)]) {
+        const all = played(def, mag);
+        expect(all.length, def.id).toBeGreaterThan(5);
+        const [first, last] = [all[0]!.pose, all.at(-1)!.pose];
+        for (const p of [first, last]) {
+          expect(p.magOut, def.id).toBe(false);
+          expect(p.drop, def.id).toBeCloseTo(0, 1);
+        }
+        expect(first.away, def.id).toBe(0);
+        for (const { pose, run } of all) {
+          for (const v of [pose.drop, pose.back, pose.inward, pose.pitch, pose.roll, pose.yaw, pose.away, pose.mag, ...pose.hand]) expect(Number.isFinite(v), `${def.id} t ${run.t}`).toBe(true);
+          expect(Math.abs(pose.drop), `${def.id} t ${run.t}`).toBeLessThan(0.13);
+          expect(Math.abs(pose.roll), `${def.id} t ${run.t}`).toBeLessThan(0.6);
+        }
+      }
+    }
+  });
+
+  it("a magazine is out exactly while the reload has it out, and an empty gun is chambered after", () => {
+    const def = CORE_WEAPONS['core.rifle']!;
+    const r = gunplayOf(def).reload;
+    if (r.type !== 'magazine') throw new Error('a rifle with a magazine');
+    for (const mag of [0, 10]) {
+      const all = played(def, mag);
+      for (const { run, pose } of all) {
+        if (run.stage === 0) expect(pose.magOut).toBe(false);
+        if (run.stage === 1 && run.t < run.total * 0.84) expect(pose.magOut).toBe(true);
+        if (run.stage === 2) expect(pose.magOut).toBe(false);
+      }
+      expect(all.some((x) => x.pose.mag > 0.3)).toBe(true);
+    }
+    // Emptied, and broken off before its round was chambered: only the bolt is worked.
+    const bolt = played(def, 30, true);
+    expect(bolt[0]!.run.kind).toBe('chamber');
+    expect(bolt.every((x) => !x.pose.magOut && x.pose.mag === 0)).toBe(true);
+    expect(bolt.some((x) => x.pose.away > 0.9)).toBe(true);
+  });
+
+  it('a shotgun takes one shell after another, the hand at the port as each goes in', () => {
+    const def = CORE_WEAPONS['core.shotgun']!;
+    const shape = reloadShape(def)!;
+    const all = played(def, 0);
+    const loaded = all.filter((x, i) => i > 0 && x.run.stage > all[i - 1]!.run.stage);
+    expect(loaded.length).toBe(def.magazine);
+    for (const x of loaded.slice(0, -1)) {
+      const before = all[all.indexOf(x) - 1]!.pose;
+      expect(Math.hypot(...before.hand.map((v, i) => v - shape.port[i]!))).toBeLessThan(0.02);
+    }
+  });
+
+  it('a heavy gun moves more slowly than a light one, and a broken-off reload lets go without a jump', () => {
+    const shapes = guns().map((d) => reloadShape(d)!);
+    expect(Math.max(...shapes.map((s) => s.weight))).toBeGreaterThan(0.5);
+    const base = reloadShape(CORE_WEAPONS['core.rifle']!)!;
+    const run = { kind: 'tactical', t: 30, total: 84, stage: 0 } as const;
+    const [light, heavy] = [new ReloadMotion(), new ReloadMotion()];
+    light.step(1 / 60, { ...base, weight: 0 }, run);
+    heavy.step(1 / 60, { ...base, weight: 1 }, run);
+    expect(heavy.pose.away).toBeLessThan(light.pose.away);
+    for (let i = 0; i < 60; i++) light.step(1 / 60, base, run);
+    const was = { ...light.pose };
+    light.step(1 / 60, base, null);
+    expect(light.active).toBe(true);
+    expect(Math.abs(light.pose.roll - was.roll)).toBeLessThan(0.2);
+    for (let i = 0; i < 90; i++) light.step(1 / 60, base, null);
+    expect(light.active).toBe(false);
+    expect(light.pose.away).toBe(0);
+  });
+
+  it("the rifle's own magazine comes out of its model and goes home, with nothing drawn twice", async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const def = CORE_WEAPONS['core.rifle']!;
+    const file = await LoadAssetContainerAsync(new Uint8Array(readFileSync(new URL(`../public/models/${def.view.model}`, import.meta.url))), scene, { pluginExtension: '.glb' });
+    file.addAllToScene();
+    const gun = new TransformNode('gun', scene);
+    for (const n of file.rootNodes) (n as TransformNode).parent = gun;
+    const meshes = gun.getChildMeshes(false).filter((m) => m.getTotalVertices()) as Mesh[];
+    const drawn = () => gun.getChildMeshes(false).filter((m) => m.isEnabled() && m.getTotalVertices()).reduce((a, m) => a + m.subMeshes.reduce((b, s) => b + s.indexCount, 0), 0);
+    const whole = drawn();
+    freeMagazine(gun, def.id);
+    const mag = magazineOf(gun)!;
+    expect(mag).toBeDefined();
+    expect(drawn()).toBe(whole);
+    expect(gun.getChildMeshes(false).filter((m) => m.isEnabled() && m.getTotalVertices()).length).toBe(meshes.length);
+    mag.move(0.2);
+    expect(drawn()).toBe(whole);
+    const loose = gun.getChildMeshes(false).filter((m) => /_magazine$/.test(m.name) && m.isEnabled());
+    expect(loose.length).toBeGreaterThan(0);
+    // It stands where it was on the gun, 0.2 lower.
+    gun.computeWorldMatrix(true);
+    const [out, from] = [loose[0]!, meshes.find((m) => `${m.name}_magazine` === loose[0]!.name)!];
+    out.computeWorldMatrix(true);
+    from.computeWorldMatrix(true);
+    const at = (m: typeof out) => m.getWorldMatrix().getTranslation();
+    expect(at(out).subtract(at(from)).asArray().map((v) => Math.round(v * 1000) / 1000 + 0)).toEqual([0, -0.2, 0]);
+    mag.move(0);
+    expect(drawn()).toBe(whole);
+    scene.dispose();
+    engine.dispose();
+  }, 60000);
+});

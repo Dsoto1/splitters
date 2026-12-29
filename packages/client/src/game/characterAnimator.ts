@@ -1047,6 +1047,16 @@ export class CharacterAnimator {
 
   private freeArmStowed = false;
 
+  /**
+   * The off hand away from its place on a gun placed elsewhere (a reload, reloadView.ts): `away` of the way to `hand`
+   * (right, up, ahead of the gun's grip, model m). Null: on the gun.
+   */
+  offHand(to: { away: number; hand: readonly [number, number, number] } | null): void {
+    this.offHandTo = to;
+  }
+
+  private offHandTo: { away: number; hand: readonly [number, number, number] } | null = null;
+
   private external: { node: TransformNode; grip: WeaponHold; from: WeaponHold; solo: boolean } | null = null;
   private fp: FirstPersonBody | null = null;
   /** Each hand's first-person scale (fpHandScale), measured the first time. */
@@ -3868,6 +3878,9 @@ export class CharacterAnimator {
     const cups = pistol && !!grip.support;
     let supportAt = grip.support ? palmOnGrip(arms.l, cups ? off(grip.support, PISTOL.supportShift) : point(grip.support), scale, grip.style === 'long') : null;
     if (cups && supportAt && grip.support) supportAt = seated(arms.l, supportAt, off(grip.support, PISTOL.supportKnuckles));
+    const off2 = this.offHandTo;
+    /** The off hand's point, on its way off the gun (offHand). */
+    const working = (on: Vector3): Vector3 => (off2 ? Vector3.Lerp(on, off(grip.grip, off2.hand), off2.away) : on);
     const view = this.ch.root.parent as TransformNode | null;
     if (this.fp) {
       // Full body: each shoulder starts from its own place on the body and comes forward toward the gun only as
@@ -3881,7 +3894,7 @@ export class CharacterAnimator {
       if (grip.support && supportAt) {
         const s = pos(arms.l.upper);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY;
-        supportAt = slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale);
+        supportAt = working(slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
       }
       // Shoulders come forward by rolling the collarbone first (a shrug toward the gun bends the skin as a body
       // does); only what is still out of reach moves the shoulder joint, which stretches the skin round it, and
@@ -3923,7 +3936,7 @@ export class CharacterAnimator {
         // shoulder only comes forward a little, so the upper arm stays out of view), then the shoulder comes further.
         const s = anchor(-1);
         const reachL = armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * FP_BEND + FP_SHOULDER_EASY * view.absoluteScaling.x;
-        supportAt = slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale);
+        supportAt = working(slideSupport(arms.l, grip, grip.support, supportAt, s, reachL, point, scale));
       }
       placeShoulder(arms.r, anchor(1), gripAt, shift);
       placeShoulder(arms.l, anchor(-1), supportAt, shift);
@@ -3949,7 +3962,7 @@ export class CharacterAnimator {
       solveArm(space, arms.l, supportAt, elbowL, w);
       // The support palm's skin on the shooting fingers' tips, wherever that hand's size closed them round the grip:
       // left short of them, they poked out between the palm and the grip as jagged shards (owner, 2026-12-06).
-      if (cups) {
+      if (cups && !off2) {
         const by = this.palmOnTips(gun.right, point(grip.grip), PISTOL.supportOnTips * unit);
         if (by) {
           supportAt = supportAt.add(gun.right.scale(by));

@@ -188,7 +188,7 @@ export interface Gunplay {
 }
 
 /** Handling of a weapon without a family: full speed; melee straight out of a sprint, anything else after 0.1 s. */
-const DEFAULT_MOVE = 1;
+export const DEFAULT_MOVE = 1;
 const DEFAULT_SPRINT_EXIT = 6;
 
 /** Head / leg multipliers for weapons without a family (unchanged from before the gunplay pass; weapons.ts exports them). */
